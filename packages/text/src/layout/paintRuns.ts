@@ -196,10 +196,11 @@ export function runFaces(runs: readonly ResolvedRun[]): (run: number) => FaceMet
 
 const isDecorated = (r: ResolvedRun): boolean => r.underline || r.strikethrough || r.overline;
 
-/** What paints a rule under run `run`: a solid rect with only its fill. Built
- *  apart from `paintRunsInto`, whose every call allocated the scope a closure
- *  over its `runs` lives in, decorated or not. */
-function rulePaintOf(runs: readonly ResolvedRun[]): (run: number) => string | null {
+/** What paints a rule under run `run`: a solid rect with only its fill, or
+ *  null for an unfilled run, which draws none. Built apart from
+ *  `paintRunsInto`, whose every call allocated the scope a closure over its
+ *  `runs` lives in, decorated or not. */
+export function rulePaintOf(runs: readonly ResolvedRun[]): (run: number) => string | null {
   return (run) => (fillHasInk(runs[run].fill) ? paintKey(runs[run].fill!.paint) : null);
 }
 

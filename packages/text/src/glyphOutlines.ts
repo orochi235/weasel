@@ -3,7 +3,7 @@
  * `textClusters`: checking a run's face can give outlines, finding a placed
  * glyph's outline, and setting it where the renderer's outline tier puts it.
  */
-import { paintKey, strokeKey, type Stroke, type Fill } from '@weasel-js/paint';
+import { fillHasInk, paintKey, strokeKey, type Stroke, type Fill } from '@weasel-js/paint';
 import { loadFontOutlines, outlineStatus, cachedFontVariant, type FontStyle } from '@weasel-js/font';
 import { pathFromD, pathSignedArea, reversePath, transformPath, type Affine, type PolygonPath } from '@weasel-js/geom';
 import type { PlacedGlyph } from './layout/layoutRuns';
@@ -65,8 +65,9 @@ export function assertOutlinable(run: ResolvedRun, caller: string): void {
     fail('outlines-loading', 'its outlines have not loaded yet; await loadTextOutlines first.');
   }
   const r = cachedFontVariant(fontFamily, fontWeight, fontStyle);
-  const { family, weight, style } = r.resolved;
   if (r.source === 'outline') return;
+  // A substitute still loading serves the run once it lands.
+  const { family, weight, style } = r.awaiting ?? r.resolved;
   const status = outlineStatus(family, weight, style);
   if (status === null) {
     fail('no-outlines', `served by ${family} ${weight}/${style}, which has no outlines ` +
@@ -83,25 +84,48 @@ export function assertOutlinable(run: ResolvedRun, caller: string): void {
   }
 }
 
+/** Throws {@link TextOutlinesError} for `caller` unless every run with text
+ *  before source offset `end` has outlines loaded. An empty run, or one past
+ *  the lines a caller keeps, needs none. */
+export function assertRunsOutlinable(runs: readonly ResolvedRun[], end: number, caller: string): void {
+  let start = 0;
+  for (const run of runs) {
+    if (start >= end) return;
+    const length = run.srcMap ? run.srcMap.length : run.text.length;
+    if (length > 0) assertOutlinable(run, caller);
+    start += length;
+  }
+}
+
 /** The distinct paints `runs` wear, keyed on fill and stroke together, in the
- *  order they first appear, and which of them each run wears. */
+ *  order they first appear; which of them each run's glyphs wear; and which its
+ *  decoration rules wear, the run's fill alone as the renderer draws a rule, or
+ *  -1 for an undecorated or unfilled run, whose rules draw nothing. */
 export function paintsOf(runs: readonly ResolvedRun[]): {
   paints: { fill: Fill | null; stroke?: Stroke }[];
   paintOf: number[];
+  ruleOf: number[];
 } {
   const paints: { fill: Fill | null; stroke?: Stroke }[] = [];
   const indexOf = new Map<string, number>();
-  const paintOf = runs.map((run): number => {
-    const key = `${paintKey(run.fill?.paint)}|${strokeKey(run.stroke)}`;
+  const paintFor = (fill: Fill | null, stroke: Stroke | undefined): number => {
+    const key = `${paintKey(fill?.paint)}|${strokeKey(stroke)}`;
     let i = indexOf.get(key);
     if (i === undefined) {
       i = paints.length;
       indexOf.set(key, i);
-      paints.push(run.stroke !== undefined ? { fill: run.fill, stroke: run.stroke } : { fill: run.fill });
+      paints.push(stroke !== undefined ? { fill, stroke } : { fill });
     }
     return i;
+  };
+  const ruleOf: number[] = [];
+  const paintOf = runs.map((run): number => {
+    const i = paintFor(run.fill, run.stroke);
+    const decorated = run.underline || run.strikethrough || run.overline;
+    ruleOf.push(decorated && fillHasInk(run.fill) ? paintFor(run.fill, undefined) : -1);
+    return i;
   });
-  return { paints, paintOf };
+  return { paints, paintOf, ruleOf };
 }
 
 // Em-space glyph geometry, wound one way, keyed by the outline data itself so a
@@ -134,7 +158,7 @@ export function placedGlyphOutline(
 ): PolygonPath | null {
   const d = faceOutlineD(g);
   if (d === null) {
-    if (!blankFallback && hasGlyphQuad(g)) {
+    if (!blankFallback && (hasGlyphQuad(g) || bakePending(g))) {
       const { family, weight, style } = g.resolved.resolved;
       throw new TextOutlinesError('no-outlines', family, weight, style,
         `some of the text's characters are drawn by the fallback face ${family} ${weight}/${style}, `
@@ -143,6 +167,11 @@ export function placedGlyphOutline(
     return null;
   }
   return glyphOutlineAt(d, g, dx, dy);
+}
+
+/** Whether `g` is a glyph the canvas tier has measured and not yet baked, so has no quad yet but will. */
+function bakePending(g: PlacedGlyph): boolean {
+  return g.font !== null && g.glyph !== null && g.glyph.page < 0;
 }
 
 /**

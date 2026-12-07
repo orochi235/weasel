@@ -697,6 +697,7 @@ describe('registerFont — lazy', () => {
 
     const pending = resolveFontVariant('missing', 400, 'normal');
     expect(pending.entry).toBeNull();
+    expect(pending.awaiting).toEqual({ family: 'inter', weight: 400, style: 'normal' });
     expect(fetchCalls()).toBe(2);
     await landed;
     const r = resolveFontVariant('missing', 400, 'normal');

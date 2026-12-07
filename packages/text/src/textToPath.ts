@@ -12,11 +12,11 @@ import {
   PATH_L, PATH_M, PATH_Z, coordsFrom, joinPaths, originFor, poseFrameOf, transformPath, type PathInWorldPose, type PolygonPath, type Rect,
 } from '@weasel-js/geom';
 import {
-  assertOutlinable, colorGlyphError, paintsOf, placedGlyphOutline,
+  assertRunsOutlinable, colorGlyphError, paintsOf, placedGlyphOutline,
 } from './glyphOutlines';
 import { lineDecorations } from './layout/decorationMetrics';
 import { layoutRuns } from './layout/layoutRuns';
-import { runFaces } from './layout/paintRuns';
+import { rulePaintOf, runFaces } from './layout/paintRuns';
 import { textPoseLayoutInput, type TextPoseLayoutInput } from './layout/textPoseLayout';
 import { verticalAlignOffset, type TextVerticalAlign } from './measure/verticalAlign';
 import type { TextPose } from './pose';
@@ -66,7 +66,7 @@ export interface TextToPathOptions {
   scale?: number;
 }
 
-/** The face every run is set in, before and after variant resolution. */
+/** The face every run is set in, before and after variant resolution, or the substitute it waits for. */
 function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number; style: FontStyle }[] {
   const out = new Map<string, { family: string; weight: number; style: FontStyle }>();
   const add = (family: string, weight: number, style: FontStyle) => {
@@ -74,19 +74,19 @@ function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number
   };
   for (const r of runs) {
     add(r.fontFamily, r.fontWeight, r.fontStyle);
-    const { family, weight, style } = cachedFontVariant(r.fontFamily, r.fontWeight, r.fontStyle).resolved;
+    const v = cachedFontVariant(r.fontFamily, r.fontWeight, r.fontStyle);
+    // A substitute still loading is the face the text waits for.
+    const { family, weight, style } = v.awaiting ?? v.resolved;
     add(family, weight, style);
   }
   return [...out.values()];
 }
 
-/** The resolved runs and layout options of `data` set in `box`, every run's
- *  face checked for outlines first. */
+/** The resolved runs and layout options of `data` set in `box`. */
 export function outlineLayoutInput(
   data: TextOutlineSource,
   box: Rect,
   opts: TextToPathOptions,
-  caller: string,
 ): TextPoseLayoutInput {
   const textPose: TextPose = {
     x: box.x, y: box.y, width: box.width, height: box.height,
@@ -98,9 +98,7 @@ export function outlineLayoutInput(
     fill: data.fill,
     stroke: data.stroke,
   };
-  const input = textPoseLayoutInput(textPose, opts.scale ?? 1);
-  for (const run of input.runs) assertOutlinable(run, caller);
-  return input;
+  return textPoseLayoutInput(textPose, opts.scale ?? 1);
 }
 
 function ruleContour(x0: number, y0: number, x1: number, y1: number): PolygonPath {
@@ -117,37 +115,40 @@ function ruleContour(x0: number, y0: number, x1: number, y1: number): PolygonPat
 
 /**
  * The one glyph walk behind both entry points: every placed glyph's outline
- * and every decoration rule, gathered by the paint its run wears. Paint
- * decides only which path a contour lands in, so an unfilled run's glyphs and
- * rules are geometry like any other.
+ * and every decoration rule, gathered by the paint it wears. A glyph wears its
+ * run's fill and stroke, so an unfilled run's glyphs are geometry like any
+ * other; a rule, as the renderer draws it, wears the fill alone, and an
+ * unfilled run draws none.
  */
 function walkOutlines(
   data: TextOutlineSource,
   pose: PathInWorldPose,
   opts: TextToPathOptions,
+  caller: 'textToPath' | 'textToPathsByPaint',
 ): { paints: { fill: Fill | null; stroke?: Stroke }[]; paths: PolygonPath[] } {
-  const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts, 'textToPath');
-  const { paints, paintOf } = paintsOf(runs);
-
+  const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts);
+  assertRunsOutlinable(runs, Infinity, caller);
   const laid = layoutRuns(runs, layoutOpts);
+  const { paints, paintOf, ruleOf } = paintsOf(runs);
   const dx = pose.x;
   const dy = pose.y + verticalAlignOffset(data.verticalAlign, pose.height, laid.bounds.height);
   const parts: PolygonPath[][] = paints.map(() => []);
   const rules: PolygonPath[][] = paints.map(() => []);
   const faceOf = runFaces(runs);
+  const rulePaint = rulePaintOf(runs);
   for (const line of laid.lines) {
-    const deco = lineDecorations(runs, faceOf, (run) => String(paintOf[run]));
+    const deco = lineDecorations(runs, faceOf, rulePaint);
     for (const g of line.glyphs) {
       deco.add(g);
       // Asked before the quad: an emoji still waiting for its bake has none.
-      if (g.glyph?.color) throw colorGlyphError(runs[g.run], 'textToPath');
+      if (g.glyph?.color) throw colorGlyphError(runs[g.run], caller);
       // A slot the layout left empty, such as a soft hyphen mid-line, though its face has a glyph.
       if (!line.cells[g.cell].drawsInk) continue;
-      const glyph = placedGlyphOutline(g, dx, dy, 'textToPath');
+      const glyph = placedGlyphOutline(g, dx, dy, caller);
       if (glyph) parts[paintOf[g.run]]!.push(glyph);
     }
     for (const r of deco.end()) {
-      rules[paintOf[r.run]]!.push(ruleContour(r.x0 + dx, r.y0 + dy, r.x1 + dx, r.y1 + dy));
+      rules[ruleOf[r.run]!]!.push(ruleContour(r.x0 + dx, r.y0 + dy, r.x1 + dx, r.y1 + dy));
     }
   }
 
@@ -171,22 +172,24 @@ function walkOutlines(
  * renderer's field shift moves its edge, curves kept (`emboldenGlyph`).
  *
  * `pose` is the node's box, rotation, and `transform`. Throws
- * {@link TextOutlinesError} when any run's face cannot supply outlines — never
- * returns a partial or empty path for that. Text with no ink (empty, or only
- * spaces) returns an empty path.
+ * {@link TextOutlinesError} when the face of any run with text cannot
+ * supply outlines — never returns a partial or empty path for that; an empty
+ * run needs none. Text with nothing to draw (empty, or only spaces with no
+ * decoration rule under them) returns an empty path.
  */
 export function textToPath(
   data: TextOutlineSource,
   pose: PathInWorldPose,
   opts: TextToPathOptions = {},
 ): PolygonPath {
-  return joinPaths(walkOutlines(data, pose, opts).paths);
+  return joinPaths(walkOutlines(data, pose, opts, 'textToPath').paths);
 }
 
 /**
  * {@link textToPath}, split by paint: one path per distinct resolved fill and
  * stroke, each gathering the glyphs and decoration rules that wear it — a
- * rule takes the fill of the run it underlines. Groups come in the order
+ * rule takes the fill of the run it underlines and no stroke, as the renderer
+ * draws it. Groups come in the order
  * their paint first appears in the text; a paint whose runs put down no ink
  * has none. Paint resolves as the renderer resolves it. Throws as
  * `textToPath` does.
@@ -196,7 +199,7 @@ export function textToPathsByPaint(
   pose: PathInWorldPose,
   opts: TextToPathOptions = {},
 ): TextPaintPath[] {
-  const { paints, paths } = walkOutlines(data, pose, opts);
+  const { paints, paths } = walkOutlines(data, pose, opts, 'textToPathsByPaint');
   const out: TextPaintPath[] = [];
   paints.forEach((paint, i) => {
     if (paths[i]!.commands.length > 0) out.push({ ...paint, path: paths[i]! });

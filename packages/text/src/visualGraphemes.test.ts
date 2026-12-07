@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { bidi } from '@weasel-js/bidi';
+import type { BidiEngine } from './layout/bidiSeam';
 import { visualGraphemes as withEngine } from './visualGraphemes';
 
 const visualGraphemes = (g: readonly string[], d: 'ltr' | 'rtl') => withEngine(g, d, bidi);
@@ -47,4 +48,21 @@ test('with no engine registered, graphemes keep their logical order and controls
 
 test('with no engine registered, a right-to-left run still shows the graphemes in logical order left to right', () => {
   expect(withEngine(chars('abc'), 'rtl', null)).toEqual(['c', 'b', 'a']);
+});
+
+test('a zero-width space the engine sets aside keeps its place', () => {
+  expect(visualGraphemes(['a', '\u200b', 'b'], 'ltr')).toEqual(['a', '\u200b', 'b']);
+});
+
+test('an engine\'s position past the text is dropped, and the grapheme it skipped keeps its place', () => {
+  // An adapter answering in UTF-16 offsets for code points: 2 names no code point of two.
+  const utf16: BidiEngine = { ...bidi, reorder: () => ({ order: [0, 2], levels: [0, 0] }) };
+  expect(withEngine(['\u{1F600}', 'a'], 'ltr', utf16)).toEqual(['\u{1F600}', 'a']);
+});
+
+test('a grapheme carrying a direction mark stands, and mirrors, by its own character', () => {
+  // The mark reads at level 1 and B at 2, so the mark comes first in display order; B still follows A.
+  expect(visualGraphemes(['A', 'B\u200f'], 'rtl')).toEqual(['B\u200f', 'A']);
+  // The parenthesis reads right to left at level 1 though the mark after it reads at 2.
+  expect(visualGraphemes(['\u05d0', ')\u200e'], 'rtl')).toEqual(['\u05d0', '(\u200e']);
 });

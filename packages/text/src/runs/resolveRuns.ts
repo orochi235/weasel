@@ -49,7 +49,7 @@ export interface ResolvedRun {
   /** Outline over this run's glyphs, or absent for none. Painted only on the
    *  outline tier — a distance field has no geometry to stroke. Never trimmed. */
   stroke?: Omit<Stroke, 'trim'>;
-  /** Extra advance added after each glyph of this run, in world units. */
+  /** Extra advance added after each grapheme cluster of this run, in world units. */
   letterSpacing: number;
   /** Draw a rule below this run's baseline. Additive over the node style. */
   underline: boolean;

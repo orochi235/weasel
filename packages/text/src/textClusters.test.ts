@@ -5,14 +5,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { registerFontOutlines, loadFontOutlines, type OutlineFace } from '@weasel-js/font';
+import { registerFontOutlines, loadFontOutlines, type FaceEmbedding, type OutlineFace } from '@weasel-js/font';
 import {
   _resetFontRegistryForTests, _resetFontOutlinesForTests, _resetDynamicFontsForTests, __setGlyphRasterizerForTests,
 } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { bidi } from '@weasel-js/bidi';
 import { boundsOfPath } from '@weasel-js/geom';
-import { layoutTextPose, registerBidi } from '@weasel-js/text';
+import { layoutTextPose, registerBidi, registerShaper } from '@weasel-js/text';
 import { textClusters, type TextCluster } from './textClusters';
 import { textToPath, textToPathsByPaint, TextOutlinesError, type TextOutlineSource } from './textToPath';
 
@@ -82,6 +82,28 @@ describe('textClusters', () => {
     expect(textClusters(text('e\u0301x', 'all'))).toHaveLength(2);
   });
 
+  it('a ligature over two letters is one cluster, its outline placed whole', async () => {
+    const sfnt = new ArrayBuffer(8);
+    registerFontOutlines('lig', {}, new ArrayBuffer(4), {
+      parser: () => ({ ...ALL, embedding: () => ({ sfnt } as unknown as FaceEmbedding) }),
+    });
+    await loadFontOutlines('lig');
+    const unregister = registerShaper({
+      shape: () => [{ gid: 7, cluster: 0, advance: 1, dx: 0, dy: 0, rtl: false }],
+      glyphD: (_face, _gid, dx = 0, dy = 0) => `M${dx} ${dy}L${dx + 0.9} ${dy}L${dx + 0.9} ${dy - 0.5}Z`,
+      hasFeature: () => false,
+    });
+    try {
+      const cs = textClusters(text('fi', 'lig'));
+      expect(cs).toHaveLength(1);
+      expect(cs[0]!.advance).toBeCloseTo(100, 6);
+      const [b] = inkBounds(cs[0]!);
+      expect([b!.x, b!.width]).toEqual([expect.closeTo(0, 6), expect.closeTo(90, 6)]);
+    } finally {
+      unregister();
+    }
+  });
+
   it('a space is a cluster with no paths', () => {
     const cs = textClusters(text('a b'));
     expect(cs).toHaveLength(3);
@@ -114,6 +136,11 @@ describe('textClusters', () => {
     expect(textClusters(text('ab\ncd'))).toHaveLength(2);
   });
 
+  it('needs no outlines for the lines it drops', () => {
+    const src: TextOutlineSource = { ...text('ab\ncd'), runs: [{ text: 'ab\n' }, { text: 'cd', fontFamily: 'nowhere' }] };
+    expect(textClusters(src)).toHaveLength(2);
+  });
+
   it('right-to-left text comes in visual order', async () => {
     await registerAll();
     registerBidi(bidi);
@@ -124,6 +151,19 @@ describe('textClusters', () => {
     expect(cs[1].x).toBeLessThan(cs[2].x);
     expect(cs[2].advance).toBeCloseTo(30, 6);
     expect(cs[0].advance).toBeCloseTo(60, 6);
+  });
+
+  it('opens a right-to-left slot at its first glyph\'s pen, its tracking in its own advance', async () => {
+    registerFontOutlines('marks', {}, new ArrayBuffer(4), {
+      parser: () => ({ ...ALL, advanceOf: (cp: number) => (cp >= 0x591 && cp <= 0x5c7 ? 0 : 0.6) }),
+    });
+    await loadFontOutlines('marks');
+    registerBidi(bidi);
+    // Alef with a qamats, then bet: the mark closes alef's cluster, so it takes the tracking.
+    const cs = textClusters({ text: '\u05d0\u05b8\u05d1', style: { fontFamily: 'marks', fontSize: 100, letterSpacing: -10 }, fill: INK });
+    expect(cs).toHaveLength(2);
+    expect(cs.map((c) => c.advance)).toEqual([expect.closeTo(50, 6), expect.closeTo(50, 6)]);
+    expect(cs[1]!.x - cs[0]!.x).toBeCloseTo(50, 6);
   });
 
   it('lays out again once a bidi engine is registered', async () => {
@@ -206,6 +246,13 @@ describe('textClusters', () => {
     expect(narrow.map((c) => c.paths.length > 0)).toEqual([true, true, false]);
   });
 
+  it('places each slot from the box\'s left, as the line is aligned', () => {
+    const src: TextOutlineSource = { text: 'AB', style: { fontFamily: 'outline-inter', fontSize: 100, align: 'right' }, fill: INK };
+    const cs = textClusters(src, { width: 1000 });
+    expect(cs[0]!.x).toBeCloseTo(1000 - lineWidth(text('AB')), 6);
+    expect(cs[1]!.x).toBeCloseTo(cs[0]!.x + cs[0]!.advance, 6);
+  });
+
   it('shrinks a fitted node to its box, and only by its width when given no height', () => {
     const src: TextOutlineSource = {
       text: 'ab', style: { fontFamily: 'outline-inter', fontSize: 100 }, fit: 'shrink', fill: INK,
@@ -234,6 +281,8 @@ describe('textClusters', () => {
     });
     const [b] = inkBounds(x);
     expect(b.y + b.height).toBeCloseTo(-20, 1);
+    const [plain] = textClusters(text('x'));
+    expect(x.middle).toBeCloseTo(plain.middle + 20, 6);
   });
 
   it('carries each decoration rule across the slots it covers, on the baseline the outlines sit on', () => {
@@ -268,6 +317,32 @@ describe('textClusters', () => {
     const space = textClusters(spaced)[1]!;
     expect([space.rules[0]!.y0, space.rules[0]!.y1])
       .toEqual([expect.closeTo(rule.y - baseline, 3), expect.closeTo(rule.y + rule.height - baseline, 3)]);
+  });
+
+  it('cuts a rule once across slots that tracking sets back over each other', async () => {
+    registerFontOutlines('steps', {}, new ArrayBuffer(4), {
+      parser: () => ({ ...ALL, advanceOf: (cp: number) => (cp === 97 ? 0.1 : cp === 98 ? 0.02 : 0.12) }),
+    });
+    await loadFontOutlines('steps');
+    // Advances 10, 2, and 12 at tracking -5: slots 0→5, 5→2, and 2→9 under one 0→9 underline.
+    const cs = textClusters({
+      text: 'abc', style: { fontFamily: 'steps', fontSize: 100, letterSpacing: -5, underline: true }, fill: INK,
+    });
+    const pieces = cs.flatMap((c) => c.rules.map((r) => [c.x + r.x0, c.x + r.x1] as const)).sort((p, q) => p[0] - q[0]);
+    for (let i = 1; i < pieces.length; i++) expect(pieces[i]![0]).toBeGreaterThanOrEqual(pieces[i - 1]![1] - 1e-9);
+    expect(pieces.reduce((sum, [a, b]) => sum + b - a, 0)).toBeCloseTo(9, 6);
+  });
+
+  it('fills a rule alone, and draws none for an unfilled run', () => {
+    const stroke = { width: 2, paint: BLUE };
+    const style = { fontFamily: 'outline-inter', fontSize: 100, underline: true };
+    const [a] = textClusters({ text: 'a', style, fill: INK, stroke });
+    expect(a!.rules).toHaveLength(1);
+    expect(a!.rules[0]!.fill).toEqual(INK);
+    expect(a!.rules[0]!.stroke).toBeUndefined();
+    expect(a!.paths[0]!.stroke).toEqual(stroke);
+    const [bare] = textClusters({ text: 'a', style, fill: null, stroke });
+    expect(bare!.rules).toEqual([]);
   });
 
   it('names itself in the errors it throws', () => {

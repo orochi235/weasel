@@ -45,7 +45,8 @@ export function emboldenGlyph(em: PolygonPath, d: string, resolved: ResolveResul
   let grown = cache.get(key);
   if (grown) return grown;
   grown = mergeRegion(
-    growRegion(em, offset.growth, { join: offset.join, tolerance: SYNTHETIC_BOLD_TOLERANCE }),
+    // The MSDF's edges meet in a point however sharp the corner, so its miter has no limit.
+    growRegion(em, offset.growth, { join: offset.join, miterLimit: Infinity, tolerance: SYNTHETIC_BOLD_TOLERANCE }),
     { tolerance: SYNTHETIC_BOLD_TOLERANCE },
   );
   if (cache.size >= CACHE_LIMIT) cache.clear();

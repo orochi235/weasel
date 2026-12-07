@@ -6,9 +6,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { registerFont, registerFontOutlines, loadFontOutlines, type OutlineFace } from '@weasel-js/font';
+import { registerFont, registerFontOutlines, loadFontOutlines, setDefaultFontFamily, type OutlineFace } from '@weasel-js/font';
 import {
-  _resetFontRegistryForTests, _resetFontOutlinesForTests, _resetDynamicFontsForTests, __setGlyphRasterizerForTests,
+  _resetFontRegistryForTests, _resetFontOutlinesForTests, _resetDynamicFontsForTests, _resetFallbackForTests,
+  __setGlyphRasterizerForTests,
 } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { layoutTextPose, paintRuns, textPoseLayoutInput, type TextPose } from '@weasel-js/text';
@@ -289,6 +290,41 @@ describe('textToPath failures', () => {
     expect(boundsOfPath(textToPath(src, POSE)).height).toBeGreaterThan(25);
   });
 
+  it('names the function asked in the errors it throws', async () => {
+    await registerAtlas('atlas-only');
+    const src = { text: 'H', style: { fontFamily: 'atlas-only', fontSize: 40 } };
+    expect(() => textToPathsByPaint(src, POSE)).toThrow(/^textToPathsByPaint: /);
+    expect(() => textToPath(src, POSE)).toThrow(/^textToPath: /);
+  });
+
+  it('needs no outlines for an empty run', () => {
+    const src: TextOutlineSource = { ...text('H'), runs: [{ text: 'H' }, { text: '', fontFamily: 'nowhere' }] };
+    expect(boundsOfPath(textToPath(src, POSE)).height).toBeGreaterThan(25);
+    const empty = textToPath({ ...text(''), runs: [{ text: '', fontFamily: 'nowhere' }] }, POSE);
+    expect(empty.commands.length).toBe(0);
+  });
+
+  it('waits for the substitute face a missing family will be drawn in while it loads', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    registerFontOutlines('sub', {}, new ArrayBuffer(4), { parser: async () => { await gate; return SQUARES; } });
+    setDefaultFontFamily('sub');
+    try {
+      const src = { text: 'A', style: { fontFamily: 'missing', fontSize: 40 } };
+      let done = false;
+      const ready = loadTextOutlines(src).then(() => { done = true; });
+      await new Promise((r) => setTimeout(r, 0));
+      expect(done).toBe(false);
+      expect(() => textToPath(src, POSE)).toThrow(expect.objectContaining({ reason: 'outlines-loading' }));
+      release();
+      await ready;
+      expect(boundsOfPath(textToPath(src, POSE)).height).toBeCloseTo(20, 6);
+    } finally {
+      _resetFallbackForTests();
+    }
+  });
+
   it('reports a face whose bytes failed to parse', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await registerAtlas('broken');
@@ -358,6 +394,20 @@ describe('textToPathsByPaint', () => {
     expect(unfilled).toHaveLength(1);
     expect(unfilled[0]!.fill).toBeNull();
     expect(unfilled[0]!.path.commands.length).toBe(textToPath(text('Hi'), POSE).commands.length);
+  });
+
+  it('fills a stroked run\'s rule alone, and draws none for an unfilled run, as the renderer does', () => {
+    const ruled = { ...text('p', { underline: true }), stroke: OUTLINE };
+    const groups = textToPathsByPaint(ruled, POSE);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toMatchObject({ fill: INK, stroke: OUTLINE });
+    expect(groups[0]!.path.commands.length).toBe(textToPathsByPaint({ ...text('p'), stroke: OUTLINE }, POSE)[0]!.path.commands.length);
+    expect(groups[1]!.fill).toEqual(INK);
+    expect(groups[1]!.stroke).toBeUndefined();
+
+    const unfilled = textToPathsByPaint({ ...ruled, fill: null }, POSE);
+    expect(unfilled).toHaveLength(1);
+    expect(unfilled[0]!.path.commands.length).toBe(groups[0]!.path.commands.length);
   });
 
   it('leaves out a paint whose runs have no ink', () => {

@@ -13,6 +13,7 @@ import { cssFamilyName } from '@weasel-js/font';
 import type { TextTransform } from './runs/textTransform';
 import type { FontVariantCaps } from './runs/smallCaps';
 import { DEFAULT_TAB_SIZE } from './layout/tabStops';
+import { numericWeight } from './runs/resolveRuns';
 
 /**
  * Horizontal alignment. `start` / `end` resolve against the reading direction;
@@ -87,8 +88,9 @@ export interface TextStyle {
   selectionBackground?: string;
   /** Selection text color paired with `selectionBackground`. Default: inherits text color. */
   selectionColor?: string;
-  /** Extra advance added after each glyph. World units, or `{ px }` for
-   *  screen pixels, like {@link TextStyle.fontSize}. Default 0. */
+  /** Extra advance added after each grapheme cluster, never between a letter
+   *  and a mark set on it. World units, or `{ px }` for screen pixels, like
+   *  {@link TextStyle.fontSize}. Default 0. */
   letterSpacing?: ScreenLength;
   /** Default `false`. */
   underline?: boolean;
@@ -171,8 +173,9 @@ function defaultSelectionBackground(textColor: string): string {
   return mixed;
 }
 
-/** Default resolved style used when a `TextPose` omits `style`. */
-export const DEFAULT_TEXT_STYLE: ResolvedTextStyle = {
+/** Default resolved style used when a `TextPose` omits `style`. Frozen: it is
+ *  shared, so resolve into a copy of it (`{ ...DEFAULT_TEXT_STYLE }`). */
+export const DEFAULT_TEXT_STYLE: Readonly<ResolvedTextStyle> = Object.freeze({
   fontSize: 16,
   fontFamily: 'sans-serif',
   fontWeight: 400,
@@ -192,7 +195,7 @@ export const DEFAULT_TEXT_STYLE: ResolvedTextStyle = {
   overline: false,
   textTransform: 'none',
   fontVariantCaps: 'normal',
-};
+} satisfies ResolvedTextStyle);
 
 /** The paint a text node hands its glyphs — `data.fill` and `data.stroke`. Runs inherit these when they name none of their own. */
 export interface TextPaint {
@@ -202,9 +205,12 @@ export interface TextPaint {
   /**
    * Outline painted over the glyph fill. Absent means no outline.
    *
-   * Only glyphs on the outline tier are stroked: below
-   * `textOutlineMinScreenSize` a glyph is a sampled distance field with no
-   * geometry to stroke, and it renders unstroked. `width` is in world units —
+   * Only glyphs drawn from outlines are stroked. A stroked glyph is drawn
+   * from its face's outlines whatever its size, below
+   * `textOutlineMinScreenSize` too, so it is stroked wherever its face has
+   * outlines (`registerFontOutlines`); a glyph in a face without them is a
+   * sampled distance field with no geometry to stroke, and it renders
+   * unstroked. `width` is in world units —
    * it does not scale with `fontSize`, though `fit: 'shrink'` scales it, and its
    * dash, with the rest of the text.
    */
@@ -217,6 +223,9 @@ export interface TextPaint {
  *
  * `scale` is the view scale any `{ px }` size resolves against — the same
  * mean-of-the-axes factor `resolveScreenLength` takes.
+ *
+ * With no style and no paint it returns {@link DEFAULT_TEXT_STYLE} itself,
+ * which is frozen: copy it before writing to it.
  */
 export function resolveTextStyle(
   style?: TextStyle,
@@ -233,6 +242,10 @@ export function resolveTextStyle(
  * {@link resolveTextStyle}, written into `out` and returned. A field `out`
  * holds that this resolution leaves out — `script`, `lang`, `stroke` — is set
  * to `undefined`, so one object can take resolution after resolution.
+ *
+ * Throws a `TypeError` for a frozen `out`, such as {@link DEFAULT_TEXT_STYLE}
+ * or what `resolveTextStyle` returned for no style: writing into the shared
+ * defaults would restyle every node that omits its style.
  */
 export function resolveTextStyleInto(
   out: ResolvedTextStyle,
@@ -240,6 +253,9 @@ export function resolveTextStyleInto(
   paint?: TextPaint,
   scale = 1,
 ): ResolvedTextStyle {
+  if (Object.isFrozen(out)) {
+    throw new TypeError('resolveTextStyleInto: `out` is frozen, as DEFAULT_TEXT_STYLE is; resolve into a copy of it.');
+  }
   const s = style ?? NO_STYLE;
   const fill = resolveFill(paint?.fill);
   const stroke = paint?.stroke ?? undefined;
@@ -281,7 +297,8 @@ export function resolveTextStyleInto(
 
 const NO_STYLE: TextStyle = Object.freeze({});
 
-/** Build a CSS `font` shorthand suitable for `ctx.font`. */
+/** Build a CSS `font` shorthand suitable for `ctx.font`, its weight the number layout resolves it to, so a
+ *  relative keyword (`'bolder'`) names the face the canvas draws whatever the element's parent weighs. */
 export function fontString(s: Pick<ResolvedTextStyle, 'fontStyle' | 'fontWeight' | 'fontSize' | 'fontFamily'>): string {
-  return `${s.fontStyle} ${s.fontWeight} ${s.fontSize}px ${cssFamilyName(s.fontFamily)}`;
+  return `${s.fontStyle} ${numericWeight(s.fontWeight)} ${s.fontSize}px ${cssFamilyName(s.fontFamily)}`;
 }

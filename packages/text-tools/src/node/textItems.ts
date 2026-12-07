@@ -54,7 +54,7 @@ export function textEffectItems(data: TextOutlineSource, pose: PathInWorldPose):
       stroke: p.stroke ?? null,
     })),
     bands: c.rules.map((r) => ({
-      x0: r.x0 * k, x1: r.x1 * k, y0: r.y0 * k, y1: r.y1 * k, fill: r.fill, stroke: r.stroke ?? null,
+      x0: r.x0 * k, x1: r.x1 * k, y0: r.y0 * k, y1: r.y1 * k, fill: r.fill, stroke: null,
     })),
   }));
 }
