@@ -84,4 +84,36 @@ describe('<HostActions>', () => {
     expect(deps?.get('dispatchTrace')).toBe(trace);
     expect(deps?.get('keymaps')).toBe(keymaps);
   });
+
+  it("leaves a wheel it has no binding for to the stage around it", () => {
+    const seen: ViewTransform2D[] = [];
+    const own = vi.fn();
+    const actions = [wheelAction('test.pane', own, { ctrl: true })];
+    function Pane() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      return (
+        <div ref={ref} className="pane">
+          <HostActions hostRef={ref} actions={actions} />
+        </div>
+      );
+    }
+    const { container } = render(
+      <Stage
+        size={{ width: 100, height: 100 }}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={(v) => seen.push(v)}
+      >
+        <Pane />
+      </Stage>,
+    );
+    const pane = container.querySelector('.pane') as HTMLElement;
+    pane.getBoundingClientRect = () => new DOMRect(20, 20, 50, 50);
+    act(() => wheel(pane, 40, 30));
+    expect(own).not.toHaveBeenCalled();
+    const last = seen.at(-1);
+    if (!last) throw new Error('the stage did not zoom');
+    // Anchored where the wheel was on the stage, not on the pane.
+    expect((40 - last.pan.x) / last.zoom).toBeCloseTo(40);
+    expect((30 - last.pan.y) / last.zoom).toBeCloseTo(30);
+  });
 });

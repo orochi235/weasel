@@ -57,7 +57,7 @@ function CameraJoin({
 }
 
 /** A dispatcher of the host's own, in the host's own scope's registry, so two hosts under one provider do not stack
- *  their actions on one id. */
+ *  their actions on one id. It hears only its own actions: input none of them binds goes on to the camera around. */
 function OwnDispatch(props: HostActionsProps) {
   const registry = useActionsRegistry();
   if (!registry) return null;
@@ -77,6 +77,7 @@ function HostDispatch({
     actions: registry,
     entriesById: NO_TOOLS,
     channels: pointer ? POINTER_CHANNELS : CHANNELS,
+    hears: 'own',
   });
   return null;
 }
