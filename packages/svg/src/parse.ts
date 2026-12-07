@@ -234,7 +234,8 @@ function parseElement(
     if (image) {
       const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) image.meta = meta;
-      return image;
+      const clip = clipFor(el, multiply(ctm, parseTransform(el.getAttribute('transform'))), clips, onWarn);
+      return clip ? { kind: 'group', children: [image], clip } : image;
     }
   }
   if (tag === 'use') {
