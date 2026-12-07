@@ -163,9 +163,10 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
   }
 
   // A wheel continues no gesture of its own, but one in flight may claim it.
-  // The newest first, as with the cursor.
+  // The newest first, as with the cursor; one a newer handle's callback ended is skipped.
   if (event.kind === 'wheel') {
     for (const [gestureId, handle] of [...inFlight.handles].reverse()) {
+      if (inFlight.handles.get(gestureId) !== handle) continue;
       if (feed(gestureId, 'onWheel', () => handle.onWheel?.(ctxFor(run, event, {}, gestureId))) === true) {
         return 'handled';
       }

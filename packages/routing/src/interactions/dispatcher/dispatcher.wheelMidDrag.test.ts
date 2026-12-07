@@ -42,4 +42,21 @@ describe('a wheel while a gesture is in flight', () => {
     dispatcher.handleInput(wheel, ctx);
     expect(zoom).toHaveBeenCalledOnce();
   });
+
+  it('skips a gesture a newer one ended in its own wheel callback', () => {
+    const olderWheel = vi.fn(() => true);
+    const older = { onMove: vi.fn(), onEnd: vi.fn(), onWheel: olderWheel };
+    const drag = ongoingAction('drag', { kind: 'drag' }, vi.fn().mockReturnValue(older));
+    const dispatcher = createDispatcher();
+    const newer = { onEnd: vi.fn(), onWheel: vi.fn(() => { dispatcher.cancelAll('cancel'); return false; }) };
+    const hold = ongoingAction('hold', { kind: 'keyHeld', key: ' ' }, vi.fn().mockReturnValue(newer));
+    const ctx = makeCtx({ actions: makeRegistry([drag, hold]) });
+    dispatcher.handleInput(down, ctx);
+    dispatcher.handleInput({ kind: 'keyHeld', key: ' ', phase: 'down', ...mods }, ctx);
+    expect(dispatcher.inFlight().size).toBe(2);
+    dispatcher.handleInput(wheel, ctx);
+    expect(newer.onWheel).toHaveBeenCalledOnce();
+    expect(older.onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
+    expect(olderWheel).not.toHaveBeenCalled();
+  });
 });
