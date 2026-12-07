@@ -18,6 +18,11 @@ describe('animated stroke values', () => {
     )).toEqual([[0, 0], [4, 2]]);
   });
 
+  it('reads display none in any case as hidden', () => {
+    expect(smilValue('display', ' NONE ')).toBe(0);
+    expect(valuesOf('<rect id="r" width="5" height="5"><set attributeName="display" to="NONE" dur="1s"/></rect>', 'r.display')?.[0]).toBe(0);
+  });
+
   it('repeats an odd dash list, so it interpolates to an even one', () => {
     expect(smilValue('dashes', '4')).toEqual([4, 4]);
     expect(valuesOf(

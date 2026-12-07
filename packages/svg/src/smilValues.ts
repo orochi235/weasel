@@ -80,7 +80,7 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
       const rgba = tryParseColor(raw.trim());
       return rgba ? [...rgba] : null;
     }
-    case 'display': return raw.trim() === 'none' ? 0 : 1;
+    case 'display': return /^\s*none\s*$/i.test(raw) ? 0 : 1;
     default: return raw.trim();
   }
 }
