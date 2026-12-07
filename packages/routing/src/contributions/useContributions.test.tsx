@@ -23,6 +23,7 @@ import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { hitPredicate } from '@weasel-js/gestures';
 import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
 import { createKeymapStack } from '../keymaps/keymapStack';
+import { dynamicActionId } from '../interactions/actions/actionIds';
 
 const rect: Contribution = {
   id: 'rect',
@@ -279,7 +280,7 @@ describe('route-conflict reporting checks again when what it compares changes', 
     model.self = model;
     const entry: Contribution = {
       id: 'p', eligibility: { always: true },
-      bindings: [{ spec: { kind: 'key', key: 'L' }, actionId: 'p.run', opts: { params: { model, big: 1n } } }],
+      bindings: [{ spec: { kind: 'key', key: 'L' }, actionId: dynamicActionId('p.run'), opts: { params: { model, big: 1n } } }],
     };
     expect(() => renderHook(() => useContributions({ entries: [entry], focused: null }), { wrapper: providers }))
       .not.toThrow();

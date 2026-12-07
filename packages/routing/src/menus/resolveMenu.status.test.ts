@@ -79,7 +79,8 @@ describe('a list entry', () => {
 
 describe('sections', () => {
   it('give a submenu in each of two inline sections its own row key, keeping its values\' paths', () => {
-    const section = (members: PrefGroup['children'], as?: 'menu') => ({ name: 'S', members, ...(as ? { as } : {}) });
+    const section = (members: PrefGroup['children'], as?: 'menu') =>
+      ({ name: 'S', members, ...(as ? { as } : {}) }) as unknown as PrefGroup;
     const schema = {
       name: '',
       children: {
