@@ -50,6 +50,10 @@ describe('snapToStep', () => {
     expect(snapToStep(-1e308, 0.1, 1e308)).toBe(-1e308);
   });
 
+  it('rounds the right way where scaling to the origin\'s places passes a double\'s whole numbers', () => {
+    expect(snapToStep(10.5, 1, 1e-15)).toBeCloseTo(10, 12);
+  });
+
   it('leaves a value alone when there is no step', () => {
     expect(snapToStep(0.123, 0)).toBe(0.123);
   });

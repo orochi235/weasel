@@ -43,7 +43,11 @@ function stepsFrom(origin: number, n: number, step: number, places: number): num
   if (places > EXACT_PLACES) return roundWhole((n - origin) / step);
   const scale = 10 ** (all <= EXACT_PLACES ? all : places);
   const at = all <= EXACT_PLACES ? Math.round(n * scale) : n * scale;
-  return roundWhole((at - Math.round(origin * scale)) / Math.round(step * scale));
+  const from = Math.round(origin * scale);
+  const by = Math.round(step * scale);
+  // Past a double's whole numbers the subtraction itself rounds, and can carry `n` across the half.
+  if (Math.max(Math.abs(at), Math.abs(from), by) > Number.MAX_SAFE_INTEGER) return roundWhole((n - origin) / step);
+  return roundWhole((at - from) / by);
 }
 
 /**
