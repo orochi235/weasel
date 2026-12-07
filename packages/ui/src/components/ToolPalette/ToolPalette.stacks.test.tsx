@@ -23,6 +23,16 @@ function Palette(props: Partial<ToolPaletteProps> & { start?: string }) {
 const press = (el: HTMLElement, init: MouseEventInit = {}) => fireEvent.click(el, { detail: 1, ...init });
 const stack = () => screen.getByRole('button', { name: /rect|ellipse|star/ });
 
+const GROUPED = [tool('select', 'select'), tool('rect', 'shape'), tool('pen', 'draw'), tool('pencil', 'draw')];
+
+/** A stack whose members sit in two groups: rect in shape, pen and pencil in draw. */
+function Grouped({ include }: { include?: (t: Tool) => boolean }) {
+  const [active, setActive] = useState('select');
+  const registry = Object.fromEntries(GROUPED.map((t) => [t.id, t]));
+  const tools = { registry, shortcuts: declaredToolShortcuts(registry), active, setActive } as unknown as ToolsApi;
+  return <ToolPalette tools={tools} stacks={[['rect', 'pen', 'pencil']]} include={include} />;
+}
+
 describe('ToolPalette stacks', () => {
   it('gives a stack one button, marked as opening a menu', () => {
     renderWithIcons(<Palette />);
@@ -83,13 +93,6 @@ describe('ToolPalette stacks', () => {
   });
 
   it('keeps the tool last used from it when a filter moves it to another group', () => {
-    const list = [tool('select', 'select'), tool('rect', 'shape'), tool('pen', 'draw'), tool('pencil', 'draw')];
-    function Grouped({ include }: { include?: (t: Tool) => boolean }) {
-      const [active, setActive] = useState('select');
-      const registry = Object.fromEntries(list.map((t) => [t.id, t]));
-      const tools = { registry, shortcuts: declaredToolShortcuts(registry), active, setActive } as unknown as ToolsApi;
-      return <ToolPalette tools={tools} stacks={[['rect', 'pen', 'pencil']]} include={include} />;
-    }
     const { rerender } = renderWithIcons(<Grouped />);
     press(screen.getByRole('button', { name: /rect/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: /pencil/ }));
