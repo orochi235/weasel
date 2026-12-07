@@ -2,6 +2,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { useLabStore } from './context';
 import { labPrefix } from './labRecords';
 import { CatchRecords, createCatch, flushCaught } from './records.fixture';
 import { SingletonExperimentProvider } from './SingletonExperiment';
@@ -136,5 +137,26 @@ describe('SingletonExperimentProvider', () => {
     expect(html).toContain('loading');
     await new Promise((r) => setTimeout(r, 10));
     expect(list).not.toHaveBeenCalled();
+  });
+
+  it('adds its trial again when the trial is removed, rather than rendering children with none', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    let remove = (): void => {};
+    const Probe = () => {
+      const lab = useLabStore();
+      remove = () => lab.removeTrial('test');
+      return <p>{useTrialState<State, Config>().config.width}</p>;
+    };
+    render(
+      <Provider backing={backing}>
+        <Probe />
+      </Provider>,
+    );
+    await screen.findByText('100');
+    act(() => remove());
+    await screen.findByText('100');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('was removed'));
+    warn.mockRestore();
   });
 });

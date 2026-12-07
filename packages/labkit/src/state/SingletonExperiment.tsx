@@ -1,9 +1,11 @@
 import type { StorageAdapter } from '@weasel-js/storage';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useStore } from 'zustand/react';
 import { LabStoreProvider, TrialIdProvider } from './context';
 import { defaultStorage } from './labStorage';
 import { openLabStore } from './openLabStore';
 import { PersistenceContext } from './Persistence';
+import type { LabStore } from './store';
 import { useOpenOnce, useWarnIgnoredChange } from './useOpenOnce';
 
 const SINGLETON_INSTRUMENT = '__singleton__';
@@ -41,25 +43,57 @@ export function SingletonExperimentProvider<TS, TC>({
 }: SingletonExperimentProviderProps<TS, TC>) {
   useWarnIgnoredChange('<SingletonExperimentProvider>', { id, storageKey, storage });
   const trialId = useRef(id).current;
+  const [seed] = useState(() => (store: LabStore) => {
+    if (store.getState().trials.some((w) => w.id === trialId)) return;
+    store.getState().addTrial({
+      id: trialId,
+      instrumentName: SINGLETON_INSTRUMENT,
+      config: initialConfig,
+      state: initialState,
+      view: { zoom: 1, pan: { x: 0, y: 0 } },
+    });
+  });
   const opened = useOpenOnce(async () => {
     const lab = await openLabStore({ storageKey, storage: storage ?? (await defaultStorage()) });
-    if (!lab.store.getState().trials.some((w) => w.id === trialId)) {
-      lab.store.getState().addTrial({
-        id: trialId,
-        instrumentName: SINGLETON_INSTRUMENT,
-        config: initialConfig,
-        state: initialState,
-        view: { zoom: 1, pan: { x: 0, y: 0 } },
-      });
-    }
+    seed(lab.store);
     return lab;
   });
   if (!opened) return <>{fallback}</>;
   return (
     <LabStoreProvider store={opened.store}>
       <PersistenceContext.Provider value={opened.records}>
-        <TrialIdProvider trialId={trialId}>{children}</TrialIdProvider>
+        <TrialIdProvider trialId={trialId}>
+          <WhileTrialHeld store={opened.store} trialId={trialId} seed={seed} fallback={fallback}>
+            {children}
+          </WhileTrialHeld>
+        </TrialIdProvider>
       </PersistenceContext.Provider>
     </LabStoreProvider>
   );
+}
+
+/** `children` while the store holds the singleton's trial. Removed, through the store or by another tab,
+ *  the trial is added again as a reload would, with `fallback` shown meanwhile. */
+function WhileTrialHeld({
+  store,
+  trialId,
+  seed,
+  fallback,
+  children,
+}: {
+  store: LabStore;
+  trialId: string;
+  seed: (store: LabStore) => void;
+  fallback: ReactNode;
+  children: ReactNode;
+}) {
+  const held = useStore(store, (s) => s.trials.some((w) => w.id === trialId));
+  useEffect(() => {
+    if (held) return;
+    console.warn(
+      `[labkit] SingletonExperimentProvider's trial "${trialId}" was removed; adding it again from its initial config and state`,
+    );
+    seed(store);
+  }, [held, seed, store, trialId]);
+  return <>{held ? children : fallback}</>;
 }
