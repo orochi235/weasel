@@ -23,13 +23,21 @@ export type OverlayRunBase = Pick<
 /** The custom property carrying a small-caps run's scale down to its pieces. */
 export const SMALL_CAPS_SCALE_PROPERTY = '--weasel-small-caps';
 
+/** The end of `before` from its last white space on: all that decides a word start or a final sigma at the text
+ *  after it, so each run reads a bounded prefix rather than the whole overlay's. */
+function wordContext(before: string): string {
+  let i = before.length;
+  while (i > 0 && !/\s/u.test(before[i - 1])) i--;
+  return before.slice(Math.max(0, i - 1));
+}
+
 /** A run's source text cut where small caps changes size, per `smallCapsText`
  *  over the text as `transform` draws it. `before` is the overlay's text ahead
  *  of the run, which decides whether `capitalize` finds a word starting at it. */
 function smallCapsPieces(
   text: string, transform: TextTransform, lang: string | undefined, before: string,
 ): Array<{ text: string; small: boolean }> {
-  const [, shown] = transformRunTexts([before, text], ['none', transform], [lang, lang]);
+  const [, shown] = transformRunTexts([wordContext(before), text], ['none', transform], [lang, lang]);
   const caps = smallCapsText(shown.text, shown.srcMap, lang);
   const small = new Array<boolean>(text.length).fill(false);
   caps.small?.forEach((s, i) => {
