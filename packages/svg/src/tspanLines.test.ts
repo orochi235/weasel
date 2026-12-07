@@ -143,3 +143,16 @@ describe('linesXml', () => {
       .toBe('<tspan x="0" dy="13" data-weasel-lines="1">ab</tspan><tspan x="0" dy="10">cd</tspan>');
   });
 });
+
+describe('blank lines a tspan states at a pitch written as 0', () => {
+  it('are kept, though the pen does not move', () => {
+    expect(text('<text x="0" y="0" xml:space="preserve"><tspan x="0" dy="0" data-weasel-lines="2">A</tspan></text>').node.text)
+      .toBe('\n\nA');
+    expect(text('<text x="0" y="0" xml:space="preserve">A<tspan x="0" dy="0" data-weasel-lines="1">B</tspan></text>').node.text)
+      .toBe('A\nB');
+  });
+
+  it('are stated by the writer even for one line', () => {
+    expect(linesXml([{ text: 'a\nb', attrs: null }], 0, 1e-9)).toBe('a<tspan x="0" dy="0" data-weasel-lines="1">b</tspan>');
+  });
+});

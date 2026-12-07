@@ -51,10 +51,11 @@ export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number,
     `<tspan${attrs.map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
   const lineAttrs = (): string[] => {
     if (pending === 0) return [];
-    const attrs = [`x="${trimNumber(x)}"`, `dy="${trimNumber(pending * pitch + (wrote ? 0 : lead))}"`];
-    // Before any text a line-opening tspan reads as no break at all, so the
-    // count is stated there even when it is one.
-    if (pending > 1 || !wrote) attrs.push(`${LINES_ATTR}="${pending}"`);
+    const dy = trimNumber(pending * pitch + (wrote ? 0 : lead));
+    const attrs = [`x="${trimNumber(x)}"`, `dy="${dy}"`];
+    // Before any text, or with a pitch too small to write, a line-opening
+    // tspan reads as no break at all, so the count is stated there even when it is one.
+    if (pending > 1 || !wrote || dy === '0') attrs.push(`${LINES_ATTR}="${pending}"`);
     pending = 0;
     return attrs;
   };
@@ -117,7 +118,8 @@ export class LineTracker {
 
   /** How many lines down `tspan` opens a new line, or 0 when it stays on the
    *  current one. A tspan opens one when it has its own `x` and puts the pen
-   *  off the line's baseline; without an `x` it only moves its glyphs off the
+   *  off the line's baseline, or states how many lines it steps, which a
+   *  pitch written as 0 does not show; without an `x` it only moves its glyphs off the
    *  line. `inherited` is the enclosing `<text>`'s `y` and `dy` for the
    *  tspan's first glyph, used where the tspan has none of its own. Call once
    *  per tspan, in order. `afterText` is whether any text precedes it: the
@@ -128,10 +130,11 @@ export class LineTracker {
     const dy = tspan.hasAttribute('dy') ? readFirstLength(tspan, 'dy', 0, this.onWarn) : inherited.dy ?? 0;
     this.move(y, dy);
     if (!afterText && this.first === undefined && statesLines(tspan)) this.keepsTop = true;
-    if (!tspan.hasAttribute('x') || Math.abs(this.at - from) < 1e-9) return 0;
-    this.lineY = this.at;
     // `0` is a line a layout wrapped onto: it moves down and breaks nothing.
     const stated = Number(tspan.getAttribute(LINES_ATTR) ?? NaN);
+    const moved = Math.abs(this.at - from) >= 1e-9;
+    if (!tspan.hasAttribute('x') || !(moved || stated > 0)) return 0;
+    this.lineY = this.at;
     const fits = !(stated > MAX_STATED_LINES);
     if (!fits) this.onWarn(`<tspan ${LINES_ATTR}="${tspan.getAttribute(LINES_ATTR)}"> states more than ${MAX_STATED_LINES} lines; read as one`);
     const lines = Number.isInteger(stated) && stated >= 0 && fits ? stated : 1;

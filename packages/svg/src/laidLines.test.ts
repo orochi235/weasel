@@ -86,6 +86,10 @@ describe('serializeSvg with a text layout', () => {
     expect(readBack(svg).text).toBe('AB AB AB\nAB');
   });
 
+  it.each(['AB\n', 'AB\n\n'])('keeps the breaks ending %j, which sit on the last line\'s baseline', (text) => {
+    expect(readBack(laidSvg(node(text))).text).toBe(text);
+  });
+
   it('places each word of a justified line at its own x', () => {
     const n = node('AB AB AB AB', { width: 100, style: { wrap: true, align: 'justify' } });
     const layout = layoutTextPose(n);

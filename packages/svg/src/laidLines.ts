@@ -98,6 +98,7 @@ export function laidLinesXml(
   }
   const trailing = breaksIn(text.slice(prevEnd));
   const last = layout.laid.lines[layout.laid.lines.length - 1];
-  if (trailing > 0 && last) out += `<tspan ${[px(last.x0), py(last), ...count(trailing)].join(' ')}></tspan>`;
+  // It sits on the last line's baseline, so only its stated count says it steps at all.
+  if (trailing > 0 && last) out += `<tspan ${[px(last.x0), py(last), `${LINES_ATTR}="${trailing}"`].join(' ')}></tspan>`;
   return out;
 }
