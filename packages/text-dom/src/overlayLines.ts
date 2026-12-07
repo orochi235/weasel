@@ -6,6 +6,7 @@
  */
 
 import { isHardLineBreak } from '@weasel-js/text';
+import { isElement, isText } from './ownDocument';
 
 /** Elements whose boundary ends a line. */
 export const BLOCK_TAGS: ReadonlySet<string> = new Set(['DIV', 'P']);
@@ -15,12 +16,6 @@ export const BREAK_ATTR = 'data-break';
 
 /** What a CR that opens a CRLF stands in as: the LF breaks, and a CR would draw as a space. */
 export const ZERO_WIDTH = '​';
-
-export const isElement = (n: Node | null | undefined): n is Element => n?.nodeType === 1;
-export const isText = (n: Node | null | undefined): n is Text => n?.nodeType === 3;
-/** An HTML element of any window: `instanceof HTMLElement` fails for one made in an iframe. */
-export const isHtmlElement = (n: Node | null | undefined): n is HTMLElement =>
-  isElement(n) && n.namespaceURI === 'http://www.w3.org/1999/xhtml';
 
 /** A line break with no text node of its own: a `<br>`, or a block's edge, `at` being where the next line starts. */
 export type LineBreakAt = { br: Element } | { block: Element; at: { node: Node; offset: number } };

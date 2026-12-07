@@ -7,7 +7,8 @@
  */
 
 import { isHardLineBreak } from '@weasel-js/text';
-import { BREAK_ATTR, isElement, ZERO_WIDTH } from './overlayLines';
+import { BREAK_ATTR, ZERO_WIDTH } from './overlayLines';
+import { docOf, isElement } from './ownDocument';
 
 export { BREAK_ATTR, restoreBreak, sourceText } from './overlayLines';
 
@@ -26,16 +27,17 @@ export function inBreakStandIn(overlay: Element, node: Node): boolean {
  * CRLF split across two runs.
  */
 export function appendOverlayText(parent: Node, text: string, next = NaN): void {
+  const doc = docOf(parent);
   let from = 0;
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i);
     if (c === 10 || !isHardLineBreak(c)) continue;
-    if (i > from) parent.appendChild(document.createTextNode(text.slice(from, i)));
-    const span = document.createElement('span');
+    if (i > from) parent.appendChild(doc.createTextNode(text.slice(from, i)));
+    const span = doc.createElement('span');
     span.setAttribute(BREAK_ATTR, c.toString(16));
     span.textContent = c === 13 && (i + 1 < text.length ? text.charCodeAt(i + 1) : next) === 10 ? ZERO_WIDTH : '\n';
     parent.appendChild(span);
     from = i + 1;
   }
-  if (from < text.length) parent.appendChild(document.createTextNode(text.slice(from)));
+  if (from < text.length) parent.appendChild(doc.createTextNode(text.slice(from)));
 }

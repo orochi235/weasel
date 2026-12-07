@@ -32,16 +32,17 @@ function cssBaseline(el: HTMLElement): number {
   const key = [fontFamily, fontWeight, fontStyle, fontSize, lineHeight, textRendering].join('|');
   const cached = CSS_BASELINES.get(key);
   if (cached !== undefined) return cached;
-  const line = document.createElement('div');
+  const doc = el.ownerDocument;
+  const line = doc.createElement('div');
   Object.assign(line.style, {
     position: 'absolute', left: '0', top: '0', width: '100px', margin: '0', padding: '0', border: '0',
     visibility: 'hidden', whiteSpace: 'pre', fontFamily, fontWeight, fontStyle, fontSize, lineHeight, textRendering,
   });
-  const mark = document.createElement('span');
+  const mark = doc.createElement('span');
   Object.assign(mark.style, { display: 'inline-block', width: '0', height: '0', verticalAlign: 'baseline' });
   line.appendChild(mark);
   const [o, ex, ey] = [[0, 0], [100, 0], [0, 100]].map(([x, y]) => {
-    const pin = document.createElement('span');
+    const pin = doc.createElement('span');
     Object.assign(pin.style, { position: 'absolute', left: `${x}px`, top: `${y}px`, width: '0', height: '0' });
     line.appendChild(pin);
     return pin;
@@ -50,7 +51,7 @@ function cssBaseline(el: HTMLElement): number {
   const baseline = layoutY(o.getBoundingClientRect(), ex.getBoundingClientRect(), ey.getBoundingClientRect(), mark.getBoundingClientRect());
   line.remove();
   // A web font still loading is measured as its fallback; ask again later.
-  if (baseline > 0 && document.fonts?.status !== 'loading') {
+  if (baseline > 0 && doc.fonts?.status !== 'loading') {
     if (CSS_BASELINES.size >= 64) CSS_BASELINES.clear();
     CSS_BASELINES.set(key, baseline);
   }

@@ -5,6 +5,7 @@
  */
 
 import { walkOverlayNodes, type LineBreakAt } from './overlayLines';
+import { docOf } from './ownDocument';
 
 /** One stretch of the overlay's text, in document order: a text node, or a line break with none of its own. */
 export type OverlayPiece = { text: Text } | LineBreakAt;
@@ -80,7 +81,7 @@ export function domPositionToCharOffset(
 ): number {
   const pieces = overlayPieces(parent);
   let total = 0;
-  const isText = node.nodeType === Node.TEXT_NODE;
+  const isText = node.nodeType === 3;
   if (isText) {
     for (const piece of pieces) {
       if (!('text' in piece)) { total += 1; continue; }
@@ -90,7 +91,7 @@ export function domPositionToCharOffset(
     // An empty text node is no piece, so it is placed among them as an element position is.
     total = 0;
   }
-  const point = document.createRange();
+  const point = docOf(parent).createRange();
   point.setStart(node, Math.max(0, Math.min(offset, isText ? (node as Text).data.length : node.childNodes.length)));
   point.collapse(true);
   for (const piece of pieces) {

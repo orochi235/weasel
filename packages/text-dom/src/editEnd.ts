@@ -52,7 +52,7 @@ function openEdit(
 ): { overlay: HTMLElement; draft: EditDraft; held: TextStyle | null } | null {
   if (overlay && draft) return { overlay, draft, held };
   if (!carried) return null;
-  const detached = document.createElement('div');
+  const detached = carried.content.ownerDocument.createElement('div');
   detached.append(carried.content.cloneNode(true));
   return { overlay: detached, draft: carried.draft, held: carried.held };
 }

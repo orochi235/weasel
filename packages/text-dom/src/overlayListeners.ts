@@ -7,6 +7,7 @@ import { editEnd, imeKey } from '@weasel-js/ui-input';
 import type { OverlayHistory } from './overlayHistory';
 import type { typingHandlers } from './overlayTyping';
 import { readSelectionOffsets } from './overlaySelection';
+import { isElement, isNode } from './ownDocument';
 import { toggleForKey } from './styleShortcuts';
 import type { StyleToggle, UseTextEditOptions } from './textEditTypes';
 
@@ -62,7 +63,7 @@ export function listenToOverlay(
   // runs ahead of whatever the click was aimed at.
   const onPointerDownOutside = (e: Event) => {
     const target = e.target;
-    if (!(target instanceof Node) || scroll.contains(target)) return;
+    if (!isNode(target) || scroll.contains(target)) return;
     if (isChrome(optsRef.current, target)) return;
     commit();
   };
@@ -77,17 +78,18 @@ export function listenToOverlay(
     compositionstart: typing.onCompositionStart, compositionend: typing.onCompositionEnd,
   }) as Array<[string, EventListener]>;
   for (const [type, fn] of listeners) overlay.addEventListener(type, fn);
-  document.addEventListener('pointerdown', onPointerDownOutside, true);
+  const doc = overlay.ownerDocument;
+  doc.addEventListener('pointerdown', onPointerDownOutside, true);
   // `selectionchange` only exists on the document.
-  document.addEventListener('selectionchange', onSelectionChange);
+  doc.addEventListener('selectionchange', onSelectionChange);
 
   return () => {
     for (const [type, fn] of listeners) overlay.removeEventListener(type, fn);
-    document.removeEventListener('pointerdown', onPointerDownOutside, true);
-    document.removeEventListener('selectionchange', onSelectionChange);
+    doc.removeEventListener('pointerdown', onPointerDownOutside, true);
+    doc.removeEventListener('selectionchange', onSelectionChange);
   };
 }
 
 function isChrome(opts: Pick<UseTextEditOptions, 'isEditorChrome'>, el: EventTarget | null): boolean {
-  return el instanceof Element && (opts.isEditorChrome?.(el) ?? false);
+  return isElement(el) && (opts.isEditorChrome?.(el) ?? false);
 }

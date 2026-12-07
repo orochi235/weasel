@@ -3,6 +3,7 @@
 import { isEditableTarget } from '@weasel-js/gestures';
 import type { StyledRun } from '@weasel-js/text';
 import { charOffsetToDomPosition, domPositionToCharOffset, runsToDom, type OverlayRunBase } from './domRuns';
+import { docOf, isElement, selectionIn } from './ownDocument';
 import type { TextEditSelection } from './textEditTypes';
 
 /**
@@ -10,7 +11,7 @@ import type { TextEditSelection } from './textEditTypes';
  * when there is no selection or it lies outside the overlay.
  */
 export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | null {
-  const sel = window.getSelection();
+  const sel = selectionIn(overlay);
   if (!sel || sel.rangeCount === 0) return null;
   const range = sel.getRangeAt(0);
   if (!overlay.contains(range.startContainer) || !overlay.contains(range.endContainer)) {
@@ -29,13 +30,13 @@ export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | 
 export function selectOffsets(overlay: HTMLElement, { start, end, backward }: TextEditSelection): void {
   const a = charOffsetToDomPosition(overlay, start);
   const b = charOffsetToDomPosition(overlay, end);
-  const sel = window.getSelection();
+  const sel = selectionIn(overlay);
   if (!a || !b || !sel) return;
   if (backward && start < end) {
     sel.setBaseAndExtent(b.node, b.offset, a.node, a.offset);
     return;
   }
-  const range = document.createRange();
+  const range = docOf(overlay).createRange();
   range.setStart(a.node, a.offset);
   range.setEnd(b.node, b.offset);
   sel.removeAllRanges();
@@ -59,7 +60,7 @@ export function writeRunsPreservingSelection(
   range: TextEditSelection,
   base: OverlayRunBase,
 ): void {
-  const active = document.activeElement;
+  const active = docOf(overlay).activeElement;
   const inTextEntry = active !== overlay && !overlay.contains(active) && isEditableTarget(active);
   runsToDom(runs, overlay, base);
   if (!inTextEntry) selectOffsets(overlay, range);
@@ -78,9 +79,9 @@ export function writeRunsPreservingSelection(
 export function restoreOverlayFocus(
   overlay: HTMLElement, range: TextEditSelection, focus: (() => void) | null = null,
 ): void {
-  const active = document.activeElement;
+  const active = docOf(overlay).activeElement;
   if (active === overlay || overlay.contains(active)) return;
-  if (isEditableTarget(active) || (active instanceof Element && active.closest('[role="dialog"]') !== null)) return;
+  if (isEditableTarget(active) || (isElement(active) && active.closest('[role="dialog"]') !== null)) return;
   if (focus) focus();
   else overlay.focus({ preventScroll: true });
   selectOffsets(overlay, range);

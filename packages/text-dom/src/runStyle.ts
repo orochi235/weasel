@@ -5,6 +5,7 @@
 
 import { isPaint, type Fill, type ScreenLength, type Stroke } from '@weasel-js/paint';
 import { scriptMetricsFor, type resolveRunFace, type FontVariantCaps, type StyledRun, type TextTransform } from '@weasel-js/text';
+import { isHtmlElement } from './ownDocument';
 
 /** Holds, as JSON, a run fill its span's CSS color cannot say: a gradient, a
  *  pattern, or `null` for no fill. */
@@ -292,7 +293,7 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   if (isSmallCapsPiece(el)) return parent;
   const next: StyleState = { ...parent };
   readTag(el.tagName, next);
-  if (!(el instanceof HTMLElement)) return next;
+  if (!isHtmlElement(el)) return next;
   readWeight(el, next);
   const fs = el.style.fontStyle;
   // Oblique is a slant too, and italic is the run model's one spelling of it.

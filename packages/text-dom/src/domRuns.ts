@@ -16,6 +16,7 @@ import {
 
 import { appendOverlayText } from './overlayBreaks';
 import { walkOverlayNodes } from './overlayLines';
+import { docOf } from './ownDocument';
 import { SMALL_CAPS_SCALE_PROPERTY, writeSmallCaps, type OverlayRunBase } from './overlaySmallCaps';
 
 export { charOffsetToDomPosition, domPositionToCharOffset } from './domOffsets';
@@ -72,7 +73,7 @@ export function runsToDom(
   let before = '';
   const all = runs.map((r) => r.text).join('');
   for (const run of runs) {
-    const span = document.createElement('span');
+    const span = docOf(parent).createElement('span');
     span.setAttribute('data-run', '');
     const next = all.charCodeAt(before.length + run.text.length);
     const face = resolveRunFace(run, base);

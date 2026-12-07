@@ -5,6 +5,7 @@ import { resolveRunFace } from '@weasel-js/text';
 import { cssFontFamilyLoading } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
 import { charOffsetToDomPosition } from './domRuns';
+import { docOf } from './ownDocument';
 import type { TextEditSelection } from './textEditTypes';
 
 /**
@@ -27,7 +28,7 @@ export function holdForFaces(style: ResolvedTextStyle, runs: readonly StyledRun[
 /** The selection an edit opens with: the whole text, a caret at its end, a
  *  caret `caret` characters in, clamped to the text, or the range given. */
 export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end' | TextEditSelection): Range {
-  const range = document.createRange();
+  const range = docOf(overlay).createRange();
   if (caret === 'all') {
     range.selectNodeContents(overlay);
     return range;
@@ -46,12 +47,13 @@ export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end'
 }
 
 /**
- * Inject a `<style>` element scoped to `overlayClass` so the edit overlay's
+ * Inject a `<style>` element into `doc`, scoped to `overlayClass` so the edit overlay's
  * `::selection` matches the configured colors, or `null` when none are set.
  * A value that is not a CSS color is left out with a warning: it comes from
  * stored document data and is written into a page-wide stylesheet.
  */
 export function installSelectionStyle(
+  doc: Document,
   overlayClass: string,
   style: ResolvedTextStyle,
 ): HTMLStyleElement | null {
@@ -61,10 +63,10 @@ export function installSelectionStyle(
   const color = selectionColorOf('selectionColor', style.selectionColor);
   if (color !== null) decls.push(`color: ${color};`);
   if (decls.length === 0) return null;
-  const el = document.createElement('style');
+  const el = doc.createElement('style');
   // A run span's text takes its own `::selection`, not the overlay's, where highlights don't inherit.
   el.textContent = `.${overlayClass}::selection, .${overlayClass} *::selection { ${decls.join(' ')} }`;
-  document.head.appendChild(el);
+  doc.head.appendChild(el);
   return el;
 }
 

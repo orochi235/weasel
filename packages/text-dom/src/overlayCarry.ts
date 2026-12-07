@@ -48,7 +48,7 @@ export function useEditCarry(host: EditCarryHost) {
   ) => {
     if (editingIdRef.current !== id || optsRef.current.container === container) return;
     const selection = readSelectionOffsets(overlay) ?? selectionRef.current;
-    const content = document.createDocumentFragment();
+    const content = overlay.ownerDocument.createDocumentFragment();
     content.append(...overlay.childNodes);
     const at = pendingAtRef.current;
     carryRef.current = {

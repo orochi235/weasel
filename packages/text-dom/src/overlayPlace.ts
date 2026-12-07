@@ -25,8 +25,8 @@ export interface OverlayBoxes {
 /** Put `overlay` in its parents, in `container`. Both pass pointer input
  *  through, except where a clipping node's box scrolls. */
 export function mountOverlayBoxes(container: HTMLElement, overlay: HTMLElement): OverlayBoxes {
-  const clip = bareBox();
-  const scroll = bareBox();
+  const clip = bareBox(container.ownerDocument);
+  const scroll = bareBox(container.ownerDocument);
   clip.appendChild(scroll);
   scroll.appendChild(overlay);
   container.appendChild(clip);
@@ -40,8 +40,8 @@ export function mountOverlayBoxes(container: HTMLElement, overlay: HTMLElement):
   };
 }
 
-function bareBox(): HTMLDivElement {
-  const el = document.createElement('div');
+function bareBox(doc: Document): HTMLDivElement {
+  const el = doc.createElement('div');
   el.style.position = 'absolute';
   el.style.margin = '0';
   el.style.padding = '0';

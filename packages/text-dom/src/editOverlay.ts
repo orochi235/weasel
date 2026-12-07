@@ -6,6 +6,7 @@ import { domToRuns } from './domRuns';
 import { seedDraft, type EditDraft } from './overlayDraft';
 import { holdForFaces, installSelectionStyle, openingRange } from './overlayOpen';
 import { selectOffsets } from './overlaySelection';
+import { selectionIn } from './ownDocument';
 import { mountOverlayBoxes, placeOverlay, type OverlayBoxes } from './overlayPlace';
 import { applyOverlayStyle } from './overlayStyle';
 import type { TextEditClipRect, TextEditScreenPose, TextEditSelection } from './textEditTypes';
@@ -53,7 +54,7 @@ export function openEditOverlay(
   caret: number | 'all' | 'end' | TextEditSelection,
 ): EditOverlay {
   const { style } = node;
-  const overlay = document.createElement('div');
+  const overlay = container.ownerDocument.createElement('div');
   const overlayClass = `weasel-text-edit-${++OVERLAY_SEQ}`;
   overlay.classList.add(overlayClass);
   overlay.setAttribute('contenteditable', 'true');
@@ -63,7 +64,7 @@ export function openEditOverlay(
   applyOverlayStyle(overlay, style);
   const hold = holdFor > 0 ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? []) : null;
   if (hold) overlay.style.opacity = '0';
-  const styleEl = installSelectionStyle(overlayClass, style);
+  const styleEl = installSelectionStyle(container.ownerDocument, overlayClass, style);
   const boxes = mountOverlayBoxes(container, overlay);
 
   const place = () => {
@@ -86,7 +87,7 @@ export function openEditOverlay(
   // Focus first, then place the caret: focusing an editable host itself
   // moves the selection (jsdom collapses to the start; browsers vary).
   boxes.scroller.focus();
-  const sel = window.getSelection();
+  const sel = selectionIn(overlay);
   if (typeof caret === 'object' && caret.backward) selectOffsets(overlay, caret);
   else { sel?.removeAllRanges(); sel?.addRange(range); }
 
