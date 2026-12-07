@@ -136,12 +136,15 @@ export class LineTracker {
    *  off the line's baseline, or states how many lines it steps, which a
    *  pitch written as 0 does not show; without an `x` it only moves its glyphs off the
    *  line. `inherited` is the enclosing `<text>`'s `y` and `dy` for the
-   *  tspan's first glyph, used where the tspan has none of its own. Call once
+   *  tspan's first glyph, used where the tspan has none of its own, and
+   *  whether its `x` list places that glyph. Call once
    *  per tspan, in order. `afterText` is whether any text precedes it: the
    *  first line's own placement is not a pitch. A tspan with no glyphs
    *  (`glyphs` false) positions no character, so it moves nothing and opens
    *  no line unless it states one, as weasel's writer does for breaks. */
-  startsLine(tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number } = {}, glyphs = true): number {
+  startsLine(
+    tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number; x?: boolean } = {}, glyphs = true,
+  ): number {
     if (!glyphs && !statesLines(tspan)) return 0;
     const from = this.lineY;
     const y = tspan.hasAttribute('y') ? readFirstLength(tspan, 'y', this.at, this.onWarn) : inherited.y;
@@ -152,7 +155,7 @@ export class LineTracker {
     const stated = Number(tspan.getAttribute(LINES_ATTR) ?? NaN);
     // Only a vertical move of its own steps down: an `x` alone keeps a pen raised by earlier glyphs where it is.
     const moved = (y !== undefined || dy !== 0) && Math.abs(this.at - from) >= 1e-9;
-    if (!tspan.hasAttribute('x') || !(moved || stated > 0)) return 0;
+    if (!(tspan.hasAttribute('x') || inherited.x === true) || !(moved || stated > 0)) return 0;
     this.lineY = this.at;
     const fits = !(stated > MAX_STATED_LINES);
     if (!fits) this.onWarn(`<tspan ${LINES_ATTR}="${tspan.getAttribute(LINES_ATTR)}"> states more than ${MAX_STATED_LINES} lines; read as one`);

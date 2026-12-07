@@ -185,3 +185,10 @@ describe('a tspan that only resets x after a raised one', () => {
     expect(node.text).toBe('ABC');
   });
 });
+
+describe('a tspan placed by the text\'s x list', () => {
+  it('opens a line where it moves to a new baseline, as one with its own x does', () => {
+    expect(text('<text x="10 10" y="20">A<tspan y="40">B</tspan></text>').node.text).toBe('A\nB');
+    expect(text('<text x="10" y="20">A<tspan y="40">B</tspan></text>').node.text).toBe('AB');
+  });
+});

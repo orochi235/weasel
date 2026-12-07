@@ -91,9 +91,10 @@ export function readRuns(
         turn(run.text);
         continue;
       }
+      const x = moves.placesNext;
       const inherited = moves.take(glyphCount(run.text));
       const afterText = runLines.some((line) => line.some((r) => r.text.trim() !== ''));
-      const lines = tracker.startsLine(sp, afterText, { y: inherited.y[0], dy: inherited.dy[0] }, run.text !== '');
+      const lines = tracker.startsLine(sp, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, run.text !== '');
       // A tspan opening the text steps down from nothing, so it breaks no
       // line unless it says how many it stepped.
       if (runLines.length === 1 && runLines[0].every((r) => r.text === '') && statesLines(sp)) leading += lines;
@@ -124,9 +125,10 @@ function lineOpenings(el: Element, pieces: readonly Piece[], fontSize: number): 
   let afterText = false;
   return pieces.map(({ tspan, run }) => {
     const glyphs = Array.from(run.text);
+    const x = moves.placesNext;
     const inherited = moves.take(glyphs.length);
     const from = tracker.baseline;
-    if (tspan) tracker.startsLine(tspan, afterText, { y: inherited.y[0], dy: inherited.dy[0] }, glyphs.length > 0);
+    if (tspan) tracker.startsLine(tspan, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, glyphs.length > 0);
     const opens = tracker.baseline !== from;
     risesOver(glyphs, tspan ? movesOf(tspan, quiet) : NO_MOVES, inherited, tracker, tspan !== null);
     if (run.text.trim() !== '') afterText = true;
