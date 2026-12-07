@@ -176,6 +176,16 @@ describe('prefsToolOptionValues', () => {
     expect(values.get('rect')).toBe(first);
     expect(listener).toHaveBeenCalledTimes(2);
   });
+
+  it('answers the frozen empty values for an owner the store holds none for, and a fresh object once it does', () => {
+    const { values } = open();
+    const none = values.get('ghost');
+    expect(Object.isFrozen(none)).toBe(true);
+    expect(none).toEqual({});
+    values.set('ghost', 'sides', 3);
+    expect(values.get('ghost')).toEqual({ sides: 3 });
+    expect(values.get('ghost')).toBe(values.get('ghost'));
+  });
 });
 
 describe('tool ids and option keys named like Object.prototype members', () => {

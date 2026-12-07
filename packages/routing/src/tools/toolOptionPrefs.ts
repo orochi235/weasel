@@ -251,19 +251,23 @@ const NONE: Readonly<Record<string, unknown>> = Object.freeze({});
  * default the host gave it.
  */
 export function prefsToolOptionValues(store: ToolOptionPrefsStore, base: string): ToolOptionValues {
-  const cache = new Map<string, { values: unknown; out: Readonly<Record<string, unknown>> }>();
+  // Each owner's subtree as last read, and the answer given for it: only owners the store holds values for, and no
+  // more of the store than their own subtree, so the cache is bounded by what the store holds.
+  const cache = new Map<string, { held: unknown; out: Readonly<Record<string, unknown>> }>();
   return {
     get(owner) {
-      const values = store.values();
-      const hit = cache.get(owner);
-      if (hit && hit.values === values) return hit.out;
-      const tree = subtree(values, base);
+      const tree = subtree(store.values(), base);
       // The store nests a dotted name, so a tool id `a.b` is kept at `a` → `b`.
       const held = tree && subtree(tree, owner);
-      let out = held && typeof held === 'object' ? (held as Readonly<Record<string, unknown>>) : NONE;
+      if (!held) {
+        cache.delete(owner);
+        return NONE;
+      }
+      const hit = cache.get(owner);
+      if (hit?.held === held) return hit.out;
       // An unchanged answer keeps its identity, so a subscriber comparing it sees no change.
-      if (hit && deepEqual(hit.out, out)) out = hit.out;
-      cache.set(owner, { values, out });
+      const out = hit && deepEqual(hit.out, held) ? hit.out : (held as Readonly<Record<string, unknown>>);
+      cache.set(owner, { held, out });
       return out;
     },
     set: (owner, key, value) => store.set(pathOf(base, owner, key), value),
