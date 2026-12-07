@@ -33,7 +33,7 @@ export interface SolveIkOptions {
   /** Two-joint chains only: the middle joint bends toward this point, in
    *  skeleton space. Without it the chain keeps the bend the input pose has. */
   pole?: IkPoint;
-  /** Most CCD sweeps to run, finite. Default 32. */
+  /** Most CCD sweeps to run, a whole number. Default 32. */
   iterations?: number;
   /** Tip-to-target distance that counts as reached, in skeleton units.
    *  Default 0.01. */
@@ -61,16 +61,16 @@ function clampAngle(v: number, limit: IkLimit | undefined): number {
   return Math.abs(wrapAngle(v - limit.min, 'min')) <= Math.abs(wrapAngle(v - limit.max, 'min')) ? limit.min : limit.max;
 }
 
-/** Throws on a target, tip or pole that is not finite, which would pose the chain NaN, and on an
- *  iteration count or tolerance that is NaN or negative, which would skip every sweep. */
+/** Throws on a target, tip or pole that is not finite, which would pose the chain NaN; on an
+ *  iteration count that is not a whole number of at least 0; and on a tolerance that is NaN or negative. */
 function checkOptions({ target, tip, pole, iterations = 32, tolerance = 0.01 }: SolveIkOptions): void {
   for (const [what, p] of [['target', target], ['tip', tip], ['pole', pole]] as const) {
     if (p && !(Number.isFinite(p.x) && Number.isFinite(p.y))) {
       throw new RangeError(`solveIk: the ${what} is a finite point, not (${p.x}, ${p.y})`);
     }
   }
-  if (!(Number.isFinite(iterations) && iterations >= 0)) {
-    throw new RangeError(`solveIk: iterations is a finite count of at least 0, not ${iterations}`);
+  if (!(Number.isInteger(iterations) && iterations >= 0)) {
+    throw new RangeError(`solveIk: iterations is a whole count of at least 0, not ${iterations}`);
   }
   if (!(tolerance >= 0)) throw new RangeError(`solveIk: tolerance is a distance of at least 0, not ${tolerance}`);
 }
@@ -102,7 +102,8 @@ function bendSide(
  * that reach the target it takes the one on `pole`'s side, or the input pose's
  * side, and falls back to the other bend and then to CCD when limits refuse it.
  * A target beyond the chain's reach straightens the chain toward it. Throws a `RangeError` on a
- * `target`, `tip` or `pole` that is not finite, and on `iterations` or `tolerance` that is NaN or negative.
+ * `target`, `tip` or `pole` that is not finite, on `iterations` that is not a whole number of at least 0,
+ * and on `tolerance` that is NaN or negative.
  */
 export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOptions): IkResult {
   const { tip, target, limits } = options;

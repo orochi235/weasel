@@ -179,6 +179,7 @@ describe('solveIk', () => {
     expect(() => solveIk(ARM, {}, { ...base, tolerance: -1 })).toThrow(RangeError);
     expect(() => solveIk(ARM, {}, { ...base, iterations: NaN })).toThrow(RangeError);
     expect(() => solveIk(ARM, {}, { ...base, iterations: Infinity })).toThrow(RangeError);
+    expect(() => solveIk(LONG, {}, { ...LONG_CHAIN, target: { x: 5, y: 25 }, iterations: 0.5 })).toThrow(/whole/);
   });
 
   it('throws when a chain joint is not the parent of the next', () => {

@@ -4968,3 +4968,5 @@ Calls the lanes made without a ruling:
   a set of the handle objects the animator issues; that would refuse a wrapper of the animator's own handle, such as
   core's rewinding pose spring that `staggerSpringPose({ rewind: true })` returns. A handle of another animator whose id
   happens to match one this animator issued still passes, and is watched by that id.
+- 2026-12-06 (the fixer's call): `solveIk` throws a `RangeError` on an `iterations` that is not a whole number, as it
+  does on a negative one. Taking the floor, so `0.5` runs no sweep, was the alternative.
