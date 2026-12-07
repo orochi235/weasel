@@ -123,7 +123,7 @@ export const releaseCompoundAction: Action & { requires: string[] } = {
     if (nodes.length === 0) return ActionDisabledReason.SelectionRequired;
     const compound = nodes.filter((n) => isCompound(n.path));
     if (compound.length === 0) return ActionDisabledReason.NotApplicable;
-    const scene = deps.scene;
+    const scene = deps?.scene;
     return !scene || compound.some((n) => !removesLocked(scene, n.id)) ? true : ActionDisabledReason.Locked;
   },
 };
