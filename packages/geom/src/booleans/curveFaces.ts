@@ -104,7 +104,7 @@ function runsOf(along: readonly Along[][], flat: Flat): number[][] {
 const filled = (w: number, rule: PathFillRule): boolean => (rule === 'evenodd' ? (w & 1) !== 0 : w !== 0);
 
 /** Each cycle's cover as a sorted list of inputs, keyed by those lists joined. */
-function coverKeys(winding: Int16Array, rules: readonly PathFillRule[], cycles: number): string[] {
+function coverKeys(winding: Int32Array, rules: readonly PathFillRule[], cycles: number): string[] {
   const n = rules.length;
   const out: string[] = [];
   for (let c = 0; c < cycles; c++) {

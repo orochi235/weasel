@@ -85,8 +85,8 @@ export function leftmost(a: Linked, cycle: readonly number[]): number {
  * outside is seeded by a ray from its leftmost vertex across the other pieces'
  * edges, and the rest follow edge by edge.
  */
-export function cycleWindings(a: Linked, c: Cycles, runs: readonly (readonly number[])[], inputs: number): Int16Array {
-  const winding = new Int16Array(c.cycles.length * inputs);
+export function cycleWindings(a: Linked, c: Cycles, runs: readonly (readonly number[])[], inputs: number): Int32Array {
+  const winding = new Int32Array(c.cycles.length * inputs);
   const done = new Uint8Array(c.cycles.length);
   const edgePiece = (e: number) => c.piece[c.cycleOf[2 * e]!]!;
   for (const [piece, start] of c.outside) {
