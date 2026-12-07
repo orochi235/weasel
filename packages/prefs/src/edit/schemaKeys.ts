@@ -14,10 +14,16 @@ export function takesDottedKey(parent: SchemaNode, node: SchemaNode): boolean {
   return isPrefLeaf(node) && branchUnder(parent) === 'section';
 }
 
-/** `name` as a camelCase key: `'Line width'` gives `'lineWidth'`. Empty when the name holds no letter or digit;
- *  prefixed with `_` when it would start with a digit. */
+/** `key` as one `node` can take under `parent`: each `.` of a dotted key written `_` where {@link takesDottedKey}
+ *  says it cannot be a path, so a field moved or copied out of a section's scope stays one step. */
+export function keyFor(parent: SchemaNode, node: SchemaNode, key: string): string {
+  return key.includes('.') && !takesDottedKey(parent, node) ? key.replaceAll('.', '_') : key;
+}
+
+/** `name` as a camelCase key: `'Line width'` gives `'lineWidth'`, and an accented letter its base (`'Café'`, `'cafe'`).
+ *  Empty when the name holds no letter or digit; prefixed with `_` when it would start with a digit. */
 export function keyFromName(name: string): string {
-  const words = name.match(/[A-Za-z0-9]+/g) ?? [];
+  const words = name.normalize('NFD').replace(/\p{M}/gu, '').match(/[A-Za-z0-9]+/g) ?? [];
   const key = words
     .map((w, i) => (i === 0 ? w.charAt(0).toLowerCase() + w.slice(1) : w.charAt(0).toUpperCase() + w.slice(1)))
     .join('');
@@ -61,25 +67,46 @@ export function uniqueLeafKey(kids: ChildMap, key: string): string {
 }
 
 /** The key `section`, set down inside a moved or copied section, takes: where `panel` (see {@link panelScopeAt}), one
- *  no leaf of `leafKeys` holds, claimed there; elsewhere its own. */
-export function claimSectionKey(leafKeys: ChildMap, key: string, section: SchemaNode, panel: boolean): string {
+ *  no leaf of `leafKeys` holds nor a sibling of `siblings`, claimed there; elsewhere its own. */
+export function claimSectionKey(leafKeys: ChildMap, key: string, section: SchemaNode, panel: boolean, siblings: ChildMap = {}): string {
   if (!panel) return key;
-  const free = uniqueKey(Object.fromEntries(Object.entries(leafKeys).filter(([, n]) => isPrefLeaf(n))), key);
+  const free = uniqueKey({ ...Object.fromEntries(Object.entries(leafKeys).filter(([, n]) => isPrefLeaf(n))), ...siblings }, key);
+  setOwn(leafKeys, free, section);
+  return free;
+}
+
+/** `members` with each member re-keyed by `keyFor`, which is handed what it may not land on: every other member's
+ *  key as it was, and each key given out before it. */
+export function rekeyMembers(members: ChildMap, keyFor: (key: string, kid: SchemaNode, siblings: ChildMap) => [string, SchemaNode]): ChildMap {
+  const placed: ChildMap = {};
+  for (const [key, kid] of Object.entries(members)) {
+    const siblings: ChildMap = { ...Object.fromEntries(Object.entries(members).filter(([k]) => k !== key)), ...placed };
+    const [next, node] = keyFor(key, kid, siblings);
+    setOwn(placed, next, node);
+  }
+  return placed;
+}
+
+/** The key a section set down at the top of a move or copy takes: one `taken` holds no node at, and where `panel`, no
+ *  leaf of `leafKeys` either, which holds the leaves set down before it; claimed in `leafKeys`. */
+export function claimTopSectionKey(taken: ChildMap, leafKeys: ChildMap, key: string, section: SchemaNode, panel: boolean): string {
+  const leaves = panel ? Object.fromEntries(Object.entries(leafKeys).filter(([, n]) => isPrefLeaf(n))) : {};
+  const free = uniqueKey({ ...taken, ...leaves }, key);
   setOwn(leafKeys, free, section);
   return free;
 }
 
 /** `node` with each leaf it holds as a section, at any depth, keyed as {@link uniqueLeafKey} gives against `leafKeys`
- *  and claimed there: a section's key is no part of a value path, so its leaves join the scope it is set down in. Where
+ *  and its siblings, and claimed there: a section's key is no part of a value path, so its leaves join the scope it is set down in. Where
  *  `panel`, each section inside it is keyed as {@link claimSectionKey} gives. */
 export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap, panel = false): SchemaNode {
   if (!isPrefSection(node)) return node;
-  const members = Object.fromEntries(Object.entries(node.members).map(([key, kid]): [string, SchemaNode] => {
-    if (!isPrefLeaf(kid)) return [claimSectionKey(leafKeys, key, kid, panel), claimLeafKeys(kid, leafKeys, panel)];
-    const free = uniqueLeafKey(leafKeys, key);
+  const members = rekeyMembers(node.members, (key, kid, siblings) => {
+    if (!isPrefLeaf(kid)) return [claimSectionKey(leafKeys, key, kid, panel, siblings), claimLeafKeys(kid, leafKeys, panel)];
+    const free = uniqueLeafKey({ ...leafKeys, ...siblings }, key);
     setOwn(leafKeys, free, kid);
     return [free, kid];
-  }));
+  });
   const same = Object.keys(members).every((key, i) => key === Object.keys(node.members)[i] && getOwn(members, key) === getOwn(node.members, key));
   return same ? node : { ...node, members } as SchemaNode;
 }
@@ -181,6 +208,24 @@ export function keyClashes(root: SchemaRoot): Map<string, string> {
   };
   walk(root, null);
   return out;
+}
+
+/** Throws where a member of the section `node`, at any depth, would take a key the scope it joins holds: a leaf one of
+ *  `leafKeys` (what {@link keysTakenAt} gives for a leaf there) or another member's, and where `panel`, a section a
+ *  leaf's. `key` is the one `node` takes. */
+export function checkMemberKeys(node: SchemaNode, key: string, leafKeys: ChildMap, panel: boolean): void {
+  if (!isPrefSection(node)) return;
+  const scope: ChildMap = { ...leafKeys };
+  if (panel) setOwn(scope, key, node);
+  const walk = (section: SchemaNode): void => {
+    for (const [k, kid] of Object.entries(childrenOf(section) ?? {})) {
+      if (isPrefLeaf(kid)) checkKey(scope, k, true);
+      else if (panel && isPrefLeaf(getOwn(scope, k) ?? kid)) throw new Error(`schemaEdit: ${taken(k)}`);
+      if (isPrefLeaf(kid) || panel) setOwn(scope, k, kid);
+      if (isPrefSection(kid)) walk(kid);
+    }
+  };
+  walk(node);
 }
 
 export function checkKey(kids: ChildMap, key: string, dotted: boolean, self?: string | SchemaNode): void {

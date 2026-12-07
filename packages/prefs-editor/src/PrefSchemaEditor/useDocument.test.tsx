@@ -118,6 +118,21 @@ describe('useDocument', () => {
     expect(sentUnder.size).toBe(0);
   });
 
+  it('takes what it sent against the baseline it was edited on, which the host has since replaced', async () => {
+    const asked: Array<[Doc, Doc | undefined]> = [];
+    const watching: DocumentCodec<Doc> = { ...codec, afterTaken: (_value, _sent, base, editedOn) => (asked.push([base, editedOn]), base) };
+    const accepted: Doc = { n: 1 };
+    const { result, rerender } = renderHook(({ base, taken }: { base: Doc; taken: boolean }) => {
+      const [value, setValue] = useState(BASE);
+      return useDocument({ value, onChange: setValue, base, codec: watching, opened: null, draftKey: 'k', draftStorage: memory(), taken, selection: { get: () => [], set: () => {} } });
+    }, { initialProps: { base: BASE, taken: false } });
+    act(() => result.current.commit({ n: 1 }));
+    await act(() => result.current.send(async () => {}));
+    rerender({ base: accepted, taken: true });
+    expect(asked).toEqual([[accepted, BASE]]);
+    expect(asked[0]![1]).toBe(BASE);
+  });
+
   it('keeps the later of two sends as sent when the earlier one lands last', async () => {
     const { result } = setup();
     let landFirst!: () => void;

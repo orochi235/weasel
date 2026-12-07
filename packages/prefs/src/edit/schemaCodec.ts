@@ -14,7 +14,7 @@ export function schemaCodec<S extends SchemaRoot>(types: PrefTypes): DocumentCod
     saveDraft: (key, value, base, stacks, savedAt, storage) => saveDraft(key, value, base, stacks, savedAt, storage, types),
     dropDraft,
     packSent: (value, base) => packSent(value, base, types),
-    afterTaken: (value, sent, base) => afterTaken(value, sent, base, types),
+    afterTaken: (value, sent, base, editedOn) => afterTaken(value, sent, base, types, editedOn),
     saveSent,
     openSent,
     dropSent,

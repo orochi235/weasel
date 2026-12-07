@@ -52,6 +52,18 @@ describe('schemaEdit', () => {
     expect(() => addNode(ROOT, 'a/x', 'k', { name: 'G', children: {} })).toThrow(/children/);
   });
 
+  it('refuses a section holding a member whose key the scope it joins holds', () => {
+    const num = (name: string): PrefLeaf => ({ kind: 'number', name, description: '', default: 0 });
+    const panel: PrefSection = { name: 'R', members: { size: num('Size'), look: { name: 'Look', members: {} } } };
+    expect(() => addNode(panel, null, 'advanced', { name: 'Advanced', members: { size: num('Size') } })).toThrow(/"size" is taken/);
+    expect(() => addNode(panel, null, 'advanced', { name: 'Advanced', members: { inner: { name: 'I', members: { size: num('S') } } } })).toThrow(/taken/);
+    expect(() => addNode(panel, null, 'advanced', { name: 'Advanced', members: { advanced: num('A') } })).toThrow(/taken/);
+    expect(() => addNode(panel, null, 'advanced', { name: 'Advanced', members: { size: { name: 'S', members: {} } } })).toThrow(/taken/);
+    expect(Object.keys(addNode(panel, null, 'advanced', { name: 'Advanced', members: { look: { name: 'L', members: {} }, width: num('W') } }).members)).toEqual(['size', 'look', 'advanced']);
+    const inBox = addNode(ROOT, 'z', 'k', { name: 'K', members: { x: num('X'), size: { name: 'S', members: {} } } });
+    expect(() => addNode(inBox, 'z', 'j', { name: 'J', members: { x: num('X2') } })).toThrow(/"x" is taken/);
+  });
+
   it('removes, and renames in place', () => {
     expect(keys(removeNode(ROOT, 'a/x'), 'a')).toEqual(['y']);
     expect(keys(renameKey(ROOT, 'a/x', 'xx'), 'a')).toEqual(['xx', 'y']);

@@ -7,7 +7,6 @@ import { isPrefLeaf, type PrefLeaf } from '../index';
 import { childrenOf, joinPath, nodeAt, ownChildrenOf, ownSlotOf, slotOf, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaEdit';
 import { containsCode, overridesOf, STUB } from './schemaExport';
 import { findType, NO_TYPES, type PrefTypes } from './types';
-import { upgradeStored } from './upgrade';
 
 export { SWAP, type DraftStorage };
 
@@ -248,9 +247,56 @@ function openSteps<R extends SchemaRoot>(stored: StoredSteps, onto: (packed: unk
   }
 }
 
+/** `unit`, a leaf's, naming its decimal places `places` where one saved before 2026-11-17 named them `precision`. */
+function upgradeUnit(unit: unknown): unknown {
+  if (!isPlainObject(unit) || !Object.hasOwn(unit, 'precision') || Object.hasOwn(unit, 'places')) return unit;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(unit)) setOwn(out, key === 'precision' ? 'places' : key, value);
+  return out;
+}
+
+/** `fields`, a packed map of nodes, with `fn` applied to each, wrapped again where {@link escaped} wrapped it. */
+function eachPacked(fields: unknown, fn: (node: unknown) => unknown): unknown {
+  if (!isPlainObject(fields)) return fields;
+  const held = Object.hasOwn(fields, DATA) ? fields[DATA] : fields;
+  if (!isPlainObject(held)) return fields;
+  const out: Record<string, unknown> = {};
+  for (const [key, node] of Object.entries(held)) setOwn(out, key, fn(node));
+  return held === fields ? out : { [DATA]: out };
+}
+
+/**
+ * `packed`, a schema {@link packDraft} wrote, as it would be written now. A stored schema carries no version, so each
+ * node's own `unit` is read for an old shape; nothing a node holds as data, such as its `meta` or `default`, is.
+ */
+export function upgradePacked(packed: unknown): unknown {
+  if (!isPlainObject(packed)) return packed;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(packed)) {
+    const upgraded = key === 'unit' ? upgradeUnit(value)
+      : key === 'children' || key === 'members' || key === 'variants' ? eachPacked(value, upgradePacked)
+      : key === 'item' ? upgradePacked(value)
+      : value;
+    setOwn(out, key, upgraded);
+  }
+  return out;
+}
+
+/** `stored`, a draft as storage holds it, with each schema in it as {@link upgradePacked} gives. */
+function upgradeDraft(stored: unknown): unknown {
+  if (!isPlainObject(stored)) return stored;
+  const steps = stored.steps;
+  return {
+    ...stored,
+    schema: upgradePacked(stored.schema),
+    ...(Object.hasOwn(stored, 'source') ? { source: upgradePacked(stored.source) } : {}),
+    ...(isPlainObject(steps) && Array.isArray(steps.schemas) ? { steps: { ...steps, schemas: steps.schemas.map(upgradePacked) } } : {}),
+  };
+}
+
 /** The draft saved under `key`; `null` when there is none, or storage cannot be read. */
 function readDraft(key: string, storage?: DraftStorage): StoredDraft | null {
-  const draft = upgradeStored(readLocal(key, storage));
+  const draft = upgradeDraft(readLocal(key, storage));
   return isPlainObject(draft) && typeof draft.savedAt === 'number' && isPlainObject(draft.schema) ? (draft as unknown as StoredDraft) : null;
 }
 

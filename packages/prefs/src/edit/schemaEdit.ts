@@ -1,6 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, type PrefAlias } from '../index';
-import { checkKey, claimLeafKeys, keysTakenAt, panelScopeAt, takesDottedKey, uniqueKey, uniqueLeafKey } from './schemaKeys';
+import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueLeafKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, isUnder, joinPath, keyOf, nodeAt, outermost, parentPath,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -15,12 +15,14 @@ export { isValidKey, keyClashes, keyFromName, keyProblem, keysTakenAt, takesDott
 export { heldValuePaths, rebaseValuePaths, valueMoves, valuePathOf, valuePathsAt, type ValueMove } from './valuePaths';
 export { aliasNodes, aliasOf, canAlias, copyNodes, VALUE_LINKS, type LinkRule } from './schemaCopy';
 
-/** `root` with `node` under `parent` (`null` is the root) at `key`, at `index` or last. Throws where `node` cannot nest. */
+/** `root` with `node` under `parent` (`null` is the root) at `key`, at `index` or last. Throws where `node` cannot nest,
+ *  or it or a member of it would take a key the scope it joins holds. */
 export function addNode<R extends SchemaRoot>(root: R, parent: string | null, key: string, node: SchemaNode, index?: number): R {
   const host = nodeAt(root, parent);
   checkFits(host, node);
   return editChildren(root, parent, (kids) => {
     checkKey(keysTakenAt(root, parent, isPrefLeaf(node)), key, !!host && takesDottedKey(host, node));
+    checkMemberKeys(node, key, keysTakenAt(root, parent, true), panelScopeAt(root, parent));
     return insertAt(kids, [[key, node]], index ?? Object.keys(kids).length);
   });
 }
@@ -153,7 +155,7 @@ export function shiftNodes<R extends SchemaRoot>(
     const leafKeys: ChildMap = { ...keysTakenAt(lifted, dest, true) };
     const panel = panelScopeAt(lifted, dest);
     const entries: Array<[string, SchemaNode]> = moving.map((m) => {
-      const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, m.key) : uniqueKey(taken, m.key);
+      const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, keyFor(destNode, m.node, m.key)) : claimTopSectionKey(taken, leafKeys, m.key, m.node, panel);
       const node = claimLeafKeys(m.node, leafKeys, panel);
       setOwn(taken, key, node);
       setOwn(leafKeys, key, node);

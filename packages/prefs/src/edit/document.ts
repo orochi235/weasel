@@ -27,8 +27,9 @@ export interface DocumentCodec<V> {
   dropDraft(key: string, storage?: DraftStorage): void;
   /** `value`, just submitted, as storage can hold it. */
   packSent(value: V, base: V): unknown;
-  /** `value` once what was `sent` is in `base`: edits made since the submission stay. */
-  afterTaken(value: V, sent: unknown, base: V): V;
+  /** `value` once what was `sent` is in `base`: edits made since the submission stay. `editedOn` is the baseline
+   *  `value` was edited on, whose code it holds; default: `base`. */
+  afterTaken(value: V, sent: unknown, base: V, editedOn?: V): V;
   /** Keep what {@link packSent} made beside the draft under `key`. */
   saveSent(key: string, sent: unknown, storage?: DraftStorage): void;
   /** What was last kept so; `null` with none. */

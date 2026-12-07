@@ -64,6 +64,30 @@ describe('a copy under a section root, where a leaf\'s key is the path its value
   });
 });
 
+describe('the key a section copied or moved under a section root takes', () => {
+  const root = (): PrefSection => ({ name: 'R', members: {
+    src: { name: 'Src', members: { holder: { name: 'Holder', members: { size: num('Size') } }, sizeAlias: { name: 'Other', members: {} } } },
+    dst: { name: 'Dst', members: { sizeAlias: { name: 'There', members: {} } } },
+  } });
+
+  it('is none a leaf copied ahead of it took', () => {
+    const { root: next, paths } = copyNodes(root(), ['src/holder', 'src/sizeAlias'], { parentPath: 'dst', index: 1 });
+    expect(members(next, 'dst/holder')).toEqual(['sizeAlias2']);
+    expect(paths).toEqual(['dst/holder', 'dst/sizeAlias3']);
+    expect(keyClashes(next).size).toBe(0);
+  });
+
+  it('is none a leaf moved ahead of it took', () => {
+    const start: PrefSection = { name: 'R', members: {
+      a: { name: 'A', members: { holder: { name: 'Holder', members: { size: num('Size') } }, size: { name: 'Heading', members: {} } } },
+      b: { name: 'B', members: { inner: { name: 'Inner', members: { sizeX: num('X') } } } },
+    } };
+    const { root: next, paths } = shiftNodes(start, ['a/holder', 'a/size'], { parentPath: 'b', index: 1 });
+    expect(paths).toEqual(['b/holder', 'b/size2']);
+    expect(keyClashes(next).size).toBe(0);
+  });
+});
+
 describe('the key a copied leaf takes', () => {
   const text = (name: string): PrefLeaf => ({ kind: 'string', name, description: '', default: '' });
   const box = (children: Record<string, PrefLeaf>): PrefLeaf => ({ kind: 'object', name: 'Box', description: '', default: {}, children } as PrefLeaf);
@@ -71,6 +95,15 @@ describe('the key a copied leaf takes', () => {
   it('is numbered where it would hold its value inside a field already there', () => {
     const root: PrefGroup = { name: 'R', children: { a: box({ stroke: text('Stroke') }), b: box({ 'stroke.width': num('Width') }) } };
     expect(copyNodes(root, ['b/stroke.width'], { parentPath: 'a', index: 1 }).paths).toEqual(['a/stroke2.width']);
+  });
+
+  it('is one step where it lands in a group, whose keys are never paths', () => {
+    const root: PrefGroup = { name: 'R', children: { a: box({ 'stroke.width': num('Width') }), g: { name: 'G', children: { stroke_width: num('Taken') } } } };
+    for (const edit of [shiftNodes, copyNodes]) {
+      const { root: next, paths } = edit(root, ['a/stroke.width'], { parentPath: 'g', index: 0 });
+      expect(paths).toEqual(['g/stroke_width2']);
+      expect(keyClashes(next).size).toBe(0);
+    }
   });
 
   it('is numbered where a value leaf already there would hold its value inside it', () => {
@@ -92,11 +125,37 @@ describe('a section copied or moved into an `object` leaf, whose leaves join the
     expect(keyClashes(next).size).toBe(0);
   });
 
+  it('keeps every member when a renamed leaf would take a sibling\'s key', () => {
+    const sec = (): PrefSection => ({ name: 'Sec', members: { size: num('Size'), size2: { name: 'Sub', members: { other: num('Other') } } } });
+    const root: PrefGroup = { name: 'R', children: { a: box({ sec: sec() }), b: box({ size: num('B') }) } };
+    for (const edit of [shiftNodes, copyNodes]) {
+      const { root: next } = edit(root, ['a/sec'], { parentPath: 'b', index: 1 });
+      expect(members(next as never, 'b/sec')).toEqual(['size3', 'size2']);
+      expect(keyClashes(next).size).toBe(0);
+    }
+  });
+
   it('numbers a moved one the same way', () => {
     const root: PrefGroup = { name: 'R', children: { a: box({ width: num('Width') }), b: box({ edge: edge() }) } };
     const { root: next, paths } = shiftNodes(root, ['b/edge'], { parentPath: 'a', index: 1 });
     expect(paths).toEqual(['a/edge']);
     expect(members(next as never, 'a/edge')).toEqual(['width2']);
     expect(keyClashes(next).size).toBe(0);
+  });
+});
+
+describe('a copied group\'s paths to its own settings', () => {
+  const flag = (name: string): PrefLeaf => ({ kind: 'boolean', name, description: '', default: false });
+  const root: PrefGroup = { name: 'R', children: {
+    g: { name: 'G', children: { on: flag('On'), size: { ...num('Size'), showIf: { path: 'g.on' } } as PrefLeaf, far: { ...num('Far'), showIf: { path: 'h.on' } } as PrefLeaf } },
+    h: { name: 'H', children: { on: flag('On') } },
+  } };
+
+  it('read the copy\'s settings, and paths outside it stay', () => {
+    const { root: next, paths } = copyNodes(root, ['g'], { parentPath: null, index: 1 });
+    expect(paths).toEqual(['g2']);
+    expect(nodeAt(next, 'g2/size')).toMatchObject({ showIf: { path: 'g2.on' } });
+    expect(nodeAt(next, 'g2/far')).toMatchObject({ showIf: { path: 'h.on' } });
+    expect(nodeAt(next, 'g')).toBe(root.children.g);
   });
 });

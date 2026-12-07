@@ -130,11 +130,12 @@ export function assetSetCodec(types: PrefTypes): DocumentCodec<AssetSet> {
       const source = assetOf(base, asset.id)?.root;
       return source ? [[asset.id, packSent(asset.root, source, types)]] : [];
     })),
-    afterTaken(value, sent, base) {
+    afterTaken(value, sent, base, editedOn) {
       const was = isPlainObject(sent) ? sent : {};
       return assetSets(base)(base.assets.map((asset) => {
         const root = assetOf(value, asset.id)?.root ?? asset.root;
-        return Object.hasOwn(was, asset.id) ? afterTaken(root, was[asset.id], asset.root, types) : root;
+        const on = (editedOn && assetOf(editedOn, asset.id)?.root) ?? asset.root;
+        return Object.hasOwn(was, asset.id) ? afterTaken(root, getOwn(was, asset.id), asset.root, types, on) : root;
       }));
     },
     saveSent,
