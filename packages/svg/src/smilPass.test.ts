@@ -52,7 +52,7 @@ describe("one pass of a SMIL animation's values", () => {
     const { tracks } = read('<rect id="r" width="1" height="1"><animate attributeName="x" from="0" to="100" dur="2s" calcMode="spline" keySplines="0.42 0 1 1" repeatCount="0.5" fill="freeze"/></rect>');
     const whole: SampledTrack<number> = { kind: 'sampled', keys: [{ t: 0, value: 0 }, { t: 2000, value: 100, easing: { bezier: [0.42, 0, 1, 1] } }] };
     const cut = { kind: 'sampled', keys: tracks[0].keys } as SampledTrack<number>;
-    expect(cut.keys.at(-1)).toMatchObject({ t: 1000, value: expect.closeTo(sampleTrack(whole, 1000), 5) });
-    for (const ms of [250, 500, 750]) expect(sampleTrack(cut, ms)).toBeCloseTo(sampleTrack(whole, ms), 3);
+    expect(cut.keys.at(-1)).toMatchObject({ t: 1000, value: expect.closeTo(sampleTrack(whole, 1000)!, 5) });
+    for (const ms of [250, 500, 750]) expect(sampleTrack(cut, ms)).toBeCloseTo(sampleTrack(whole, ms)!, 3);
   });
 });
