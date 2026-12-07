@@ -506,6 +506,9 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
+  ui's `holdsPositioned` (`packages/ui/src/blockFrame.ts`) and gestures' `containsFixed` (`packages/gestures/src/fixedSeat.ts`)
+  both decide it, found by guided fix 331. Closes when both callers use one definition.
 - **(P3) [agent] ui: clear biome's errors in ShortcutSheet, SpanStrips, and Sequence's tests** (2026-12-06).
   `npx biome lint` reports errors predating guided fix 301: `useSemanticElements` and `noNoninteractiveTabindex` in
   `ShortcutSheet.tsx` and `SpanStrips.tsx`, and `noComponentHookFactories` in two older tests in `Sequence.test.tsx`.
