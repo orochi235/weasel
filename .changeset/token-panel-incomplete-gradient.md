@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-`inferTokenType` calls a gradient that does not close, or has text after it, such as `linear-gradient(red, blue) extra`, a string rather than a gradient.
+`inferTokenType` calls an unclosed gradient, or one with text after it, such as `linear-gradient(red, blue) extra`, a string.
 
 <!-- entry: fix -->
