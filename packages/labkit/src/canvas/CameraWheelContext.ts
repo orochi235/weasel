@@ -1,4 +1,5 @@
 import type { ActionsRegistry } from '@weasel-js/core';
+import { createPart } from '@weasel-js/registry';
 import { createContext, type RefObject, useContext, useEffect } from 'react';
 
 /** Where a trial's camera takes a wheel event from outside its own element. */
@@ -16,16 +17,7 @@ type Forward = (e: WheelEvent) => void;
 
 /** The cameras mounted on each slot, the one that claimed it last at the end: whoever takes it over when its holder
  *  unmounts. */
-const mountedOn = new WeakMap<CameraWheelSlot, Forward[]>();
-
-function camerasOn(slot: CameraWheelSlot): Forward[] {
-  let list = mountedOn.get(slot);
-  if (!list) {
-    list = [];
-    mountedOn.set(slot, list);
-  }
-  return list;
-}
+const camerasOn = createPart((_slot: CameraWheelSlot): Forward[] => []);
 
 /** `e` again, for the camera's element alone: a copy that bubbled would reach the element's ancestors a second time
  *  once the original bubbles up from where it landed. */
