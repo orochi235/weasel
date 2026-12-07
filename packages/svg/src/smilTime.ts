@@ -56,6 +56,22 @@ export interface Interval { begin: number; end: number; pass: number }
 
 type Warn = (message: string) => void;
 
+/** `el`'s `min` or `max` in ms; null where it gives none the import can read. */
+function limitOf(el: Element, name: 'min' | 'max'): number | null {
+  const raw = el.getAttribute(name);
+  return raw === null ? null : clockValue(raw);
+}
+
+/** `active` held within `el`'s `max`; a `min` that would lengthen it is warned of and left out. */
+function limited(el: Element, active: number, warn: Warn): number {
+  const min = limitOf(el, 'min');
+  const max = limitOf(el, 'max');
+  // SMIL ignores both where min is above max, and a max of 0.
+  if (min !== null && max !== null && min > max) return active;
+  if (min !== null && min > active) warn(`${nameOf(el)} has a min past its active duration, which the import does not carry; it plays its own`);
+  return max !== null && max > 0 ? Math.min(active, max) : active;
+}
+
 /**
  * The interval of each animation element, resolved through the others' begins and ends. One resolved while a
  * chain of them that comes back to it was cut is not kept, nor are its warnings, since a later call can resolve it.
@@ -152,6 +168,7 @@ export function createTimes(doc: Document, emit: Warn): (el: Element) => Interva
       const end = earliest(el.getAttribute('end'), el, 'ends', null, begin);
       if (end !== null) active = Math.min(active, end - begin);
       if (end === begin) warn(`${nameOf(el)} ends where it begins; it plays nothing`);
+      active = limited(el, active, warn);
       out = Number.isNaN(active) || active <= 0 ? null : { begin, end: begin + active, pass: dur };
     }
     return out;

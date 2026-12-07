@@ -100,3 +100,15 @@ describe('SMIL syncbase times', () => {
     expect(warnings.filter((w) => w.startsWith('#b'))).toEqual([]);
   });
 });
+
+describe('SMIL max and min', () => {
+  it('ends the active duration at max and freezes the value reached there', () => {
+    const { tracks } = read('<rect id="r" width="1" height="1"><animate attributeName="x" from="0" to="100" dur="10s" max="2s" fill="freeze"/></rect>');
+    expect(tracks[0].keys.at(-1)).toMatchObject({ t: 2000, value: 20 });
+  });
+
+  it('warns of a min that would lengthen the active duration', () => {
+    const { warnings } = read('<rect id="r" width="1" height="1"><animate attributeName="x" from="0" to="100" dur="1s" min="3s"/></rect>');
+    expect(warnings).toContain('<animate attributeName="x"> on #r has a min past its active duration, which the import does not carry; it plays its own');
+  });
+});
