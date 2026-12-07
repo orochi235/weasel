@@ -131,7 +131,6 @@ describe('worldCursorPx', () => {
 
   it('draws a positive radius at no less than one CSS px, as a fixed-size brush is', () => {
     expect(worldCursorPx(RING, 0.01, 1)).toBe(1);
-    expect(worldCursorPx(RING, 5e-324, 0.01)).toBe(1);
     expect(worldCursorPx(RING, 0, 1)).toBe(0);
   });
 

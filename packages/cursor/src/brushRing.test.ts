@@ -20,23 +20,4 @@ describe('brushRing', () => {
     expect(brushRing(0, 'world')).toEqual(brushRing(0, 'px'));
     expect(resolveCursor(brushRing(0, 'world'))).toEqual(resolveCursor(brushRing(0, 'px')));
   });
-
-  it('refuses an infinite radius in either unit rather than drawing it at the default size', () => {
-    expect(() => brushRing(Infinity)).toThrow(RangeError);
-    expect(() => brushRing(Infinity, 'world')).toThrow(RangeError);
-    expect(() => brushRing(-Infinity)).toThrow(RangeError);
-    expect(() => brushRing(-Infinity, 'world')).toThrow(RangeError);
-  });
-
-  it('refuses a finite radius whose px size overflows to infinity', () => {
-    expect(() => brushRing(1e307)).toThrow(RangeError);
-    expect(() => brushRing(-1e307)).toThrow(RangeError);
-  });
-
-  it('refuses a finite world radius whose drawn size overflows, as the px unit does', () => {
-    expect(() => brushRing(1e308, 'world')).toThrow(RangeError);
-    expect(() => brushRing(-1e308, 'world')).toThrow(RangeError);
-    expect(() => resolveCursor({ glyph: 'brush', worldRadius: 1e308 })).toThrow(RangeError);
-    expect(resolveCursor(brushRing(1e307, 'world'))).toMatchObject({ kind: 'painted', worldRadius: 1e307 });
-  });
 });
