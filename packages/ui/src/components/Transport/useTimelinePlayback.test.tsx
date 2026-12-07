@@ -88,4 +88,14 @@ describe('useTimelinePlayback', () => {
     renderWithIcons(<SeeksOnMount />);
     expect(screen.getByTestId('timeline-time').textContent).toBe('0.50s / 1.00s');
   });
+
+  it('disables the transport once its timeline is canceled', () => {
+    const h = fakeHandle({ time: () => 1000 });
+    h.cancel();
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.seek).not.toHaveBeenCalled();
+    expect(h.resume).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Play' }).getAttribute('aria-disabled')).toBe('true');
+  });
 });

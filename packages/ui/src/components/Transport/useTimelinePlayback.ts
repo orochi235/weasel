@@ -44,7 +44,10 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
   useEffect(() => () => raf.cancel(), [handle, raf]);
 
   const duration = handle.duration();
+  // A canceled timeline never plays again, so nothing on the transport can act on it.
+  const canceled = handle.isCanceled();
   return {
+    ...(canceled ? { disabled: true, disabledReason: 'The playback was canceled' } : {}),
     playing: handle.advancing(),
     loop: handle.loop(),
     rate: Math.abs(handle.timeScale()),
@@ -52,6 +55,7 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
     playhead: handle.time(),
     duration,
     onPlayingChange: (next) => {
+      if (handle.isCanceled()) return;
       if (!next) {
         handle.pause();
         return;
