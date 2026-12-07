@@ -90,7 +90,10 @@ function writeShadedFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, p
 
 function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, paint: TextureFill): void {
   const pattern = texturePattern(ctx, paint, state);
-  if (!pattern) return skip(ctx, `texture ${paint.texture.id} cannot be drawn`);
+  if (!pattern) {
+    skip(ctx, `texture ${paint.texture.id} cannot be drawn`);
+    return;
+  }
   const alpha = (paint.opacity ?? 1) * state.alpha;
   const { out } = ctx;
   out.op('q');

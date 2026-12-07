@@ -130,7 +130,8 @@ function textObject(ctx: PageCtx, seg: TextSegment, mode: number, dx: number, dy
     const at = num(-y);
     if (at !== rise) {
       flush();
-      out.op('Ts', (rise = at));
+      rise = at;
+      out.op('Ts', rise);
     }
     if (anchor && WHITESPACE.test(seg.font.readsAs(code) ?? '')) {
       flush();
@@ -170,7 +171,8 @@ function textObject(ctx: PageCtx, seg: TextSegment, mode: number, dx: number, dy
     const code = base !== undefined && gid !== undefined && (back !== undefined || unseen < 0) && kern !== 0 ? seg.font.useGlyph(gid, '', 0) : null;
     if (code !== null) {
       flush();
-      out.op('Ts', (rise = num(OFF_PAGE / s)));
+      rise = num(OFF_PAGE / s);
+      out.op('Ts', rise);
       out.op('TJ', `[${kern} <${hex4(code)}> ${-kern}]`);
     }
     for (const m of marks) emit(m.code, m.to, m.y);
