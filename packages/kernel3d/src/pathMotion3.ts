@@ -90,12 +90,13 @@ export function pathMotion3<TNode = unknown>(table: LengthTable, opts: PathMotio
 
 /** Every member of `descriptor`, inherited ones included, its methods bound to it so a class instance keeps working. */
 function delegateTo<T extends object>(descriptor: T): T {
-  const out: Record<PropertyKey, unknown> = {};
+  const out = {};
   for (let o: object | null = descriptor; o && o !== Object.prototype; o = Object.getPrototypeOf(o) as object | null) {
     for (const key of Reflect.ownKeys(o)) {
       if (key === 'constructor' || Object.hasOwn(out, key)) continue;
       const value: unknown = Reflect.get(descriptor, key);
-      out[key] = typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(descriptor) : value;
+      const own = typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(descriptor) : value;
+      Object.defineProperty(out, key, { value: own, enumerable: true, writable: true, configurable: true });
     }
   }
   return out as T;
