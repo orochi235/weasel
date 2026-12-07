@@ -85,4 +85,18 @@ describe('a mode with a default tool', () => {
     act(() => { modes.setMode('edit'); modes.setMode('normal'); });
     expect(result.current.active).toBe('select');
   });
+
+  it('restores the prior tool when the mode registry goes away', () => {
+    const modes = createModeRegistry({ modes: [NORMAL, EDIT], initial: 'normal' });
+    const wrapper = ({ children }: { children: ReactNode }) => <ActiveToolContextProvider>{children}</ActiveToolContextProvider>;
+    const { result, rerender } = renderHook(
+      ({ on }: { on: boolean }) => useTools({ active: 'select', registry, ...(on ? { modes } : {}) }),
+      { wrapper, initialProps: { on: true } },
+    );
+    act(() => modes.setMode('edit'));
+    expect(result.current.active).toBe('anchors');
+    rerender({ on: false });
+    expect(result.current.active).toBe('select');
+  });
 });
+

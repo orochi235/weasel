@@ -14,26 +14,40 @@ export interface ModeDefaultToolTarget {
   has(id: string): boolean;
 }
 
-/** The mode last entered, and the tool to restore on leaving it: undefined when entering it activated none. */
+/** The mode last entered, the tool active as it was, and the tool to restore on leaving it: undefined when
+ *  entering it activated none. */
 interface Entered {
   mode: ModeDefinition;
+  from: string | null;
   restore: string | null | undefined;
+}
+
+/** The tool leaving `prior`'s mode goes back to, or undefined to leave the slot as it is. */
+function restoreOf(prior: Entered | null, tools: ModeDefaultToolTarget): string | null | undefined {
+  const restore = prior?.restore;
+  return restore !== undefined && (restore === null || tools.has(restore)) ? restore : undefined;
 }
 
 /**
  * Follows `modes` with the active tool: entering a mode that names a
  * `defaultTool` activates it, and leaving that mode restores the tool active
- * at entry. A mode already active when this mounts counts as entered then.
+ * at entry. A mode already active when this mounts counts as entered then, and `modes` going away leaves the mode
+ * it was in.
  */
 export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeDefaultToolTarget): void {
   const toolsRef = useLatest(tools);
   // Outlives the effect, so a re-run (StrictMode's, or a new `tools`) does not enter the same mode again.
   const entered = useRef<Entered | null>(null);
   useEffect(() => {
-    if (!modes) return;
+    if (!modes) {
+      const back = restoreOf(entered.current, toolsRef.current);
+      entered.current = null;
+      if (back !== undefined && back !== toolsRef.current.current()) toolsRef.current.setActive(back);
+      return;
+    }
     const enter = (next: ModeDefinition, from: string | null): void => {
       const target = defaultToolOf(next, toolsRef.current.has);
-      entered.current = { mode: next, restore: target === null ? undefined : from };
+      entered.current = { mode: next, from, restore: target === null ? undefined : from };
       const want = target ?? from;
       if (want !== toolsRef.current.current()) toolsRef.current.setActive(want);
     };
@@ -41,9 +55,8 @@ export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeD
       const next = modes.current();
       const prior = entered.current;
       if (prior?.mode === next) return;
-      const restore = prior?.restore;
-      const back = restore !== undefined && (restore === null || toolsRef.current.has(restore));
-      enter(next, back ? restore : toolsRef.current.current());
+      const back = restoreOf(prior, toolsRef.current);
+      enter(next, back !== undefined ? back : toolsRef.current.current());
     };
     if (entered.current === null) enter(modes.current(), toolsRef.current.current() ?? toolsRef.current.initial);
     follow();
