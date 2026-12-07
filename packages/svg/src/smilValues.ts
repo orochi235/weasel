@@ -89,10 +89,14 @@ export function withNoneAsZeros(values: SmilValue[], rest: SmilValue | null): { 
   return { values: values.map(fill), rest: rest === null ? null : fill(rest) };
 }
 
-/** A value plus `by`, for a `by` animation: numbers and lists of one length add. */
+/** A value plus `by`, for a `by` animation: numbers and lists of one length add. Null where they do not, or where a
+ *  sum leaves the finite range. */
 export function addValues(a: SmilValue, b: SmilValue): SmilValue | null {
-  if (typeof a === 'number' && typeof b === 'number') return a + b;
-  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((v, i) => v + b[i]);
+  if (typeof a === 'number' && typeof b === 'number') return Number.isFinite(a + b) ? a + b : null;
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
+    const sum = a.map((v, i) => v + b[i]);
+    return sum.every(Number.isFinite) ? sum : null;
+  }
   return null;
 }
 

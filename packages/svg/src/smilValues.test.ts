@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distance, numberList, smilKind, smilValue, transformValue, withNoneAsZeros } from './smilValues';
+import { addValues, distance, numberList, smilKind, smilValue, transformValue, withNoneAsZeros } from './smilValues';
 import { parseSvg } from './index';
 
 describe('SMIL values', () => {
@@ -10,6 +10,15 @@ describe('SMIL values', () => {
     expect(numberList('4-1e999')).toBeNull();
     expect(transformValue('translate', '1e999 0')).toBeNull();
     expect(smilValue('number', '1e300')).toBe(1e300);
+  });
+
+  it('drops a by animation whose sum leaves the finite range', () => {
+    expect(addValues(1e308, 1e308)).toBeNull();
+    expect(addValues([1, 1e308], [1, 1e308])).toBeNull();
+    const result = parseSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L9 0" stroke="#000"><animate attributeName="stroke-dashoffset" from="1e308" by="1e308" dur="1s"/></path></svg>',
+    );
+    expect(result.clip).toBeUndefined();
   });
 
   it('drops a radius animation with an infinite value, warning', () => {
