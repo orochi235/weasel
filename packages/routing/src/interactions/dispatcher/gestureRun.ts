@@ -16,6 +16,7 @@ import { deferredStart } from './deferredStart';
 import { createFirstSeen } from './firstSeen';
 import { buildInvocationCtx, endingCtx, uiInvocationCtx } from './invocationCtx';
 import type { InputEvent, MatchResult } from './matcher';
+import type { KeymapRouted } from './keymapRoute';
 import type { AttemptResult } from './walk';
 
 /** What one dispatcher's gestures run against. */
@@ -40,8 +41,9 @@ export interface Opened {
   event: InputEvent;
   action: string;
   passed: ReadonlySet<string>;
-  /** The open keymap's pass the press was routed under, which a hand-off ranks the press under again. */
-  keymapPass: DispatcherContext['keymapPass'];
+  /** The keymap pass the press was routed under and the keymap it reached, which a hand-off ranks the press under
+   *  again, even once that keymap has closed. */
+  routed: KeymapRouted;
 }
 
 type Reason = 'commit' | 'cancel';
@@ -86,7 +88,7 @@ function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reaso
  *  trail it had drawn. */
 export interface Passed {
   event: InputEvent;
-  keymapPass: DispatcherContext['keymapPass'];
+  routed: KeymapRouted;
   skip: Set<string>;
   trail: readonly DragSample[];
 }
@@ -99,7 +101,7 @@ export function endPassed(run: GestureRun, event: InputEvent): Passed | null {
   // A copy: the passing handle's `onEnd` may keep the live trail it is handed.
   const trail = [...(run.facts.of(gestureId).points ?? [])];
   endGesture(run, gestureId, event, 'cancel');
-  return { event: opened.event, keymapPass: opened.keymapPass, skip: new Set([...opened.passed, opened.action]), trail };
+  return { event: opened.event, routed: opened.routed, skip: new Set([...opened.passed, opened.action]), trail };
 }
 
 /** If the drag `event` belongs to was taken, mark it never to go back to `passed.skip` and give it the trail drawn
@@ -240,14 +242,14 @@ function reportMisbound(actionId: string, hover: boolean): void {
   );
 }
 
-/** Run the candidate the walk chose, for `event` routed under `keymapPass`. */
+/** Run the candidate the walk chose, for `event` routed under `routed`. */
 export function invokeAction(
   run: GestureRun,
   event: InputEvent,
   match: MatchResult,
   action: Action,
   deps: ActionDeps,
-  keymapPass?: DispatcherContext['keymapPass'],
+  routed: KeymapRouted = { keymapPass: undefined, keymap: null },
 ): AttemptResult {
   if (action.invoker && !carryStageFits(event, action.invoker.timing)) return 'empty-handle';
 
@@ -339,7 +341,7 @@ export function invokeAction(
     }
     // A listener its subscription told at once canceled it, and ended it.
     if (!open) return 'fired';
-    if (event.kind === 'pointerdown') run.opened.set(gestureId, { event, action: action.id, passed: new Set(), keymapPass });
+    if (event.kind === 'pointerdown') run.opened.set(gestureId, { event, action: action.id, passed: new Set(), routed });
     return 'fired';
   }
 

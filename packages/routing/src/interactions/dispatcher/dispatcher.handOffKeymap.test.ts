@@ -38,4 +38,31 @@ describe('a drag handed off with a keymap held open', () => {
     expect(startTakes).toHaveBeenCalledOnce();
     expect(startInKeymap).toHaveBeenCalledOnce();
   });
+
+  it('is offered the drags of the keymap that routed its press, after that tapped keymap closed', () => {
+    const passes = { onMove: vi.fn((ctx: InvocationCtx) => (ctx.world.x > 50 ? 'pass' as const : undefined)), onEnd: vi.fn() };
+    const startMove = vi.fn().mockReturnValue({ onMove: vi.fn(), onEnd: vi.fn() });
+    const startOutside = vi.fn().mockReturnValue({ onMove: vi.fn(), onEnd: vi.fn() });
+    const keymap: Contribution<never> = {
+      id: 'arrange', eligibility: { keymap: true },
+      bindings: [{ spec: { kind: 'drag' }, actionId: 'reorder' }, { spec: { kind: 'drag' }, actionId: 'move' }],
+    };
+    const stack = createKeymapStack();
+    stack.push('arrange', 'Arrange');
+    const ctx = makeCtx({
+      actions: makeRegistry([
+        ongoingAction('reorder', undefined, vi.fn().mockReturnValue(passes)),
+        ongoingAction('move', undefined, startMove),
+        ongoingAction('outside', { kind: 'drag' }, startOutside),
+      ]),
+      entriesById: new Map([['arrange', keymap]]),
+      keymaps: stack,
+    });
+    const dispatcher = createDispatcher();
+    stack.batch(() => dispatcher.handleInput(at('pointerdown', 10), ctx));
+    expect(stack.open()).toEqual([]);
+    dispatcher.handleInput(at('pointermove', 60), ctx);
+    expect(startMove).toHaveBeenCalledOnce();
+    expect(startOutside.mock.calls).toHaveLength(0);
+  });
 });

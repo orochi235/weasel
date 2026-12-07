@@ -9,7 +9,7 @@ import type { DispatcherContext } from './dispatcherApi';
 import { capabilitiesAllowed, type CapabilityTag } from '@weasel-js/modes';
 import { liveScope } from '../../contributions/eligibility';
 import { DEFAULT_KEYMAP_UNBOUND } from '../../kitSettings';
-import type { KeymapStack } from '../../keymaps/keymapStack';
+import type { KeymapStack, OpenKeymap } from '../../keymaps/keymapStack';
 
 type Outcome = 'handled' | 'unhandled';
 
@@ -68,6 +68,24 @@ function stillLive(id: string, ctx: DispatcherContext): boolean {
   const allowed = ctx.getRuleCtx?.()?.allowedCapabilities;
   const allows = allowed ? (tags: readonly CapabilityTag[]) => capabilitiesAllowed(allowed, tags) : undefined;
   return liveScope(id, entry.eligibility, { focusedId: null, openKeymap: id, ...(allows ? { allows } : {}) }) !== null;
+}
+
+/** The keymap pass an input was routed under, and the keymap whose bindings that pass reached: the innermost open,
+ *  or none for the `'none'` pass. */
+export interface KeymapRouted {
+  keymapPass: DispatcherContext['keymapPass'];
+  keymap: OpenKeymap | null;
+}
+
+export function keymapRoutedOf(ctx: DispatcherContext): KeymapRouted {
+  return { keymapPass: ctx.keymapPass, keymap: ctx.keymapPass === 'none' ? null : ctx.keymaps?.innermost() ?? null };
+}
+
+/** `ctx` routing under `routed` again, its keymap the innermost whether it has closed or been covered since. */
+export function routedAgain(ctx: DispatcherContext, routed: KeymapRouted): DispatcherContext {
+  const { keymapPass, keymap } = routed;
+  const keymaps = ctx.keymaps ? { ...ctx.keymaps, innermost: () => keymap } : undefined;
+  return { ...ctx, ...(keymapPass ? { keymapPass } : {}), ...(keymaps ? { keymaps } : {}) };
 }
 
 /** Route `event` through the open keymaps, or `undefined` when none is open. */

@@ -34,7 +34,7 @@ import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
 import { bindsInKeymap, explain, resolveAll, resolveOnly } from './predict';
 import { rank, walk, type Attempt } from './walk';
-import { routeThroughKeymap } from './keymapRoute';
+import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
 import type { Refusal } from '../actions/refusal';
 
@@ -112,8 +112,8 @@ export function createDispatcher(opts?: {
     inFlight, facts, viewId: () => routedView, apple: () => routedApple, toLocal: () => routedToLocal, opened: new Map(),
     endings: 0,
   };
-  const invoking = (event: InputEvent, keymapPass?: DispatcherContext['keymapPass']): Attempt =>
-    (match, action, deps) => invokeAction(run, event, match, action, deps, keymapPass);
+  const invoking = (event: InputEvent, routed?: KeymapRouted): Attempt =>
+    (match, action, deps) => invokeAction(run, event, match, action, deps, routed);
 
   /** Route `event` under `ctx`'s view, platform and mapping, and restore the outer input's after, so a dispatch an
    *  action makes from inside another leaves the outer walk's later candidates their own. */
@@ -146,7 +146,7 @@ export function createDispatcher(opts?: {
     const passes: Pass[] = [];
     const walkPass = (passCtx: DispatcherContext): 'handled' | 'unhandled' => {
       const r = rank(event, passCtx, inFlight.engagedOwners(), trace !== null);
-      const walked = walk(r, event, passCtx, invoking(event, passCtx.keymapPass), false);
+      const walked = walk(r, event, passCtx, invoking(event, keymapRoutedOf(passCtx)), false);
       passes.push({ r, walked, ctx: passCtx });
       return walked.stop === 'fired' ? 'handled' : 'unhandled';
     };
