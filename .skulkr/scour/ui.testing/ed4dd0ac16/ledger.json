@@ -74,6 +74,50 @@
    "at": "2026-12-06T04:16:18.965Z",
    "matcher": "gpt-6.2-sol",
    "findings": 23
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5619642,
+   "minutes": 3.1420500000000002,
+   "at": "2026-12-07T01:49:32.289Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 23
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5357882,
+   "minutes": 2.1360166666666665,
+   "at": "2026-12-07T01:54:28.413Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 19
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.599729,
+   "minutes": 2.8177666666666665,
+   "at": "2026-12-07T01:57:18.350Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 20
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6560741999999999,
+   "minutes": 2.3297833333333333,
+   "at": "2026-12-07T01:59:39.067Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 19
   }
  ],
  "defects": [
@@ -81,18 +125,20 @@
    "id": "D1",
    "claim": "The visibility test helper counts controls under an opacity-zero ancestor as visible.",
    "where": "packages/ui/src/testing/shown.ts:5",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A visibility assertion can pass for a fully transparent control when one of its ancestors has zero opacity.",
    "cause": "The helper omits ancestor opacity checks.",
    "firstOccasion": 1,
    "sightings": [
     1,
-    4
+    4,
+    9
    ],
    "sources": {
     "codex": [
      1,
-     4
+     4,
+     9
     ]
    },
    "size": "line",
@@ -112,14 +158,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -137,14 +185,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -162,14 +212,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -185,12 +237,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6,
+    7,
+    9
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6,
+     7,
+     9
     ]
    }
   },
@@ -229,12 +287,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    4
+    4,
+    6,
+    7,
+    9
    ],
    "sources": {
     "codex": [
      2,
-     4
+     4,
+     6,
+     7,
+     9
     ]
    }
   },
@@ -251,13 +315,15 @@
    "sightings": [
     2,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -265,9 +331,9 @@
    "id": "D9",
    "claim": "The CSS reader tries to inline imports written inside string values",
    "where": "packages/ui/src/testing/readModuleCss.ts:6 (IMPORT)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A fixture stylesheet contains `.example::before { content: \"@import './example.css';\"; }` → the reader tries to open example.css, throwing if it is absent or changing the content value if it exists.",
-   "size": "function",
+   "size": "design",
    "cause": "import matching ignores CSS string boundaries",
    "confidence": "sure",
    "firstOccasion": 2,
@@ -275,14 +341,22 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -300,14 +374,20 @@
     2,
     3,
     4,
-    5
+    5,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -323,12 +403,20 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -387,13 +475,19 @@
    "sightings": [
     2,
     3,
-    5
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
      3,
-     5
+     5,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -433,15 +527,26 @@
    "sightings": [
     2,
     3,
-    4
+    4,
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      2,
      3,
-     4
+     4,
+     6,
+     7,
+     8,
+     9
     ]
-   }
+   },
+   "fix": [
+    "packages/ui/src/testing/fontCascade.tsx"
+   ]
   },
   {
    "id": "D17",
@@ -456,13 +561,21 @@
    "sightings": [
     2,
     3,
-    5
+    5,
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      2,
      3,
-     5
+     5,
+     6,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -479,13 +592,15 @@
    "sightings": [
     2,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -521,13 +636,15 @@
    "sightings": [
     2,
     3,
-    4
+    4,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
-     4
+     4,
+     6
     ]
    },
    "fix": [
@@ -624,12 +741,14 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      3,
-     5
+     5,
+     6
     ]
    }
   },
@@ -645,12 +764,14 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    4
+    4,
+    7
    ],
    "sources": {
     "codex": [
      3,
-     4
+     4,
+     7
     ]
    }
   },
@@ -667,13 +788,21 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5
+     5,
+     6,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -681,18 +810,22 @@
    "id": "D28",
    "claim": "Sweeps use stale hit points after a press moves the controls.",
    "where": "packages/ui/src/testing/sweep.ts:23 (sweepAcross)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "The first press updates a switch row and increases a label's width, moving the second switch → the subsequent move and release use its pre-press rectangle and hit a different element or throw, instead of sweeping the supplied controls.",
    "size": "function",
    "cause": "all coordinates measured before dispatching any events",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7,
+     8
     ]
    }
   },
@@ -707,11 +840,13 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    9
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     9
     ]
    }
   },
@@ -804,11 +939,17 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -842,11 +983,15 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6,
+    9
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6,
+     9
     ]
    }
   },
@@ -873,18 +1018,26 @@
    "id": "D38",
    "claim": "A sweep can leave a gesture pressed when hit testing fails.",
    "where": "packages/ui/src/testing/sweep.ts:27 (sweepAcross)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Pointerdown changes the layout so the next precomputed point is offscreen. fireAt throws on the move and skips pointerup, leaving any document drag listeners and press state until another cleanup path runs.",
    "size": "function",
    "cause": "release is skipped on a mid-gesture failure",
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -937,15 +1090,406 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A comment after an import path is taken as a media condition and wraps the inlined CSS in a bogus @media block",
+   "where": "packages/ui/src/testing/readModuleCss.ts:30 (wrap)",
+   "severity": "low",
+   "scenario": "Write `@import './base.css' /* base rules */;`. The regex captures the comment as conditions, yielding `@media /* base rules */ { ... }` instead of inlining the unconditional rules. That output can hide all the imported rules from the test.",
+   "size": "function",
+   "cause": "condition parsing treats comments as media syntax",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A native render that uses hooks can break when a decorator does not render its child",
+   "where": "packages/ui/src/testing/composeStory.tsx:89 (native)",
+   "severity": "medium",
+   "scenario": "A native decorator returns null while its toggle is off and calls the story callback while on. If the story render uses useState, turning the toggle on changes Trial's hook count because the callback calls spec.render directly. Forge's StoryHost puts the story render in a separate React component, so toggling mounts it normally.",
+   "size": "function",
+   "cause": "story hooks run in the decorator's React fiber",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Input buttons that carry text are missing from TEXT_CONTROLS, so the font cascade probe never checks them",
+   "where": "packages/ui/src/testing/fontCascade.tsx:36 (TEXT_CONTROLS)",
+   "severity": "medium",
+   "scenario": "A kit component renders an input type=submit with value “Save” and a font that overrides the consumer's container face. The caption is a value with no DOM text node, and the control selector omits submit inputs, so the font regression passes the probe. Input button and reset captions are missed the same way.",
+   "size": "line",
+   "cause": "selector omits inputs with value-based captions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Uppercase @IMPORT rules are not matched by the import pattern and stay unresolved",
+   "where": "packages/ui/src/testing/readModuleCss.ts:6 (IMPORT)",
+   "severity": "low",
+   "scenario": "A stylesheet uses the valid case-insensitive at-rule `@IMPORT './base.css';`. The case-sensitive search leaves it untouched, so the returned text misses base.css's rules when the caller reads the assembled module off disk.",
+   "size": "line",
+   "cause": "case-sensitive CSS keyword matching",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "One component export can silently overwrite another export's font coverage entry",
+   "where": "packages/ui/src/testing/fontCascade.tsx:74 (exportedComponents)",
+   "severity": "medium",
+   "scenario": "Two modules each export a distinct component under the same name, for example two module-local Controls components. The second replaces the first in the map. The suite can report full coverage with no case for the first component.",
+   "size": "design",
+   "cause": "export name used as a globally unique identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/ui/src/fontCascade.browser.test.tsx"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Native story hooks share the harness trial's hook list",
+   "where": "packages/ui/src/testing/composeStory.tsx:92 (native)",
+   "severity": "medium",
+   "scenario": "A native decorator initially omits story(), then includes it when a toggle changes. If the story render calls useState or useEffect, the harness adds those hooks to the already mounted Trial and React throws. Forge's StoryHost renders the story through a separate RenderStory component, so revealing it mounts a fresh hook list.",
+   "size": "function",
+   "cause": "story render invoked directly inside Trial",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Text placed directly in a portal loses its React owner, so the font check cannot attribute it",
+   "where": "packages/ui/src/testing/fontCascade.tsx:129 (strays)",
+   "severity": "low",
+   "scenario": "A kit component portals a bare string into a connected overlay container with the wrong font. drawnRoots returns the portal's text node, but strays checks its DOM parent, which was supplied by the caller and has no owning kit fiber. The text escapes inspection even though its own React fiber identifies the component that produced it.",
+   "size": "function",
+   "cause": "text ownership inferred only from the DOM parent",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A nested params row's value is checked against its outer row's label",
+   "where": "packages/ui/src/testing/paramsText.ts:40 (rowTexts)",
+   "severity": "low",
+   "scenario": "A compound row contains an inner labeled params row. The outer walk collects the inner label and value, then the inner walk collects the value again. If each row's value matches its own label but the inner and outer sizes differ, mismatches falsely reports the inner row against the outer label.",
+   "size": "function",
+   "cause": "descendant walk crosses nested row boundaries",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The font suite can pass a story that rendered only its Suspense fallback",
+   "where": "packages/ui/src/testing/fontCascade.tsx:219 (settle)",
+   "severity": "medium",
+   "scenario": "A lazy story takes longer than the ten waits to resolve. settle returns silently, so caseStrays inspects only the fallback. If another story already covers the same exported components, the final coverage test also passes and the delayed story's text is never checked.",
+   "size": "function",
+   "cause": "settlement timeout treated as success",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Teardown never interacts with controls rendered only in a portal",
+   "where": "packages/ui/src/testing/teardown.tsx:78 (cycle)",
+   "severity": "medium",
+   "scenario": "An initially open dialog story portals its button to document.body and renders no host descendants. poke receives the empty host and presses nothing. A listener leak triggered by the dialog button can therefore pass both cycles even though the suite promises to exercise the mounted story before checking teardown.",
+   "size": "design",
+   "cause": "interaction search limited to the render container",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A CSF story called from inside a decorator runs its hooks on the decorator's fiber",
+   "where": "packages/ui/src/testing/composeStory.tsx:70 (csf)",
+   "severity": "medium",
+   "scenario": "A decorator has a toggle that conditionally calls Story(), and the story render uses useState. Toggling the story visible adds the story's hooks to the decorator's existing hook list and React throws. Forge's Story() returns a separate scoped element that owns the render hooks, so the same decorator can toggle it safely.",
+   "size": "function",
+   "cause": "raw render wrapper exposed as callable Story",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The font audit accepts a fallback stack that replaces the consumer's own fallbacks",
+   "where": "packages/ui/src/testing/fontCascade.tsx:124 (strays)",
+   "severity": "medium",
+   "scenario": "A kit descendant sets font-family to 'Cascade Probe', monospace. The harness accepts it by first-family equality, even though the probe font is deliberately unavailable and the new fallback changes the rendered face.",
+   "size": "function",
+   "cause": "comparison ignores the fallback stack",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The teardown check passes when each mount replaces one leaked listener with another, so the count never grows",
+   "where": "packages/ui/src/testing/teardown.tsx:102 (describeTeardown)",
+   "severity": "medium",
+   "scenario": "A component detaches a listener retained from the prior mount before adding a new listener, then forgets to detach the new listener on unmount. There is a fresh live listener after the measured cycle, but grownSince sees one listener in both snapshots and returns no finding.",
+   "fix": [
+    "packages/react/src/testing/leakProbe.ts"
+   ],
+   "size": "function",
+   "cause": "comparison checks counts per kind before checking registration identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Row text checks skip visible readouts placed beside the label",
+   "where": "packages/ui/src/testing/paramsText.ts:45 (rowTexts)",
+   "severity": "medium",
+   "scenario": "A PropertyRow draws its readout in the rowLabel span, as it does for a non-trailing readout. If the readout's font size differs from the label's, mismatches still passes because rowTexts excludes everything under the label wrapper. Its label text also incorrectly includes the readout.",
+   "size": "function",
+   "cause": "label wrapper mistaken for the label text subtree",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A font-related custom property on an element exempts that element's actual font reset from the audit",
+   "where": "packages/ui/src/testing/fontCascade.tsx:123 (strays)",
+   "severity": "low",
+   "scenario": "A component sets an unrelated inline custom property named --preview-font-family and a class resets the component text to serif. The style substring match makes that element its own font root, so its serif text passes against itself even though no inline font-family declaration selected serif.",
+   "size": "function",
+   "cause": "inline font root detected by attribute substring",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Teardown snapshots miss leftover portal nodes under a target that persists across mounts",
+   "where": "packages/ui/src/testing/teardown.tsx:103 (describeTeardown)",
+   "severity": "medium",
+   "scenario": "A story appends an overlay div to a preexisting portal host on each mount and forgets to remove it. The residue snapshot records direct body and head children and selected attributes. With neither aria-hidden nor inert on the overlay, the second leaked child leaves the snapshot unchanged, and the test passes.",
+   "fix": [
+    "packages/react/src/testing/domResidue.ts"
+   ],
+   "size": "function",
+   "cause": "DOM snapshot ignores ordinary descendants of persistent containers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Repeated imports into anonymous layers are deduplicated, collapsing separate anonymous layers into one",
+   "where": "packages/ui/src/testing/readModuleCss.ts:59 (assemble)",
+   "severity": "low",
+   "scenario": "Import shared.css into an anonymous layer, import override.css into a second anonymous layer, then import shared.css into another anonymous layer. CSS gives each anonymous layer its own cascade order, so shared.css can win in the third layer. The assembler deduplicates the first and third occurrences and reports override.css as the last layer.",
+   "size": "function",
+   "cause": "anonymous layer occurrences share a deduplication key",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Native story renders run above the providers their decorators supply, so the render misses that context",
+   "where": "packages/ui/src/testing/composeStory.tsx:92 (native)",
+   "severity": "medium",
+   "scenario": "A decorator returns <Provider value={configured}>{inner()}</Provider> and the story render calls useContext directly. The harness invokes spec.render while evaluating the decorator's children, before React enters Provider, so the render sees the default value or throws. Forge's StoryHost returns a RenderStory element from inner(), so React calls the render below Provider.",
+   "size": "function",
+   "cause": "direct invocation of the decorated story render",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Legitimate themed font roots are checked against the outer probe's font and flagged as strays",
+   "where": "packages/ui/src/testing/fontCascade.tsx:34 (strays)",
+   "severity": "medium",
+   "scenario": "A story mounts a subtree with data-wzl-theme and imports packages/theme/src/fonts.css, whose theme root deliberately sets the UI face. An inheriting kit label below that root appears in Probe UI and fails comparison against Cascade Probe because the helper does not recognize the theme root.",
+   "size": "function",
+   "cause": "valid themed subtree omitted from root detection",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
     ]
    }
   }
  ],
  "target": 1600,
- "lines": 842
+ "lines": 842,
+ "reviewAt": "d793f27767eb6fb752981d7e9ee5ca022faa80e5"
 }
