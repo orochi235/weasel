@@ -63,16 +63,19 @@ function inOrder(trials: TrialRecord[], orderOf: ReadonlyMap<string, number>): b
   return true;
 }
 
-/** Delete the records of what left `was` for `now`: each one was discarded. */
+/** Delete the records of what left `was` for `now`, and a trial's place in `orderOf`: each one was discarded. */
 function deleteDiscarded(
   records: RecordCache,
   now: UnreadableRecord[],
   was: UnreadableRecord[],
+  orderOf: Map<string, number>,
 ): boolean {
   const gone = now === was ? [] : was.filter((u) => !now.includes(u));
   for (const { kind, id } of gone) {
-    if (kind === 'trial') deleteTrialRecords(records, id);
-    else records.delete(saveRecord(id));
+    if (kind === 'trial') {
+      deleteTrialRecords(records, id);
+      orderOf.delete(id);
+    } else records.delete(saveRecord(id));
   }
   return gone.length > 0;
 }
@@ -143,7 +146,7 @@ export function writeStoreChanges(
   orderOf: Map<string, number>,
   writeTrial: (trial: TrialRecord) => void,
 ): void {
-  let wrote = deleteDiscarded(records, state.unreadable, prev.unreadable);
+  let wrote = deleteDiscarded(records, state.unreadable, prev.unreadable, orderOf);
   if (state.trials !== prev.trials) {
     wrote = writeTrialChanges(records, state.trials, prev.trials, orderOf, writeTrial) || wrote;
   }
