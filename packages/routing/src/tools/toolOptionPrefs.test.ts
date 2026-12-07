@@ -69,6 +69,22 @@ describe('toolOptionsPrefs', () => {
     expect(() => toolOptionsPrefs([RECT, STAR], { shared: { fil: '#f00' } })).toThrow(/"fil".*no tool names/);
   });
 
+  it('gives a shared group’s leaves the defaults the host names, and refuses one its leaves do not take', () => {
+    const tip = {
+      id: 'brush',
+      options: {
+        actionId: 'paint',
+        prefs: { name: 'Brush', children: { tip: { name: 'Tip', children: { size: { kind: 'number', name: 'Size', description: '', default: 5, min: 1, max: 20 } } } } },
+        share: { tip: 'tip' },
+      } as ToolOptionsSpec,
+    };
+    const group = toolOptionsPrefs([tip], { shared: { tip: { size: 12 } } }).children[SHARED_TOOL_OPTIONS] as { children: Record<string, { children: Record<string, { default: unknown }> }> };
+    expect(group.children.tip.children.size.default).toBe(12);
+    expect(() => toolOptionsPrefs([tip], { shared: { tip: { size: 50 } } })).toThrow(/"tip\.size"/);
+    expect(() => toolOptionsPrefs([tip], { shared: { tip: { width: 3 } } })).toThrow(/"tip\.width"/);
+    expect(() => toolOptionsPrefs([tip], { shared: { tip: 12 } })).toThrow(/shared group "tip"/);
+  });
+
   it('places a tool listed twice once, and refuses two tools of one id with different options', () => {
     const schema = toolOptionsPrefs([RECT, STAR, { ...RECT }]);
     expect(Object.keys(schema.children)).toEqual(['rect', 'star', SHARED_TOOL_OPTIONS]);

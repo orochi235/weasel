@@ -3,7 +3,7 @@
  * under, and the `toolOptionValues` that reads and writes them there.
  */
 import { repairPrefValue, type PrefEnum, type PrefGroup, type PrefLeaf, type PrefNumber, type PrefString } from '@weasel-js/prefs-schema';
-import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { checkToolOptionOwner, SHARED_TOOL_OPTIONS, toolOptionSlot, type ToolOptionsSpec, type ToolOptionValues } from './toolOptions';
 
 /** A tool as these read it: its id and its options. */
@@ -24,7 +24,7 @@ export interface ToolOptionsPrefsSpec {
   name?: string;
   description?: string;
   /** A shared key's default where the host decides it: the fill a new shape takes before anyone picks one. A key
-   *  left out defaults as the first tool naming it declares. */
+   *  left out defaults as the first tool naming it declares. A shared group takes an object of its leaves' defaults. */
   shared?: Readonly<Record<string, unknown>>;
 }
 
@@ -126,6 +126,30 @@ const INVALID = Symbol('invalid');
 const takesUnrepaired = (node: PrefLeaf | PrefGroup, value: unknown): boolean =>
   'kind' in node && deepEqual(repairPrefValue({ ...node, default: INVALID } as PrefLeaf, value), value);
 
+/** `node` defaulting to the host's `value`. A leaf takes a value one of `declared`, the nodes the tools naming it
+ *  declare, keeps as it is: checked against each tool's own, not the widened one, since 15 lies inside the widened
+ *  1–30 of tools taking 1–10 and 20–30 yet each would read it clamped. A group takes an object of its leaves'
+ *  defaults. Throws for any other value. */
+function withHostDefault(key: string, node: PrefLeaf | PrefGroup, declared: readonly (PrefLeaf | PrefGroup)[], value: unknown): PrefLeaf | PrefGroup {
+  if (!isGroup(node)) {
+    if (!declared.some((own) => takesUnrepaired(own, value))) {
+      throw new Error(`toolOptionsPrefs: the host's default ${JSON.stringify(value)} for the shared option "${key}" is not a value any tool naming it takes`);
+    }
+    return { ...node, default: value } as PrefLeaf;
+  }
+  if (!isPlainObject(value)) {
+    throw new Error(`toolOptionsPrefs: the host's default for the shared group "${key}" is ${JSON.stringify(value)}, not an object of its options' defaults`);
+  }
+  const children = { ...node.children };
+  for (const [child, v] of Object.entries(value)) {
+    const at = getOwn(children, child);
+    if (!at) throw new Error(`toolOptionsPrefs: the host gives a default for "${key}.${child}", which the shared group "${key}" does not hold`);
+    const below = declared.flatMap((own) => { const c = isGroup(own) ? getOwn(own.children, child) : undefined; return c ? [c] : []; });
+    setOwn(children, child, withHostDefault(`${key}.${child}`, at, below, v));
+  }
+  return { ...node, children };
+}
+
 /** Lay `group` into `children` at `toolId`, a group per segment of a dotted id, as a prefs store nests the names it
  *  keeps. `places` holds every group a tool or a segment made, telling them from a tool's own option groups. Throws
  *  where one tool's option and another's group would sit in one place, whichever tool comes first. */
@@ -202,13 +226,7 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
   for (const [key, value] of Object.entries(spec.shared ?? {})) {
     const leaf = getOwn(shared, key);
     if (!leaf) throw new Error(`toolOptionsPrefs: the host gives a default for the shared option "${key}", which no tool names`);
-    if (!('kind' in leaf)) continue;
-    // Checked against each tool's own leaf, not the widened one: 15 lies inside the widened 1–30 of tools taking 1–10
-    // and 20–30, yet each would read it clamped.
-    if (!(declared.get(key) ?? []).some((own) => takesUnrepaired(own, value))) {
-      throw new Error(`toolOptionsPrefs: the host's default ${JSON.stringify(value)} for the shared option "${key}" is not a value any tool naming it takes`);
-    }
-    setOwn(shared, key, { ...leaf, default: value } as PrefLeaf);
+    setOwn(shared, key, withHostDefault(key, leaf, declared.get(key) ?? [], value));
   }
   if (Object.keys(shared).length > 0) {
     children[SHARED_TOOL_OPTIONS] = { name: 'Shared', description: 'Settings every tool naming them uses.', children: shared };
