@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
-import { useExitAnimation } from './overlayAnimation';
+import { useEnterAnimation, useExitAnimation } from './overlayAnimation';
 
 class FakeTransition {
   playState: AnimationPlayState = 'running';
@@ -45,5 +45,24 @@ describe('useExitAnimation', () => {
     const view = render(<Exiting open />);
     view.rerender(<Exiting open={false} />);
     expect(view.getByTestId('overlay').hasAttribute('data-exiting')).toBe(false);
+  });
+});
+
+function Entering({ ready }: { ready: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const entering = useEnterAnimation(ref, ready);
+  return <div ref={ref} data-testid="overlay" data-entering={entering || undefined} />;
+}
+
+describe('useEnterAnimation', () => {
+  it('cancels a transition from before placement, and leaves the one the entry styles start', () => {
+    const placing = new FakeTransition(200);
+    const entry = new FakeTransition(200);
+    animate((el) => (el.hasAttribute('data-entering') ? [placing, entry] : [placing]));
+    const view = render(<Entering ready={false} />);
+    view.rerender(<Entering ready />);
+    expect(placing.cancel).toHaveBeenCalled();
+    expect(entry.cancel).not.toHaveBeenCalled();
+    expect(view.getByTestId('overlay').hasAttribute('data-entering')).toBe(true);
   });
 });
