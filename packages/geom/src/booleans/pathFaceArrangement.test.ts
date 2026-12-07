@@ -152,6 +152,7 @@ describe('pathFaceArrangement flattenTolerance', () => {
   it('refuses a tolerance that is not a positive number', () => {
     for (const t of [0, -1, Number.NaN, Infinity]) {
       expect(() => pathFaceArrangement([circle(0, 0, 10)], { flattenTolerance: t })).toThrow(RangeError);
+      expect(() => pathFaceArrangement([], { flattenTolerance: t })).toThrow(RangeError);
     }
   });
 });
@@ -161,7 +162,9 @@ describe('pathFaceArrangement far from the origin', () => {
     const near = pathFaceArrangement([circle(0, 0, 1), circle(1.2, 0, 0.8)]).faces;
     const far = pathFaceArrangement([circle(1e8, 0, 1), circle(1e8 + 1.2, 0, 0.8)]).faces;
     expect(far.map((f) => f.sources)).toEqual(near.map((f) => f.sources));
-    far.forEach((f, i) => expect(area(f.path)).toBeCloseTo(area(near[i].path), 3));
+    far.forEach((f, i) => {
+      expect(area(f.path)).toBeCloseTo(area(near[i].path), 3);
+    });
   });
 });
 

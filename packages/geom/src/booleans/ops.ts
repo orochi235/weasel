@@ -22,8 +22,8 @@
 import { clipper } from './clipper';
 import { pathToMultiPolygon, multiPolygonToPath, type MultiPolygon } from './adapter';
 import { curveBoolean, writeLoops } from './curveBoolean';
-import { curveFaces, type FaceNeighbor } from './curveFaces';
-import { curveMerge, curveTrim, type CurvePiece } from './curvePieces';
+import { curveFaces, requireTolerance, type FaceNeighbor } from './curveFaces';
+import { curveMerge, curveTrim, strictKey, type CurvePiece } from './curvePieces';
 import type { Path, PolygonPath } from '../path';
 import { keepCorners } from '../paths/cornerRestore';
 import { DEFAULT_FLATTEN_TOLERANCE } from '../flatten';
@@ -142,6 +142,7 @@ export interface FaceArrangementOptions {
  * their subsets.
  */
 export function pathFaceArrangement(paths: readonly Path[], options: FaceArrangementOptions = {}): FaceArrangement {
+  requireTolerance(options.flattenTolerance);
   if (paths.length === 0) return { faces: [], neighbors: [] };
   const { faces, neighbors, clockwise } = curveFaces(paths, options.flattenTolerance);
   return {
@@ -163,7 +164,7 @@ export function pathDividePieces(...paths: Path[]): BooleanPiece[] {
   for (const { loops, sources } of faces) {
     const key = sources.join(',');
     const region = regions.get(key);
-    if (region) region.loops.push(...loops);
+    if (region) for (const l of loops) region.loops.push(l);
     else regions.set(key, { loops: [...loops], sources });
   }
   return [...regions.values()].map(({ loops, sources }) =>
@@ -193,7 +194,8 @@ export function pathTrim(...paths: Path[]): BooleanPiece[] {
   // Front to back, so the cover over each input is built once.
   let cover: (typeof mps)[number] | null = null;
   for (let i = mps.length - 1; i >= 0; i--) {
-    const shown = cover ? clipper.difference(mps[i], cover) : mps[i];
+    // The topmost input goes through the clipper too, which drops rings that enclose nothing.
+    const shown = cover ? clipper.difference(mps[i], cover) : clipper.union(mps[i]);
     if (shown.length > 0) out.unshift({ path: toPath(shown, paths), sources: [i] });
     cover = cover ? clipper.union(cover, mps[i]) : mps[i];
   }
@@ -212,7 +214,7 @@ export function pathMerge(paths: readonly Path[], keyOf: (index: number) => unkn
   if (curved) return cornered(curved, paths);
   const groups = new Map<unknown, BooleanPiece[]>();
   for (const piece of pathTrim(...paths)) {
-    const key = keyOf(piece.sources[0]!);
+    const key = strictKey(keyOf(piece.sources[0]!));
     const group = groups.get(key);
     if (group) group.push(piece);
     else groups.set(key, [piece]);

@@ -32,7 +32,7 @@ function load(extra: Partial<DiagramEdge> = {}) {
     registry: withDiagramRegistry(),
     initial: [box('a', 0, 0), box('b', 400, 0), connector('ab', 'a', 'b', extra)] as never,
   });
-  const routing = installAvoidRouting(scene);
+  const routing = installAvoidRouting(scene, { frameBudgetMs: Infinity });
   const adapter = { setPose: (id: string, pose: RectPose) => scene.setPose(id as never, pose) };
   return { scene, routing, adapter };
 }

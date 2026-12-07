@@ -43,7 +43,7 @@ export function traceLoops(
     while (!seen.has(at)) {
       seen.add(at);
       const arc = arcFrom.get(at)!;
-      loop.push(...arc.segs);
+      for (const s of arc.segs) loop.push(s);
       const run = chord.get(arc.end)!;
       for (let i = 0; i + 1 < run.length; i++) loop.push([run[i], run[i + 1]]);
       at = partner.get(arc.end)!;

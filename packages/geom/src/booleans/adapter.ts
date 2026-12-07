@@ -234,7 +234,7 @@ function groupRings(rings: readonly Ring[], fillRule: 'nonzero' | 'evenodd'): Mu
       const c = queue.pop() as number;
       // An unfilled child bounds a hole; a filled one merges into this
       // region, so its own children are what may punch holes in it.
-      if (filled[c]) queue.push(...children[c]);
+      if (filled[c]) for (const k of children[c]) queue.push(k);
       else polygon.push(rings[c]);
     }
     out.push(polygon);

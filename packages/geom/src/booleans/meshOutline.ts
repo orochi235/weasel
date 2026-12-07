@@ -73,7 +73,10 @@ function walkLoops(edges: Map<string, number>): string[][] {
   for (const [edge, n] of edges) {
     const [a, b] = edge.split('|');
     let list = out.get(a);
-    if (!list) out.set(a, (list = []));
+    if (!list) {
+      list = [];
+      out.set(a, list);
+    }
     for (let i = 0; i < n; i++) list.push(b);
   }
   const loops: string[][] = [];
@@ -107,13 +110,20 @@ export function bridge(loops: Pair[][]): Ring {
   });
   entered.sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1]);
   const ring: Ring = [];
-  for (const loop of entered) ring.push(...loop, loop[0]);
+  for (const loop of entered) {
+    for (const p of loop) ring.push(p);
+    ring.push(loop[0]);
+  }
   for (let i = entered.length - 2; i >= 0; i--) ring.push(entered[i][0]);
   return ring;
 }
 
+/** Twice the ring's signed area, measured from its first point so that far from the origin no product rounds it away. */
 function ringArea(ring: Ring): number {
+  const [ox, oy] = ring[0];
   let a = 0;
-  for (let i = 0; i + 1 < ring.length; i++) a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+  for (let i = 1; i + 2 < ring.length; i++) {
+    a += (ring[i][0] - ox) * (ring[i + 1][1] - oy) - (ring[i + 1][0] - ox) * (ring[i][1] - oy);
+  }
   return a;
 }

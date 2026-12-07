@@ -39,10 +39,11 @@ function properCrossing(p0: Point, p1: Point, q0: Point, q1: Point): Point | nul
 }
 
 /**
- * `run` split where it crosses its own track: each loop it closes, as the
- * ring of points from the crossing round to it again, and the spine left once
- * every loop is taken out. Loops are taken as they close, so each is simple.
- * A run ending where it started is itself a loop, and leaves no spine.
+ * `run` split where it crosses or comes back to its own track: each loop it
+ * closes, as the ring of points from the crossing round to it again, and the
+ * spine left once every loop is taken out. Loops are taken as they close, so
+ * each is simple. A run ending where it started is itself a loop, and leaves
+ * no spine.
  */
 export function splitLoops(run: Point[]): { spine: Point[]; loops: Point[][] } {
   const spine = [run[0]];
@@ -51,25 +52,49 @@ export function splitLoops(run: Point[]): { spine: Point[]; loops: Point[][] } {
     const to = run[i];
     for (;;) {
       const from = spine[spine.length - 1];
-      let hit: { j: number; x: Point; d: number } | null = null;
-      for (let j = 0; j + 2 < spine.length; j++) {
-        const x = properCrossing(from, to, spine[j], spine[j + 1]);
-        if (!x) continue;
-        const d = Math.hypot(x.x - from.x, x.y - from.y);
-        if (!hit || d < hit.d) hit = { j, x, d };
-      }
+      if (from.x === to.x && from.y === to.y) break;
+      const hit = firstReturn(spine, to);
       if (!hit) { spine.push(to); break; }
-      loops.push([hit.x, ...spine.slice(hit.j + 1)]);
-      spine.length = hit.j + 1;
-      spine.push(hit.x);
+      if (hit.vertex) {
+        loops.push(spine.slice(hit.j));
+        spine.length = hit.j + 1;
+      } else {
+        loops.push([hit.x, ...spine.slice(hit.j + 1)]);
+        spine.length = hit.j + 1;
+        spine.push(hit.x);
+      }
     }
   }
-  const last = spine[spine.length - 1];
-  if (spine.length >= 4 && last.x === spine[0].x && last.y === spine[0].y) {
-    loops.push(spine.slice(0, -1));
-    return { spine: [], loops };
+  return spine.length < 2 ? { spine: [], loops } : { spine, loops };
+}
+
+/**
+ * Where the step from the spine's last point to `to` first meets the spine
+ * again: crossing segment `j`, or at its vertex `j` when `vertex` is set.
+ */
+function firstReturn(spine: Point[], to: Point): { j: number; x: Point; vertex: boolean } | null {
+  const from = spine[spine.length - 1];
+  let hit: { j: number; x: Point; vertex: boolean; d: number } | null = null;
+  const offer = (j: number, x: Point, vertex: boolean) => {
+    const d = Math.hypot(x.x - from.x, x.y - from.y);
+    if (!hit || d < hit.d) hit = { j, x, vertex, d };
+  };
+  for (let j = 0; j + 2 < spine.length; j++) {
+    const x = properCrossing(from, to, spine[j], spine[j + 1]);
+    if (x) offer(j, x, false);
+    if (onSegment(spine[j], from, to, true)) offer(j, spine[j], true);
+    else if (onSegment(to, spine[j], spine[j + 1], false)) offer(j, to, false);
   }
-  return { spine, loops };
+  return hit;
+}
+
+/** Whether `p` lies on segment a→b past `a`, and up to or short of `b` as `withEnd` says. */
+function onSegment(p: Point, a: Point, b: Point, withEnd: boolean): boolean {
+  const dx = b.x - a.x, dy = b.y - a.y, px = p.x - a.x, py = p.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const u = (px * dx + py * dy) / len2;
+  if (!(u > 1e-9 && (withEnd ? u <= 1 + 1e-9 : u < 1 - 1e-9))) return false;
+  return Math.abs(dx * py - dy * px) <= 1e-9 * len2;
 }
 
 /** The point at position `s` along the cut. */
@@ -170,4 +195,30 @@ export function polylinesCross(a: Point[], b: Point[]): boolean {
     }
   }
   return false;
+}
+
+/** Whether polylines `a` and `b` share any point, a touch at a vertex or an end included. */
+export function polylinesMeet(a: Point[], b: Point[]): boolean {
+  for (let i = 0; i + 1 < a.length; i++) {
+    for (let j = 0; j + 1 < b.length; j++) {
+      if (segmentsMeet(a[i], a[i + 1], b[j], b[j + 1])) return true;
+    }
+  }
+  return false;
+}
+
+function segmentsMeet(p0: Point, p1: Point, q0: Point, q1: Point): boolean {
+  const lp = Math.hypot(p1.x - p0.x, p1.y - p0.y), lq = Math.hypot(q1.x - q0.x, q1.y - q0.y);
+  const tol = 1e-9 * lp * lq;
+  const side = (a: Point, b: Point, c: Point): number => {
+    const v = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    return v > tol ? 1 : v < -tol ? -1 : 0;
+  };
+  const d1 = side(q0, q1, p0), d2 = side(q0, q1, p1), d3 = side(p0, p1, q0), d4 = side(p0, p1, q1);
+  if (d1 * d2 > 0 || d3 * d4 > 0) return false;
+  if (d1 !== 0 || d2 !== 0 || d3 !== 0 || d4 !== 0) return true;
+  const dx = p1.x - p0.x, dy = p1.y - p0.y;
+  const at = (q: Point) => (q.x - p0.x) * dx + (q.y - p0.y) * dy;
+  const len2 = dx * dx + dy * dy;
+  return Math.max(at(q0), at(q1)) >= -tol && Math.min(at(q0), at(q1)) <= len2 + tol;
 }

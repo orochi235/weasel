@@ -15,6 +15,9 @@ export interface CurvePiece {
 
 const topmost = (inside: boolean[]): number => inside.lastIndexOf(true);
 
+/** `key` as a `Map` key that matches what `===` matches: `NaN`, equal to nothing, gets a key of its own. */
+export const strictKey = (key: unknown): unknown => (Number.isNaN(key) ? {} : key);
+
 /** Each input's part left showing, keyed by input; inputs wholly hidden have none. */
 function shown(cut: CurveCut): Map<number, Contour[]> | null {
   return curveRegions(cut, topmost);
@@ -36,7 +39,7 @@ export function curveMerge(paths: readonly Path[], keyOf: (index: number) => unk
   if (!cut || !visible) return null;
   const groupIds = new Map<unknown, number>();
   const groupOf = paths.map((_, i) => {
-    const key = keyOf(i);
+    const key = strictKey(keyOf(i));
     let g = groupIds.get(key);
     if (g === undefined) { g = groupIds.size; groupIds.set(key, g); }
     return g;

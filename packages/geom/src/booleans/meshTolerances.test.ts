@@ -1,0 +1,54 @@
+import { describe, it, expect } from 'vitest';
+import { pathSignedArea } from '../paths/winding';
+import { trianglesToPath } from './trianglesToPath';
+import { bridge } from './meshOutline';
+import { crossingsOf } from './edgeCrossings';
+
+const shifted = (xs: number[], dx: number): number[] => xs.map((v, i) => (i % 2 === 0 ? v + dx : v));
+
+describe('trianglesToPath at large coordinates', () => {
+  it('keeps a representable gap between float32 triangles far from the origin', () => {
+    const mesh = new Float32Array(shifted([0, 0, 8, 0, 0, -8, 4, 0.25, 3, 3, 5, 3], 2 ** 20));
+    const out = trianglesToPath(mesh, [0, 1, 2, 3, 4, 5]);
+    expect(Math.abs(pathSignedArea(out))).toBeCloseTo(32 + 2.75, 3);
+  });
+
+  it('snaps no vertex by the size of a vertex no triangle uses', () => {
+    const mesh = new Float32Array([0, 0, 100, 0, 0, 100, 50, 10, 52, 30, 48, 30, 16777216, 0]);
+    const out = trianglesToPath(mesh, [0, 1, 2, 3, 4, 5]);
+    expect(Math.abs(pathSignedArea(out))).toBeCloseTo(5000, 3);
+  });
+
+  it('keeps a thin float32 triangle far from the origin', () => {
+    for (const h of [0.5, 0.0625]) {
+      const out = trianglesToPath(new Float32Array([1e6, 0, 1e6 + 10, 0, 1e6 + 5, h]), [0, 1, 2]);
+      expect(Math.abs(pathSignedArea(out))).toBeCloseTo(5 * h, 4);
+    }
+  });
+
+  it('counts a double-precision triangle given twice, once each way, once', () => {
+    for (const b of [2 ** 27, 2 ** 30]) {
+      const mesh = [b, b, b, b + 1, b + 1, b];
+      const out = trianglesToPath(mesh, [0, 1, 2, 0, 2, 1]);
+      expect(Math.abs(pathSignedArea(out))).toBeCloseTo(0.5, 6);
+    }
+  });
+});
+
+describe('bridge', () => {
+  it('joins a loop of a million points', () => {
+    const loop: [number, number][] = [];
+    for (let i = 0; i < 1_000_000; i++) loop.push([Math.cos(i), Math.sin(i)]);
+    expect(bridge([loop])).toHaveLength(1_000_001);
+  });
+});
+
+describe('crossingsOf', () => {
+  it('finds no crossing between edges whose boxes overlap but which pass apart', () => {
+    const edges = [
+      { ax: 0, ay: -0.25, bx: 2, by: 0.75, n: 1 },
+      { ax: 1, ay: 1e16, bx: 1, by: 0.5, n: 1 },
+    ];
+    expect(crossingsOf(edges).edge).toHaveLength(0);
+  });
+});

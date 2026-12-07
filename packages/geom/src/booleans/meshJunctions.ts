@@ -7,10 +7,13 @@
  */
 import type { Ring } from './adapter';
 
-/** How near an edge a vertex counts as on it: eight float32 ulps of the
- *  largest coordinate, or far fewer when the mesh is held in doubles. */
-const ON_EDGE = 2 ** -20;
+/** How near an edge a vertex counts as on it, in float32 ulps of the edge's largest coordinate: its two ends and
+ *  the vertex each round by half an ulp. A mesh held in doubles takes a fraction of the edge's coordinates. */
+const ON_EDGE_ULPS = 1.5;
 const ON_EDGE_64 = 2 ** -40;
+
+/** The spacing of float32 values at magnitude `m`. */
+const ulp32 = (m: number): number => 2 ** (Math.floor(Math.log2(Math.max(m, 2 ** -126))) - 23);
 
 /** Whether every coordinate is a float32 value, and so may carry float32's rounding. */
 export function heldAsFloat32(values: ArrayLike<number>): boolean {
@@ -60,28 +63,31 @@ function meets(n: Node, px: number, py: number, dx: number, dy: number, len: num
  * per triangle, into `vertices` as x, y pairs.
  */
 export function junctionRings(vertices: ArrayLike<number>, triangles: readonly number[]): Ring[] {
-  const n = vertices.length / 2;
-  let scale = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (let i = 0; i < n; i++) {
+  const used = [...new Set(triangles)];
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const i of used) {
     const x = vertices[i * 2], y = vertices[i * 2 + 1];
-    scale = Math.max(scale, Math.abs(x), Math.abs(y));
     minX = Math.min(minX, x); minY = Math.min(minY, y);
     maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
   }
-  const eps = scale * (heldAsFloat32(vertices) ? ON_EDGE : ON_EDGE_64);
-  const root = build(vertices, [...new Set(triangles)], minX, minY, maxX, maxY, 0);
+  const f32 = heldAsFloat32(vertices);
+  const root = build(vertices, used, minX, minY, maxX, maxY, 0);
 
-  const onEdge = (p: number, q: number): number[] => {
+  /** The vertices other than `r` lying on the edge from `p` to `q`, in order along it. */
+  const onEdge = (p: number, q: number, r: number): number[] => {
     const px = vertices[p * 2], py = vertices[p * 2 + 1];
     const dx = vertices[q * 2] - px, dy = vertices[q * 2 + 1] - py;
     const len2 = dx * dx + dy * dy;
     if (len2 === 0) return [];
     const len = Math.sqrt(len2);
+    const m = Math.max(Math.abs(px), Math.abs(py), Math.abs(px + dx), Math.abs(py + dy));
+    const eps = f32 ? ON_EDGE_ULPS * ulp32(m) : m * ON_EDGE_64;
     const hits: { i: number; t: number }[] = [];
     const visit = (node: Node): void => {
       if (!meets(node, px, py, dx, dy, len, eps)) return;
       if (node.kids) { for (const kid of node.kids) visit(kid); return; }
       for (const i of node.ids!) {
+        if (i === r) continue;
         const vx = vertices[i * 2] - px, vy = vertices[i * 2 + 1] - py;
         const t = (vx * dx + vy * dy) / len2;
         if (t * len <= eps || (1 - t) * len <= eps) continue;
@@ -97,7 +103,7 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
     const ring: Ring = [];
     for (let e = 0; e < 3; e++) {
       const p = triangles[k + e], q = triangles[k + ((e + 1) % 3)];
-      for (const i of [p, ...onEdge(p, q)]) ring.push([vertices[i * 2], vertices[i * 2 + 1]]);
+      for (const i of [p, ...onEdge(p, q, triangles[k + ((e + 2) % 3)])]) ring.push([vertices[i * 2], vertices[i * 2 + 1]]);
     }
     ring.push(ring[0]);
     rings.push(ring);

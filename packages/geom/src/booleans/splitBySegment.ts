@@ -4,10 +4,10 @@ import { pathUnion } from './ops';
 import { type Contour, type Station, signedArea } from './contourSegments';
 import { type Crossing, cutStations, findCrossings } from './cutCrossings';
 import {
-  distinctPoints, cutBetween, splitLoops, openClosedCut, interiorLoops, cutOutLoops, polylinesCross,
+  distinctPoints, cutBetween, splitLoops, openClosedCut, interiorLoops, cutOutLoops, polylinesMeet,
 } from './cutPolyline';
 import {
-  parseContours, type Subpath, parseSubpaths, contoursIntersect, extentOf, negligibleArea, orientBoundaries,
+  parseContours, type Subpath, parseSubpaths, contoursIntersect, negligibleArea, orientBoundaries,
 } from './contours';
 import { traceLoops, arcBetween } from './cutLoops';
 import { assembleRegions, regionArea, toPath, writePath } from './cutRegions';
@@ -112,7 +112,7 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
     const c0 = crossings[k], c1 = crossings[k + 1];
     if (!c0.enters || c1.enters || c1.s - c0.s <= 1e-9) continue;
     const run = splitLoops(cutBetween(cut, c0, c1)).spine;
-    if (accepted.some((other) => polylinesCross(run, other))) { deferred = true; continue; }
+    if (accepted.some((other) => polylinesMeet(run, other))) { deferred = true; continue; }
     accepted.push(run);
     partner.set(c0, c1);
     partner.set(c1, c0);
@@ -123,14 +123,17 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
 
   const { loops, untouched } = traceLoops(boundaries, partner, chord);
 
-  const islands = untouched.filter((c) => signedArea(c) > 0);
-  // Islands are offered as homes too, so an untouched hole inside one stays its hole.
-  const traced = assembleRegions([...loops, ...islands], untouched.filter((c) => signedArea(c) < 0))
-    .slice(0, loops.length);
   const minArea = negligibleArea(boundaries);
+  const islands = untouched.filter((c) => signedArea(c) > 0);
+  // A chord from a hole back to a hole traces a hole: the hole it widens.
+  const outers = loops.filter((c) => signedArea(c) > 0);
+  const tracedHoles = loops.filter((c) => signedArea(c) < -minArea);
+  // Islands are offered as homes too, so a hole inside one stays its hole.
+  const holes = [...untouched.filter((c) => signedArea(c) < 0), ...tracedHoles];
+  const traced = assembleRegions([...outers, ...islands], holes).slice(0, outers.length);
   const regions: Contour[][] = traced.filter((r) => Math.abs(regionArea(r)) > minArea);
   if (islands.length > 0) {
-    const leftover = untouched.filter((c) => !traced.some((r) => r.includes(c)));
+    const leftover = [...untouched, ...tracedHoles].filter((c) => !traced.some((r) => r.includes(c)));
     regions.push(leftover);
   }
   const pieces: Path[] = regions.map((r) => toPath(r, outRule));
@@ -181,20 +184,31 @@ export function snipPathByPolyline(path: Path, cut: readonly Point[]): Path[] | 
   }
   if (runs.length === 0) return null;
 
-  const pieces = runs.filter((r) => r.length > 0).map((r) => writePath([{ segs: r, closed: false }], rule));
-  if (missed.length > 0) pieces.push(writePath(missed, rule));
+  const openFill = path.kind === 'polygon' ? path.openFill : undefined;
+  const write = (subs: Subpath[]): Path => {
+    const piece = writePath(subs, rule);
+    return openFill === undefined ? piece : { ...piece, openFill };
+  };
+  const pieces = runs.filter((r) => r.length > 0).map((r) => write([{ segs: r, closed: false }]));
+  if (missed.length > 0) pieces.push(write(missed));
   return pieces;
 }
 
-/** Where the cut splits one subpath, in order along it. */
+/** Where the cut splits one subpath, in order along it: a point the cut crosses more than once splits it once. */
 function snipStations(sub: Subpath, cut: Point[]): Station[] {
-  const tol = extentOf([sub.segs]) * 1e-9;
-  const same = (p: Point, q: Point) => Math.abs(p.x - q.x) <= tol && Math.abs(p.y - q.y) <= tol;
-  const first = sub.segs[0][0];
-  const lastSeg = sub.segs[sub.segs.length - 1];
-  const end = lastSeg[lastSeg.length - 1];
-  return cutStations(sub.segs, sub.closed, cut)
-    .filter((st) => sub.closed || (!same(st.pt, first) && !same(st.pt, end)))
-    .sort((x, y) => x.seg - y.seg || x.t - y.t)
-    .map(({ seg, t, pt }) => ({ seg, t, pt }));
+  const n = sub.segs.length;
+  const eps = 1e-9;
+  const sorted = cutStations(sub.segs, sub.closed, cut)
+    .filter((st) => sub.closed || (st.seg + st.t > eps && st.seg + st.t < n - eps))
+    .sort((x, y) => x.seg - y.seg || x.t - y.t);
+  const out: Station[] = [];
+  for (const { seg, t, pt } of sorted) {
+    const prev = out[out.length - 1];
+    if (prev && seg + t - (prev.seg + prev.t) <= eps) continue;
+    out.push({ seg, t, pt });
+  }
+  if (sub.closed && out.length > 1 && out[0].seg + out[0].t + n - (out[out.length - 1].seg + out[out.length - 1].t) <= eps) {
+    out.pop();
+  }
+  return out;
 }
