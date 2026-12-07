@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from 'react';
+import { useCallback, useEffect, useReducer, useSyncExternalStore } from 'react';
 import { useVisibleRaf } from '@weasel-js/react';
 import type { TimelineHandle } from '@weasel-js/animator';
 import type { TransportProps } from './Transport';
@@ -11,14 +11,24 @@ function rewind(handle: TimelineHandle): void {
   } else if (handle.time() >= handle.duration()) handle.seek(0);
 }
 
+/** Everything the transport shows of `handle`, as one comparable value. */
+function playbackKey(handle: TimelineHandle): string {
+  return [handle.time(), handle.duration(), handle.timeScale(), handle.loop(), handle.isPaused(), handle.isCanceled(), handle.advancing()].join('|');
+}
+
 /** A live handle read as `<Transport>`'s props, rendering each frame the playhead moves. */
 export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps, 'onSeek'> & { onSeek: (t: number) => void } {
   const [, bump] = useReducer((n: number) => n + 1, 0);
 
   // A resume, pause, seek, or edit made on the handle from elsewhere: the render
-  // it asks for is what restarts the frame loop below.
-  useEffect(() => handle.subscribePlayback(bump), [handle]);
-  useEffect(() => handle.subscribe(bump), [handle]);
+  // it asks for is what restarts the frame loop below. One made before these
+  // attach, in a parent's layout effect, shows as a changed key once they do.
+  const subscribe = useCallback((changed: () => void) => {
+    const offPlayback = handle.subscribePlayback(changed);
+    const offEdit = handle.subscribe(changed);
+    return () => { offPlayback(); offEdit(); };
+  }, [handle]);
+  useSyncExternalStore(subscribe, () => playbackKey(handle));
 
   // No `onResume`: this loop measures no elapsed time of its own, it only reads
   // the playhead the animator already advanced.

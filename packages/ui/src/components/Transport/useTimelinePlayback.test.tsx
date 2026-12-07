@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
@@ -76,5 +77,15 @@ describe('useTimelinePlayback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(h.seek).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+
+  it('shows a seek made before its subscriptions attach', () => {
+    const h = fakeHandle();
+    function SeeksOnMount() {
+      useLayoutEffect(() => { h.seek(500); }, []);
+      return <AnimatedTransport handle={h} />;
+    }
+    renderWithIcons(<SeeksOnMount />);
+    expect(screen.getByTestId('timeline-time').textContent).toBe('0.50s / 1.00s');
   });
 });
