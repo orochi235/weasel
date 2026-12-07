@@ -17,13 +17,6 @@ import { markHolder } from './overlayHolder';
 const endsInBreak = (text: string): boolean =>
   text.length > 0 && isHardLineBreak(text.charCodeAt(text.length - 1));
 
-/** How many hard breaks `text` ends in. */
-function trailingBreaks(text: string): number {
-  let n = 0;
-  while (n < text.length && isHardLineBreak(text.charCodeAt(text.length - 1 - n))) n++;
-  return n;
-}
-
 /** Which trailing newline of an overlay's text, if any, is the browser's. */
 export interface CaretHolder {
   /** Call after anything that edits the overlay's text. */
@@ -60,12 +53,9 @@ export function seedOverlay(
   let ownBreak = false;
   /** The text whose trailing break is the node's own: an edit that comes back to it has the break back. */
   let ownText: string | null = null;
-  /** The breaks the own text ends in: an edit that ends the text in more has a browser's holder after them. */
-  let ownTrail = 0;
   const own = (shown: string): void => {
     ownBreak = endsInBreak(shown);
     ownText = ownBreak ? shown : null;
-    ownTrail = trailingBreaks(shown);
     markHolder(overlay, !ownBreak);
   };
   own(styled ? runsToPlainText(runs) : text);
@@ -73,7 +63,7 @@ export function seedOverlay(
     edited(el) {
       const shown = runsToPlainText(domToRuns(el));
       if (shown === ownText) ownBreak = true;
-      else if (ownBreak && (!endsInBreak(shown) || trailingBreaks(shown) > ownTrail)) ownBreak = false;
+      else if (ownBreak && !endsInBreak(shown)) ownBreak = false;
       markHolder(el, !ownBreak);
     },
     wrote(el, caret) {
