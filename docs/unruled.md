@@ -20,6 +20,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - Ruled 2026-11-10: `keySpecRoute` writes a spec's phase in the route's phase slot, and gives `null` for a
   spec with a physical key `code` or more than one key, which the route grammar has no form for.
 
+- 2026-12-07 (my call, scour fix 350): `group.enter`'s gate, which sees only a double-click's release, passes one
+  released over nothing, and its run enters the group the press picked; a double-click whose press was not on a group
+  but whose release lands on nothing is claimed and does nothing, where it used to fall through.
 - 2026-12-07 (my call, scour fix 346): a pointer pinned to a view that unmounts mid-gesture is routed to the root for
   the rest of that gesture (`createViewResolver`'s `at`), as the dispatcher's `views` option says, rather than hit-tested
   afresh, which sent its release to whatever view lay under it.

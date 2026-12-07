@@ -85,7 +85,7 @@ declare module '@weasel-js/routing' {
     'select.pick': PickParams;
     'select.deep': PickParams;
     'select.collapseDeferred': Pick<ImmediateParams, 'mods'>;
-    'group.enter': Pick<ImmediateParams, 'world' | 'viewId'>;
+    'group.enter': Pick<ImmediateParams, 'world' | 'press' | 'viewId'>;
     'group.leave': Pick<ImmediateParams, 'world'>;
     'eyedropper.pick': Pick<ImmediateParams, 'press'>;
     /** `to` is the older spelling of `end`. */

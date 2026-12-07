@@ -217,6 +217,10 @@ export interface DoubleClickEvent extends EventModifiers {
   y?: number;
   clientX?: number;
   clientY?: number;
+  /** World-space coordinates of the second click's press, as on {@link ClickEvent}: where `bodyTarget` was
+   *  classified, which the release at `x`/`y` can drift off. */
+  pressX?: number;
+  pressY?: number;
   /** Affordance the originating press landed on, replayed from it. */
   affordance?: unknown;
   bodyTarget?: BodyTarget;

@@ -61,8 +61,9 @@ export function carriedBy(event: InputEvent): Carried | undefined {
 export type ImmediateParams = {
   /** Where the event landed; a click's release. */
   world?: WorldPoint;
-  /** Where a click's press landed. Geometry placed at a click pins here, so
-   *  the drift between press and release can't move a snapped point. */
+  /** Where a click's or a double-click's press landed. Geometry placed at a
+   *  click pins here, so the drift between press and release can't move a
+   *  snapped point. */
   press?: WorldPoint;
   clientX?: number;
   clientY?: number;
@@ -160,7 +161,7 @@ function carried(event: InputEvent): ImmediateParams {
     case 'doubleclick':
       return {
         ...landed(event),
-        ...(event.kind === 'click' && event.pressX !== undefined && event.pressY !== undefined
+        ...(event.pressX !== undefined && event.pressY !== undefined
           ? { press: { x: event.pressX, y: event.pressY } } : {}),
       };
     // Only a `stage: 'press'` pointerdown reaches an immediate invoker: the

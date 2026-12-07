@@ -63,7 +63,7 @@ export function clickEvents(down: PressFacts, up: ReleaseFacts): { click: InputE
       ...(named ? { doubleClickBody: named } : {}),
     },
     doubleclick: {
-      kind: 'doubleclick', ...shared,
+      kind: 'doubleclick', ...shared, pressX: down.world.x, pressY: down.world.y,
       ...pressedOn(named ? { affordance: down.affordance, ...named } : down),
     },
   };

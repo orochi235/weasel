@@ -36,15 +36,16 @@ export function leaveGroupsOutside(
 }
 
 /**
- * `group.enter` — enters the group a press at the point would select. Bound to a double-click
+ * `group.enter` — enters the group a press at the double-click's press would select. Bound to a double-click
  * on a body by `useSelectTool`. It declines where that is not a group, so the double-click
  * falls through to text editing, path editing and the mode triggers.
  */
 export function createEnterGroupAction(opts: EnterGroupOptions): Action {
+  const pickAt = (p: WorldPoint, viewId: string | null | undefined) => (viewId == null ? opts.pickHit(p) : opts.pickHit(p, viewId));
   const targetAt = (deps: ActionDeps | undefined, p: WorldPoint | undefined, viewId: string | null | undefined): string | null => {
     const entered = deps?.enteredGroup;
     if (!entered || !p) return null;
-    const hit = viewId == null ? opts.pickHit(p) : opts.pickHit(p, viewId);
+    const hit = pickAt(p, viewId);
     if (hit === null) return null;
     const target = pressTarget(opts.tree, hit, entered.get());
     return isEnterable(opts.tree.getNode(target) as Parameters<typeof isEnterable>[0]) ? target : null;
@@ -54,12 +55,16 @@ export function createEnterGroupAction(opts: EnterGroupOptions): Action {
     label: 'Enter group',
     eligible: { capability: 'creates-selection' },
     requires: ['enteredGroup'],
+    // The gate sees only the release, which can drift off the body the press classified: a release over nothing
+    // passes, and the run looks up the press.
     enabled: (deps, at, _carried, _params, viewId) =>
-      (targetAt(deps, at, viewId) !== null ? true : ActionDisabledReason.NotApplicable),
+      (targetAt(deps, at, viewId) !== null || (at !== undefined && pickAt(at, viewId) === null)
+        ? true : ActionDisabledReason.NotApplicable),
     invoker: {
       timing: 'immediate',
       run: (deps, p) => {
-        const target = p?.world ? targetAt(deps, p.world, p.viewId) : null;
+        const at = p?.press ?? p?.world;
+        const target = at ? targetAt(deps, at, p?.viewId) : null;
         if (target !== null) deps.enteredGroup?.enter(target as NodeId);
       },
     },
