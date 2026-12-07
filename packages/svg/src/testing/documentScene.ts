@@ -41,14 +41,21 @@ export function reopened(svg: string, into?: DocScene): DocScene {
   scene.batch('Open', () => {
     const pages = into ? undefined : svgDocumentPages(parsed);
     if (pages) createPageRun(scene, pages);
-    addSvgDrafts(scene, svgNodesToKitDrafts(parsed, () => scene.mintId()), { layer: 'main', pages: !into });
+    addSvgDrafts(scene, svgNodesToKitDrafts(parsed, () => scene.mintId()), { layer: 'main', pages: true });
   });
   return scene;
 }
 
 /** The content nodes of `scene`, page structure left out, in tree order. */
 export function contentOf(scene: DocScene): ReturnType<DocScene['get']>[] {
-  return [...scene.nodes.values()].filter((n) => n.page === undefined && n.pageRun === undefined);
+  const out: ReturnType<DocScene['get']>[] = [];
+  const visit = (id: NodeId): void => {
+    const node = scene.get(id);
+    if (node && node.page === undefined && node.pageRun === undefined) out.push(node);
+    scene.childrenOf(id).forEach(visit);
+  };
+  scene.roots.forEach(visit);
+  return out;
 }
 
 export const id = (s: string) => s as NodeId;
