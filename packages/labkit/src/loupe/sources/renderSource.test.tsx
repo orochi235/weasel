@@ -39,6 +39,22 @@ function hostAt(left: number, top: number): HTMLElement {
 }
 
 describe('createRenderSource', () => {
+  it('ignores a handle once it is detached, or its slot attached again', () => {
+    const source = createRenderSource<null>(() => null);
+    const slot = document.createElement('div');
+    const old = source.attach(slot, request);
+    old.detach();
+    old.update({ ...request, factor: 8 });
+    expect(source.cells().has(slot)).toBe(false);
+    const stale = source.attach(slot, request);
+    const fresh = source.attach(slot, { ...request, factor: 2 });
+    stale.update({ ...request, factor: 8 });
+    stale.detach();
+    expect(source.cells().get(slot)?.factor).toBe(2);
+    fresh.detach();
+    expect(source.cells().has(slot)).toBe(false);
+  });
+
   it('portals its content into each slot, inside the host’s contexts', () => {
     const source = createRenderSource<null>((r) => <Shown factor={r.factor} />);
     render(

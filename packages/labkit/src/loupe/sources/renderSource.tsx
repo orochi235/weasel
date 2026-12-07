@@ -26,6 +26,8 @@ export function createRenderSource<C>(
   content: (request: LensSourceRequest<C>) => ReactNode,
 ): RenderSource<C> {
   const cells = new Map<HTMLElement, LensSourceRequest<C>>();
+  // The attachment holding each slot: a handle detached, or replaced by a later attach, no longer writes it.
+  const owners = new Map<HTMLElement, object>();
   const changes = createEmitter();
   let version = 0;
   const bump = () => {
@@ -39,14 +41,19 @@ export function createRenderSource<C>(
     status: () => true,
     subscribe: (fn) => changes.subscribe(fn),
     attach(slot, request) {
+      const mine = {};
+      owners.set(slot, mine);
       cells.set(slot, request);
       bump();
       return {
         update: (next) => {
+          if (owners.get(slot) !== mine) return;
           cells.set(slot, next);
           bump();
         },
         detach: () => {
+          if (owners.get(slot) !== mine) return;
+          owners.delete(slot);
           cells.delete(slot);
           bump();
         },
