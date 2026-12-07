@@ -223,7 +223,8 @@ function takesPress(
   if (onControl && opts.controls() === 'leave') return null;
   // A surface nested inside this one runs its own gestures for a press in it.
   if (pressedNestedIn(canvas, pressedElementOf(e))) return null;
-  // An item whose own listener ran first already took this press for a drag of its own.
+  // An item whose own listener ran first already took this press for a drag of its own, or another dispatcher on this
+  // element opened a session for it first.
   if (heldWithin(e.pointerId, canvas)) return null;
   return { button, onControl };
 }
