@@ -37,6 +37,11 @@ describe('heirAfter: the row the selection passes to when rows are removed', () 
     expect(heirAfter(DEEP, new Set(['view']), ['view/grid/major'])).toBe('view/grid');
   });
 
+  it('is a row the filter leaves drawn', () => {
+    const ALP: PrefGroup = { name: 'Prefs', children: { g: { name: 'G', children: { alpha: leaf('Alpha'), beta: leaf('Beta'), alpine: leaf('Alpine') } } } };
+    expect(heirAfter(ALP, new Set(['g']), ['g/alpha'], new Set(['g', 'g/alpha', 'g/alpine']))).toBe('g/alpine');
+  });
+
   it('is null when nothing is left', () => {
     expect(heirAfter(ROOT, OPEN, ['view', 'text'])).toBeNull();
   });

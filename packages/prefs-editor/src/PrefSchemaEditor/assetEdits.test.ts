@@ -11,6 +11,7 @@ function editsOver(root: PrefGroup, paths: readonly string[], keeps: boolean, ex
   const follow = {
     selection: { set: vi.fn(), rebase: vi.fn() },
     setExpanded: vi.fn(),
+    filtered: () => null,
     keepsSelection: () => keeps,
     select: vi.fn(),
     reveal: vi.fn(),

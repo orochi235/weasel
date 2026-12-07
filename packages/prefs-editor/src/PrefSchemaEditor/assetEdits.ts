@@ -19,6 +19,8 @@ export interface AssetEditTarget {
 export interface EditFollow {
   selection: Pick<EditorSelection, 'set' | 'rebase'>;
   setExpanded: Dispatch<SetStateAction<Set<string>>>;
+  /** The rows a filter keeps drawn, which a removal hands the selection on among; `null` with no filter. */
+  filtered(): ReadonlySet<string> | null;
   /** Whether a drop leaves the selection where it was. */
   keepsSelection(): boolean;
   select(paths: readonly string[]): void;
@@ -41,7 +43,7 @@ export function createAssetEdits(
   expanded: ReadonlySet<string>,
   follow: EditFollow,
 ) {
-  const { selection, setExpanded, keepsSelection, select, reveal } = follow;
+  const { selection, setExpanded, filtered, keepsSelection, select, reveal } = follow;
   // A key names its asset, so the same path edited in two of them close together is two steps.
   const coalesce = (key?: string) => (key === undefined ? undefined : `${assetId}:${key}`);
   /** Whether there was anything to commit: an asset that takes no edit gives the asset set back. */
@@ -94,7 +96,7 @@ export function createAssetEdits(
     const next = removeInAsset(ws, assetId, paths);
     if (next === ws) return;
     const left = assetOf(next, assetId)?.root;
-    const heir = heirAfter(schema, expanded, left ? removedPaths(schema, left) : paths);
+    const heir = heirAfter(schema, expanded, left ? removedPaths(schema, left) : paths, filtered());
     write(next);
     select(heir === null ? [] : [heir]);
   };

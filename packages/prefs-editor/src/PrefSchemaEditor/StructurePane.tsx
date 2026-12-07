@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import { isPrefSection, type PrefGroup } from '@weasel-js/prefs';
-import { Button, Icon, Input, type LeafRenderer, Tree, treeBranchIds } from '@weasel-js/ui';
+import { Button, Icon, Input, type LeafRenderer, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
 import { seekRows } from './rowSearch';
 import { AddNodeDialog } from './AddNodeDialog';
 import { PaneHeader } from './PaneHeader';
@@ -83,6 +83,8 @@ export interface StructurePaneProps {
   rowMark?: (path: string) => ReactNode;
   /** Remove the selected nodes. */
   onRemove(): void;
+  /** The rows the filter keeps drawn, whenever it changes; `null` with no filter. */
+  onFiltered?(rows: ReadonlySet<string> | null): void;
   /** Move the nodes at `paths` to `target`, keeping them open and selected. */
   onMove(paths: readonly string[], target: SchemaTarget): void;
   /** Set copies of the nodes at `paths` at `target`, leaving the nodes where they are. */
@@ -101,6 +103,14 @@ export interface DropOutside {
   end(): void;
 }
 
+function rowIdsOf(rows: readonly TreeNode[], out: string[] = []): string[] {
+  for (const row of rows) {
+    out.push(row.id);
+    if (row.children) rowIdsOf(row.children, out);
+  }
+  return out;
+}
+
 /** Where the bar's aliases of the selected prefs go: together after the one that leads, to be dragged where they
  *  belong. Null when one of what is selected has no alias to make, or they do not fit there. */
 function aliasTargetOf(schema: SchemaRoot, selected: readonly string[], lead: string | null, maxDepth: number | undefined, pageless: boolean, links: LinkRule): SchemaTarget | null {
@@ -112,7 +122,7 @@ function aliasTargetOf(schema: SchemaRoot, selected: readonly string[], lead: st
   return { parentPath: parent, index: sibs.indexOf(keyOf(lead)) + 1 };
 }
 
-export function StructurePane({ schema, onChange, selected, lead, onPick, onSelect, changed, kinds, custom, renderers, types, expanded, onExpandedChange, toolSlot, shelfSlot, unplaced, actions, outside, outsideDraws = false, onMove: move, onCopy: copy, onAlias: alias, onRemove, maxDepth, rowMark, readOnly = false, over, pageless = over !== undefined, palette, links = VALUE_LINKS, parts, fits }: StructurePaneProps) {
+export function StructurePane({ schema, onChange, selected, lead, onPick, onSelect, changed, kinds, custom, renderers, types, expanded, onExpandedChange, toolSlot, shelfSlot, unplaced, actions, outside, outsideDraws = false, onMove: move, onCopy: copy, onAlias: alias, onRemove, onFiltered, maxDepth, rowMark, readOnly = false, over, pageless = over !== undefined, palette, links = VALUE_LINKS, parts, fits }: StructurePaneProps) {
   // What a group root holds on no page waits with the unplaced, and the tree lists the pages.
   const [nodes, looseNodes] = useMemo(() => {
     const all = toTreeNodes(schema, null, changed, rowMark, over, actions?.actions);
@@ -125,6 +135,7 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
     () => seekRows(nodes, sought),
     [nodes, sought],
   );
+  useEffect(() => onFiltered?.(sought === '' ? null : new Set(rowIdsOf(shown))), [onFiltered, sought, shown]);
   const treeArea = useRef<HTMLDivElement | null>(null);
   // A selection made in the preview may sit outside the tree's scrolled view. Optional-called for jsdom.
   useEffect(() => {

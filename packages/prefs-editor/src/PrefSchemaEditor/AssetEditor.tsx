@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { historyKey, useLatest } from '@weasel-js/core';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { ResizeHandle } from '@weasel-js/ui';
@@ -167,9 +167,11 @@ export function AssetEditor(
     selection.reveal(paths);
     picked();
   };
+  const filtered = useRef<ReadonlySet<string> | null>(null);
+  const onFiltered = useCallback((rows: ReadonlySet<string> | null) => { filtered.current = rows; }, []);
   const { commit, moveTo, copyTo, aliasTo, setDefaultsFrom, remove, rename } = createAssetEdits(
     assetId, () => latest.current, doc.commit, bundles?.structure.links ?? VALUE_LINKS, expanded,
-    { selection, setExpanded, keepsSelection, select, reveal },
+    { selection, setExpanded, filtered: () => filtered.current, keepsSelection, select, reveal },
   );
   // What was selected before a press in the preview, which selects the row pressed.
   const beforePress = useRef<readonly string[]>([]);
@@ -191,7 +193,7 @@ export function AssetEditor(
       <EditorBar lead={bar} toolSlot={setToolSlot} canUndo={doc.canUndo} canRedo={doc.canRedo} onStep={step}
         draftSavedAt={doc.draftSavedAt} onDiscard={() => { doc.commit(base); select([]); }} prefs={<EditorPrefsButton prefs={editorPrefs} />} />
       <StructurePane schema={schema} onChange={commit} selected={selection.paths} lead={selection.lead} onPick={pick} onSelect={select} changed={changed} kinds={kindList} custom={kindsShown} renderers={renderers} types={types}
-        expanded={expanded} onExpandedChange={setExpanded} unplaced={over || bundles ? undefined : unplaced} {...bundles?.structure} actions={catalog ?? undefined} outside={outside} outsideDraws={drawsNode(drop)} onMove={moveTo} onCopy={copyTo} onAlias={aliasTo} onRemove={remove}
+        expanded={expanded} onExpandedChange={setExpanded} unplaced={over || bundles ? undefined : unplaced} {...bundles?.structure} actions={catalog ?? undefined} outside={outside} outsideDraws={drawsNode(drop)} onMove={moveTo} onCopy={copyTo} onAlias={aliasTo} onRemove={remove} onFiltered={onFiltered}
         toolSlot={toolSlot} shelfSlot={shelfSlot} maxDepth={maxDepth} rowMark={treeMark} readOnly={readOnly} over={over} />
       <ResizeHandle className={s.structureHandle} {...widths.structure} {...PANE_RANGE.structure} aria-label="Resize structure" />
       <div className={s.middle}>
