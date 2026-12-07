@@ -497,8 +497,8 @@ describe('writeText', () => {
     const style = { fontFamily: 'faux', fontSize: SIZE };
     const bold = { fontFamily: 'faux', fontWeight: 700 };
     const cases: [Partial<ResolvedRun>, RegExp][] = [
-      [{ stroke: { paint: { color: '#ff0000' }, width: 2 } }, /\nf\n[^]*\nS\n/],
-      [{ fill: { paint: GRADIENT } }, /\nW\nn\n[^]* sh\n/],
+      [{ stroke: { paint: { color: '#ff0000' }, width: 2 } }, /\nf\n[\s\S]*\nS\n/],
+      [{ fill: { paint: GRADIENT } }, /\nW\nn\n[\s\S]* sh\n/],
       [{ fill: { paint: { color: '#336699', opacity: 0.5 } } }, /\nf\n/],
     ];
     for (const [over, paint] of cases) {
