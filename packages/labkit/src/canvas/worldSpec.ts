@@ -1,4 +1,5 @@
 import type { Point, ViewTransform2D } from '../instrument/types';
+import { normalize2DView } from '../state/view';
 
 /** How an instrument's world sits on the canvas, independent of the camera.
  *  The defaults reproduce the convention labkit shipped before this existed:
@@ -45,6 +46,7 @@ export function applyCamera(
   view: ViewTransform2D,
   frame: WorldFrame = DEFAULT_FRAME,
 ): void {
-  ctx.translate(frame.originPx.x + view.pan.x, frame.originPx.y + view.pan.y);
-  ctx.scale(view.zoom, view.zoom * frame.yDir);
+  const v = normalize2DView(view);
+  ctx.translate(frame.originPx.x + v.pan.x, frame.originPx.y + v.pan.y);
+  ctx.scale(v.zoom, v.zoom * frame.yDir);
 }

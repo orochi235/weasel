@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labWorldToScreen } from './canvasCoords';
+import { labScreenToWorld, labWorldToScreen } from './canvasCoords';
 import { applyCamera, DEFAULT_FRAME, resolveFrame } from './worldSpec';
 
 const SIZE = { width: 800, height: 600 };
@@ -59,5 +59,15 @@ describe('applyCamera', () => {
     const want = labWorldToScreen(world, view, frame);
     expect(got.x).toBeCloseTo(want.x, 10);
     expect(got.y).toBeCloseTo(want.y, 10);
+  });
+
+  it('draws a zoom-0 view where labScreenToWorld picks it', () => {
+    const ctx = recordingCtx();
+    const saved = { zoom: 0, pan: { x: 7, y: -3 } };
+    applyCamera(ctx as unknown as CanvasRenderingContext2D, saved);
+    const screen = ctx.project(world);
+    const back = labScreenToWorld(screen, saved);
+    expect(back.x).toBeCloseTo(world.x, 2);
+    expect(back.y).toBeCloseTo(world.y, 2);
   });
 });
