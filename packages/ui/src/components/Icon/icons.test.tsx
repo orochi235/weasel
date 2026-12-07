@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { icons as coreIcons } from '@weasel-js/core/icons';
 import { icons as shapeIcons } from '@weasel-js/icons/shapes';
 import { icons as paintKindIcons } from '@weasel-js/paint-kinds/icons';
+import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { Icon } from './Icon';
 import { isFillable } from './Icon';
 import { ICON_GROUPS, MARK_GROUP, icon, type UiIconName } from '../../icons.gen';
@@ -79,7 +80,28 @@ describe('icon set', () => {
     expect(paths).toHaveLength(2);
     expect(paths[0]?.getAttribute('fill')).toBe('currentColor');
     expect(paths[0]?.getAttribute('stroke')).toBe('none');
-    expect(container.querySelector('svg')?.getAttribute('fill-opacity')).toBe('0.16');
+    expect(paths[0]?.parentElement?.getAttribute('fill-opacity')).toBe('0.16');
+    expect(container.querySelector('svg')?.getAttribute('fill-opacity')).toBeNull();
+  });
+
+  it('keeps the tint off a solid part of the glyph\'s own body', () => {
+    const table = {
+      namespace: 'tinted',
+      owner: 'test',
+      icons: {
+        ring: {
+          group: 'test',
+          tags: [],
+          body: '<circle cx="10" cy="10" r="7"/><circle class="dot" cx="10" cy="10" r="2" fill="currentColor" stroke="none"/>',
+          fill: '<circle class="shade" cx="10" cy="10" r="7" fill="currentColor" stroke="none"/>',
+        },
+      },
+    };
+    const { container } = render(
+      <IconRegistryProvider icons={table}><Icon name={'tinted:ring' as never} filled fillOpacity={0} /></IconRegistryProvider>,
+    );
+    expect(container.querySelector('.shade')?.closest('[fill-opacity]')?.getAttribute('fill-opacity')).toBe('0');
+    expect(container.querySelector('.dot')?.closest('[fill-opacity]')).toBeNull();
   });
 
   // A curve with poles or an unbounded branch encloses nothing, so `filled` has to
@@ -159,9 +181,9 @@ describe('a marked glyph', () => {
 
   it('keeps the shade\'s tint off the mark and the mask', () => {
     const { container } = draw(<Icon name={icon('shape:hexagon')} filled mark={icon('markDot')} />);
-    expect(container.querySelector('svg')?.getAttribute('fill-opacity')).toBe('0.16');
-    expect(container.querySelector('mask')?.getAttribute('fill-opacity')).toBe('1');
-    expect(container.querySelectorAll('svg > g')[1]?.getAttribute('fill-opacity')).toBe('1');
+    expect(container.querySelector('svg')?.getAttribute('fill-opacity')).toBeNull();
+    expect(container.querySelector('mask')?.closest('[fill-opacity]')).toBeNull();
+    expect(container.querySelector('svg > g[mask] > g')?.getAttribute('fill-opacity')).toBe('0.16');
   });
 
   it('keeps its drawn nodes across a re-render', () => {

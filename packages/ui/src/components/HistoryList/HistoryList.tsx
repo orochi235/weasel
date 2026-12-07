@@ -45,11 +45,22 @@ export function HistoryList({
     rowProps: { 'data-row-index': i },
   }));
   const scroller = useRef<HTMLDivElement>(null);
+  const ids = entries.map((entry) => entry.id).join('\n');
   useLayoutEffect(() => {
     const box = scroller.current;
-    const row = box?.querySelector<HTMLElement>(`[data-row-index="${current}"]`);
-    if (box && row) revealInBox(row, box);
-  }, [current, entries.length]);
+    if (!box) return;
+    const reveal = (): void => {
+      const row = rowAt(box, current);
+      if (row) revealInBox(row, box);
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    // A pane that turns visible, or rows that wrap anew, move the row with no change to the entries.
+    const observer = new ResizeObserver(reveal);
+    observer.observe(box);
+    for (const child of box.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [current, ids]);
   return (
     <div ref={scroller} className={className ? `${s.scroller} ${className}` : s.scroller}>
       <ItemList
@@ -61,4 +72,13 @@ export function HistoryList({
       />
     </div>
   );
+}
+
+/** The list's own row at `index`, never an element marked the same inside a row's label. */
+function rowAt(box: HTMLElement, index: number): HTMLElement | undefined {
+  for (const el of box.querySelectorAll<HTMLElement>(`[data-row-index="${index}"]`)) {
+    const outer = el.parentElement?.closest('[data-row-index]');
+    if (!outer || !box.contains(outer)) return el;
+  }
+  return undefined;
 }

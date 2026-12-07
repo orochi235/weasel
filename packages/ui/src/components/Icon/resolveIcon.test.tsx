@@ -68,3 +68,13 @@ describe('a name read from data', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+it('forgets the oldest of the invalid values it warned of past 256, and warns of one again', () => {
+  const values = Array.from({ length: 300 }, (_, i) => `bounded-${i}`);
+  for (const v of values) resolveIcon(v);
+  expect(warn).toHaveBeenCalledTimes(300);
+  resolveIcon(values[0]);
+  expect(warn).toHaveBeenCalledTimes(301);
+  resolveIcon(values[299]);
+  expect(warn).toHaveBeenCalledTimes(301);
+});

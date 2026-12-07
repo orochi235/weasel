@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepAlpha, toHex } from './color';
+import { keepAlpha, toHex, toHexWithAlpha } from './color';
 
 describe('toHex', () => {
   it('gives the six-digit hex a color input takes', () => {
@@ -19,6 +19,15 @@ describe('toHex', () => {
   it('gives null for what it cannot convert', () => {
     expect(toHex('4px')).toBeNull();
     expect(toHex('#abcde')).toBeNull();
+  });
+});
+
+describe('toHexWithAlpha', () => {
+  it('keeps a translucent color’s alpha, and gives an opaque one six digits', () => {
+    expect(toHexWithAlpha('#ff000080')).toBe('#ff000080');
+    expect(toHexWithAlpha('rgba(255 0 16 / 0.5)')).toBe('#ff001080');
+    expect(toHexWithAlpha('#ABC')).toBe('#aabbcc');
+    expect(toHexWithAlpha('4px')).toBeNull();
   });
 });
 

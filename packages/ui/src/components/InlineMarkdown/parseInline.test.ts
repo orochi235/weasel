@@ -8,6 +8,37 @@ describe('parseInline', () => {
     }
   });
 
+  it('leaves a glob that follows punctuation as written', () => {
+    expect(parseInline('Match *.ts;*.js')).toEqual([{ type: 'text', text: 'Match *.ts;*.js' }]);
+  });
+
+  it('keeps strong text whole inside emphasis', () => {
+    expect(parseInline('*use **this** carefully*')).toEqual([
+      { type: 'em', children: [
+        { type: 'text', text: 'use ' },
+        { type: 'strong', children: [{ type: 'text', text: 'this' }] },
+        { type: 'text', text: ' carefully' },
+      ] },
+    ]);
+  });
+
+  it('keeps a glob whole inside emphasis', () => {
+    expect(parseInline('*Check src/*.ts before release*')).toEqual([
+      { type: 'em', children: [{ type: 'text', text: 'Check src/*.ts before release' }] },
+    ]);
+    expect(parseInline('*see src/**/*.ts*')).toEqual([{ type: 'em', children: [{ type: 'text', text: 'see src/**/*.ts' }] }]);
+  });
+
+  it('still closes a mark after punctuation before a space, punctuation, or the end', () => {
+    expect(parseInline('say *"this"*. Or *"that"*, then')).toEqual([
+      { type: 'text', text: 'say ' },
+      { type: 'em', children: [{ type: 'text', text: '"this"' }] },
+      { type: 'text', text: '. Or ' },
+      { type: 'em', children: [{ type: 'text', text: '"that"' }] },
+      { type: 'text', text: ', then' },
+    ]);
+  });
+
   it('still opens a mark before punctuation after a space', () => {
     expect(parseInline('say *"this"* now')).toEqual([
       { type: 'text', text: 'say ' },
@@ -53,6 +84,17 @@ describe('parseInline', () => {
     ]);
   });
 
+  it('keeps pairs of brackets in a link label, but no link', () => {
+    expect(parseInline('[About items[index]](/guide)')).toEqual([
+      { type: 'link', href: '/guide', children: [{ type: 'text', text: 'About items[index]' }] },
+    ]);
+    expect(parseInline('[a [b](/x) c](/y)')).toEqual([
+      { type: 'text', text: '[a ' },
+      { type: 'link', href: '/x', children: [{ type: 'text', text: 'b' }] },
+      { type: 'text', text: ' c](/y)' },
+    ]);
+  });
+
   it('keeps balanced parentheses in a link address', () => {
     expect(parseInline('[x](https://en.wikipedia.org/wiki/Foo_(bar)) after')).toEqual([
       { type: 'link', href: 'https://en.wikipedia.org/wiki/Foo_(bar)', children: [{ type: 'text', text: 'x' }] },
@@ -86,7 +128,7 @@ describe('parseInline', () => {
       }
       return best;
     };
-    for (const mark of ['[', '[a', '**a ', '~~a ', '<kbd>']) {
+    for (const mark of ['[', '[a', '[a [', '**a ', '~~a ', '<kbd>']) {
       const short = mark.repeat(Math.ceil(5_000 / mark.length));
       const long = mark.repeat(Math.ceil(40_000 / mark.length));
       expect(parseInline(long)).toEqual([{ type: 'text', text: long }]);

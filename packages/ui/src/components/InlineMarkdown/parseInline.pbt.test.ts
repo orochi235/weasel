@@ -61,17 +61,23 @@ function run(leaves: InlineToken[], edged: boolean): InlineToken[] {
   return out;
 }
 
-/** A space before each mark that opens on punctuation after a non-space, where the syntax reads a glob's `*` instead. */
+/** A space before each mark that opens on punctuation after a non-space, and after each that closes on punctuation
+ *  before a word, where the syntax reads a glob's `*` instead. */
 function spaced(tokens: readonly InlineToken[]): InlineToken[] {
   const out: InlineToken[] = [];
-  for (const t of tokens) {
+  tokens.forEach((t, i) => {
     const before = write(out).at(-1);
     const opening = 'children' in t && t.type !== 'link' ? write(t.children)[0] : undefined;
     if (before !== undefined && /\S/.test(before) && opening !== undefined && /[^`<\\\p{L}\p{N}\s]/u.test(opening)) {
       out.push({ type: 'text', text: ' ' });
     }
     out.push(t);
-  }
+    const closing = 'children' in t && t.type !== 'link' ? write(t.children).at(-1) : undefined;
+    const word = write(tokens.slice(i + 1)).replace(/^[^`<\\\]\p{L}\p{N}\s]+/u, '')[0];
+    if (closing !== undefined && /[^`>\p{L}\p{N}\s]/u.test(closing) && word !== undefined && /[^`<\\\]\s]/.test(word)) {
+      out.push({ type: 'text', text: ' ' });
+    }
+  });
   return out;
 }
 
@@ -82,19 +88,24 @@ const leaf: fc.Arbitrary<InlineToken> = fc.oneof(
 );
 const mark: fc.Arbitrary<InlineToken> = fc.tuple(fc.constantFrom('strong', 'em', 'del' as const), fc.array(leaf, { minLength: 1, maxLength: 3 }))
   .map(([type, kids]) => ({ type, children: run(kids, true) }));
-const link: fc.Arbitrary<InlineToken> = fc.tuple(href, fc.array(fc.oneof(leaf, mark), { minLength: 1, maxLength: 3 }))
-  .map(([h, kids]) => ({ type: 'link' as const, href: h, children: run(spaced(kids), false) }));
+/** The character a mark is written with. */
+const DELIMITER: Partial<Record<InlineToken['type'], string>> = { strong: '*', em: '*', del: '~', link: '[' };
 
-/** A line's tokens, with no two marks of one kind side by side, which the syntax cannot tell from one. */
-const line = fc.array(fc.oneof({ arbitrary: leaf, weight: 2 }, mark, link), { maxLength: 6 }).map((ts) => {
+/** `ts` with a space between two marks written with one character side by side, whose run the syntax cannot split. */
+function apart(ts: readonly InlineToken[]): InlineToken[] {
   const out: InlineToken[] = [];
   for (const t of ts) {
     const last = out.at(-1);
-    if (last && last.type === t.type && 'children' in t) out.push({ type: 'text', text: ' ' });
+    if (last && DELIMITER[last.type] !== undefined && DELIMITER[last.type] === DELIMITER[t.type]) out.push({ type: 'text', text: ' ' });
     out.push(t);
   }
-  return run(spaced(out), false);
-});
+  return out;
+}
+
+const link: fc.Arbitrary<InlineToken> = fc.tuple(href, fc.array(fc.oneof(leaf, mark), { minLength: 1, maxLength: 3 }))
+  .map(([h, kids]) => ({ type: 'link' as const, href: h, children: run(spaced(apart(kids)), false) }));
+
+const line = fc.array(fc.oneof({ arbitrary: leaf, weight: 2 }, mark, link), { maxLength: 6 }).map((ts) => run(spaced(apart(ts)), false));
 
 function write(tokens: readonly InlineToken[]): string {
   return tokens.map((t) => {

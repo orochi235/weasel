@@ -22,8 +22,10 @@ type Story = StoryObj<typeof HistoryList>;
 export const Default: Story = {
   args: { entries: ENTRIES, current: 2 },
   render: (args) => {
-    const [current, setCurrent] = useState(args.current);
-    return <HistoryList {...args} current={current} onJump={setCurrent} />;
+    // A pick holds until the current control changes, which then wins.
+    const [picked, setPicked] = useState({ from: args.current, current: args.current });
+    const current = picked.from === args.current ? picked.current : args.current;
+    return <HistoryList {...args} current={current} onJump={(i) => setPicked({ from: args.current, current: i })} />;
   },
 };
 

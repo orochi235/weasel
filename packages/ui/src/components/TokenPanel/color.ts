@@ -51,6 +51,12 @@ export function toHex(value: string): string | null {
   return rgba && rgbaToHex([rgba[0], rgba[1], rgba[2]]);
 }
 
+/** `value` as hex for a readout: `#rrggbb`, or `#rrggbbaa` when translucent; null when it cannot be converted. */
+export function toHexWithAlpha(value: string): string | null {
+  const rgba = rgbaOf(value);
+  return rgba && rgbaToHex(rgba);
+}
+
 /** `hex`, a color input's pick, carrying the alpha of `value`, the color it replaces: `#rrggbbaa` when that is translucent.
  *  A pick over a fully transparent color comes out opaque, since keeping its alpha would leave the pick unseen. */
 export function keepAlpha(hex: string, value: string): string {
