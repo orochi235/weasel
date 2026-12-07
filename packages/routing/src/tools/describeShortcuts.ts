@@ -124,7 +124,7 @@ function heldTools(offhand: Action, tools: Readonly<Record<string, ShortcutTool>
   const bindings = [...actionBindings(offhand), ...extra];
   const ids = new Set<string>();
   for (const b of bindings) {
-    const toolId = resolveParams(b.opts?.params)?.toolId;
+    const toolId = (resolveParams(b.opts?.params) as Readonly<Record<string, unknown>> | undefined)?.toolId;
     if (typeof toolId === 'string') ids.add(toolId);
   }
   const rows: ShortcutRow[] = [];
