@@ -115,6 +115,9 @@ function spellingsOf(u: CatalogUnit): string[] {
   return forms.flatMap((f) => [f.text, ...f.aliases]);
 }
 
+/** Where each name lists in {@link catalogUnits}: the built-ins in their order, then each name as it was first registered. */
+const listOrder = new Map<string, number>(BUILTIN.map((u, i) => [u.name, i]));
+
 const KIT = 'kit';
 const units = createReflectable<CatalogUnit>({ name: 'units' });
 for (const u of BUILTIN.map(catalogUnitOf)) for (const key of keysOf(u)) units.push(key, u, { source: KIT, fallback: true });
@@ -129,6 +132,7 @@ export const unitRegistry: Reflection<CatalogUnit> = units.reflection;
  * whatever it shadowed.
  */
 export function registerUnit(def: UnitDefinition): () => void {
+  if (!listOrder.has(def.name)) listOrder.set(def.name, listOrder.size);
   const entry = catalogUnitOf(def);
   const releases = units.batch(() => keysOf(entry).map((key) => units.push(key, entry)));
   let released = false;
@@ -156,6 +160,7 @@ export function catalogUnits(): readonly CatalogUnit[] {
     const named = [live, ...[...shadowed].reverse()].find((r) => r.value.name === key);
     if (named) out.push(named.value);
   }
+  out.sort((a, b) => listOrder.get(a.name)! - listOrder.get(b.name)!);
   listed = { from, units: Object.freeze(out) };
   return listed.units;
 }

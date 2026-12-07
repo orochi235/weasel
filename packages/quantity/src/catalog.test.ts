@@ -133,6 +133,19 @@ describe('registerUnit', () => {
     expect(unitSymbol('deg').text).toBe('°');
   });
 
+  it('lists units in the order their names were first registered, whatever their aliases', () => {
+    const releases = [
+      registerUnit({ name: 'alpha', symbol: { text: 'al', aliases: ['gamma'] } }),
+      registerUnit({ name: 'beta', symbol: 'be' }),
+      registerUnit({ name: 'gamma', symbol: 'ga' }),
+    ];
+    try {
+      expect(catalogUnits().map((u) => u.name).filter((name) => ['alpha', 'beta', 'gamma'].includes(name))).toEqual(['alpha', 'beta', 'gamma']);
+    } finally {
+      for (const release of releases) release();
+    }
+  });
+
   it('keeps the spellings it was registered with when the caller changes its alias array', () => {
     const aliases = ['fl'];
     const release = registerUnit({ name: 'furlong', symbol: { text: 'fur', aliases } });
