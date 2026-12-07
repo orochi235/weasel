@@ -5009,3 +5009,11 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): `tiles.bake` and `tiles.begin` throw a `RangeError` for a tile side past the device's
   `MAX_TEXTURE_SIZE`, where GL only logged the failed allocation and handed back a tile with no image. Returning null,
   as for a lost context, was the alternative, and would read as a loss to a caller that starts over on one.
+## Audit scour fix 332 (2026-12-07): ui's transport, zoom control, and tooltips
+
+- 2026-12-07 (the fixer's call): `AnimatedTransport`'s Play on an endless timeline played backward from 0 resumes it
+  where it stands and seeks nothing, so it stays stopped and the button stays Play. Disabling the play button there
+  was the alternative, and `Transport` has no way to disable one control alone.
+- 2026-12-07 (the fixer's call): a slider arrow key on a value past its outermost stop leaves it where it is
+  (`stepStops`), rather than stepping it back to that stop; `ZoomControl` also puts stops at its range's ends, so its
+  arrows go on to them.
