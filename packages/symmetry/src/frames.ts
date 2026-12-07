@@ -58,7 +58,7 @@ export function restorer(scene: AnyScene, id: NodeId): Restorer {
   const node = scene.get(id);
   if (!node) return { wrote: () => {}, restore: () => {} };
   const spec = specIn(node.data);
-  const pose = node.pose;
+  const { pose } = node;
   const held = heldInFrame(scene, id).map((n) => ({ n, pose: scene.get(n)!.pose }));
   const keys = new Set<string>();
   let posed = false;
@@ -74,7 +74,11 @@ export function restorer(scene: AnyScene, id: NodeId): Restorer {
       const now = scene.get(id);
       if (!now || last === null) return;
       const back = keptSpec(specIn(now.data), last.spec, spec, keys);
-      if (back !== null) scene.update(id, { data: { ...(now.data as object), symmetry: back } });
+      if (back !== null) {
+        const next = { ...(now.data as object), symmetry: back };
+        // Back to the data the press found, kept as that very object, as a cancel with no other edit leaves it.
+        scene.update(id, { data: deepEqual(next, node.data) ? node.data : next });
+      }
       if (!posed) return;
       if (now.pose === last.pose && now.pose !== pose) scene.setPose(id, pose);
       const wrote = last.held;

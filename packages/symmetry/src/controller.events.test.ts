@@ -39,7 +39,7 @@ describe('SymmetryController.subscribe', () => {
 /** The guide layer `sym`'s contribution registers. */
 function guideOf(sym: ReturnType<typeof createSymmetry>): RenderLayer<unknown> {
   let layer: RenderLayer<unknown> | null = null;
-  sym.contribution.attach!({ registerLayer: (l: RenderLayer<unknown>) => { layer = l; return () => {}; }, requestRedraw: () => {} } as never);
+  sym.contribution.attach!({ registerLayer: (l: RenderLayer<unknown>) => { layer = l; return () => {}; }, requestRedraw: () => {} } as never, {} as never);
   return layer!;
 }
 
