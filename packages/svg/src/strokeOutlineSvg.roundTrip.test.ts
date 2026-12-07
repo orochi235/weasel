@@ -12,8 +12,8 @@ const black = { kind: 'solid', color: '#000' } as const;
 
 describe('an outlined stroke through a round trip', () => {
   it('keeps a missing per-vertex width in its place', () => {
-    // eslint-disable-next-line no-sparse-arrays
-    const sparse = [2, , 8] as number[];
+    const sparse = [2, 0, 8];
+    delete sparse[1];
     expect(serializeSvg([node({ paint: black, width: 4, vertexWidths: sparse })])).toContain('wzl:vertex-widths="2 - 8"');
     expect(back({ paint: black, width: 4, vertexWidths: sparse })?.vertexWidths).toEqual([2, NaN, 8]);
   });
