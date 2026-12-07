@@ -1,6 +1,7 @@
 import { useCallback, useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useLatest, useWindowEvent } from '@weasel-js/react';
+import { pressedElementOf } from '@weasel-js/gestures';
 import type { OpenMenu } from '@weasel-js/routing';
 import type { MenuEntry, MenuSide } from '@weasel-js/menu';
 import { OpenPanels } from './ContextMenuHost';
@@ -62,7 +63,7 @@ export function useMenuTrigger(portalContainer?: Element | null): MenuTrigger {
   const isOpen = useLatest(open !== null);
 
   // A press that lands elsewhere will not click the button, so it cancels what an earlier one left.
-  useWindowEvent('pointerdown', (e) => { if (!inside(e.target)) closedByPress.current = false; }, { capture: true });
+  useWindowEvent('pointerdown', (e) => { if (!inside(pressedElementOf(e))) closedByPress.current = false; }, { capture: true });
 
   const press = useCallback((e: PointerEvent) => {
     // Only a primary press toggles, as a menu bar title's does; a secondary one is the browser's.

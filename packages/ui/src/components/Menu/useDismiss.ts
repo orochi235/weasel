@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { attachMenuDismiss } from '@weasel-js/menu';
+import { pressedElementOf } from '@weasel-js/gestures';
 import { MENU_FIELD } from './menuParts';
 
 /** Close on a press or wheel outside every panel, on window blur and on resize. A blur while a color input
@@ -7,7 +8,7 @@ import { MENU_FIELD } from './menuParts';
  *  it commits what was typed into it. */
 export function useDismiss(isInside: (target: EventTarget | null) => boolean, close: () => void): void {
   useEffect(() => attachMenuDismiss<Event>(window, {
-    outside: (e) => !isInside(e.target),
+    outside: (e) => !isInside(pressedElementOf(e)),
     close: () => {
       const at = document.activeElement;
       // After close, which may give focus back only while it is inside the menu; only a field, since a blurred row
