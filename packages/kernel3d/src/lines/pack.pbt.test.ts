@@ -1,7 +1,8 @@
 /**
  * Lines as the line pass's vertices: a trim keeps exactly the length it names, on the line and in pen order, with a
- * head on each open run alone; packing writes six vertices a segment and three a head, every float finite, each run's
- * length measured along it; and a head never outgrows its share of the line or the shaft its head.
+ * head on each open run alone; packing writes six vertices a segment and three more on each of a headed run's, every
+ * float finite, each run's length measured along it; and a head never outgrows its share of the line or the shaft its
+ * head.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
@@ -100,14 +101,14 @@ function offRun(p: Vec3, r: LineRun3): number {
 }
 
 describe('packLines, property', () => {
-  it('packs six vertices a segment and three a head, finite, with lengths measured along each run', () => {
+  it('packs six vertices a segment and three more on each of a headed run’s, finite, with lengths measured along each run', () => {
     const seen = tally();
     fc.assert(fc.property(fc.array(line, { maxLength: 3 }), (lines) => {
       const packed = packLines(lines);
       const visible = lines.flatMap((l) => visibleRuns(l).map((r) => ({ r, head: l.head === undefined ? HEAD : l.head })));
       const want = visible.reduce((s, { r }) => {
         const segments = r.closed ? r.points.length : r.points.length - 1;
-        return s + 6 * segments + (r.headed ? 3 : 0);
+        return s + (6 + (r.headed ? 3 : 0)) * segments;
       }, 0);
       expect(packed.length).toBe(want * LINE_FLOATS);
       expect(packed.every(Number.isFinite)).toBe(true);
@@ -118,7 +119,7 @@ describe('packLines, property', () => {
         const total = Math.fround(runLength(r.points, r.closed));
         let before = Infinity;
         for (let i = 0; i < segments; i++) {
-          const count = 6 + (r.headed && i === segments - 1 ? 3 : 0);
+          const count = 6 + (r.headed ? 3 : 0);
           const length = Math.fround(distance(r.points[i]!, r.points[(i + 1) % r.points.length]!));
           let toEnd = 0;
           for (let k = 0; k < count; k++) {

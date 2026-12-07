@@ -10,13 +10,13 @@ afterEach(disposePasses);
 
 const INK = [1, 1, 1, 1] as const;
 
-/** A level camera, and the point `depth` in front of it and `right` to the right. */
+/** A level camera, and the point `depth` in front of it, `right` to the right and `up` above. */
 const level = createCamera({ target: { x: 0, y: 0, z: 0 }, distance: 6 });
-function ahead(depth: number, right: number): Vec3 {
+function ahead(depth: number, right: number, up = 0): Vec3 {
   const eye = cameraEye(level);
   const forward = normalize(sub(level.target, eye));
   const side = normalize(cross(forward, { x: 0, y: 1, z: 0 }));
-  return add(add(eye, scale(forward, depth)), scale(side, right));
+  return add(add(add(eye, scale(forward, depth)), scale(side, right)), { x: 0, y: up, z: 0 });
 }
 
 describe('the line pass’s head', () => {
@@ -38,5 +38,16 @@ describe('the line pass’s head', () => {
     const st = screen(tip, level);
     const back = unit(st, screen(tail, level));
     for (let along = 2; along <= 60; along += 2) expect(inked(px, offset(st, back, along, 0)), `${along} px back`).toBe(true);
+  });
+
+  it('aims the head across a sharp bend near the tip from a head’s length back, so it meets the shaft', () => {
+    // At depth 6 a unit is about 24 px: a 100 px leg, then 4 px straight up to the tip.
+    const corner = ahead(6, 2.07);
+    const points = [ahead(6, -2.07), corner, ahead(6, 2.07, 0.165)];
+    const px = drawLines([{ runs: [{ points }], color: INK, width: 4 }], { cam: level });
+    const sc = screen(corner, level);
+    const back = unit(sc, screen(points[0]!, level));
+    // The shaft stops 10.4 px before the corner; the head, aimed along the bend, takes over from there.
+    for (const along of [6, 8]) expect(inked(px, offset(sc, back, along, 0)), `${along} px before the corner`).toBe(true);
   });
 });

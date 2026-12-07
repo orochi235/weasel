@@ -86,10 +86,13 @@ describe('packLines', () => {
     for (const vtx of vs) expect(vtx.slice(0, 6)).toEqual([0, 0, 0, 10, 0, 0]);
   });
 
-  it('puts the head on the last segment alone', () => {
+  it('gives every segment of a headed run the head’s three vertices, for the one holding its base to draw', () => {
     const vs = vertices(packLines([line([v(0), v(1), v(2)])]));
-    expect(vs).toHaveLength(6 + 9);
-    expect(vs.slice(0, 6).every((x) => role(x) < ROLE_HEAD_BASE)).toBe(true);
+    expect(vs).toHaveLength(2 * 9);
+    expect(vs.map(role).filter((r) => r >= ROLE_HEAD_BASE)).toEqual([
+      ROLE_HEAD_BASE, ROLE_HEAD_BASE, ROLE_TIP, ROLE_HEAD_BASE, ROLE_HEAD_BASE, ROLE_TIP,
+    ]);
+    expect(vs[6].slice(0, 6)).toEqual([0, 0, 0, 1, 0, 0]);
   });
 
   it('packs a headless line as shaft alone', () => {

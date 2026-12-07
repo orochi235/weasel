@@ -2,7 +2,7 @@
  * The line pass under a perspective camera, read back pixel by pixel: a trim
  * leaves only its window, the head is wider than the shaft at the window's
  * front, a segment with an end behind the eye is clipped at the near plane,
- * and neither that nor a head longer than its segment throws a triangle
+ * and neither that nor a head longer than its last segment throws a triangle
  * across the screen.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -55,7 +55,7 @@ describe('the line pass', () => {
     for (const p of seen) expect(inked(px, p)).toBe(true);
   });
 
-  it('sets a head longer than its segment back along that segment, inside the line’s own reach', () => {
+  it('aims a head longer than its last segment from a head’s length back along the run, inside the line’s reach', () => {
     const points: Vec3[] = [{ x: -2, y: 0, z: 0.5 }, { x: 1.99, y: 0, z: -0.3 }, { x: 2, y: 0, z: -0.3 }];
     const px = draw([{ runs: [{ points }], color: [0.2, 0.6, 1, 1], width: 8 }]);
     const ends = points.map(screen);
@@ -66,9 +66,9 @@ describe('the line pass', () => {
     };
     const stray = painted(px).filter((p) => p.x < box.x0 || p.x > box.x1 || p.y < box.y0 || p.y > box.y1);
     expect(stray).toEqual([]);
-    // The head stands on the last segment's direction, 32 px of it back from the tip.
+    // The head, 32 px long, is aimed from the point that far back along the run, which lies on the long middle segment.
     const tip = ends[2];
-    const back = unit(ends[2], ends[1]);
+    const back = unit(ends[2], ends[0]);
     expect(inked(px, offset(tip, back, 16, 0))).toBe(true);
     expect(inked(px, offset(tip, back, 16, 5))).toBe(true);
   });

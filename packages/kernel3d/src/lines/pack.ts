@@ -50,7 +50,7 @@ export const ROLE_SHAFT_END = 1;
 export const ROLE_HEAD_BASE = 2;
 export const ROLE_TIP = 3;
 
-/** `[role, side]` per vertex: two triangles of shaft, then the head's one. */
+/** `[role, side]` per vertex: two triangles of shaft, then, on every segment of a headed run, the head's one. */
 const SHAFT_CORNERS = [
   [ROLE_BACK, -1], [ROLE_BACK, 1], [ROLE_SHAFT_END, 1],
   [ROLE_BACK, -1], [ROLE_SHAFT_END, 1], [ROLE_SHAFT_END, -1],
@@ -113,8 +113,9 @@ function windowRun(
 }
 
 /**
- * `lines` as the line pass draws them: six vertices a segment, three more for
- * a head, `LINE_FLOATS` floats each, laid out as
+ * `lines` as the line pass draws them: six vertices a segment, three more on
+ * each segment of a headed run for the head, which the segment holding the
+ * head's base draws, `LINE_FLOATS` floats each, laid out as
  *
  * | floats | holds |
  * |---|---|
@@ -148,8 +149,8 @@ export function packLines(lines: readonly Line3[], origin: Vec3 = { x: 0, y: 0, 
     };
     for (const run of visibleRuns(line)) {
       const headed = run.headed ? head : null;
-      vertices += (run.closed ? run.points.length : run.points.length - 1) * SHAFT_CORNERS.length
-        + (headed ? HEAD_CORNERS.length : 0);
+      const segments = run.closed ? run.points.length : run.points.length - 1;
+      vertices += segments * (SHAFT_CORNERS.length + (headed ? HEAD_CORNERS.length : 0));
       runs.push({ run, placed: run.points.map(placed), shaftHalf, head: headed, color: line.color });
     }
   }
@@ -191,7 +192,7 @@ function packRun(out: Float32Array, k: number, { run, placed, shaftHalf, head, c
     // A free end has no neighbor; pointing at itself, it keeps its own perpendicular.
     const before = run.closed || i > 0 ? at(i - 1) : a;
     const after = run.closed || i + 2 <= n - 1 ? at(i + 2) : b;
-    const corners = head && i === segments - 1 ? [...SHAFT_CORNERS, ...HEAD_CORNERS] : SHAFT_CORNERS;
+    const corners = head ? [...SHAFT_CORNERS, ...HEAD_CORNERS] : SHAFT_CORNERS;
     for (const [role, side] of corners) {
       const adj = role === ROLE_BACK ? before : role === ROLE_SHAFT_END ? after : b;
       out[k++] = a.x; out[k++] = a.y; out[k++] = a.z;
