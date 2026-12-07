@@ -132,9 +132,8 @@ export function useMountedHistory(): MountedTrialHistory {
     () => (history ? (listener: () => void) => history.subscribe(listener) : NO_SUBSCRIBE),
     [history],
   );
-  useSyncExternalStore(subscribe, () =>
-    history ? `${history.canUndo()}:${history.canRedo()}` : '',
-  );
+  const able = () => (history ? `${history.canUndo()}:${history.canRedo()}` : '');
+  useSyncExternalStore(subscribe, able, able);
   return { mount, history, current, changes: useTrialConfigChanges() };
 }
 
@@ -155,6 +154,7 @@ export function TrialHistoryProvider({
 
 /** `history`, re-rendering the caller whenever it changes. */
 export function useHistoryVersion(history: History | undefined): History | undefined {
-  useSyncExternalStore(history?.subscribe ?? NO_SUBSCRIBE, () => history?.getVersion() ?? 0);
+  const version = () => history?.getVersion() ?? 0;
+  useSyncExternalStore(history?.subscribe ?? NO_SUBSCRIBE, version, version);
   return history;
 }
