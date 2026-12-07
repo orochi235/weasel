@@ -57,6 +57,24 @@ describe('HistoryList', () => {
     expect(box.scrollTop).toBe(70);
   });
 
+  it('scrolls to its own current row, not an element marked the same inside an earlier label', () => {
+    const entries = [
+      { id: 'a', label: <span data-row-index="2">nested</span> },
+      ...ENTRIES.slice(1),
+    ];
+    const view = render(<HistoryList entries={entries} current={0} onJump={() => {}} />);
+    const box = view.container.firstElementChild as HTMLElement;
+    for (const [k, v] of Object.entries({ offsetWidth: 100, offsetHeight: 50, clientHeight: 50 })) Object.defineProperty(box, k, { value: v });
+    box.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 50 });
+    for (const el of box.querySelectorAll<HTMLElement>('[data-row-index="2"]')) {
+      const own = el.getAttribute('role') === 'option';
+      Object.defineProperty(el, 'offsetHeight', { value: 20 });
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: own ? 100 : 0, width: 100, height: 20 });
+    }
+    view.rerender(<HistoryList entries={entries} current={2} onJump={() => {}} />);
+    expect(box.scrollTop).toBe(70);
+  });
+
   it('takes a name of its own', () => {
     render(<HistoryList entries={ENTRIES} current={0} onJump={() => {}} aria-label="Undo steps" />);
     expect(screen.getByRole('listbox', { name: 'Undo steps' })).toBeInTheDocument();

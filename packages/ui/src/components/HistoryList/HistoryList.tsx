@@ -47,7 +47,7 @@ export function HistoryList({
   const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = scroller.current;
-    const row = box?.querySelector<HTMLElement>(`[data-row-index="${current}"]`);
+    const row = box && rowAt(box, current);
     if (box && row) revealInBox(row, box);
   }, [current, entries.length]);
   return (
@@ -61,4 +61,13 @@ export function HistoryList({
       />
     </div>
   );
+}
+
+/** The list's own row at `index`, never an element marked the same inside a row's label. */
+function rowAt(box: HTMLElement, index: number): HTMLElement | undefined {
+  for (const el of box.querySelectorAll<HTMLElement>(`[data-row-index="${index}"]`)) {
+    const outer = el.parentElement?.closest('[data-row-index]');
+    if (!outer || !box.contains(outer)) return el;
+  }
+  return undefined;
 }
