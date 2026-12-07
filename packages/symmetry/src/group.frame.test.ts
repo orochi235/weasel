@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { asNodeId, createScene, RIGID_POSE_COMPOSITION, worldPoseOf, type NodeId, type RectPose } from '@weasel-js/core';
-import { multiply, translate, type Affine } from '@weasel-js/geom';
+import { translate, type Affine } from '@weasel-js/geom';
 import { bakeSymmetry } from './bake';
 import { createSymmetry } from './controller';
 import { editSymmetries, symmetryOf, symmetryRegistry } from './group';
@@ -16,7 +16,7 @@ function rig(symmetry: Partial<SymmetrySpec>, parent?: (scene: ReturnType<typeof
   const group = sym.create({ center: { x: 100, y: 50 }, symmetry, ...(parent ? { parent: parent(scene) } : {}) });
   const copies = (): Affine[] => {
     const node = scene.get(group)!;
-    return node.kind === 'group' ? [...node.copiesFromPose!(worldPoseOf(scene as never, group, 'shown'), node as never) ?? []] : [];
+    return node.kind === 'group' ? [...node.copiesFromPose!(worldPoseOf(scene as never, group, 'shown') as never, node as never) ?? []] : [];
   };
   const pose = (over: Partial<RectPose> & { rotation?: number; transform?: readonly number[] }) =>
     scene.setPose(group, { ...scene.get(group)!.pose, ...over } as RectPose);
@@ -26,9 +26,6 @@ function rig(symmetry: Partial<SymmetrySpec>, parent?: (scene: ReturnType<typeof
 function sceneOf() {
   return createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: symmetryRegistry, composition: RIGID_POSE_COMPOSITION });
 }
-
-const about = (c: { x: number; y: number }, m: readonly number[]): Affine =>
-  multiply(translate(c.x, c.y), multiply([m[0]!, m[1]!, m[2]!, m[3]!, 0, 0], translate(-c.x, -c.y)));
 
 function expectAffines(got: readonly Affine[], want: readonly Affine[]): void {
   expect(got).toHaveLength(want.length);
