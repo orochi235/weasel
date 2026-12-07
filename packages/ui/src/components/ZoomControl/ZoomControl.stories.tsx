@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useArgs } from '@weasel-js/forge/preview-api';
 import { ZoomControl } from '@weasel-js/ui/components/ZoomControl';
+import { useArgState } from '../../testing/argState';
 
 const meta: Meta<typeof ZoomControl> = {
   title: 'ui/ZoomControl',
@@ -14,8 +14,8 @@ type Story = StoryObj<typeof ZoomControl>;
 /** Drag the slider or type a percentage; 25, 50, 100, 200, and 400% are detents. */
 export const Default: Story = {
   render: (args) => {
-    const [, updateArgs] = useArgs();
-    return <ZoomControl {...args} onZoomInput={(zoom) => updateArgs({ zoom })} onZoomChange={(zoom) => updateArgs({ zoom })} />;
+    const [zoom, setZoom] = useArgState(args.zoom);
+    return <ZoomControl {...args} zoom={zoom} onZoomInput={setZoom} onZoomChange={setZoom} />;
   },
 };
 

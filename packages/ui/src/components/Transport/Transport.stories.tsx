@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useArgs } from '@weasel-js/forge/preview-api';
 import { Transport, type TransportProps } from '@weasel-js/ui/components/Transport';
+import { useArgState } from '../../testing/argState';
 import st from './Transport.stories.module.css';
 
 const meta: Meta<typeof Transport> = {
@@ -15,21 +15,29 @@ export default meta;
 
 type Story = StoryObj<typeof Transport>;
 
-/** Every control wired to the story's args, with nothing playing it: the scrub bar and
+/** Every control wired to state that follows the story's args, with nothing playing it: the scrub bar and
  *  reverse switch appear because their handlers are given. */
 function Harness(
   { args, scrub = true, reverse = true }: { args: TransportProps; scrub?: boolean; reverse?: boolean },
 ): ReactElement {
-  const [, updateArgs] = useArgs();
+  const [playing, setPlaying] = useArgState(args.playing);
+  const [loop, setLoop] = useArgState(args.loop);
+  const [rate, setRate] = useArgState(args.rate);
+  const [backward, setBackward] = useArgState(args.reverse ?? false);
+  const [playhead, setPlayhead] = useArgState(args.playhead);
   return (
     <div className={st.frame}>
       <Transport
         {...args}
-        onPlayingChange={(playing) => updateArgs({ playing })}
-        onLoopChange={(loop) => updateArgs({ loop })}
-        onRateChange={(rate) => updateArgs({ rate })}
-        {...(scrub ? { onSeek: (playhead: number) => updateArgs({ playhead }) } : {})}
-        {...(reverse ? { reverse: args.reverse ?? false, onReverseChange: (next: boolean) => updateArgs({ reverse: next }) } : {})}
+        playing={playing}
+        loop={loop}
+        rate={rate}
+        playhead={playhead}
+        onPlayingChange={setPlaying}
+        onLoopChange={setLoop}
+        onRateChange={setRate}
+        {...(scrub ? { onSeek: setPlayhead } : {})}
+        {...(reverse ? { reverse: backward, onReverseChange: setBackward } : {})}
       />
     </div>
   );

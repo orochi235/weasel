@@ -1,23 +1,19 @@
-import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { useState, type ReactElement } from 'react';
+import { describe, expect, it } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
+import { Full } from './Transport.stories';
 
-// The story writes its state back through `useArgs`; a host component stands in for forge's controls.
-let updateArgs: (patch: Record<string, unknown>) => void = () => {};
-vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: Record<string, unknown>) => updateArgs(patch)] }));
-
-const { Full } = await import('./Transport.stories');
+// A host component stands in for forge's controls.
+let setArgs: (patch: Record<string, unknown>) => void = () => {};
+function Host(): ReactElement {
+  const [args, set] = useState<Record<string, unknown>>({ ...Full.args });
+  setArgs = (patch) => set((was) => ({ ...was, ...patch }));
+  return <>{Full.render?.(args as never, {} as never)}</>;
+}
 
 describe('Transport stories', () => {
-  it('follows args a control changes, and writes its own edits back to them', () => {
-    let setArgs: (patch: Record<string, unknown>) => void = () => {};
-    function Host() {
-      const [args, set] = useState({ ...Full.args });
-      setArgs = (patch) => set((was) => ({ ...was, ...patch }));
-      updateArgs = setArgs;
-      return <>{Full.render!(args as never, {} as never)}</>;
-    }
+  it('follows args a control changes, and keeps its own edits', () => {
     renderWithIcons(<Host />);
     act(() => { setArgs({ playing: true, playhead: 6000 }); });
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
