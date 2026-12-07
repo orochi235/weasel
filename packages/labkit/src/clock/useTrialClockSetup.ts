@@ -19,6 +19,7 @@ import {
   type ClockCapability,
   type ClockPosition,
   clockPosition,
+  createTrialClock,
   declaredClock,
   declaredShape,
   openingShape,
@@ -48,13 +49,19 @@ function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held 
   return open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
 }
 
-/** Where `held`'s clock, last declared `from`, stands, for a clock opened from `spec`. */
+/** Where `held`'s clock, last declared `from`, stands, for a clock opened from `spec`: carried as `declare` carries
+ *  a clock it keeps, in the same pass at the same time shown in it, with a loop set since unless `spec` declares
+ *  another. */
 function standing(held: Held, from: ClockCapability, spec: ClockCapability): ClockPosition {
-  const { duration, origin, loop } = from;
-  const recorded = clockPosition(held.handle.clock, duration, origin, loop);
-  // A loop set since stays, as `declare` keeps it, unless `spec` declares another.
-  const { loop: _set, ...unlooped } = recorded;
-  return (spec.loop ?? false) === (loop ?? false) ? recorded : unlooped;
+  const recorded = clockPosition(held.handle.clock, from.duration, from.origin, from.loop);
+  if (declaredShape(from) === declaredShape(spec)) return recorded;
+  try {
+    const scratch = createTrialClock({ ...from, mix: undefined, start: 0, seekable: true }, recorded);
+    scratch.declare(spec);
+    return clockPosition(scratch.clock, spec.duration, spec.origin, spec.loop);
+  } catch {
+    return recorded;
+  }
 }
 
 /** Where {@link useSeededClock} keeps its clock, outside React state. Shaped

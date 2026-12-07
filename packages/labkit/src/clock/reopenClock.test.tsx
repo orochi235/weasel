@@ -159,3 +159,31 @@ describe('a trial clock reopened while it waits for a stored position', () => {
     expect(clockOf().elapsed).toBe(2500);
   });
 });
+
+describe('a trial clock reopened with a new span', () => {
+  it('stays in its pass, as a redeclared span keeps it', async () => {
+    await mount((n) => ({
+      duration: n > 0 ? 2000 : 1000,
+      loop: 3,
+      ...(n > 0 ? { speeds: [1, 2] } : {}),
+    }));
+    act(() => clockOf().seek(1500));
+    expect(clockOf().pass).toBe(1);
+    const was = handle;
+    await config(1);
+    expect(handle).not.toBe(was);
+    expect(clockOf().elapsed).toBe(2500);
+    expect(clockOf().pass).toBe(1);
+  });
+
+  it('keeps a loop the transport set when the declaration keeps its own', async () => {
+    await mount((n) => ({ duration: 1000, ...(n > 0 ? { speeds: [1, 2] } : {}) }));
+    act(() => {
+      clockOf().loop = true;
+      clockOf().seek(2500);
+    });
+    await config(1);
+    expect(clockOf().loop).toBe(true);
+    expect(clockOf().elapsed).toBe(2500);
+  });
+});
