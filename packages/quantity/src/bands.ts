@@ -163,7 +163,10 @@ export function scaleEdges(
   const free = total - lockedSpan;
   const scaled = (i: number): number => {
     const len = edges[i + 1] - edges[i];
-    return locked[i] ? len : freeSpan > 0 ? (len * free) / freeSpan : free / freeCount;
+    if (locked[i]) return len;
+    if (!(freeSpan > 0)) return free / freeCount;
+    const product = len * free;
+    return Number.isFinite(product) ? product / freeSpan : (len / freeSpan) * free;
   };
   // Built out from the held end, where a run of locked bands keeps its edges exactly rather than summed back up.
   const next = new Array<number>(n + 1);

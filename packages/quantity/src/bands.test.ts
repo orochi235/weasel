@@ -191,6 +191,12 @@ describe('scaleEdges', () => {
     expect(scaleEdges(edges, [false, false, false], 'max', -1)).toBeNull();
   });
 
+  it('keeps interior seams finite on a range near the largest double', () => {
+    const next = scaleEdges([0, 1e300, 1.5e308], [false, false], 'max', 1.6e308)!;
+    expect(next[1]! / 1e300).toBeCloseTo(1.0667, 3);
+    expect(next[2]).toBe(1.6e308);
+  });
+
   it('moves an end whose new span rounds to the old one', () => {
     expect(scaleEdges([0, 100], [false], 'min', 1e-15)).toEqual([1e-15, 100]);
   });
