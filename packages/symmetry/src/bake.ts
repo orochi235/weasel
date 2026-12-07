@@ -81,7 +81,9 @@ export function carryPose<P extends BoxPose>(pose: P, m: Affine): P {
  * is not a box is reported in `skipped`. Returns `null` when `id` is not a
  * symmetry group, and throws when it is locked. A locked node inside bakes like
  * any other, and its copies are locked. In a scene that composes frames, every
- * node stays where it drew.
+ * node stays where it drew. The group's `layout` is not carried to the plain
+ * group: the copies arrive in it as new children, and a layout would arrange
+ * originals and copies alike away from where they drew.
  */
 export function bakeSymmetry(scene: Scene<unknown, string, unknown>, id: NodeId, label = 'Bake symmetry'): BakeResult | null {
   if (!isSymmetryGroup(scene, id)) return null;
