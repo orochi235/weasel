@@ -2,7 +2,7 @@ import { createEmitter } from '@weasel-js/registry';
 import { createNumberValues } from './numberValues';
 import { createHeldValues } from './heldValues';
 import { entriesAt, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberEntry, type MenuTextEntry } from './entries';
-import { firstRow, type MenuStack } from './keys';
+import { firstRow, type KeyEffect, type MenuStack } from './keys';
 import { EMPTY_TYPEAHEAD, timerScheduler, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { planKey } from './keyPlan';
 import { carryStack } from './carryStack';
@@ -23,8 +23,14 @@ export interface MenuControllerOptions {
   highlightFirst?: boolean;
   /** The menu is done: an item was chosen, or it was dismissed. */
   onClose(): void;
+  /** The menu is about to close, before the chosen item runs, while value rows still take a write: where a host
+   *  commits what is typed into its fields. */
+  beforeClose?(): void;
   /** An arrow key ran off the menu: back from the first level (-1), or forward from a row with no submenu (1). */
   onEdge?(dir: -1 | 1): void;
+  /** Enter or Space on an enabled value row of `level`, with no typeahead search taking the key: open its field or
+   *  picker. */
+  onEdit?(level: number, index: number): void;
   /** Clock and timer, injected so tests and headless hosts control time. */
   scheduler?: Scheduler;
 }
@@ -38,6 +44,9 @@ export interface MenuController {
   /** The pointer is over row `index` of `level`, or over none of its rows. */
   hover(level: number, index: number | null, point?: Point): void;
   press(level: number, index: number): void;
+  /** Close every panel past `level`, keeping `level`'s highlight: what a host does when the row a submenu hangs
+   *  from is scrolled out of sight. */
+  collapse(level: number): void;
   /** Where `level`'s panel is, for the diagonal allowance. */
   setPanel(level: number, rect: MenuRect): void;
   /** What a number row holds now: the last value set while the menu is open, else the one it opened with. */
@@ -85,6 +94,21 @@ function createPending(sched: Scheduler, closed: () => boolean) {
   return { cancel, later, kind: () => kind };
 }
 
+/** Carry out what a key asks beyond moving the highlight. */
+function applyKeyEffect(effect: KeyEffect, opts: MenuControllerOptions, on: {
+  choose(level: number, index: number): void; finish(): void;
+  entryAt(level: number, index: number): MenuEntry | undefined; spin(e: MenuNumberEntry, key: string): boolean;
+}): void {
+  if (effect.kind === 'choose') on.choose(effect.level, effect.index);
+  else if (effect.kind === 'close') on.finish();
+  else if (effect.kind === 'edge') opts.onEdge?.(effect.dir);
+  else if (effect.kind === 'edit') opts.onEdit?.(effect.level, effect.index);
+  else if (effect.kind === 'step') {
+    const e = on.entryAt(effect.level, effect.index);
+    if (e?.kind === 'number') on.spin(e, effect.dir > 0 ? 'ArrowUp' : 'ArrowDown');
+  }
+}
+
 /** Creates the controller that runs one open menu: highlight, keys, submenus and typeahead. */
 export function createMenuController(opts: MenuControllerOptions): MenuController {
   const { onClose } = opts;
@@ -110,7 +134,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     const e = entryAt(level, index);
     return e !== undefined && isRow(e);
   };
-  const finish = () => { closed = true; cancel(); onClose(); };
+  const finish = () => { opts.beforeClose?.(); closed = true; cancel(); onClose(); };
   const choose = (level: number, index: number) => {
     const e = entryAt(level, index);
     if (e?.kind !== 'item' || e.disabled) return;
@@ -151,14 +175,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       cancel();
       typed = plan.typed;
       if (plan.stack !== stack) set(plan.stack);
-      const { effect } = plan;
-      if (effect.kind === 'choose') choose(effect.level, effect.index);
-      else if (effect.kind === 'close') finish();
-      else if (effect.kind === 'edge') opts.onEdge?.(effect.dir);
-      else if (effect.kind === 'step') {
-        const e = entryAt(effect.level, effect.index);
-        if (e?.kind === 'number') numbers.spin(e, effect.dir > 0 ? 'ArrowUp' : 'ArrowDown');
-      }
+      applyKeyEffect(plan.effect, opts, { choose, finish, entryAt, spin: numbers.spin });
       return true;
     },
     hover(level, row, point) {
@@ -184,6 +201,12 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       cancel();
       if (entryAt(level, index)?.kind === 'item') choose(level, index);
       else openAt(level, index);
+    },
+    collapse(level) {
+      if (closed || level < 0 || level >= stack.length - 1) return;
+      cancel();
+      deferred = null;
+      set(stack.slice(0, level + 1));
     },
     setPanel(level, rect) { panels.set(level, rect); },
     setEntries(entries) {

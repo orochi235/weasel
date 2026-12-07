@@ -232,3 +232,35 @@ describe("a value row's access letter", () => {
     expect(c.stack()).toEqual([0]);
   });
 });
+
+describe('beforeClose', () => {
+  it('runs before a chosen item, while a value row still takes a write', () => {
+    const calls: string[] = [];
+    const name: MenuTextEntry = { kind: 'text', key: 'name', label: 'Name', value: 'a', set: (v) => { calls.push(`set ${v}`); } };
+    const entries: MenuEntry[] = [name, { kind: 'item', key: 'go', label: 'Go', run: () => { calls.push('go'); } }];
+    const c = createMenuController({ entries, onClose: () => calls.push('close'), beforeClose: () => c.setText(name, 'b') });
+    c.press(0, 1);
+    expect(calls).toEqual(['set b', 'close', 'go']);
+  });
+});
+
+describe('collapse', () => {
+  it('closes the panels past a level and keeps its highlight', () => {
+    const entries: MenuEntry[] = [
+      { kind: 'submenu', key: 'more', label: 'More', entries: [
+        { kind: 'submenu', key: 'deep', label: 'Deep', entries: [{ kind: 'item', key: 'a', label: 'A', run: () => {} }] },
+      ] },
+    ];
+    const c = createMenuController({ entries, onClose: () => {} });
+    c.key('ArrowDown');
+    c.key('ArrowRight');
+    c.key('ArrowRight');
+    expect(c.stack()).toEqual([0, 0, 0]);
+    c.collapse(1);
+    expect(c.stack()).toEqual([0, 0]);
+    c.collapse(0);
+    expect(c.stack()).toEqual([0]);
+    c.collapse(0);
+    expect(c.stack()).toEqual([0]);
+  });
+});

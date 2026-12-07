@@ -31,3 +31,30 @@ it('moves focus to a submenu a hover opens while a panel has focus', () => {
   hoverOpen();
   expect(document.activeElement).toBe(screen.getAllByRole('menu')[1]);
 });
+
+it('opens no submenu once the pointer has moved from its row onto a separator or the panel\'s padding', () => {
+  vi.useFakeTimers();
+  const withRule: MenuEntry[] = [...entries, { kind: 'separator', key: 'rule' }, { kind: 'item', key: 'b', label: 'B', run: () => {} }];
+  render(<OpenPanels open={{ seq: 1, entries: withRule, client: { x: 0, y: 0 }, source: 'pointer' }} close={() => {}} />);
+  const more = screen.getByRole('menuitem', { name: 'More' });
+  for (const off of [screen.getByRole('separator'), screen.getByRole('menu')]) {
+    fireEvent.pointerMove(more, { clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(off, { clientX: 5, clientY: 30 });
+    act(() => { vi.advanceTimersByTime(SUBMENU_OPEN_MS); });
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+  }
+});
+
+it('gives focus to the root panel when hovering another row closes the submenu whose field has it', () => {
+  vi.useFakeTimers();
+  const nested: MenuEntry[] = [
+    { kind: 'item', key: 'cut', label: 'Cut', run: () => {} },
+    { kind: 'submenu', key: 'more', label: 'More', entries: [{ kind: 'text', key: 'name', label: 'Name', value: 'Layer 1', set: () => {} }] },
+  ];
+  render(<OpenPanels open={{ seq: 1, entries: nested, client: { x: 0, y: 0 }, source: 'pointer' }} close={() => {}} />);
+  hoverOpen();
+  act(() => { screen.getByRole('textbox', { name: 'Name' }).focus(); });
+  act(() => { fireEvent.pointerMove(screen.getByRole('menuitem', { name: 'Cut' }), { clientX: 5, clientY: 1 }); });
+  expect(screen.getAllByRole('menu')).toHaveLength(1);
+  expect(document.activeElement).toBe(screen.getByRole('menu'));
+});

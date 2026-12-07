@@ -36,9 +36,14 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
     expect(rule('.panel')).toMatchObject({ 'max-height': '100dvh', 'overflow-y': 'auto' });
   });
 
+  it('caps a panel at the viewport\'s width, a long row label ending in an ellipsis so the row\'s value stays on screen', () => {
+    expect(rule('.panel')).toMatchObject({ 'max-width': '100dvw' });
+    expect(rule('.row .label')).toMatchObject({ overflow: 'hidden', 'text-overflow': 'ellipsis' });
+  });
+
   it('sets a row a small control tall, its columns the icon, the label, and the trailing part, a --wzl-space-2 apart', () => {
     expect(rule('.row')).toMatchObject({
-      'grid-template-columns': `${MENU_ICON_SIZE}px 1fr auto`,
+      'grid-template-columns': `${MENU_ICON_SIZE}px minmax(0, 1fr) auto`,
       gap: 'var(--wzl-space-2)',
       'box-sizing': 'border-box',
       height: 'var(--wzl-control-h-sm)',
@@ -57,5 +62,10 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
   it('sets a separator as a 1px rule with --wzl-space-1 either side, and a caret MENU_CARET_SIZE wide', () => {
     expect(rule('.separator')).toMatchObject({ height: '1px', margin: 'var(--wzl-space-1) 0' });
     expect(rule('.caret')).toMatchObject({ width: `${MENU_CARET_SIZE}px` });
+  });
+
+  it('points a submenu caret toward the inline end: right in a left-to-right menu, left in a right-to-left one', () => {
+    expect(rule('.caret')).toMatchObject({ transform: 'rotate(-90deg)' });
+    expect(rule('.caret:dir(rtl)')).toMatchObject({ transform: 'rotate(90deg)' });
   });
 });

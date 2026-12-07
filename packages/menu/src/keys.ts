@@ -11,7 +11,9 @@ export type KeyEffect =
   | { kind: 'choose'; level: number; index: number }
   | { kind: 'close' }
   | { kind: 'edge'; dir: -1 | 1 }
-  | { kind: 'step'; level: number; index: number; dir: -1 | 1 };
+  | { kind: 'step'; level: number; index: number; dir: -1 | 1 }
+  /** Enter or Space on an enabled number, text, or color row: the host opens its field or picker. */
+  | { kind: 'edit'; level: number; index: number };
 
 const NONE: KeyEffect = { kind: 'none' };
 
@@ -65,6 +67,9 @@ export function keyStep(
       const e = at == null ? undefined : rows[at];
       if (e?.kind === 'submenu') return done(openSub(root, stack) ?? stack);
       if (e?.kind === 'item' && !e.disabled) return done(stack, { kind: 'choose', level, index: at! });
+      if ((e?.kind === 'number' || e?.kind === 'text' || e?.kind === 'color') && !e.disabled) {
+        return done(stack, { kind: 'edit', level, index: at! });
+      }
       return done(stack);
     }
     case '+':

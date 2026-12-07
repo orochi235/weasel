@@ -8,11 +8,16 @@ import { useContextMenu } from './useContextMenu';
 afterEach(cleanup);
 
 const del = { id: 'delete', label: 'Delete', invoker: { timing: 'immediate' as const, run: () => {} } };
-const MENUS = [{ id: 'row', menu: pref.group('', { delete: pref.action('delete') }) }];
+const paste = { id: 'paste', label: 'Paste', invoker: { timing: 'immediate' as const, run: () => {} } };
+const MENUS = [
+  { id: 'row', menu: pref.group('', { delete: pref.action('delete') }) },
+  { id: 'list', menu: pref.group('', { paste: pref.action('paste') }) },
+];
 const PARAMS = { nodeId: 'n1' };
 
 function Row({ menu }: { menu: string }) {
   useAction(del);
+  useAction(paste);
   useMenus(MENUS);
   const onContextMenu = useContextMenu(menu, { params: PARAMS });
   return <div onContextMenu={onContextMenu}>row</div>;
@@ -46,4 +51,20 @@ it('highlights the first row of a menu raised from the keyboard, and none of one
   expect(fire({ pointerType: 'mouse' })).toBeNull();
   expect(fire({ pointerType: '' })).toBe(screen.getByRole('menuitem', { name: 'Delete' }).id);
   expect(fire({ mozInputSource: 6 })).toBe(screen.getByRole('menuitem', { name: 'Delete' }).id);
+});
+
+function Nested() {
+  useAction(del);
+  useAction(paste);
+  useMenus(MENUS);
+  const onList = useContextMenu('list');
+  const onRow = useContextMenu('row');
+  return <div onContextMenu={onList}><div onContextMenu={onRow}>row</div>list</div>;
+}
+
+it('keeps the menu a nested element opened, rather than an ancestor using the hook replacing it', () => {
+  render(<ActionsProvider><Nested /><ContextMenuHost /></ActionsProvider>);
+  fireEvent.contextMenu(screen.getByText('row'), { clientX: 20, clientY: 30 });
+  expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeTruthy();
+  expect(screen.queryByRole('menuitem', { name: 'Paste' })).toBeNull();
 });

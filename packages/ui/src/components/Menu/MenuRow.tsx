@@ -28,7 +28,7 @@ export function rowTipText(e: MenuEntry | undefined): string | undefined {
 }
 
 /** One line of a panel. Rows are `div`s: the panel owns focus and points at
- *  the highlighted row with `aria-activedescendant`. An item with an `href` is an `a`. A number or text row
+ *  the highlighted row with `aria-activedescendant`. An item with an `href` is an `a`, no tab stop either. A number or text row
  *  holds a field, which takes focus only when pressed or on Enter. */
 export function MenuRow(props: {
   entry: MenuEntry; id: string; highlighted: boolean; expanded: boolean;
@@ -47,7 +47,8 @@ export function MenuRow(props: {
   const { entry: e, id, highlighted, expanded } = props;
   const row = useRef<HTMLDivElement>(null);
   const appearance = useAppearance({ grade: e.kind === 'item' || e.kind === 'submenu' ? e.grade : undefined });
-  if (e.kind === 'separator') return <div role="separator" className={s.separator} />;
+  // Over a separator the pointer is over no row, which cancels a submenu about to open.
+  if (e.kind === 'separator') return <div role="separator" className={s.separator} onPointerMove={props.onHover} />;
   const checkable = e.kind === 'item' && e.checked !== undefined;
   const link = e.kind === 'item' && e.href !== undefined;
   const current = e.kind === 'item' && e.current;
@@ -98,6 +99,7 @@ export function MenuRow(props: {
     <a
       {...common}
       href={e.kind === 'item' && !e.disabled ? e.href : undefined}
+      tabIndex={-1}
       onAuxClick={(ev) => { if (ev.button === 1 && !e.disabled) props.onLeave(); }}
     >
       {content}

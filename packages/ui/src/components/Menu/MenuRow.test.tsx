@@ -108,3 +108,10 @@ describe('a row released over while a release runs it', () => {
     expect(ran).not.toHaveBeenCalled();
   });
 });
+
+describe('a link row in a DOM menu', () => {
+  it('is no tab stop, so Tab from the panel leaves the menu rather than landing on the row', () => {
+    open([{ kind: 'item', key: 'docs', label: 'Docs', href: '/docs', run }]);
+    expect(screen.getByRole('menuitem', { name: 'Docs' })).toHaveAttribute('tabindex', '-1');
+  });
+});

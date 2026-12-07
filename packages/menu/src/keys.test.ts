@@ -83,3 +83,20 @@ describe('keyStep', () => {
     expect(keyStep(root, [0], 'x').handled).toBe(false);
   });
 });
+
+describe('keyStep on a value row', () => {
+  const values: MenuEntry[] = [
+    { kind: 'number', key: 'zoom', label: 'Zoom', value: 8, set: () => {} },
+    { kind: 'text', key: 'name', label: 'Name', value: 'a', set: () => {} },
+    { kind: 'color', key: 'fill', label: 'Fill', value: '#336699' },
+    { kind: 'text', key: 'off', label: 'Off', value: 'a', disabled: true, set: () => {} },
+  ];
+  it('Enter or Space on an enabled number, text, or color row asks the host to edit it', () => {
+    for (const index of [0, 1, 2]) {
+      for (const key of ['Enter', ' ']) expect(keyStep(values, [index], key).effect).toEqual({ kind: 'edit', level: 0, index });
+    }
+  });
+  it('Enter on a disabled one does nothing', () => {
+    expect(keyStep(values, [3], 'Enter')).toMatchObject({ effect: { kind: 'none' }, handled: true });
+  });
+});

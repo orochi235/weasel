@@ -10,6 +10,8 @@ import { RowTip } from '../Tree/RowTip';
 import { menuFieldId } from './MenuValue';
 import { editsColor } from './MenuColorValue';
 import { revealInBox } from '../../revealInBox';
+import { MENU_FIELD } from './menuParts';
+import { byIdNear, viewOf } from './menuDom';
 import s from './Menu.module.css';
 
 /** One level of the open menu, positioned in the viewport. */
@@ -25,8 +27,10 @@ export function MenuPanel(props: {
   releaseRuns: { readonly current: boolean };
   close(): void;
   register(el: HTMLElement | null): void;
+  /** Where the panel files its answer to the controller's `onEdit` for its level. */
+  editors: Map<number, (index: number) => void>;
 }) {
-  const { controller: c, level, entries, highlight, idBase, parentRow, anchor, focus } = props;
+  const { controller: c, level, entries, highlight, idBase, parentRow, anchor, focus, editors } = props;
   const ref = useRef<HTMLDivElement>(null);
   // The key of the color row whose picker is open.
   const [picking, setPicking] = useState<string | null>(null);
@@ -34,7 +38,7 @@ export function MenuPanel(props: {
   const activate = (i: number): boolean => {
     const at = entries[i];
     if ((at?.kind === 'number' || at?.kind === 'text') && !at.disabled) {
-      document.getElementById(menuFieldId(`${idBase}-${level}-${i}`))?.focus();
+      byIdNear(ref.current, menuFieldId(`${idBase}-${level}-${i}`))?.focus();
       return true;
     }
     if (at?.kind !== 'color') return false;
@@ -43,6 +47,11 @@ export function MenuPanel(props: {
   };
 
   usePlacement(ref, c, level, anchor, parentRow, idBase);
+  const activateNow = useLatest(activate);
+  useLayoutEffect(() => {
+    editors.set(level, (i) => activateNow.current(i));
+    return () => { editors.delete(level); };
+  }, [editors, level, activateNow]);
 
   // The picker goes once the menu moves on; a highlight cleared by the pointer leaving for the picker keeps it.
   const highlightKey = highlight == null ? null : entries[highlight]?.key ?? null;
@@ -51,29 +60,11 @@ export function MenuPanel(props: {
   useLayoutEffect(() => { if (focus) ref.current?.focus(); }, [focus]);
 
   useLayoutEffect(() => {
-    const row = highlight == null ? null : document.getElementById(`${idBase}-${level}-${highlight}`);
+    const row = highlight == null ? null : byIdNear(ref.current, `${idBase}-${level}-${highlight}`);
     if (row && ref.current) revealInBox(row, ref.current);
   }, [highlight, idBase, level]);
 
-  // Every key stops here, so Shift+F10 or the ContextMenu key inside a menu never
-  // reaches the canvas; a key held with Ctrl, Meta or Alt is a command, not typeahead.
-  const onKeyDown = (e: KeyboardEvent) => {
-    e.stopPropagation();
-    // A key typed into a row's field is the field's; Enter and Escape, which end the edit, give focus back. Enter in a
-    // picker a row portals out of the panel stays there: it may be opening the system's color dialog.
-    if (e.target !== e.currentTarget) {
-      const ends = e.key === 'Escape' || (e.key === 'Enter' && e.currentTarget.contains(e.target as Node));
-      if (ends && !imeKey(e.nativeEvent)) ref.current?.focus();
-      return;
-    }
-    // AltGr, which types letters on many layouts, reports itself as Ctrl and Alt on Windows.
-    if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return;
-    if ((e.key === 'Enter' || e.key === ' ') && highlight != null && activate(highlight)) {
-      e.preventDefault();
-      return;
-    }
-    if (c.key(e.key, inlineDirection(e.currentTarget))) e.preventDefault();
-  };
+  const onKeyDown = (e: KeyboardEvent) => panelKey(e, c, () => ref.current?.focus());
 
   return (
     <div
@@ -87,10 +78,11 @@ export function MenuPanel(props: {
       aria-activedescendant={highlight == null ? undefined : `${idBase}-${level}-${highlight}`}
       onKeyDown={onKeyDown}
       onPointerLeave={() => c.hover(level, null)}
+      onPointerMove={(e) => { if (e.target === e.currentTarget) c.hover(level, null, { x: e.clientX, y: e.clientY }); }}
       onContextMenu={(e) => {
         e.stopPropagation();
-        // A picker a row portals out of the panel keeps the browser's menu, for paste into its field.
-        if (e.currentTarget.contains(e.target as Node)) e.preventDefault();
+        // A row's field, and a picker a row portals out of the panel, keep the browser's menu, for cut, copy, and paste.
+        if (e.currentTarget.contains(e.target as Node) && !(e.target as Element).closest?.(MENU_FIELD)) e.preventDefault();
       }}
     >
       {entries.map((entry, i) => (
@@ -127,11 +119,36 @@ export function MenuPanel(props: {
   );
 }
 
+/** A key pressed in a panel. Every key stops here, so Shift+F10 or the ContextMenu key inside a menu never
+ *  reaches the canvas; a key held with Ctrl, Meta or Alt is a command, not typeahead. `refocus` gives the panel focus. */
+function panelKey(e: KeyboardEvent, c: MenuController, refocus: () => void): void {
+  e.stopPropagation();
+  // A key typed into a row's field is the field's; Enter, Escape, and Tab, which end the edit, give focus back. Enter
+  // or Tab in a picker a row portals out of the panel stays there: Enter may be opening the system's color dialog.
+  if (e.target !== e.currentTarget) {
+    const own = e.currentTarget.contains(e.target as Node);
+    const ends = e.key === 'Escape' || (own && (e.key === 'Enter' || e.key === 'Tab'));
+    if (!ends || imeKey(e.nativeEvent)) return;
+    refocus();
+    // Tab ends the edit and then does what it does on the panel: closes the menu.
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      c.key('Tab', inlineDirection(e.currentTarget as HTMLElement));
+    }
+    return;
+  }
+  // A key an input method is composing with is its own, as in a field.
+  if (imeKey(e.nativeEvent)) return;
+  // AltGr, which types letters on many layouts, reports itself as Ctrl and Alt on Windows.
+  if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return;
+  if (c.key(e.key, inlineDirection(e.currentTarget as HTMLElement))) e.preventDefault();
+}
+
 type PanelAnchor = { client: { x: number; y: number }; under?: MenuRect; side?: MenuSide } | null;
 
 /** Place panel `ref` in the viewport: beside the row it hangs from, under `anchor.under`, or at `anchor.client`;
  *  again whenever the panel resizes, as a row's value widens it, and for a submenu whenever a panel it hangs from
- *  resizes or anything scrolls, either of which can move its row. */
+ *  resizes or anything scrolls, either of which can move its row. A submenu whose row is out of sight closes. */
 function usePlacement(
   ref: RefObject<HTMLDivElement | null>, c: MenuController, level: number, anchor: PanelAnchor, parentRow: () => MenuRect | null,
   idBase: string,
@@ -140,12 +157,17 @@ function usePlacement(
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const view = viewOf(el);
     const place = () => {
       // Placed in client px, and written in the px of the box the panel is fixed in, which a magnifier may draw larger.
       const frame = blockFrame(containingBlock(el));
       const size = { width: el.offsetWidth * frame.scaleX, height: el.offsetHeight * frame.scaleY };
-      const bounds = { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
+      const bounds = { x: 0, y: 0, width: view.innerWidth, height: view.innerHeight };
       const row = rowOf.current();
+      if (level > 0 && !row) {
+        c.collapse(level - 1);
+        return;
+      }
       const dir = inlineDirection(el);
       const at = row ? placeSubmenu(size, row, bounds, dir)
         : anchor?.under ? placeMenuUnder(size, anchor.under, bounds, anchor.side, dir)
@@ -156,10 +178,10 @@ function usePlacement(
       c.setPanel(level, { x: at.x, y: at.y, width: size.width, height: size.height });
     };
     place();
-    const above = Array.from({ length: level }, (_, l) => document.getElementById(`${idBase}-panel-${l}`));
+    const above = Array.from({ length: level }, (_, l) => byIdNear(el, `${idBase}-panel-${l}`));
     const stopResize = watchResize([el, ...above], place);
     if (level === 0) return stopResize;
-    window.addEventListener('scroll', place, { capture: true, passive: true });
-    return () => { stopResize(); window.removeEventListener('scroll', place, { capture: true }); };
+    view.addEventListener('scroll', place, { capture: true, passive: true });
+    return () => { stopResize(); view.removeEventListener('scroll', place, { capture: true }); };
   }, [ref, rowOf, c, level, anchor, idBase]);
 }

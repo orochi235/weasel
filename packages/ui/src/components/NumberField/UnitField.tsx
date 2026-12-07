@@ -1,4 +1,4 @@
-import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useRef } from 'react';
+import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef } from 'react';
 import { useObjectRef } from 'react-aria';
 import { decimal, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
 import f from '../Field/Field.module.css';
@@ -92,6 +92,9 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
   onFocus?: FocusEventHandler<HTMLInputElement>;
   /** Called after the field has committed what was typed. */
   onBlur?: FocusEventHandler<HTMLInputElement>;
+  /** Receives what settles the text being typed as blur would: for a host that removes the field with no blur,
+   *  such as a menu closing, while its own state still takes the commit. */
+  settleRef?: Ref<(() => void) | null>;
   /** Id for the input, for a `<label htmlFor>` outside it. */
   id?: string;
   'aria-label'?: string;
@@ -174,6 +177,7 @@ function UnitFieldBody({
   onFocus,
   onBlur,
   inputRef,
+  settleRef,
   field,
   required,
 }: Omit<UnitFieldProps, keyof HoldProps | 'id' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'> & { hold: NativeHold; field: FieldControlAttrs; required?: boolean; inputRef: Ref<HTMLInputElement> }) {
@@ -190,6 +194,8 @@ function UnitFieldBody({
     settleWhenIdle,
     callbacks: { onChange, onInput, onCancel, onOffset, onClear },
   });
+
+  useImperativeHandle(settleRef, () => typing.settle);
 
   // The latest `spin` and `spent`, for the listeners below, which outlive a render.
   const latestSpin = useRef(typing.spin);
