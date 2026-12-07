@@ -7,11 +7,11 @@
 import type { ActionDeps, ActionParamsOf } from '@weasel-js/routing';
 import { ActionDisabledReason, BETWEEN_GESTURES, defineAction } from '@weasel-js/routing';
 import {
-  cornerAnchors, everyNthAnchor, growAnchorSelection, invertAnchorSelection, pathToAnchors,
+  anchorCount, cornerAnchors, everyNthAnchor, growAnchorSelection, invertAnchorSelection, pathToAnchors,
   shrinkAnchorSelection, smoothAnchors, type AnchorSet, type PolygonPath,
 } from '@weasel-js/geom';
 import { pathOperationTags, type EditAnchorsDep, type KeySpec } from '@weasel-js/core';
-import { openPathEditOf, requiresAnchorSelection } from '../pathEdit/anchorEditing';
+import { openPathEditOf } from '../pathEdit/anchorEditing';
 import { icon, type PathToolsIconName } from '../icons.gen';
 import { pref, type PrefGroup } from '@weasel-js/prefs-schema';
 import { isFiniteNumber } from '@weasel-js/registry';
@@ -27,15 +27,30 @@ function editedSet(dep: EditAnchorsDep): AnchorSet | null {
   return path && path.kind === 'polygon' ? pathToAnchors(path) : null;
 }
 
-const pathOpen = (deps?: ActionDeps): true | ActionDisabledReason =>
-  openPathEditOf(deps) ? true : ActionDisabledReason.SelectionRequired;
+/** The open path's anchors and those of them selected, or null with no editable polygon open. */
+function editedSelection(deps: ActionDeps | undefined): { set: AnchorSet; selected: number[] } | null {
+  const dep = openPathEditOf(deps);
+  const set = dep ? editedSet(dep) : null;
+  if (!dep || !set) return null;
+  const total = anchorCount(set);
+  return { set, selected: [...dep.selectedAnchors].filter((k) => k >= 0 && k < total) };
+}
+
+/** Enabled with an editable polygon open, and when `needsSelection`, one of its anchors selected. */
+function selectionGate(needsSelection: boolean) {
+  return (deps?: ActionDeps): true | ActionDisabledReason => {
+    const at = editedSelection(deps);
+    if (!at) return ActionDisabledReason.SelectionRequired;
+    return needsSelection && at.selected.length === 0 ? ActionDisabledReason.SelectionRequired : true;
+  };
+}
 
 /** A selection command bound to `key`; `needsSelection` when `pick` reads
  *  the current selection and so has nothing to do without one. */
 function createAnchorSelectAction<const Id extends PathToolsIconName>(
   id: Id, label: string, key: KeySpec, needsSelection: boolean, pick: Pick<ActionParamsOf<Id>>, params?: PrefGroup,
 ) {
-  const enabled = needsSelection ? requiresAnchorSelection : pathOpen;
+  const enabled = selectionGate(needsSelection);
   return defineAction<Id, ActionParamsOf<Id>>({
     id,
     label,
@@ -49,9 +64,8 @@ function createAnchorSelectAction<const Id extends PathToolsIconName>(
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {
-        const dep = openPathEditOf(deps);
-        const set = dep && enabled(deps) === true ? editedSet(dep) : null;
-        if (set) dep!.setSelectedAnchors(pick(set, [...dep!.selectedAnchors], params));
+        const at = enabled(deps) === true ? editedSelection(deps) : null;
+        if (at) openPathEditOf(deps)!.setSelectedAnchors(pick(at.set, at.selected, params));
       },
     },
     enabled,
