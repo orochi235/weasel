@@ -10,7 +10,7 @@ import { clientToCanvas } from '../../viewport/clientToCanvas';
 import type { DepRegistry } from '../actions/depRegistry';
 import type { ActionsRegistry } from '../actions/registry';
 import type { Dispatcher, DispatcherContext, KeyReach } from './dispatcherApi';
-import type { DispatcherViewTarget, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
+import type { DispatcherViewTarget, UseGestureDispatcherOptions, ViewIdResolver } from './gestureDispatcherOptions';
 import type { InputEvent } from './matcher';
 import { isMultiTouchGestureId, isPointerGestureId } from './gestureIds';
 import type { KeymapStack } from '../../keymaps/keymapStack';
@@ -186,6 +186,10 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
   // one across events would dispatch through last render's lookups.
   let routedId: string | null = null;
   let over = false;
+  // The resolver each pressed pointer was pinned by, which routes and unpins it even after the host replaces it.
+  const pinnedBy = new Map<number, ViewIdResolver>();
+  const resolverFor = (pointerId: number | null): ViewIdResolver | undefined =>
+    (pointerId !== null ? pinnedBy.get(pointerId) : undefined) ?? src.views()?.resolver;
 
   const target = (): DispatcherViewTarget => {
     if (routedId === null) return src.root();
@@ -220,10 +224,13 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     canvas,
     target,
     routeAt: (pointerId, clientX, clientY) => {
-      routedId = src.views()?.resolver.at(pointerId, clientX, clientY).id ?? null;
+      routedId = resolverFor(pointerId)?.at(pointerId, clientX, clientY).id ?? null;
     },
     routeDown: (pointerId, clientX, clientY) => {
-      routedId = src.views()?.resolver.begin(pointerId, clientX, clientY).id ?? null;
+      const resolver = src.views()?.resolver;
+      if (resolver) pinnedBy.set(pointerId, resolver);
+      else pinnedBy.delete(pointerId);
+      routedId = resolver?.begin(pointerId, clientX, clientY).id ?? null;
     },
     routeToHeld: () => {
       if (holdsPointer(dispatcherNow())) return;
@@ -231,7 +238,10 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       const view = src.views()?.targets().find((t) => holdsPointer(t.dispatcher));
       if (view) routedId = view.id;
     },
-    routeRelease: (pointerId) => { src.views()?.resolver.end(pointerId); },
+    routeRelease: (pointerId) => {
+      resolverFor(pointerId)?.end(pointerId);
+      pinnedBy.delete(pointerId);
+    },
     routedView: () => routedId,
     setRoutedView: (id) => { routedId = id; },
     hasView: (id) => id === null || (src.views()?.targets().some((t) => t.id === id) ?? false),

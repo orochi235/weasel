@@ -1,0 +1,36 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createDispatchCore, type DispatchCoreSources } from './dispatchCore';
+import type { ViewIdResolver } from './gestureDispatcherOptions';
+
+/** A resolver that pins a pressed pointer to `pinTo` and routes everything else to `elsewhere`. */
+function resolver(pinTo: string, elsewhere: string) {
+  const pins = new Map<number, string>();
+  const r: ViewIdResolver = {
+    begin: vi.fn((pointerId: number) => { pins.set(pointerId, pinTo); return { id: pinTo }; }),
+    at: vi.fn((pointerId: number | null) => ({ id: (pointerId !== null ? pins.get(pointerId) : undefined) ?? elsewhere })),
+    end: vi.fn((pointerId: number) => { pins.delete(pointerId); }),
+  };
+  return r;
+}
+
+describe('a pointer pinned to a view', () => {
+  it('stays routed to it, and is unpinned by the resolver that pinned it, after the host replaces its resolver', () => {
+    const first = resolver('A', 'A');
+    const second = resolver('B', 'B');
+    let current = first;
+    const targets = [{ id: 'A' }, { id: 'B' }];
+    const core = createDispatchCore({
+      canvas: null,
+      views: () => ({ targets: () => targets, resolver: current }),
+    } as unknown as DispatchCoreSources);
+    core.routeDown(1, 0, 0);
+    current = second;
+    core.routeAt(1, 100, 0);
+    expect(core.routedView()).toBe('A');
+    core.routeRelease(1);
+    expect(first.end).toHaveBeenCalledWith(1);
+    expect(second.end).not.toHaveBeenCalled();
+    core.routeAt(1, 100, 0);
+    expect(core.routedView()).toBe('B');
+  });
+});
