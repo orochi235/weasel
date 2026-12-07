@@ -6,62 +6,15 @@
  * across the screen.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { lengthTable } from '@weasel-js/geom';
-import { pointAtLength, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraEye, cameraViewProjection, createCamera, projectPoint, packLines, type Line3, createLinePass, type LinePass } from '@weasel-js/kernel3d';
+import type { Vec3 } from '@weasel-js/geom/3d';
+import { cameraEye, projectPoint, type Line3 } from '@weasel-js/kernel3d';
+import { H, W, at, camera, disposePasses, drawLines, inked, offset, painted, screen, unit, type P } from './pass.fixture';
 
-const W = 160;
-const H = 120;
-const camera = createCamera({ target: { x: 0, y: 0, z: 0 }, distance: 6, yaw: 0.5, pitch: 0.45 });
 const viewport = { camera, width: W, height: H };
-
-const passes: LinePass[] = [];
-afterEach(() => {
-  for (const p of passes) p.dispose();
-  passes.length = 0;
-});
-
-function draw(lines: Line3[]): Uint8Array {
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, stencil: true })!;
-  gl.viewport(0, 0, W, H);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const pass = createLinePass(gl);
-  passes.push(pass);
-  pass.draw(packLines(lines), cameraViewProjection(camera, W / H), { width: W, height: H });
-  const px = new Uint8Array(W * H * 4);
-  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  return px;
-}
-
-type P = { x: number; y: number };
-const screen = (p: Vec3): P => projectPoint(p, viewport)!;
-/** Whether the pixel under CSS point `p` (top-left origin) was painted. */
-const inked = (px: Uint8Array, p: P): boolean => {
-  const x = Math.floor(p.x);
-  const y = H - 1 - Math.floor(p.y);
-  return x >= 0 && x < W && y >= 0 && y < H && px[(y * W + x) * 4 + 3] > 0;
-};
-const painted = (px: Uint8Array): P[] => {
-  const out: P[] = [];
-  for (let i = 0; i < W * H; i++) if (px[i * 4 + 3] > 0) out.push({ x: i % W + 0.5, y: H - 1 - Math.floor(i / W) + 0.5 });
-  return out;
-};
-const unit = (a: P, b: P): P => {
-  const l = Math.hypot(b.x - a.x, b.y - a.y);
-  return { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
-};
-const offset = (p: P, d: P, along: number, across: number): P =>
-  ({ x: p.x + d.x * along - d.y * across, y: p.y + d.y * along + d.x * across });
+afterEach(disposePasses);
+const draw = (lines: Line3[]) => drawLines(lines);
 
 const BENT: Vec3[] = [{ x: -2, y: 0, z: 0 }, { x: 0, y: 0, z: 1.2 }, { x: 2, y: 0, z: 0 }];
-const at = (points: Vec3[], f: number): Vec3 => {
-  const t = lengthTable([{ points: points.flatMap((p) => [p.x, p.y, p.z]), closed: false }], 3);
-  return pointAtLength(t, f * t.total).point;
-};
 
 describe('the line pass', () => {
   it('draws only the trimmed window, with the head at its front wider than the shaft', () => {

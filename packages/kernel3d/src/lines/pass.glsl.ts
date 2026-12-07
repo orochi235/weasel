@@ -68,17 +68,23 @@ void main() {
   float role = a_corner.x;
   float side = a_corner.y;
   float total = a_along.z;
-  float span = segLen * (tB - tA);
 
-  /* Pixels per unit near the tip, the same for every segment of the run; this segment's own where the tip is unseen. */
-  float density = span > 0.0 ? L / span : 0.0;
+  /* Pixels per unit near the tip, read from the run's last segment alone, clipped to the near plane, so every
+     segment of the run makes the same layout; where that segment shows no length there is no head. */
   vec4 cp = u_viewProjection * vec4(a_apex, 1.0);
   vec4 cq = u_viewProjection * vec4(a_apexBack.xyz, 1.0);
   float reach = a_apexBack.w;
-  if (reach > 0.0 && cp.w > 0.0 && cq.w > 0.0) {
-    float px = length(screenOf(cp) - screenOf(cq));
-    if (px > 0.0) density = px / reach;
+  float np = cp.z + cp.w;
+  float nq = cq.z + cq.w;
+  /* A tip past the near plane has no head, and its shaft runs to the cut. */
+  bool tipSeen = np >= 0.0 && cp.w > 0.0;
+  if (tipSeen && nq < 0.0) {
+    float t = np / (np - nq);
+    cq = mix(cp, cq, t);
+    reach *= t;
   }
+  float tipPx = tipSeen && reach > 0.0 && cq.w > 0.0 ? length(screenOf(cp) - screenOf(cq)) : 0.0;
+  float density = tipPx > 0.0 ? tipPx / reach : 0.0;
 
   /* layoutLine in head.ts, repeated. */
   float shaftHalf = a_shape.x;
@@ -88,9 +94,7 @@ void main() {
   float shaft = shaftHalf;
   /* How far back from the tip the shaft stops. */
   float cut = 0.0;
-  /* A tip past the near plane has no head, and its shaft runs to the cut. */
-  bool tipSeen = cp.z + cp.w >= 0.0;
-  if (wanted > 0.0 && density > 0.0 && tipSeen) {
+  if (wanted > 0.0 && density > 0.0) {
     headPx = max(0.0, min(wanted, a_shape.z * density * total));
     headHalf = headPx * a_shape.w;
     shaft = min(shaftHalf * (headPx / wanted), headHalf);
@@ -108,7 +112,7 @@ void main() {
   /* The fraction of the segment, from its start, where the shaft stops. */
   float fCut = cut > toEnd ? 1.0 - (cut - toEnd) / segLen : 1.0;
   float fEnd = min(tB, fCut);
-  if (fEnd <= tA || span <= 0.0) { gl_Position = CULLED; return; }
+  if (fEnd <= tA || segLen <= 0.0) { gl_Position = CULLED; return; }
   bool atEnd = role > 0.5;
   /* Clip space is linear in the world, so a fraction of the segment lands at its true depth. */
   vec4 c = mix(ca0, cb0, atEnd ? fEnd : tA);
