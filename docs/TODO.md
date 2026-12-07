@@ -506,6 +506,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] ui: `fitRoom` divides by a zero client scale** (2026-12-07). In
+  `packages/ui/src/components/FitLabel/fitRoom.ts`, `rect.width / clientScaleOf(el, rect).x` gives NaN for an element
+  scaled to zero, the fault guided fix 345 fixed in routing's `useElementSize` (D24).
+- **(P3) [agent] routing: clear biome's errors guided fix 345 found standing** (2026-12-07):
+  `noComponentHookFactories` in routing's menu test files, and `useExhaustiveDependencies` at
+  `packages/routing/src/contributions/useContributions.ts` lines 81 and 109.
 - **(P3) [agent] ui: clear biome's errors in Segmented** (2026-12-07). `npx biome lint packages/ui/src/components/Segmented`
   reports errors predating guided fix 333: `noStaticElementInteractions` in `segmentedRow` and `segmentsAlong`,
   `noArrayIndexKey`, `useExhaustiveDependencies`, and `noVoidTypeReturn`.
