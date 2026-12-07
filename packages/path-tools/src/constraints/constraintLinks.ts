@@ -136,8 +136,9 @@ export interface LinkedEdit {
  * `worldPath`, an edit of `ctx.id`, finished with every node links reach from
  * it solved alongside: its path, its own constraints renumbered, and the
  * other nodes and links that change with it. `own`, when given, stands in for
- * the edited node's constraints. Undefined when no link reaches it; null when
- * the constraints cannot hold.
+ * the edited node's constraints, and the other nodes give way to the edit as
+ * they do to a whole-node transform. Undefined when no link reaches it; null
+ * when the constraints cannot hold.
  */
 export function finishLinkedEdit(
   ctx: PathEditFinishCtx,
@@ -157,7 +158,7 @@ export function finishLinkedEdit(
       after: k === 0 ? worldPath : before,
       constraints: k === 0 && own ? own : constraintsOf(node.data),
       axisAngle: constraintAxisOf(node),
-      ...(k === 0 ? { origins } : {}),
+      ...(k === 0 ? { origins } : own ? { yields: true } : {}),
     });
   }
   const pathLinks: PathLink[] = links.map((l) => ({ constraint: l.constraint, paths: l.nodes.map((n) => nodes.indexOf(n)) }));
