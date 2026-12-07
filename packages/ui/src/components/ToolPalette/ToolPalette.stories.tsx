@@ -72,7 +72,7 @@ export const KeyboardNav: Story = {
     docs: {
       description: {
         story:
-          'Click the active tool to give it focus, then use Arrow keys, Home, or End to move focus across the palette. Tab from outside lands on the active tool; inside, the focused button holds the toolbar's one tab stop, which the arrow keys move (roving tabindex per the WAI-ARIA toolbar pattern).',
+          'Click the active tool to give it focus, then use Arrow keys, Home, or End to move focus across the palette. Tab from outside lands on the active tool; inside, the focused button holds the toolbar’s one tab stop, which the arrow keys move (roving tabindex per the WAI-ARIA toolbar pattern).',
       },
     },
   },
