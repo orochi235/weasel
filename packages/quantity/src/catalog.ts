@@ -139,7 +139,9 @@ export function registerUnit(def: UnitDefinition): () => void {
   return () => {
     if (released) return;
     released = true;
-    units.batch(() => releases.forEach((release) => release()));
+    units.batch(() => {
+      for (const release of releases) release();
+    });
   };
 }
 
