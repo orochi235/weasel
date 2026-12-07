@@ -15,7 +15,8 @@ export function watchShadowScrolls(root: Element, onScroll: () => void): () => v
     }
   };
   const added = (records: MutationRecord[]) => {
-    for (const record of records) for (const node of record.addedNodes) if (node.nodeType === 1) search(node);
+    for (const record of records)
+      for (const node of record.addedNodes) if (node.nodeType === 1) search(node);
   };
   const observe = (target: Node): MutationObserver | null => {
     const View = (target.ownerDocument?.defaultView ?? window) as typeof globalThis;
