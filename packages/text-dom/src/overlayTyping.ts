@@ -195,7 +195,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
   // A composition lands where typing would: under an armed style, or in the run before a caret the browser would
   // type elsewhere from.
   const onCompositionStart = (): void => {
-    host.history.seal();
+    host.history.startCompose();
     const sel = selectionIn(overlay);
     const caret = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
     const at = readSelectionOffsets(overlay) ?? host.lastRange();
@@ -206,7 +206,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
 
   // Chrome sends the composition's last `input` while it is still composing,
   // so this is the first point the DOM may be rewritten.
-  const onCompositionEnd = (): void => {
+  const commitComposition = (): void => {
     const armed = composing;
     composing = null;
     const end = readSelectionOffsets(overlay)?.end;
@@ -218,6 +218,11 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     writeRunsPreservingSelection(overlay, next, { start: end, end }, host.base());
     host.onWritten({ start: end, end });
     host.onEdited();
+  };
+
+  const onCompositionEnd = (): void => {
+    commitComposition();
+    host.history.endCompose();
   };
 
   return { onBeforeInput, onInput: edited, onCompositionStart, onCompositionEnd };

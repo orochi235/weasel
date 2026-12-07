@@ -61,3 +61,44 @@ it('keeps a drop with no drag before it a step of its own', () => {
   history.undo();
   expect(state.runs).toEqual([{ text: 'ab' }]);
 });
+
+it('gives back Redo after a composition canceled back to the text it opened on', () => {
+  const at = (n: number) => ({ start: n, end: n });
+  const a: OverlayState = { runs: [{ text: 'a' }], selection: at(1), style: null };
+  const ab: OverlayState = { runs: [{ text: 'ab' }], selection: at(2), style: null };
+  let state: OverlayState = a;
+  const history = overlayHistory({ read: () => state, write: (s) => { state = s; } });
+  history.before(changeKind('insertText'));
+  state = ab;
+  history.after();
+  history.undo();
+  history.startCompose();
+  for (const shown of ['aか', 'a']) {
+    history.before(changeKind('insertCompositionText'));
+    state = { runs: [{ text: shown }], selection: at(shown.length), style: null };
+    history.after();
+  }
+  history.endCompose();
+  history.redo();
+  expect(state).toEqual(ab);
+  history.undo();
+  history.undo();
+  expect(state.runs).toEqual([{ text: 'a' }]);
+});
+
+it('clears Redo for a composition that commits text', () => {
+  const at = (n: number) => ({ start: n, end: n });
+  let state: OverlayState = { runs: [{ text: 'a' }], selection: at(1), style: null };
+  const history = overlayHistory({ read: () => state, write: (s) => { state = s; } });
+  history.before(changeKind('insertText'));
+  state = { runs: [{ text: 'ab' }], selection: at(2), style: null };
+  history.after();
+  history.undo();
+  history.startCompose();
+  history.before(changeKind('insertCompositionText'));
+  state = { runs: [{ text: 'aか' }], selection: at(2), style: null };
+  history.after();
+  history.endCompose();
+  history.redo();
+  expect(state.runs).toEqual([{ text: 'aか' }]);
+});

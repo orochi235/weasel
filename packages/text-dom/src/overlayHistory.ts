@@ -49,6 +49,11 @@ export interface OverlayHistory {
   after(): void;
   /** The next change starts a step of its own. */
   seal(): void;
+  /** An input method's composition opens: the next change starts a step of its own, and the redo steps are held. */
+  startCompose(): void;
+  /** The composition ended. One that left the content as it opened takes back its step and gives back the redo steps
+   *  its provisional text cleared. */
+  endCompose(): void;
   /** The selection stands at `at`, or outside the overlay at `null`: once the caret has left where the last step
    *  put it, coming back does not join that step. */
   moved(at: TextEditSelection | null): void;
@@ -77,6 +82,8 @@ export function overlayHistory(host: {
   let pending: { kind: ChangeKind; state: OverlayState } | null = null;
   /** The last step's kind and the caret it left, which a change of that kind joins it from. */
   let open: { kind: ChangeKind; caret: TextEditSelection } | null = null;
+  /** The composition under way: the content it opened on, the redo steps it held, and whether it made a step. */
+  let composition: { state: OverlayState; redos: OverlayState[]; stepped: boolean } | null = null;
 
   const step = (from: OverlayState[], to: OverlayState[]): void => {
     const now = host.read();
@@ -101,11 +108,26 @@ export function overlayHistory(host: {
       if (!joins(open, p.kind, p.state.selection)) {
         undos.push(p.state);
         if (undos.length > DEPTH) undos.shift();
+        if (composition) composition.stepped = true;
       }
       redos.length = 0;
       open = { kind: p.kind, caret: now.selection };
     },
     seal() {
+      open = null;
+    },
+    startCompose() {
+      open = null;
+      const state = host.read();
+      composition = state && { state, redos: [...redos], stepped: false };
+    },
+    endCompose() {
+      const c = composition;
+      composition = null;
+      const now = c && host.read();
+      if (!c || !now || !sameContent(c.state, now)) return;
+      if (c.stepped) undos.pop();
+      redos.splice(0, redos.length, ...c.redos);
       open = null;
     },
     moved(at) {
