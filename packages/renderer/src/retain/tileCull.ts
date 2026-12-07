@@ -73,7 +73,10 @@ const MAX_COPIES = 64;
 
 function culledCopy(group: GroupDrawCommand, children: readonly DrawCommand[]): GroupDrawCommand {
   let made = copies.get(group);
-  if (!made) copies.set(group, made = []);
+  if (!made) {
+    made = [];
+    copies.set(group, made);
+  }
   for (const copy of made) if (sameItems(copy.children, children)) return copy;
   const copy = { ...group, children: children as DrawCommand[] };
   if (made.push(copy) > MAX_COPIES) made.shift();
