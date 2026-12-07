@@ -44,3 +44,16 @@ describe('a predicate that throws', () => {
     warn.mockRestore();
   });
 });
+
+describe('the warnings of predicates that throw', () => {
+  it('keep a bounded number of action ids, so one pushed out warns again', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const broken = (id: string): Action => ({ id, label: id, enabled: () => { throw new Error('broke'); } });
+    checkEnabled(broken('gen-0'));
+    for (let i = 1; i <= 256; i++) checkEnabled(broken(`gen-${i}`));
+    warn.mockClear();
+    checkEnabled(broken('gen-0'));
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});

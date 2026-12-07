@@ -6,7 +6,7 @@
  */
 import type { ActionDeps } from './invoker';
 import { ActionDisabledReason, type Action, type ActionUnavailable } from './action';
-import { isDev } from '@weasel-js/registry';
+import { createWarnOnce, isDev } from '@weasel-js/registry';
 
 /**
  * Result of evaluating an Action's `enabled` predicate.
@@ -16,9 +16,9 @@ export interface ActionEnabledResult {
   reason?: ActionUnavailable;
 }
 
-const enabledSlowWarned = new Set<string>();
-/** The action ids warned of, by the read that threw. */
-const threwWarned = { enabled: new Set<string>(), active: new Set<string>(), settings: new Set<string>() };
+/** Each keeps the last ids it warned of, so a session minting action ids cannot grow it without bound. */
+const warnSlow = createWarnOnce();
+const threwWarned = { enabled: createWarnOnce(), active: createWarnOnce(), settings: createWarnOnce() };
 const ENABLED_BUDGET_MS = 4;
 
 const THREW_READ = {
@@ -30,13 +30,11 @@ const THREW_READ = {
 /** In dev, warns once per action that its `enabled` or `active` predicate, or its settings' `read`, threw,
  *  and what it then reads as. */
 export function warnThrew(which: keyof typeof threwWarned, action: Action, e: unknown, readsAs: string): void {
-  const warned = threwWarned[which];
-  if (!isDev() || warned.has(action.id)) return;
-  warned.add(action.id);
   const { call, doc } = THREW_READ[which];
-  console.warn(
+  threwWarned[which](
     `weasel actions: ${call} for action "${action.id}" threw; treating as ${readsAs}. ` +
     `It must not throw — see ${doc} JSDoc.`,
+    action.id,
     e,
   );
 }
@@ -79,11 +77,11 @@ export function checkEnabled(
   const result = gateEnabled(action, () => enabled(deps, at, undefined, params, viewId));
   if (dev) {
     const elapsed = now() - start;
-    if (elapsed > ENABLED_BUDGET_MS && !enabledSlowWarned.has(action.id)) {
-      enabledSlowWarned.add(action.id);
-      console.warn(
+    if (elapsed > ENABLED_BUDGET_MS) {
+      warnSlow(
         `weasel actions: enabled() for action "${action.id}" took ${elapsed.toFixed(2)}ms ` +
         `(budget ${ENABLED_BUDGET_MS}ms). The predicate must be pure and fast — see Action.enabled JSDoc.`,
+        action.id,
       );
     }
   }
