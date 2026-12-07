@@ -85,12 +85,12 @@ describe('Transport', () => {
     expect(formatTime).toHaveBeenCalledWith({ playhead: 3000, start: 1000, duration: 2000 });
   });
 
-  it('sizes a formatted readout for its readings at start and at the end', () => {
+  it('sizes a formatted readout for its readings at start, at the end, and between', () => {
     renderWithIcons(
       <Transport {...props} duration={12000} playhead={0} formatTime={({ playhead }) => `${playhead / 1000}s`} />,
     );
     const sizer = screen.getByTestId('timeline-time').parentElement?.querySelector('[aria-hidden="true"]');
-    expect([...sizer!.children].map((c) => c.textContent)).toEqual(['0s', '12s']);
+    expect([...sizer!.children].map((c) => c.textContent)).toEqual(expect.arrayContaining(['0s', '6s', '12s']));
   });
 
   it('sizes the readout for the widest playhead it can show', () => {

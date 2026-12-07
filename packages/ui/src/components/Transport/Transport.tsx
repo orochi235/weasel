@@ -4,6 +4,7 @@ import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { useFieldLocale } from '../../useFieldLocale';
 import { secondsText } from './timeText';
+import { useReadoutBounds } from './readoutBounds';
 import { Slider } from '../Slider';
 import { TransportRate } from './TransportRate';
 import s from './Transport.module.css';
@@ -45,7 +46,9 @@ export interface TransportProps extends HoldProps {
   onReverseChange?: (reverse: boolean) => void;
   /** Which two times the readout shows. Default `'absolute'`. */
   timeReadout?: TimeReadout;
-  /** The whole readout's text, in place of `timeReadout`'s. */
+  /** The whole readout's text, in place of `timeReadout`'s. The readout's cell is sized from it read at
+   *  `start`, at the end, and at every tenth of the duration between, and never shrinks while mounted, so a reading
+   *  wider than all of those widens the row the first time it shows. */
   formatTime?: (time: PlayheadTime) => string;
 }
 
@@ -73,7 +76,7 @@ function spokenPosition(time: PlayheadTime, timeReadout: TimeReadout, formatTime
 }
 
 /** The playhead, as `timeReadout` or `formatTime` reads it, in a cell as wide as the widest of its
- *  readings at `start` and at the end. */
+ *  readings at `start`, at the end, and at a spread of points between, and of those it has shown since mounting. */
 export function PlayheadReadout({
   playhead,
   duration,
@@ -90,7 +93,7 @@ export function PlayheadReadout({
   const locale = useFieldLocale();
   const read = formatTime ?? ((time: PlayheadTime) => readouts[timeReadout](time, (ms) => secondsText(ms, 2, locale).text));
   const shown = Math.min(Math.max(playhead, start), start + duration);
-  const bounds = [...new Set([read({ playhead: start, start, duration }), read({ playhead: start + duration, start, duration })])];
+  const bounds = useReadoutBounds((at) => read({ playhead: at, start, duration }), start, duration);
   return (
     <span className={s.time}>
       <span data-testid="timeline-time">{read({ playhead: shown, start, duration })}</span>
