@@ -1,6 +1,7 @@
 import { clamp, normalizeZoom } from '@weasel-js/geom';
 import { NumberField } from '../NumberField';
 import { Slider } from '../Slider';
+import { useFieldLocale } from '../../useFieldLocale';
 import s from './ZoomControl.module.css';
 
 /** Props for `<ZoomControl>`. */
@@ -8,9 +9,9 @@ export interface ZoomControlProps {
   /** Current zoom as a scale factor: 1 is actual size. */
   zoom: number;
   /** `onZoomInput` and `onZoomChange` are the kit's edit protocol's `onInput` and `onChange`
-   *  (`docs/conventions.md`, "Edit callbacks"): a drag and a typed zoom are each one edit. */
+   *  (`docs/conventions.md`, "Edit callbacks"): a drag and a typed zoom are each one edit. Either may be left out. */
   onZoomInput?: (zoom: number) => void;
-  onZoomChange: (zoom: number) => void;
+  onZoomChange?: (zoom: number) => void;
   /** Smallest selectable zoom. Defaults to 0.1 (10%). */
   min?: number;
   /** Largest selectable zoom. Defaults to 8 (800%). */
@@ -22,6 +23,16 @@ export interface ZoomControlProps {
 // the slider runs on log2 and 100% lands mid-track for a symmetric range.
 const toTrack = (zoom: number): number => Math.log2(zoom);
 const fromTrack = (v: number): number => 2 ** v;
+
+const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 0 };
+
+/** Detents at the octaves around actual size, 25/50/100/200/400%, so they are reachable by drag rather than only by
+ *  typing, and at the range's ends, so an arrow key from past the outermost octave moves on to the end. */
+function zoomStops(min: number, max: number): number[] {
+  const lo = toTrack(min);
+  const hi = toTrack(max);
+  return [...new Set([lo, ...[-2, -1, 0, 1, 2].filter((octave) => octave > lo && octave < hi), hi])];
+}
 
 /** Zoom as a log-scaled slider with an editable percentage beside it. Pair it
  *  with zoom-in / zoom-out buttons in a `<Bar.Group>`; this component owns
@@ -37,6 +48,11 @@ export function ZoomControl({
   const min = normalizeZoom(minProp);
   const max = normalizeZoom(maxProp);
   const zoomAt = (track: number): number => clamp(fromTrack(track), min, max);
+  const locale = useFieldLocale();
+  // A zoom past a range that narrowed shows at the range's end, in the field as on the slider.
+  const shown = clamp(zoom, min, max);
+  // The track runs on log2, so the slider speaks the percentage the field shows rather than its coordinate.
+  const percent = new Intl.NumberFormat(locale, PERCENT).format(shown);
 
   return (
     <div className={className ? `${s.zoom} ${className}` : s.zoom}>
@@ -48,12 +64,10 @@ export function ZoomControl({
         thumbSize="var(--wzl-slider-thumb-size)"
         min={toTrack(min)}
         max={toTrack(max)}
-        // Detents at the octaves plus actual size, so 25/50/100/200/400% are
-        // reachable by drag rather than only by typing.
-        stops={[-2, -1, 0, 1, 2]}
-        thumbs={[{ value: clamp(toTrack(zoom), toTrack(min), toTrack(max)) }]}
+        stops={zoomStops(min, max)}
+        thumbs={[{ value: toTrack(shown), valueText: percent }]}
         onInput={onZoomInput && ((next) => onZoomInput(zoomAt(next[0].value)))}
-        onChange={(next) => onZoomChange(zoomAt(next[0].value))}
+        onChange={(next) => onZoomChange?.(zoomAt(next[0].value))}
         readoutPlacement="none"
       />
       {/* `style: 'percent'` formats a fraction, so the field carries the scale
@@ -62,16 +76,16 @@ export function ZoomControl({
         className={s.field}
         width="fit"
         aria-label="Zoom"
-        value={zoom}
+        value={shown}
         minValue={min}
         maxValue={max}
         step={0.01}
         hideSteppers
         ghost
-        formatOptions={{ style: 'percent', maximumFractionDigits: 0 }}
+        formatOptions={PERCENT}
         onChange={(next) => {
           if (!Number.isFinite(next)) return;
-          onZoomChange(clamp(next, min, max));
+          onZoomChange?.(clamp(next, min, max));
         }}
       />
     </div>

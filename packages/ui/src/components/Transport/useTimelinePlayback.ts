@@ -1,14 +1,20 @@
-import { useEffect, useReducer } from 'react';
+import { useCallback, useEffect, useReducer, useSyncExternalStore } from 'react';
 import { useVisibleRaf } from '@weasel-js/react';
 import type { TimelineHandle } from '@weasel-js/animator';
-import { loopsAgain, type TransportProps } from './Transport';
+import type { TransportProps } from './Transport';
 
-/** Whether the playhead will move on its own. A timeline that ran to the end it
- *  plays toward without looping still reports itself unpaused. */
-function isAdvancing(handle: TimelineHandle): boolean {
-  if (handle.isPaused() || handle.isCanceled()) return false;
-  if (handle.timeScale() < 0) return handle.time() > 0;
-  return loopsAgain(handle.loop()) || handle.time() < handle.duration();
+/** Seeks a timeline standing at the end it plays toward back to where that pass starts: `rearm`
+ *  declines to revive one there, so resume alone would do nothing. An endless one played backward
+ *  has no end to start from, and stays where it is. */
+function rewind(handle: TimelineHandle): void {
+  if (handle.timeScale() < 0) {
+    if (handle.time() <= 0 && Number.isFinite(handle.duration())) handle.seek(handle.duration());
+  } else if (handle.time() >= handle.duration()) handle.seek(0);
+}
+
+/** Everything the transport shows of `handle`, as one comparable value. */
+function playbackKey(handle: TimelineHandle): string {
+  return [handle.time(), handle.duration(), handle.timeScale(), handle.loop(), handle.isPaused(), handle.isCanceled(), handle.advancing()].join('|');
 }
 
 /** A live handle read as `<Transport>`'s props, rendering each frame the playhead moves. */
@@ -16,42 +22,48 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
   const [, bump] = useReducer((n: number) => n + 1, 0);
 
   // A resume, pause, seek, or edit made on the handle from elsewhere: the render
-  // it asks for is what restarts the frame loop below.
-  useEffect(() => handle.subscribePlayback(bump), [handle]);
-  useEffect(() => handle.subscribe(bump), [handle]);
+  // it asks for is what restarts the frame loop below. One made before these
+  // attach, in a parent's layout effect, shows as a changed key once they do.
+  const subscribe = useCallback((changed: () => void) => {
+    const offPlayback = handle.subscribePlayback(changed);
+    const offEdit = handle.subscribe(changed);
+    return () => { offPlayback(); offEdit(); };
+  }, [handle]);
+  const key = () => playbackKey(handle);
+  useSyncExternalStore(subscribe, key, key);
 
   // No `onResume`: this loop measures no elapsed time of its own, it only reads
   // the playhead the animator already advanced.
   const raf = useVisibleRaf((_time, raf) => {
     bump();
-    if (isAdvancing(handle)) raf.request();
+    if (handle.advancing()) raf.request();
   });
   // Every render, not only mount: an edit can lengthen a finished timeline and
   // set it running again, and `request` does nothing while a frame is pending.
   useEffect(() => {
-    if (isAdvancing(handle)) raf.request();
+    if (handle.advancing()) raf.request();
   });
   useEffect(() => () => raf.cancel(), [handle, raf]);
 
   const duration = handle.duration();
+  // A canceled timeline never plays again, so nothing on the transport can act on it.
+  const canceled = handle.isCanceled();
   return {
-    playing: isAdvancing(handle),
+    ...(canceled ? { disabled: true, disabledReason: 'The playback was canceled' } : {}),
+    playing: handle.advancing(),
     loop: handle.loop(),
     rate: Math.abs(handle.timeScale()),
     reverse: handle.timeScale() < 0,
     playhead: handle.time(),
     duration,
     onPlayingChange: (next) => {
+      if (handle.isCanceled()) return;
       if (!next) {
         handle.pause();
         return;
       }
-      // `rearm` declines to revive a timeline at the end it plays toward, so
-      // resume alone would do nothing. Play-at-end rewinds first.
-      if (handle.timeScale() < 0) {
-        if (handle.time() <= 0) handle.seek(handle.duration());
-      } else if (handle.time() >= handle.duration()) handle.seek(0);
       handle.resume();
+      if (!handle.advancing()) rewind(handle);
       raf.request();
     },
     onLoopChange: (next) => { handle.setLoop(next); },

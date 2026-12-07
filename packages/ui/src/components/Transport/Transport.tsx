@@ -1,17 +1,15 @@
 import type { ReactElement } from 'react';
 import { CLOCK_SPEEDS } from '@weasel-js/clock';
-import { multiplier, qty } from '@weasel-js/quantity';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
-import { QuantityText } from '../QuantityText';
 import { useFieldLocale } from '../../useFieldLocale';
 import { secondsText } from './timeText';
-import { Slider, useDetents } from '../Slider';
+import { useReadoutBounds } from './readoutBounds';
+import { Slider } from '../Slider';
+import { TransportRate } from './TransportRate';
 import s from './Transport.module.css';
 import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
-
-const RATE = multiplier({ symbol: 'x' });
 
 /** Playback rates the transport offers by default, slowest first. */
 export const TRANSPORT_RATES = CLOCK_SPEEDS;
@@ -48,7 +46,9 @@ export interface TransportProps extends HoldProps {
   onReverseChange?: (reverse: boolean) => void;
   /** Which two times the readout shows. Default `'absolute'`. */
   timeReadout?: TimeReadout;
-  /** The whole readout's text, in place of `timeReadout`'s. */
+  /** The whole readout's text, in place of `timeReadout`'s. The readout's cell is sized from it read at
+   *  `start`, at the end, and at every tenth of the duration between, and never shrinks while mounted, so a reading
+   *  wider than all of those widens the row the first time it shows. */
   formatTime?: (time: PlayheadTime) => string;
 }
 
@@ -76,7 +76,7 @@ function spokenPosition(time: PlayheadTime, timeReadout: TimeReadout, formatTime
 }
 
 /** The playhead, as `timeReadout` or `formatTime` reads it, in a cell as wide as the widest of its
- *  readings at `start` and at the end. */
+ *  readings at `start`, at the end, and at a spread of points between, and of those it has shown since mounting. */
 export function PlayheadReadout({
   playhead,
   duration,
@@ -93,7 +93,7 @@ export function PlayheadReadout({
   const locale = useFieldLocale();
   const read = formatTime ?? ((time: PlayheadTime) => readouts[timeReadout](time, (ms) => secondsText(ms, 2, locale).text));
   const shown = Math.min(Math.max(playhead, start), start + duration);
-  const bounds = [...new Set([read({ playhead: start, start, duration }), read({ playhead: start + duration, start, duration })])];
+  const bounds = useReadoutBounds((at) => read({ playhead: at, start, duration }), start, duration);
   return (
     <span className={s.time}>
       <span data-testid="timeline-time">{read({ playhead: shown, start, duration })}</span>
@@ -121,21 +121,7 @@ export function Transport(props: TransportProps): ReactElement {
   const start = props.start ?? 0;
   const shown = Math.min(Math.max(playhead, start), start + duration);
   const looping = loopsAgain(loop);
-  // The handle's scale is whatever anything holding it set, so an off-list rate
-  // gets its own detent — `useDetents` would otherwise round it to the
-  // nearest and label the thumb with a rate the timeline is not running at.
-  const offered: readonly number[] = props.rates ?? TRANSPORT_RATES;
   const locale = useFieldLocale();
-  const rateText = props.formatRate ?? ((r: number) => qty(r, RATE, { locale }).text);
-  const rateSpoken = props.formatRate ?? ((r: number) => qty(r, RATE, { locale }).spoken);
-  const rateDrawn = (r: number) => (props.formatRate ? props.formatRate(r) : <QuantityText value={r} display={RATE} mute />);
-  const rates = offered.includes(rate) ? offered : [...offered, rate].sort((a, b) => a - b);
-  const detents = useDetents({
-    items: rates.map((r) => ({ value: r, ariaLabel: rateSpoken(r) })),
-    value: rate,
-    onInput: onRateChange,
-    formatLabel: rateText,
-  });
 
   return hold.wrap(hold.scope(
     <div className={s.transport} dir="ltr" data-held={hold.held}>
@@ -178,16 +164,7 @@ export function Transport(props: TransportProps): ReactElement {
         ⟲
       </button>
 
-      <div className={s.rate}>
-        Rate
-        <Slider {...detents} aria-label="Rate" stopLabels="none" trackHeight={8} className={s.rateSlider} />
-        <span className={s.rateReadout}>
-          <span>{rateDrawn(rate)}</span>
-          <span className={s.sizer} aria-hidden="true">
-            {rates.map((r) => <span key={r}>{rateDrawn(r)}</span>)}
-          </span>
-        </span>
-      </div>
+      <TransportRate rate={rate} offered={props.rates ?? TRANSPORT_RATES} formatRate={props.formatRate} onRateChange={onRateChange} />
 
       {onSeek ? (
         <Slider

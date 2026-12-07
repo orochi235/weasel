@@ -1,6 +1,7 @@
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { Transport, type TransportProps } from '@weasel-js/ui/components/Transport';
+import { useArgState } from '../../testing/argState';
 import st from './Transport.stories.module.css';
 
 const meta: Meta<typeof Transport> = {
@@ -14,16 +15,16 @@ export default meta;
 
 type Story = StoryObj<typeof Transport>;
 
-/** Every control wired to state, with nothing playing it: the scrub bar and
+/** Every control wired to state that follows the story's args, with nothing playing it: the scrub bar and
  *  reverse switch appear because their handlers are given. */
 function Harness(
   { args, scrub = true, reverse = true }: { args: TransportProps; scrub?: boolean; reverse?: boolean },
 ): ReactElement {
-  const [playing, setPlaying] = useState(args.playing);
-  const [loop, setLoop] = useState(args.loop);
-  const [rate, setRate] = useState(args.rate);
-  const [backward, setBackward] = useState(args.reverse ?? false);
-  const [playhead, setPlayhead] = useState(args.playhead);
+  const [playing, setPlaying] = useArgState(args.playing);
+  const [loop, setLoop] = useArgState(args.loop);
+  const [rate, setRate] = useArgState(args.rate);
+  const [backward, setBackward] = useArgState(args.reverse ?? false);
+  const [playhead, setPlayhead] = useArgState(args.playhead);
   return (
     <div className={st.frame}>
       <Transport

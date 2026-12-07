@@ -1,5 +1,6 @@
 import { useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsSSR } from 'react-aria';
 import s from './rectAnchor.module.css';
 
 /** Far past the 1/64px a browser lays out in, and far short of anything seen. */
@@ -21,8 +22,10 @@ export function useAnchorNudge(rect: Rect | undefined): number {
   return seen.flip ? ANCHOR_NUDGE_PX : 0;
 }
 
-/** An invisible element on `document.body` covering `rect` in client coordinates, for a popover to anchor to. */
+/** An invisible element on `document.body` covering `rect` in client coordinates, for a popover to anchor to. Drawn
+ *  on the client only: a server render, and the hydration that follows it, have no body to portal into. */
 export function RectAnchor({ rect, nudge, anchorRef }: { rect: Rect; nudge: number; anchorRef: RefObject<HTMLSpanElement | null> }) {
+  if (useIsSSR()) return null;
   return createPortal(
     <span
       ref={anchorRef}

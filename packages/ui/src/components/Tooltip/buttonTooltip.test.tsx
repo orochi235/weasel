@@ -49,4 +49,19 @@ describe('ButtonTooltip', () => {
     fireEvent.dragStart(button);
     expect(onDragStart).not.toHaveBeenCalled();
   });
+
+  it('runs no capture-phase press handler on a button held for a reason', () => {
+    const onClickCapture = vi.fn();
+    const onPointerDownCapture = vi.fn();
+    render(
+      <ButtonTooltip tip={{ label: 'Save' }} disabled disabledReason="Saving…">
+        <button type="button" onClickCapture={onClickCapture} onPointerDownCapture={onPointerDownCapture}>Save</button>
+      </ButtonTooltip>,
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+    fireEvent.pointerDown(button);
+    fireEvent.click(button);
+    expect(onPointerDownCapture).not.toHaveBeenCalled();
+    expect(onClickCapture).not.toHaveBeenCalled();
+  });
 });

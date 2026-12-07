@@ -212,4 +212,8 @@ export interface TimelineHandle extends AnimationHandle {
   /** Whether it was canceled, by `cancel`, its `cancelKey`, or `cancelAll`. A canceled timeline
    *  never plays again, and its `isPaused` keeps reporting the playback last asked for. */
   isCanceled(): boolean;
+  /** Whether the playhead moves on its own as things stand: not canceled, paused, held at a
+   *  zero rate, or stopped at the end it plays toward. A loop turned on after the last pass ended
+   *  does not set it moving again. The animator-wide pause is not counted. */
+  advancing(): boolean;
 }

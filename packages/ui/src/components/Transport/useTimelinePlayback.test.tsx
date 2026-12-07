@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
@@ -57,5 +58,52 @@ describe('useTimelinePlayback', () => {
     expect(screen.getByRole('slider', { name: 'Rate' }).getAttribute('aria-valuetext')).not.toMatch(/-/);
     fireEvent.click(screen.getByRole('switch', { name: 'Reverse' }));
     expect(h.setTimeScale).toHaveBeenLastCalledWith(2);
+  });
+
+  it('shows Play for an unpaused handle that is not advancing', () => {
+    // A zero rate, or a loop turned on after the last pass ended: the handle says it is not moving.
+    const h = fakeHandle({ advancing: () => false, loop: () => true });
+    h.resume();
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
+
+  it('plays backward from 0 without rewinding when the handle goes on into an earlier lap', () => {
+    const h = fakeHandle();
+    h.advancing = () => !h.isPaused();
+    h.setTimeScale(-1);
+    h.pause();
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.seek).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+
+  it('shows a seek made before its subscriptions attach', () => {
+    const h = fakeHandle();
+    function SeeksOnMount() {
+      useLayoutEffect(() => { h.seek(500); }, []);
+      return <AnimatedTransport handle={h} />;
+    }
+    renderWithIcons(<SeeksOnMount />);
+    expect(screen.getByTestId('timeline-time').textContent).toBe('0.50s / 1.00s');
+  });
+
+  it('disables the transport once its timeline is canceled', () => {
+    const h = fakeHandle({ time: () => 1000 });
+    h.cancel();
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.seek).not.toHaveBeenCalled();
+    expect(h.resume).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Play' }).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('leaves an endless timeline played backward from 0 where it is on play', () => {
+    const h = fakeHandle({ duration: () => Infinity });
+    h.setTimeScale(-1);
+    renderWithIcons(<AnimatedTransport handle={h} scrub={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.seek).not.toHaveBeenCalled();
   });
 });

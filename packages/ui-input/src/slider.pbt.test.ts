@@ -134,13 +134,13 @@ describe('stops', () => {
     t.atLeast('stayed', RUNS / 10);
   }, timeoutFor(RUNS, 3));
 
-  it('stepStops goes count stops along, saturating at the ends', () => {
+  it('stepStops goes count stops along, saturating at the last stop, and never back toward one', () => {
     fc.assert(fc.property(
       fc.uniqueArray(fc.integer({ min: 0, max: 50 }), { minLength: 1, maxLength: 8 }).map((s) => s.sort((a, b) => a - b)),
       fc.integer({ min: -5, max: 55 }), fc.constantFrom<1 | -1>(1, -1), fc.integer({ min: 1, max: 12 }),
       (stops, v, dir, count) => {
         const ahead = dir > 0 ? stops.filter((s) => s > v) : stops.filter((s) => s < v).reverse();
-        const want = ahead.length === 0 ? (dir > 0 ? stops.at(-1) : stops[0]) : ahead[Math.min(ahead.length - 1, count - 1)];
+        const want = ahead.length === 0 ? v : ahead[Math.min(ahead.length - 1, count - 1)];
         expect(stepStops(stops, v, dir, count)).toBe(want);
       },
     ), runs(RUNS));

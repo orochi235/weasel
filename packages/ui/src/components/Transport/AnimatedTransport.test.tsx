@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
+import { stubRect } from '../Slider/testing/stubRect';
 import { AnimatedTransport } from './AnimatedTransport';
 import { fakeHandle } from './timelineHandle.fixtures';
 
@@ -21,5 +22,20 @@ describe('AnimatedTransport', () => {
   it('leaves out the scrub bar given scrub={false}', () => {
     renderWithIcons(<AnimatedTransport handle={fakeHandle()} scrub={false} />);
     expect(screen.queryByRole('slider', { name: 'Position' })).toBeNull();
+  });
+
+  it('ends a scrub begun on one handle when given another', () => {
+    const a = fakeHandle();
+    const b = fakeHandle();
+    const { rerender } = renderWithIcons(<AnimatedTransport handle={a} />);
+    const thumb = screen.getByRole('slider', { name: 'Position' });
+    stubRect(thumb.parentElement!, { left: 0, width: 200, right: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 4, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 100, clientY: 4, pointerId: 1 });
+    expect(a.seek).toHaveBeenCalled();
+    rerender(<AnimatedTransport handle={b} />);
+    fireEvent.pointerMove(document, { clientX: 150, clientY: 4, pointerId: 1 });
+    fireEvent.pointerCancel(document, { pointerId: 1 });
+    expect(b.seek).not.toHaveBeenCalled();
   });
 });

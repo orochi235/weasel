@@ -10,6 +10,16 @@ export function heldItemProps(disabled: boolean | undefined): { isDisabled?: boo
   return disabled ? ({ isDisabled: true, disabledBehavior: 'selection' } as { isDisabled?: boolean }) : {};
 }
 
+/** Sets `name` on `el` to `value`, returning what puts back the value it had before, or its absence. */
+function markAttribute(el: HTMLElement, name: string, value: string): () => void {
+  const was = el.getAttribute(name);
+  el.setAttribute(name, value);
+  return () => {
+    if (was === null) el.removeAttribute(name);
+    else el.setAttribute(name, was);
+  };
+}
+
 /** A ref that marks its element `aria-disabled` and `data-disabled`, the kit's styling hook, while `held`, with
  *  `reason` as its `aria-description`, and keeps it on `intoRef`: React Aria writes none of them on a row or tab it
  *  lets focus land on, and passes none through as a prop.
@@ -25,16 +35,15 @@ export function useHeldAriaRef(
     unmark.current = null;
     if (intoRef) intoRef.current = el;
     if (!el || !held) return;
-    el.setAttribute('aria-disabled', 'true');
-    const ownMark = !el.hasAttribute('data-disabled');
-    el.setAttribute('data-disabled', '');
-    if (reason) el.setAttribute('aria-description', reason);
+    const restores = [
+      markAttribute(el, 'aria-disabled', 'true'),
+      markAttribute(el, 'data-disabled', ''),
+      ...(reason ? [markAttribute(el, 'aria-description', reason)] : []),
+    ];
     const undo = (): void => {
       if (unmark.current === undo) unmark.current = null;
       if (intoRef?.current === el) intoRef.current = null;
-      el.removeAttribute('aria-disabled');
-      if (ownMark) el.removeAttribute('data-disabled');
-      el.removeAttribute('aria-description');
+      for (const restore of restores) restore();
     };
     unmark.current = undo;
     return undo;

@@ -85,12 +85,12 @@ describe('Transport', () => {
     expect(formatTime).toHaveBeenCalledWith({ playhead: 3000, start: 1000, duration: 2000 });
   });
 
-  it('sizes a formatted readout for its readings at start and at the end', () => {
+  it('sizes a formatted readout for its readings at start, at the end, and between', () => {
     renderWithIcons(
       <Transport {...props} duration={12000} playhead={0} formatTime={({ playhead }) => `${playhead / 1000}s`} />,
     );
     const sizer = screen.getByTestId('timeline-time').parentElement?.querySelector('[aria-hidden="true"]');
-    expect([...sizer!.children].map((c) => c.textContent)).toEqual(['0s', '12s']);
+    expect([...sizer!.children].map((c) => c.textContent)).toEqual(expect.arrayContaining(['0s', '6s', '12s']));
   });
 
   it('sizes the readout for the widest playhead it can show', () => {
@@ -139,7 +139,7 @@ describe('Transport', () => {
     const onRateChange = vi.fn();
     renderWithIcons(<Transport {...props} onRateChange={onRateChange} />);
     fireEvent.keyDown(screen.getByRole('slider', { name: /rate/i }), { key: 'ArrowRight' });
-    expect(onRateChange).toHaveBeenCalledWith(2, expect.anything());
+    expect(onRateChange).toHaveBeenCalledWith(2);
   });
 
   it('draws the rate as a marked-up quantity', () => {
@@ -213,5 +213,5 @@ it("writes and speaks its times in the locale its rate follows", () => {
     </I18nProvider>,
   );
   expect(screen.getByTestId('timeline-time')).toHaveTextContent('1,50s / 2,00s');
-  expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toBe('1,50 seconds');
+  expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toBe('1,50 Sekunden');
 });
