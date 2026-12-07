@@ -32,13 +32,15 @@ export function endlessTrack(min: number, max: number, step: number | undefined,
   const gap = step !== undefined && step > 0 ? step : (max - min) / 20 || 1;
   const lo = endlessAt(endless, -1) ? beside(min, -gap) : min;
   const hi = endlessAt(endless, 1) ? beside(max, gap) : max;
+  const hiHalf = beside(max, gap / 2);
+  const loHalf = beside(min, -gap / 2);
   return {
     min: lo,
     max: hi,
     toTrack: value => (value === Infinity ? hi : value === -Infinity ? lo : value),
     fromTrack: at =>
-      at > max ? (hi > max && at - max >= gap / 2 ? Infinity : max)
-      : at < min ? (lo < min && min - at >= gap / 2 ? -Infinity : min)
+      at > max ? (hi > max && at >= hiHalf ? Infinity : max)
+      : at < min ? (lo < min && at <= loHalf ? -Infinity : min)
       : at,
   };
 }
