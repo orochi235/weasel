@@ -164,6 +164,17 @@ export function decomposeRotation(
   return theta;
 }
 
+/** Whether `m`'s linear part moves no corner of a `box` of that size off where a rotation by `turn` puts it, past
+ *  rounding: `decomposeRotation`'s tolerance is on coefficients, which a large box multiplies. */
+export function rotatesOnly(m: Matrix, turn: number, box: { width: number; height: number }): boolean {
+  const [a, b, c, d] = m;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const span = 2e-6 * Math.max(1, box.width, box.height);
+  return Math.abs(a - cos) * box.width + Math.abs(c + sin) * box.height <= span
+    && Math.abs(b - sin) * box.width + Math.abs(d - cos) * box.height <= span;
+}
+
 /** Best-effort rotational-component extraction for a general matrix (any
  *  scale + rotation, ignoring translation). For a non-uniform matrix the
  *  "rotation" is ambiguous; we report atan2(b, a) which corresponds to where

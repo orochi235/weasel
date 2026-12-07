@@ -13,7 +13,7 @@ import {
   type SvgNode, type SvgPathNode,
 } from './types';
 import {
-  multiply, parseTransform, decomposeRotation, rebaseTransform, rotationComponent, isIdentity,
+  multiply, parseTransform, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity,
 } from './transform';
 import { boundsOfPath, transformPath } from '@weasel-js/core';
 import { readLength } from './lengths';
@@ -329,7 +329,8 @@ function parseLeaf(
     const bounds = boundsOfPath(path);
     const cx = bounds.x + bounds.width / 2;
     const cy = bounds.y + bounds.height / 2;
-    const angle = worldLocal && decomposeRotation(worldLocal, cx, cy);
+    const turn = worldLocal && decomposeRotation(worldLocal, cx, cy);
+    const angle = turn != null && rotatesOnly(worldLocal!, turn, bounds) ? turn : null;
     if (!worldLocal) {
       onWarn('leaf transform sits under a singular parent transform; dropped');
     } else if (angle != null && !isTransformAnimated(el)) {

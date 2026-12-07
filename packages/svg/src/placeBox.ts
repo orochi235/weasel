@@ -6,7 +6,7 @@
 import type { Matrix } from './types';
 import { RAD_TO_DEG, invert, type Rect } from '@weasel-js/geom';
 import { poseFrameOf, poseLinearOf, type PoseLinear } from '@weasel-js/core';
-import { applyMatrix, decomposeRotation, formatMatrix, isIdentity, trimNumber } from './transform';
+import { applyMatrix, decomposeRotation, formatMatrix, isIdentity, rotatesOnly, trimNumber } from './transform';
 
 export interface BoxPlacement extends Rect {
   /** Radians, about the placed box's center. */
@@ -34,11 +34,10 @@ const near = (v: number, target: number): boolean => Math.abs(v - target) <= 1e-
 export function placeBox(box: Rect, m: Matrix, stretch: boolean): BoxPlacement {
   const [a, b, c, d] = m;
   const scale = Math.sqrt(Math.abs(a * d - b * c));
-  const eps = 1e-4 * Math.hypot(a, b, c, d);
-  const uniform = Math.abs(a - d) <= eps;
-  // The skew the shortcut drops, measured as how far it moves the box's corners: a coefficient small against
-  // the matrix's can still move the far side of a wide box.
+  // The skew and stretch the shortcut drops, measured as how far they move the box's corners: a coefficient small
+  // against the matrix's can still move the far side of a wide box.
   const span = 1e-6 * Math.max(1, Math.abs(a) * box.width, Math.abs(d) * box.height);
+  const uniform = Math.abs(a - scale) * box.width <= span && Math.abs(d - scale) * box.height <= span;
   if (Math.abs(b) * box.width <= span && Math.abs(c) * box.height <= span && (stretch || (uniform && a > 0))) {
     const center = applyMatrix(m, box.x + box.width / 2, box.y + box.height / 2);
     const width = Math.abs(a) * box.width;
@@ -110,7 +109,7 @@ export function placeNode(
   }
   // The form `boxTransformAttr` writes for a rotation: the box stays put, to the last bit.
   const turn = decomposeRotation(m, cx, cy);
-  if (turn != null) {
+  if (turn != null && rotatesOnly(m, turn, node)) {
     node.rotation = turn;
     return 1;
   }
