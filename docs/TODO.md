@@ -506,6 +506,9 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] plot: a gitgraph cherry-pick naming a removed commit keeps a stale id** (2026-12-07). Guided fix 349's
+  D1 keeps each pick on its commit across insert, remove, move, and kind changes, but a pick whose commit the edit
+  removes keeps the old id, which can then name another commit (`docs/unruled.md`, D1).
 - **(P3) [agent] ui: `fitRoom` divides by a zero client scale** (2026-12-07). In
   `packages/ui/src/components/FitLabel/fitRoom.ts`, `rect.width / clientScaleOf(el, rect).x` gives NaN for an element
   scaled to zero, the fault guided fix 345 fixed in routing's `useElementSize` (D24).
