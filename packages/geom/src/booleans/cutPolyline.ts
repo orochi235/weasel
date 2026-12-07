@@ -39,10 +39,11 @@ function properCrossing(p0: Point, p1: Point, q0: Point, q1: Point): Point | nul
 }
 
 /**
- * `run` split where it crosses its own track: each loop it closes, as the
- * ring of points from the crossing round to it again, and the spine left once
- * every loop is taken out. Loops are taken as they close, so each is simple.
- * A run ending where it started is itself a loop, and leaves no spine.
+ * `run` split where it crosses or comes back to its own track: each loop it
+ * closes, as the ring of points from the crossing round to it again, and the
+ * spine left once every loop is taken out. Loops are taken as they close, so
+ * each is simple. A run ending where it started is itself a loop, and leaves
+ * no spine.
  */
 export function splitLoops(run: Point[]): { spine: Point[]; loops: Point[][] } {
   const spine = [run[0]];
@@ -51,25 +52,49 @@ export function splitLoops(run: Point[]): { spine: Point[]; loops: Point[][] } {
     const to = run[i];
     for (;;) {
       const from = spine[spine.length - 1];
-      let hit: { j: number; x: Point; d: number } | null = null;
-      for (let j = 0; j + 2 < spine.length; j++) {
-        const x = properCrossing(from, to, spine[j], spine[j + 1]);
-        if (!x) continue;
-        const d = Math.hypot(x.x - from.x, x.y - from.y);
-        if (!hit || d < hit.d) hit = { j, x, d };
-      }
+      if (from.x === to.x && from.y === to.y) break;
+      const hit = firstReturn(spine, to);
       if (!hit) { spine.push(to); break; }
-      loops.push([hit.x, ...spine.slice(hit.j + 1)]);
-      spine.length = hit.j + 1;
-      spine.push(hit.x);
+      if (hit.vertex) {
+        loops.push(spine.slice(hit.j));
+        spine.length = hit.j + 1;
+      } else {
+        loops.push([hit.x, ...spine.slice(hit.j + 1)]);
+        spine.length = hit.j + 1;
+        spine.push(hit.x);
+      }
     }
   }
-  const last = spine[spine.length - 1];
-  if (spine.length >= 4 && last.x === spine[0].x && last.y === spine[0].y) {
-    loops.push(spine.slice(0, -1));
-    return { spine: [], loops };
+  return spine.length < 2 ? { spine: [], loops } : { spine, loops };
+}
+
+/**
+ * Where the step from the spine's last point to `to` first meets the spine
+ * again: crossing segment `j`, or at its vertex `j` when `vertex` is set.
+ */
+function firstReturn(spine: Point[], to: Point): { j: number; x: Point; vertex: boolean } | null {
+  const from = spine[spine.length - 1];
+  let hit: { j: number; x: Point; vertex: boolean; d: number } | null = null;
+  const offer = (j: number, x: Point, vertex: boolean) => {
+    const d = Math.hypot(x.x - from.x, x.y - from.y);
+    if (!hit || d < hit.d) hit = { j, x, vertex, d };
+  };
+  for (let j = 0; j + 2 < spine.length; j++) {
+    const x = properCrossing(from, to, spine[j], spine[j + 1]);
+    if (x) offer(j, x, false);
+    if (onSegment(spine[j], from, to, true)) offer(j, spine[j], true);
+    else if (onSegment(to, spine[j], spine[j + 1], false)) offer(j, to, false);
   }
-  return { spine, loops };
+  return hit;
+}
+
+/** Whether `p` lies on segment a→b past `a`, and up to or short of `b` as `withEnd` says. */
+function onSegment(p: Point, a: Point, b: Point, withEnd: boolean): boolean {
+  const dx = b.x - a.x, dy = b.y - a.y, px = p.x - a.x, py = p.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const u = (px * dx + py * dy) / len2;
+  if (!(u > 1e-9 && (withEnd ? u <= 1 + 1e-9 : u < 1 - 1e-9))) return false;
+  return Math.abs(dx * py - dy * px) <= 1e-9 * len2;
 }
 
 /** The point at position `s` along the cut. */

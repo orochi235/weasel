@@ -21,4 +21,20 @@ describe('splitPathByPolyline chords and loops', () => {
     expect(pieces).toHaveLength(4);
     for (const [x, y] of [[2, 2], [8, 2], [2, 8], [8, 8]]) expect(filledBy(pieces, x, y)).toBe(1);
   });
+
+  it('cuts out a loop the cut closes at one of its own vertices', () => {
+    const pieces = splitPathByPolyline(square(0, 0, 10, 10).build(), [
+      P(1, 1), P(2, 2), P(6, 2), P(4, 6), P(2, 2), P(1, 5),
+    ])!;
+    expect(pieces).toHaveLength(2);
+    expect(filledBy(pieces, 4, 3)).toBe(1);
+    expect(filledBy(pieces, 8, 8)).toBe(1);
+    expect(pieces.filter((p) => pathContainsPoint(p, 4, 3) && pathContainsPoint(p, 8, 8))).toHaveLength(0);
+  });
+
+  it('cuts out a loop the cut closes on the middle of an earlier stretch', () => {
+    const pieces = splitPathByPolyline(square(0, 0, 10, 10).build(), [P(1, 2), P(6, 2), P(4, 6), P(3, 2), P(3, 1)])!;
+    expect(pieces).toHaveLength(2);
+    expect(pieces.filter((p) => pathContainsPoint(p, 4.3, 3, FINE) && pathContainsPoint(p, 8, 8, FINE))).toHaveLength(0);
+  });
 });
