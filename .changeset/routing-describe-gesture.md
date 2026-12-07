@@ -2,6 +2,6 @@
 '@weasel-js/routing': minor
 ---
 
-`describeGesture(spec)` words a gesture as a keymap's hint does, modifiers and direction included (`Shift-click`, `Scroll up`), for a list of bindings outside a hint.
+`describeGesture(spec)` words a gesture as a keymap hint does, as in `Shift-click` and `Scroll up`. Use it to list bindings outside a hint.
 
 <!-- entry: api -->
