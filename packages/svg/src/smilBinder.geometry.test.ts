@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { createScene, type NodeId, type Path, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { boundsOfPath, createScene, type NodeId, type Path, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
 
-/** `body` parsed, drafted into a scene and bound, with element `source`'s node and a seek that ticks the animator. */
-function play(body: string, source: string) {
+/** `body` parsed, drafted into a scene scaled by `scale` and bound, with element `source`'s node and a seek that ticks
+ *  the animator. */
+function play(body: string, source: string, scale = 1) {
   let clock = 0;
   const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
   const parsed = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
@@ -12,6 +13,10 @@ function play(body: string, source: string) {
   let n = 0;
   const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
   for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+  for (const d of drafts) {
+    const pose = scene.get(d.id as NodeId)!.pose;
+    scene.setPose(d.id as NodeId, { ...pose, x: pose.x * scale, y: pose.y * scale, width: pose.width * scale, height: pose.height * scale });
+  }
   const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, svgClipBinder(scene, parsed, drafts)), autoplay: false });
   const id = drafts.find((d) => d.source === source)!.id as NodeId;
   const at = (ms: number) => {
@@ -68,5 +73,14 @@ describe('svgClipBinder on a path\'s fill rule', () => {
     at(500);
     const path = shown()?.path;
     expect(path?.kind === 'polygon' && path.fillRule).toBe('evenodd');
+  });
+});
+
+describe('svgClipBinder on a shape of no size', () => {
+  it('scales it as the import scaled the rest', () => {
+    const { at, shown } = play(`<rect width="10" height="10"/><circle id="c" cx="5" cy="5" r="0" fill="red"><animate attributeName="r" from="0" to="10" dur="1s" fill="freeze"/></circle>${LATER}`, 'c', 2);
+    at(500);
+    const path = shown()?.path;
+    expect(path && boundsOfPath(path).width).toBeCloseTo(20);
   });
 });

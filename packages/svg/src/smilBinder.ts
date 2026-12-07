@@ -9,7 +9,7 @@ import type { Affine } from '@weasel-js/geom';
 import type { ParseResult, SvgAnimatedPaint } from './types';
 import type { SvgSceneDraft } from './unpack';
 import { createFadeTargets, type FadedLeaf } from './smilFades';
-import { createGeometryTargets, type SvgClipScene } from './smilGeometry';
+import { createGeometryTargets, scaleBetween, type SvgClipScene } from './smilGeometry';
 import { lerpPathData } from './smilPathData';
 import { createSpreadTarget, paintLensFor } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
@@ -62,15 +62,12 @@ function longestKeyIn(tracks: readonly ClipTrack[], name: string): number {
   return n;
 }
 
-/** How much a shape's lengths grew on their way into node `id`: the parse's matrix, then the placing of its box. */
-function lengthScale(scene: SvgClipScene, id: string, matrix: Affine | undefined): number {
+/** How much a shape's lengths grew on their way into node `id`: the parse's matrix, then the placing of its box,
+ *  `scale` where its box has no size to tell. */
+function lengthScale(scene: SvgClipScene, id: string, matrix: Affine | undefined, scale: () => number): number {
   const n = scene.get(id as NodeId);
   const path = (n?.data as { path?: Path } | undefined)?.path;
-  let placed = 1;
-  if (n && path) {
-    const b = boundsOfPath(path);
-    placed = b.width > 0 ? n.pose.width / b.width : b.height > 0 ? n.pose.height / b.height : 1;
-  }
+  const placed = (n && path ? scaleBetween(boundsOfPath(path), n.pose) : null) ?? scale();
   const own = matrix ? Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])) : 1;
   return own * placed;
 }
@@ -112,14 +109,14 @@ export function svgClipBinder(
     if (own.stroke) statics.set(`${own.stroke.id}.stroke-opacity`, own.stroke.value);
   }
   const fades = createFadeTargets(scene, leaves, statics);
-  const geometry = createGeometryTargets(scene);
+  const geometry = createGeometryTargets(scene, tree.scale);
   const transforms = createTransformTargets(scene);
   const spreads = new Map<string, Target<unknown> | undefined>();
 
   /** How much the lengths of the shape drafted as `node` grew on their way into it. */
   const scaleOf = (node: string): number => {
     const source = drafts.find((d) => d.id === node)?.source;
-    return lengthScale(scene, node, source === undefined ? undefined : getOwn(shapes, source)?.matrix);
+    return lengthScale(scene, node, source === undefined ? undefined : getOwn(shapes, source)?.matrix, tree.scale);
   };
 
   const transformOf = (id: string, type: string): Target<unknown> | undefined => {
