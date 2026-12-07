@@ -6,7 +6,10 @@ const { Default } = await import('./HistoryList.stories');
 
 afterEach(() => { cleanup(); });
 
-const story = (current: number) => <>{Default.render!({ ...Default.args, current } as HistoryListProps, {} as never)}</>;
+function Story({ current }: { current: number }) {
+  return <>{Default.render!({ ...Default.args, current } as HistoryListProps, {} as never)}</>;
+}
+const story = (current: number) => <Story current={current} />;
 const selected = () => screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')?.textContent;
 
 describe('HistoryList Default story', () => {

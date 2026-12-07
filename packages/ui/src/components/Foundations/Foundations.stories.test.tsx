@@ -1,6 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { defineTheme } from '@weasel-js/theme';
+import { ThemeProvider } from '@weasel-js/theme/react';
 
 const { Colors, Text } = await import('./Foundations.stories');
 

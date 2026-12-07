@@ -88,19 +88,21 @@ const leaf: fc.Arbitrary<InlineToken> = fc.oneof(
 );
 const mark: fc.Arbitrary<InlineToken> = fc.tuple(fc.constantFrom('strong', 'em', 'del' as const), fc.array(leaf, { minLength: 1, maxLength: 3 }))
   .map(([type, kids]) => ({ type, children: run(kids, true) }));
-const link: fc.Arbitrary<InlineToken> = fc.tuple(href, fc.array(fc.oneof(leaf, mark), { minLength: 1, maxLength: 3 }))
-  .map(([h, kids]) => ({ type: 'link' as const, href: h, children: run(spaced(kids), false) }));
-
-/** A line's tokens, with no two marks of one kind side by side, which the syntax cannot tell from one. */
-const line = fc.array(fc.oneof({ arbitrary: leaf, weight: 2 }, mark, link), { maxLength: 6 }).map((ts) => {
+/** `ts` with a space between two marks of one kind side by side, which the syntax cannot tell from one. */
+function apart(ts: readonly InlineToken[]): InlineToken[] {
   const out: InlineToken[] = [];
   for (const t of ts) {
     const last = out.at(-1);
     if (last && last.type === t.type && 'children' in t) out.push({ type: 'text', text: ' ' });
     out.push(t);
   }
-  return run(spaced(out), false);
-});
+  return out;
+}
+
+const link: fc.Arbitrary<InlineToken> = fc.tuple(href, fc.array(fc.oneof(leaf, mark), { minLength: 1, maxLength: 3 }))
+  .map(([h, kids]) => ({ type: 'link' as const, href: h, children: run(spaced(apart(kids)), false) }));
+
+const line = fc.array(fc.oneof({ arbitrary: leaf, weight: 2 }, mark, link), { maxLength: 6 }).map((ts) => run(spaced(apart(ts)), false));
 
 function write(tokens: readonly InlineToken[]): string {
   return tokens.map((t) => {
