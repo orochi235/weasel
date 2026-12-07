@@ -22,6 +22,11 @@ describe('writeStroke under a trim', () => {
     expect(c).toContain('[4 2] 4 d\n10 0 m\n50 0 l\nS\n');
   });
 
+  it('starts the dash at the cut when the dash offset is not finite, as the renderer reads it as 0', async () => {
+    const c = await content([stroked(line, { dash: [4, 2], trim: { start: 0.2 }, dashOffset: NaN })]);
+    expect(c).toContain('[4 2] 4 d\n10 0 m\n');
+  });
+
   it('writes nothing of a stroke whose window is empty', async () => {
     const c = await content([stroked(line, { trim: { start: 0.5, end: 0.5 } })]);
     expect(c).not.toMatch(/\nS\n/);

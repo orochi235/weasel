@@ -95,7 +95,7 @@ export { getProgramSource } from './shaders/registerProgram';
 export type { ShaderProgram, ShaderStage, UniformArray } from './shaders/ShaderProgram';
 export { boundsMissRect } from './cullDrawCommands';
 export { strokeReachAt } from './paintedBounds';
-export { markerDrawCommands } from './markerCommands';
+export { markerDrawCommands, placedMarkerCommands } from './markerCommands';
 export { resolveStrokeLengths, type ResolvedStrokeCommand, type StrokeCommand, type StrokedPathCommand } from './strokeLengths';
 export {
   registerPaintDrawKind,

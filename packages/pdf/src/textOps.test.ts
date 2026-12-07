@@ -1,5 +1,11 @@
 import { loadFontOutlines, registerFont, registerFontOutlines, type ResolveResult } from '@weasel-js/font';
-import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import {
+  __setGlyphRasterizerForTests,
+  _resetDynamicFontsForTests,
+  _resetFallbackForTests,
+  _resetFontOutlinesForTests,
+  _resetFontRegistryForTests,
+} from '@weasel-js/font/test-seams';
 import type { TextDrawCommand } from '@weasel-js/renderer';
 import {
   layoutRuns,
@@ -175,6 +181,51 @@ describe('writeText', () => {
     expect(s).not.toContain('/Font');
   });
 
+  it('paints the glyphs after an outline-drawn one over it, in a text object of their own', async () => {
+    const fonts: PdfFontSource = {
+      ...registryFontSource,
+      embedding: async (family, weight, style) => {
+        const e = await registryFontSource.embedding(family, weight, style);
+        return e && { ...e, glyphIndexOf: (cp: number) => (cp === 0x42 ? null : e.glyphIndexOf(cp)) };
+      },
+    };
+    const { content, skipped } = await render(textCmd([run('ABA', { letterSpacing: -6 })]), fonts);
+    expect(skipped).toEqual([]);
+    expect(tjOf(content)).toHaveLength(2);
+    const fill = content.indexOf('\nf\n');
+    expect(fill).toBeGreaterThan(content.indexOf('\nBT\n'));
+    expect(content.lastIndexOf('\nBT\n')).toBeGreaterThan(fill);
+  });
+
+  it('writes the rest of a text command beside a run at size 0, which draws nothing', async () => {
+    const { content, skipped } = await render(textCmd([run('Hi'), run('X', { fontSize: 0 })]));
+    expect(skipped).toEqual([]);
+    expect(tjOf(content)).toHaveLength(1);
+  });
+
+  it('draws no digit of a keycap emoji, whose color glyph it leaves out', async () => {
+    __setGlyphRasterizerForTests({
+      faceMetrics: () => ({ ascent: 16, descent: 4 }),
+      rasterize: () => ({ width: 10, height: 12, alpha: new Uint8ClampedArray(120).fill(255), left: 0, top: 12, advance: 12 }),
+      rasterizeColor: () => ({ width: 20, height: 20, rgba: new Uint8ClampedArray(1600).fill(255), left: 0, top: 16, advance: 20 }),
+    });
+    try {
+      const { content, skipped } = await render(textCmd([run('A1\uFE0F\u20E3')]));
+      expect(tjOf(content).flat()).toEqual([await gidHex(0x41)]);
+      expect(skipped.map((k) => k.detail.slice(0, 6))).toContain('U+20E3');
+    } finally {
+      _resetDynamicFontsForTests();
+      _resetFallbackForTests();
+    }
+  });
+
+  it('shades a gradient over the whole of a glyph whose outline reaches past its slot', async () => {
+    const swash: PdfFontSource = { ...registryFontSource, outline: () => 'M0 0 L4 0 L4 -0.5 Z' };
+    const { content } = await render(textCmd([run('H', { fill: { paint: GRADIENT } })]), swash);
+    const [x, , width] = content.match(/^(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) re$/m)!.slice(1).map(Number);
+    expect(x + width).toBeGreaterThanOrEqual(10 + 4 * SIZE);
+  });
+
   it('reports an outline source that throws with its error, not as a missing glyph', async () => {
     const fonts: PdfFontSource = {
       embedding: async () => null,
@@ -226,6 +277,39 @@ describe('writeText', () => {
     const x = 10 + g.x + (ex - ey * tan) * SIZE;
     const y = 30 + g.baselineY + ey * SIZE;
     expect(content).toMatch(new RegExp(`\n${num(x)} ${num(y)} [ml]\n`));
+  });
+
+  it('strokes an outline-drawn synthetic italic glyph upright, then shears glyph and stroke together', async () => {
+    await registerAtlas('faux');
+    const stroke = { paint: { color: '#ff0000' }, width: 2 };
+    const runs = [run('H', { fontFamily: 'faux', fontStyle: 'italic', stroke })];
+    const style = { fontFamily: 'faux', fontSize: SIZE };
+    const { content } = await render(textCmd(runs, { style }), { ...registryFontSource, embedding: async () => null });
+    const g = layoutRuns(runs, layoutOpts).lines[0].glyphs[0];
+    const tan = Math.tan(SYNTHETIC_ITALIC_RADIANS);
+    expect(content).toContain(`\n1 0 ${num(-tan)} 1 ${num(tan * (30 + g.baselineY))} 0 cm\n`);
+    const em = pathFromD(registryFontSource.outline('faux', 400, 'normal', 0x48)!);
+    if (em.kind !== 'polygon') throw new Error('expected a polygon');
+    let k = 0;
+    while (!(em.coords[k + 1] < 0)) k += 2;
+    const [ex, ey] = [em.coords[k], em.coords[k + 1]];
+    const [x, y] = [10 + g.x + ex * SIZE, 30 + g.baselineY + ey * SIZE];
+    const pts = [...content.matchAll(/^(-?[\d.]+) (-?[\d.]+) [ml]$/gm)].map((m) => [Number(m[1]), Number(m[2])]);
+    expect(pts.some(([px, py]) => Math.abs(px - x) < 1e-3 && Math.abs(py - y) < 1e-3)).toBe(true);
+  });
+
+  it('writes a narrow no-break space as its glyph where the face has one', async () => {
+    const fonts: PdfFontSource = {
+      ...registryFontSource,
+      embedding: async (family, weight, style) => {
+        const e = await registryFontSource.embedding(family, weight, style);
+        return e && { ...e, glyphIndexOf: (cp: number) => e.glyphIndexOf(cp === 0x202f ? 0x20 : cp) };
+      },
+    };
+    const { content, skipped } = await render(textCmd([run('a\u202F:')]), fonts);
+    expect(skipped).toEqual([]);
+    const hex = tjOf(content).flat().filter((t) => typeof t === 'string').join('');
+    expect(hex).toHaveLength(12);
   });
 
   it('writes a space as its glyph, so a reader copies the word break', async () => {
@@ -294,6 +378,18 @@ describe('writeText', () => {
     const v = length / (0.6 * MAX_DASH_RUNS);
     const stroke = { paint: { color: '#ff0000' }, width: 2, dash: [v, v] };
     expect((await render(textCmd([run('HHHH', { stroke })]))).content).toMatch(/\] 0 d\n/);
+  });
+
+  it('strokes each glyph from its outline when the dash cap turns only the longer ones solid', async () => {
+    const d = registryFontSource.outline('sans-serif', 400, 'normal', 'H'.charCodeAt(0))!;
+    const length = dashRunLength(transformPath(pathFromD(d), [SIZE, 0, 0, SIZE, 0, 0]));
+    // 150% of the cap on an H, and under it on a period, which is far shorter.
+    const v = length / (1.5 * MAX_DASH_RUNS);
+    const stroke = { paint: { color: '#ff0000' }, width: 2, dash: [v, v] };
+    const { content } = await render(textCmd([run('H.', { stroke })]));
+    expect(content).not.toContain('\n2 Tr\n');
+    expect(content).toContain('\n3 Tr\n');
+    expect(content).toMatch(/\] [\d.]+ d\n/);
   });
 
   it('fakes bold with render mode 2 at the offset syntheticBoldOffset gives, and italic with a skewed Tm', async () => {
@@ -369,6 +465,22 @@ describe('writeText', () => {
     expectOutlinedInk((await render(textCmd([run('H', { stroke: { paint: GRADIENT, width: 2 } })]))).content);
   });
 
+  it('strokes a trimmed run from its outlines, so an empty window draws no line', async () => {
+    const stroke = { paint: { color: '#ff0000' }, width: 2, trim: { start: 0.5, end: 0.5 } };
+    const { content } = await render(textCmd([run('H', { stroke })]));
+    expect(content).not.toContain('\n2 Tr\n');
+    expect(content).not.toMatch(/\nS\n/);
+  });
+
+  it('fills a glyph as text when its stroke needs an outline the face has none of', async () => {
+    const inner = { paint: { color: '#ff0000' }, width: 2, align: 'inner' as const };
+    const { content, skipped } = await render(textCmd([run('H', { stroke: inner })]), { ...registryFontSource, outline: () => null });
+    expect(content).not.toContain('\n3 Tr\n');
+    expect(content).toContain('0.2 0.4 0.6 rg\n');
+    expect(tjOf(content)).toHaveLength(1);
+    expect(skipped.map((k) => k.detail)).toEqual([expect.stringContaining('U+0048')]);
+  });
+
   it('reports no skip for a space when the text is drawn from outlines', async () => {
     const inner = { paint: { color: '#ff0000' }, width: 2, align: 'inner' as const };
     const outlined = await render(textCmd([run('Hi There', { stroke: inner })]));
@@ -385,8 +497,8 @@ describe('writeText', () => {
     const style = { fontFamily: 'faux', fontSize: SIZE };
     const bold = { fontFamily: 'faux', fontWeight: 700 };
     const cases: [Partial<ResolvedRun>, RegExp][] = [
-      [{ stroke: { paint: { color: '#ff0000' }, width: 2 } }, /\nf\n[^]*\nS\n/],
-      [{ fill: { paint: GRADIENT } }, /\nW\nn\n[^]* sh\n/],
+      [{ stroke: { paint: { color: '#ff0000' }, width: 2 } }, /\nf\n[\s\S]*\nS\n/],
+      [{ fill: { paint: GRADIENT } }, /\nW\nn\n[\s\S]* sh\n/],
       [{ fill: { paint: { color: '#336699', opacity: 0.5 } } }, /\nf\n/],
     ];
     for (const [over, paint] of cases) {

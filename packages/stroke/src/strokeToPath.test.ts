@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { boundsOfPath, pathContainsPoint, pathSignedArea, PathBuilder, type Path } from '@weasel-js/geom';
+import { registerMarker } from './strokeMarkers';
 import { strokeToPath } from './strokeToPath';
 
 const line = (x0: number, y0: number, x1: number, y1: number) =>
@@ -122,6 +123,24 @@ describe('strokeToPath', () => {
     expect(boundsOfPath(headed).height).toBeGreaterThan(boundsOfPath(plain).height);
     expect(pathContainsPoint(headed, 50, 0)).toBe(true);
     expect(pathContainsPoint(headed, 92, 0)).toBe(false);
+  });
+
+  it('holds only the head parts painted in the line\'s paint when asked for those', () => {
+    const own = registerMarker({
+      id: 'test-own-fill-line-ring', inset: 2, fill: { color: '#f00' }, outline: { width: 0.5 },
+      path: ({ size }) => new PathBuilder().moveTo(0, 0).lineTo(-4 * size, -2 * size).lineTo(-4 * size, 2 * size).close().build(),
+    });
+    try {
+      const stroke = { paint: PAINT, width: 4, markerEnd: 'test-own-fill-line-ring' };
+      const all = strokeToPath(line(0, 0, 100, 0), stroke);
+      const lineOnly = strokeToPath(line(0, 0, 100, 0), stroke, { markers: 'line' });
+      // The head's middle is its own fill, which only the full outline holds; its ring is the line's.
+      expect(pathContainsPoint(all, 95, 0)).toBe(true);
+      expect(pathContainsPoint(lineOnly, 95, 0)).toBe(false);
+      expect(pathContainsPoint(lineOnly, 100, 0)).toBe(true);
+    } finally {
+      own();
+    }
   });
 
   it('resolves round joins and caps on a curve that doubles back', () => {

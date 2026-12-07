@@ -1,4 +1,5 @@
 import { PATH_L, PATH_M, type Path } from '@weasel-js/geom';
+import { MAX_DASH_RUNS } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { registerMarker } from '@weasel-js/stroke';
 import { describe, expect, it } from 'vitest';
@@ -54,6 +55,20 @@ describe('writeStroke', () => {
     expect(c).toContain('4 M\n');
     expect(c).toContain('[4 2] 0 d\n');
     expect(c).toMatch(/\nS\n/);
+  });
+
+  it('writes a positive width too fine to write as the finest one, not as a zero-width hairline', async () => {
+    const c = await content([{ kind: 'path', path: line, stroke: { paint: ink, width: 0.00001 } }]);
+    expect(c).toContain('\n0.0001 w\n');
+    expect(c).not.toContain('\n0 w\n');
+  });
+
+  it('drops and reports a path whose stroke width is NaN, fill and all', async () => {
+    const { content: c, skipped } = await render([
+      { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint: ink }, stroke: { paint: ink, width: NaN } },
+    ]);
+    expect(c).not.toMatch(/\n(f|S)\n/);
+    expect(skipped).toEqual([{ kind: 'command', detail: 'path has a non-finite coordinate' }]);
   });
 
   it('writes the default caps and joins as butt and miter, with a miter limit when given', async () => {
@@ -129,6 +144,21 @@ describe('writeStroke', () => {
     expect(await content([inGroup({ px: 12 })])).toBe(await content([inGroup(16)]));
   });
 
+  it('builds a { px } marker round on screen under a group that scales its axes apart', async () => {
+    const c = await content([{
+      kind: 'group',
+      transform: Float64Array.from([3, 0, 0, 0, 1, 0, 0, 0, 1]),
+      children: [{ kind: 'path', path: line, stroke: { paint: ink, width: 1, markerEnd: { key: 'circle', size: { px: 12 } } } }],
+    }]);
+    const head = c.slice(c.lastIndexOf('\nS\n') + 3);
+    const nums = [...head.matchAll(/^((?:-?[\d.]+ )+)[mlc]$/gm)].flatMap((m) => m[1].trim().split(' ').map(Number));
+    const xs = nums.filter((_, i) => i % 2 === 0);
+    const ys = nums.filter((_, i) => i % 2 === 1);
+    const span = (v: number[]) => Math.max(...v) - Math.min(...v);
+    expect(xs.length).toBeGreaterThan(3);
+    expect((3 * span(xs)) / span(ys)).toBeCloseTo(1, 1);
+  });
+
   it('draws a gradient stroke as a shaded outline', async () => {
     const c = await content([
       {
@@ -171,6 +201,13 @@ describe('writeStroke', () => {
   it('strokes a headed line natively, stopped short of the head by its inset', async () => {
     const c = await content([{ kind: 'path', path: line, stroke: { paint: ink, width: 2, markerEnd: 'arrow' } }]);
     expect(c).toMatch(/\n0 0 m\n44 0 l\nS\n/);
+  });
+
+  it('decides a dash too fine to draw on the line its heads leave, as the renderer does', async () => {
+    // Over the dash cap along all 50 units, under it along the 44 the arrow leaves.
+    const v = 50 / (1.06 * MAX_DASH_RUNS);
+    const c = await content([{ kind: 'path', path: line, stroke: { paint: ink, width: 2, dash: [v, v], markerEnd: 'arrow' } }]);
+    expect(c).toMatch(/\] [\d.]+ d\n/);
   });
 
   it('writes dash lengths as PDF numbers and an all-zero dash as solid', async () => {
@@ -224,6 +261,58 @@ describe('writeStroke', () => {
       expect(own.match(/\nf\n/g)?.length ?? 0).toBe(1);
       const lineColored = await content([{ kind: 'path', path: line, stroke: { width: 2, markerEnd: 'arrow' } }]);
       expect(lineColored).not.toMatch(/\n[Sf]\n/);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('paints each part of a head under a shaded outline once: the line\'s parts in the outline, its own over it', async () => {
+    const tri = ({ size }: { size: number }): Path => ({
+      kind: 'polygon', commands: Uint8Array.from([PATH_M, PATH_L, PATH_L, 4]),
+      coords: Float32Array.from([0, 0, -2 * size, -size, -2 * size, size]), fillRule: 'nonzero',
+    });
+    const gradient = {
+      kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 50, y: 0 }, units: 'local' as const,
+      stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }],
+    };
+    const red = { color: '#ff0000', opacity: 0.5 };
+    const disposers = [
+      registerMarker({ id: 'test-pdf-line-fill-own-ring', path: tri, outline: { width: 0.2, paint: red } }),
+      registerMarker({ id: 'test-pdf-own-fill-line-ring', path: tri, fill: red, outline: { width: 0.2 } }),
+      registerMarker({ id: 'test-pdf-no-fill-own-ring', path: tri, fill: 'none', outline: { width: 0.2, paint: red } }),
+      registerMarker({ id: 'test-pdf-no-fill-no-ring', path: tri, fill: 'none', outline: { width: 0.2, paint: 'none' } }),
+    ];
+    try {
+      const headed = (markerEnd: string) => content([{ kind: 'path', path: line, stroke: { paint: gradient, width: 2, markerEnd } }]);
+      const shades = (c: string) => c.match(/ sh\n/g)?.length ?? 0;
+      // A head part in the line's gradient is shaded once, in the outline.
+      expect(shades(await headed('test-pdf-line-fill-own-ring'))).toBe(1);
+      expect(shades(await headed('test-pdf-own-fill-line-ring'))).toBe(1);
+      // A ring in its own paint is not in the outline under it.
+      const ownRing = await headed('test-pdf-no-fill-own-ring');
+      const noRing = await headed('test-pdf-no-fill-no-ring');
+      expect(ownRing.startsWith(noRing.slice(0, noRing.lastIndexOf(' sh\n')))).toBe(true);
+      expect(ownRing).toMatch(/\nS\n|\nf\n/);
+    } finally {
+      for (const dispose of disposers) dispose();
+    }
+  });
+
+  it('turns a head\'s own gradient with the head, resolved against its unplaced shape', async () => {
+    const dispose = registerMarker({
+      id: 'test-pdf-gradient-head',
+      fill: { kind: 'linear-gradient', from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 }, stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }] },
+      path: ({ size }) => ({
+        kind: 'polygon', commands: Uint8Array.from([PATH_M, PATH_L, PATH_L, 4]),
+        coords: Float32Array.from([0, 0, -size, -size, -size, size]), fillRule: 'nonzero',
+      }),
+    });
+    try {
+      const down: Path = { ...line, coords: Float32Array.from([0, 0, 0, 50]) };
+      const c = await content([{ kind: 'path', path: down, stroke: { paint: ink, width: 2, markerEnd: 'test-pdf-gradient-head' } }]);
+      // The head's frame: turned a quarter, at the line's end.
+      expect(c).toContain('\n0 1 -1 0 0 50 cm\n');
+      expect(c).toMatch(/ sh\n/);
     } finally {
       dispose();
     }

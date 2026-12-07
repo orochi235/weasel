@@ -5,7 +5,6 @@ import { deflate as zlibDeflate } from './deflate';
 import { type PageCtx, pageFlip, writeCommands } from './drawCommands';
 import { DocumentFonts } from './fonts/embedFont';
 import type { PdfFontSource } from './fonts/fontSource';
-import { num } from './num';
 import { type Deflater, name, type PdfDict, PdfObjects, type PdfRef, type PdfValue, text } from './objects';
 import { PageResources } from './resources';
 
@@ -70,8 +69,10 @@ function pageLabels(pages: readonly PdfPage[]): PdfDict | undefined {
   return { Nums: nums };
 }
 
-/** Whether a page side is a length its media box, written to four decimals, holds. */
-const hasArea = (n: number) => Number.isFinite(n) && num(n) !== '0' && n > 0;
+/** The shortest page side, the finest length a media box written to four decimals holds. */
+const MIN_SIDE = 0.0001;
+
+const hasArea = (n: number) => Number.isFinite(n) && n >= MIN_SIDE;
 
 /** One PDF page per entry of `pages`, which must hold at least one, each with a width and height of at least 0.0001. */
 export function writePdf(pages: readonly PdfPage[], opts: WritePdfOptions): Promise<PdfResult> {
@@ -106,7 +107,7 @@ async function writePages(pages: readonly PdfPage[], opts: WritePdfOptions, defl
   const skipped: PdfSkip[] = [];
   const kids: PdfRef[] = [];
   const fonts = new DocumentFonts(objects, opts.fonts, opts.subsetFonts !== false, skipped);
-  const langs = new Set<string | undefined>();
+  const langs: PageCtx['langs'] = new Map();
 
   for (const page of pages) {
     const pageRef = objects.alloc();
@@ -139,7 +140,7 @@ async function writePages(pages: readonly PdfPage[], opts: WritePdfOptions, defl
     kids.push(pageRef);
   }
 
-  const [shared] = langs.size === 1 ? langs : [];
+  const [shared] = langs.size === 1 ? langs.values() : [];
   const lang = opts.lang ?? shared;
   objects.set(catalog, {
     Type: name('Catalog'), Pages: tree, Lang: lang === undefined ? undefined : text(lang), PageLabels: pageLabels(pages),

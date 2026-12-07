@@ -28,7 +28,7 @@ const side = fc.oneof(
 );
 
 /** Whether a page this size has an area its media box can write. */
-const writable = (n: number) => Number.isFinite(n) && n > 0 && num(n) !== '0';
+const writable = (n: number) => Number.isFinite(n) && n >= 0.0001;
 
 const view = fc.option(
   fc.oneof(

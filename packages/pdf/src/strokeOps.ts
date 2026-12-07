@@ -2,11 +2,13 @@ import { joinPaths, type Path, type PolygonPath, splitByClosure, splitSubpaths }
 import {
   type CommandPaint, type CommandStroke, dashPattern, hasMarker, dashPhase, isSolidPaint, type Stroke,
 } from '@weasel-js/paint';
-import { markerDrawCommands, resolveStrokeLengths } from '@weasel-js/renderer';
-import { dashRunLength, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns } from '@weasel-js/stroke';
+import { placedMarkerCommands, resolveStrokeLengths } from '@weasel-js/renderer';
+import {
+  dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns,
+} from '@weasel-js/stroke';
 import { solidColor } from './color';
 import { type DrawState, type PageCtx, skip, writeCommands } from './drawCommands';
-import { num } from './num';
+import { NonFiniteNumber, num } from './num';
 import { pathOps } from './pathOps';
 
 const CAPS = { butt: 0, round: 1, square: 2 } as const;
@@ -25,7 +27,7 @@ export function isNative(stroke: CommandStroke): boolean {
  */
 export function strokeStyleOps(ctx: PageCtx, stroke: CommandStroke, width: number, length?: number, phase = 0): void {
   const { out } = ctx;
-  out.op('w', width);
+  lineWidthOp(ctx, width);
   out.op('J', CAPS[stroke.cap ?? 'butt']);
   out.op('j', JOINS[stroke.join ?? 'miter']);
   // PDF refuses a limit below 1; the renderer bevels every corner under one, as a limit of 1 does.
@@ -39,7 +41,14 @@ export function strokeStyleOps(ctx: PageCtx, stroke: CommandStroke, width: numbe
   // Dashes too fine to write are all zero in PDF, which draws no line; the renderer draws them as good as solid.
   if (written.every((d) => d === '0')) return;
   // Wrapped into one cycle, as the renderer's dasher reads it; PDF has no rule for a negative phase.
-  out.op('d', `[${written.join(' ')}]`, num(dashPhase(dash, phase + (stroke.dashOffset ?? 0)), places));
+  // The offset is read on its own first, so a non-finite one counts as 0 and keeps the cut's phase.
+  const offset = dashPhase(dash, stroke.dashOffset ?? 0);
+  out.op('d', `[${written.join(' ')}]`, num(dashPhase(dash, phase + offset), places));
+}
+
+/** `w` for a positive `width`. PDF draws `0 w` as a device-pixel hairline, so a width too fine to write is written as the finest one that is not zero. */
+export function lineWidthOp(ctx: PageCtx, width: number): void {
+  ctx.out.op('w', Math.max(width, 10 ** -ctx.out.places()));
 }
 
 /** `raw` with its `{ px }` lengths resolved at the exact scale of `state`, and its width as a number. */
@@ -47,9 +56,12 @@ export function resolveStroke<S extends CommandStroke>(
   path: Path,
   raw: S,
   state: DrawState,
-): { stroke: S; width: number } {
-  const { cmd } = resolveStrokeLengths(state.transform, { kind: 'path', path, stroke: raw }, { quantize: false });
-  return { stroke: cmd.stroke, width: typeof cmd.stroke.width === 'number' ? cmd.stroke.width : 1 };
+): { stroke: S; width: number; spaces: StrokeSpaces } {
+  const { cmd, spaces } = resolveStrokeLengths(state.transform, { kind: 'path', path, stroke: raw }, { quantize: false });
+  const width = typeof cmd.stroke.width === 'number' ? cmd.stroke.width : 1;
+  // Dropped and reported with its command, as any other number PDF cannot write.
+  if (!Number.isFinite(width)) throw new NonFiniteNumber(`pdf: cannot write non-finite stroke width ${width}`);
+  return { stroke: cmd.stroke, width, spaces };
 }
 
 function writeNative(ctx: PageCtx, path: Path, stroke: CommandStroke, state: DrawState, width: number): void {
@@ -62,9 +74,10 @@ function writeNative(ctx: PageCtx, path: Path, stroke: CommandStroke, state: Dra
   out.op('q');
   out.op('gs', `/${ctx.resources.extGState(alpha, alpha)}`);
   out.op('RG', ...rgb);
-  // The untrimmed length decides a dash too fine to draw, as it does in the renderer.
-  const length = stroke.dash ? dashRunLength(path) : undefined;
   const insets = strokeInsets(stroke as Stroke, width);
+  // The untrimmed length left by the heads' insets decides a dash too fine to draw, as it does in the renderer.
+  const shafts = stroke.dash ? shaftOf(path, insets.start, insets.end) : null;
+  const length = stroke.dash ? (shafts ? dashRunLength(shafts) : 0) : undefined;
   for (const run of trimmedRuns(cut, { dashed: stroke.dash !== undefined, byClosed: true })) {
     const shaft = run.fromClosed ? run.path : shaftOf(run.path, insets.start, insets.end);
     // PDF has no painting operator for no path.
@@ -91,29 +104,26 @@ function shaftOf(path: Path, start: number, end: number): Path | null {
 /**
  * Strokes `path`: natively where PDF draws it as the renderer does, otherwise by
  * filling the stroke's outline, which also carries gradient paints. Marker heads
- * follow as their own commands; heads with their own paint are drawn over the
- * line-colored copy that `strokeToPath` already unioned into the outline.
+ * follow as their own commands; under an outline, which holds every head part in
+ * the line's paint, only the parts in their own paint.
  */
 export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandStroke, state: DrawState): Promise<void> {
   if (!rawStroke.paint) {
     // SVG draws a stroke's heads whatever its line paints.
     if (!hasMarker(rawStroke)) return;
-    const { stroke, width } = resolveStroke(path, rawStroke, state);
-    const heads = width > 0 ? markerDrawCommands(path, stroke, width, undefined) : [];
+    const { stroke, width, spaces } = resolveStroke(path, rawStroke, state);
+    const heads = width > 0 ? placedMarkerCommands(path, stroke, width, undefined, spaces) : [];
     if (heads.length) await writeCommands(ctx, heads, state);
     return;
   }
-  const { stroke, width } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
+  const { stroke, width, spaces } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
   if (!(width > 0)) return;
-  let heads =
-    stroke.markerStart || stroke.markerMid || stroke.markerEnd
-      ? markerDrawCommands(path, stroke, width, undefined)
-      : [];
-  if (isNative(stroke) && isSolidPaint(stroke.paint)) writeNative(ctx, path, stroke, state, width);
+  const native = isNative(stroke) && isSolidPaint(stroke.paint);
+  const heads = hasMarker(stroke) ? placedMarkerCommands(path, stroke, width, undefined, spaces, native ? 'all' : 'own') : [];
+  if (native) writeNative(ctx, path, stroke, state, width);
   else {
     if (stroke.vertexColors) skip(ctx, 'stroke vertexColors approximated by a single paint');
-    heads = heads.filter((h) => h.stroke || h.fill?.paint !== stroke.paint);
-    const outline = strokeToPath(path, stroke as Stroke);
+    const outline = strokeToPath(path, stroke as Stroke, { markers: 'line' });
     await writeCommands(ctx, [{ kind: 'path', path: outline, fill: { paint: stroke.paint } }], state);
   }
   if (heads.length) await writeCommands(ctx, heads, state);

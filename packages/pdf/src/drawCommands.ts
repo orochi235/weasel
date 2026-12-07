@@ -38,8 +38,9 @@ export interface PageCtx {
   height: number;
   /** The lists being written, outermost first, each with the index reached in it. */
   trail: TrailStep[];
-  /** The language of each run the document writes as text, across every page; undefined for a run with none. */
-  langs: Set<string | undefined>;
+  /** The language of each run the document writes as text, across every page, as first spelled, keyed by its
+   *  lowercase: BCP 47 tags ignore case. Undefined for a run with none. */
+  langs: Map<string | undefined, string | undefined>;
 }
 
 /** One list on the way down to the command being written; `group` holds it, except for the page's own. */
@@ -89,7 +90,10 @@ function writeShadedFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, p
 
 function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, paint: TextureFill): void {
   const pattern = texturePattern(ctx, paint, state);
-  if (!pattern) return skip(ctx, `texture ${paint.texture.id} cannot be drawn`);
+  if (!pattern) {
+    skip(ctx, `texture ${paint.texture.id} cannot be drawn`);
+    return;
+  }
   const alpha = (paint.opacity ?? 1) * state.alpha;
   const { out } = ctx;
   out.op('q');
@@ -160,6 +164,7 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
   const line = ctx.out.mark();
   const object = ctx.objects.mark();
   const skips = ctx.skipped.length;
+  const langs = ctx.langs.size;
   if (cmd.kind === 'group' && ctx.trail.length > NESTING_LIMIT) {
     return skip(ctx, `groups nest more than ${NESTING_LIMIT} deep; what is deeper is not drawn`);
   }
@@ -171,6 +176,8 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
     if (!(err instanceof NonFiniteNumber)) throw err;
     ctx.out.rollback(line);
     ctx.objects.nullUnset(object);
+    // The languages only this command's text had leave with it.
+    for (const key of [...ctx.langs.keys()].slice(langs)) ctx.langs.delete(key);
     // A face that failed to embed is the document's skip, not this command's: the face is never loaded again.
     ctx.skipped.splice(skips, Infinity, ...ctx.skipped.slice(skips).filter((s) => s.kind === 'font'));
     skip(ctx, `${cmd.kind} has a non-finite coordinate`);

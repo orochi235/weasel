@@ -1,6 +1,6 @@
 import type { CommandFill } from '@weasel-js/paint';
 import { fillHasInk, strokeHasInk } from '@weasel-js/paint';
-import type { PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import {
   cachedLayoutRuns,
   cachedPaintRuns,
@@ -100,16 +100,19 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
   const dx = cmd.x;
   const dy = cmd.y + verticalAlignOffset(cmd.verticalAlign, cmd.height, laid.bounds.height);
 
-  const items: (TextSegment | PathDrawCommand)[] = [];
+  const items: (TextSegment | DrawCommand)[] = [];
   let seg: TextSegment | undefined;
   for (const [line, box] of laid.lines.entries()) {
     for (const g of box.glyphs) {
       const run = cmd.runs[g.run];
-      if (!fillHasInk(run.fill) && !strokeHasInk(run.stroke)) continue;
+      // A glyph at size 0 has no ink, and a text object at that size divides by it.
+      if (!fillHasInk(run.fill) && !strokeHasInk(run.stroke) || g.fontSize === 0) continue;
       const space = isSpace(g.cp);
       if (!space && BLANK.test(String.fromCodePoint(g.cp))) continue;
-      // A slot the layout left empty has no width, so drawing into it would land on its neighbor.
-      if (!space && (g.glyph?.color || (g.resolved.source !== 'outline' && g.glyph === null && !g.shaped))) {
+      // A slot the layout left empty has no width, so drawing into it would land on its neighbor. One that
+      // draws no ink, as a color emoji's leading code points do, is left out though its face has the glyph.
+      const empty = !g.shaped && (!box.cells[g.cell]!.drawsInk || (g.resolved.source !== 'outline' && g.glyph === null));
+      if (!space && (g.glyph?.color || empty)) {
         skipGlyph(ctx, g, 'has no glyph to draw');
         continue;
       }
@@ -119,14 +122,20 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       const font = await ctx.fonts.face(family, weight, fontStyle);
       const drawn = font && segmentGlyph(font, g);
       if (font && drawn) {
-        if (!joins(seg, g, line)) items.push((seg = { font, line, glyphs: [] }));
+        if (!joins(seg, g, line)) {
+          seg = { font, line, glyphs: [] };
+          items.push(seg);
+        }
         seg.glyphs.push(drawn);
         continue;
       }
       if (space) continue;
       const outline = outlineCommand(ctx, g, cmd, dx, dy);
-      if ('kind' in outline) items.push(outline);
-      else skipNoOutline(ctx, g, outline, 'has no glyph to draw');
+      // The glyphs after it paint over it, so they cannot join the text drawn before it.
+      if ('kind' in outline) {
+        items.push(outline);
+        seg = undefined;
+      } else skipNoOutline(ctx, g, outline, 'has no glyph to draw');
     }
   }
 
@@ -138,7 +147,8 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       continue;
     }
     const lang = cmd.runs[item.glyphs[0].g.run].lang;
-    ctx.langs.add(lang);
+    const key = lang?.toLowerCase();
+    if (!ctx.langs.has(key)) ctx.langs.set(key, lang);
     const mark = lang && lang.toLowerCase() !== ctx.opts.lang?.toLowerCase() ? lang : undefined;
     if (mark !== open) {
       if (open) ctx.out.op('EMC');

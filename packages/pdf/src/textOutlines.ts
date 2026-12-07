@@ -1,12 +1,17 @@
-import type { Path } from '@weasel-js/geom';
+import { type GlMat3, mat3, type Path } from '@weasel-js/geom';
 import { type CommandFill, type CommandStroke, fillHasInk, strokeHasInk } from '@weasel-js/paint';
-import type { PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
-import { glyphOutlineAt, type PlacedGlyph } from '@weasel-js/text';
+import type { GroupDrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
+import { glyphOutlineAt, glyphTurn, type PlacedGlyph, SYNTHETIC_ITALIC_RADIANS } from '@weasel-js/text';
 import type { PageCtx } from './drawCommands';
 
-/** Word breaks a reader copies and searches by: written as glyphs where the face has one, and never ink. */
+const SPACE_SEPARATOR = /^\p{Zs}$/u;
+/** The one space separator that draws a mark. */
+const OGHAM_SPACE_MARK = 0x1680;
+
+/** Word breaks a reader copies and searches by, the narrow and no-break ones included: written as
+ *  glyphs where the face has one, and never ink. */
 export function isSpace(cp: number): boolean {
-  return cp === 0x20 || cp === 0xa0;
+  return cp !== OGHAM_SPACE_MARK && SPACE_SEPARATOR.test(String.fromCodePoint(cp));
 }
 
 export function codepointLabel(cp: number): string {
@@ -46,7 +51,22 @@ export function hasOutline(p: Path | NoOutline): p is Path {
   return 'kind' in p;
 }
 
-/** The glyph as a path command painted as its run paints it (or only stroked), or why there is no outline for it. */
+/**
+ * The synthetic italic shear about `g`'s pen, in the frame its outline is placed in: the renderer
+ * strokes a glyph before it shears it, so the ribbon leans with the glyph.
+ */
+function slantAt(g: PlacedGlyph, dx: number, dy: number): GlMat3 {
+  const t = Math.tan(SYNTHETIC_ITALIC_RADIANS);
+  const [c, s] = glyphTurn(g.rotate);
+  const [a, b, cc, d] = [1 + t * s * c, t * s * s, -t * c * c, 1 - t * s * c];
+  const [px, py] = [g.x + dx, g.baselineY + dy];
+  return mat3.fromAffine([a, b, cc, d, px - (a * px + cc * py), py - (b * px + d * py)]);
+}
+
+/**
+ * The glyph as a command painted as its run paints it (or only stroked), or why there is no outline for it.
+ * A stroked synthetic italic glyph is its upright outline in a group that shears it.
+ */
 export function outlineCommand(
   ctx: PageCtx,
   g: PlacedGlyph,
@@ -54,10 +74,12 @@ export function outlineCommand(
   dx: number,
   dy: number,
   paint: 'all' | 'stroke' = 'all',
-): PathDrawCommand | NoOutline {
-  const path = placedOutline(ctx, g, dx, dy);
-  if (!hasOutline(path)) return path;
+): PathDrawCommand | GroupDrawCommand | NoOutline {
   const run = cmd.runs[g.run];
+  const slanted = g.resolved.synthetic.italic && strokeHasInk(run.stroke);
+  const upright = slanted ? { ...g, resolved: { ...g.resolved, synthetic: { ...g.resolved.synthetic, italic: false } } } : g;
+  const path = placedOutline(ctx, upright, dx, dy);
+  if (!hasOutline(path)) return path;
   const out: PathDrawCommand = { kind: 'path', path };
   if (paint !== 'stroke' && fillHasInk(run.fill)) out.fill = run.fill as CommandFill;
   if (strokeHasInk(run.stroke)) {
@@ -65,5 +87,5 @@ export function outlineCommand(
     const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = run.stroke as CommandStroke;
     out.stroke = line;
   }
-  return out;
+  return slanted ? { kind: 'group', transform: slantAt(g, dx, dy), children: [out] } : out;
 }
