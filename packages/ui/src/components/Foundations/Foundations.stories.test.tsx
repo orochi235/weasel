@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
-const { Colors } = await import('./Foundations.stories');
+const { Colors, Text } = await import('./Foundations.stories');
 
 const style = document.createElement('style');
 document.head.append(style);
@@ -61,6 +61,24 @@ describe('Foundations Colors story', () => {
       expect(within(row).getAllByText('#123456')).toHaveLength(2);
     } finally {
       builtIn.remove();
+    }
+  });
+});
+
+describe('Foundations Text story', () => {
+  it('samples each face in its own token and names the face the token holds', () => {
+    const faces = document.createElement('style');
+    faces.textContent = ':root { --wzl-font-ui: "Ui Face", sans-serif; --wzl-font-display: "Display Face", serif; }';
+    document.head.append(faces);
+    try {
+      render(<>{Text.render!({} as never, {} as never)}</>);
+      const card = (token: string) => screen.getByText(token, { selector: 'code' }).closest<HTMLElement>('[style]')!;
+      expect(card('--wzl-font-display').style.fontFamily).toBe('var(--wzl-font-display)');
+      expect(within(card('--wzl-font-ui')).getByText('"Ui Face", sans-serif')).toBeInTheDocument();
+      expect(within(card('--wzl-font-display')).getByText('"Display Face", serif')).toBeInTheDocument();
+      expect(screen.queryByText(/Oswald|Inter/)).toBeNull();
+    } finally {
+      faces.remove();
     }
   });
 });

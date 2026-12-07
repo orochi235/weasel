@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { TOKEN_MANIFEST } from '@weasel-js/theme';
 import { toHexWithAlpha } from '../TokenPanel/color';
 import { ModeScope } from './modeScope.story';
 import { Section } from './section.story';
+import { useThemeEdits } from './themeEdits.story';
 import s from './Foundations.module.css';
 
 /** Every color token the default theme declares, under the group the manifest files it in, in its order. */
@@ -16,22 +17,6 @@ const COLOR_TOKEN_GROUPS: { title: string; tokens: string[] }[] = (() => {
   }
   return [...groups].map(([title, tokens]) => ({ title, tokens }));
 })();
-
-/** Counts theme changes: `applyTheme` restamps its element's `data-wzl-*` attributes on every application, and a
- *  stylesheet's text changes in `<head>`, where forge writes a CSS variable's override. */
-function useThemeEdits(): number {
-  const [edits, setEdits] = useState(0);
-  useEffect(() => {
-    const watch = new MutationObserver(() => setEdits((n) => n + 1));
-    watch.observe(document.documentElement, {
-      subtree: true,
-      attributeFilter: ['data-wzl-theme', 'data-wzl-variant', 'data-wzl-mode', 'data-wzl-density', 'style', 'class'],
-    });
-    watch.observe(document.head, { subtree: true, childList: true, characterData: true });
-    return () => watch.disconnect();
-  }, []);
-  return edits;
-}
 
 function ThemedSwatch({ token, theme, edits }: { token: string; theme: 'dark' | 'light'; edits: number }): ReactElement {
   const ref = useRef<HTMLDivElement | null>(null);

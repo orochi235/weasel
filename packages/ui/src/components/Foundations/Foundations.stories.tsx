@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { ColorsView } from './colors.story';
+import { FamilyCards } from './fontFamilies.story';
 import { Section } from './section.story';
 import s from './Foundations.module.css';
 
@@ -47,46 +48,6 @@ function SurfacesView(): ReactElement {
   );
 }
 
-interface FamilySpec {
-  tokens: string[];
-  label: string;
-  description: string;
-  weights: { value: number; label: string }[];
-}
-
-const FONT_FAMILIES: FamilySpec[] = [
-  {
-    tokens: ['--wzl-font-ui', '--wzl-font-display'],
-    label: 'UI / display',
-    description: 'Oswald — condensed sans. Default face for chrome labels, buttons, menus, and headings. Canonical weight is 300; only 200/300/400 are loaded (Oswald gets blocky above that).',
-    weights: [
-      { value: 200, label: 'ExtraLight' },
-      { value: 300, label: 'Light · canon' },
-      { value: 400, label: 'Regular' },
-    ],
-  },
-  {
-    tokens: ['--wzl-font-body'],
-    label: 'Body',
-    description: 'Inter — humanist sans for paragraphs, descriptions, and long-form prose. Body text typically hardcodes its weight rather than routing through --wzl-font-weight-* (those track the UI face).',
-    weights: [
-      { value: 300, label: 'Light' },
-      { value: 400, label: 'Regular' },
-      { value: 500, label: 'Medium' },
-      { value: 700, label: 'Bold' },
-    ],
-  },
-  {
-    tokens: ['--wzl-font-mono'],
-    label: 'Mono',
-    description: 'System ui-monospace — code, keystroke labels, tabular figures.',
-    weights: [
-      { value: 400, label: 'Regular' },
-      { value: 700, label: 'Bold' },
-    ],
-  },
-];
-
 const SIZE_SCALE = [10, 12, 14, 16, 20, 28, 40] as const;
 
 function TextView(): ReactElement {
@@ -128,34 +89,7 @@ function TextView(): ReactElement {
           <code className={s.sampleSizeValue}>{sampleSize}px</code>
         </label>
       </div>
-      <div className={s.familyStack}>
-        {FONT_FAMILIES.map((fam) => (
-          <div key={fam.tokens.join('|')} className={s.familyCard} style={{ fontFamily: `var(${fam.tokens[0]})` }}>
-            <div className={s.familyHeader}>
-              <span className={s.familyTokens}>
-                {fam.tokens.map((tk) => <code key={tk} className={s.textToken}>{tk}</code>)}
-              </span>
-              <span className={s.familyLabel}>{fam.label}</span>
-            </div>
-            <p className={s.familyDescription} style={{ fontFamily: 'var(--wzl-font-body)' }}>
-              {fam.description}
-            </p>
-            <div className={s.weightGrid}>
-              {fam.weights.map((w) => (
-                <div key={w.value} className={s.weightRow}>
-                  <code className={s.weightLabel}>{w.value} {w.label}</code>
-                  <span className={s.weightSample} style={{ fontWeight: w.value, fontSize: sampleSize }}>
-                    The quick brown fox jumps over the lazy dog
-                  </span>
-                  <span className={s.weightSampleItalic} style={{ fontWeight: w.value, fontSize: Math.max(10, sampleSize - 4) }}>
-                    italic
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      <FamilyCards sampleSize={sampleSize} />
 
       <h3 className={s.subhead}>Size scale</h3>
       <div className={s.sizeStack}>
