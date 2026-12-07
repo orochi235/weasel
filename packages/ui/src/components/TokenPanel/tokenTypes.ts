@@ -80,8 +80,11 @@ export function refitScale(scale: TokenScale, kind: TokenScaleRule['kind'], amou
       if (base === undefined) return { ...scale, rule: { kind, factors: amounts.map(() => 1) } };
       return { ...scale, base, rule: { kind, factors: amounts.map((a) => roundFit(a / base)) } };
     }
-    case 'ratio':
-      return { ...scale, base: first, rule: { kind, ratio: first > 0 && last > 0 ? roundFit((last / first) ** (1 / spans)) : 1 } };
+    case 'ratio': {
+      // Steps of one sign, negative ones too, grow by a positive ratio.
+      const growth = first === 0 ? 0 : last / first;
+      return { ...scale, base: first, rule: { kind, ratio: growth > 0 ? roundFit(growth ** (1 / spans)) : 1 } };
+    }
     case 'step':
       return { ...scale, base: first, rule: { kind, step: roundFit((last - first) / spans) } };
   }

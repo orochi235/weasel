@@ -102,6 +102,10 @@ describe('refitScale', () => {
     expect(refitScale(scale, 'ratio', [2, 3, 0]).rule).toEqual({ kind: 'ratio', ratio: 1 });
   });
 
+  it('fits a positive ratio to steps that are all negative', () => {
+    expect(refitScale(scale, 'ratio', [-16, -8, -4])).toEqual({ ...scale, base: -16, rule: { kind: 'ratio', ratio: 0.5 } });
+  });
+
   it('fits a ratio and factors that regenerate the steps they were fitted to', () => {
     const amounts = [16, 21.33, 28.43, 37.9, 50.52];
     const steps = { ...scale, tokens: ['--a', '--b', '--c', '--d', '--e'], base: 16 };
