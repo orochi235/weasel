@@ -8,12 +8,13 @@ import { gateEnabled } from '../actions/actionEnabled';
 import { actionBindings, bindingOptionsOf, type GestureBinding } from '../actions/binding';
 import { NO_OVERRIDES } from '../actions/bindingOverrides';
 import { createActionDeps } from '../actions/buildDeps';
-import { resolveParams } from '../actions/bindingOpts';
+import { resolveParams, sameParams } from '../actions/bindingOpts';
 import { withBindingRoleMods } from '../actions/modifierRoles';
 import type { ActionDeps } from '../actions/invoker';
 import { assembleEntries, scopeBindings } from '../../contributions/assemble';
 import type { DispatcherContext, ResolvedCandidate } from './dispatcherApi';
 import type { WalkStep } from './dispatchRecord';
+import { createFirstSeen } from './firstSeen';
 import { carriedBy, worldPointOf } from './inputFacts';
 import { invokerFit } from './invokerFit';
 import type { BindingScope, InputEvent, MatchResult, ScopedBinding } from './matcher';
@@ -142,10 +143,28 @@ export function rank(
   };
 }
 
+/** Per action, the params of each binding already judged and what came of it: `enabled` answers per variant, so a
+ *  binding is a duplicate only of one with the same action and params. */
+function variantsJudged<T>() {
+  const byAction = new Map<string, Array<{ params: unknown; value: T }>>();
+  return {
+    get: (actionId: string, params: unknown): T | undefined =>
+      byAction.get(actionId)?.find((v) => sameParams(v.params, params))?.value,
+    set(actionId: string, params: unknown, value: T): void {
+      const judged = byAction.get(actionId);
+      if (judged) judged.push({ params, value });
+      else byAction.set(actionId, [{ params, value }]);
+    },
+  };
+}
+
+const paramsOfMatch = (match: MatchResult): Record<string, unknown> | undefined =>
+  resolveParams(bindingOptionsOf(match.binding)?.params);
+
 /**
  * Walk the ranked survivors, asking each action's `enabled()` in turn. With
  * `attempt`, the first that passes is run and the walk ends unless it bails;
- * without, it is the predicted winner. Each action is asked at most once.
+ * without, it is the predicted winner. Each variant of an action, by its binding's params, is asked at most once.
  */
 export function walk(
   r: Ranking,
@@ -155,16 +174,17 @@ export function walk(
   evaluateShadowed: boolean,
 ): Walked {
   const steps: Walked['steps'] = [];
-  const tried = new Set<string>();
+  const tried = variantsJudged<true>();
   let stop: Walked['stop'] = 'exhausted';
   let winner: Walked['winner'] = null;
   for (const match of r.ordered) {
     if (!r.eligible(match)) continue;
     const push = (step: WalkStep): void => { steps.push({ match, step }); };
     const actionId = match.binding.actionId;
-    if (tried.has(actionId)) { push({ kind: 'duplicate' }); continue; }
+    const params = paramsOfMatch(match);
+    if (tried.get(actionId, params)) { push({ kind: 'duplicate' }); continue; }
     if (stop !== 'exhausted' && !evaluateShadowed) { push({ kind: 'not-asked' }); continue; }
-    tried.add(actionId);
+    tried.set(actionId, params, true);
     const action = r.actionMap.get(actionId);
     if (!action) {
       if (attempt) reportUnregistered(actionId);
@@ -177,7 +197,7 @@ export function walk(
     const deps = createActionDeps(action, ctx.depRegistry);
     const gate = action.enabled;
     const enabled = gate
-      ? gateEnabled(action, () => gate(deps, worldPointOf(event), carriedBy(event), resolveParams(bindingOptionsOf(match.binding)?.params), ctx.viewId))
+      ? gateEnabled(action, () => gate(deps, worldPointOf(event), carriedBy(event), params, ctx.viewId))
       : true;
     if (enabled !== true) { push({ kind: 'declined', reason: String(enabled) }); continue; }
     if (stop !== 'exhausted') { push({ kind: 'outranked' }); continue; }
@@ -205,11 +225,10 @@ export function walk(
   return { steps, stop, winner };
 }
 
-const reportedUnregistered = new Set<string>();
+const firstUnregistered = createFirstSeen();
 
 function reportUnregistered(actionId: string): void {
-  if (reportedUnregistered.has(actionId)) return;
-  reportedUnregistered.add(actionId);
+  if (!firstUnregistered(actionId)) return;
   console.warn(
     `weasel dispatcher: binding resolved actionId "${actionId}" which has `
     + `no registered action. Skipping. (misconfiguration)`,
@@ -219,9 +238,8 @@ function reportUnregistered(actionId: string): void {
 /** Every ranked candidate of a predicting walk, with why it would or would not fire. */
 export function verdictsOf(r: Ranking, walked: Walked, evaluateShadowed: boolean): ResolvedCandidate[] {
   const stepOf = new Map(walked.steps.map((s) => [s.match, s.step]));
-  // Verdict per action id, so a second binding for an action already judged
-  // higher up inherits that verdict — the walk asks each action once.
-  const verdictByAction = new Map<string, ResolvedCandidate['verdict']>();
+  // A second binding for a variant already judged higher up inherits that verdict: the walk asks each variant once.
+  const judged = variantsJudged<ResolvedCandidate['verdict']>();
   let fired = false;
   const out: ResolvedCandidate[] = [];
   for (const match of r.ordered) {
@@ -230,7 +248,8 @@ export function verdictsOf(r: Ranking, walked: Walked, evaluateShadowed: boolean
     // A binding pointing at an unregistered action can never fire.
     if (!action) continue;
 
-    let verdict = verdictByAction.get(actionId);
+    const params = paramsOfMatch(match);
+    let verdict = judged.get(actionId, params);
     if (verdict === undefined) {
       if (!r.eligible(match)) {
         verdict = fired && !evaluateShadowed
@@ -247,7 +266,7 @@ export function verdictsOf(r: Ranking, walked: Walked, evaluateShadowed: boolean
           verdict = { kind: 'shadowed' };
         }
       }
-      verdictByAction.set(actionId, verdict);
+      judged.set(actionId, params, verdict);
     } else if (verdict.kind === 'would-fire') {
       // The action already won on an earlier binding; this one never runs.
       verdict = { kind: 'shadowed' };
