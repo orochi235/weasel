@@ -153,11 +153,38 @@ describe("text: 'embed'", () => {
     expect(atob(b64).length).toBe(interBytes().byteLength);
   });
 
-  it('names the family a node set in the default face is written in', async () => {
+  it('names the family a node set in the default face is written in, its drawn face ahead of the generic', async () => {
     registerFontOutlines('sans-serif', {}, interBytes());
     const { svg } = await warmed([{ ...text('x'), style: { fontSize: 20 } }], 'embed');
-    expect(svg).toContain('font-family="sans-serif"');
+    // Quoted, it names the embedded face; bare, it is the generic, which never resolves to a declared one.
+    expect(svg).toContain('font-family="&quot;sans-serif&quot;, sans-serif"');
     expect(svg).toContain('@font-face{font-family:"sans-serif"');
+  });
+
+  it('declares the face drawn for a family list under the list\'s first family', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    setDefaultFontFamily('svg-inter');
+    try {
+      const { svg } = await warmed([text('svg-missing, svg-inter')], 'embed');
+      expect(svg).toContain('font-family="svg-missing, svg-inter"');
+      expect(svg).toContain('@font-face{font-family:"svg-missing"');
+      expect(svg).not.toContain('@font-face{font-family:"svg-missing, svg-inter"');
+    } finally {
+      _resetFallbackForTests();
+    }
+  });
+
+  it('declares the face drawn for a generic family under its own name, at the head of the list', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    setDefaultFontFamily('svg-inter');
+    try {
+      const { svg } = await warmed([text('monospace')], 'embed');
+      expect(svg).toContain('font-family="&quot;svg-inter&quot;, monospace"');
+      expect(svg).toContain('@font-face{font-family:"svg-inter"');
+      expect(svg).not.toContain('@font-face{font-family:"monospace"');
+    } finally {
+      _resetFallbackForTests();
+    }
   });
 
   it('declares a substituted face under the family the text names', async () => {
