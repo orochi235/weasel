@@ -16,4 +16,12 @@ describe('drawToolOptionValues', () => {
     expect(reopened.get('knead').radiusPx).toBe(64);
     expect(reopened.get('sand').tolerance).toBe(3);
   });
+
+  it('answers the same values for a prefs store whichever stores were asked for between', () => {
+    const a = openDrawPrefs(createMemoryAdapter(new Map()));
+    const b = openDrawPrefs(createMemoryAdapter(new Map()));
+    const first = drawToolOptionValues(a);
+    expect(drawToolOptionValues(b)).not.toBe(first);
+    expect(drawToolOptionValues(a)).toBe(first);
+  });
 });
