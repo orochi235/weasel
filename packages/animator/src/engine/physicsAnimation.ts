@@ -108,17 +108,17 @@ export function startPhysics<T>(
         if (target == null && lengthOf(velocity) < restThreshold) return end();
       }
       const steer = steered;
-      o.onTick(axes.from(reader.cols, reader.at));
-      // Steered from its `onTick`, it runs on to where it was sent.
-      if (steered !== steer) return false;
       // Backward, its clock runs against the bound, so every tick reads.
-      if (rate >= 0 && nowMs < restFrom) return false;
-      if (!landed()) {
+      const early = rate >= 0 && nowMs < restFrom;
+      const landing = !early && landed();
+      // One value a frame: the frame it lands on hands over its destination.
+      o.onTick(landing && target ? target.value : axes.from(reader.cols, reader.at));
+      // Steered from its `onTick`, it runs on to where it was sent.
+      if (steered !== steer || early) return false;
+      if (!landing) {
         restFrom = rate > 0 ? nowMs + codec.landsIn(id) : 0;
         return false;
       }
-      if (target) o.onTick(target.value);
-      if (steered !== steer) return false;
       return end();
     },
   });

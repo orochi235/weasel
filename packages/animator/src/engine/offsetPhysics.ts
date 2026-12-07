@@ -169,15 +169,15 @@ export function startOffsetPhysics<T>(
     if (!ticked && dest == null && voices.landed()) return finish();
     ticked = true;
     const steer = steered;
-    if (o.onTick) o.onTick(shows(voices.own().value));
+    const early = waits.early(nowMs, scale);
+    const landing = !early && voices.landed();
+    // One value a frame: the frame it lands on hands over its destination.
+    if (o.onTick) o.onTick(landing && dest ? ax.from(dest) : shows(voices.own().value));
     if (!ctx.has(id)) return true;
     // Steered from its `onTick`, it runs on to where it was sent.
-    if (steered !== steer) return false;
-    if (waits.early(nowMs, scale)) return false;
-    if (!voices.landed()) return waits.again(nowMs, scale);
-    if (dest) o.onTick?.(ax.from(dest));
-    if (!ctx.has(id)) return true;
-    return steered === steer ? finish() : false;
+    if (steered !== steer || early) return false;
+    if (!landing) return waits.again(nowMs, scale);
+    return finish();
   };
   const base = ctx.register(seed);
 

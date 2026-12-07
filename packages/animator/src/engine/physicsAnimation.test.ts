@@ -41,8 +41,8 @@ describe('a spring steered from its onTick as it lands', () => {
     let steeredAt = -1;
     const h = animator.spring({
       from: 0, to: 10,
-      // The landing frame hands over the destination after its sample: steer on that second call.
-      onTick: (v) => { seen.push(v); calls += 1; if (calls === 2 && steeredAt < 0) { steeredAt = seen.length; h.setTarget(20); } },
+      // Steer on the destination the landing frame hands over.
+      onTick: (v) => { seen.push(v); calls += 1; if (v === 10 && steeredAt < 0) { steeredAt = seen.length; h.setTarget(20); } },
       onDone: () => { done += 1; },
     });
     for (let t = 0; t < 5000 && done === 0; t += 16) { calls = 0; tick(t); }
@@ -50,5 +50,20 @@ describe('a spring steered from its onTick as it lands', () => {
     expect(seen.slice(steeredAt).some((v) => v > 10 && v < 19)).toBe(true);
     expect(seen.at(-1)).toBe(20);
     expect(done).toBe(1);
+  });
+});
+
+describe('a plain spring landing', () => {
+  it('hands onTick one value on that frame, its destination', () => {
+    const { animator, tick } = hosted();
+    const seen: number[] = [];
+    let calls = 0;
+    let most = 0;
+    let done = false;
+    animator.spring({ from: 0, to: 10, onTick: (v) => { calls += 1; seen.push(v); }, onDone: () => { done = true; } });
+    for (let t = 0; t < 5000 && !done; t += 16) { calls = 0; tick(t); most = Math.max(most, calls); }
+    expect(done).toBe(true);
+    expect(most).toBe(1);
+    expect(seen.at(-1)).toBe(10);
   });
 });
