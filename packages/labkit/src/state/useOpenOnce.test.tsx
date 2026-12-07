@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { Component, type ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { useOpenOnce } from './useOpenOnce';
 
@@ -29,5 +30,18 @@ describe('useOpenOnce', () => {
     expect(screen.getByText('waiting')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('failed: no such instrument')).toBeInTheDocument());
     error.mockRestore();
+  });
+
+  it('opens nothing in a render that never commits', () => {
+    const open = vi.fn(async () => ({ close() {} }));
+    expect(renderToString(<Opens open={open} />)).toContain('waiting');
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('opens once it mounts', async () => {
+    const open = vi.fn(async () => ({ close() {} }));
+    render(<Opens open={open} />);
+    await waitFor(() => expect(screen.getByText('open')).toBeInTheDocument());
+    expect(open).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,34 +1,18 @@
-import {
-  type OwnedRecordCache,
-  openRecords,
-  type RecordCache,
-  type StorageAdapter,
+import type {
+  OwnedRecordCache,
+  RecordCache,
+  RecordChange,
+  StorageAdapter,
 } from '@weasel-js/storage';
 import { type BindOptions, bindLabStore } from './bindLabStore';
-import {
-  CURRENT_DOCUMENT_VERSION,
-  deleteConfirmed,
-  emptyDocument,
-  holdsWritten,
-  labDocumentKey,
-  legacyKeys,
-  MIGRATIONS,
-  normalizeDocument,
-  parseStored,
-  quarantineDocument,
-  readLegacyDocument,
-  runMigrations,
-} from './document';
+import { emptyDocument } from './document';
 import { hydrateSnapshots, hydrateTrials } from './hydrate';
-import {
-  documentOfRecords,
-  type LabMeta,
-  labPrefix,
-  META_RECORD,
-  recordsOfDocument,
-} from './labRecords';
+import { labPrefix, META_RECORD } from './labRecords';
+import type { PersistedState } from './labRecordWrites';
+import { holdRecords } from './labStorage';
+import { type ReadLab, readLab } from './readLab';
 import { createLabStore, type LabStore } from './store';
-import type { CreateLabStoreOptions, LabDocument, LabMode, UnreadableRecord } from './types';
+import type { CreateLabStoreOptions, UnreadableRecord } from './types';
 
 /** Options for `openLabStore`. `storageKey` names the lab, so two labs on one
  *  origin keep separate records. */
@@ -58,10 +42,7 @@ export interface OpenedLabStore {
  * open and merged into whatever was built meanwhile, which is then written.
  */
 export async function openLabStore(options: OpenLabStoreOptions): Promise<OpenedLabStore> {
-  const records = await openRecords({
-    storage: options.storage,
-    prefix: labPrefix(options.storageKey),
-  });
+  const records = await holdRecords(options.storage, labPrefix(options.storageKey));
   try {
     return await bindOpened(options, records);
   } catch (error) {
@@ -76,19 +57,36 @@ async function bindOpened(
 ): Promise<OpenedLabStore> {
   let unbind = (): void => {};
   let closed = false;
+  // A late read's fold writes straight to storage, so close waits for it.
+  let reading: Promise<ReadLab> | null = null;
   let store: LabStore;
   if (records.writable) {
-    const { doc, orders } = await readLab(options, records);
-    store = createLabStore({ ...options, initial: doc });
-    unbind = bindLabStore(store, records, { orders });
+    const heard = hearEarly(records);
+    try {
+      const { doc, orders, rewrite } = await readLab(options, records);
+      store = createLabStore({ ...options, initial: doc });
+      const binding = { orders, heard: heard(), ...(rewrite ? { rewrite } : {}) };
+      unbind = bindLabStore(store, records, binding);
+    } finally {
+      heard();
+    }
   } else {
     store = createLabStore({ ...options, initial: emptyDocument(options.initialMode ?? 'auto') });
     void records
       .whenRead()
       .then(async () => {
         if (closed) return;
-        const late = await readLab(options, records);
-        if (!closed) unbind = bindLabStore(store, records, mergeLate(store, late, records));
+        const heard = hearEarly(records);
+        try {
+          const read = readLab(options, records);
+          reading = read;
+          const late = await read;
+          if (closed) return;
+          const binding = { ...mergeLate(store, late, records), heard: heard() };
+          unbind = bindLabStore(store, records, binding);
+        } finally {
+          heard();
+        }
       })
       .catch((error: unknown) => {
         console.warn('[labkit] could not merge the lab read late; not persisting', error);
@@ -100,9 +98,23 @@ async function bindOpened(
     records,
     close: async () => {
       closed = true;
+      await reading?.catch(() => {});
       unbind();
       return records.close();
     },
+  };
+}
+
+/** Start hearing other writers before the lab is read, so a change heard before the store binds
+ *  reaches it. Returns the stop, which hands back every change heard. */
+function hearEarly(records: RecordCache): () => RecordChange[] {
+  const heard: RecordChange[] = [];
+  const off = records.subscribe((changes) => {
+    for (const change of changes) if (change.origin === 'remote') heard.push(change);
+  });
+  return () => {
+    off();
+    return heard;
   };
 }
 
@@ -126,16 +138,19 @@ function mergeLate(store: LabStore, late: ReadLab, records: OwnedRecordCache): B
   const failed = (record: UnreadableRecord): void => {
     unreadable.push(record);
   };
-  store.setState({
+  const merged: Partial<PersistedState> = {
     trials: [...hydrateTrials(doc.trials, hooks.serializers, hooks, failed), ...builtTrials],
     savedSnapshots: [...hydrateSnapshots(doc.saves, hooks, failed), ...builtSaves],
     unreadable,
     layout: { ...away.layout, ...doc.layout },
     undockedPanels: { ...away.undockedPanels, ...doc.undockedPanels },
     ...(held ? { mode: doc.mode } : {}),
-  });
+  };
+  store.setState(merged);
   return {
     orders: late.orders,
+    since: { ...away, ...merged },
+    ...(late.rewrite ? { rewrite: late.rewrite } : {}),
     unsaved: {
       trials: builtTrials.map((t) => t.id),
       saves: builtSaves.map((s) => s.id),
@@ -144,140 +159,4 @@ function mergeLate(store: LabStore, late: ReadLab, records: OwnedRecordCache): B
       mode: !held && away.mode !== doc.mode,
     },
   };
-}
-
-interface ReadLab {
-  doc: LabDocument;
-  orders: Map<string, number>;
-}
-
-function emptyLab(mode: LabMode): ReadLab {
-  return { doc: emptyDocument(mode), orders: new Map() };
-}
-
-function ordersOf(doc: LabDocument): Map<string, number> {
-  return new Map(doc.trials.map((t, i) => [t.id, i]));
-}
-
-async function readLab(options: OpenLabStoreOptions, records: OwnedRecordCache): Promise<ReadLab> {
-  const mode = options.initialMode ?? 'auto';
-  if (!records.writable) return emptyLab(mode);
-
-  const joined = documentOfRecords(records.entries());
-  if (!joined) return foldOldStorage(options, records);
-
-  const outcome = runMigrations(joined.doc, MIGRATIONS, CURRENT_DOCUMENT_VERSION);
-  if (outcome.ok) {
-    return { doc: normalizeDocument(outcome.doc, mode), orders: joined.orders };
-  }
-  const why =
-    outcome.reason === 'future' ? 'are from a newer version of labkit' : 'failed to migrate';
-  console.warn(`[labkit] lab records ${why}; starting empty and leaving them alone`, outcome.error);
-  records.stopWriting();
-  return emptyLab(mode);
-}
-
-/** Fold a version-3 document, or the four keys before it, into records. The
- *  old keys are deleted only once every record has been read back. */
-async function foldOldStorage(
-  options: OpenLabStoreOptions,
-  records: OwnedRecordCache,
-): Promise<ReadLab> {
-  const { storage, storageKey } = options;
-  const mode = options.initialMode ?? 'auto';
-
-  let raw: unknown;
-  let oldKeys: string[];
-  try {
-    const stored = await storage.get(labDocumentKey(storageKey));
-    if (stored !== undefined) {
-      raw = stored;
-      oldKeys = [labDocumentKey(storageKey)];
-    } else {
-      raw = await readLegacyDocument((key) => storage.get(key), storageKey, mode);
-      oldKeys = legacyKeys(storageKey);
-      if (raw === null) return emptyLab(mode);
-    }
-  } catch (error) {
-    console.warn(
-      `[labkit] could not read the old storage for "${storageKey}"; not persisting`,
-      error,
-    );
-    records.stopWriting();
-    return emptyLab(mode);
-  }
-
-  const setAside = async (value: unknown, why: string, error?: unknown): Promise<ReadLab> => {
-    if (await quarantineDocument(storage, storageKey, value)) {
-      console.warn(`[labkit] ${why}; quarantined it and starting empty`, error);
-      await deleteConfirmed(storage, oldKeys);
-      records.set(META_RECORD, { version: CURRENT_DOCUMENT_VERSION, mode } satisfies LabMeta);
-    } else {
-      console.warn(
-        `[labkit] ${why} and could not be quarantined; leaving it in place and not persisting`,
-        error,
-      );
-      records.stopWriting();
-    }
-    return emptyLab(mode);
-  };
-
-  const parsed = parseStored(raw);
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return setAside(raw, 'lab document is unparseable');
-  }
-  const outcome = runMigrations(
-    parsed as Record<string, unknown>,
-    MIGRATIONS,
-    CURRENT_DOCUMENT_VERSION,
-  );
-  if (!outcome.ok) {
-    if (outcome.reason === 'future') {
-      console.warn(
-        '[labkit] lab document is from a newer version of labkit; starting empty and leaving it alone',
-      );
-      records.stopWriting();
-      return emptyLab(mode);
-    }
-    return setAside(parsed, 'lab document failed to migrate', outcome.error);
-  }
-
-  const doc = normalizeDocument(outcome.doc, mode);
-  const entries = recordsOfDocument(doc);
-  records.seed(entries);
-  if (await writeConfirmed(storage, records.prefix, entries)) {
-    // The old layout bucket and the layout record share a key when the storage
-    // key needs no encoding.
-    const written = new Set(entries.map(([name]) => records.prefix + name));
-    await deleteConfirmed(
-      storage,
-      oldKeys.filter((key) => !written.has(key)),
-    );
-  } else {
-    // Writing on would put down records with no meta beside them, which the next open folds
-    // the old storage over.
-    console.warn(
-      `[labkit] keeping the old storage for "${storageKey}": could not confirm its records were written; not persisting`,
-    );
-    records.stopWriting();
-  }
-  return { doc, orders: ordersOf(doc) };
-}
-
-/** Write `entries` in order and read every one back. */
-async function writeConfirmed(
-  storage: StorageAdapter,
-  prefix: string,
-  entries: [string, unknown][],
-): Promise<boolean> {
-  try {
-    for (const [name, value] of entries) await storage.set(prefix + name, value);
-    const back = new Map(await storage.list(prefix));
-    for (const [name, value] of entries) {
-      if (!(await holdsWritten(storage, value, back.get(prefix + name)))) return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
 }

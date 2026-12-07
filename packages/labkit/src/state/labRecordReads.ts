@@ -4,7 +4,13 @@ import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/sto
 import { isColorModePreference } from '@weasel-js/theme';
 import { CURRENT_DOCUMENT_VERSION } from './document';
 import { hydrateSnapshots, hydrateTrials, withoutUnreadable } from './hydrate';
-import { compareTrialOrder, type LabMeta, parseRecordName } from './labRecords';
+import {
+  compareSnapshotOrder,
+  compareTrialOrder,
+  type LabMeta,
+  META_RECORD,
+  parseRecordName,
+} from './labRecords';
 import type { PersistedState } from './labRecordWrites';
 import { nextOrderIn } from './labRecordWrites';
 import type {
@@ -87,6 +93,8 @@ export function remoteState(
   remote: readonly RecordChange[],
   orderOf: Map<string, number>,
 ): Partial<PersistedState> {
+  // A newer labkit's records may not read under this one's hooks: none of its batch is taken.
+  if (remote.some((c) => c.name === META_RECORD && stoppedByNewerLab(records, c.value))) return {};
   let trials = current.trials;
   let saves = current.savedSnapshots;
   let unreadable = current.unreadable;
@@ -129,5 +137,6 @@ export function remoteState(
       ),
     );
   }
+  if (saves !== current.savedSnapshots) saves = [...saves].sort(compareSnapshotOrder);
   return { ...patch, trials, savedSnapshots: saves, unreadable };
 }

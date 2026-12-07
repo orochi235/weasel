@@ -1,0 +1,195 @@
+import { createMemoryAdapter, type StorageAdapter } from '@weasel-js/storage';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CURRENT_DOCUMENT_VERSION, labDocumentKey } from './document';
+import { labPrefix, META_RECORD, trialRecord } from './labRecords';
+import { type OpenLabStoreOptions, openLabStore } from './openLabStore';
+
+const VIEW = { zoom: 1, pan: { x: 0, y: 0 } };
+const P = labPrefix('test');
+
+function trial(id: string, extra: Record<string, unknown> = {}) {
+  return { id, instrumentName: 'T', config: {}, state: {}, view: VIEW, ...extra };
+}
+
+function open(backing: Map<string, unknown>, overrides: Partial<OpenLabStoreOptions> = {}) {
+  return openLabStore({ storageKey: 'test', storage: createMemoryAdapter(backing), ...overrides });
+}
+
+const ids = (opened: { store: { getState(): { trials: { id: string }[] } } }) =>
+  opened.store.getState().trials.map((t) => t.id);
+
+/** A version-3 document, as the single-document labkit stored one. */
+function storeV3(backing: Map<string, unknown>, doc: Record<string, unknown>) {
+  backing.set(labDocumentKey('test'), JSON.stringify({ version: 3, ...doc }));
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('folding old storage — a record that does not land', () => {
+  it('writes no meta, so the next open folds again and finds the trial', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    storeV3(backing, { trials: [trial('w1'), trial('w2')], mode: 'auto' });
+    const memory = createMemoryAdapter(backing);
+    const dropsTrial: StorageAdapter = {
+      ...memory,
+      set: async (key, value) => {
+        if (key === P + trialRecord('w2')) return;
+        await memory.set(key, value);
+      },
+    };
+    const first = await openLabStore({ storageKey: 'test', storage: dropsTrial });
+    await first.close();
+    expect(backing.has(P + META_RECORD)).toBe(false);
+    expect(backing.has(labDocumentKey('test'))).toBe(true);
+
+    const again = await open(backing);
+    expect(ids(again)).toEqual(['w1', 'w2']);
+    await again.close();
+  });
+});
+
+describe("folding old storage — keys that are another lab's records", () => {
+  it('leaves lab a\'s trial "layout" alone when lab a:trial looks for its old layout there', async () => {
+    const backing = new Map<string, unknown>();
+    const a = await openLabStore({ storageKey: 'a', storage: createMemoryAdapter(backing) });
+    a.store.getState().addTrial(trial('layout', { state: { n: 1 } }));
+    await a.close();
+    const key = labPrefix('a') + trialRecord('layout');
+    const kept = structuredClone(backing.get(key));
+
+    const other = await openLabStore({
+      storageKey: 'a:trial',
+      storage: createMemoryAdapter(backing),
+    });
+    expect(other.store.getState().layout).toEqual({});
+    await other.close();
+    expect(backing.get(key)).toEqual(kept);
+  });
+
+  it("leaves lab a:b's layout alone when lab a%3Ab looks for its old layout there", async () => {
+    const backing = new Map<string, unknown>();
+    const ab = await openLabStore({ storageKey: 'a:b', storage: createMemoryAdapter(backing) });
+    ab.store.getState().setLayout({ x: { h: 2 } });
+    await ab.close();
+    const key = `${labPrefix('a:b')}layout`;
+    expect(key).toBe('lk:a%3Ab:layout');
+
+    const other = await openLabStore({
+      storageKey: 'a%3Ab',
+      storage: createMemoryAdapter(backing),
+    });
+    expect(other.store.getState().layout).toEqual({});
+    await other.close();
+    expect(backing.get(key)).toEqual({ x: { h: 2 } });
+  });
+});
+
+describe('folding old storage — two opens at once', () => {
+  it('keeps an edit made after the first fold finished, rather than folding the old document over it', async () => {
+    const backing = new Map<string, unknown>();
+    storeV3(backing, { trials: [trial('w1', { state: { n: 1 } })], mode: 'auto' });
+    const memory = createMemoryAdapter(backing);
+    let first: Promise<void> | null = null;
+    const foldFirst = async () => {
+      const a = await open(backing);
+      a.store.getState().updateTrialState('w1', { n: 7 });
+      await a.close();
+    };
+    const slow: StorageAdapter = {
+      ...memory,
+      get: async (key) => {
+        const value = await memory.get(key);
+        if (key === labDocumentKey('test')) {
+          first ??= foldFirst();
+          await first;
+        }
+        return value;
+      },
+    };
+    const b = await openLabStore({ storageKey: 'test', storage: slow });
+    expect(b.store.getState().trials[0]?.state).toEqual({ n: 7 });
+    await b.close();
+    expect(backing.get(P + trialRecord('w1'))).toMatchObject({ state: { n: 7 } });
+  });
+});
+
+describe('records stored without their meta', () => {
+  it('opens the trial a first write left without meta, and writes the meta', async () => {
+    const backing = new Map<string, unknown>();
+    backing.set(P + trialRecord('w1'), { ...trial('w1', { state: { n: 4 } }), order: 0 });
+    const opened = await open(backing, { initialMode: 'dark' });
+    expect(ids(opened)).toEqual(['w1']);
+    expect(opened.store.getState().trials[0]?.state).toEqual({ n: 4 });
+    await opened.close();
+    expect(backing.get(P + META_RECORD)).toEqual({
+      version: CURRENT_DOCUMENT_VERSION,
+      mode: 'dark',
+    });
+  });
+
+  it('writes no meta for a lab holding only persisted values', async () => {
+    const backing = new Map<string, unknown>();
+    backing.set(`${P}value:lab:tab`, 'color');
+    const opened = await open(backing);
+    expect(ids(opened)).toEqual([]);
+    await opened.close();
+    expect(backing.has(P + META_RECORD)).toBe(false);
+  });
+});
+
+describe('records stored by an older labkit', () => {
+  it('writes them back at the current version once opened', async () => {
+    const backing = new Map<string, unknown>();
+    backing.set(P + trialRecord('w1'), { ...trial('w1'), order: 3 });
+    backing.set(P + META_RECORD, { version: 4, mode: 'light' });
+    const opened = await open(backing);
+    expect(ids(opened)).toEqual(['w1']);
+    await opened.close();
+    expect(backing.get(P + META_RECORD)).toEqual({
+      version: CURRENT_DOCUMENT_VERSION,
+      mode: 'light',
+    });
+    expect(backing.get(P + trialRecord('w1'))).toMatchObject({ order: 3 });
+  });
+});
+
+describe('closing while a late read folds the old storage', () => {
+  it('resolves only once the fold has finished writing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    storeV3(backing, { trials: [trial('w1')], mode: 'auto' });
+    const memory = createMemoryAdapter(backing);
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const storage: StorageAdapter = {
+      ...memory,
+      list: vi.fn(memory.list).mockImplementationOnce(async () => {
+        throw new Error('storage is away');
+      }),
+      get: async (key) => {
+        if (key === labDocumentKey('test')) await held;
+        return memory.get(key);
+      },
+    };
+    const opened = await openLabStore({ storageKey: 'test', storage });
+    void opened.records.read();
+    await new Promise((r) => setTimeout(r, 0));
+    let done = false;
+    const closing = opened.close().then(() => {
+      done = true;
+    });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(done).toBe(false);
+    release();
+    await closing;
+    expect(backing.has(P + META_RECORD)).toBe(true);
+    const after = new Map(backing);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(backing).toEqual(after);
+  });
+});

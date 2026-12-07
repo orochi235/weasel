@@ -5,6 +5,7 @@ import {
   labPrefix,
   parseRecordName,
   recordsOfDocument,
+  saveRecord,
   trialRecord,
   valueRecord,
 } from './labRecords';
@@ -23,6 +24,20 @@ describe('record names', () => {
     expect(parseRecordName(trialRecord('odd:id'))).toEqual({ kind: 'trial', id: 'odd:id' });
   });
 
+  it('reads back a trial or snapshot whose id is empty', () => {
+    expect(parseRecordName(trialRecord(''))).toEqual({ kind: 'trial', id: '' });
+    expect(parseRecordName(saveRecord(''))).toEqual({ kind: 'save', id: '' });
+  });
+
+  it('encodes a key, an id, or a value name holding a lone surrogate, and reads the id back', () => {
+    const half = '\uD83D';
+    expect(labPrefix(`a${half}`)).toBe('lk:a%uD83D:');
+    expect(labPrefix(`${half}\uDE00`)).toBe(`lk:${encodeURIComponent('\u{1F600}')}:`);
+    expect(parseRecordName(trialRecord(`x${half}:y`))).toEqual({ kind: 'trial', id: `x${half}:y` });
+    expect(parseRecordName(saveRecord('\uDE00'))).toEqual({ kind: 'save', id: '\uDE00' });
+    expect(parseRecordName(valueRecord(half, half))).toEqual({ kind: 'value' });
+  });
+
   it('scopes a value to its trial or to the lab', () => {
     expect(valueRecord('t:1', 'tab')).toBe('value:trial:t%3A1:tab');
     expect(valueRecord(null, 'tab')).toBe('value:lab:tab');
@@ -30,15 +45,7 @@ describe('record names', () => {
   });
 
   it('answers null for a name no lab writes', () => {
-    for (const name of [
-      'doc',
-      'meta:x',
-      'trial:',
-      'trial:a:b',
-      'value:lab',
-      'value:x:y',
-      'trial:%E0%A4%A',
-    ]) {
+    for (const name of ['doc', 'meta:x', 'trial:a:b', 'value:lab', 'value:x:y', 'trial:%E0%A4%A']) {
       expect(parseRecordName(name)).toBeNull();
     }
   });

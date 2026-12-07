@@ -1,7 +1,7 @@
-import { openRecords, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
+import type { RecordCache, StorageAdapter } from '@weasel-js/storage';
 import { createContext, type ReactNode, useEffect, useState } from 'react';
 import { labPrefix } from './labRecords';
-import { defaultStorage } from './labStorage';
+import { defaultStorage, holdRecords } from './labStorage';
 import { useOpenOnce, useWarnIgnoredChange } from './useOpenOnce';
 
 /** The records `usePersistedState` reads and writes. `<Lab>`,
@@ -25,7 +25,7 @@ export interface PersistenceProps {
 export function Persistence({ storageKey, storage, fallback = null, children }: PersistenceProps) {
   useWarnIgnoredChange('<Persistence>', { storageKey, storage });
   const records = useOpenOnce(async () =>
-    openRecords({ storage: storage ?? (await defaultStorage()), prefix: labPrefix(storageKey) }),
+    holdRecords(storage ?? (await defaultStorage()), labPrefix(storageKey)),
   );
   const read = useRead(records);
   // A cache whose first read failed opens unread: a value shown and edited before it lands would

@@ -63,16 +63,19 @@ function inOrder(trials: TrialRecord[], orderOf: ReadonlyMap<string, number>): b
   return true;
 }
 
-/** Delete the records of what left `was` for `now`: each one was discarded. */
+/** Delete the records of what left `was` for `now`, and a trial's place in `orderOf`: each one was discarded. */
 function deleteDiscarded(
   records: RecordCache,
   now: UnreadableRecord[],
   was: UnreadableRecord[],
+  orderOf: Map<string, number>,
 ): boolean {
   const gone = now === was ? [] : was.filter((u) => !now.includes(u));
   for (const { kind, id } of gone) {
-    if (kind === 'trial') deleteTrialRecords(records, id);
-    else records.delete(saveRecord(id));
+    if (kind === 'trial') {
+      deleteTrialRecords(records, id);
+      orderOf.delete(id);
+    } else records.delete(saveRecord(id));
   }
   return gone.length > 0;
 }
@@ -104,10 +107,16 @@ function writeTrialChanges(
       wrote = true;
     }
   } else {
-    // A reorder, or a trial inserted mid-list: renumber them all.
-    for (const [i, t] of now.entries()) orderOf.set(t.id, i);
-    for (const t of now) writeTrial(t);
-    wrote = true;
+    // A reorder, or a trial inserted mid-list: renumber them all, but rewrite only those it moved or that
+    // changed, since this tab's copy of the rest may be older than another tab's.
+    for (const [i, t] of now.entries()) {
+      const old = before.get(t.id);
+      const moved = orderOf.get(t.id) !== i;
+      orderOf.set(t.id, i);
+      if (!moved && old && !persistedFieldsDiffer(old, t)) continue;
+      writeTrial(t);
+      wrote = true;
+    }
   }
   return wrote;
 }
@@ -143,7 +152,7 @@ export function writeStoreChanges(
   orderOf: Map<string, number>,
   writeTrial: (trial: TrialRecord) => void,
 ): void {
-  let wrote = deleteDiscarded(records, state.unreadable, prev.unreadable);
+  let wrote = deleteDiscarded(records, state.unreadable, prev.unreadable, orderOf);
   if (state.trials !== prev.trials) {
     wrote = writeTrialChanges(records, state.trials, prev.trials, orderOf, writeTrial) || wrote;
   }
@@ -174,7 +183,7 @@ export function writeUnsaved(
   let wrote = unsaved.layout || unsaved.undock;
   for (const t of state.trials) {
     if (!unsaved.trials.includes(t.id)) continue;
-    orderOf.set(t.id, nextOrderIn(orderOf));
+    if (!orderOf.has(t.id)) orderOf.set(t.id, nextOrderIn(orderOf));
     writeTrial(t);
     wrote = true;
   }
