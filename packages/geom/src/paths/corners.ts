@@ -275,10 +275,12 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
   b.moveTo(start.x, start.y);
   c.segs.forEach((seg, k) => {
     const [t0, t1] = spans[k];
-    // Both the run up to the next anchor and the cut at it belong to that anchor.
-    b.src = c.sources[(k + 1) % n];
+    // Both the run up to the next anchor and the cut at it belong to that anchor; an explicit closing line's run is
+    // its own, and is drawn rather than left to the close so that its source survives.
+    const explicitClose = k === n - 1 && c.twinSource !== undefined;
+    b.src = explicitClose ? c.twinSource! : c.sources[(k + 1) % n];
     const closing = c.closed && k === n - 1 && !(cuts[0]?.spec && cuts[0].trim > 0);
-    if (t1 > t0 && !(closing && seg.line)) {
+    if (t1 > t0 && !(closing && seg.line && !explicitClose)) {
       if (seg.line) {
         const p = pointAt(seg, t1);
         b.lineTo(p.x, p.y);
@@ -289,6 +291,7 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
     }
     const at = cutAfter(c, cuts, spans, k);
     if (!at) return;
+    b.src = c.sources[(k + 1) % n];
     const pieces = [...at.pieces];
     // A closing line that ends where the contour started is drawn by the close.
     if ((k + 1) % n === 0 && pieces.at(-1)?.kind === 'line') pieces.pop();
