@@ -74,9 +74,10 @@ function writeNative(ctx: PageCtx, path: Path, stroke: CommandStroke, state: Dra
   out.op('q');
   out.op('gs', `/${ctx.resources.extGState(alpha, alpha)}`);
   out.op('RG', ...rgb);
-  // The untrimmed length decides a dash too fine to draw, as it does in the renderer.
-  const length = stroke.dash ? dashRunLength(path) : undefined;
   const insets = strokeInsets(stroke as Stroke, width);
+  // The untrimmed length left by the heads' insets decides a dash too fine to draw, as it does in the renderer.
+  const shafts = stroke.dash ? shaftOf(path, insets.start, insets.end) : null;
+  const length = stroke.dash ? (shafts ? dashRunLength(shafts) : 0) : undefined;
   for (const run of trimmedRuns(cut, { dashed: stroke.dash !== undefined, byClosed: true })) {
     const shaft = run.fromClosed ? run.path : shaftOf(run.path, insets.start, insets.end);
     // PDF has no painting operator for no path.

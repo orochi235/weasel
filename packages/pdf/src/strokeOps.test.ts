@@ -1,4 +1,5 @@
 import { PATH_L, PATH_M, type Path } from '@weasel-js/geom';
+import { MAX_DASH_RUNS } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { registerMarker } from '@weasel-js/stroke';
 import { describe, expect, it } from 'vitest';
@@ -200,6 +201,13 @@ describe('writeStroke', () => {
   it('strokes a headed line natively, stopped short of the head by its inset', async () => {
     const c = await content([{ kind: 'path', path: line, stroke: { paint: ink, width: 2, markerEnd: 'arrow' } }]);
     expect(c).toMatch(/\n0 0 m\n44 0 l\nS\n/);
+  });
+
+  it('decides a dash too fine to draw on the line its heads leave, as the renderer does', async () => {
+    // Over the dash cap along all 50 units, under it along the 44 the arrow leaves.
+    const v = 50 / (1.06 * MAX_DASH_RUNS);
+    const c = await content([{ kind: 'path', path: line, stroke: { paint: ink, width: 2, dash: [v, v], markerEnd: 'arrow' } }]);
+    expect(c).toMatch(/\] [\d.]+ d\n/);
   });
 
   it('writes dash lengths as PDF numbers and an all-zero dash as solid', async () => {
