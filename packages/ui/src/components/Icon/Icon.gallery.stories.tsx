@@ -8,6 +8,7 @@ import { Icon } from '@weasel-js/ui/components/Icon';
 import { icons as uiIcons } from '@weasel-js/ui/icons';
 import { ICON_GROUPS, icon } from '../../icons.gen';
 import { MARK_GROUP } from '../../icons.gen';
+import { ModeScope } from '../Foundations/modeScope.story';
 import s from './Icon.gallery.stories.module.css';
 
 const meta: Meta = { title: 'ui/Icon', tags: ['gallery'] };
@@ -100,24 +101,20 @@ export const PaintKindsAtProofSize: StoryObj = { render: () => <Sheet table={pai
  *
  * The workshop's mode global applies one mode to the whole frame, so every
  * other story here shows an icon against one surface at a time. These two
- * panels set `data-wzl-mode` per panel, which is the only way to see both at
- * once.
+ * panels each take the selected theme in one mode, which is the only way to
+ * see both at once.
  */
 export const BothModes: StoryObj = {
   render: () => (
     <>
-      <div data-wzl-mode="light" className={s.modePanel}>
-        <Sheet size={20} />
-        <Sheet table={coreIcons} size={20} />
-        <Sheet table={editingIcons} size={20} />
-        <Sheet table={shapeIcons} size={20} />
-      </div>
-      <div data-wzl-mode="dark" className={s.modePanel}>
-        <Sheet size={20} />
-        <Sheet table={coreIcons} size={20} />
-        <Sheet table={editingIcons} size={20} />
-        <Sheet table={shapeIcons} size={20} />
-      </div>
+      {(['light', 'dark'] as const).map((mode) => (
+        <ModeScope key={mode} mode={mode} className={s.modePanel}>
+          <Sheet size={20} />
+          <Sheet table={coreIcons} size={20} />
+          <Sheet table={editingIcons} size={20} />
+          <Sheet table={shapeIcons} size={20} />
+        </ModeScope>
+      ))}
     </>
   ),
 };
