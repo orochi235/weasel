@@ -1,7 +1,8 @@
 import type { ComponentType, ReactNode } from 'react';
-import { act, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fontFamilies } from '@weasel-js/font';
+import { actSettled } from '@weasel-js/react/testing/renderSettled';
 import { shown } from './shown';
 import { withIcons } from './withIcons';
 
@@ -240,7 +241,9 @@ export interface FontCascadeSuite {
 
 const Bare = ({ children }: { children: ReactNode }) => <>{children}</>;
 
-const wait = () => act(() => new Promise<void>((done) => setTimeout(done, 50)));
+const WAIT_MS = 50;
+// Frames held while it runs: an async act never returns while a story re-renders every frame (docs/traps/testing.md).
+const wait = () => actSettled(() => new Promise<void>((done) => setTimeout(done, WAIT_MS)));
 
 /** Whether a Suspense boundary under the React root in `container`, portals included, shows its fallback. */
 const suspended = (container: Element | undefined): boolean =>

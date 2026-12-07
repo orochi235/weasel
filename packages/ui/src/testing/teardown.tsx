@@ -3,6 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grownSince, installLeakProbe, type LeakProbe } from '@weasel-js/react/testing/leakProbe';
 import { domResidue } from '@weasel-js/react/testing/domResidue';
+import { actSettled } from '@weasel-js/react/testing/renderSettled';
 import { storiesOf } from './composeStory';
 import { withIcons } from './withIcons';
 
@@ -74,15 +75,15 @@ export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<voi
   let view: { unmount(): void } | null = null;
   try {
     view = render(<Story />, { container: host, wrapper: withIcons });
-    await act(async () => {});
+    await actSettled(async () => {});
     poke(host);
-    await act(async () => {});
+    await actSettled(async () => {});
   } finally {
     view?.unmount();
     host.remove();
   }
   probe.flush();
-  await act(async () => {});
+  await actSettled(async () => {});
   probe.flush();
 }
 

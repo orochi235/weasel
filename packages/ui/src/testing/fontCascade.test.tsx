@@ -1,7 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useReducer } from 'react';
 import { createPortal } from 'react-dom';
 import { ListBox, ListBoxItem } from 'react-aria-components';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { caseStrays, exportedComponents, type Kit, settle, staleUnmounted } from './fontCascade';
 
 const noKit: Kit = { types: new Set(), names: new Set() };
@@ -37,7 +37,32 @@ const ThemedStory = () => <><Themed /><Preview /></>;
 const Fallback = () => <span className="fallback">fallback</span>;
 const Submit = () => <input type="submit" className="wrong" value="Save" />;
 
+/** Re-renders on every animation frame, each render taking a few milliseconds. */
+function Animated() {
+  const [frames, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    let id = requestAnimationFrame(function frame() {
+      tick();
+      id = requestAnimationFrame(frame);
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const until = performance.now() + 3;
+  while (performance.now() < until) {}
+  return <output>{frames}</output>;
+}
+
 describe('settle', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns while a story re-renders on every frame, as on a machine too loaded to render within one', { timeout: 5000 }, async () => {
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => setTimeout(() => cb(performance.now()), 0));
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
+    await expect(caseStrays(Animated, { kit: noKit, mounted: new Set() })).resolves.toEqual([]);
+  });
+
   it('waits for markup a story only puts in after its first commit', async () => {
     const host = document.body.appendChild(document.createElement('div'));
     setTimeout(() => (host.innerHTML = '<p>loaded</p>'), 70);
