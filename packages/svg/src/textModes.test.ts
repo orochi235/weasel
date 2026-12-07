@@ -290,3 +290,15 @@ describe("text: 'embed' in a style its family has no face for", () => {
     expect(rules[0]).toContain('font-family:"svg-inter";font-weight:400;font-style:normal;');
   });
 });
+
+describe("text: 'outline' on a node with an id", () => {
+  it('keeps the id on the outline group, with what decorate adds for it', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    const node = text('svg-inter', { id: 'caption', text: 'outline' });
+    await warmSvg([node], { text: 'outline' });
+    const svg = serializeSvg([node], { text: 'outline', decorate: { attrsOf: (id) => (id === 'caption' ? { 'data-x': '1' } : {}) } });
+    expect(svg).not.toContain('<text');
+    expect(svg).toContain('id="caption"');
+    expect(svg).toContain('data-x="1"');
+  });
+});
