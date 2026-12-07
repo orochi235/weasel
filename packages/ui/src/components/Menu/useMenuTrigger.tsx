@@ -20,7 +20,7 @@ export interface MenuTrigger {
    *  With `side` it opens on that side of the button when it fits there. Returns false, opening nothing, for an empty list. */
   show: (entries: ReadonlyArray<MenuEntry>, source: OpenMenu['source'], silent?: boolean, side?: MenuSide) => boolean;
   close: () => void;
-  /** The button's `onPointerDown`: a press on the open button closes the menu. */
+  /** The button's `onPointerDown`: a primary press on the open button closes the menu. */
   press: (e: PointerEvent) => void;
   /** The button's `onClick`: opens `build()`, unless the press behind this click closed the menu, which stays closed.
    *  A click with no pointer under it came from the keyboard, which highlights the first row. */
@@ -64,7 +64,9 @@ export function useMenuTrigger(portalContainer?: Element | null): MenuTrigger {
   // A press that lands elsewhere will not click the button, so it cancels what an earlier one left.
   useWindowEvent('pointerdown', (e) => { if (!inside(e.target)) closedByPress.current = false; }, { capture: true });
 
-  const press = useCallback(() => {
+  const press = useCallback((e: PointerEvent) => {
+    // Only a primary press toggles, as a menu bar title's does; a secondary one is the browser's.
+    if (e.button !== 0) return;
     closedByPress.current = isOpen.current;
     if (isOpen.current) close();
   }, [isOpen, close]);
