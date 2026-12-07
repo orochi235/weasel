@@ -77,11 +77,11 @@ const cases: [string, () => ReactElement][] = [
   })],
   ['useViewAnimation, animating', hook(() => {
     const [view] = useState(() => {
-      let v = { x: 0, y: 0, scale: 1 };
+      let v = { x: 0, y: 0, scale: { x: 1, y: 1 } };
       return { get: () => v as never, set: (next: never) => { v = next; } };
     });
     const anim = useViewAnimation(view);
-    useEffect(() => { anim.animate({ x: 100, y: 0, scale: 2 } as never); }, [anim]);
+    useEffect(() => { anim.animate({ x: 100, y: 0, scale: { x: 2, y: 2 } }); }, [anim]);
   })],
   ['useCanvasFocus', () => {
     function Host(): ReactElement {
