@@ -15,4 +15,13 @@ describe('compileGitGraph layout', () => {
     expect(b!.x).toBeGreaterThan(a!.x);
     expect(b!.x).toBeLessThan(300);
   });
+
+  it('spaces lanes running down so their names do not overlap, where the width allows', () => {
+    const { marks } = compile(graph([
+      { kind: 'commit' }, { kind: 'branch', name: 'release-candidate' }, { kind: 'commit' }, { kind: 'branch', name: 'integration-tests' },
+      { kind: 'commit' },
+    ], { orientation: 'TB' }), { width: 800, height: 300 });
+    const [, a, b] = [0, 1, 2].map((i) => marks.find((m) => m.key === `branch:${i}:label`)!.pose);
+    expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
+  });
 });

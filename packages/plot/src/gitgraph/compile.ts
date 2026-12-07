@@ -26,15 +26,16 @@ const MAX_LANE = 60;
 
 /** The lanes and commit points of `history` in `box`, commits in sequence along the run, lanes across it. */
 function place(
-  data: GitGraphData, history: GitHistory, box: Rect, nameRoom: number,
+  data: GitGraphData, history: GitHistory, box: Rect, name: { width: number; height: number },
 ): GitGraphLayout {
   const dir = data.orientation ?? 'LR';
   const lr = dir === 'LR';
   // At most a third of the run goes to branch names, so a long one cannot push the commits out of the box.
-  const labelRoom = Math.min(GAP + nameRoom, (lr ? box.width : box.height) / 3);
+  const labelRoom = Math.min(GAP + (lr ? name.width : name.height), (lr ? box.width : box.height) / 3);
   const along = lr ? { start: box.x + labelRoom, size: box.width - labelRoom } : { start: box.y + (dir === 'TB' ? labelRoom : 0), size: box.height - labelRoom };
   const across = lr ? { start: box.y, size: box.height } : { start: box.x, size: box.width };
-  const laneGap = Math.min(MAX_LANE, across.size / Math.max(1, history.branches.length));
+  // Running down, the names sit centered on their lanes, so lanes are spaced to fit them where the width allows.
+  const laneGap = Math.min(lr ? MAX_LANE : Math.max(MAX_LANE, name.width + GAP), across.size / Math.max(1, history.branches.length));
   const lanes = history.branches.map((_, i) => across.start + (i + 0.5) * laneGap);
   const step = Math.min(MAX_STEP, Math.max(0, along.size) / Math.max(1, history.commits.length));
   const laneOf = new Map(history.branches.map((b, i) => [b.name, lanes[i]!]));
@@ -120,9 +121,9 @@ export function compileGitGraph(
   const lr = dir === 'LR';
   const history = replayGitGraph(data);
   const names = history.branches.map((b) => measure(b.name, boldFont(theme.font)));
-  const nameRoom = Math.max(0, maxOf(names, (s) => (lr ? s.width : s.height)));
+  const name = { width: Math.max(0, maxOf(names, (s) => s.width)), height: Math.max(0, maxOf(names, (s) => s.height)) };
   const box = { x: PAD, y: top, width: Math.max(1, size.width - 2 * PAD), height: Math.max(1, size.height - PAD - top) };
-  const layout = place(data, history, box, nameRoom);
+  const layout = place(data, history, box, name);
   marks.push(...lines(layout, lr, theme));
   history.commits.forEach((c, i) => {
     const lane = history.branches.findIndex((b) => b.name === c.branch);
