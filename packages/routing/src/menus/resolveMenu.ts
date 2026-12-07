@@ -3,7 +3,7 @@ import {
   isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt,
   prefStatusIn, prefStatusUnder, prefValueAt, resolvePrefGroupConditions,
   type PrefConditionJudge, type PrefOwner,
-  type PrefAction, type PrefBoolean, type PrefColor, type PrefConditionReader, type PrefEnum, type PrefGroup,
+  type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefConditionReader, type PrefEnum, type PrefGroup,
   type PrefField, type PrefGroupAs, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
   type PrefPaint, type PrefSection, type PrefString, type PrefUnion,
 } from '@weasel-js/prefs-schema';
@@ -176,6 +176,18 @@ function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): Menu
   return items.map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));
 }
 
+/** The items of an `actions` leaf's group, in registry order but for the keys its `order` names, which lead. */
+function groupItems(ctx: Ctx, leaf: PrefActions): ActionItem[] {
+  const items = ctx.src.actions().filter((a) => a.group === leaf.group).flatMap(actionItems);
+  const order = leaf.order;
+  if (!order?.length) return items;
+  const rank = (it: ActionItem): number => {
+    const at = order.indexOf(it.key);
+    return at < 0 ? order.length : at;
+  };
+  return items.map((it, i) => ({ it, i, r: rank(it) })).sort((a, b) => a.r - b.r || a.i - b.i).map(({ it }) => it);
+}
+
 /** `key` names the row; `path` is where its value lives, which differs from
  *  `key` only for a leaf reached through an alias. */
 function leafRows(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolean): MenuEntry[] {
@@ -186,12 +198,7 @@ function leafRows(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: bool
 function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolean): MenuEntry[] {
   switch (leaf.kind) {
     case 'action': return actionRows(ctx, leaf as PrefAction, key, off);
-    case 'actions': {
-      const group = (leaf as { group: string }).group;
-      return ctx.src.actions()
-        .filter((a) => a.group === group)
-        .flatMap((a) => actionItems(a).map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off)));
-    }
+    case 'actions': return groupItems(ctx, leaf as PrefActions).map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));
     case 'boolean': return booleanRows(ctx.src, leaf as PrefBoolean, key, path, off);
     case 'enum': return enumRows(ctx.src, leaf as PrefEnum, key, path, off);
     case 'number': return numberRows(ctx.src, leaf as PrefNumber, key, path, off);

@@ -12,6 +12,9 @@ const settings: Action['settings'] = {
 };
 const actions: Action[] = [
   { id: 'tune', label: 'Tune', icon: toIconRef('test:generic')!, invoker: immediate, settings },
+  { id: 'a', label: 'A', group: 'g', invoker: immediate },
+  { id: 'b', label: 'B', group: 'g', invoker: immediate },
+  { id: 'c', label: 'C', group: 'g', invoker: immediate },
   { id: 'cut', label: 'Cut', invoker: immediate, defaultBinding: { kind: 'key', key: 'x', mods: { mod: true } } },
 ];
 const sources = (extra: Partial<MenuSources> = {}): MenuSources =>
@@ -35,5 +38,13 @@ describe('an action leaf', () => {
     const off = pref.action('cut', { activeIf: { path: 'on', is: false } });
     expect(rows({ on, off }, src).map((r) => (r as { checked?: boolean }).checked)).toEqual([true, false]);
     expect(rows({ cut: pref.action('cut') }, src)[0]).toMatchObject({ checked: false });
+  });
+});
+
+describe('an actions leaf', () => {
+  it('lists the actions its order names first, in that order, and the rest after in registry order', () => {
+    const labels = (order?: string[]) => rows({ g: pref.actions('g', order ? { order } : {}) }).map((r) => (r as { label: string }).label);
+    expect(labels()).toEqual(['A', 'B', 'C']);
+    expect(labels(['c', 'a'])).toEqual(['C', 'A', 'B']);
   });
 });
