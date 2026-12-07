@@ -28,6 +28,9 @@ export function hexColor(text: string, alpha: boolean, keep?: string): string | 
   return `${written}${(keep && tryNormalizeHex(keep, 'rgba')?.slice(7)) || 'ff'}`;
 }
 
+/** Whether `a` and `b` are one color, alpha included; a color that is no hex compares as written. */
+const sameColor = (a: string, b: string): boolean => (hexColor(a, true) ?? a) === (hexColor(b, true) ?? b);
+
 /**
  * `entries` with every color row that has a `set` and is not disabled made a submenu: one row per `palette` color,
  * drawn as its swatch, which writes that color, then a text row holding the hex, which writes what is typed into
@@ -50,7 +53,7 @@ export function withColorPickers(
         // Checked when choosing it would write the color held now, alpha included.
         get checked() {
           const held = now();
-          return held !== undefined && (hexColor(held, true) ?? held) === hexColor(writes(held), true);
+          return held !== undefined && sameColor(held, writes(held));
         },
         run: () => c().setColor(e, writes(now())),
       };
