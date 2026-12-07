@@ -40,6 +40,16 @@ function unusualNames(names: readonly string[]): string[] {
   return names.filter((n) => /[\s\d.+\-−*×/÷()]/.test(n)).sort((a, b) => b.length - a.length);
 }
 
+/** Where `m`'s exponent starts, when a name in `names` starts there and reads at least to the exponent's end. */
+function namedExponent(m: RegExpExecArray, names: readonly string[]): number | undefined {
+  const e = m[1]!.search(/[eE]/);
+  if (e < 0 || names.length === 0) return undefined;
+  const start = m.index + m[0].indexOf(m[1]!);
+  const from = start + e;
+  const through = m[1]!.length - e;
+  return names.some((n) => n.length >= through && m.input.startsWith(n, from)) ? from : undefined;
+}
+
 function tokenize(text: string, names: readonly string[]): Token[] {
   const tokens: Token[] = [];
   let at = 0;
@@ -71,6 +81,14 @@ function tokenize(text: string, names: readonly string[]): Token[] {
     if (m[1] === undefined) {
       const op = m[3]!;
       tokens.push({ kind: 'op', op: Object.hasOwn(OPS, op) ? OPS[op]! : op });
+      continue;
+    }
+    const exponentAt = namedExponent(m, names);
+    if (exponentAt !== undefined) {
+      // A name the system carries outranks an exponent it spells: `1E3` in a unit named `E3`.
+      const unit = unitAt(exponentAt, undefined)!;
+      at = exponentAt + unit.length;
+      tokens.push({ kind: 'value', value: Number(m[1].slice(0, m[1].search(/[eE]/))), unit });
       continue;
     }
     const value = Number(m[1].replace(MINUS_SIGN, '-'));

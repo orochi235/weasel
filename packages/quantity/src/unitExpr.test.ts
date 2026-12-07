@@ -159,3 +159,13 @@ describe('a stored expression nested past the parser\'s limit', () => {
     expect(resolveUnitExpr(`${'-('.repeat(500)}1${')'.repeat(500)}`)).toBe(1);
   });
 });
+
+describe('a unit name spelled like an exponent', () => {
+  const SYSTEM: UnitSystem = { base: 'u', units: { u: 1, E3: 2 } };
+
+  it('reads as the unit the system names, written onto the number or apart', () => {
+    expect(resolveUnitExpr('1 E3', { unitSystem: SYSTEM })).toBe(2);
+    expect(resolveUnitExpr('1E3', { unitSystem: SYSTEM })).toBe(2);
+    expect(resolveUnitExpr('1.5E3 + 1e3', { unitSystem: SYSTEM })).toBe(1003);
+  });
+});
