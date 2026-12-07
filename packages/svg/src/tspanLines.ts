@@ -33,6 +33,9 @@ export const statesLines = (tspan: Element): boolean => tspan.hasAttribute(LINES
 /** UAX #14's hard breaks, a CR LF pair counted once, as text layout breaks lines. */
 export const HARD_BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/g;
 
+/** Where a line opens other than at the text's `x`, and the attributes that anchor it there. */
+export interface LineStart { x: number; attrs: readonly string[] }
+
 /** A run's text, and its `<tspan>`'s attributes or `null` for bare text. */
 export interface LinePiece { text: string; attrs: readonly string[] | null }
 
@@ -42,11 +45,16 @@ export interface LinePiece { text: string; attrs: readonly string[] | null }
  * `pitch` per line stepped. Breaks that end the text go on an empty tspan,
  * which only weasel's reader acts on. `lead` is the `<text>`'s own `dy`, which
  * a tspan's `dy` replaces, so a tspan opening the first glyphs adds it to its own.
+ * `starts`, by line, places a line that opens other than at `x`.
  */
-export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number, lead = 0): string {
+export function linesXml(
+  pieces: readonly LinePiece[], x: number, pitch: number, lead = 0, starts: readonly (LineStart | null)[] = [],
+): string {
   let out = '';
   let pending = 0;
   let wrote = false;
+  /** Which line of the text the pen is on. */
+  let line = 0;
   const tspan = (attrs: readonly string[], text: string): string =>
     `<tspan${attrs.map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
   const lineAttrs = (): string[] => {
@@ -56,7 +64,8 @@ export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number,
     for (const n of before.reverse()) out += tspan([`x="${trimNumber(x)}"`, `dy="${trimNumber(n * pitch)}"`, `${LINES_ATTR}="${n}"`], '');
     pending = last;
     const dy = trimNumber(pending * pitch + (wrote ? 0 : lead));
-    const attrs = [`x="${trimNumber(x)}"`, `dy="${dy}"`];
+    const start = starts[line];
+    const attrs = [`x="${trimNumber(start?.x ?? x)}"`, `dy="${dy}"`, ...(start?.attrs ?? [])];
     // Before any text, or with a pitch too small to write, a line-opening
     // tspan reads as no break at all, so the count is stated there even when it is one.
     if (pending > 1 || !wrote || dy === '0') attrs.push(`${LINES_ATTR}="${pending}"`);
@@ -64,11 +73,14 @@ export function linesXml(pieces: readonly LinePiece[], x: number, pitch: number,
     return attrs;
   };
   for (const piece of pieces) {
-    piece.text.split(HARD_BREAKS).forEach((line, i) => {
-      if (i > 0) pending++;
-      if (line === '') return;
+    piece.text.split(HARD_BREAKS).forEach((text, i) => {
+      if (i > 0) {
+        pending++;
+        line++;
+      }
+      if (text === '') return;
       const attrs = [...(piece.attrs ?? []), ...lineAttrs()];
-      out += piece.attrs === null && attrs.length === 0 ? escapeText(line) : tspan(attrs, line);
+      out += piece.attrs === null && attrs.length === 0 ? escapeText(text) : tspan(attrs, text);
       wrote = true;
     });
   }

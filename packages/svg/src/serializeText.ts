@@ -9,7 +9,7 @@ import { metaAttrsXml, metaElementsXml } from './metaXml';
 import type { SvgTextNode } from './types';
 import { trimNumber } from './transform';
 import type { PaintServerRegistry } from './paintServers';
-import { anchorOffset, svgDirection } from './textAnchor';
+import { anchorOffset, lineStarts, svgDirection } from './textAnchor';
 import { boxTransformAttr } from './placeBox';
 import { coreStrokeAttrs, opacityAttr, type Warn } from './strokeAttrs';
 import { LINE_HEIGHT_ATTR, linesXml } from './tspanLines';
@@ -125,7 +125,7 @@ export function textXml(
     : [{ text: node.text, attrs: null }];
   const body = layout
     ? laidLinesXml(pieces, layout, { anchor, rtl: direction === 'rtl' })
-    : linesXml(pieces, x, resolved.fontSize * resolved.lineHeight, leading ?? 0);
+    : linesXml(pieces, x, resolved.fontSize * resolved.lineHeight, leading ?? 0, lineStarts(node, direction));
   const metaAttrs = metaAttrsXml(node.meta, namespaces);
   const metaEls = metaElementsXml(node.meta, namespaces);
   return `<text ${attrs.join(' ')}${metaAttrs}>${body}${metaEls}</text>`;
