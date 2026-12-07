@@ -44,6 +44,12 @@ describe('stroke-dashoffset', () => {
     expect((draft!.data as { stroke?: { dashOffset?: number } }).stroke?.dashOffset).toBe(1.25);
   });
 
+  it('is written on a solid stroke, for a dash an animation supplies', () => {
+    const svg = serializeSvg([line({ dashOffset: 3 })]);
+    expect(svg).toContain('stroke-dashoffset="3"');
+    expect((parseSvg(svg).nodes[0] as SvgPathNode).stroke?.dashOffset).toBe(3);
+  });
+
   it('writes every dash length to six places, the first included', () => {
     expect(serializeSvg([line({ dash: [2.5, 1.25, 0.125] })])).toContain('stroke-dasharray="2.5 1.25 0.125"');
   });

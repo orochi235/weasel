@@ -118,10 +118,9 @@ export function strokeAttrsFor(
   return attrs;
 }
 
-/** `stroke-dasharray` and `stroke-dashoffset`, the offset only beside a dash it moves. */
+/** `stroke-dasharray` and `stroke-dashoffset`; the offset on a solid stroke too, where an animated dash takes it up. */
 function dashAttrs(stroke: { dash?: readonly number[]; dashOffset?: number }): string[] {
-  if (!stroke.dash || stroke.dash.length === 0) return [];
-  const attrs = [`stroke-dasharray="${stroke.dash.map((n) => trimNumber(n)).join(' ')}"`];
+  const attrs = stroke.dash && stroke.dash.length > 0 ? [`stroke-dasharray="${stroke.dash.map((n) => trimNumber(n)).join(' ')}"`] : [];
   if (stroke.dashOffset && Number.isFinite(stroke.dashOffset)) {
     attrs.push(`stroke-dashoffset="${trimNumber(stroke.dashOffset)}"`);
   }
