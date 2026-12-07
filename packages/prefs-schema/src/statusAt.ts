@@ -126,6 +126,25 @@ export function prefStatusIn(owner: PrefOwner, path: string, holds: PrefConditio
 const under = (prefix: string, key: string): string => (prefix === '' ? key : `${prefix}.${key}`);
 
 /**
+ * The owner `node` makes for what it holds, directly in `owner`: a section, or a union's variant, whose leaves sit at
+ * `paths`. Neither adds a step to a path, so where `owner`'s switch is among those leaves or inside one, `node` is on
+ * the way to it, as such a leaf would be.
+ */
+export function prefSectionOwner(owner: PrefOwner, node: PrefOwner['node'], paths: readonly string[], holds: PrefConditionJudge): PrefOwner {
+  const reads = (by: PrefOwner): boolean => paths.some((path) => switchReads(by, path) !== undefined);
+  const spared = disablesOwn(owner) && reads(owner);
+  const { status, switchOf } = owner;
+  const sits = spared
+    ? prefStatusUnder(owner.above, { showIf: owner.node.showIf }, holds)
+    : switchOf === undefined || !status.enabled || reads(switchOf) ? status : { shown: status.shown, enabled: false };
+  return prefOwner(node, prefStatusUnder(sits, node, holds), sits, owner.entry, spared ? owner : switchOf);
+}
+
+/** The paths of the leaves a section's `members` or an object's `children` hold, under `prefix`. */
+export const prefLeafPathsIn = (members: PrefSection['members'], prefix: string): string[] =>
+  prefSectionLeaves(members).map(([key]) => under(prefix, key));
+
+/**
  * The keys of the variants `holds` says the union at `path` holds, every key where it names none (a judge over
  * several values that differ, or a path through any entry). Inside the entry at `entry`, its tag is read from the
  * entry.
@@ -158,7 +177,8 @@ function statusMatching(
 ): PrefStatus | undefined {
   for (const [key, child] of Object.entries(held)) {
     if (!isPrefLeaf(child)) {
-      const found = statusMatching(child.members, prefix, rest, prefOwner(child, prefStatusUnder(owner.status, child, holds), owner.status, owner.entry, owner.switchOf), holds, narrow, match);
+      const inner = prefSectionOwner(owner, child, prefLeafPathsIn(child.members, prefix), holds);
+      const found = statusMatching(child.members, prefix, rest, inner, holds, narrow, match);
       if (found) return found;
       continue;
     }

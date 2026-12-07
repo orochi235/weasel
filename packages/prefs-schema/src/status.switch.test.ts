@@ -81,6 +81,37 @@ describe("a node's enableIf and the leaves it reads", () => {
   });
 });
 
+describe('a switch under a section', () => {
+  it('is spared as if it sat directly in the object leaf the section is in', () => {
+    const schema: PrefGroup = {
+      name: '',
+      children: {
+        stroke: {
+          kind: 'object', name: 'Stroke', description: '', default: {}, enableIf: { path: 'stroke.on' },
+          children: { edge: { name: 'Edge', members: { on: bool('On'), width: num('Width') } } },
+        } as PrefLeaf,
+      },
+    };
+    const bare = over({ stroke: { on: false } });
+    expect([...applyPrefConditions(schema, bare).disabled].sort()).toEqual(['stroke', 'stroke.width']);
+    expect(prefStatusAt(schema, 'stroke.on', bare).enabled).toBe(true);
+    expect(prefStatusAt(schema, 'stroke.width', bare).enabled).toBe(false);
+  });
+
+  it('is spared through a nested section by the section that reads it', () => {
+    const section: PrefSection = {
+      name: 'Root',
+      members: {
+        look: { name: 'Look', enableIf: { path: 'lit' }, members: { more: { name: 'More', members: { lit: bool('Lit'), gain: num('Gain') } } } },
+      },
+    };
+    const dark = over({ lit: false });
+    expect([...applyPrefConditions(section, dark).disabled].sort()).toEqual(['#look', 'gain']);
+    expect(prefStatusAt(section, 'lit', dark).enabled).toBe(true);
+    expect(prefStatusAt(section, 'gain', dark).enabled).toBe(false);
+  });
+});
+
 describe("an item's enableIf that reads the entry, and the field it reads", () => {
   const obj = (name: string, children: Record<string, PrefLeaf>, extra: Partial<PrefLeaf> = {}): PrefLeaf =>
     ({ kind: 'object', name, description: '', default: {}, children, ...extra }) as PrefLeaf;

@@ -13,7 +13,7 @@ import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import type { PrefLeaf, PrefObject } from './schema';
-import { PREF_ENTRY, ROOT_PREF_STATUS, prefAliasStatus, prefHeldVariants, prefOwner, prefStatusIn, prefSwitchOf, prefStatusUnder, prefSectionPath, type PrefOwner, type PrefStatus } from './statusAt';
+import { PREF_ENTRY, ROOT_PREF_STATUS, prefAliasStatus, prefHeldVariants, prefLeafPathsIn, prefOwner, prefSectionOwner, prefStatusIn, prefSwitchOf, prefStatusUnder, prefSectionPath, type PrefOwner, type PrefStatus } from './statusAt';
 import type { PrefUnion } from './union';
 
 export { PREF_CONDITION_FIELDS, prefJudge, prefReader, type PrefConditionField, type PrefConditionJudge, type PrefEntry } from './judge';
@@ -148,21 +148,20 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
       const at = under(prefix, key);
       const kept = isPrefLeaf(child)
         ? leaf(child, at, prefStatusIn(owner, at, holds), holds, owner.entry, prefSwitchOf(owner, at))
-        : section(child, prefix, prefSectionPath(within, key), owner.status, holds, owner.entry, owner.switchOf);
+        : section(child, prefix, prefSectionPath(within, key), owner, holds);
       changed ||= kept !== child;
       if (kept !== null) setOwnPrefValue(out, key, kept);
     }
     return changed ? out : held;
   };
 
-  const section = (
-    node: PrefSection, prefix: string, path: string, above: PrefStatus, holds: PrefConditionJudge, entry?: string, switchOf?: PrefOwner,
-  ): PrefSection | null => {
-    const status = prefStatusUnder(above, node, holds);
+  const section = (node: PrefSection, prefix: string, path: string, outer: PrefOwner, holds: PrefConditionJudge): PrefSection | null => {
+    const owner = prefSectionOwner(outer, node, prefLeafPathsIn(node.members, prefix), holds);
+    const { status } = owner;
     if (!status.shown && !keepHidden) return null;
     if (!status.shown) hidden.add(path);
     if (!status.enabled) disabled.add(path);
-    const kept = members(node.members, prefix, prefOwner(node, status, above, entry, switchOf), holds, path);
+    const kept = members(node.members, prefix, owner, holds, path);
     if (Object.keys(kept).length === 0 && !keepEmpty) return null;
     return kept === node.members ? node : { ...node, members: kept };
   };
