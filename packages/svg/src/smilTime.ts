@@ -56,11 +56,21 @@ export interface Interval { begin: number; end: number; pass: number }
 
 type Warn = (message: string) => void;
 
-/** The interval of each animation element, resolved through the others' begins and ends. */
-export function createTimes(doc: Document, warn: Warn): (el: Element) => Interval | null {
+/**
+ * The interval of each animation element, resolved through the others' begins and ends. One resolved while a
+ * chain of them that comes back to it was cut is not kept, nor are its warnings, since a later call can resolve it.
+ */
+export function createTimes(doc: Document, emit: Warn): (el: Element) => Interval | null {
   const known = new Map<Element, Interval | null>();
-  const resolving = new Set<Element>();
-
+  /** Each element being resolved, outermost first, with the warnings its resolution gave so far. */
+  const frames: { el: Element; said: string[] }[] = [];
+  /** The outermost frame a cut chain came back to, under the frame being resolved. */
+  let cutAt = Infinity;
+  const warn: Warn = (message) => {
+    const frame = frames.at(-1);
+    if (frame) frame.said.push(message);
+    else emit(message);
+  };
   /** Where `ref` falls on the document's clock, for `of`'s begin or end (`which`); null, warned, where nothing tells. */
   const resolve = (ref: TimeRef, of: Element, which: 'begins' | 'ends'): number | null => {
     if (ref.kind === 'offset') return ref.ms;
@@ -105,11 +115,28 @@ export function createTimes(doc: Document, warn: Warn): (el: Element) => Interva
 
   function intervalOf(el: Element): Interval | null {
     if (known.has(el)) return known.get(el)!;
-    if (resolving.has(el)) {
-      warn(`${nameOf(el)} is timed by a chain that comes back to it`);
+    const open = frames.findIndex((f) => f.el === el);
+    if (open >= 0) {
+      frames[open].said.push(`${nameOf(el)} is timed by a chain that comes back to it`);
+      cutAt = Math.min(cutAt, open);
       return null;
     }
-    resolving.add(el);
+    const depth = frames.push({ el, said: [] }) - 1;
+    const outer = cutAt;
+    cutAt = Infinity;
+    const out = freshIntervalOf(el);
+    const { said } = frames.pop()!;
+    const settled = cutAt >= depth;
+    cutAt = Math.min(outer, settled ? Infinity : cutAt);
+    if (settled) {
+      known.set(el, out);
+      for (const message of said) emit(message);
+    }
+    return out;
+  }
+
+  /** `el`'s interval, worked out afresh. */
+  function freshIntervalOf(el: Element): Interval | null {
     const begin = earliest(el.getAttribute('begin'), el, 'begins', 0);
     const durRaw = el.getAttribute('dur');
     const dur = durRaw === null || durRaw.trim() === 'indefinite' ? Infinity : clockValue(durRaw);
@@ -127,8 +154,6 @@ export function createTimes(doc: Document, warn: Warn): (el: Element) => Interva
       if (end === begin) warn(`${nameOf(el)} ends where it begins; it plays nothing`);
       out = Number.isNaN(active) || active <= 0 ? null : { begin, end: begin + active, pass: dur };
     }
-    resolving.delete(el);
-    known.set(el, out);
     return out;
   }
   return intervalOf;

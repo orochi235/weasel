@@ -93,4 +93,10 @@ describe('SMIL syncbase times', () => {
     expect(tracks.map((t) => t.label)).not.toContain('#b');
     expect(warnings).toContain("#b begins at #a's repeat 0, which it never reaches");
   });
+
+  it('resolves an animation whose chain came back to one still being resolved, once that one has a time', () => {
+    const { tracks, warnings } = labels('<animate id="a" href="#r" attributeName="x" from="0" to="1" dur="1s" begin="b.begin;1s"/><animate id="b" href="#r" attributeName="y" from="0" to="1" dur="1s" begin="a.begin+1s"/>');
+    expect(tracks.map((t) => [t.label, t.keys[0].t])).toEqual([['#a', 1000], ['#b', 2000]]);
+    expect(warnings.filter((w) => w.startsWith('#b'))).toEqual([]);
+  });
 });
