@@ -198,4 +198,17 @@ describe('<Orbit>', () => {
     expect(last()?.yaw).toBe(OPEN.yaw);
     expect(camera.zoomRange()).toEqual({ min: 10 / 500, max: 10 / 0.5 });
   });
+
+  it('leaves a double click alone with no home to go to', () => {
+    for (const home of [undefined, () => null]) {
+      const { host, seen } = mount(undefined, { home });
+      act(() => {
+        pointer(host, 'pointerdown', 50, 50);
+        pointer(host, 'pointerup', 50, 50);
+        pointer(host, 'pointerdown', 50, 50);
+        pointer(host, 'pointerup', 50, 50);
+      });
+      expect(seen).toEqual([]);
+    }
+  });
 });

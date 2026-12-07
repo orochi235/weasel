@@ -191,10 +191,12 @@ function OrbitDispatch({
     wheel,
     trackpadPinch,
     touchPinch,
-    home: homes,
+    home: homeGesture,
   } = resolveGestures(gestures, {
     home: true,
   });
+  // With nowhere to go, a double click is the page's.
+  const homes = homeGesture && home !== undefined;
   const labMenu = useContext(LabContextMenusContext);
 
   // Written by each commit and by `set`, ahead of the render it asks for — two
@@ -216,7 +218,7 @@ function OrbitDispatch({
       size: () => clientSize(hostRef.current) ?? { width: 1, height: 1 },
       limits: () => live.current.limits ?? NO_LIMITS,
       up: () => live.current.up,
-      home: () => live.current.home?.() ?? live.current.view,
+      home: () => live.current.home?.() ?? null,
     };
   }, [hostRef]);
   const zoomView = useMemo(
