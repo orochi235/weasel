@@ -28,6 +28,9 @@ export interface MenuControllerOptions {
   beforeClose?(): void;
   /** An arrow key ran off the menu: back from the first level (-1), or forward from a row with no submenu (1). */
   onEdge?(dir: -1 | 1): void;
+  /** Enter or Space on an enabled value row of `level`, with no typeahead search taking the key: open its field or
+   *  picker. */
+  onEdit?(level: number, index: number): void;
   /** Clock and timer, injected so tests and headless hosts control time. */
   scheduler?: Scheduler;
 }
@@ -158,6 +161,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       if (effect.kind === 'choose') choose(effect.level, effect.index);
       else if (effect.kind === 'close') finish();
       else if (effect.kind === 'edge') opts.onEdge?.(effect.dir);
+      else if (effect.kind === 'edit') opts.onEdit?.(effect.level, effect.index);
       else if (effect.kind === 'step') {
         const e = entryAt(effect.level, effect.index);
         if (e?.kind === 'number') numbers.spin(e, effect.dir > 0 ? 'ArrowUp' : 'ArrowDown');

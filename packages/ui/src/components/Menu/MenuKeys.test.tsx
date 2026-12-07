@@ -1,6 +1,6 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { MenuEntry } from '@weasel-js/menu';
+import { TYPEAHEAD_RESET_MS, type MenuEntry } from '@weasel-js/menu';
 import { OpenPanels } from './ContextMenuHost';
 
 afterEach(cleanup);
@@ -27,4 +27,24 @@ it('leaves an Enter an input method owns to it, running nothing and focusing no 
   act(() => { fireEvent.keyDown(menu, { key: 'ArrowDown' }); });
   act(() => { fireEvent.keyDown(menu, { key: 'Enter', keyCode: 229 }); });
   expect(document.activeElement).toBe(menu);
+});
+
+it('takes Space as part of a typeahead search under way on a value row, and opens its field once the search has lapsed', () => {
+  vi.useFakeTimers();
+  try {
+    const entries: MenuEntry[] = [
+      { kind: 'item', key: 'cut', label: 'Cut', run: () => {} },
+      { kind: 'text', key: 'name', label: 'Layer Name', value: 'Layer 1', set: () => {} },
+    ];
+    render(<OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 0 }, source: 'keyboard' }} close={() => {}} />);
+    const menu = screen.getByRole('menu');
+    for (const k of 'layer ') act(() => { fireEvent.keyDown(menu, { key: k }); });
+    expect(menu.getAttribute('aria-activedescendant')).toBe(screen.getByRole('menuitem', { name: /Layer Name/ }).id);
+    expect(document.activeElement).toBe(menu);
+    act(() => { vi.advanceTimersByTime(TYPEAHEAD_RESET_MS + 1); });
+    act(() => { fireEvent.keyDown(menu, { key: ' ' }); });
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Layer Name' }));
+  } finally {
+    vi.useRealTimers();
+  }
 });

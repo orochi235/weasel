@@ -80,6 +80,8 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
   // The menu's `seq` is a dependency so a new menu arms again while the prop stays true; a redraw does not.
   useLayoutEffect(() => { release.current = releaseRuns; }, [releaseRuns, open.seq]);
   const [drafts] = useState(() => createEmitter());
+  // Each panel's answer to Enter or Space on a value row, by level.
+  const [editors] = useState(() => new Map<number, (index: number) => void>());
   const drawn = useRef<readonly MenuEntry[] | null>(null);
   // One controller per menu, built where it is disposed, so StrictMode's rerun of this effect gets a live one.
   useLayoutEffect(() => {
@@ -91,13 +93,14 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
       beforeClose: () => drafts.emit(),
       onClose: () => latest.current.close(),
       onEdge: (dir) => edge.current?.(dir),
+      onEdit: (level, index) => editors.get(level)?.(index),
     });
     setController(c);
     return () => {
       drafts.emit();
       c.dispose();
     };
-  }, [open.seq, drafts]);
+  }, [open.seq, drafts, editors]);
   // A redraw of the same menu hands its controller the new entries, so the highlight and fields' drafts carry over.
   useLayoutEffect(() => {
     if (!controller || drawn.current === open.entries) return;
@@ -107,16 +110,17 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
   return controller
     ? (
       <MenuDraftsContext.Provider value={drafts}>
-        <Panels controller={controller} open={open} close={close} takeFocus={takeFocus} labelledBy={labelledBy} inside={inside} release={release} />
+        <Panels controller={controller} open={open} close={close} takeFocus={takeFocus} labelledBy={labelledBy} inside={inside} release={release} editors={editors} />
       </MenuDraftsContext.Provider>
     )
     : null;
 }
 
-function Panels({ controller, open, close, takeFocus, labelledBy, inside, release }: {
+function Panels({ controller, open, close, takeFocus, labelledBy, inside, release, editors }: {
   controller: MenuController; open: OpenMenu; close: () => void; takeFocus: boolean; labelledBy: string | undefined;
   inside: ((target: EventTarget | null) => boolean) | undefined;
   release: { current: boolean };
+  editors: Map<number, (index: number) => void>;
 }) {
   const idBase = useId();
   const panels = useRef(new Map<number, HTMLElement>());
@@ -177,6 +181,7 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
           releaseRuns={release}
           close={close}
           register={(el) => { if (el) panels.current.set(level, el); else panels.current.delete(level); }}
+          editors={editors}
         />
       ))}
     </MenuPartsContext.Provider>

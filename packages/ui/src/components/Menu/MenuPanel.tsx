@@ -27,8 +27,10 @@ export function MenuPanel(props: {
   releaseRuns: { readonly current: boolean };
   close(): void;
   register(el: HTMLElement | null): void;
+  /** Where the panel files its answer to the controller's `onEdit` for its level. */
+  editors: Map<number, (index: number) => void>;
 }) {
-  const { controller: c, level, entries, highlight, idBase, parentRow, anchor, focus } = props;
+  const { controller: c, level, entries, highlight, idBase, parentRow, anchor, focus, editors } = props;
   const ref = useRef<HTMLDivElement>(null);
   // The key of the color row whose picker is open.
   const [picking, setPicking] = useState<string | null>(null);
@@ -45,6 +47,11 @@ export function MenuPanel(props: {
   };
 
   usePlacement(ref, c, level, anchor, parentRow, idBase);
+  const activateNow = useLatest(activate);
+  useLayoutEffect(() => {
+    editors.set(level, (i) => activateNow.current(i));
+    return () => { editors.delete(level); };
+  }, [editors, level, activateNow]);
 
   // The picker goes once the menu moves on; a highlight cleared by the pointer leaving for the picker keeps it.
   const highlightKey = highlight == null ? null : entries[highlight]?.key ?? null;
@@ -72,10 +79,6 @@ export function MenuPanel(props: {
     if (imeKey(e.nativeEvent)) return;
     // AltGr, which types letters on many layouts, reports itself as Ctrl and Alt on Windows.
     if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return;
-    if ((e.key === 'Enter' || e.key === ' ') && highlight != null && activate(highlight)) {
-      e.preventDefault();
-      return;
-    }
     if (c.key(e.key, inlineDirection(e.currentTarget))) e.preventDefault();
   };
 
