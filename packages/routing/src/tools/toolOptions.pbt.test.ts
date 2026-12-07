@@ -74,7 +74,8 @@ describe('steppedOption', () => {
 });
 
 const PROTO_KEYS = ['__proto__', 'toString', 'constructor', 'valueOf', 'hasOwnProperty'];
-const optionKey = fc.oneof(fc.constantFrom(...PROTO_KEYS, 'size'), fc.string({ minLength: 1, maxLength: 3 }));
+// A key is one path segment: a dot would address a leaf in a group.
+const optionKey = fc.oneof(fc.constantFrom(...PROTO_KEYS, 'size'), fc.string({ minLength: 1, maxLength: 3 }).filter((k) => !k.includes('.')));
 
 function optionsOf(keys: readonly string[], shared: ReadonlySet<string>): ToolOptionsSpec {
   const children: Record<string, PrefNumber> = {};
