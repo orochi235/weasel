@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { useRef } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnnotationTargets } from './AnnotationTargets';
 import { createMarkStore } from './store';
@@ -162,5 +162,45 @@ describe('AnnotationTargets', () => {
       scroller.dispatchEvent(new Event('scroll', { bubbles: false, composed: false }));
     });
     expect(asked.mock.calls.length).toBe(before + 1);
+  });
+
+  it('asks for its targets again when the body attaches a target element in a commit of its own', async () => {
+    const { observed } = stubObserver();
+    const asked = vi.fn();
+    const store = createMarkStore({ targets: () => [] });
+    let reveal: () => void = () => {};
+    function Body({ paneRef }: { paneRef: RefObject<HTMLDivElement | null> }) {
+      const [ready, setReady] = useState(false);
+      reveal = () => setReady(true);
+      return ready ? <div ref={paneRef} data-testid="pane" /> : <p>loading</p>;
+    }
+    function Host() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      const capability: AnnotationsCapability = {
+        targets: () => {
+          asked();
+          return [{ id: 'pane', ref, content: { width: 0, height: 0 } }];
+        },
+      };
+      return (
+        <>
+          <Body paneRef={ref} />
+          <AnnotationTargets
+            capability={capability}
+            state={null}
+            config={null}
+            trial={{ id: 't', view: null }}
+            annotations={store}
+            activeToolId={null}
+          />
+        </>
+      );
+    }
+    const { findByTestId } = render(<Host />);
+    const before = asked.mock.calls.length;
+    act(() => reveal());
+    const pane = await findByTestId('pane');
+    await vi.waitFor(() => expect(asked.mock.calls.length).toBeGreaterThan(before));
+    expect(observed.has(pane)).toBe(true);
   });
 });

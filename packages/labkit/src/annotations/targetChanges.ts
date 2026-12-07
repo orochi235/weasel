@@ -24,9 +24,16 @@ function scrollRootsOf(el: Element): EventTarget[] {
  * Renders again when a target's element attaches, changes size or scrolls anything inside it, so `targets` is asked
  * again: a target whose content box is its element's own size, or whose `shown` follows a scroll offset, would
  * otherwise keep what it had at the trial's last render.
+ *
+ * `scope` is the element the instrument's body renders into. While a target's ref is empty, a change to the DOM under
+ * it may be that ref attaching in a commit this component took no part in, a body's own state or a Suspense reveal.
  */
-export function useTargetChanges(refs: readonly RefObject<HTMLElement | null>[]): void {
+export function useTargetChanges(
+  refs: readonly RefObject<HTMLElement | null>[],
+  scope: Element | null,
+): void {
   const [, bump] = useReducer((n: number) => n + 1, 0);
+  useAttachWatch(refs, scope, bump);
   const sizes = useRef(new Map<Element, string>());
   const scrollRoots = useRef(new Map<Element, EventTarget[]>());
   const observer = useRef<ResizeObserver | null>(null);
@@ -76,5 +83,37 @@ export function useTargetChanges(refs: readonly RefObject<HTMLElement | null>[])
       for (const r of roots) r.addEventListener('scroll', bump, { capture: true, passive: true });
       scrollRoots.current.set(el, roots);
     }
+  });
+}
+
+/** Calls `bump` when a DOM change under `scope` attaches one of `refs` that was empty, watching only while one is. */
+function useAttachWatch(
+  refs: readonly RefObject<HTMLElement | null>[],
+  scope: Element | null,
+  bump: () => void,
+): void {
+  const watching = useRef<{ observer: MutationObserver; scope: Element } | null>(null);
+  const empty = useRef<RefObject<HTMLElement | null>[]>([]);
+  useEffect(
+    () => () => {
+      watching.current?.observer.disconnect();
+      watching.current = null;
+    },
+    [],
+  );
+  // Every commit, as the observing above: which refs are empty changes with no signal here.
+  useEffect(() => {
+    empty.current = refs.filter((r) => r.current === null);
+    const want = empty.current.length > 0 && scope !== null && typeof MutationObserver !== 'undefined';
+    if (watching.current && (!want || watching.current.scope !== scope)) {
+      watching.current.observer.disconnect();
+      watching.current = null;
+    }
+    if (!want || watching.current || !scope) return;
+    const observer = new MutationObserver(() => {
+      if (empty.current.some((r) => r.current !== null)) bump();
+    });
+    observer.observe(scope, { childList: true, subtree: true });
+    watching.current = { observer, scope };
   });
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { TrialInfo } from '../state/types';
 import { AnnotationOverlay } from './AnnotationOverlay';
 import { useTargetChanges } from './targetChanges';
@@ -25,10 +26,17 @@ export function AnnotationTargets({
   activeToolId,
 }: AnnotationTargetsProps) {
   const targets = capability.targets(state, config, trial);
-  useTargetChanges(targets.map((t) => t.ref));
+  const [marker, setMarker] = useState<HTMLElement | null>(null);
+  // The trial's body, which the instrument renders its targets into; outside a trial, whatever holds this.
+  const scope = marker?.closest('.lk-trial__body') ?? marker?.parentElement ?? null;
+  useTargetChanges(
+    targets.map((t) => t.ref),
+    scope,
+  );
 
   return (
     <>
+      <span hidden ref={setMarker} />
       {targets.map((t) => (
         <AnnotationOverlay
           key={t.id}
