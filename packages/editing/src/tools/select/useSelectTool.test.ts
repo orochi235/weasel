@@ -52,7 +52,7 @@ function release(
   mods: Partial<Mods> = {},
 ): 'ran' | 'declined' {
   const action = actionOf(tool, 'select.collapseDeferred');
-  if (action.enabled?.() !== true) return 'declined';
+  if (action.enabled?.({ selection } as unknown as ActionDeps) !== true) return 'declined';
   if (action.invoker?.timing !== 'immediate') throw new Error('expected immediate');
   action.invoker.run({ selection } as unknown as ActionDeps, { mods: { ...NO_MODS, ...mods } });
   return 'ran';
@@ -178,7 +178,7 @@ describe('useSelectTool', () => {
     const sel = selectionStub(['solo']);
     press(tool, sel.api);            // single selection → nothing deferred
     expect(release(tool, sel.api)).toBe('declined');
-    expect(actionOf(tool, 'select.collapseDeferred').enabled?.())
+    expect(actionOf(tool, 'select.collapseDeferred').enabled?.({ selection: sel.api } as unknown as ActionDeps))
       .toBe(ActionDisabledReason.NotApplicable);
   });
 

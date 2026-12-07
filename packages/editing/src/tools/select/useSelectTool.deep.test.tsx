@@ -58,6 +58,7 @@ function harness(
     pick: (x: number, y: number, mods: Partial<Mods> = {}) => run('select.pick', x, y, mods),
     selection: () => [...result.current.sel.current],
     tool: () => result.current.tool,
+    deps: () => ({ selection: result.current.sel }) as unknown as ActionDeps,
   };
 }
 
@@ -106,7 +107,7 @@ describe('select.deep', () => {
     h.deep(25, 5);
     const collapse = (h.tool() as { actions?: readonly Action[] }).actions
       ?.find((a) => a.id === 'select.collapseDeferred');
-    expect(collapse?.enabled?.()).not.toBe(true);
+    expect(collapse?.enabled?.(h.deps())).not.toBe(true);
   });
 });
 
