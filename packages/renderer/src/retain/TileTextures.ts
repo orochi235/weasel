@@ -27,6 +27,8 @@ export class TileTextures {
   private readonly maxSide: number | undefined;
   /** Bumped when every texture is lost at once, as on context loss: a holder starts over. */
   generation = 0;
+  /** Bumped by every release, which a surface drawn from the tile no longer matches. */
+  released = 0;
 
   constructor(private readonly gpu: GpuDevice) {
     const samples = gpu.limits.samples;
@@ -113,6 +115,7 @@ export class TileTextures {
     const target = this.live.get(tile);
     if (!target) return;
     this.live.delete(tile);
+    this.released++;
     const list = this.pool.get(tile.size) ?? [];
     if (this.pooled >= POOL_KEPT) {
       const [size, from] = this.pool.entries().next().value!;
@@ -143,5 +146,6 @@ export class TileTextures {
     this.owned.clear();
     this.dropScratch();
     this.generation++;
+    this.released++;
   }
 }
