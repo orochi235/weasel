@@ -120,6 +120,11 @@ describe('fontString', () => {
     expect(fontString(s)).toBe('italic 600 18px "Helvetica"');
   });
 
+  it('writes a relative weight as the number layout resolves it to', () => {
+    const s = resolveTextStyle({ fontSize: 18, fontFamily: 'Helvetica', fontWeight: 'bolder' });
+    expect(fontString(s)).toBe('normal 700 18px "Helvetica"');
+  });
+
   it('uses defaults when none specified', () => {
     expect(fontString(DEFAULT_TEXT_STYLE)).toBe('normal 400 16px sans-serif');
   });

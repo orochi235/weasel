@@ -13,6 +13,7 @@ import { cssFamilyName } from '@weasel-js/font';
 import type { TextTransform } from './runs/textTransform';
 import type { FontVariantCaps } from './runs/smallCaps';
 import { DEFAULT_TAB_SIZE } from './layout/tabStops';
+import { numericWeight } from './runs/resolveRuns';
 
 /**
  * Horizontal alignment. `start` / `end` resolve against the reading direction;
@@ -296,7 +297,8 @@ export function resolveTextStyleInto(
 
 const NO_STYLE: TextStyle = Object.freeze({});
 
-/** Build a CSS `font` shorthand suitable for `ctx.font`. */
+/** Build a CSS `font` shorthand suitable for `ctx.font`, its weight the number layout resolves it to, so a
+ *  relative keyword (`'bolder'`) names the face the canvas draws whatever the element's parent weighs. */
 export function fontString(s: Pick<ResolvedTextStyle, 'fontStyle' | 'fontWeight' | 'fontSize' | 'fontFamily'>): string {
-  return `${s.fontStyle} ${s.fontWeight} ${s.fontSize}px ${cssFamilyName(s.fontFamily)}`;
+  return `${s.fontStyle} ${numericWeight(s.fontWeight)} ${s.fontSize}px ${cssFamilyName(s.fontFamily)}`;
 }
