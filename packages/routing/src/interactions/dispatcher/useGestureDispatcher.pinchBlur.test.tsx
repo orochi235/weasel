@@ -1,4 +1,5 @@
-/** A window blur mid-pinch ends the dispatched pinch; the rest of that WebKit gesture is held from the page, not stepped from a reset baseline. */
+/** A window blur mid-pinch ends the dispatched pinch; the rest of that WebKit gesture is held from the page, not stepped from a reset baseline.
+ *  Safari's ctrl-wheel copy of a claimed pinch is held the same way. */
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -44,5 +45,23 @@ describe('a window blur during a WebKit pinch', () => {
       c.dispatchEvent(gesture('gesturechange', 1.1));
     });
     expect(run).toHaveBeenCalledTimes(2);
+  });
+});
+
+const ctrlWheel = (): WheelEvent => new WheelEvent('wheel', { deltaY: 1, ctrlKey: true, bubbles: true, cancelable: true });
+
+describe('Safari\'s ctrl-wheel copy of a claimed WebKit pinch', () => {
+  it('reaches no later wheel listener on the canvas', () => {
+    render(
+      <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider><Probe run={vi.fn()} /></ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>,
+    );
+    const c = document.querySelector('canvas')!;
+    const host = vi.fn();
+    c.addEventListener('wheel', host, { capture: true });
+    act(() => {
+      c.dispatchEvent(gesture('gesturestart', 1));
+      c.dispatchEvent(ctrlWheel());
+    });
+    expect(host).not.toHaveBeenCalled();
   });
 });

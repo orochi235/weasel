@@ -28,7 +28,7 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean): {
     // ctrl+wheel. While a claimed gesture is live it is the only driver.
     if (pinchLive() && e.ctrlKey) {
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       return;
     }
     routeAt(null, e.clientX, e.clientY);
