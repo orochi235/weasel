@@ -52,6 +52,15 @@ describe('Timeline in graph mode', () => {
     expect(screen.getByTestId('inspected')).toHaveTextContent('900');
   });
 
+  it('reports the selection a re-sorting drag leaves only once its edit is reported', () => {
+    const log: string[] = [];
+    renderWithIcons(<Host onSelectionChange={(sel) => log.push(`select ${sel?.keyIndex}`)} onChange={() => log.push('change')} />);
+    fireEvent.pointerDown(graphKeys()[1]!, { clientX: 200, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 450, clientY: 10 });
+    fireEvent.pointerUp(document, { clientX: 450, clientY: 10 });
+    expect(log.slice(log.indexOf('select 1') + 1)).toEqual(['change', 'select 2']);
+  });
+
   it('keeps the selection on a key an arrow step re-sorts past its neighbor', () => {
     renderWithIcons(<Host />);
     const key = graphKeys()[1]!;
