@@ -5,7 +5,7 @@
  *
  * The path is written with its stroke attributes as usual but at
  * `stroke-width="0"`, which SVG draws as no stroke, and the real width, the
- * per-vertex widths, the nib, and the alignment ride in the private namespace. Straight after
+ * per-vertex widths, the nib, the alignment, and the trim ride in the private namespace. Straight after
  * it comes the stroke's outline as a filled path in the stroke's paint, marked
  * so the parser drops it and reads the stroke back off the path instead. The
  * outline draws the marker heads, so the path carries its markers in the
@@ -14,6 +14,7 @@
  * layer.
  */
 import { dashPattern, strokeToPath, vertexHalfWidths, type Stroke, type VertexWidth } from '@weasel-js/core';
+import type { StrokeTrim, TrimAt } from '@weasel-js/paint';
 import { pathToD, type Path } from '@weasel-js/geom';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { trimNumber } from './transform';
@@ -28,6 +29,7 @@ const ROLE = 'role';
 const OUTLINE = 'stroke-outline';
 const MARKS = 'stroke-marks';
 const GROUP = 'stroke-group';
+const TRIM = 'stroke-trim';
 const MARKER_ATTR = /^(marker-(?:start|mid|end))=/;
 /** An entry, or one side of a pair, that falls back to the stroke's `width`. */
 const UNSET = '-';
@@ -88,7 +90,33 @@ export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly str
     out.push(`${WEASEL_NS_PREFIX}:${JOIN_THRESHOLD}="${String(stroke.varyingWidthJoinThreshold)}"`);
   }
   if (stroke.align === 'inner' || stroke.align === 'outer') out.push(`${WEASEL_NS_PREFIX}:${ALIGN}="${stroke.align}"`);
+  // The path is written whole beside its trimmed outline, so the trim is kept for the reader to cut it again.
+  if (stroke.trim !== undefined) out.push(`${WEASEL_NS_PREFIX}:${TRIM}="${trimToken(stroke.trim)}"`);
   return out;
+}
+
+/** A trim as `<start> <end>`, then `anchor` where it paces by anchor: each edge a fraction, or `l`, `a`, or `s`
+ *  before a length, an anchor, or a subpath. */
+function trimToken(trim: StrokeTrim): string {
+  const at = (edge: TrimAt): string => (typeof edge === 'number' ? String(edge)
+    : 'length' in edge ? `l${edge.length}` : 'anchor' in edge ? `a${edge.anchor}` : `s${edge.subpath}`);
+  return `${at(trim.start ?? 0)} ${at(trim.end ?? 1)}${trim.pace === 'anchor' ? ' anchor' : ''}`;
+}
+
+/** The trim {@link trimToken} wrote, or `undefined` for one that does not read whole. */
+function trimOfToken(token: string): StrokeTrim | undefined {
+  const [start, end, pace, ...rest] = token.trim().split(/\s+/);
+  if (rest.length > 0 || (pace !== undefined && pace !== 'anchor')) return undefined;
+  const at = (t: string | undefined): TrimAt | undefined => {
+    const m = /^([las]?)(.+)$/.exec(t ?? '');
+    const n = m ? Number(m[2]) : NaN;
+    if (!m || !Number.isFinite(n)) return undefined;
+    return m[1] === 'l' ? { length: n } : m[1] === 'a' ? { anchor: n } : m[1] === 's' ? { subpath: n } : n;
+  };
+  const from = at(start);
+  const to = at(end);
+  if (from === undefined || to === undefined) return undefined;
+  return { start: from, end: to, ...(pace === 'anchor' ? { pace } : {}) };
 }
 
 /** `stroke`'s geometry as the kit's `Stroke`, without its paint. */
@@ -161,7 +189,7 @@ export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], trans
 }
 
 /** `stroke` as read off `el`, with the width, per-vertex widths, join threshold, nib,
- *  alignment, and markers an outlined stroke or a cut shaft keeps in the private namespace restored. */
+ *  alignment, trim, and markers an outlined stroke or a cut shaft keeps in the private namespace restored. */
 export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
   const width = parseFloat(attrOf(el, WIDTH) ?? '');
   if (!stroke) return stroke;
@@ -175,6 +203,8 @@ export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): 
   if (Number.isFinite(threshold)) out.varyingWidthJoinThreshold = threshold;
   const align = attrOf(el, ALIGN);
   if (align === 'inner' || align === 'outer') out.align = align;
+  const trim = trimOfToken(attrOf(el, TRIM) ?? '');
+  if (trim) out.trim = trim;
   return withPrivateMarkers(el, out);
 }
 
