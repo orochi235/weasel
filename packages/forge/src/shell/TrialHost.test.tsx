@@ -250,11 +250,14 @@ describe('TrialHost', () => {
     const onRendered = vi.fn();
     const { container } = render(
       <TrialHost layout="padded" setup={{}} config={{}} onRendered={onRendered}>
-        {() => <span>x</span>}
+        {() => <button type="button">x</button>}
       </TrialHost>,
     );
+    // Out of the tab order while unseen.
+    expect(container.querySelector('.fg-story')?.hasAttribute('inert')).toBe(true);
     await waitFor(() => expect(onRendered).toHaveBeenCalledTimes(1));
     expect(container.querySelector('.fg-story')?.hasAttribute('data-pending')).toBe(false);
+    expect(container.querySelector('.fg-story')?.hasAttribute('inert')).toBe(false);
   });
 
   it('still unhides itself when it left view and came back before its fonts settled', async () => {
