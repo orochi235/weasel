@@ -63,7 +63,7 @@ function useCaptureRun(
   /** Starts the capture inside the click and hands `then` the pending result, so a step the browser
    *  allows only during the click, a clipboard write, can start before the capture finishes. */
   const run = async (then: (r: Promise<CaptureResult>) => void | Promise<void>): Promise<void> => {
-    if (!marks || !target) return;
+    if (!marks || target === null) return;
     setBusy(true);
     setError(null);
     try {
@@ -158,14 +158,14 @@ export function ExportMenu() {
           <div className="lk-export__actions">
             <button
               type="button"
-              disabled={busy || !chosen}
+              disabled={busy || chosen === null}
               onClick={() => run(async (r) => downloadCapture(await r))}
             >
               Download
             </button>
             <button
               type="button"
-              disabled={busy || !chosen}
+              disabled={busy || chosen === null}
               onClick={() => run((r) => copyCapture(r, format))}
             >
               Copy
