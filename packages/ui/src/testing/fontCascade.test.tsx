@@ -14,6 +14,8 @@ function Broken(): never {
 let overlay: Element = document.body;
 const Popover = () => createPortal(<span className="wrong">menu</span>, overlay);
 const PopoverStory = () => <Popover />;
+const Caption = () => createPortal('bare caption', overlay);
+const CaptionStory = () => <Caption />;
 
 const Collection = () => (
   <ListBox aria-label="Choices">
@@ -96,6 +98,20 @@ describe('caseStrays', () => {
     try {
       const found = await caseStrays(PopoverStory, { kit, mounted: new Set() });
       expect(found).toEqual([expect.stringContaining('Wrong Face')]);
+    } finally {
+      overlay.remove();
+      sheet.remove();
+    }
+  });
+
+  it('judges text a kit component portals straight into a container', async () => {
+    overlay = document.body.appendChild(document.createElement('div'));
+    overlay.className = 'wrong';
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = WRONG;
+    const kit: Kit = { types: new Set([Caption]), names: new Set(['Caption']) };
+    try {
+      expect(await caseStrays(CaptionStory, { kit, mounted: new Set() })).toEqual([expect.stringContaining('"bare caption"')]);
     } finally {
       overlay.remove();
       sheet.remove();

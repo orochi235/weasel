@@ -100,6 +100,7 @@ interface Fiber {
   elementType: unknown;
   child: Fiber | null;
   sibling: Fiber | null;
+  return: Fiber | null;
   stateNode: unknown;
   memoizedState?: unknown;
   _debugOwner?: Fiber | null;
@@ -114,12 +115,25 @@ export interface Kit {
   readonly names: ReadonlySet<string>;
 }
 
-/** Whether a kit component made `el`: some owner up its chain is one. Markup a story writes itself is the consumer's. */
-function kitMade(el: Element, kit: Kit): boolean {
-  const key = Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
-  let owner = key ? (el as unknown as Record<string, Fiber>)[key]!._debugOwner : null;
-  for (; owner; owner = owner._debugOwner) if (isKit(kit, owner.type)) return true;
+function fiberOf(node: Node): Fiber | undefined {
+  const key = Object.keys(node).find((k) => k.startsWith('__reactFiber$'));
+  return key ? (node as unknown as Record<string, Fiber>)[key] : undefined;
+}
+
+/** Whether `fiber` or some owner up its chain is a kit component. */
+function ownedByKit(fiber: Fiber | null | undefined, kit: Kit): boolean {
+  for (let at = fiber; at; at = at._debugOwner) if (isKit(kit, at.type)) return true;
   return false;
+}
+
+/** Whether a kit component made `el`: some owner up its chain is one. Markup a story writes itself is the consumer's. */
+const kitMade = (el: Element, kit: Kit) => ownedByKit(fiberOf(el)?._debugOwner, kit);
+
+/** Whether `text` is one a kit component portaled straight into a container: its DOM parent is no element of the
+ *  tree, so the portal's place in the tree says who made it. */
+function portaledByKit(text: Text, kit: Kit): boolean {
+  const portal = fiberOf(text)?.return;
+  return portal?.tag === HOST_PORTAL && ownedByKit(portal.return, kit);
 }
 
 /** The text nodes in `root`, itself included. */
@@ -134,8 +148,8 @@ function textsUnder(root: Node): Text[] {
 /** What under `root` that a kit component made is not in the face its nearest root set, or a role's. */
 export function strays(root: Node, kit: Kit): string[] {
   const out: string[] = [];
-  const judge = (el: Element, what: string) => {
-    if (!kitMade(el, kit) || !shown(el)) return;
+  const judge = (el: Element, what: string, made = kitMade(el, kit)) => {
+    if (!made || !shown(el)) return;
     const faces = facesOf(el);
     const face = faces[0] ?? '';
     const home = rootOf(el);
@@ -146,7 +160,7 @@ export function strays(root: Node, kit: Kit): string[] {
   for (const node of textsUnder(root)) {
     const el = node.parentElement;
     if (!el || !node.textContent?.trim() || el.closest('style, script, template, noscript')) continue;
-    judge(el, node.textContent.trim());
+    judge(el, node.textContent.trim(), kitMade(el, kit) || portaledByKit(node, kit));
   }
   if (root instanceof Element) {
     for (const el of [root, ...root.querySelectorAll(TEXT_CONTROLS)]) if (el.matches(TEXT_CONTROLS)) judge(el, `<${el.localName}>`);
