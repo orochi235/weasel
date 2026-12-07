@@ -57,6 +57,9 @@ const KEYS = [
   { id: 'lab.transport.reverse', label: 'Reverse', key: 'r' },
 ] as const;
 
+/** Keys that flip a state, which a held key's autorepeat would flip back and forth. */
+const TOGGLES = new Set<string>([' ', 'r']);
+
 /** One keyed transport: where it sits, and the control it works. */
 interface KeyedTransport {
   anchor: () => Element | null;
@@ -99,7 +102,13 @@ export function useTransportKeyActions(
       label,
       defaultBinding: [{ spec: { kind: 'key', key, mods: { shift: 'optional' } } }],
       enabled: () => (act(key) ? true : ActionDisabledReason.NotApplicable),
-      invoker: { timing: 'immediate', run: () => act(key)?.() },
+      invoker: {
+        timing: 'immediate',
+        run: (_deps, params) => {
+          if (TOGGLES.has(key) && params?.repeat === true) return;
+          act(key)?.();
+        },
+      },
     }));
     const offs = actions.map((a) => registry.register(a));
     return () => {

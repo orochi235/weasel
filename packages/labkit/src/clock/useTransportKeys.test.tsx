@@ -37,7 +37,8 @@ const toggle = () => {
   const a = registered.get('lab.transport.toggle');
   return {
     enabled: () => (a?.enabled as (() => unknown) | undefined)?.(),
-    run: () => (a?.invoker as { run: () => void } | undefined)?.run(),
+    run: (params?: { repeat?: boolean }) =>
+      (a?.invoker as { run: (deps: unknown, p?: unknown) => void } | undefined)?.run({}, params),
   };
 };
 
@@ -105,5 +106,21 @@ describe('useTransportKeyActions', () => {
     });
     expect(enabledOf('lab.transport.faster')).not.toBe(true);
     expect(enabledOf('lab.transport.slower')).not.toBe(true);
+  });
+
+  it('toggles once for a held Space, ignoring its autorepeat', () => {
+    const toggled: string[] = [];
+    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const lab = trial(null);
+    act(() => {
+      result.current.claim({
+        anchor: () => lab.firstElementChild,
+        control: () => control(toggled, 'lab'),
+      });
+    });
+    toggle().run();
+    toggle().run({ repeat: true });
+    toggle().run({ repeat: true });
+    expect(toggled).toEqual(['lab']);
   });
 });
