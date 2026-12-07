@@ -42,6 +42,12 @@ export interface ActionTuning<P = Record<string, unknown>> {
    *  whatever draws it, says what the next run will use rather than overriding it. An action with such a tuning
    *  keeps no session params of its own. */
   keep?(params: Readonly<Record<string, unknown>>): void;
+  /** Called as the last-operation panel takes a run to hold: the `keep` that run's later panel changes go to, bound
+   *  to what this tuning answered for that run (a tool's options keep to the tool whose options the run's form
+   *  showed), or `null` to keep nothing of it. It takes the place of `keep` for that run, so a later run, or this
+   *  tuning being replaced, cannot move where a change to the held one lands. An action with such a tuning keeps no
+   *  session params of its own, as one with `keep` does. */
+  bindKeep?(): ((params: Readonly<Record<string, unknown>>) => void) | null;
   /** The params this tuning supplies, as a form the last-operation panel draws beside the action's own `params`
    *  (an action's leaf of the same key wins), so a run's tuned values can be changed after it as its own can. A
    *  function answers it for one run from the params that run resolved, or `null` when this tuning set none of
@@ -186,16 +192,29 @@ function laidOver(under: Record<string, unknown>, over: Record<string, unknown> 
   return out;
 }
 
-/** Hand `params` to each of `tunings` that keeps its action's params, and say whether any did. */
+/** Hand `params` to each of `tunings` that keeps its action's params unbound (`keep` with no `bindKeep`), and say
+ *  whether any did. */
 export function keepParams(tunings: readonly ActionTuning[], params: Readonly<Record<string, unknown>>): boolean {
   let kept = false;
   for (const t of tunings) {
-    if (!t.keep) continue;
+    if (!t.keep || t.bindKeep) continue;
     t.keep(params);
     kept = true;
   }
   return kept;
 }
+
+/** The keeps `tunings` bind for a run being held now (`ActionTuning.bindKeep`), as one call handing params to each;
+ *  `null` where none binds. */
+export function bindKeeps(tunings: readonly ActionTuning[]): ((params: Readonly<Record<string, unknown>>) => void) | null {
+  const binding = tunings.filter((t) => t.bindKeep);
+  if (binding.length === 0) return null;
+  const keeps = binding.map((t) => t.bindKeep!()).filter((k) => k !== null);
+  return (params) => { for (const k of keeps) k(params); };
+}
+
+/** Whether a tuning among `tunings` keeps its action's params, bound to a run or not. */
+export const keepsParams = (tunings: readonly ActionTuning[]): boolean => tunings.some((t) => t.keep || t.bindKeep);
 
 /** `action` with each tuning applied in turn, a later one's params over an
  *  earlier one's. Applying a tuning to a copy it already tuned changes nothing. */

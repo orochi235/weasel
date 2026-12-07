@@ -15,7 +15,7 @@ import type { Tool } from './types';
  *  can bind one action (every shape tool binds `insert`), and only the active
  *  tool's options reach it. The options and the action's last-operation panel
  *  are one setting: a value the panel sets is written back to the dep, for the
- *  tool whose options the panel's run showed, active or not. The panel shows the live tool's options beside the
+ *  tool whose options the panel's run showed as it was held (`ActionTuning.bindKeep`), active or not. The panel shows the live tool's options beside the
  *  action's own params (`ActionTuning.form`), so a shape's fill and stroke can be changed after it is drawn.
  *  `routed`, when given, names the tool input routes to (`ToolsApi.routed`), so a held tool the active mode leaves
  *  out tunes nothing, as it routes nothing. Returns a release. */
@@ -26,9 +26,6 @@ export function tuneToolOptions(
   routed?: () => string | null,
 ): () => void {
   const releases: Array<() => void> = [];
-  // The tool whose options each action's last held run showed, `null` for none: the one a panel change belongs to.
-  // Taken from `form`, read once per run the panel may hold, not `params`, which a cursor or an enabled check reads too.
-  const readBy = new Map<string, string | null>();
   const all = [...tools];
   const ids = new Set(all.map((t) => t.id));
   const live = routed
@@ -45,15 +42,15 @@ export function tuneToolOptions(
       releases.push(registry.tune(actionId, {
         under: true,
         params: () => (active() ? toolOptionParams(tool.id, options, deps?.get('toolOptionValues')) : {}),
-        form: () => {
-          if (active()) readBy.set(actionId, tool.id);
-          else if (readBy.get(actionId) === tool.id) readBy.set(actionId, null);
-          return active() ? options.prefs : null;
-        },
-        keep: (params) => {
-          const values = deps?.get('toolOptionValues');
-          const reader = readBy.has(actionId) ? readBy.get(actionId) : active() ? tool.id : null;
-          if (values && reader === tool.id) keepToolOptions(tool.id, options, values, params);
+        form: () => (active() ? options.prefs : null),
+        // Bound as the panel takes a run, to the tool whose options that run showed: a later run, a tool switch, or
+        // these tunings being made again cannot move where a change to it lands.
+        bindKeep: () => {
+          if (!active()) return null;
+          return (params) => {
+            const values = deps?.get('toolOptionValues');
+            if (values) keepToolOptions(tool.id, options, values, params);
+          };
         },
       }));
     }

@@ -14,11 +14,17 @@ const depsOf = (values: ToolOptionValues, active: { active: string | null; hotke
   get: (name: string) => (name === 'toolOptionValues' ? values : name === 'activeTool' ? active : undefined),
 });
 
-/** What the last-operation panel reads when it holds a run: each tuning's form, then its params. */
-const hold = (tunings: readonly ActionTuning[]) => {
+type Keep = ((params: Readonly<Record<string, unknown>>) => void) | null;
+
+/** What the last-operation panel does as it takes a run: read each tuning's form, bind its keep, then read its
+ *  params. Returns the bound keeps, which a later change to that run goes to. */
+const hold = (tunings: readonly ActionTuning[]): Keep[] => {
   for (const t of tunings) (t.form as (p: Record<string, unknown>) => unknown)({});
+  const keeps = tunings.map((t) => t.bindKeep!());
   for (const t of tunings) (t.params as () => Record<string, unknown>)();
+  return keeps;
 };
+const keepAll = (keeps: readonly Keep[], params: Readonly<Record<string, unknown>>) => { for (const k of keeps) k?.(params); };
 
 describe('tuneToolOptions', () => {
   it("tunes each tool's action with the values the toolOptionValues dep holds, read per invocation", () => {
@@ -47,10 +53,11 @@ describe('tuneToolOptions', () => {
     const deps = depsOf(values);
     tuneToolOptions(registry, deps as never, [defineTool({ id: 'b', options: OPTIONS })]);
     const tuning = tunings.get('brush')!;
+    const keep = tuning.bindKeep!()!;
     // The default already: nothing to write. Not an option: never written.
-    tuning.keep!({ radiusPx: 40, strength: 0.2 });
+    keep({ radiusPx: 40, strength: 0.2 });
     expect(set).not.toHaveBeenCalled();
-    tuning.keep!({ radiusPx: 60 });
+    keep({ radiusPx: 60 });
     expect(values.get('b')).toEqual({ radiusPx: 60 });
     expect((tuning.params as () => Record<string, unknown>)()).toEqual({ radiusPx: 60 });
   });
@@ -73,7 +80,7 @@ describe('tuneToolOptions', () => {
     expect(read()).toEqual([{ radiusPx: 10 }, {}]);
     active.active = 'c';
     expect(read()).toEqual([{}, { radiusPx: 20 }]);
-    for (const t of tunings.get('brush')!) t.keep!({ radiusPx: 30 });
+    keepAll(tunings.get('brush')!.map((t) => t.bindKeep!()), { radiusPx: 30 });
     expect(values.get('b')).toEqual({ radiusPx: 10 });
     expect(values.get('c')).toEqual({ radiusPx: 30 });
   });
@@ -105,10 +112,10 @@ describe('tuneToolOptions', () => {
       defineTool({ id: 'b', options: OPTIONS }), defineTool({ id: 'c', options: OPTIONS }),
     ]);
     // The operation is held while `c` is active; the user then switches tools and adjusts it, which reruns it.
-    hold(tunings);
+    const keeps = hold(tunings);
     active.active = 'select';
     for (const t of tunings) (t.params as () => Record<string, unknown>)();
-    for (const t of tunings) t.keep!({ radiusPx: 30 });
+    keepAll(keeps, { radiusPx: 30 });
     expect(values.get('b')).toEqual({});
     expect(values.get('c')).toEqual({ radiusPx: 30 });
   });
@@ -124,8 +131,7 @@ describe('tuneToolOptions', () => {
     hold(tunings);
     // A later run, from a menu while a tool with no options is active, replaces the held one.
     active.active = 'select';
-    hold(tunings);
-    for (const t of tunings) t.keep!({ radiusPx: 30 });
+    keepAll(hold(tunings), { radiusPx: 30 });
     expect(values.get('b')).toEqual({});
     expect(values.get('c')).toEqual({});
   });
@@ -138,11 +144,29 @@ describe('tuneToolOptions', () => {
     tuneToolOptions(registry, depsOf(values, active) as never, [
       defineTool({ id: 'b', options: OPTIONS }), defineTool({ id: 'c', options: OPTIONS }),
     ]);
-    hold(tunings);
+    const keeps = hold(tunings);
     // `b` becomes active, and its cursor or an enabled check reads the action's params; nothing new is held.
     active.active = 'b';
     for (const t of tunings) (t.params as () => Record<string, unknown>)();
-    for (const t of tunings) t.keep!({ radiusPx: 30 });
+    keepAll(keeps, { radiusPx: 30 });
+    expect(values.get('b')).toEqual({});
+    expect(values.get('c')).toEqual({ radiusPx: 30 });
+  });
+
+  it('keeps a panel change in the options of the run it holds, though a later run that was not held read the form', () => {
+    const tunings: ActionTuning[] = [];
+    const registry = { tune: (_id: string, t: ActionTuning) => { tunings.push(t); return () => {}; } };
+    const values = createToolOptionValues();
+    const active = { active: 'c' as string | null };
+    const tools = [defineTool({ id: 'b', options: OPTIONS }), defineTool({ id: 'c', options: OPTIONS })];
+    tuneToolOptions(registry, depsOf(values, active) as never, tools);
+    const keeps = hold(tunings);
+    // `b` runs the action too, reading its form, but commits nothing, so the panel still holds `c`'s run.
+    active.active = 'b';
+    hold(tunings);
+    // The tools are refreshed, which makes their tunings again.
+    tuneToolOptions(registry, depsOf(values, active) as never, tools);
+    keepAll(keeps, { radiusPx: 30 });
     expect(values.get('b')).toEqual({});
     expect(values.get('c')).toEqual({ radiusPx: 30 });
   });

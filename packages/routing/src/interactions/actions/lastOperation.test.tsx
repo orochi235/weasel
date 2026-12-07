@@ -333,6 +333,25 @@ describe('the last operation', () => {
     expect(Object.keys(store.get()!.schema.children)).toEqual(['by']);
   });
 
+  it('hands a panel change to the keep bound as its run was held, whatever ran or was tuned since', () => {
+    const { registry, store } = setup();
+    const kept: Readonly<Record<string, unknown>>[] = [];
+    let owner = 'a';
+    const tuning = { bindKeep: () => { const bound = owner; return (p: Readonly<Record<string, unknown>>) => { kept.push({ owner: bound, ...p }); }; } };
+    let release = () => {};
+    act(() => { release = registry.tune('widen', tuning); });
+    act(() => { registry.trigger(dynamicActionId('widen'), { by: 3 }); });
+    // A later run under another owner that commits nothing, so the panel still holds the first.
+    owner = 'b';
+    act(() => { registry.trigger(dynamicActionId('widen'), { by: 0 }); });
+    act(() => { store.adjust({ by: 4 }); });
+    expect(kept.at(-1)).toMatchObject({ owner: 'a', by: 4 });
+    // The tuning made again, as a refreshed tool set makes it.
+    act(() => { release(); registry.tune('widen', { ...tuning }); });
+    act(() => { store.adjust({ by: 5 }); });
+    expect(kept.at(-1)).toMatchObject({ owner: 'a', by: 5 });
+  });
+
   it('reruns a command at the params its run resolved, not at what a tuning gives now', () => {
     const { doc, history, registry, store } = setup();
     const seen: unknown[] = [];
