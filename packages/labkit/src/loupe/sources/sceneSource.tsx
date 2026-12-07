@@ -9,7 +9,6 @@ import {
   viewToTransform,
 } from '@weasel-js/core';
 import { loupeInnerView } from '@weasel-js/loupe';
-import { deepEqual } from '@weasel-js/registry';
 import type { LensSourceRequest } from './lensSource';
 import { createRenderSource, type RenderSource } from './renderSource';
 
@@ -39,6 +38,9 @@ export interface SceneSourceOptions<TData, TLayer extends string, TPose> {
 export const NO_SCENE = 'no scene to render';
 
 const viewOf = (view: View | (() => View)): View => (typeof view === 'function' ? view() : view);
+
+const sameView = (a: View, b: View): boolean =>
+  a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
 
 /** The zoomed camera a lens of `request` shows `outer` through, centered on the reticle's world point. */
 export function sceneLensView<C>(
@@ -93,8 +95,9 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
     const s = spec();
     if (source.cells().size === 0 || !s || typeof s.view !== 'function') return;
     const now = s.view();
-    if (!seen || !deepEqual(seen, now)) {
-      seen = now;
+    if (!seen || !sameView(seen, now)) {
+      // A copy: a host can move one view object in place each frame.
+      seen = { x: now.x, y: now.y, scale: { x: now.scale.x, y: now.scale.y } };
       source.refresh();
     }
     onFrame(follow);

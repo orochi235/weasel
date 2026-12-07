@@ -128,4 +128,26 @@ describe('createSceneSource', () => {
     frames.shift()?.();
     expect(frames).toHaveLength(0);
   });
+
+  it('follows a camera thunk that moves one view object in place', () => {
+    const host = hostAt(0, 0);
+    const view: View = { x: 10, y: -5, scale: { x: 2, y: 2 } };
+    const frames: (() => void)[] = [];
+    const source = createSceneSource<null, unknown, string, unknown>({
+      spec: () => specOf(() => view),
+      host: () => host,
+      onFrame: (run) => frames.push(run),
+    });
+    render(<RenderSourcePortals source={source} />);
+    act(() => {
+      source.attach(document.createElement('div'), request);
+    });
+    act(() => frames.shift()?.());
+    const before = drawn.length;
+    view.x = 40;
+    view.scale.x = 3;
+    act(() => frames.shift()?.());
+    expect(drawn.length).toBeGreaterThan(before);
+    expect(drawn.at(-1)?.view.scale.x).toBe(12);
+  });
 });
