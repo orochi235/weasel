@@ -1,15 +1,16 @@
-import { type RefObject, useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { useSurfaceOptional } from '../surface/useSurfaceTile';
 
 /** Keep a target's element registered as surface tile `tileId`, following the element as it changes, and take the
- *  tile out on unmount. */
+ *  tile out on unmount. Returns whether an element is registered now: with none, the pane has nowhere to be. */
 export function useOverlayTile(
   surface: ReturnType<typeof useSurfaceOptional>,
   tileId: string,
   ref: RefObject<HTMLElement | null>,
-): void {
+): boolean {
   const lastTile = useRef<HTMLElement | null>(null);
   const release = useRef<(() => void) | null>(null);
+  const [registered, setRegistered] = useState(false);
   useEffect(() => {
     const el = ref.current ?? null;
     if (el === lastTile.current) return;
@@ -17,6 +18,7 @@ export function useOverlayTile(
     release.current?.();
     // eslint-disable-next-line weasel/effect-cleanup -- the effect below unregisters on unmount
     release.current = el && surface ? surface.registerTile(tileId, el) : null;
+    setRegistered(release.current !== null);
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new surface or id releases the tile, and the effect above registers it again
   useEffect(
@@ -30,4 +32,5 @@ export function useOverlayTile(
     },
     [surface, tileId],
   );
+  return registered;
 }

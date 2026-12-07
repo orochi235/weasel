@@ -77,10 +77,10 @@ export function AnnotationOverlay({
   // Out of scope while another trial is expanded: nothing paints this tile
   // then, and its box would sit over the expanded one.
   const inScope = useTileInScope(tileId);
-  useOverlayTile(surface, tileId, target.ref);
+  const registered = useOverlayTile(surface, tileId, target.ref);
   const { attach, redraw } = useOverlayCanvas(surface, tileId, canvas);
   useWheelHandOff(input, target.ref);
-  const placement = useOverlayPlacement(surface, tileId, redraw);
+  const placement = useOverlayPlacement(surface, tileId, redraw, registered);
   const view = useOverlayView(target, placement, redraw);
 
   // A rail tool that makes no marks leaves the pane out of input altogether: no press, no tab stop, no keymap.

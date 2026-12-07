@@ -26,13 +26,19 @@ function cameraFor(target: AnnotationTarget, { rect, visible }: Placement): View
   });
 }
 
-/** Where tile `tileId` sits each surface frame, kept as state so the pane renders at it. */
+/** Where tile `tileId` sits each surface frame, kept as state so the pane renders at it. Null while the tile is not
+ *  `registered`: the surface paints it no more frames, and a placement kept from its last would hold the pane over
+ *  the place its element left. */
 export function useOverlayPlacement(
   surface: ReturnType<typeof useSurfaceOptional>,
   tileId: string,
   redraw: () => void,
+  registered: boolean,
 ): Placement | null {
   const [placement, setPlacement] = useState<Placement | null>(null);
+  useEffect(() => {
+    if (!registered) setPlacement(null);
+  }, [registered]);
   useEffect(
     () =>
       surface?.registerPainter(tileId, (rect, frame) => {
@@ -47,7 +53,7 @@ export function useOverlayPlacement(
       }),
     [surface, tileId, redraw],
   );
-  return placement;
+  return registered ? placement : null;
 }
 
 /** The pane's camera at `placement`, repainting when it moves under a still

@@ -27,8 +27,11 @@ export function Harness({
   onRegisterClear,
   canvas = null,
   onSurface,
+  hideA = false,
 }: {
   toolId?: string;
+  /** Unmount pane a's element, keeping its target declared and its ref object. */
+  hideA?: boolean;
   /** Told each tile a clear is registered for, and handed the clear. */
   onRegisterClear?: (id: string, clear: SurfaceClear) => void;
   /** The shared buffer the overlays paint into. */
@@ -75,13 +78,15 @@ export function Harness({
             surface.containerRef(el);
           }}
         >
-          <div
-            data-testid="a"
-            ref={(el) => {
-              a.current = el;
-              if (el) stubBox(el, 40, 20, 200, 100);
-            }}
-          />
+          {hideA ? null : (
+            <div
+              data-testid="a"
+              ref={(el) => {
+                a.current = el;
+                if (el) stubBox(el, 40, 20, 200, 100);
+              }}
+            />
+          )}
           <div
             data-testid="b"
             ref={(el) => {
