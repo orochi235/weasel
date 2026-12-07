@@ -42,7 +42,7 @@ export function trialEditOp(args: TrialEditArgs, store: LabStore, trialId: strin
     return args.fields === 'edit' ? readTrialEdit(record) : readTrialSettings(record);
   };
   const write = (value: TrialSettings | TrialEdit): void =>
-    writeTrialEdit(store, trialId, structuredClone(value));
+    writeTrialEdit(store, trialId, structuredClone(value), args.fields === 'edit');
   const forward: Op = {
     name: TRIAL_EDIT_OP,
     args,
