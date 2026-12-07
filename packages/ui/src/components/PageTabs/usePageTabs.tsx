@@ -35,11 +35,17 @@ export interface PageTabsParts {
   add: ButtonHoldAttrs & { 'aria-describedby'?: string; onClick(): void };
 }
 
+/** Whether Left moves `tab` later in the order: by default, in a right-to-left strip. */
+const readsBackward = (tab: Element): boolean => inlineDirection(tab) === 'rtl';
+
 /**
  * The behavior every page strip shares, whatever its tabs lie along: a press goes to a page and a double press renames
- * it, a drag or Alt+arrow moves it. `line`, when given, is what a drag measures the tabs and the pointer along.
+ * it, a drag or Alt+arrow moves it. `line`, when given, is what a drag measures the tabs and the pointer along, and
+ * `backward` says where the tabs run right to left on screen, which Alt+arrow follows.
  */
-export function usePageTabs<P extends PageTabItem>(props: PageTabsProps<P>, line?: ReorderLine): PageTabsParts {
+export function usePageTabs<P extends PageTabItem>(
+  props: PageTabsProps<P>, line?: ReorderLine, backward: (tab: Element) => boolean = readsBackward,
+): PageTabsParts {
   const { pages, current, onSelect, onTabContextMenu } = props;
   const hold = useControlHold(props, { readonlyRole: false });
   const onRename = hold.refuses ? undefined : props.onRename;
@@ -114,7 +120,7 @@ export function usePageTabs<P extends PageTabItem>(props: PageTabsProps<P>, line
     onSelect(String(key));
   };
 
-  const onKeyDownCapture = createKeyCapture(pages, current, onSelect, onMove ? drag.nudge : undefined);
+  const onKeyDownCapture = createKeyCapture(pages, current, onSelect, onMove ? drag.nudge : undefined, backward);
 
   const tabs = pages.map((page, i) => {
     const cls = [s.tab];
@@ -169,10 +175,11 @@ function createKeyCapture(
   current: string | null,
   onSelect: (id: string) => void,
   nudge: ((id: string, at: number, by: -1 | 1) => unknown) | undefined,
+  backward: (tab: Element) => boolean,
 ): (e: KeyboardEvent) => void {
   return (e) => {
     const tab = (e.target as Element).closest('[role="tab"]');
-    const [back, on] = tab && inlineDirection(tab) === 'rtl' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
+    const [back, on] = tab && backward(tab) ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
     const by = nudge ? nudgeOf(e, back, on) : null;
     const at = tab ? Array.from(tab.parentElement?.children ?? []).indexOf(tab) : -1;
     // React Aria selects nothing for the lit tab, so choosing it from the keyboard is reported here.

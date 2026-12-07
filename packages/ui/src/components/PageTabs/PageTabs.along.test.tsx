@@ -102,6 +102,20 @@ describe('PageTabs along a curve', () => {
     expect(onMove).toHaveBeenLastCalledWith('b', 2);
   });
 
+  test('Alt+arrow moves a tab toward the arrow on a run that heads right to left on screen', () => {
+    const onMove = vi.fn();
+    render(
+      <Along arc={{ ...TOP, direction: 'ccw' }}>
+        <PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} onSelect={vi.fn()} onMove={onMove} />
+      </Along>,
+    );
+    expect(at(tab('Cover')).x).toBeGreaterThan(at(tab('Page 3')).x);
+    fireEvent.keyDown(tab('Page 2'), { key: 'ArrowLeft', altKey: true });
+    expect(onMove).toHaveBeenLastCalledWith('b', 2);
+    fireEvent.keyDown(tab('Page 2'), { key: 'ArrowRight', altKey: true });
+    expect(onMove).toHaveBeenLastCalledWith('b', 0);
+  });
+
   test('+ adds a page from its place on the run', () => {
     const { onAdd } = setup();
     fireEvent.click(add());
