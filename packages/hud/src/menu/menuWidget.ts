@@ -61,11 +61,12 @@ function union(panels: readonly MenuRect[]): WidgetBounds {
 }
 
 /** The edit `typing` runs as a widget's text input: its caret's place on the canvas, read off `panels()`, and its
- *  composition. `measure` gives the width of a run of a row's text. */
-function menuTextInput(
+ *  composition, heard through `edits`. `measure` gives the width of a run of a row's text. `drawn` is called after
+ *  each layout, and tells the input when the layout moved the caret (a font landing, a new theme). */
+function createMenuTextInput(
   c: Pick<MenuController, 'entriesAt'>, typing: ReturnType<typeof createTextEditor>, panels: () => readonly PlacedPanel[],
-  metrics: () => MenuPanelMetrics, measure: (text: string) => number, subscribe: HudTextInput['subscribe'],
-): HudTextInput {
+  metrics: () => MenuPanelMetrics, measure: (text: string) => number, edits: ReturnType<typeof createEmitter>,
+): HudTextInput & { drawn(): void } {
   const read = () => {
     const edit = typing.current();
     const ps = panels();
@@ -80,7 +81,13 @@ function menuTextInput(
     }
     return null;
   };
-  return { read, subscribe, compose: typing.compose, insert: typing.insert, selection: typing.selectedText, cut: typing.cut };
+  const caretRect = () => JSON.stringify(read()?.rect ?? null);
+  let heard = '';
+  edits.subscribe(() => { heard = caretRect(); });
+  return {
+    read, subscribe: edits.subscribe, compose: typing.compose, insert: typing.insert, selection: typing.selectedText,
+    cut: typing.cut, drawn: () => { if (typing.current() && caretRect() !== heard) edits.emit(); },
+  };
 }
 
 /** Where row `i`'s value column starts, panel-local: the column typed text stays in. */
@@ -228,6 +235,10 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     }
   };
 
+  const textInput = createMenuTextInput(
+    c, typing, () => placed, () => metricsIn(tokens), (s) => measure(s, metricsIn(tokens).font.size, family ?? ''), edits,
+  );
+
   const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale), subscribe: c.subscribe };
 
   return {
@@ -247,14 +258,13 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     focusRing: false,
     accessibleName: 'Context menu',
     accessibleTree,
-    textInput: menuTextInput(
-      c, typing, () => placed, () => metricsIn(tokens), (s) => measure(s, metricsIn(tokens).font.size, family ?? ''), edits.subscribe,
-    ),
+    textInput,
     deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, faceGeneration(), opts.icons?.getVersion()],
     draw: (ctx) => {
       family = ctx.defaultFont;
       tokens = ctx.tokens;
       replace();
+      textInput.drawn();
       const values = {
         number: c.numberValue, text: texts.textValue, editing: typing.current(), swatch: pickers.swatchOf,
         measure, locale,

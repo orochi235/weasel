@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OpenMenu } from '@weasel-js/core';
 import type { MenuEntry } from '@weasel-js/menu';
-import type { HudKeyEvent } from '../widget';
+import type { HudDrawCtx, HudKeyEvent } from '../widget';
+import { THEME } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';
 
 const keydown = (key: string): HudKeyEvent => ({
@@ -26,5 +27,24 @@ describe('createMenuWidget pressing a text row mid-composition', () => {
     w.onPointer({ type: 'down', x, y, native: null });
     w.onPointer({ type: 'up', x, y, native: null });
     expect(w.textInput!.read()!.rect.x).toBe(before.x);
+  });
+});
+
+describe('createMenuWidget text input after a reflow', () => {
+  it('tells the text input its caret moved when a draw lays the panel out again', () => {
+    const row: MenuEntry = { kind: 'text', key: 'name', label: 'Name', value: 'abc', set: () => {} };
+    const open: OpenMenu = { seq: 1, source: 'keyboard', client: { x: 100, y: 100 }, entries: [row] };
+    const w = createMenuWidget({
+      open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
+      measure: (t) => t.length * 20, onChange: () => {},
+    });
+    w.onKey!(keydown('Enter'));
+    const before = w.textInput!.read()!.rect;
+    const heard: number[] = [];
+    w.textInput!.subscribe(() => { heard.push(w.textInput!.read()!.rect.x); });
+    w.draw({ dims: { width: 800, height: 600 }, defaultFont: 'Inter', tokens: THEME, color: () => undefined } as never as HudDrawCtx);
+    const after = w.textInput!.read()!.rect;
+    expect(after.x).not.toBe(before.x);
+    expect(heard).toEqual([after.x]);
   });
 });
