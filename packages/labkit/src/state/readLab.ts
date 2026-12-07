@@ -140,20 +140,33 @@ async function foldOldStorage(
   return { doc, orders: ordersOf(doc) };
 }
 
-/** Write `entries` in order and read every one back. */
+/** Write `entries` and read every one back; `meta`, which says the records are whole, goes down
+ *  only once every other record has read back. */
 async function writeConfirmed(
   storage: StorageAdapter,
   prefix: string,
   entries: [string, unknown][],
 ): Promise<boolean> {
+  const body = entries.filter(([name]) => name !== META_RECORD);
+  const meta = entries.filter(([name]) => name === META_RECORD);
   try {
-    for (const [name, value] of entries) await storage.set(prefix + name, value);
-    const back = new Map(await storage.list(prefix));
-    for (const [name, value] of entries) {
-      if (!(await holdsWritten(storage, value, back.get(prefix + name)))) return false;
-    }
-    return true;
+    return (
+      (await writeReadBack(storage, prefix, body)) && (await writeReadBack(storage, prefix, meta))
+    );
   } catch {
     return false;
   }
+}
+
+async function writeReadBack(
+  storage: StorageAdapter,
+  prefix: string,
+  entries: [string, unknown][],
+): Promise<boolean> {
+  for (const [name, value] of entries) await storage.set(prefix + name, value);
+  const back = new Map(await storage.list(prefix));
+  for (const [name, value] of entries) {
+    if (!(await holdsWritten(storage, value, back.get(prefix + name)))) return false;
+  }
+  return true;
 }
