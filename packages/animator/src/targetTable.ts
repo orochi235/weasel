@@ -1,5 +1,5 @@
 import { createHoldStore, type HoldStore } from './engine/holdStore';
-import { createTableMoves, type TableMoves } from './tableMoves';
+import { createStamps, createTableMoves, type PassStamps, type TableMoves } from './tableMoves';
 import type { LaneColumns } from './engine/lanes';
 import { createTarget, readTargetInto, stateOf, type RowTable, type Target, type TargetState } from './target';
 
@@ -91,7 +91,7 @@ function rowTarget(
  *  its holds. */
 function pass(
   shown: ShownArray, committed: Float64Array, n: number, holds: HoldStore | null,
-  moves: TableMoves, columns: LaneColumns | null, moved: LaneColumns | null, stamp: Int32Array, at: number,
+  moves: TableMoves, columns: LaneColumns | null, moved: LaneColumns | null, stamp: PassStamps, at: number,
 ): void {
   const h = holds && holds.size > 0 ? holds : null;
   const delta = h ? h.delta : null;
@@ -177,7 +177,7 @@ export function createTargetTable<S extends ShownArray = Float64Array>(opts: Tar
   let holds: HoldStore | null = null;
   const moves = createTableMoves(n);
   /** The pass that last wrote each row's value on screen. */
-  let stamp = new Int32Array(committed.length / n);
+  let stamp = createStamps(committed.length / n);
   let passes = 0;
   /** Where the last frame's pass found the animator's voices. */
   let last: (group: object) => LaneColumns | null = () => null;
@@ -244,7 +244,7 @@ export function createTargetTable<S extends ShownArray = Float64Array>(opts: Tar
         wider.set(shown);
         shown = wider;
         holds?.grow(grown.length / n);
-        stamp = Int32Array.from({ length: grown.length / n }, (_, r) => stamp[r] ?? 0);
+        stamp = createStamps(grown.length / n, stamp);
       }
       put(committed, n, row, value);
       put(shown, n, row, value);
