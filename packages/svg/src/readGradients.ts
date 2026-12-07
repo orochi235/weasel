@@ -6,6 +6,7 @@
  */
 
 import { tryParseColor, type GradStop, type Paint } from '@weasel-js/core';
+import { createPart } from '@weasel-js/registry';
 import { resolveLengthIn, type LengthAxis } from './lengths';
 import { collectElementsByTag, type ElementTable } from './elements';
 import { inheritedAttr, inheritedStops, inheritedValue } from './gradientChain';
@@ -42,15 +43,30 @@ const GRADIENT_TAGS = new Set([
   'meshgradient', `${WEASEL_NS_PREFIX}:meshgradient`,
 ]);
 
+type ViewportReader = (viewport: Element) => Paint | null;
+
 /** How each gradient whose coordinates are percentages of a viewport reads again for another viewport. */
-const viewportReaders = new WeakMap<GradientTable, Map<string, (viewport: Element) => Paint | null>>();
-const viewportTables = new WeakMap<GradientTable, Map<Element, GradientTable>>();
+const viewportReadersOf = createPart((_table: GradientTable) => new Map<string, ViewportReader>());
+
+/** For each table, the table each viewport sees, read once per viewport. */
+const withinOf = createPart((table: GradientTable) => createPart((viewport: Element): GradientTable => {
+  const out: GradientTable = new Map(table);
+  // A viewport nested in this one reads the gradients again in turn.
+  const readers = viewportReadersOf(out);
+  for (const [id, read] of viewportReadersOf(table)) {
+    readers.set(id, read);
+    const paint = read(viewport);
+    if (paint) out.set(id, paint);
+    else out.delete(id);
+  }
+  return out;
+}));
 
 /** Read every gradient definition in the document, keyed by element id: a `userSpaceOnUse` percentage taken of the
  *  root's viewport, where content outside any nested viewport uses it. */
 export function collectGradients(svg: Element, onWarn?: (m: string) => void): GradientTable {
   const out: GradientTable = new Map();
-  const readers = new Map<string, (viewport: Element) => Paint | null>();
+  const readers = viewportReadersOf(out);
   const elements = collectElementsByTag(svg, GRADIENT_TAGS, gradientTagOf);
   for (const [id, el] of elements) {
     const tag = localName(gradientTagOf(el));
@@ -65,7 +81,6 @@ export function collectGradients(svg: Element, onWarn?: (m: string) => void): Gr
     if (paint) out.set(id, paint);
     if (paint && 'units' in paint && paint.units === 'world' && tag !== 'meshgradient') readers.set(id, (v) => read(v));
   }
-  viewportReaders.set(out, readers);
   warnUnsupportedDefsChildren(svg, onWarn);
   return out;
 }
@@ -73,21 +88,7 @@ export function collectGradients(svg: Element, onWarn?: (m: string) => void): Gr
 /** `table` as content inside the viewport `viewport` establishes sees it: each `userSpaceOnUse` gradient's
  *  percentages taken of that viewport, as SVG resolves them in the user space of the element they paint. */
 export function gradientsWithin(table: GradientTable, viewport: Element): GradientTable {
-  const readers = viewportReaders.get(table);
-  if (!readers || readers.size === 0) return table;
-  let tables = viewportTables.get(table);
-  if (!tables) viewportTables.set(table, tables = new Map());
-  let out = tables.get(viewport);
-  if (!out) {
-    out = new Map(table);
-    for (const [id, read] of readers) {
-      const paint = read(viewport);
-      if (paint) out.set(id, paint);
-      else out.delete(id);
-    }
-    tables.set(viewport, out);
-  }
-  return out;
+  return viewportReadersOf(table).size === 0 ? table : withinOf(table)(viewport);
 }
 
 /** A `<defs>` child something reads: a paint server, marker, clip, style, or what a `<use>` draws. */

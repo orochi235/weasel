@@ -206,7 +206,7 @@ describe('ingesting a marker the kit has no key for', () => {
     const first = parseSvg(lineWith('marker-start="url(#tri)" marker-end="url(#tri)"'));
     const disposers = first.markers!.map(registerMarker);
     const out = serializeSvg(first.nodes);
-    disposers.forEach((d) => d());
+    for (const d of disposers) d();
 
     // Read back in a session that never registered them.
     const again = parseSvg(out);
@@ -234,7 +234,7 @@ describe('ingesting a marker the kit has no key for', () => {
     expect(group.stroke?.markerEnd).toBe(child.stroke?.markerEnd);
     const disposers = parsed.markers!.map(registerMarker);
     const out = serializeSvg(parsed.nodes);
-    disposers.forEach((d) => d());
+    for (const d of disposers) d();
     expect(out.slice(out.indexOf('</defs>'))).toMatch(/marker-end="url\(#[^)]+\)"/);
   });
 });
