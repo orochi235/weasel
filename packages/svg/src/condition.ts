@@ -8,7 +8,7 @@
  * under `not`. A syntax error throws {@link ConditionSyntaxError}.
  */
 
-import { parenEnd } from './cssScan';
+import { closeOfParen } from './cssScan';
 
 export type Tri = boolean | null;
 
@@ -92,8 +92,8 @@ function inParens(p: Cursor, leaves: ConditionLeaves): Tri {
     name = m[0].toLowerCase();
     p.i += m[0].length;
   }
-  const end = parenEnd(p.s, p.i);
-  if (p.s[end - 1] !== ')') throw new ConditionSyntaxError(`unbalanced "${p.s.slice(start)}"`);
+  const end = closeOfParen(p.s, p.i);
+  if (end === null) throw new ConditionSyntaxError(`unbalanced "${p.s.slice(start)}"`);
   const inner = p.s.slice(p.i + 1, end - 1);
   p.i = end;
   if (name != null) return leaves.fn(name, inner);

@@ -63,6 +63,8 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('(fill: red) (stroke: red)')).toBe(false);
     expect(evaluateSupports('')).toBe(false);
     expect(evaluateSupports('(fill: red) and')).toBe(false);
+    expect(evaluateSupports('not ((fill:red)')).toBe(false);
+    expect(evaluateSupports('not ((fill:red) and (stroke:red)')).toBe(false);
   });
   it('evaluates general-enclosed and unknown functions false, so not of one is true', () => {
     expect(evaluateSupports('(foo bar)')).toBe(false);

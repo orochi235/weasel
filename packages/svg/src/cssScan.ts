@@ -138,16 +138,21 @@ export function parseDeclaration(text: string): Declaration | null {
   return { prop, value, important };
 }
 
-/** Given `s[i] === '('`, return the index just after its matching `)`. */
+/** Given `s[i] === '('`, return the index just after its matching `)`, or the end of `s` when none closes it. */
 export function parenEnd(s: string, i: number): number {
+  return closeOfParen(s, i) ?? s.length;
+}
+
+/** Given `s[i] === '('`, the index just after its matching `)`, or `null` when the group runs to the end of `s`. */
+export function closeOfParen(s: string, i: number): number | null {
   let depth = 0;
   while (i < s.length) {
     const ch = s[i];
+    if (ch === '\\') { i += 2; continue; }
     if (ch === '"' || ch === "'") { i = skipString(s, i); continue; }
     if (ch === '(') depth++;
     else if (ch === ')' && --depth === 0) return i + 1;
     i++;
   }
-  return s.length;
+  return null;
 }
-
