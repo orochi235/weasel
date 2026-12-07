@@ -5,6 +5,7 @@ import {
   labPrefix,
   parseRecordName,
   recordsOfDocument,
+  saveRecord,
   trialRecord,
   valueRecord,
 } from './labRecords';
@@ -23,6 +24,11 @@ describe('record names', () => {
     expect(parseRecordName(trialRecord('odd:id'))).toEqual({ kind: 'trial', id: 'odd:id' });
   });
 
+  it('reads back a trial or snapshot whose id is empty', () => {
+    expect(parseRecordName(trialRecord(''))).toEqual({ kind: 'trial', id: '' });
+    expect(parseRecordName(saveRecord(''))).toEqual({ kind: 'save', id: '' });
+  });
+
   it('scopes a value to its trial or to the lab', () => {
     expect(valueRecord('t:1', 'tab')).toBe('value:trial:t%3A1:tab');
     expect(valueRecord(null, 'tab')).toBe('value:lab:tab');
@@ -33,7 +39,6 @@ describe('record names', () => {
     for (const name of [
       'doc',
       'meta:x',
-      'trial:',
       'trial:a:b',
       'value:lab',
       'value:x:y',

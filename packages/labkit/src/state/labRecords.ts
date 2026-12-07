@@ -48,9 +48,7 @@ export function parseRecordName(name: string): RecordName | null {
         return parts.length === 1 ? { kind: parts[0] } : null;
       case 'trial':
       case 'save':
-        return parts.length === 2 && parts[1]
-          ? { kind: parts[0], id: decodeURIComponent(parts[1]) }
-          : null;
+        return parts.length === 2 ? { kind: parts[0], id: decodeURIComponent(parts[1] ?? '') } : null;
       case 'value':
         return (parts[1] === 'lab' && parts.length === 3) ||
           (parts[1] === 'trial' && parts.length === 4)
