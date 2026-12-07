@@ -27,6 +27,11 @@ function shelfElement(): HTMLDivElement {
   return shelf;
 }
 
+/** Takes the shelf out of the document once it holds no frame. */
+function clearShelf(): void {
+  if (shelf && shelf.childElementCount === 0) shelf.remove();
+}
+
 export interface KeptFrameOptions<L extends KeptLink> {
   /** Names the story and the trial showing it; null where there is no trial to hand a frame on within. */
   key: string | null;
@@ -45,6 +50,7 @@ function adopt<L extends KeptLink>({ key, slot, frame, link, onAdopt }: KeptFram
   if (key === null || !waiting || !slot.current) return;
   kept.delete(key);
   moveFrame(slot.current, waiting.frame);
+  clearShelf();
   frame.current = waiting.frame;
   link.current = waiting.link as L;
   onAdopt(waiting.link as L);
@@ -70,7 +76,8 @@ function shelve<L extends KeptLink>(options: { readonly current: KeptFrameOption
     kept.delete(key);
     onDrop();
     element.remove();
-    });
+    clearShelf();
+  });
   return true;
 }
 

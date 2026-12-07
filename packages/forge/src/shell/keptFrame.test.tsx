@@ -141,4 +141,19 @@ describe('useKeptFrame', () => {
     expect(first!.isConnected).toBe(false);
     view.unmount();
   });
+
+  it('takes the shelf out of the document once no frame waits on it', async () => {
+    movable();
+    const view = render(<View key="a" shown />);
+    view.unmount();
+    expect(document.querySelector('.fg-frame-pool')).not.toBeNull();
+    await Promise.resolve();
+    expect(document.querySelector('.fg-frame-pool')).toBeNull();
+
+    const swap = render(<View key="a" shown />);
+    swap.rerender(<View key="b" shown />);
+    expect(document.querySelector('.fg-frame-pool')).toBeNull();
+    swap.unmount();
+    await Promise.resolve();
+  });
 });
