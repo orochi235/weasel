@@ -163,4 +163,15 @@ describe("an action's drag threshold", () => {
     send(bare('pointerup', 101));
     expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
   });
+
+  it('starts, moves and commits the action on a release that first crosses it', () => {
+    const { handle, start, send } = setup(10);
+    send(at('pointerdown', 100));
+    send(at('pointermove', 108));
+    send(at('pointerup', 112));
+    expect(start).toHaveBeenCalledOnce();
+    expect(handle.onMove).toHaveBeenCalledOnce();
+    expect(handle.onMove.mock.calls[0]![0].world).toEqual({ x: 112, y: 0 });
+    expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
+  });
 });
