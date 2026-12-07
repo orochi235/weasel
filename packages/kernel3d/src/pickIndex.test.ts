@@ -339,6 +339,19 @@ describe('worldPickIndex', () => {
     expect(worldPickIndex(world)).not.toBe(index);
   });
 
+  it('rebuilds when the world takes a new scene, keeping its bounds function', () => {
+    const vp = randomViewport(mulberry32(4));
+    const world: World3d<TestData, TestLayer> = { scene: randomScene(mulberry32(3), 10), viewport: () => vp, bounds: boundsOfTestNode };
+    worldPickIndex(world);
+    world.scene = createScene<TestData, TestLayer, Pose3>({ composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'solids' }],
+      initial: [{ kind: 'mark', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {} }],
+    });
+    const [id] = [...world.scene.renderOrder()];
+    const ray: Ray = { origin: { x: 0, y: 0, z: -100 }, direction: { x: 0, y: 0, z: 1 } };
+    expect(worldPickIndex(world).nearestOnRay(ray, null)).toBe(id);
+  });
+
   it('holds an exact box only for the nodes still in the scene', () => {
     const scene = randomScene(mulberry32(5), 10);
     const vp = randomViewport(mulberry32(6));

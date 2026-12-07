@@ -2,7 +2,7 @@
  * The 3D world's pick index: core's reach tree over every node's world box as
  * shown, in three dimensions, updated from the scene's touched-ids feed and
  * built whole again only when the feed cannot say what changed or the world
- * takes a new `bounds` function. A node whose box the tree refuses
+ * takes a new `bounds` function or a new `scene`. A node whose box the tree refuses
  * (non-finite or inverted) is tested on every pick, the way the scan did; one
  * that occupies nothing is never picked.
  */
@@ -174,15 +174,21 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
   }
 }
 
-const CACHE = new WeakMap<object, { bounds: unknown; index: WorldIndex<never, never> }>();
+interface Cached<TData, TLayer extends string> {
+  bounds: unknown;
+  scene: unknown;
+  index: WorldIndex<TData, TLayer>;
+}
+
+const CACHE = new WeakMap<object, Cached<never, never>>();
 
 /** The index for `world`, current as of this call. */
 export function worldPickIndex<TData, TLayer extends string>(
   world: World3d<TData, TLayer>,
 ): WorldPickIndex {
-  let hit = CACHE.get(world) as { bounds: unknown; index: WorldIndex<TData, TLayer> } | undefined;
-  if (hit === undefined || hit.bounds !== world.bounds) {
-    hit = { bounds: world.bounds, index: new WorldIndex(world) };
+  let hit = CACHE.get(world) as Cached<TData, TLayer> | undefined;
+  if (hit === undefined || hit.bounds !== world.bounds || hit.scene !== world.scene) {
+    hit = { bounds: world.bounds, scene: world.scene, index: new WorldIndex(world) };
     CACHE.set(world, hit as never);
   }
   hit.index.tree.ensure();
