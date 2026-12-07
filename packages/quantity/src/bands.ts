@@ -120,7 +120,8 @@ export function edgeReach(
   let lockedSpan = 0;
   for (let i = 0; i < n; i++) if (locked[i]) lockedSpan += edges[i + 1] - edges[i];
   lockedSpan = Math.max(lockedSpan, minSpan);
-  const allLocked = locked.slice(0, n).every(Boolean);
+  let allLocked = true;
+  for (let i = 0; i < n; i++) if (!locked[i]) allLocked = false;
   // With every band locked the edge stays put: the locked lengths' sum can round off where it stands.
   if (edge === 'min') {
     const inner = edges[n] - lockedSpan;

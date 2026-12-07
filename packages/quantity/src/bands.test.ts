@@ -156,6 +156,11 @@ describe('edgeReach', () => {
   it('pins both ends when every band is locked', () => {
     expect(edgeReach(edges, [true, true, true], 'max')).toEqual([1, 1]);
   });
+
+  it('takes a band past the end of a short lock list as unlocked', () => {
+    expect(edgeReach([0, 5, 10], [true], 'max')).toEqual([5, Infinity]);
+    expect(scaleEdges([0, 5, 10], [true], 'max', 15)).toEqual([0, 5, 15]);
+  });
 });
 
 describe('scaleEdges', () => {
