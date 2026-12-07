@@ -1,0 +1,222 @@
+{
+ "run": 319,
+ "area": "ui.components.part9_1",
+ "commit": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T04:21:37.242Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tabs/Tabs.module.css"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tabs/Tabs.module.css"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tabs/Tabs.module.css"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tabs/Tabs.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tabs/Tabs.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tabs/Tabs.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Toast/Toast.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Toast/Toast.module.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tabs/lab/TabsArcView.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tabs/TabRule.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TextArea/TextArea.module.css"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Toast/Toast.stories.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Toast/Toast.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Toast/refusals.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d70ef867a1 (guided)",
+     "sha": "d70ef867a1"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed d70ef867a1 (guided)",
+     "sha": "d70ef867a1"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed e17202eea3 (guided)",
+     "sha": "e17202eea3"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 921c597bd1 (guided)",
+     "sha": "921c597bd1"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 94f96ecb0f (guided)",
+     "sha": "94f96ecb0f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 0fcf623ad1 (guided)",
+     "sha": "0fcf623ad1"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 95e3785d64 (guided)",
+     "sha": "95e3785d64"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 0e1acc4bde (guided)",
+     "sha": "0e1acc4bde"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed dd23ac7a9b (guided)",
+     "sha": "dd23ac7a9b"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed ecf7ff4fdf (guided)",
+     "sha": "ecf7ff4fdf"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 06773007cb (guided)",
+     "sha": "06773007cb"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed b462079d8f (guided)",
+     "sha": "b462079d8f"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1f178df706 (guided)",
+     "sha": "1f178df706"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 20d521f6bf (guided)",
+     "sha": "20d521f6bf"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour319-ui.components.part9_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1299,
+     "total": 1299
+    },
+    "gui": true,
+    "tip": "309f3c08fd4849fe9323a3f48bffd4068cb15efe"
+   },
+   "repairs": 0,
+   "costUsd": 5.0680602000000015,
+   "minutes": 15.995666666666667,
+   "guided": true
+  }
+ ]
+}

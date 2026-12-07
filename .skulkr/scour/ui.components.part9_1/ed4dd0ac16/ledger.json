@@ -1,0 +1,495 @@
+{
+ "area": "ui.components.part9_1",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/Switch/Switch.module.css",
+  "packages/ui/src/components/Switch/Switch.stories.tsx",
+  "packages/ui/src/components/Switch/Switch.tsx",
+  "packages/ui/src/components/Switch/index.ts",
+  "packages/ui/src/components/Tabs/TabListAlong.tsx",
+  "packages/ui/src/components/Tabs/TabRule.tsx",
+  "packages/ui/src/components/Tabs/Tabs.module.css",
+  "packages/ui/src/components/Tabs/Tabs.stories.tsx",
+  "packages/ui/src/components/Tabs/Tabs.tsx",
+  "packages/ui/src/components/Tabs/index.ts",
+  "packages/ui/src/components/Tabs/lab/TabsArc.stories.module.css",
+  "packages/ui/src/components/Tabs/lab/TabsArc.stories.tsx",
+  "packages/ui/src/components/Tabs/lab/TabsArcView.tsx",
+  "packages/ui/src/components/TextArea/TextArea.module.css",
+  "packages/ui/src/components/TextArea/TextArea.stories.tsx",
+  "packages/ui/src/components/TextArea/TextArea.tsx",
+  "packages/ui/src/components/TextArea/index.ts",
+  "packages/ui/src/components/Toast/Toast.module.css",
+  "packages/ui/src/components/Toast/Toast.stories.module.css",
+  "packages/ui/src/components/Toast/Toast.stories.tsx",
+  "packages/ui/src/components/Toast/Toast.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0142436,
+   "minutes": 0.1359,
+   "at": "2026-12-06T03:58:40.235Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.17286200000000002,
+   "minutes": 1.64005,
+   "at": "2026-12-06T04:00:21.234Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2534624,
+   "minutes": 2.119816666666667,
+   "at": "2026-12-06T04:02:30.801Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.212792,
+   "minutes": 1.6453666666666666,
+   "at": "2026-12-06T04:04:10.346Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.22466200000000003,
+   "minutes": 1.7797833333333333,
+   "at": "2026-12-06T04:05:57.640Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Long unbroken notification text can overflow the toast.",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:55",
+   "severity": "medium",
+   "scenario": "On a narrow surface, a long unbroken filename, identifier, or URL in the toast title or description can overlap the dismiss control or extend outside the toast.",
+   "cause": "Title and description styles leave long unbroken strings at the default wrapping behavior.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "An empty conditional Switch label suppresses its enclosing Field name",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:67 (Switch)",
+   "severity": "medium",
+   "scenario": "Put `<Switch>{showInnerLabel && 'Wi-Fi'}</Switch>` in a Field labeled Wi-Fi and set `showInnerLabel` to false. React renders no label text, but Switch tells the field it has its own label. The input loses the field's accessible name and the field label loses its control target. The field should supply the label while the child renders empty.",
+   "size": "line",
+   "cause": "undefined check treats empty React nodes as a label",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An uncontrolled tab stays selected after the last eligible tab is disabled",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:94 (KeepChosen)",
+   "severity": "medium",
+   "scenario": "Open a one-tab uncontrolled Tabs and then set that Tab's `disabled` prop to true. The key is still present but held, and `freeKeyFrom` returns null, so KeepChosen leaves the disabled tab selected with its panel active. Uncontrolled selection should clear when no eligible tab remains.",
+   "size": "function",
+   "cause": "invalid selection is replaced only when another eligible key exists",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Controlled Tabs repeats a disabled-selection warning for a previously warned key",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:102 (WarnHeldShown)",
+   "severity": "low",
+   "scenario": "Drive selectedKey through disabled tabs A, B, then A again. The documented once-per-key warning prints for A twice because B replaces the only remembered key.",
+   "size": "function",
+   "cause": "warning cache stores only the most recent key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Horizontal tabs nested in a vertical tab panel inherit vertical styling",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:23 (vertical list styles)",
+   "severity": "medium",
+   "scenario": "Place a horizontal Tabs inside the active TabPanel of a vertical Tabs. The outer vertical descendant selectors turn the inner list into a column, put its border and selected marker on the inline edge, and clip the bevel as if its panel were beside it. The inner set should follow its own horizontal orientation.",
+   "size": "function",
+   "cause": "orientation selectors match across nested tab sets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A vertical curved tab list draws a straight border in addition to its curved rule",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:23 (vertical list styles)",
+   "severity": "low",
+   "scenario": "Put `<Tabs orientation=\"vertical\">` inside a curved Along. TabListAlong renders its SVG rule and uses the joined list class, but the vertical selector still adds padding and a full-height inline-end border. The joined list should draw only the rule following the curve.",
+   "size": "line",
+   "cause": "joined list clears only the horizontal border",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The Interactive toast story keeps sticky notifications when reopened",
+   "where": "packages/ui/src/components/Toast/Toast.stories.tsx:14 (Interactive)",
+   "severity": "low",
+   "scenario": "Add the sticky danger toast, navigate away from the story, then return. The same module-level queue is rendered again and still holds the toast. A fresh story mount should start with an empty queue.",
+   "size": "function",
+   "cause": "story queue outlives the story instance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A short viewport can leave toast dismiss controls out of reach",
+   "where": "packages/ui/src/components/Toast/Toast.module.css:1 (toast region)",
+   "severity": "medium",
+   "scenario": "Open several sticky notifications in a short viewport or small portal container. The region grows to the full height of the stack, extending above a bottom anchor or below a top anchor. It has no height limit or internal scrolling, so the offscreen dismiss buttons cannot all be reached by pointer.",
+   "size": "function",
+   "cause": "anchored stack does not constrain its block size",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Mixed switches leave the native checkbox state binary",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:56 (Switch)",
+   "severity": "medium",
+   "scenario": "Render a mixed switch with isSelected=false → the input is given a checkbox role and aria-checked=\"mixed\", but its native indeterminate property is false. Accessibility mappings that prioritize native checkbox state can expose it as unchecked, and native :indeterminate does not match. The native state should agree with the mixed state the component advertises.",
+   "size": "function",
+   "cause": "mixed state is written only to ARIA",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The curved tab rule goes outside the bend on part of an S-shaped track",
+   "where": "packages/ui/src/components/Tabs/TabRule.tsx:31 (TabRule)",
+   "severity": "low",
+   "scenario": "Lay tabs along a path with a left bend followed by a right bend → the rule and selected marker use the side chosen from the midpoint for the entire path. Tabs on the opposite bend open their bevel toward their own local inside edge, but the rule is drawn along their outside edge.",
+   "size": "function",
+   "cause": "a single midpoint determines the offset side for both bends",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The arc story reselects a removed section when the tab count grows",
+   "where": "packages/ui/src/components/Tabs/lab/TabsArcView.tsx:39 (TabsArcView)",
+   "severity": "low",
+   "scenario": "Set Tabs to 6 and select Fonts, then reduce Tabs to 4 → Export is shown as the selected fallback, but the stored selection is still Fonts. Clicking Export leaves the stored selection untouched because React Aria already sees Export as selected. Increase Tabs to 6 and the story switches back to Fonts despite the click on Export.",
+   "size": "function",
+   "cause": "the visible fallback never updates the stored selection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Default toast placement anchors to a transformed theme host instead of the viewport",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:81 (ToastRegion)",
+   "severity": "medium",
+   "scenario": "Mount ToastRegion without a portal override inside a themed app root using transform: translateZ(0) → the default overlay portal mounts in that root and the root becomes the containing block for the fixed stack. Toasts appear at the root's corner and move with it when the page scrolls, although the default promises a viewport corner.",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.module.css"
+   ],
+   "size": "design",
+   "cause": "fixed positioning inside the theme portal assumes a viewport containing block",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Textarea line spacing depends on stylesheet order",
+   "where": "packages/ui/src/components/TextArea/TextArea.module.css:5 (.frame)",
+   "severity": "low",
+   "scenario": "Load the shared Field stylesheet after the TextArea stylesheet, for example through a consumer CSS bundle ordered that way → the shared frame's line-height: 1 wins over the textarea frame's 1.4 at equal specificity. The textarea inherits the tighter line height and renders a shorter box for the same rows value.",
+   "size": "line",
+   "cause": "two equally specific frame classes set line height on the same element",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Replacing an older ToastRegion's queue causes that region to intercept command refusals.",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:84 (ToastRegion)",
+   "severity": "low",
+   "scenario": "Mount two refusal-enabled regions with distinct queues, then change the older region's queue prop while it stays mounted. The next refused command appears in the older region, although the region mounted last is still enabled and mounted.",
+   "fix": [
+    "packages/ui/src/components/Toast/refusals.ts"
+   ],
+   "size": "function",
+   "cause": "a queue change renews the region's position in mount order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The Switch keyboard focus indicator disappears in forced-colors mode.",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:34 (focused track)",
+   "severity": "low",
+   "scenario": "Tab to a switch in a forced-colors theme → the track opts out of forced color adjustment, leaving the outline transparent and the shadow dependent on the ordinary theme token. For a theme with a focus color matching the forced palette around the control, the keyboard focus indication disappears.",
+   "size": "line",
+   "cause": "forced-colors override omits a system-color focus outline",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The initial tab fallback can select a key disabled through disabledKeys.",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:93 (KeepChosen)",
+   "severity": "medium",
+   "scenario": "Render uncontrolled Tabs with disabledKeys containing A and with A before enabled B → the fallback only checks item props, so it selects A. The initial selection should skip A and show B, just as when A has the individual disabled prop.",
+   "size": "function",
+   "cause": "fallback ignores the collection state's disabled-key set",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "React Aria SwitchContext cannot initialize or control the wrapped switch.",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:73 (Switch)",
+   "severity": "medium",
+   "scenario": "A React Aria SwitchContext provider supplies isSelected=true and the wrapper has no explicit selection props → the wrapper passes its own false to RACSwitch, overriding the provider. A provider supplying defaultSelected=true also loses because RACSwitch is always controlled.",
+   "size": "function",
+   "cause": "wrapper resolves state before merging React Aria context",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The curved tab selection marker disappears in forced-colors mode.",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:175 (rule marker)",
+   "severity": "low",
+   "scenario": "Enable forced colors and open curved Tabs → the SVG line and selection marker both use forced foreground strokes, and the selected and unselected text can use the same forced color. The curved selection should retain a contrasting system highlight as the straight selection does.",
+   "size": "line",
+   "cause": "curved indicator lacks the straight indicator's forced-colors treatment",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part9",
+ "lines": 1229
+}
