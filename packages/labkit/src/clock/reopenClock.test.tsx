@@ -11,6 +11,8 @@ import { type LabContextValue, useLabContext } from '../lab/LabContext';
 import { LabStoreContext } from '../state/context';
 import type { LabStore } from '../state/store';
 import { useTrialClockHandle, useTrialMix } from './hooks';
+import { transportControl } from './transportControl';
+import { transportHoldOf } from './transportHold';
 import type { ClockCapability, ClockPosition } from './trialClock';
 
 let lab: LabContextValue | null = null;
@@ -185,5 +187,21 @@ describe('a trial clock reopened with a new span', () => {
     await config(1);
     expect(clockOf().loop).toBe(true);
     expect(clockOf().elapsed).toBe(2500);
+  });
+});
+
+describe('a paused trial clock reopened from config', () => {
+  it('plays at the speed and in the direction its transport chose', async () => {
+    await mount((n) => ({ duration: 10_000, speeds: n > 0 ? [1, 2, 4] : [1, 2] }));
+    act(() => clockOf().seek(5000));
+    const control = transportControl(clockOf(), transportHoldOf(clockOf()).get(), transportHoldOf(clockOf()).set);
+    act(() => {
+      control.setSpeed(2);
+      control.setBackward(true);
+    });
+    await config(1);
+    const hold = transportHoldOf(clockOf());
+    act(() => transportControl(clockOf(), hold.get(), hold.set).play());
+    expect(clockOf().rate).toBe(-2);
   });
 });

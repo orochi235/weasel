@@ -15,6 +15,7 @@ import type { Instrument } from '../instrument/types';
 import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
 import { ClockRegistryContext, NO_CLOCK, PENDING_CLOCK } from './contexts';
+import { carryTransportHold } from './transportHold';
 import {
   type ClockCapability,
   type ClockPosition,
@@ -167,7 +168,10 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
       const declared = declaredSpec.current;
       const last = lastDeclared.current;
       const from = last?.handle === was.handle ? last.spec : was.declared;
-      return declared ? reopen(was, from, declared) : null;
+      if (!declared) return null;
+      const next = reopen(was, from, declared);
+      carryTransportHold(was.handle.clock, next.handle.clock);
+      return next;
     },
   );
   const handle = onLab ? (clocks?.shared ?? null) : (held?.handle ?? null);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { transportHoldOf } from './transportHold';
+import { carryTransportHold, transportHoldOf } from './transportHold';
 import { createTrialClock } from './trialClock';
 
 describe('transportHoldOf', () => {
@@ -78,5 +78,27 @@ describe('transportHoldOf over a ramping clock', () => {
     handle.declare({ duration: 10_000, rate: 2, speed: 2 });
     expect(clock.rate).toBe(2);
     expect(clock.ramping).toBe(false);
+  });
+});
+
+describe('carryTransportHold', () => {
+  it('gives a replacing clock the direction, the touch, and a picked speed of the one it replaces', () => {
+    const was = createTrialClock({ duration: 1000 }).clock;
+    const hold = transportHoldOf(was);
+    hold.set({ speed: 2, backward: true }, true);
+    hold.touch();
+    const next = createTrialClock({ duration: 1000, speeds: [1, 2, 4] });
+    carryTransportHold(was, next.clock);
+    expect(transportHoldOf(next.clock).get()).toEqual({ speed: 2, backward: true, touched: true });
+    next.declare({ duration: 1000, speed: 4 });
+    expect(transportHoldOf(next.clock).get().speed).toBe(2);
+  });
+
+  it('leaves a replacing clock its own declared speed while no transport picked one', () => {
+    const was = createTrialClock({ duration: 1000 }).clock;
+    transportHoldOf(was).set({ speed: 1, backward: true });
+    const next = createTrialClock({ duration: 1000, speed: 2 });
+    carryTransportHold(was, next.clock);
+    expect(transportHoldOf(next.clock).get()).toMatchObject({ speed: 2, backward: true });
   });
 });
