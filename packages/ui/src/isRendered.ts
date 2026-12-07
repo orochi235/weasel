@@ -1,3 +1,6 @@
+// `checkVisibilityCSS` is the option's first name, which browsers before `visibilityProperty` read instead.
+const NATIVE: CheckVisibilityOptions = { visibilityProperty: true, checkVisibilityCSS: true };
+
 /** Whether `el` is drawn: no `display: none` on it or above it, and not `visibility` hidden or collapsed. An image
  *  map's `<area>` has no box of its own and is drawn as the image using its map is.
  *  Where `checkVisibility` is missing (jsdom), `display` is read only on `el` and its ancestors below `within`:
@@ -7,7 +10,7 @@ export const isRendered = (el: HTMLElement, within?: Element | null): boolean =>
     const image = imageOfArea(el);
     return image !== null && isRendered(image, within);
   }
-  if (typeof el.checkVisibility === 'function') return el.checkVisibility({ visibilityProperty: true });
+  if (typeof el.checkVisibility === 'function') return el.checkVisibility(NATIVE);
   const view = el.ownerDocument.defaultView;
   if (!view) return true;
   const own = view.getComputedStyle(el);
