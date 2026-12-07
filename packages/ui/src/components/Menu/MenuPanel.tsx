@@ -90,6 +90,7 @@ export function MenuPanel(props: {
       aria-activedescendant={highlight == null ? undefined : `${idBase}-${level}-${highlight}`}
       onKeyDown={onKeyDown}
       onPointerLeave={() => c.hover(level, null)}
+      onPointerMove={(e) => { if (e.target === e.currentTarget) c.hover(level, null, { x: e.clientX, y: e.clientY }); }}
       onContextMenu={(e) => {
         e.stopPropagation();
         // A row's field, and a picker a row portals out of the panel, keep the browser's menu, for cut, copy, and paste.

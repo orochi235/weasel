@@ -47,7 +47,8 @@ export function MenuRow(props: {
   const { entry: e, id, highlighted, expanded } = props;
   const row = useRef<HTMLDivElement>(null);
   const appearance = useAppearance({ grade: e.kind === 'item' || e.kind === 'submenu' ? e.grade : undefined });
-  if (e.kind === 'separator') return <div role="separator" className={s.separator} />;
+  // Over a separator the pointer is over no row, which cancels a submenu about to open.
+  if (e.kind === 'separator') return <div role="separator" className={s.separator} onPointerMove={props.onHover} />;
   const checkable = e.kind === 'item' && e.checked !== undefined;
   const link = e.kind === 'item' && e.href !== undefined;
   const current = e.kind === 'item' && e.current;
