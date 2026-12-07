@@ -7,13 +7,20 @@
  * length, a pin by a fixed anchor, a ring by coincident ones, a line touching
  * a circle by a tangent one, and a dot on a line by one held on a segment.
  * Marks sit on the inside of the shape, toward the centroid of its anchors,
- * so a click on one lands on the shape rather than on empty canvas.
+ * so a click on one lands on the shape rather than on empty canvas. Where
+ * several constraints mark one segment or one anchor, each later mark sits
+ * one step further along the segment or around the anchor, so each draws,
+ * and is picked, apart.
  */
 
 import { constraintFits, type AnchorPair, type PathConstraint, type Point } from '@weasel-js/geom';
 
 /** How far a mark sits off its segment or anchor. */
 const OFFSET = 12;
+/** How far along its segment each later mark on one segment sits from the one before. */
+const SEGMENT_STEP = 20;
+/** How far round its anchor, in radians, each later mark on one anchor sits from the one before. */
+const ANCHOR_STEP = Math.PI / 2;
 
 /** One stroke of a mark: a polyline through `points`, closed back to its start when `closed`. */
 export interface MarkStroke {
@@ -36,17 +43,39 @@ function toward(p: Point, to: Point): Point {
   return len > 1e-9 ? { x: (to.x - p.x) / len, y: (to.y - p.y) / len } : { x: 0, y: 1 };
 }
 
-/** The segment's midpoint, direction, the inward normal its marks sit along, and where its mark sits. */
-function frameOf(points: readonly Point[], [i, j]: AnchorPair, inside: Point) {
-  const a = points[i];
-  const c = points[j];
+/**
+ * The segment's direction, from its lower-numbered anchor, the inward normal its marks sit along, and, for the
+ * `slot`th mark on it, the point on the segment it sits by and where it sits off it.
+ */
+function frameOf(points: readonly Point[], [i, j]: AnchorPair, inside: Point, slot: number) {
+  const a = points[Math.min(i, j)];
+  const c = points[Math.max(i, j)];
   const len = Math.hypot(c.x - a.x, c.y - a.y);
   const u = len > 1e-9 ? { x: (c.x - a.x) / len, y: (c.y - a.y) / len } : { x: 1, y: 0 };
-  const m = { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 };
+  const m = at({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 }, u, slot * SEGMENT_STEP);
   const left = { x: -u.y, y: u.x };
   const n = left.x * (inside.x - m.x) + left.y * (inside.y - m.y) < 0 ? { x: u.y, y: -u.x } : left;
   return { m, u, n, o: at(m, n, OFFSET) };
 }
+
+/** `d` turned `slot` steps round. */
+function turned(d: Point, slot: number): Point {
+  const cos = Math.cos(slot * ANCHOR_STEP);
+  const sin = Math.sin(slot * ANCHOR_STEP);
+  return { x: d.x * cos - d.y * sin, y: d.x * sin + d.y * cos };
+}
+
+/** Counts the marks laid on each segment and anchor so far: `take` answers how many came before, and counts one more. */
+function createSlots() {
+  const taken = new Map<string, number>();
+  return (key: string): number => {
+    const slot = taken.get(key) ?? 0;
+    taken.set(key, slot + 1);
+    return slot;
+  };
+}
+
+const segmentKey = ([i, j]: AnchorPair) => `s${Math.min(i, j)}:${Math.max(i, j)}`;
 
 function segmentsOf(c: PathConstraint): readonly AnchorPair[] {
   switch (c.kind) {
@@ -72,8 +101,10 @@ function letter(o: Point, which: 'H' | 'V'): MarkStroke[] {
   return [{ points: [{ x: o.x - 3, y: o.y - 4 }, { x: o.x, y: o.y + 4 }, { x: o.x + 3, y: o.y - 4 }] }];
 }
 
-function segmentMark(points: readonly Point[], kind: PathConstraint['kind'], s: AnchorPair, inside: Point): MarkStroke[] {
-  const { m, u, n, o } = frameOf(points, s, inside);
+function segmentMark(
+  points: readonly Point[], kind: PathConstraint['kind'], s: AnchorPair, inside: Point, slot: number,
+): MarkStroke[] {
+  const { m, u, n, o } = frameOf(points, s, inside, slot);
   switch (kind) {
     case 'parallel':
       return [-2, 2].map((k) => line(at(at(o, n, k), u, -4), at(at(o, n, k), u, 4)));
@@ -121,12 +152,13 @@ function anchorMark(kind: 'fixed' | 'coincident' | 'tangent' | 'onPath', p: Poin
   }
 }
 
-function markStrokes(points: readonly Point[], c: PathConstraint, inside: Point): MarkStroke[] {
+function markStrokes(points: readonly Point[], c: PathConstraint, inside: Point, take: (key: string) => number): MarkStroke[] {
   if (c.kind === 'fixed' || c.kind === 'tangent' || c.kind === 'onPath' || c.kind === 'coincident') {
-    const p = points[c.kind === 'coincident' ? c.anchors[0] : c.anchor];
-    return anchorMark(c.kind, p, toward(p, inside));
+    const anchor = c.kind === 'coincident' ? c.anchors[0] : c.anchor;
+    const p = points[anchor];
+    return anchorMark(c.kind, p, turned(toward(p, inside), take(`a${anchor}`)));
   }
-  return segmentsOf(c).flatMap((s) => segmentMark(points, c.kind, s, inside));
+  return segmentsOf(c).flatMap((s) => segmentMark(points, c.kind, s, inside, take(segmentKey(s))));
 }
 
 /**
@@ -136,5 +168,6 @@ function markStrokes(points: readonly Point[], c: PathConstraint, inside: Point)
  */
 export function constraintMarkStrokes(points: readonly Point[], constraints: readonly PathConstraint[]): (MarkStroke[] | null)[] {
   const inside = centroidOf(points);
-  return constraints.map((c) => (constraintFits(c, points.length) ? markStrokes(points, c, inside) : null));
+  const take = createSlots();
+  return constraints.map((c) => (constraintFits(c, points.length) ? markStrokes(points, c, inside, take) : null));
 }

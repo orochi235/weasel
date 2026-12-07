@@ -54,6 +54,22 @@ describe('constraintGlyphs', () => {
     expect(constraintMarkAt(SQUARE, [{ kind: 'fixed', anchor: 0 }], barEnd, 8)).toBe(0);
   });
 
+  it('sets each later mark on one segment or anchor a step along, so each is found on its own', () => {
+    const onEdge: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] },
+      { kind: 'length', segment: [1, 0], length: 100 },
+    ];
+    // The H keeps its place 12 inside the bottom edge's middle; the length bar sits 20 along the edge from it.
+    expect(constraintMarkAt(SQUARE, onEdge, { x: 50, y: 12 }, 8)).toBe(0);
+    expect(constraintMarkAt(SQUARE, onEdge, { x: 50, y: 14 }, 8)).toBe(0);
+    expect(constraintMarkAt(SQUARE, onEdge, { x: 70, y: 12 }, 8)).toBe(1);
+    const onAnchor: PathConstraint[] = [{ kind: 'fixed', anchor: 0 }, { kind: 'coincident', anchors: [0, 1] }];
+    const d = Math.SQRT1_2;
+    expect(constraintMarkAt(SQUARE, onAnchor, { x: 11 * d, y: 11 * d }, 8)).toBe(0);
+    // The ring turns a quarter round the anchor from the pin, 13 out.
+    expect(constraintMarkAt(SQUARE, onAnchor, { x: -13 * d, y: 13 * d }, 8)).toBe(1);
+  });
+
   it('draws nothing for a constraint naming an anchor the path lacks', () => {
     expect(constraintGlyphs(SQUARE, [{ kind: 'fixed', anchor: 9 }], new Set(), STYLE)).toEqual([]);
   });
