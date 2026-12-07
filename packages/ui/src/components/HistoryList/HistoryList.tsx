@@ -48,8 +48,18 @@ export function HistoryList({
   const ids = entries.map((entry) => entry.id).join('\n');
   useLayoutEffect(() => {
     const box = scroller.current;
-    const row = box && rowAt(box, current);
-    if (box && row) revealInBox(row, box);
+    if (!box) return;
+    const reveal = (): void => {
+      const row = rowAt(box, current);
+      if (row) revealInBox(row, box);
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    // A pane that turns visible, or rows that wrap anew, move the row with no change to the entries.
+    const observer = new ResizeObserver(reveal);
+    observer.observe(box);
+    for (const child of box.children) observer.observe(child);
+    return () => observer.disconnect();
   }, [current, ids]);
   return (
     <div ref={scroller} className={className ? `${s.scroller} ${className}` : s.scroller}>

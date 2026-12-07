@@ -97,6 +97,27 @@ describe('HistoryList', () => {
     expect(box.scrollTop).toBe(70);
   });
 
+  it('scrolls the current row back into view when the box or its rows change size', () => {
+    const resized: (() => void)[] = [];
+    const observed: Element[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resized.push(callback); }
+      observe(el: Element) { observed.push(el); }
+      disconnect() {}
+    });
+    try {
+      const view = render(<HistoryList entries={ENTRIES} current={2} onJump={() => {}} />);
+      const box = view.container.firstElementChild as HTMLElement;
+      expect(observed).toEqual([box, ...box.children]);
+      placeRowTwoBelow(box);
+      expect(box.scrollTop).toBe(0);
+      act(() => resized.at(-1)!());
+      expect(box.scrollTop).toBe(70);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('takes a name of its own', () => {
     render(<HistoryList entries={ENTRIES} current={0} onJump={() => {}} aria-label="Undo steps" />);
     expect(screen.getByRole('listbox', { name: 'Undo steps' })).toBeInTheDocument();

@@ -5105,3 +5105,7 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): An `InlineMarkdown` link label holds balanced pairs of brackets, but not a link, so
   `[a [b](/x) c](/y)` reads as text around the inner link, as CommonMark reads it. Before, the label ended at the
   first `]` and that line read as a link labeled `a [b`.
+- 2026-12-07 (the fixer's call): `HistoryList` scrolls its current row back into view whenever its box or its list
+  changes size, even when the user had scrolled away from it; and treats entries replaced by others with the same ids
+  as the same list, revealing nothing unless the geometry moves. Revealing on every new `entries` array, which a host
+  that builds one per render would turn into a snap back on each render, was the alternative.
