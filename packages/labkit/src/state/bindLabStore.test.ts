@@ -75,6 +75,35 @@ describe('bindLabStore — a change heard while the lab is read', () => {
   });
 });
 
+describe('bindLabStore — an edit made as a late read merges', () => {
+  it('is written, though a store subscriber made it before the store was bound', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    const first = await openLabStore({ storageKey: 'test', storage: createMemoryAdapter(backing) });
+    first.store.getState().addTrial(trial('s1'));
+    await first.close();
+    const memory = createMemoryAdapter(backing);
+    const storage: StorageAdapter = {
+      ...memory,
+      list: vi.fn(memory.list).mockImplementationOnce(async () => {
+        throw new Error('storage is away');
+      }),
+    };
+    const opened = await openLabStore({ storageKey: 'test', storage });
+    const off = opened.store.subscribe((s) => {
+      if (!s.trials.some((t) => t.id === 's1' && t.title !== 'named')) return;
+      opened.store.setState({
+        trials: s.trials.map((t) => (t.id === 's1' ? { ...t, title: 'named' } : t)),
+      });
+    });
+    await opened.records.read();
+    await wait(10);
+    off();
+    await opened.close();
+    expect(backing.get(P + trialRecord('s1'))).toMatchObject({ title: 'named' });
+  });
+});
+
 describe('bindLabStore — a first write that throws', () => {
   it('leaves nothing bound when a late read binds a trial whose serializer throws', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});

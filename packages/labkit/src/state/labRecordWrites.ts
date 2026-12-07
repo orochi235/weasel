@@ -183,7 +183,7 @@ export function writeUnsaved(
   let wrote = unsaved.layout || unsaved.undock;
   for (const t of state.trials) {
     if (!unsaved.trials.includes(t.id)) continue;
-    orderOf.set(t.id, nextOrderIn(orderOf));
+    if (!orderOf.has(t.id)) orderOf.set(t.id, nextOrderIn(orderOf));
     writeTrial(t);
     wrote = true;
   }
