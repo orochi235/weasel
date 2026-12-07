@@ -3,7 +3,7 @@ import { focusedElementOf } from '@weasel-js/gestures';
 import { flatParentOf } from '../../elementAt';
 import { focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { noteRefusal } from '../../actions/refusal';
-import type { DispatchCore } from '../dispatchCore';
+import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { keymapKeys } from './keymapKeys';
@@ -65,7 +65,8 @@ export function keyboardInput(core: DispatchCore): {
     const focused = focusedElementOf(e.target);
     if (inMenu(focused) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
     if (inModalOver(focused, core.canvas)) return;
-    // A key another surface took is still down.
+    // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
+    if (e.defaultPrevented && !eventTaken(e)) return;
     downKeys.set(physicalKey(e), { key: e.key, ...codeOf(e), withCmd: e.metaKey });
     if (e.defaultPrevented || taken.has(e)) return;
     // Every dispatcher hears keys on window. The one holding them acts, and so
@@ -94,6 +95,7 @@ export function keyboardInput(core: DispatchCore): {
     // A cancel-all or tool switch may have ended its gesture: the repeat presses it again.
     if (holding !== undefined && !stillHeld(holding)) heldKeys.delete(physical);
     if (e.repeat && (heldKeys.has(physical) || keymaps.quiet(physical))) {
+      takeEvent(e);
       e.preventDefault();
       return;
     }
@@ -127,7 +129,10 @@ export function keyboardInput(core: DispatchCore): {
     }
 
     const handled = keyResult === 'handled' || heldResult === 'handled';
-    if (handled) e.preventDefault();
+    if (handled) {
+      takeEvent(e);
+      e.preventDefault();
+    }
     return handled;
   };
 

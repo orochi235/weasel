@@ -88,3 +88,24 @@ describe('keyboardInput', () => {
     expect(inFlight.size).toBe(0);
   });
 });
+
+describe('keyboardInput replaying a key as the pointer arrives', () => {
+  it('leaves a key a focused widget handled, so the pointer arriving does not press it on the canvas', () => {
+    const { input, calls } = channel({ held: false, over: false, takes: holdsSpace });
+    const e = keydown(SPACE);
+    e.preventDefault();
+    input.onKeyDown(e);
+    input.arrive(new PointerEvent('pointerenter'));
+    expect(calls).toEqual([]);
+  });
+
+  it('presses a key another surface\'s dispatcher took when the pointer arrives', () => {
+    const other = channel({ held: true, takes: holdsSpace });
+    const { input, calls } = channel({ held: false, over: false, takes: holdsSpace });
+    const e = keydown(SPACE);
+    other.input.onKeyDown(e);
+    input.onKeyDown(e);
+    input.arrive(new PointerEvent('pointerenter'));
+    expect(calls.map((c) => c.ev)).toContainEqual(expect.objectContaining({ kind: 'keyHeld', code: 'Space', phase: 'down' }));
+  });
+});
