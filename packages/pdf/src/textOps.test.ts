@@ -191,6 +191,12 @@ describe('writeText', () => {
     expect(content.lastIndexOf('\nBT\n')).toBeGreaterThan(fill);
   });
 
+  it('writes the rest of a text command beside a run at size 0, which draws nothing', async () => {
+    const { content, skipped } = await render(textCmd([run('Hi'), run('X', { fontSize: 0 })]));
+    expect(skipped).toEqual([]);
+    expect(tjOf(content)).toHaveLength(1);
+  });
+
   it('reports an outline source that throws with its error, not as a missing glyph', async () => {
     const fonts: PdfFontSource = {
       embedding: async () => null,

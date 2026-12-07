@@ -105,7 +105,8 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
   for (const [line, box] of laid.lines.entries()) {
     for (const g of box.glyphs) {
       const run = cmd.runs[g.run];
-      if (!fillHasInk(run.fill) && !strokeHasInk(run.stroke)) continue;
+      // A glyph at size 0 has no ink, and a text object at that size divides by it.
+      if (!fillHasInk(run.fill) && !strokeHasInk(run.stroke) || g.fontSize === 0) continue;
       const space = isSpace(g.cp);
       if (!space && BLANK.test(String.fromCodePoint(g.cp))) continue;
       // A slot the layout left empty has no width, so drawing into it would land on its neighbor.
@@ -119,7 +120,10 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       const font = await ctx.fonts.face(family, weight, fontStyle);
       const drawn = font && segmentGlyph(font, g);
       if (font && drawn) {
-        if (!joins(seg, g, line)) items.push((seg = { font, line, glyphs: [] }));
+        if (!joins(seg, g, line)) {
+          seg = { font, line, glyphs: [] };
+          items.push(seg);
+        }
         seg.glyphs.push(drawn);
         continue;
       }
