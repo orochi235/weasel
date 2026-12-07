@@ -26,10 +26,7 @@ export const ACTION_LITERALS: Readonly<Record<string, Readonly<Record<string, st
   'packages/diagram/src/waypointAction.ts': { 6: 'reach: how near a guide a dragged waypoint snaps, a factory option' },
   'packages/forge/src/shell/loupe/CompareMenu.tsx': { 3: 'the device pixel ratios forge compares a story at, a menu\'s choices' },
   'packages/kernel3d/src/tools.ts': { 0.006: 'view: radians of orbit per pixel dragged', 0.0015: 'view: dolly per pixel dragged' },
-  'packages/labkit/src/canvas/CameraInput.tsx': {
-    0.1: 'view: the camera\'s zoom floor, a prop default', 32: 'view: the camera\'s zoom ceiling, a prop default',
-    '1e-9': 'view: an unclamped zoom\'s floor, above zero',
-  },
+  'packages/labkit/src/canvas/cameraActions.ts': { '1e-9': 'view: an unclamped zoom\'s floor, above zero' },
   'packages/labkit/src/lab/LabZoom.tsx': { '1e-9': 'view: an unclamped zoom\'s floor and the slack its ends are read with', 16: 'the zoom buttons\' icon size' },
   'packages/labkit/src/loupe/lens/compare.ts': {
     4: 'reach: how near the compare seam a press grabs it', 0.05: 'view: the seam\'s nearest approach to the lens\'s left',
