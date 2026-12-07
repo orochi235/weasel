@@ -60,6 +60,7 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean): {
 
   return {
     capture: (e) => { if (!landedNestedIn(core.canvas, e)) onWheel(e); },
-    bubble: (e) => { if (landedNestedIn(core.canvas, e)) onWheel(e); },
+    // A wheel an element in the nested surface handled is spent, though it still bubbles.
+    bubble: (e) => { if (!e.defaultPrevented && landedNestedIn(core.canvas, e)) onWheel(e); },
   };
 }

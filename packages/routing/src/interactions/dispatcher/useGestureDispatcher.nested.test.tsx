@@ -135,6 +135,14 @@ describe('a wheel over a surface nested in another', () => {
     wheel();
     expect(outer).toHaveBeenCalledTimes(1);
   });
+
+  it('leaves the outer surface out when an element in the inner one handled it', () => {
+    const outer = vi.fn();
+    render(<Root><Nested outer={outer} /></Root>);
+    document.querySelector('canvas')!.addEventListener('wheel', (e) => { e.preventDefault(); });
+    wheel();
+    expect(outer).not.toHaveBeenCalled();
+  });
 });
 
 const dragEvent = (type: string): Event => Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
