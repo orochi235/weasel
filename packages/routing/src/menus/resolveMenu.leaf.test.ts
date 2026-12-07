@@ -28,4 +28,12 @@ describe('an action leaf', () => {
     expect(rows({ cut: pref.action('cut', { icon }) })[0]).toMatchObject({ icon });
     expect(rows({ tune: pref.action('tune', { icon }) })[0]).toMatchObject({ kind: 'submenu', icon });
   });
+
+  it('is checked while its activeIf holds, and by the action\'s own state without one', () => {
+    const src = sources({ values: (p) => (p === 'on' ? true : undefined), onChange: () => {} });
+    const on = pref.action('cut', { activeIf: { path: 'on', is: true } });
+    const off = pref.action('cut', { activeIf: { path: 'on', is: false } });
+    expect(rows({ on, off }, src).map((r) => (r as { checked?: boolean }).checked)).toEqual([true, false]);
+    expect(rows({ cut: pref.action('cut') }, src)[0]).toMatchObject({ checked: false });
+  });
 });

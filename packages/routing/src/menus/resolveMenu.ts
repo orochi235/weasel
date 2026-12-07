@@ -68,7 +68,7 @@ const noop = () => {};
 const withAccess = (access?: string): { access?: string } => (access ? { access } : {});
 
 /** What an `action` leaf says of its row over the registered action's own. */
-type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon'>;
+type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon' | 'activeIf'>;
 
 function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, own: ActionOwn = {}): MenuEntry {
   const deps = ctx.src.depsFor(it.action);
@@ -88,7 +88,9 @@ function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boole
     shortcut: own.shortcut ?? shortcutOf(it),
     disabled: off || !enabled,
     ...why,
-    checked: checkActive(it.action, deps, params),
+    checked: own.activeIf !== undefined && ctx.read
+      ? prefConditionHolds(own.activeIf, ctx.read)
+      : checkActive(it.action, deps, params),
     run: () => { ctx.src.trigger(it.action.id, params); },
   };
 }
