@@ -2,6 +2,6 @@
 '@weasel-js/svg': patch
 ---
 
-`parseSvg` and `svgClipBinder` give the later-beginning of two `animateTransform`s on one element priority, as SMIL does, rather than the later one in the document.
+Of two `animateTransform`s on one element, the import gives the later-beginning one priority, as SMIL does.
 
 <!-- entry: fix visual -->
