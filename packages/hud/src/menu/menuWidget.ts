@@ -190,7 +190,8 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   });
   // The hud's font and theme are known only once it draws.
   let family: string | null = null;
-  let tokens = (builtIn ??= resolveTheme(weaselTheme));
+  builtIn ??= resolveTheme(weaselTheme);
+  let tokens = builtIn;
   let placed = place(c, family, tokens);
   let panels: MenuRect[] = placed.map((p) => p.rect);
   const replace = () => { placed = place(c, family, tokens); panels = placed.map((p) => p.rect); };

@@ -45,7 +45,7 @@ function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement 
   }
   if (node.children?.length) {
     if (node.label) el.setAttribute('aria-label', node.label);
-    node.children.forEach((child, i) => el.appendChild(build(doc, child, childIdOf(id, i))));
+    for (const [i, child] of node.children.entries()) el.appendChild(build(doc, child, childIdOf(id, i)));
   } else if (node.label) {
     el.textContent = node.label;
   }
