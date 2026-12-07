@@ -126,15 +126,25 @@ function revertByValue<V>(was: ReadonlyMap<V, boolean>, now: { values: readonly 
   if (changes.size > 0) now.model.edit().apply(changes);
 }
 
-/** The pointer that last pressed in `root`, which is the one a sweep starting there runs on. */
-function usePressingPointer(root: RefObject<HTMLElement | null>): RefObject<number | undefined> {
-  const pointer = useRef<number | undefined>(undefined);
+/** The pointer that last pressed in `root`, which is the one a sweep starting there runs on, and whether it is still
+ *  down. Its release is heard from mount on, ahead of the pointer session a press opens, so a cancel that session
+ *  reports for a lifted pointer finds it already gone. */
+function usePressingPointer(root: RefObject<HTMLElement | null>): RefObject<{ id?: number; down: boolean }> {
+  const pointer = useRef<{ id?: number; down: boolean }>({ down: false });
   useEffect(() => {
     const el = root.current;
     if (el === null) return;
-    const pressed = (event: PointerEvent): void => { pointer.current = event.pointerId; };
+    const doc = el.ownerDocument;
+    const pressed = (event: PointerEvent): void => { pointer.current = { id: event.pointerId, down: true }; };
+    const lifted = (event: PointerEvent): void => { if (event.pointerId === pointer.current.id) pointer.current.down = false; };
     el.addEventListener('pointerdown', pressed, true);
-    return () => el.removeEventListener('pointerdown', pressed, true);
+    doc.addEventListener('pointerup', lifted, true);
+    doc.addEventListener('pointercancel', lifted, true);
+    return () => {
+      el.removeEventListener('pointerdown', pressed, true);
+      doc.removeEventListener('pointerup', lifted, true);
+      doc.removeEventListener('pointercancel', lifted, true);
+    };
   }, [root]);
   return pointer;
 }
@@ -170,24 +180,16 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
       const was = new Map(pressed.map((v, i) => [v, p.model.stateOf(i) === 'on']));
       const moved = (): boolean => !sameValues(latest.current.values, pressed);
       const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
-      const by = pointer.current;
+      const by = pointer.current.id;
       // A bar portaled into another frame hears its keys in that frame's window.
-      const doc = p.rootRef.current?.ownerDocument ?? document;
-      const win = doc.defaultView ?? window;
-      // Whether the sweep's pointer has let go, heard ahead of the dispatcher, so a cancel it causes is told apart from
-      // Escape or a blur, which leave the pointer down to click as it releases.
-      let gone = false;
-      const lifted = (event: PointerEvent): void => { if (by === undefined || event.pointerId === by) gone = true; };
-      doc.addEventListener('pointerup', lifted, true);
-      doc.addEventListener('pointercancel', lifted, true);
+      const win = p.rootRef.current?.ownerDocument.defaultView ?? window;
       let over = false;
       const finish = (end: 'commit' | 'cancel'): void => {
         if (over) return;
         over = true;
         win.removeEventListener('keydown', onKey, true);
-        doc.removeEventListener('pointerup', lifted, true);
-        doc.removeEventListener('pointercancel', lifted, true);
-        const how: SweepEnd = end === 'cancel' && gone ? 'lost' : end;
+        // Escape and a blur cancel with the pointer still down, to click as it releases; a lost pointer makes no click.
+        const how: SweepEnd = end === 'cancel' && !pointer.current.down ? 'lost' : end;
         latest.current.swept(how, by);
         if (how !== 'commit') undo();
         else if (latest.current.refill) refill(latest.current.model, latest.current.values.length, latest.current.sweepable);
