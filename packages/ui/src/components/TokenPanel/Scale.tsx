@@ -88,6 +88,7 @@ function ScaleRuleControls({
 export function Scale({
   group,
   tokens,
+  panelTokens = tokens,
   generator,
   prefix,
   onChange,
@@ -95,6 +96,9 @@ export function Scale({
 }: {
   group: string;
   tokens: readonly TokenEntry[];
+  /** The group's tokens across the panel, which a rule switch fits to, though another section draws some. Default
+   *  `tokens`. */
+  panelTokens?: readonly TokenEntry[];
   generator?: TokenScale;
   prefix: string;
   onChange: OnTokenChange;
@@ -105,7 +109,7 @@ export function Scale({
   const units = new Set(tokens.map((t) => (splitUnit(t.value)?.unit ?? '').toLowerCase()));
   const unit = units.size === 1 ? [...units][0]! : null;
   const overridden = tokens.filter((t) => t.overridden);
-  // A step the list leaves out, as a filter does, refits from what the rule gives it.
+  // A step the panel leaves out, as a filter does, refits from what the rule gives it.
   const generated = generator ? generatedAmounts(generator) : [];
   return (
     <div className={s.scale} role="group" aria-label={group}>
@@ -127,7 +131,7 @@ export function Scale({
             group={group}
             scale={generator}
             amounts={generator.tokens.map(
-              (name, i) => splitUnit(tokens.find((t) => t.name === name)?.value ?? '')?.amount ?? generated[i] ?? generator.base,
+              (name, i) => splitUnit(panelTokens.find((t) => t.name === name)?.value ?? '')?.amount ?? generated[i] ?? generator.base,
             )}
             onScaleChange={(next) => onScaleChange(group, next)}
           />

@@ -160,6 +160,7 @@ function Section({
   tokens,
   familySize,
   scales,
+  byGroup,
   prefix,
   onChange,
   onScaleChange,
@@ -172,6 +173,8 @@ function Section({
   tokens: readonly TokenEntry[];
   familySize: number;
   scales?: Readonly<Record<string, TokenScale>>;
+  /** Every token in the panel, by group, for a scale whose steps other sections hold too. */
+  byGroup: ReadonlyMap<string, readonly TokenEntry[]>;
   onChange: OnChange;
   onScaleChange?: (group: string, scale: TokenScale) => void;
 }) {
@@ -199,6 +202,7 @@ function Section({
                 key={`scale:${item.group}`}
                 group={item.group}
                 tokens={item.tokens}
+                panelTokens={byGroup.get(item.group)}
                 generator={scales && getOwn(scales, item.group)}
                 prefix={prefix}
                 onChange={onChange}
@@ -258,6 +262,15 @@ function HeldTokenPanel({
     }
     return sections;
   }, [tokens, categorize]);
+  const byGroup = useMemo(() => {
+    const groups = new Map<string, TokenEntry[]>();
+    for (const token of tokens) {
+      const group = groups.get(token.group);
+      if (group) group.push(token);
+      else groups.set(token.group, [token]);
+    }
+    return groups;
+  }, [tokens]);
   const access = useControlAccess();
   const held = access.state !== 'enabled';
   const change = useCallback<OnChange>((name, value) => { if (!held) onChange(name, value); }, [held, onChange]);
@@ -285,6 +298,7 @@ function HeldTokenPanel({
             tokens={inSection}
             familySize={familySize}
             scales={scales}
+            byGroup={byGroup}
             prefix={namePrefix}
             onChange={change}
             onScaleChange={scaleChange}

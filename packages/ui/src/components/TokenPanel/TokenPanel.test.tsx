@@ -384,6 +384,28 @@ describe('TokenPanel', () => {
     expect(section('Motion').getByRole('group', { name: '--transition-time' })).toBeInTheDocument();
   });
 
+  it('refits a scale split across sections to its steps in every section', () => {
+    const tokens: TokenEntry[] = [
+      { name: '--space-sm', type: 'dimension', group: 'space', value: '4px' },
+      { name: '--space-lg', type: 'dimension', group: 'space', value: '20px', overridden: true },
+    ];
+    const scale: TokenScale = { tokens: ['--space-sm', '--space-lg'], base: 4, rule: { kind: 'factors', factors: [1, 3] } };
+    const onScaleChange = vi.fn();
+    renderWithIcons(
+      <TokenPanel
+        tokens={tokens}
+        onChange={() => {}}
+        scales={{ space: scale }}
+        onScaleChange={onScaleChange}
+        categorize={(token) => (token.name === '--space-sm' ? 'size' : 'other')}
+      />,
+    );
+    fireEvent.click(section('Size').getByRole('radio', { name: 'step' }));
+    expect(onScaleChange).toHaveBeenLastCalledWith('space', { ...scale, rule: { kind: 'step', step: 16 } });
+    fireEvent.click(section('Other').getByRole('radio', { name: 'ratio' }));
+    expect(onScaleChange).toHaveBeenLastCalledWith('space', { ...scale, rule: { kind: 'ratio', ratio: 5 } });
+  });
+
   it('keeps a unit on each step of a scale whose units differ', () => {
     const scale: TokenEntry[] = [
       { name: '--tracking-none', type: 'dimension', group: 'tracking', value: '0' },
