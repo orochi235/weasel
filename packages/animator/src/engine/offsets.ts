@@ -9,15 +9,20 @@ import { readTarget, type Behind, type RowTable, type TargetAxes, type TargetOwn
 
 /** `value` as the target's axes, refused where it is not the target's shape or not finite. */
 export function axesFor<T>(axes: TargetAxes<T>, value: T, what: string): number[] {
-  const a = axes.to(value);
-  if (a.length !== axes.count || !allFinite(a)) {
-    throw new Error(`animator: \`${what}\` is not the target's shape, in finite numbers`);
-  }
+  const a = requireShape(axes, axes.to(value), what);
   // A velocity's rotation is a rate of change, not a rotation, so only values are held to unit length.
   if (what !== 'velocity' && what !== 'setVelocity') {
     for (const at of rotationBlocks(axes) ?? []) {
       if (!isUnit(a, at)) throw new Error(`animator: \`${what}\` has a rotation at axis ${at} that is not a unit quaternion`);
     }
+  }
+  return a;
+}
+
+/** `a`, refused where it does not hold the target's count of axes, each finite. */
+export function requireShape(axes: TargetAxes<unknown>, a: number[], what: string): number[] {
+  if (a.length !== axes.count || !allFinite(a)) {
+    throw new Error(`animator: \`${what}\` is not the target's shape, in finite numbers`);
   }
   return a;
 }

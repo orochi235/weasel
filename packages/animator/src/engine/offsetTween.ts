@@ -4,7 +4,7 @@ import { stateOf } from '../target';
 import type { AnimationHandle, TargetTweenOptions } from '../types';
 import { voiceMs } from './tweenAnimation';
 import type { AnimationContext, AnimationSeed } from './context';
-import { axesFor, bump, bumpOn, comeOut, commitOffset, commitOver, goBehind, leaveTarget, runsOn, seat, shareBehind, takeUp } from './offsets';
+import { axesFor, bump, bumpOn, comeOut, commitOffset, commitOver, goBehind, leaveTarget, requireShape, runsOn, seat, shareBehind, takeUp } from './offsets';
 import { applyOffset, offsetBetween, scaleOffsetBy, withoutOffset, zeroOffset } from './offsetMath';
 
 /** A tween on a target: its destination is committed as it starts, and its voice is what is
@@ -36,7 +36,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
 
   // One with no end starts at its start all the same.
   const atEnd = ctx.atEnd() && o.ms < Infinity;
-  const offsetAt = (u: number): number[] => withoutOffset(ax, ax.to(path!(easing(u))), to);
+  const offsetAt = (u: number): number[] => withoutOffset(ax, requireShape(ax, ax.to(path!(easing(u))), 'interpolator'), to);
   /** Its offset at its start, where a run backward ends. */
   const first = path ? offsetAt(0) : offsetBetween(ax, given ?? base, to);
   // Its path's ends, read where a throw from them still finds the target as it was.
