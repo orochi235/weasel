@@ -46,3 +46,21 @@ test.each(['minimal', 'flat'] as const)('a default bar in a %s bar\'s slot draws
   const alone = screen.getByRole('radiogroup', { name: 'Alone' }).querySelectorAll('[role="radio"]');
   nested.forEach((seg, i) => expect(look(seg), ABC[i]!.value).toBe(look(alone[i]!)));
 });
+
+function Glyph() {
+  return (
+    <svg width={14} height={14} viewBox="0 0 14 14" aria-hidden>
+      <rect width={14} height={14} />
+    </svg>
+  );
+}
+
+test('an icon segment keeps its compact padding once a slot makes the row cells', () => {
+  render(
+    <SegmentedBar mode="multiple" aria-label="Align" value={[]} onChange={() => {}}
+      items={[{ value: 'l', ariaLabel: 'L', label: <Glyph />, after: <span>1</span> }, { value: 'r', ariaLabel: 'R', label: <Glyph /> }]} />,
+  );
+  for (const b of screen.getAllByRole('button')) {
+    expect(b.getBoundingClientRect().width - b.querySelector('svg')!.getBoundingClientRect().width).toBeCloseTo(10, 0);
+  }
+});

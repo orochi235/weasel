@@ -75,8 +75,9 @@
   transition: color var(--wzl-motion-fast);
 }
 
-/* 8px around a 14px glyph is most of a segment. */
-.segment:has(> svg) {
+/* 8px around a 14px glyph is most of a segment. A cell's glyph sits in its button, matched at the same specificity. */
+.segment:has(> svg),
+.segment:has(> :where(.cellButton) > svg) {
   --_segment-pad: 5px;
 }
 
@@ -212,7 +213,8 @@
 }
 
 /* `.size_sm > .segment` outranks the glyph rule above on specificity. */
-.size_sm > .segment:has(> svg) {
+.size_sm > .segment:has(> svg),
+.size_sm > .segment:has(> :where(.cellButton) > svg) {
   --_segment-pad: 3px;
 }
 
