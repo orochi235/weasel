@@ -2,6 +2,6 @@
 '@weasel-js/prefs-schema': patch
 ---
 
-A switch that sits under a section is spared by the `enableIf` that reads it, as one sitting directly in the object leaf or section that reads it is, so a disabled object or section can be turned back on.
+A switch under a section is spared by the `enableIf` that reads it. A disabled object or section whose switch sits in a section under it can be turned back on, as one whose switch sits directly in it can.
 
 <!-- entry: fix -->

@@ -2,6 +2,6 @@
 '@weasel-js/prefs-schema': patch
 ---
 
-A field of a list's or a map's union item that only one variant disables, hides, or lights up is no longer marked for every entry by `applyPrefConditions`; `applyPrefEntryConditions` marks it for the entries that hold that variant, root conditions included.
+A field only one variant of a list's union item disables, hides, or lights up is marked per entry. `applyPrefConditions` leaves it to `applyPrefEntryConditions`, which marks it for the entries holding that variant, root conditions included.
 
 <!-- entry: fix -->

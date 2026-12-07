@@ -2,6 +2,6 @@
 '@weasel-js/prefs-schema': patch
 ---
 
-A disabled group or leaf whose `enableIf` reads a field inside a list's or a map's entry (`rows.0.on`) keeps only the way to that field enabled; the entry's other fields, and the other entries, stay disabled.
+A switch inside a list's or a map's entry spares only the way to it. The entry's other fields, and the other entries, stay disabled by the `enableIf` that reads it.
 
 <!-- entry: fix -->

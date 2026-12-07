@@ -2,6 +2,6 @@
 '@weasel-js/prefs-schema': patch
 ---
 
-`prefStatusAt` answers a union field that only a variant the value does not hold declares by the union's own status, as `applyPrefConditions` does, rather than by that variant's conditions.
+`prefStatusAt` reads a union field only from the variants the value holds. A field only another variant declares answers by the union's own status, as `applyPrefConditions` has it.
 
 <!-- entry: fix -->
