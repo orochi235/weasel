@@ -21,4 +21,17 @@ describe('snipPathByPolyline at repeated crossings', () => {
     const pieces = snipPathByPolyline(p, [P(0, -0.5), P(0, 0.5)])!;
     expect(pieces).toHaveLength(2);
   });
+
+  it('keeps an explicit openFill on every piece', () => {
+    const open = { ...new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).build(), openFill: 'none' as const };
+    const other = new PathBuilder().moveTo(50, 50).lineTo(60, 60).build();
+    const both: PolygonPath = {
+      ...open,
+      commands: Uint8Array.from([...open.commands, ...other.commands]),
+      coords: Float32Array.from([...open.coords, ...other.coords]),
+    };
+    const pieces = snipPathByPolyline(both, [P(5, -1), P(5, 1)])!;
+    expect(pieces).toHaveLength(3);
+    expect(pieces.map((p) => (p as PolygonPath).openFill)).toEqual(['none', 'none', 'none']);
+  });
 });

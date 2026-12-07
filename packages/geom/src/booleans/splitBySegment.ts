@@ -181,8 +181,13 @@ export function snipPathByPolyline(path: Path, cut: readonly Point[]): Path[] | 
   }
   if (runs.length === 0) return null;
 
-  const pieces = runs.filter((r) => r.length > 0).map((r) => writePath([{ segs: r, closed: false }], rule));
-  if (missed.length > 0) pieces.push(writePath(missed, rule));
+  const openFill = path.kind === 'polygon' ? path.openFill : undefined;
+  const write = (subs: Subpath[]): Path => {
+    const piece = writePath(subs, rule);
+    return openFill === undefined ? piece : { ...piece, openFill };
+  };
+  const pieces = runs.filter((r) => r.length > 0).map((r) => write([{ segs: r, closed: false }]));
+  if (missed.length > 0) pieces.push(write(missed));
   return pieces;
 }
 
