@@ -191,11 +191,12 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
   const resolverFor = (pointerId: number | null): ViewIdResolver | undefined =>
     (pointerId !== null ? pinnedBy.get(pointerId) : undefined) ?? src.views()?.resolver;
 
-  const target = (): DispatcherViewTarget => {
-    if (routedId === null) return src.root();
+  const targetOf = (id: string | null): DispatcherViewTarget => {
+    if (id === null) return src.root();
     // A resolved id with no live record falls back to the root.
-    return src.views()?.targets().find((t) => t.id === routedId) ?? src.root();
+    return src.views()?.targets().find((t) => t.id === id) ?? src.root();
   };
+  const target = (): DispatcherViewTarget => targetOf(routedId);
   const dispatcherNow = (): Dispatcher => target().dispatcher;
   const toCanvasLocal = (cx: number, cy: number): { x: number; y: number } => {
     const own = src.clientToLocal();
@@ -204,18 +205,20 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     const [x, y] = clientToCanvas(canvas, cx, cy);
     return { x, y };
   };
-  const routedDeps = withViewDeps(() => src.context().depRegistry, () => target().deps?.());
-  const routedRuleCtx = (): ReturnType<NonNullable<DispatcherViewTarget['getRuleCtx']>> =>
-    target().getRuleCtx?.();
   const batch = <T,>(fn: () => T): T => {
     const keymaps = src.context().keymaps;
     return keymaps ? keymaps.batch(fn) : fn();
   };
   // Only a host's own mapping can scale: the element rect alone shifts a point and leaves a delta be.
+  // The view is the one routed now, so a dispatch an action makes into another view leaves this one's deps and rules.
   const ctxNow = (): DispatcherContext => {
     const toLocal = src.clientToLocal();
+    const id = routedId;
     return {
-      ...src.context(), depRegistry: routedDeps, getRuleCtx: routedRuleCtx, viewId: target().id,
+      ...src.context(),
+      depRegistry: withViewDeps(() => src.context().depRegistry, () => targetOf(id).deps?.()),
+      getRuleCtx: () => targetOf(id).getRuleCtx?.(),
+      viewId: targetOf(id).id,
       ...(toLocal ? { toLocal } : {}),
     };
   };
@@ -287,9 +290,8 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
 }
 
 /**
- * `base` with the routed view's own deps in front of it. Both sides are read
- * through thunks, so the result is stable for the life of a listener set while
- * still answering for whichever view the current event landed in.
+ * `base` with a view's own deps in front of it. Both sides are read through
+ * thunks, so the result answers with what each holds when asked.
  */
 export function withViewDeps(
   base: () => DepRegistry,
