@@ -84,7 +84,7 @@ export type { PrefLabel, PrefSeparator } from './label';
 export { prefObjectBase, prefObjectField, prefObjectOf, prefObjectWithField } from './object';
 export type { PrefList, PrefListControl } from './list';
 export type { PrefMap } from './map';
-export { prefTagLeafOf, prefVariantDefault, prefVariantOf, type PrefUnion } from './union';
+export { prefTaggedAs, prefTagLeafOf, prefVariantDefault, prefVariantOf, type PrefUnion } from './union';
 export { prefDrawsAsBox, prefGroupIsPage } from './groups';
 export type { PrefBarLead, PrefBarOverflow, PrefGroup, PrefGroupAs, PrefSection, PrefSectionAs } from './groups';
 export { prefStringHeld, repairPrefValue, type PrefValidator } from './repair';
