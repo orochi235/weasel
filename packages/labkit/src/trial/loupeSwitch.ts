@@ -93,6 +93,8 @@ export function useLoupeSwitch(): { loupeSwitch: LoupeSwitch; loupeBindings?: Lo
   const on = useSyncExternalStore(lab.subscribe, lab.on, lab.on);
   const mounted = useSyncExternalStore(lab.subscribe, lab.mounted, lab.mounted);
   const [dropper, setDropper] = useState(false);
+  // The last loupe going away turns the eyedropper off, so a loupe mounted again finds it off.
+  if (!mounted && dropper) setDropper(false);
   const [picked, setPicked] = useState<string | null>(null);
   const loupeSwitch = useMemo(
     () => ({ on, dropper, mounted, sample: lab.sample, pick: setPicked }),
