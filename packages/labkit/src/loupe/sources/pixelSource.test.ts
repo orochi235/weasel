@@ -213,14 +213,21 @@ describe('createPixelSource', () => {
     );
     const { source } = fakeSource();
     const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+    // A worker has no document: reading the global throws there.
     const kept = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Reflect.deleteProperty(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      get() {
+        throw new ReferenceError('document is not defined');
+      },
+    });
     let got: unknown;
     try {
-      expect('document' in globalThis).toBe(false);
+      expect(() => document).toThrow(ReferenceError);
       got = await pixels.capture?.({ ...request, reticle: { x: 100, y: 50 } });
     } finally {
       if (kept) Object.defineProperty(globalThis, 'document', kept);
+      else Reflect.deleteProperty(globalThis, 'document');
     }
     expect(got).toMatchObject({ dpr: 2 });
   });
