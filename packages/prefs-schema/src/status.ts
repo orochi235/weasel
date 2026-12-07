@@ -109,7 +109,9 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
       if (item === undefined) return node;
       // An item is drawn with its entry, so its own `showIf` is not asked.
       const at = under(path, PREF_ENTRY);
-      const entry = inside(item, at, prefStatusUnder(status, { enableIf: item.enableIf }, inItem), inItem, status, at, true);
+      // An entry sits in the leaf as a field does, so a switch read inside it spares only the way there.
+      const sits = prefStatusIn(owner, at, inItem);
+      const entry = inside(item, at, prefStatusUnder(sits, { enableIf: item.enableIf }, inItem), inItem, sits, at, true, prefSwitchOf(owner, at));
       return entry === item ? node : ({ ...node, item: entry } as PrefLeaf);
     }
     if (node.kind !== 'union') return node;

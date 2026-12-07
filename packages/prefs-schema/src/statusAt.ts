@@ -180,11 +180,12 @@ function statusInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwn
     const { item } = leaf as Partial<PrefList | PrefMap>;
     if (item === undefined) return status;
     const inItem = deferEntryConditions(holds);
-    const entry = prefStatusUnder(status, { enableIf: item.enableIf }, inItem);
     const dot = rest.indexOf('.');
+    const at = `${path}.${dot < 0 ? rest : rest.slice(0, dot)}`;
+    const sits = prefStatusIn(owner, at, inItem);
+    const entry = prefStatusUnder(sits, { enableIf: item.enableIf }, inItem);
     if (dot < 0) return entry;
-    const at = `${path}.${rest.slice(0, dot)}`;
-    return statusInside(item, at, rest.slice(dot + 1), { node: { enableIf: item.enableIf }, status: entry, above: status }, inItem, narrow);
+    return statusInside(item, at, rest.slice(dot + 1), prefOwner({ enableIf: item.enableIf }, entry, sits, undefined, prefSwitchOf(owner, at)), inItem, narrow);
   }
   if (leaf.kind !== 'union') return status;
   // A field only a variant the value does not hold has is not there, and answers for the union, as the walk marks it.
