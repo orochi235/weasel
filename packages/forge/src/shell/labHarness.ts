@@ -42,8 +42,11 @@ export function sayHello(iframe: HTMLIFrameElement): void {
 /** Plays the frame's half of the port handoff for a story iframe. */
 export function connectFrame(iframe: HTMLIFrameElement): { frame: Channel<ToFrame, FromFrame>; received: ToFrame[] } {
   const post = vi.spyOn(iframe.contentWindow as Window, 'postMessage').mockImplementation(() => {});
+  // A second connect gets back the spy the first made, whose calls still hold the first hello's handoff.
+  const before = post.mock.calls.length;
   sayHello(iframe);
   const call = (post.mock.calls as unknown[][])
+    .slice(before)
     .filter((c) => (c[0] as { type?: unknown } | null)?.type === PORT_HANDOFF)
     .at(-1);
   const port = (call?.[2] as MessagePort[] | undefined)?.[0];
