@@ -43,6 +43,17 @@ describe('pathDataAxes', () => {
     expect(axes.from(axes.to('M3.0.4L5.0.6'))).toBe('M3 0.4L5 0.6');
   });
 
+  it('moves samples of keys whose commands differ from the template on the numeric axes, keeping none', () => {
+    const axes = pathDataAxes('M0 0L10 0', ['M0 0C0 10 10 10 10 0', 'M0 0C0 20 10 20 10 0']);
+    for (let i = 0; i < 50; i++) {
+      const sample = lerpPathData('M0 0C0 10 10 10 10 0', 'M0 0C0 20 10 20 10 0', i / 50);
+      const a = axes.to(sample);
+      expect(a[a.length - 1]).toBe(1);
+      expect(axes.from(a)).toBe(sample);
+    }
+    expect(axes.from(axes.to('M0 0L10 0'))).toBe('M0 0L10 0');
+  });
+
   it('writes an arc flag sampled between 0 and 1 as 1', () => {
     const axes = pathDataAxes('M0 0 A10 10 0 0 0 20 0');
     const [a, b] = [axes.to('M0 0 A10 10 0 0 0 20 0'), axes.to('M0 0 A10 10 0 1 0 20 0')];

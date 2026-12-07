@@ -50,16 +50,19 @@ function transformSplit(name: string): { id: string; type: string } | null {
   return null;
 }
 
+/** Every key value of the tracks moving `name`, at any depth of `tracks`. */
+function keysIn(tracks: readonly ClipTrack[], name: string): unknown[] {
+  const out: unknown[] = [];
+  for (const t of tracks) {
+    if (t.kind === 'timeline') out.push(...keysIn(t.timeline.tracks, name));
+    else if (t.kind === 'sampled' && t.target === name) for (const k of t.keys) out.push(k.value);
+  }
+  return out;
+}
+
 /** The longest list a key of a track moving `name` holds, at any depth of `tracks`. */
 function longestKeyIn(tracks: readonly ClipTrack[], name: string): number {
-  let n = 0;
-  for (const t of tracks) {
-    if (t.kind === 'timeline') n = Math.max(n, longestKeyIn(t.timeline.tracks, name));
-    else if (t.kind === 'sampled' && t.target === name) {
-      for (const k of t.keys) if (Array.isArray(k.value)) n = Math.max(n, k.value.length);
-    }
-  }
-  return n;
+  return Math.max(0, ...keysIn(tracks, name).map((v) => (Array.isArray(v) ? v.length : 0)));
 }
 
 /** How much a shape's lengths grew on their way into node `id`: the parse's matrix, then the placing of its box,
@@ -172,10 +175,7 @@ export function svgClipBinder(
     const draft = tree.bySource(id);
     if (!draft || !scene.get(draft.id as NodeId)) return undefined;
     const shape = getOwn(shapes, id);
-    if (shape && Object.hasOwn(shape.geometry, attribute)) {
-      const longest = attribute === 'points' ? longestKeyIn(parsed.clip?.tracks ?? [], name) : 0;
-      return geometry(draft.id, shape, attribute, longest) as Target<unknown> | undefined;
-    }
+    if (shape && Object.hasOwn(shape.geometry, attribute)) return geometry(draft.id, shape, attribute, keysIn(parsed.clip?.tracks ?? [], name)) as Target<unknown> | undefined;
     return STROKE_LENGTHS.has(attribute) ? spreadOf(name, id, attribute as SvgAnimatedPaint) : undefined;
   };
 
