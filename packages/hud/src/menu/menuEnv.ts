@@ -18,7 +18,7 @@ export function menuMeasureEnv(
   return {
     token,
     text: (text, font) => ({
-      width: width(text, font.size, font.weight),
+      width: width(text, font.size, font.weight ?? 400),
       ...(family === '' ? { ascent: font.size * 0.8, descent: font.size * 0.2 } : lineExtent(family, font.size)),
     }),
   };
