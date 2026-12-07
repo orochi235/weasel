@@ -20,6 +20,7 @@ import type { NodePaintCtx } from './NodeShape';
 import { paintMissesView, type PaintBoundsFn } from './paintCull';
 import { pixelScaleCtx } from './pixelScale';
 import { sceneLayerKey } from './sceneLayerPaint';
+import { sceneLayerDeps } from './sceneLayerStamps';
 import { wrapNodeOutput } from './wrapNodeOutput';
 import { createLodWalk, type LadderNode, type LodOptions } from './lod/lodWalk';
 import type { LodState } from './lod/lodState';
@@ -99,6 +100,19 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  tiles at power-of-two scales and drawn from them, its tiles staled by the boxes each edit moves.
    *  A parallax layer draws live. */
   tiles?: Readonly<Record<string, TileOptions>>;
+  /**
+   * Keep each scene layer's commands while nothing it paints from changed, so a layer that holds
+   * still is not walked again, and the canvas can keep its pixels (`<Canvas retain>`) rather than
+   * draw it every frame — a layer of hundreds of nodes beside one that animates, say.
+   *
+   * Only for a slot whose paint reads nothing but the scene: `drawOne`, the painters it reaches,
+   * `alphaFor` and `postProcess` must answer from their arguments and the nodes alone, since a
+   * layer is drawn again only when a node on it changes, a container's children change, the zoom
+   * or density moves, or a gesture's ghosting does. A node under a live animated paint override
+   * draws its layer every frame. Ignored for a tiled layer, which its damage keeps, and for the
+   * single `scene` layer of a slot with `objects` or an adapter without layers.
+   */
+  cache?: boolean;
 }
 
 /** A scene slot wired to its scene, which can also say which subtrees cannot reach a view
@@ -111,6 +125,8 @@ export interface WiredSceneSlot<TNode extends { id: string }, TPose> extends Sce
   lodState?: LodState;
   /** Where a tiled scene layer's content lies and what each change moved: see `createSceneTileSources`. */
   tileSourceFor?: (layer: string) => { bounds(): TileBox | null; damage: TileDamage };
+  /** Under `cache`, what a scene layer's commands are kept by: see `createSceneLayerStamps`. */
+  stampOf?: (layer: string) => readonly unknown[];
 }
 
 /**
@@ -202,9 +218,11 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
     return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1);
   };
   const walked = adapter && cfg.toPose ? withPoses(adapter, toPose) : adapter;
+  const stampOf = cfg.stampOf;
   return {
     id: slot?.id ?? 'scene',
     label: slot ? `Scene: ${slot.forLayer}` : 'Scene',
+    ...(slot && stampOf && walked && cfg.objects === undefined ? { deps: sceneLayerDeps(stampOf, slot.forLayer, hideIds, culls, postProcess !== undefined) } : {}),
     draw: (data, view, dims) => {
       const debugSink = debugSinkFrom(data);
       const hidden = hideIds();
@@ -315,6 +333,8 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
     // A plane moves against the camera's world, which tiles are kept in.
     if (opts && !parallax.has(id)) {
       const source = cfg.tileSourceFor?.(id);
+      // Its damage keeps a tiled layer; deps holding the zoom would stale every tile.
+      delete layer.deps;
       layer.tiles = {
         ...opts,
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),

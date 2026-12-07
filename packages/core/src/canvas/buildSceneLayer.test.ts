@@ -3,6 +3,8 @@ import { buildSceneLayer, buildSceneLayers } from './buildSceneLayer';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
 import { sceneToAdapter } from './sceneAdapter';
+import { createSceneLayerStamps } from './sceneLayerStamps';
+import { drawLayers, type LayerCommandCache } from 'core/layers/render';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 100, height: 100, dpr: 1 };
@@ -210,5 +212,41 @@ describe('buildSceneLayer postProcess', () => {
     const out = layer.draw(null, VIEW, DIMS) as DrawCommand[];
     expect(seen).toEqual([[]]);
     expect(out).toEqual([]);
+  });
+});
+
+describe('a cached scene layer', () => {
+  const setup = () => {
+    const scene = createScene<{ label: string }, 'still' | 'live', typeof POSE>({ systemLayers: [{ id: 'still' }, { id: 'live' }] });
+    const still = scene.add({ kind: 'mark', layer: 'still', pose: POSE, data: { label: 'a' } });
+    const live = scene.add({ kind: 'mark', layer: 'live', pose: POSE, data: { label: 'b' } });
+    const drawn: string[] = [];
+    const cfg = {
+      drawOne: (node: { data: { label: string } }) => {
+        drawn.push(node.data.label);
+        return [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint: { color: 'red' } } }] as DrawCommand[];
+      },
+      stampOf: createSceneLayerStamps(scene),
+    };
+    const layers = buildSceneLayers(cfg as never, sceneToAdapter(scene) as never, () => null, () => null).map((l) => l.layer);
+    const cache: LayerCommandCache = new Map();
+    const frame = (view = VIEW) => { drawn.length = 0; drawLayers(layers, null, {}, undefined, view, DIMS, cache); return [...drawn].sort(); };
+    return { scene, still, live, frame };
+  };
+
+  it('walks only the layer an edit reached, and every layer again at another zoom', () => {
+    const { scene, live, frame } = setup();
+    expect(frame()).toEqual(['a', 'b']);
+    expect(frame()).toEqual([]);
+    scene.update(live, { data: { label: 'c' } });
+    expect(frame()).toEqual(['c']);
+    expect(frame({ x: 0, y: 0, scale: { x: 2, y: 2 } })).toEqual(['a', 'c']);
+  });
+
+  it('keeps a tiled layer to its damage, with no deps of its own', () => {
+    const scene = createScene<{ label: string }, 'still', typeof POSE>({ systemLayers: [{ id: 'still' }] });
+    const cfg = { drawOne: () => [], stampOf: createSceneLayerStamps(scene), tiles: { still: {} } };
+    const [only] = buildSceneLayers(cfg as never, sceneToAdapter(scene) as never, () => null, () => null);
+    expect(only!.layer.deps).toBeUndefined();
   });
 });

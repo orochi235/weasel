@@ -23,6 +23,7 @@ import { drawnPoseOf } from 'core/scene/outputGrid';
 import type { LodState } from './lod/lodState';
 import { createSceneTileSources, type SceneTileSource } from './reach/tileDamage';
 import { defaultPaintBounds } from './defaultDrawOne';
+import { createSceneLayerStamps } from './sceneLayerStamps';
 
 /**
  * The alpha a view paints a node at: the view's own `alphaFor` times any
@@ -84,6 +85,7 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
     alphaFor: composeAlphaFor(scene, alphaFor),
     shapes: nodeShapesOf(scene),
     ...(lodState ? { lodState } : {}),
+    ...(slot.cache ? { stampOf: createSceneLayerStamps(scene, overrides) } : {}),
     ...(slot.tiles ? { tileSourceFor: tileSources ?? createSceneTileSources(scene, slot.paintBounds ?? defaultPaintBounds, slot.toPose) } : {}),
   };
 }
