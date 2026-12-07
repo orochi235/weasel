@@ -277,6 +277,15 @@ describe('Lane', () => {
     expect(onInsert).toHaveBeenCalledWith(200);
   });
 
+  it('selects a key or event on a click with no press behind it, and not on a pointer\'s own click', () => {
+    const onSelectionChange = vi.fn();
+    render(<Lane {...base} row={laneOf(sampled)} onSelectionChange={onSelectionChange} />);
+    fireEvent.click(screen.getAllByTestId('timeline-key')[1]!, { detail: 1 });
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByTestId('timeline-key')[1]!, { detail: 0 });
+    expect(onSelectionChange).toHaveBeenCalledWith(1);
+  });
+
   it('does not insert on a double-click that lands on a key', () => {
     const onInsert = vi.fn();
     render(<Lane {...base} row={laneOf(sampled)} onInsert={onInsert} />);
@@ -398,6 +407,16 @@ describe('Lane in graph mode', () => {
     expect([...graphKeys()].map((k) => k.getAttribute('tabindex'))).toEqual(['-1', '-1', '0', '-1']);
     const segments = [...document.querySelectorAll('[data-segment-index]')].map((k) => k.getAttribute('tabindex'));
     expect(segments).toEqual(['-1', '0', '0']);
+  });
+
+  it('selects a graphed key or segment on a click with no press behind it', () => {
+    const onSelectionChange = vi.fn();
+    const onSelectSegment = vi.fn();
+    render(<Lane {...base} mode="graph" row={laneOf(sampled)} onSelectionChange={onSelectionChange} onSelectSegment={onSelectSegment} />);
+    fireEvent.click(graphKeys()[1]!, { detail: 0 });
+    fireEvent.click(document.querySelector('[data-segment-index]')!, { detail: 0 });
+    expect(onSelectionChange).toHaveBeenCalledWith(1);
+    expect(onSelectSegment).toHaveBeenCalledWith(1);
   });
 
   it('draws a curve for a numeric sampled track', () => {

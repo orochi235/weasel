@@ -153,7 +153,7 @@ export function Lane(props: LaneProps): ReactElement {
             ) : null}
             <KeyMarks
               row={row} times={shownTimes} win={win} pct={pct} mark={mark} selection={selection} draggedIndex={drag?.keyIndex}
-              onKeyPointerDown={onKeyPointerDown} onKeyDown={onKeyDown}
+              onKeyPointerDown={onKeyPointerDown} onKeyDown={onKeyDown} onSelect={onSelect}
             />
 
             {drag ? <KeyGhost event={row.kind === 'event'} left={pct(drag.t)} /> : null}

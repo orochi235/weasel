@@ -49,7 +49,7 @@ export function SegmentMarks({ times, label, offset, win, mark, selectedSegment,
 
 /** One focusable mark per key or event on a row, at its time. One outside the window takes no presses and leaves the tab
  *  order: the part the track's clip margin still draws hangs over the label column or past the track's end. */
-export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, onKeyPointerDown, onKeyDown }: {
+export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, onKeyPointerDown, onKeyDown, onSelect }: {
   row: LaneRow;
   times: readonly number[];
   win: TimeWindow;
@@ -59,6 +59,8 @@ export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, 
   draggedIndex: number | undefined;
   onKeyPointerDown: (i: number) => (e: ReactPointerEvent<HTMLDivElement>) => void;
   onKeyDown: (i: number, t: number) => (e: ReactKeyboardEvent<HTMLDivElement>) => void;
+  /** A click with no press behind it, as assistive technology sends to activate a button. */
+  onSelect: (i: number) => void;
 }): ReactElement {
   const event = row.kind === 'event';
   const locale = useFieldLocale();
@@ -80,6 +82,7 @@ export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, 
           className={event ? s.eventMark : s.key}
           style={{ left: pct(t) }}
           onPointerDown={onKeyPointerDown(i)}
+          onClick={(e) => { if (e.detail === 0) onSelect(i); }}
           onDoubleClick={(e) => e.stopPropagation()}
           onKeyDown={onKeyDown(i, t)}
         />
