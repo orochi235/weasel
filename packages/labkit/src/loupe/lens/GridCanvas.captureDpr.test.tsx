@@ -31,7 +31,7 @@ const request: LensSourceRequest<null> = {
 };
 
 test('draws the grid at the capture’s own DPR when it was taken at fewer pixels than asked', async () => {
-  const box = { width: 50 / 16, height: 40 / 16 };
+  const box = { width: 3, height: 3 };
   const source: LensSource<null> = {
     kind: 'pixels',
     produces: 'pixels',
@@ -49,5 +49,27 @@ test('draws the grid at the capture’s own DPR when it was taken at fewer pixel
   render(<GridCanvas source={source} request={request} />);
   await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
   const views = vi.mocked(drawPixelGrid).mock.calls.map(([, view]) => view);
-  expect(views.at(-1)).toMatchObject({ dpr: 1, columns: 3 });
+  expect(views.at(-1)).toMatchObject({ dpr: { x: 1, y: 1 }, columns: 3 });
+});
+
+test('draws the grid at each axis’s own density for a canvas stretched unevenly', async () => {
+  vi.mocked(drawPixelGrid).mockClear();
+  const source: LensSource<null> = {
+    kind: 'pixels',
+    produces: 'pixels',
+    label: () => 'Pixels',
+    status: () => true,
+    subscribe: () => () => {},
+    attach: () => ({ update() {}, detach() {} }),
+    capture: async () => ({
+      bitmap: { width: 8, height: 4, close() {} } as unknown as ImageBitmap,
+      dpr: 2,
+      box: { width: 4, height: 4 },
+      at: { x: 2, y: 2 },
+    }),
+  };
+  render(<GridCanvas source={source} request={request} />);
+  await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+  const views = vi.mocked(drawPixelGrid).mock.calls.map(([, view]) => view);
+  expect(views.at(-1)).toMatchObject({ dpr: { x: 2, y: 1 }, columns: 8, rows: 4 });
 });

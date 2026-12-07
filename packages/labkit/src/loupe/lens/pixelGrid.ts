@@ -15,9 +15,16 @@ export const GRID_NEEDS = `Grid needs Pixels at ${GRID_MIN_FACTOR}× per capture
 const LINE_ALPHA = 0.3;
 const TINT_ALPHA = 0.35;
 
-/** Whether a lens showing `shown` at `factor`, with a capture at `dpr`, has a grid to draw. */
-export function gridFits(shown: LensSourceKind | null, factor: number, dpr: number): boolean {
-  return shown === 'pixels' && factor / dpr >= GRID_MIN_FACTOR;
+/** Captured pixels per host px: one number, or one per axis for a capture whose pixels are not square. */
+export type GridDensity = number | { x: number; y: number };
+
+const axesOf = (dpr: GridDensity): { x: number; y: number } =>
+  typeof dpr === 'number' ? { x: dpr, y: dpr } : dpr;
+
+/** Whether a lens showing `shown` at `factor`, with a capture at `dpr`, has a grid to draw: its smaller step fits. */
+export function gridFits(shown: LensSourceKind | null, factor: number, dpr: GridDensity): boolean {
+  const { x, y } = axesOf(dpr);
+  return shown === 'pixels' && factor / Math.max(x, y) >= GRID_MIN_FACTOR;
 }
 
 /** `bitmap`'s pixels, drawn nearest-neighbor at `size` (its own by default), or null where there is no canvas to read them with. */
@@ -80,8 +87,8 @@ export function softEdgeMask(img: ImageData, tolerance = 8): Uint8Array {
 export interface PixelGridView {
   /** CSS px per host px: each captured pixel is `factor / dpr` wide. */
   factor: number;
-  /** Captured pixels per host px. */
-  dpr: number;
+  /** Captured pixels per host px, per axis where they differ. */
+  dpr: GridDensity;
   /** Where the capture's first pixel begins. */
   origin: LoupePoint;
   /** The capture's width in pixels, which is the mask's row length. */
@@ -104,27 +111,30 @@ export function drawPixelGrid(
 ): void {
   const { factor, dpr, origin, columns, rows, size } = view;
   ctx.clearRect(0, 0, size.width, size.height);
-  const step = factor / dpr;
+  const density = axesOf(dpr);
+  const stepX = factor / density.x;
+  const stepY = factor / density.y;
   if (!gridFits('pixels', factor, dpr)) return;
-  const first = (from: number, at: number) => Math.max(0, Math.ceil((from - at) / step));
+  const first = (from: number, at: number, step: number) =>
+    Math.max(0, Math.ceil((from - at) / step));
   ctx.save();
   if (mask && columns > 0) {
     ctx.globalAlpha = TINT_ALPHA;
     ctx.fillStyle = colors.tint;
-    const last = (to: number, at: number, n: number) =>
+    const last = (to: number, at: number, n: number, step: number) =>
       Math.min(n - 1, Math.floor((to - at) / step));
     for (
-      let j = Math.max(0, Math.floor(-origin.y / step));
-      j <= last(size.height, origin.y, rows);
+      let j = Math.max(0, Math.floor(-origin.y / stepY));
+      j <= last(size.height, origin.y, rows, stepY);
       j += 1
     ) {
       for (
-        let i = Math.max(0, Math.floor(-origin.x / step));
-        i <= last(size.width, origin.x, columns);
+        let i = Math.max(0, Math.floor(-origin.x / stepX));
+        i <= last(size.width, origin.x, columns, stepX);
         i += 1
       ) {
         if (mask[j * columns + i])
-          ctx.fillRect(origin.x + i * step, origin.y + j * step, step, step);
+          ctx.fillRect(origin.x + i * stepX, origin.y + j * stepY, stepX, stepY);
       }
     }
   }
@@ -134,17 +144,17 @@ export function drawPixelGrid(
   // The capture's extent in the area: no line crosses where it has no pixels.
   const left = Math.max(0, origin.x);
   const top = Math.max(0, origin.y);
-  const right = Math.min(size.width, origin.x + columns * step);
-  const bottom = Math.min(size.height, origin.y + rows * step);
+  const right = Math.min(size.width, origin.x + columns * stepX);
+  const bottom = Math.min(size.height, origin.y + rows * stepY);
   ctx.beginPath();
   if (right >= left && bottom >= top) {
-    for (let i = first(0, origin.x); i <= columns && origin.x + i * step <= right; i += 1) {
-      ctx.moveTo(origin.x + i * step, top);
-      ctx.lineTo(origin.x + i * step, bottom);
+    for (let i = first(0, origin.x, stepX); i <= columns && origin.x + i * stepX <= right; i += 1) {
+      ctx.moveTo(origin.x + i * stepX, top);
+      ctx.lineTo(origin.x + i * stepX, bottom);
     }
-    for (let j = first(0, origin.y); j <= rows && origin.y + j * step <= bottom; j += 1) {
-      ctx.moveTo(left, origin.y + j * step);
-      ctx.lineTo(right, origin.y + j * step);
+    for (let j = first(0, origin.y, stepY); j <= rows && origin.y + j * stepY <= bottom; j += 1) {
+      ctx.moveTo(left, origin.y + j * stepY);
+      ctx.lineTo(right, origin.y + j * stepY);
     }
   }
   ctx.stroke();
