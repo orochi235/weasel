@@ -10,6 +10,7 @@ import type { PrefGroup } from '../groups';
 import type { PrefList } from '../list';
 import type { PrefMap } from '../map';
 import type { PrefBoolean, PrefColor, PrefEnum, PrefField, PrefLeaf, PrefNumber, PrefObject, PrefPaint, PrefString } from '../schema';
+import { prefStringHeld } from '../repair';
 import type { PrefUnion } from '../union';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when set: a deep run on the fleet raises every property's at once. */
@@ -109,7 +110,10 @@ const enumLeaf: fc.Arbitrary<PrefEnum> = fc
 const scalarLeaf: fc.Arbitrary<PrefLeaf> = fc.oneof(
   numberLeaf,
   fc.boolean().map((d): PrefBoolean => ({ kind: 'boolean', ...base, default: d })),
-  fc.string({ maxLength: 4 }).map((d): PrefString => ({ kind: 'string', ...base, default: d })),
+  fc.record({ d: fc.string({ maxLength: 4 }), cap: fc.option(fc.nat(4), { nil: undefined }) }).map(({ d, cap }): PrefString => ({
+    kind: 'string', ...base, default: d,
+    ...(cap === undefined ? {} : { maxLength: Math.max(cap, d.length) }),
+  })),
   fc.constant<PrefColor>({ kind: 'color', ...base, default: '#000000' }),
   fc.constant<PrefField>({ kind: 'field', ...base, default: '' }),
   fc.constant<PrefPaint>({ kind: 'paint', ...base, default: { color: '#000000' } }),
@@ -168,6 +172,7 @@ export function admits(leaf: PrefLeaf, value: unknown): boolean {
     case 'boolean':
       return typeof value === 'boolean';
     case 'string':
+      return typeof value === 'string' && prefStringHeld(leaf as PrefString, value) === value;
     case 'field':
       return typeof value === 'string';
     case 'color':
@@ -214,6 +219,7 @@ export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
     case 'boolean':
       return fc.boolean();
     case 'string':
+      return fc.string({ maxLength: 6 }).map((text) => prefStringHeld(leaf as PrefString, text));
     case 'field':
       return fc.string({ maxLength: 6 });
     case 'color':
