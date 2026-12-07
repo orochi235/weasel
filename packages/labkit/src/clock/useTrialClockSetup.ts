@@ -1,3 +1,4 @@
+import type { PlayheadHold } from '@weasel-js/clock';
 import { useLatest } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
 import { onLeave } from '@weasel-js/storage';
@@ -32,21 +33,28 @@ interface Held {
   reopenAt: ClockPosition | null;
   /** The declaration the clock opened from. */
   declared: ClockCapability;
+  /** The hold waiting for `reopenAt`, while the effect that keeps the record has one. */
+  restore: PlayheadHold | null;
 }
 
 function open(spec: ClockCapability, at: ClockPosition | undefined): Held {
-  return { ...reopenTrialClock(spec, at), declared: spec };
+  return { ...reopenTrialClock(spec, at), declared: spec, restore: null };
 }
 
-/** `held`'s clock, last declared `from`, opened again from `spec` where it stands; paused, if it ran backward and
- *  `spec` cannot. */
+/** `held`'s clock, last declared `from`, opened again from `spec` where it stands, or at the stored position it
+ *  still waits for; paused, if it ran backward and `spec` cannot. */
 function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
+  const at = held.restore?.pending() != null && held.reopenAt ? held.reopenAt : standing(held, from, spec);
+  return open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
+}
+
+/** Where `held`'s clock, last declared `from`, stands, for a clock opened from `spec`. */
+function standing(held: Held, from: ClockCapability, spec: ClockCapability): ClockPosition {
   const { duration, origin, loop } = from;
   const recorded = clockPosition(held.handle.clock, duration, origin, loop);
   // A loop set since stays, as `declare` keeps it, unless `spec` declares another.
   const { loop: _set, ...unlooped } = recorded;
-  const at = (spec.loop ?? false) === (loop ?? false) ? recorded : unlooped;
-  return open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
+  return (spec.loop ?? false) === (loop ?? false) ? recorded : unlooped;
 }
 
 /** Where {@link useSeededClock} keeps its clock, outside React state. Shaped
@@ -187,6 +195,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     // The record keeps a position the clock waits for until it comes back to it or is moved elsewhere.
     const own = held?.handle === handle ? held : null;
     const restore = own?.reopenAt ? restorePosition(handle, own.reopenAt, write) : null;
+    if (own) own.restore = restore;
     const changed = () => {
       if (restore?.pending() == null) write();
     };
@@ -195,6 +204,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     const stopLeave = onLeave(() => clock.rate !== 0 && write(), { capture: true });
     const stop = clock.subscribe(changed);
     return () => {
+      if (own?.restore === restore) own.restore = null;
       restore?.release();
       stopLeave();
       stop();

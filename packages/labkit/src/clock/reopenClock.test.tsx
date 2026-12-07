@@ -142,3 +142,20 @@ describe('a trial clock waiting for a stored position', () => {
     expect(stored()).toMatchObject({ elapsed: 500 });
   });
 });
+
+describe('a trial clock reopened while it waits for a stored position', () => {
+  it('waits for the position on the clock that replaces it', async () => {
+    await mount((n) => ({
+      duration: n === 3 ? 3000 : 1000,
+      ...(n > 0 ? { speeds: [1, 2] } : {}),
+    }));
+    await reopenAt({ elapsed: 2500, rate: 0 });
+    expect(clockOf().elapsed).toBe(1000);
+    const was = handle;
+    await config(1);
+    expect(handle).not.toBe(was);
+    expect(clockOf().elapsed).toBe(1000);
+    await config(3);
+    expect(clockOf().elapsed).toBe(2500);
+  });
+});
