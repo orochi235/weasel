@@ -10,7 +10,7 @@ export function webkitPinchInput(core: DispatchCore): {
   onGestureStart: (e: Event) => void;
   onGestureChange: (e: Event) => void;
   onGestureEnd: (e: Event) => void;
-  /** Whether a claimed pinch is live, in which case it is the only driver. */
+  /** Whether a claimed pinch is live, or was halted and its WebKit gesture has not ended: either way it is the only driver. */
   live: () => boolean;
   /** End the dispatched pinch; the rest of its WebKit gesture, up to the next start, dispatches nothing. */
   end: () => void;
@@ -123,5 +123,5 @@ export function webkitPinchInput(core: DispatchCore): {
     pinView = undefined;
   };
 
-  return { onGestureStart, onGestureChange, onGestureEnd, live: () => pinchLive, end: halt };
+  return { onGestureStart, onGestureChange, onGestureEnd, live: () => pinchLive || halted?.claimed === true, end: halt };
 }

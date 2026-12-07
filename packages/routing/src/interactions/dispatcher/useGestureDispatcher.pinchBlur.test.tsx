@@ -65,3 +65,31 @@ describe('Safari\'s ctrl-wheel copy of a claimed WebKit pinch', () => {
     expect(host).not.toHaveBeenCalled();
   });
 });
+
+describe('Safari\'s ctrl-wheel copy of a WebKit pinch a window blur halted', () => {
+  it('runs no wheel binding before the gesture ends', () => {
+    const wheelRun = vi.fn();
+    function WheelToo(): null {
+      const registry = useActionsRegistry()!;
+      useEffect(() => registry.register({
+        id: 'test.wheel', label: 'wheel', defaultBinding: { kind: 'wheel', mods: { ctrl: true } },
+        invoker: { timing: 'immediate', run: () => wheelRun() },
+      }), [registry]);
+      return null;
+    }
+    render(
+      <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider>
+        <WheelToo /><Probe run={vi.fn()} />
+      </ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>,
+    );
+    const c = document.querySelector('canvas')!;
+    const late = ctrlWheel();
+    act(() => {
+      c.dispatchEvent(gesture('gesturestart', 1));
+      window.dispatchEvent(new Event('blur'));
+      c.dispatchEvent(late);
+    });
+    expect(wheelRun).not.toHaveBeenCalled();
+    expect(late.defaultPrevented).toBe(true);
+  });
+});
