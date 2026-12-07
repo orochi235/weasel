@@ -146,3 +146,15 @@ describe('transportControl over the shared hold', () => {
     expect(hold.get()).toMatchObject({ speed: 2, backward: true });
   });
 });
+
+describe('transportControl.setSpeed', () => {
+  it('refuses a speed that is not finite and positive, keeping the hold usable', () => {
+    const { clock } = createTrialClock({ duration: 1000 });
+    const hold = transportHoldOf(clock);
+    for (const bad of [Number.POSITIVE_INFINITY, Number.NaN, 0, -1])
+      expect(() => transportControl(clock, hold.get(), hold.set).setSpeed(bad)).toThrow(RangeError);
+    expect(hold.get().speed).toBe(1);
+    transportControl(clock, hold.get(), hold.set).play();
+    expect(clock.rate).toBe(1);
+  });
+});

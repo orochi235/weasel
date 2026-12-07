@@ -26,6 +26,7 @@ export interface TransportControl {
   play(): void;
   pause(): void;
   toggle(): void;
+  /** Throws a `RangeError` for a speed that is not finite and positive, leaving the hold as it was. */
   setSpeed(speed: number): void;
   /** The offered speed one step faster (`1`) or slower (`-1`); undefined at that end of the list. */
   speedStep(direction: 1 | -1): number | undefined;
@@ -100,6 +101,8 @@ export function transportControl(
       else control.play();
     },
     setSpeed(speed) {
+      if (!(speed > 0) || !Number.isFinite(speed))
+        throw new RangeError(`a transport's speed is finite and positive, not ${speed}`);
       keep({ ...kept, speed }, true);
       if (playingNow()) clock.rate = signed(speed, kept.backward);
     },
