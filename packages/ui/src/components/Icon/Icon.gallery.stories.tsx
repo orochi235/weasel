@@ -45,6 +45,9 @@ function Sheet({ table = uiIcons, size, proof }: { table?: IconTable; size: numb
   );
 }
 
+/** docs/icons.md ("Drawing rules") proofs a glyph at 10–15× its 20px chrome size. */
+const PROOF_SIZE = 240;
+
 const MARKED = [icon('formPage'), icon('formSection'), icon('core:tune'), icon('layers'), icon('shape:hexagon')];
 const MARKS = ICON_GROUPS.find((g) => g.label === MARK_GROUP)?.names.map((n) => icon(n)) ?? [];
 
@@ -67,34 +70,34 @@ export const MarkedAtChromeSize: StoryObj = { render: () => <MarkedSheet size={2
 /** The tree's size, where a slot is some six pixels across. */
 export const MarkedAtTreeSize: StoryObj = { render: () => <MarkedSheet size={16} /> };
 
-export const MarkedAtProofSize: StoryObj = { render: () => <MarkedSheet size={160} proof /> };
+export const MarkedAtProofSize: StoryObj = { render: () => <MarkedSheet size={PROOF_SIZE} proof /> };
 
 /** Chrome size — the legibility check, not the design surface. */
 export const AtChromeSize: StoryObj = { render: () => <Sheet size={20} /> };
 
 /** docs/icons.md ("Drawing rules") requires proofing at this size before shipping
  *  a change; a misplaced arrowhead is invisible at 20px. */
-export const AtProofSize: StoryObj = { render: () => <Sheet size={160} proof /> };
+export const AtProofSize: StoryObj = { render: () => <Sheet size={PROOF_SIZE} proof /> };
 
 /** Core's glyphs — its tools, actions and leaves — at the size the toolbar draws them. */
 export const CoreAtChromeSize: StoryObj = { render: () => <Sheet table={coreIcons} size={20} /> };
 
-export const CoreAtProofSize: StoryObj = { render: () => <Sheet table={coreIcons} size={160} proof /> };
+export const CoreAtProofSize: StoryObj = { render: () => <Sheet table={coreIcons} size={PROOF_SIZE} proof /> };
 
 /** Editing's glyphs — its tools and commands — at the size the toolbar draws them. */
 export const EditingAtChromeSize: StoryObj = { render: () => <Sheet table={editingIcons} size={20} /> };
 
-export const EditingAtProofSize: StoryObj = { render: () => <Sheet table={editingIcons} size={160} proof /> };
+export const EditingAtProofSize: StoryObj = { render: () => <Sheet table={editingIcons} size={PROOF_SIZE} proof /> };
 
 /** The plain shapes `@weasel-js/icons` draws, which every package may name. */
 export const ShapesAtChromeSize: StoryObj = { render: () => <Sheet table={shapeIcons} size={20} /> };
 
-export const ShapesAtProofSize: StoryObj = { render: () => <Sheet table={shapeIcons} size={160} proof /> };
+export const ShapesAtProofSize: StoryObj = { render: () => <Sheet table={shapeIcons} size={PROOF_SIZE} proof /> };
 
 /** The paint kinds' swatches and the none and inherit states, as a paint field's kind bar draws them. */
 export const PaintKindsAtChromeSize: StoryObj = { render: () => <Sheet table={paintKindIcons} size={20} /> };
 
-export const PaintKindsAtProofSize: StoryObj = { render: () => <Sheet table={paintKindIcons} size={160} proof /> };
+export const PaintKindsAtProofSize: StoryObj = { render: () => <Sheet table={paintKindIcons} size={PROOF_SIZE} proof /> };
 
 /**
  * Both theme modes at once.
