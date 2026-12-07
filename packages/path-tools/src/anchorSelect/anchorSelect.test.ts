@@ -59,7 +59,7 @@ describe('anchor selection along the path', () => {
 
   it('is disabled while the edited node has no polygon, and grow/shrink while no selected anchor is on the path', () => {
     for (const action of [invertAnchorSelectionAction, selectEveryNthAnchorAction, selectCornerAnchorsAction]) {
-      expect(action.enabled!(setup([1], 'p1', undefined).deps)).toBe(ActionDisabledReason.SelectionRequired);
+      expect(action.enabled!(setup([1], 'p1', null).deps)).toBe(ActionDisabledReason.SelectionRequired);
     }
     expect(growAnchorSelectionAction.enabled!(setup([9]).deps)).toBe(ActionDisabledReason.SelectionRequired);
   });
