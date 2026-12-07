@@ -4,6 +4,7 @@ import type { AssetSet } from '@weasel-js/prefs/edit';
 import { createAssetEdits, type EditFollow } from './assetEdits';
 
 const leaf = (name: string) => ({ kind: 'boolean', name, description: '', default: false }) as const;
+const alias = (of: string) => ({ kind: 'alias', name: '', description: '', default: undefined, of }) as const;
 
 function editsOver(root: PrefGroup, paths: readonly string[], keeps: boolean, expanded: ReadonlySet<string> = new Set()) {
   let assetSet: AssetSet = { assets: [{ id: 's', label: 'S', kind: 'schema', root }] };
@@ -29,4 +30,13 @@ describe('createAssetEdits', () => {
     expect(follow.selection.set).toHaveBeenCalledWith(['view/grid']);
   });
 
+  it('selects the next row that outlives a removal, past an alias it takes with it', () => {
+    const root: PrefGroup = {
+      name: 'Prefs',
+      children: { view: { name: 'View', children: { grid: leaf('Grid'), echo: alias('view.grid'), snap: leaf('Snap') } } },
+    };
+    const { edits, follow } = editsOver(root, ['view/grid'], false, new Set(['view']));
+    edits.remove();
+    expect(follow.select).toHaveBeenCalledWith(['view/snap']);
+  });
 });

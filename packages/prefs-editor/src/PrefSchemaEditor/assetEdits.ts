@@ -5,7 +5,7 @@ import {
   parentPath, rebasePaths, removeInAsset, renameInAsset, type SchemaRoot, type SchemaTarget,
 } from '@weasel-js/prefs/edit';
 import { setDefaults, type DefaultEdit } from './defaults';
-import { heirAfter } from './heirAfter';
+import { heirAfter, removedPaths } from './heirAfter';
 import type { EditorSelection } from './useEditorSelection';
 
 /** What an edit reads as it runs: the asset set, the shown asset's root, and the paths selected in it. */
@@ -91,9 +91,10 @@ export function createAssetEdits(
   const remove = () => {
     const { paths, assetSet: ws, schema } = current();
     if (paths.length === 0) return;
-    const heir = heirAfter(schema, expanded, paths);
     const next = removeInAsset(ws, assetId, paths);
     if (next === ws) return;
+    const left = assetOf(next, assetId)?.root;
+    const heir = heirAfter(schema, expanded, left ? removedPaths(schema, left) : paths);
     write(next);
     select(heir === null ? [] : [heir]);
   };

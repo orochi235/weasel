@@ -1,4 +1,4 @@
-import { childrenOf, isUnder, joinPath, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
+import { childrenOf, isUnder, joinPath, nodeAt, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
 import { heirOf, type FocusRow } from '@weasel-js/ui';
 
 /** The row that takes over once `paths` are removed, as the tree hands focus on ({@link heirOf}) over the rows drawn
@@ -23,4 +23,18 @@ export function heirAfter(root: SchemaRoot, expanded: ReadonlySet<string>, paths
     if (paths.some((p) => isUnder(p, id)) && (holder === null || isUnder(id, holder))) holder = id;
   }
   return holder;
+}
+
+/** The outermost paths of `before` that `after` no longer holds: what a removal took, cascades included. */
+export function removedPaths(before: SchemaRoot, after: SchemaRoot): string[] {
+  const out: string[] = [];
+  const walk = (node: SchemaNode, parent: string | null): void => {
+    for (const [key, child] of Object.entries(childrenOf(node) ?? {})) {
+      const path = joinPath(parent, key);
+      if (nodeAt(after, path) === undefined) out.push(path);
+      else walk(child, path);
+    }
+  };
+  walk(before, null);
+  return out;
 }
