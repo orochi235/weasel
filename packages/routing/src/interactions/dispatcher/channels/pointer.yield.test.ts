@@ -1,0 +1,51 @@
+/** A press this surface gives up to an item inside it that took it on a move: the item's session owns its end. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { KitSettingsStore } from '@weasel-js/react';
+import { openPointerSession } from '../../pointerSession';
+import type { PointerDispatchCore } from '../dispatchCore';
+import { pointerInput } from './pointer';
+
+afterEach(() => { document.body.replaceChildren(); });
+
+/** A surface with an item in it, its pointer channel pressed by a mouse that the item's own session then takes on a move. */
+function yieldedPress() {
+  const surface = document.body.appendChild(document.createElement('div'));
+  const item = surface.appendChild(document.createElement('div'));
+  const core = {
+    canvas: surface,
+    routeAt: () => {}, routeDown: () => {}, routeRelease: () => {}, routedView: () => null, setRoutedView: () => {},
+    toWorld: (x: number, y: number) => ({ x, y }), toViewLocal: (x: number, y: number) => ({ x, y }),
+    toCanvasLocal: (x: number, y: number) => ({ x, y }), target: () => ({ id: null }),
+    dispatch: () => 'unhandled', dispatcherNow: () => ({ resolveOnly: () => null, inFlight: () => new Map() }),
+    ctxNow: () => ({}), disposed: () => false,
+  } as unknown as PointerDispatchCore;
+  const released = vi.fn();
+  const input = pointerInput(core, {
+    longPress: () => undefined, kitSettings: () => ({ get: () => undefined }) as unknown as KitSettingsStore,
+    onClick: () => undefined, onDoubleClick: () => undefined, clicks: { last: null },
+    hover: { moved: () => {}, released, onLeave: () => {} }, controls: () => 'leave', secondaryDrags: false,
+  });
+  const down = new PointerEvent('pointerdown', { pointerId: 7, button: 0, buttons: 1, pointerType: 'mouse', bubbles: true });
+  input.onPointerDown(down);
+  const itemSession = openPointerSession(item, down, { onMove: () => {}, onEnd: () => {}, onCancel: () => {} }, { capture: false });
+  document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 7, buttons: 1, pointerType: 'mouse', clientX: 40, bubbles: true }));
+  itemSession.cancel();
+  return { input, released };
+}
+
+const ended = (type: string) => new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', bubbles: true });
+
+describe('a press an item inside the surface took on a move', () => {
+  it('is let go of by its release on the surface', () => {
+    const { input, released } = yieldedPress();
+    input.onHoverUp(ended('pointerup'));
+    expect(released).toHaveBeenCalledOnce();
+  });
+
+  it('is let go of by a cancel on the surface, which no release follows', () => {
+    const { input, released } = yieldedPress();
+    input.onHoverCancel(ended('pointercancel'));
+    input.onHoverUp(ended('pointerup'));
+    expect(released).not.toHaveBeenCalled();
+  });
+});

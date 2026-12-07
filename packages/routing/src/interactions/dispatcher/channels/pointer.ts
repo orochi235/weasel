@@ -43,6 +43,8 @@ export interface PointerInput {
   onHoverMove(e: PointerEvent): void;
   /** A release on the canvas, heard for a pointer whose press an item's own session took mid-press. */
   onHoverUp(e: PointerEvent): void;
+  /** A cancel on the canvas, which ends such a press with no release. */
+  onHoverCancel(e: PointerEvent): void;
   onNativeDoubleClick(e: MouseEvent): void;
   /** Whether the native `contextmenu` `e` stands for a touch or pen hold in progress, firing its long-press if still pending. */
   takeNativeHold(e: MouseEvent): boolean;
@@ -321,6 +323,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       else onMove(e);
     },
     onHoverUp: (e) => { if (claims.releasesTaken(e.pointerId)) opts.hover.released(e); },
+    onHoverCancel: (e) => { claims.releasesTaken(e.pointerId); },
     onNativeDoubleClick(e) {
       if (!claimedDoubleClick) return;
       claimedDoubleClick = false;

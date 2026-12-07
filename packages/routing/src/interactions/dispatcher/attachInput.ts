@@ -220,6 +220,7 @@ function listenPointer(listeners: ListenerSet, canvas: HTMLElement | null, win: 
   listeners.on(canvas, 'pointerdown', pointer.onPointerDown);
   listeners.on(canvas, 'pointermove', pointer.onHoverMove);
   listeners.on(canvas, 'pointerup', pointer.onHoverUp);
+  listeners.on(canvas, 'pointercancel', pointer.onHoverCancel);
   listeners.on(canvas, 'dblclick', pointer.onNativeDoubleClick);
 }
 
