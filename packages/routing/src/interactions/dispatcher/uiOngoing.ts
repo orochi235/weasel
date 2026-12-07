@@ -112,6 +112,12 @@ export function createUiOngoing(
         cancelQuietly(actionId, handle, deps);
         return null;
       }
+      // One handle per action: one a reentrant `begin` opened during `start` is committed, not orphaned.
+      commitPrior(actionId);
+      if (endings !== before) {
+        cancelQuietly(actionId, handle, deps);
+        return null;
+      }
 
       let open: boolean;
       try {

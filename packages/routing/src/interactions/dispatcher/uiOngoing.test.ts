@@ -30,4 +30,23 @@ describe('a UI-driven handle', () => {
     expect(start).toHaveBeenCalledOnce();
     expect(d.inFlight().size).toBe(0);
   });
+
+  it('commits a handle a reentrant start of the same action opened, leaving one in flight', () => {
+    let nested = true;
+    const onEnd = vi.fn();
+    const action = ongoing('scrub', () => {
+      if (nested) {
+        nested = false;
+        d.beginUiOngoing('scrub', {});
+      }
+      return { onEnd };
+    });
+    const d = dispatcherFor(action);
+    const outer = d.beginUiOngoing('scrub', {});
+    expect(onEnd).toHaveBeenCalledOnce();
+    expect(onEnd.mock.calls[0][1]).toBe('commit');
+    expect([...d.inFlight().keys()]).toEqual([outer!.gestureId]);
+    d.beginUiOngoing('scrub', {});
+    expect(d.inFlight().size).toBe(1);
+  });
 });
