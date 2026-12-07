@@ -98,6 +98,12 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     const def = pick(req);
     return def ? resolveMenu(def, src, req.world, req.params) : [];
   };
+  /** The menu of `id` resolved again for `req`, or none once a menu opened from a hit no longer answers it. */
+  const resolveAgain = (id: string, req: MenuOpenRequest): readonly MenuEntry[] => {
+    const def = mergeMenuDefs(defs, src.activeTool()).find((d) => d.id === id);
+    if (!def || (req.menu === undefined && req.hit && !pickMenu([def], req.hit))) return [];
+    return resolveMenu(def, src, req.world, req.params);
+  };
 
   /** Redraws the open menu when a def of its id comes or goes, closing it when nothing is left to show. */
   const changed = (id: string) => {
@@ -128,7 +134,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
         close();
         return false;
       }
-      store.shown = { id: def.id, resolve: () => resolve({ ...req, menu: def.id }) };
+      store.shown = { id: def.id, resolve: () => resolveAgain(def.id, req) };
       store.open = {
         seq: ++store.seq, entries, client: req.client, world: req.world,
         ...(req.under ? { under: req.under } : {}),

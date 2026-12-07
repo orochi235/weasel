@@ -20,6 +20,14 @@ describe('createMenuHost', () => {
     expect(h.current()).toMatchObject({ client: { x: 5, y: 6 }, source: 'pointer' });
     expect(h.current()!.entries).toHaveLength(1);
   });
+  it('closes a menu opened from a hit once its definitions no longer answer that hit', () => {
+    const h = host('pen');
+    h.define({ id: 'm', menu: pref.group('', { cut: pref.action('cut') }) });
+    const release = h.define({ id: 'm', when: { bodyTarget: 'selected-body' }, menu: pref.group('', { more: pref.action('cut') }) }, 'pen');
+    expect(h.open({ hit: { bodyTarget: 'selected-body' }, client: { x: 0, y: 0 } })).toBe(true);
+    release();
+    expect(h.current()).toBeNull();
+  });
   it('keeps the rect a menu was opened under', () => {
     const h = host();
     h.define({ id: 'm', menu: pref.group('', { cut: pref.action('cut') }) });
