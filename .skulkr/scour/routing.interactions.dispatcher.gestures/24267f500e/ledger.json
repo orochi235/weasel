@@ -71,6 +71,62 @@
    "at": "2026-12-06T01:28:37.520Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.23597980000000002,
+   "minutes": 0.35095,
+   "at": "2026-12-07T16:49:02.558Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6774238,
+   "minutes": 3.422183333333334,
+   "at": "2026-12-07T16:52:31.519Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6065858,
+   "minutes": 2.9418,
+   "at": "2026-12-07T16:55:44.954Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 15
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6786422000000001,
+   "minutes": 2.79,
+   "at": "2026-12-07T16:58:34.555Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5188518,
+   "minutes": 2.2811500000000002,
+   "at": "2026-12-07T17:00:53.431Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
   }
  ],
  "defects": [
@@ -87,7 +143,9 @@
     2,
     3,
     4,
-    5
+    5,
+    7,
+    8
    ],
    "sources": {
     "codex": [
@@ -95,7 +153,9 @@
      2,
      3,
      4,
-     5
+     5,
+     7,
+     8
     ]
    },
    "size": "function",
@@ -286,7 +346,8 @@
    "scenario": "An ongoing action with an onEnd cleanup is bound to click. The recognizer sends pointerup before the synthesized click, then start opens an ongoing-click slot. No natural input pumps or ends that slot, so the overlay and resources persist until another matching click or external cancellation. The same gap applies to other one-shot inputs such as a wheel or a paste.",
    "fix": [
     "packages/routing/src/interactions/dispatcher/predict.ts",
-    "packages/routing/src/interactions/dispatcher/walk.ts"
+    "packages/routing/src/interactions/dispatcher/walk.ts",
+    "packages/routing/src/interactions/dispatcher/invokerFit.ts"
    ],
    "size": "function",
    "cause": "ongoing invocation accepted without a continuation or termination path",
@@ -294,12 +355,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    5
+    5,
+    7,
+    8,
+    10
    ],
    "sources": {
     "codex": [
      2,
-     5
+     5,
+     7,
+     8,
+     10
     ]
    }
   },
@@ -428,13 +495,24 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7,
+     8,
+     9,
+     10
     ]
-   }
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ]
   },
   {
    "id": "D16",
@@ -530,21 +608,31 @@
    "id": "D20",
    "claim": "A canceled deferred start that throws can remove its replacement drag from flight.",
    "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:292 (invokeAction)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "When the threshold is crossed, the action's start cancels the dispatcher, synchronously starts a replacement drag for the same pointer, then throws. The old wrapper's error handler ends by gesture id and cancels the replacement handle. The failed start should clean up only its own handle.",
    "fix": [
-    "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+    "packages/routing/src/interactions/dispatcher/deferredStart.ts",
+    "packages/routing/src/interactions/dispatcher/gestureFacts.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "stale error handler tears down a reused slot",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     7,
+     8,
+     9,
+     10
     ]
    }
   },
@@ -678,6 +766,645 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A keyboard-off dispatcher that activates first on a shared surface keeps a keyboard-on one from ever taking the keys",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:236 (createDispatchCore → activate)",
+   "severity": "medium",
+   "scenario": "two dispatchers share one surface (the trial camera + instrument case the comment names). The first one attached has `keyboard: false`, so its `src.keys` is false. On a press, its `pointerdown` listener calls `activate(e)`, which adds the event to `CLAIMED` and then calls `actions.activate({ keys: false })`. `ActionsNode.activate` skips `takeKeys` when `keys` is false. The second dispatcher (keyboard on) sees `CLAIMED.has(event)` and returns, so nobody takes the keys. Pressing the surface never gives its shortcuts the keyboard. What should happen: a dispatcher that won't take keys shouldn't claim the event's key activation, or the claim should only be made when keys are actually taken.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "size": "line",
+   "cause": "claim taken regardless of whether keys are taken",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A press in a nested surface without the pointer channel is run by the outer dispatcher, but the outer never activates for it",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:236 (activate) vs dispatchCore.ts:181 (pressedNestedIn)",
+   "severity": "low",
+   "scenario": "a surface with `channels.pointer: false` (for example a wheel-only or hover-only overlay) is nested inside a canvas. `holdSurface` counts it in `SURFACES` but not in `POINTER_SURFACES`. On a press inside it, the outer pointer channel's `takesPress` → `pressedNestedIn` sees no pointer surface, so the outer dispatcher runs the drag. The outer's `activate(e)` uses `innermostSurface`, which over `SURFACES` finds the nested element, so it returns without activating. The input scope then goes to the nested surface, or nowhere if the nested one has `keyboard: false`. Keys during the drag (Escape, Delete) don't reach the canvas running it. The wheel path has the same split: in `landedNestedIn` the outer handles the wheel in bubble but doesn't activate. What should happen: who activates for a press and who runs it are decided the same way.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "size": "function",
+   "cause": "activate and press ownership use different surface maps",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A multitouch gesture whose opening event lacks an angle never accumulates rotation",
+   "where": "packages/routing/src/interactions/dispatcher/gestureFacts.ts:72 (begin) / :85 (turn)",
+   "severity": "low",
+   "scenario": "`begin` creates the `turns` entry only when the opening multitouch event has `angle !== undefined`. If the gesture opens on an event without an angle and later moves carry one, `turn()` finds no entry and returns early on every move. `of()` then reports no `rotation`, and `multiTouchOf` falls back to `rotation: 0` for the whole gesture. `turn` has a \"gesture that opened on no angle turns from its first one\" branch, but it only covers a NaN opening angle, not a missing one. `begin` should seed `{ last: NaN, total: 0 }` whenever the event is multitouch.",
+   "size": "line",
+   "cause": "turn entry gated on angle presence",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureFacts.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D8",
+    "sightings": [
+     3,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A drag deferred by its threshold shows its `activeCursor` before the pointer has crossed the threshold",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:283 (invokeAction) with deferredStart.ts:58",
+   "severity": "low",
+   "scenario": "a press on an action with `dragThresholdPx` (a move that only starts past N px) and an `activeCursor` (`grabbing`). The deferred proxy goes in flight at the press with its `action`. `inFlight.cursor()` falls through `handle.cursor?.()`, which is undefined before start, to `action.activeCursor`. A plain click shows `grabbing` from press to release even though the action never starts. Until `start` runs, the cursor should stay what it was.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/deferredStart.ts",
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+   ],
+   "size": "function",
+   "cause": "cursor read off the action, not the started handle",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D12",
+    "sightings": [
+     4,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An exception thrown by an ongoing handle's onMove or onWheel escapes dispatch, while throws from start, run and onEnd are caught",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:164 (pumpGesture)",
+   "severity": "low",
+   "scenario": "An action whose `onMove` throws on some move: `invokeAction` catches throws from `start`/`run` and `runOnEnd` catches `onEnd`, but `pumpGesture` calls `handle.onMove` (pointermove, multitouch, carry) and `handle.onWheel` bare. The throw propagates out of `handleInput` into the pointer channel's `onMove`, so `opts.hover.moved(e)` is skipped for that event (cursor and hover dispatch go stale) and, on the keyboard/wheel paths, `preventDefault`/`stopImmediatePropagation` are never reached, so the page scrolls or zooms under a claimed wheel. The gesture stays in flight with no log naming the action. Should be caught and logged as the other handle callbacks are.",
+   "size": "function",
+   "cause": "missing try/catch around handle callbacks in the pump",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D21",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A wheel over a nested surface whose wheel channel is off is handled by the outer surface, which never activates for it",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:206 (activate); channels/wheel.ts:24 (onWheel)",
+   "severity": "low",
+   "scenario": "An inner dispatcher sets `channels.wheel: false` but is still counted by `holdSurface`. A wheel landing in it reaches the outer surface's bubble listener (`landedNestedIn`), and the outer dispatcher dispatches and claims it. `core.activate(e)` refuses, though, because the event landed in the inner surface. No one activates a scope for that wheel, so the keys stay wherever they were, even though the outer surface acted on the input. Activation should go to the surface that actually handles the wheel.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "size": "function",
+   "cause": "activation decided by landing surface, not by the surface that listens for the channel",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D30",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A drag that is handed off is re-ranked without keymap routing",
+   "where": "packages/routing/src/interactions/dispatcher/handOff.ts:19 (handOff)",
+   "severity": "low",
+   "scenario": "a keymap is open and a press was routed through `routeThroughKeymap` (pass `'only'`, then `'none'`). The drag's handle returns `'pass'` from `onMove`. `handOff` calls `rank(press, ctx, …)` with the move's ctx, where `keymapPass` is undefined. `assembleScopedBindings` then puts the keymap's entry bindings in alongside every other binding. So the drag can go to a candidate that neither of the press's passes would have offered, such as a keymap binding the `'none'` pass excludes. Expected: the hand-off offers the same candidates the press's own routing did.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/handOff.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "hand-off re-ranks without the keymap pass the press ran under",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D42",
+    "sightings": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A deferred drag can start twice when its start callback dispatches a move",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:38 (begin)",
+   "severity": "medium",
+   "scenario": "A thresholded drag crosses its threshold. Its start callback synchronously dispatches another above-threshold move for the same pointer, for example through a held-pointer replay after scrolling. The wrapper is still in flight and inner has yet to be assigned, so the nested move calls start again. The outer call can then overwrite the nested handle without ending it. A gesture should call start once.",
+   "size": "function",
+   "cause": "no starting state before calling user code",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A deferred drag skips its end when the release crosses the threshold and the move callback throws",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:66 (onEnd)",
+   "severity": "medium",
+   "scenario": "The last move is below the action threshold and pointerup is beyond it. The wrapper starts the action and calls its onMove. If that callback throws while updating the preview, control jumps to gestureRun's end error logger and the action never receives onEnd, leaving its setup or preview live after the gesture has been removed. The started action must still be ended.",
+   "size": "function",
+   "cause": "synthetic move and final end share one exception path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A subscription that cancels its own gesture and then throws ends the handle twice",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:329 (invokeAction)",
+   "severity": "medium",
+   "scenario": "A handle's subscribe immediately tells the dispatcher listener, which calls cancelAll. The handle's onEnd runs, then subscribe throws. InFlightGestures.open rethrows even though the handle has already left flight, and invokeAction calls onEnd again with cancel. If the subscriber also started a replacement in the same slot, the catch deletes its facts. The canceled handle must end once and the replacement must keep its facts.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+   ],
+   "size": "design",
+   "cause": "subscription failure loses the handle's teardown status",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A drag hand-off can replace a new drag that the old handle's end callback opened",
+   "where": "packages/routing/src/interactions/dispatcher/handOff.ts:20 (handOff)",
+   "severity": "medium",
+   "scenario": "A handle passes on a move, and its onEnd opens a follow-up drag for the same pointer using handleInput. endPassed has removed the old handle before that callback runs. The hand-off checks only for cancelAll and walks the old press anyway. An ongoing fallback commits the new handle before taking its slot. If no fallback takes it, notePassed can still overwrite the new drag's trail and pump an unrelated move into it. The hand-off should leave the new drag alone.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/dispatcher/handOff.ts"
+   ],
+   "size": "function",
+   "cause": "hand-off validates global cancellation but ignores slot replacement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Actual traces omit keymap-only decisions that prediction can explain",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:159 (route)",
+   "severity": "low",
+   "scenario": "With a live keymap open and no gestures in flight, press plain Escape. The router closes the keymap and returns handled without running a pass. explain can build a predicted handled record with no winner, but actual dispatch writes no record even while tracing. The trace should record the handled input and its lack of a firing binding.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "function",
+   "cause": "trace emission requires a candidate walk",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A cascading keymap trace drops the first pass that declined the input",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:159 (route)",
+   "severity": "medium",
+   "scenario": "Open a cascading keymap with a binding for a key whose action is disabled, and give the same key an ambient binding that fires. The real trace contains only the ambient pass, so the keymap match and its refusal disappear. The dispatch record promises every match and why it did or did not fire.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/buildDispatchRecord.ts",
+    "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "design",
+   "cause": "a multi-pass dispatch is represented by the last walk alone",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A nested reroute can give a fallback action another view's deps and rules",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:207 (createDispatchCore)",
+   "severity": "medium",
+   "scenario": "A wheel in panel A reaches an action that synchronously replays a held pointer in panel B and returns pass. Panel B has no active drag yet, so the original wheel can be routed to A. The replay changes routedId. A's remaining candidates still have A's captured viewId and wheel coordinates, but their lookups now read B's deps, and a subsequent keymap pass also reads B's rule context. Each dispatch should use the view selected when it started.",
+   "size": "function",
+   "cause": "invocation context closes over a mutable routing slot",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Unsubscribing an ending handle can erase a replacement drag's facts",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:81 (endGesture)",
+   "severity": "medium",
+   "scenario": "A handle's unsubscribe synchronously starts a new drag in the same slot, for example from a cleanup notification. take has already removed the old handle before calling unsubscribe, so the nested start succeeds. The outer end then drops the replacement's origin and hand-off entry. The same ordering at endAllGestures clears facts for handles created during takeAll. The ending gesture should remove its own facts before calling user cleanup.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+   ],
+   "size": "design",
+   "cause": "fact cleanup runs after the unsubscribe callback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A drag hand-off resolves a new action without recording the decision in the trace",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:134 (handleRouted)",
+   "severity": "low",
+   "scenario": "A drag starts with action A, which passes its first move, and the dispatcher reranks the press and starts action B. With recording enabled, only the original press that fired A appears in the trace, so someone diagnosing which action fired and why cannot see B's selection or its competitors. The hand-off ranks and walks candidates and should leave a dispatch record for that decision.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/handOff.ts"
+   ],
+   "size": "function",
+   "cause": "the hand-off walk bypasses trace emission",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "resolveAll promises claim-barred matches that it omits",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcherApi.ts:217 (Dispatcher.resolveAll)",
+   "severity": "low",
+   "scenario": "A press matches a general drag and a resize binding that reads an exclusive affordance claim. A caller enumerating matches with resolveAll sees only the resize binding because prediction ranks with collectBarred disabled and verdictsOf walks only the surviving ordered list. The API says every matching binding is returned and nothing is dropped, so callers cannot tell the general drag was barred by the claim.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "design",
+   "cause": "claim-barred matches are outside the result's verdict model",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A cascading keymap can invoke the same action twice on one input",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:149 (route)",
+   "severity": "medium",
+   "scenario": "A cascading keymap and an ambient binding both route the same key to the same action. If the keymap invocation returns pass, the ambient pass can call the same action again with different binding params, despite the once-per-input walk contract.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts",
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "function",
+   "cause": "each keymap pass starts a fresh action deduplication set",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Prediction reports a binding as the winner of a key that is already held",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:205 (resolveOnly)",
+   "severity": "low",
+   "scenario": "Hold an ongoing key binding and ask resolveOnly about a second keyHeld down with the same physical code. Prediction ranks the event and can name a different action if the tool has changed. Actual dispatch short-circuits as handled and invokes no action, even if the original binding was removed.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "function",
+   "cause": "prediction bypasses the held-key guard",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Stopping one dispatcher watch silences another watch that uses the same callback",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcherWatch.ts:17 (sync)",
+   "severity": "low",
+   "scenario": "Create two watches with the same redraw function and sync both to the same dispatcher. The dispatcher's emitter deduplicates the function. Stopping either watch unsubscribes the shared function, leaving the other watch silent even if it syncs to that dispatcher again.",
+   "size": "line",
+   "cause": "subscriptions share a listener identity across watch instances",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A zero-capacity trace ring notifies listeners for entries it discarded",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchTrace.ts:58 (createTraceRing)",
+   "severity": "low",
+   "scenario": "Subscribe to a recording ring with limit zero and push an entry. The listener fires even though the push discarded the entry and since returns no entries. The subscription contract says it hears kept pushes.",
+   "size": "line",
+   "cause": "notification follows immediate eviction",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Removing a pinned view can send its pointer release to an unrelated view",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:227 (routeAt)",
+   "severity": "medium",
+   "scenario": "Start a drag in a child view, unmount that view while dragging, and release above another child view. The viewport resolver discards its pin and hit-tests again, so routeAt sends release to the second child. The dispatcher options promise root fallback when the original view has no live record.",
+   "fix": [
+    "packages/core/src/domains/viewports/viewResolver.ts"
+   ],
+   "size": "function",
+   "cause": "the core retains the original resolver but accepts a new hit when the pinned view disappears",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A deferred drag stays alive after its handle subscription fails",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:55 (onMove)",
+   "severity": "medium",
+   "scenario": "An ongoing action's subscribe throws at startup. Without a threshold, invokeAction removes and cancels the handle. With a threshold, the same throw surfaces as a move error, leaving the handle running and its redraw subscription uninstalled. Subsequent moves skip subscription setup and still reach the handle.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "deferred subscription bypasses the normal startup failure cleanup",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A gesture canceled synchronously during its deferred subscription still receives a move after its end",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:55 (onMove)",
+   "severity": "medium",
+   "scenario": "When a drag crosses its threshold, the inner handle's subscribe synchronously emits. A dispatcher subscriber calls cancelAll, so the inner onEnd frees its preview or transaction. After hear returns, the crossing move still reaches inner.onMove and can recreate the preview or write through the closed transaction.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+   ],
+   "size": "line",
+   "cause": "termination is checked before subscribing but never after",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Canceling all gestures inside a start that returns an empty handle still passes the input on and starts the next candidate action",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:305 (invokeAction)",
+   "severity": "medium",
+   "scenario": "The first drag candidate calls cancelAll during start and returns an empty handle, such as after changing modes and closing the current interaction. The empty-handle branch returns before comparing the teardown counter, so the old press is offered to the next candidate, which starts a new handle after teardown.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "fall-through is decided before checking teardown",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A pointer release leaves a drag in flight when the coordinate mapper throws during endGesture",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:80 (endGesture)",
+   "severity": "medium",
+   "scenario": "A host's client-to-local mapping depends on a camera or element that disappears between a move and pointerup. When the mapping throws while constructing the release context, the release exits before taking the handle out of flight or calling onEnd. The pointer session has already dropped the release, so the preview can remain until another event explicitly clears it. Terminal cleanup should still run.",
+   "size": "function",
+   "cause": "fallible end-context construction precedes gesture removal",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The synthetic move sent on a threshold-crossing release leaves the release point out of the drag trail",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:66 (onEnd)",
+   "severity": "medium",
+   "scenario": "A path action uses drag.points to construct its path. The pointer opens a deferred drag, moves below the action's threshold, then releases beyond it without another move. The action sees the release in drag.current on its synthetic first move but sees a trail stopping before the release, so the resulting path can miss the last segment. Feeding the same point as a pointermove before release includes it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/dispatcher/gestureFacts.ts"
+   ],
+   "size": "function",
+   "cause": "forwarding a release as a move bypasses trail sampling",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
@@ -1067,5 +1794,26 @@
   ]
  },
  "lines": 1997,
- "firstArea": "routing.interactions.dispatcher_2"
+ "firstArea": "routing.interactions.dispatcher_2",
+ "reviewAt": "8d078187395b32316dbc3bedf90d00a663f17f3d",
+ "fixMoves": [
+  {
+   "run": 313,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "e11ab5be09e33dfb74fd34f0c59d2a6d8840c3e6",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e11ab5be09e33dfb74fd34f0c59d2a6d8840c3e6",
+   "to": "8d078187395b32316dbc3bedf90d00a663f17f3d",
+   "changed": false
+  }
+ ]
 }

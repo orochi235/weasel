@@ -1,0 +1,267 @@
+{
+ "run": 346,
+ "area": "routing.interactions.dispatcher.gestures",
+ "commit": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T17:38:05.432Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
+   "defects": [
+    {
+     "id": "D49",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+     ]
+    },
+    {
+     "id": "D53",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+      "packages/routing/src/interactions/dispatcher/gestureFacts.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/handOff.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/walk.ts",
+      "packages/routing/src/interactions/dispatcher/predict.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/predict.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+      "packages/routing/src/interactions/dispatcher/predict.ts"
+     ]
+    },
+    {
+     "id": "D52",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/predict.ts",
+      "packages/routing/src/interactions/dispatcher/walk.ts",
+      "packages/routing/src/interactions/dispatcher/invokerFit.ts"
+     ]
+    },
+    {
+     "id": "D51",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+      "packages/routing/src/interactions/dispatcher/handOff.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+     ]
+    },
+    {
+     "id": "D50",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+     ]
+    },
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/domains/viewports/viewResolver.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/dispatcherWatch.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/dispatchTrace.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D49",
+     "verdict": "fixed",
+     "line": "[D49] (scour): fixed 12715e030f (guided)",
+     "sha": "12715e030f"
+    },
+    {
+     "id": "D53",
+     "verdict": "fixed",
+     "line": "[D53] (scour): fixed 12715e030f (guided)",
+     "sha": "12715e030f"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed f9750c5ab7 (guided)",
+     "sha": "f9750c5ab7"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed b51140d9fe (guided)",
+     "sha": "b51140d9fe"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed a0073bcb28 (guided)",
+     "sha": "a0073bcb28"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed 423212dad1 (guided)",
+     "sha": "423212dad1"
+    },
+    {
+     "id": "D52",
+     "verdict": "fixed",
+     "line": "[D52] (scour): fixed 42d6f6c28c (guided)",
+     "sha": "42d6f6c28c"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D51",
+     "verdict": "fixed",
+     "line": "[D51] (scour): fixed 1f12425b23 (guided)",
+     "sha": "1f12425b23"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed fe83c8b0a9 (guided)",
+     "sha": "fe83c8b0a9"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 12715e030f (guided)",
+     "sha": "12715e030f"
+    },
+    {
+     "id": "D50",
+     "verdict": "fixed",
+     "line": "[D50] (scour): fixed 12715e030f (guided)",
+     "sha": "12715e030f"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 12715e030f (guided)",
+     "sha": "12715e030f"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 3bcef0c982 (guided)",
+     "sha": "3bcef0c982"
+    },
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] (scour): fixed 05e1e7d52b (guided)",
+     "sha": "05e1e7d52b"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed 385f7ff23e (guided)",
+     "sha": "385f7ff23e"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed 05cd61300c (guided)",
+     "sha": "05cd61300c"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour346-routing.interactions.dispatcher.gestures-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3681,
+     "total": 3681
+    },
+    "gui": true,
+    "tip": "05e1e7d52bafb087fade3307f7466d3ce1d50f10"
+   },
+   "repairs": 0,
+   "costUsd": 4.4179836,
+   "minutes": 12.34425,
+   "guided": true
+  }
+ ]
+}
