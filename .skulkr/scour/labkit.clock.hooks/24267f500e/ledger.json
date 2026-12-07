@@ -1,0 +1,905 @@
+{
+ "area": "labkit.clock.hooks",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/clock/transportHold.ts",
+  "packages/labkit/src/clock/trialClock.ts",
+  "packages/labkit/src/clock/useLabClocks.ts",
+  "packages/labkit/src/clock/useTransportControl.ts",
+  "packages/labkit/src/clock/useTransportKeys.ts",
+  "packages/labkit/src/clock/useTrialClockSetup.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.014693600000000001,
+   "minutes": 0.12703333333333333,
+   "at": "2026-12-05T21:59:29.880Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3244208,
+   "minutes": 2.4616000000000002,
+   "at": "2026-12-05T22:01:58.605Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2234292,
+   "minutes": 1.9977166666666666,
+   "at": "2026-12-05T22:03:58.738Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2977732,
+   "minutes": 2.08785,
+   "at": "2026-12-05T22:06:04.284Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2857692,
+   "minutes": 2.453666666666667,
+   "at": "2026-12-05T22:08:31.788Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Transport shortcuts can select the wrong transport or intercept a key that the focused field should retain.",
+   "where": "packages/labkit/src/clock/useTransportKeys.ts (useTransportKeyActions)",
+   "severity": "medium",
+   "scenario": "When the same React application renders a lab into another document, a key event from that lab can be routed using focus from the original document.",
+   "fix": [
+    "packages/labkit/src/clock/useTransportKeys.ts",
+    "packages/gestures/src/ui/keyOwner.ts"
+   ],
+   "cause": "Focus lookup uses the global document.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "Rejected stored clock positions are reused after the fresh-open fallback.",
+   "where": "packages/labkit/src/clock/useLabClocks.ts:29 (useLabClocks), packages/labkit/src/clock/useTrialClockSetup.ts:41 (open)",
+   "severity": "medium",
+   "scenario": "A stored position has rate 0 and an elapsed field missing after a hand edit. createClock rejects the resulting NaN and reopenTrialClock opens fresh, but the caller mistakes the different elapsed for a clamped position. Its effect calls holdPosition with the rejected record, which tries to seek to undefined and throws again. The fresh clock should remain usable.",
+   "fix": [
+    "packages/labkit/src/clock/trialClock.ts",
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "design",
+   "cause": "elapsed comparison conflates fallback with clamping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Config changes to the mix factory or history window never reach the clock.",
+   "where": "packages/labkit/src/clock/trialClock.ts:28 (openingShape)",
+   "severity": "medium",
+   "scenario": "A config-based clock changes its mix history window from 1000 to 5000 ms, or enables its mix after initially opening without one. Neither field affects the opening signature or the in-place declaration, so the clock keeps its old seek horizon or keeps returning null from useTrialMix.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "design",
+   "cause": "mix and keep omitted from opening identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A valid replacement declaration can throw when applied to the outgoing handle.",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:168 (useTrialClockSetup)",
+   "severity": "medium",
+   "scenario": "A config changes {duration: 1000, start: 'end'} to {start: 0}. The first layout effect opens the valid replacement, but the next layout effect still closes over the old handle and calls declare on it. That handle was built with start 'end' and rejects an endless declaration. The replacement should take effect without touching the outgoing clock.",
+   "size": "function",
+   "cause": "layout effect uses outgoing handle after replacement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Pausing a ramp from zero fails to mark the clock as manually controlled.",
+   "where": "packages/labkit/src/clock/useTransportControl.ts:29 (useTransportControl)",
+   "severity": "low",
+   "scenario": "Call clock.ramp(1, 500) on an untouched paused clock, then call the transport's pause before the next sync. The rate assignment cancels the ramp, but rate, elapsed, pass and the hold are all unchanged, so touched stays false despite the manual cancellation.",
+   "size": "line",
+   "cause": "change detection omits ramp state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A new declared speed can leave a playing clock at a different rate.",
+   "where": "packages/labkit/src/clock/transportHold.ts:37 (transportHoldOf)",
+   "severity": "low",
+   "scenario": "Open with rate 2 and speed 1, create the hold, then ramp to 4. Halfway through, the live rate is 3 and the held speed is still 2 because an intermediate frame does not notify change subscribers. Declare speed 2. The declaration matches the cached hold, so the code skips setting the live rate and follows the ramp's rate instead. Until a transport chooses a speed, the playing clock should take the new declared speed.",
+   "size": "function",
+   "cause": "declared speed compared only with cached speed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/clock/useTransportControl.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "One transport can undo another transport's speed selection before a render.",
+   "where": "packages/labkit/src/clock/useTransportControl.ts:25 (useTransportControl)",
+   "severity": "medium",
+   "scenario": "Two controls share a paused clock at speed 1. In one event call the first control's setSpeed(2) and the second control's play(). The second control uses the snapshot it closed over at render and writes rate 1. The clock should play at the shared store's current speed 2.",
+   "fix": [
+    "packages/labkit/src/clock/transportControl.ts"
+   ],
+   "size": "function",
+   "cause": "command execution uses a per-control copy of the shared hold",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reopening for an opening-only change drops the live loop setting.",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:51 (reopen)",
+   "severity": "medium",
+   "scenario": "Declare a one-pass 1000 ms clock, enable looping in the transport, pause after 2500 ms, and change config so the offered speeds change. The replacement uses the declared one-pass loop setting and clamps to 1000 ms, even though the config did not change the loop declaration. The live loop and its reachable playhead should carry over as they do across in-place declarations.",
+   "size": "function",
+   "cause": "replacement carries ClockPosition but drops runtime loop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reopening for an opening-only change forgets a position that is still waiting.",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:50 (reopen)",
+   "severity": "medium",
+   "scenario": "Open a one-pass 1000 ms trial with a stored paused position of 2500 ms. While it waits at 1000 ms, change the offered speeds. Reopen serializes 1000 ms and drops the old hold. Growing the duration to 3000 ms now leaves it at 1000 ms instead of restoring 2500 ms.",
+   "size": "function",
+   "cause": "replacement transfers clamped elapsed without the pending target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A waiting trial position can be overwritten by another too-short span.",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:187 (useTrialClockSetup)",
+   "severity": "medium",
+   "scenario": "A trial remembers 2500 ms but opens on a 1000 ms span. The user grows it to 2000 ms and reloads the page before growing it to 3000 ms. The declaration and hold's seek notify the writer at the clamped position, so storage forgets 2500 ms even though the live hold is still waiting for it. The pending stored target should survive a reload until reached or superseded by an explicit clock move.",
+   "fix": [
+    "packages/labkit/src/clock/useLabClocks.ts"
+   ],
+   "size": "function",
+   "cause": "persistence ignores a live pending restore",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Holding a toggle key repeatedly flips playback or direction.",
+   "where": "packages/labkit/src/clock/useTransportKeys.ts:101 (useTransportKeyActions)",
+   "severity": "medium",
+   "scenario": "Hold Space or R on the trial background long enough for keyboard autorepeat. The dispatcher presents repeat presses to the same immediate action and the invoker toggles on each one. A single press should toggle once while repeatable steps can still repeat.",
+   "size": "function",
+   "cause": "toggle actions ignore key repeat",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A changed opening rate leaves Reset using the old rate.",
+   "where": "packages/labkit/src/clock/trialClock.ts:28 (openingShape)",
+   "severity": "medium",
+   "scenario": "A config replaces {rate: 1, speed: 1} with {rate: 0, speed: 1} while keeping the rest of its clock declaration. Neither signature changes and the original handle still captures opening rate 1. Reset starts playback even though the current declaration opens paused. Carrying the live rate across the edit should still allow Reset to use the new opening rate.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "function",
+   "cause": "opening signature omits the rate used by Reset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Explicitly selecting the current speed fails to hold it against later declaration changes.",
+   "where": "packages/labkit/src/clock/transportHold.ts:53 (transportHoldOf)",
+   "severity": "low",
+   "scenario": "A caller explicitly sets a paused transport's speed to its current 1×. A later declaration sets speed to 2× and Play uses 2×, even though the transport has set a speed. A direction-only write still needs to leave declaration following enabled.",
+   "fix": [
+    "packages/labkit/src/clock/transportControl.ts",
+    "packages/labkit/src/clock/useTransportControl.ts"
+   ],
+   "size": "design",
+   "cause": "explicit speed choice inferred from value change",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A config edit can persist the outgoing clock's position in place of the replacement clock's position.",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:168 (useTrialClockSetup)",
+   "severity": "medium",
+   "scenario": "Change both the offered speeds and origin of a paused clock at elapsed 500 ms, from origin 0 to 100. The first layout effect builds the new handle at elapsed 500 under the new origin, then the declaration effect still sees the rendered old handle. Declaring on that handle moves it to elapsed 400 and its still-active persistence subscription saves 400. The new paused handle has no position notification to correct the record. Reload opens at 400 even though the replacement stood at 500.",
+   "size": "function",
+   "cause": "declaration effect targets a superseded handle",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "StrictMode invokes the shared clock's mix factory twice on mount.",
+   "where": "packages/labkit/src/clock/useLabClocks.ts:23 (useLabClocks)",
+   "severity": "low",
+   "scenario": "Mount a Lab with a shared clock and a mix factory under development StrictMode. React invokes the state initializer twice, so the factory builds on two transports and the first is discarded. A factory that binds a renderer to a transport runs that binding twice, whereas trial setup deliberately opens once under the same lifecycle.",
+   "size": "function",
+   "cause": "caller factory invoked from state initializer",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The restored playhead stays pinned after its saved position becomes reachable.",
+   "where": "packages/labkit/src/clock/useLabClocks.ts:35 (useLabClocks)",
+   "severity": "medium",
+   "scenario": "A lab clock with a 1000 ms duration reopens a saved 3000 ms position. Changing duration to 6000 restores 3000 as intended. A later duration write to 12,000 should preserve phase and land at 6000. The original hold is still subscribed and seeks back to 3000 instead. Trial setup also keeps the hold active after fulfillment.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "function",
+   "cause": "restoration hold never released on fulfillment",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An intermediate span change overwrites the shared clock's saved position while it is still pending.",
+   "where": "packages/labkit/src/clock/useLabClocks.ts:41 (useLabClocks)",
+   "severity": "medium",
+   "scenario": "A lab clock reopening a saved 3000 ms position clamps to its 1000 ms span. Its duration grows to 2000 and the live hold still waits for 3000, but the writer saves the clamped 2000 ms position. Reload before the next increase and grow the span to 4000. The original position is gone from storage, so the reopened clock cannot restore 3000. The trial writer likewise saves transient positions while waiting.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "function",
+   "cause": "persistence ignores pending restoration",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Changing the duration and an opening option together can move the clock to a different pass.",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:50 (reopen)",
+   "severity": "medium",
+   "scenario": "A three-pass trial with 1000 ms passes stands at elapsed 1500 ms, 500 ms into pass 2. Edit its config to set duration to 2000 ms and change its speed list in the same render. The replacement opens at raw elapsed 1500 ms, which now falls in pass 1. Changing duration alone uses declare and would keep pass 2 at elapsed 2500 ms.",
+   "size": "function",
+   "cause": "replacement skips declaration position mapping",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Reloading after a trial is re-enabled can restore the previous clock's position.",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:183 (useTrialClockSetup)",
+   "severity": "medium",
+   "scenario": "Seek a paused trial to 1500 ms, switch its config to disable the clock, then re-enable it with the same stored position. It correctly opens fresh at 0, but the old record survives because subscribing writes nothing initially and pagehide skips paused clocks. Reload without touching the new clock and it opens at the old 1500 ms.",
+   "size": "function",
+   "cause": "fresh opening leaves stale persisted seed",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Disabling a trial clock leaves its old mix and history retained.",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:164 (useTrialClockSetup)",
+   "severity": "medium",
+   "scenario": "Run a trial with a mix and a sizable retained transport history, then switch its clock declaration to null and keep the trial mounted. The slot is cleared and the effects release their registrations, but lastDeclared.current still references the old handle, which owns the mix and transport. The old clock and its history stay reachable until the trial mounts a replacement or unmounts.",
+   "size": "line",
+   "cause": "declaration ref retains dropped handle",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Reopening a paused clock loses the transport's chosen speed and direction.",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:51 (reopen)",
+   "severity": "medium",
+   "scenario": "Pause a trial, select 2x and reverse in its transport, then change the configured start or offered speeds. The replacement saves rate 0 and gets a new hold keyed to the new clock. Play resumes forward at the declared speed, and the replacement also forgets that the transport was touched, so it can enable automatic replay again.",
+   "fix": [
+    "packages/labkit/src/clock/transportHold.ts"
+   ],
+   "size": "function",
+   "cause": "replacement transfers clock position without transport state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Setting an invalid speed poisons the shared transport hold.",
+   "where": "packages/labkit/src/clock/useTransportControl.ts:39 (useTransportControl)",
+   "severity": "low",
+   "scenario": "A caller passes Infinity from a computed speed to setSpeed while paused. It succeeds and writes Infinity into the shared hold, since only a playing clock gets a validating rate write. Later, Play throws in the clock's rate setter. A rejected speed should leave the last usable hold intact.",
+   "fix": [
+    "packages/labkit/src/clock/transportControl.ts"
+   ],
+   "size": "line",
+   "cause": "hold changes before speed validation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.clock",
+ "carried": {
+  "area": "labkit.clock",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17645339999999998,
+    "minutes": 0.19625,
+    "at": "2026-11-26T05:09:13.912Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.8986086,
+    "minutes": 1.4440333333333335,
+    "at": "2026-11-28T14:25:30.110Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9744852,
+    "minutes": 1.6785,
+    "at": "2026-11-28T14:27:10.973Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7548856,
+    "minutes": 1.8144500000000001,
+    "at": "2026-11-28T14:29:00.046Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6894584,
+    "minutes": 2.030483333333333,
+    "at": "2026-11-28T14:31:02.042Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.3961786,
+    "minutes": 2.9057666666666666,
+    "at": "2026-11-28T19:15:11.612Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.8573354,
+    "minutes": 2.0408,
+    "at": "2026-11-28T19:17:14.232Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.9142448,
+    "minutes": 2.8806166666666666,
+    "at": "2026-11-28T19:20:07.252Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8005766,
+    "minutes": 2.4453333333333336,
+    "at": "2026-11-28T19:22:34.172Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.0568048,
+    "minutes": 3.0669666666666666,
+    "at": "2026-11-28T19:25:38.382Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.9610992,
+    "minutes": 2.9212333333333333,
+    "at": "2026-11-28T19:28:33.799Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0513952,
+    "minutes": 2.5010666666666665,
+    "at": "2026-11-28T19:31:03.999Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.0352274,
+    "minutes": 2.527716666666667,
+    "at": "2026-11-28T19:33:35.806Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.9429240000000001,
+    "minutes": 2.29975,
+    "at": "2026-11-28T19:35:53.939Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.9319955999999999,
+    "minutes": 2.457933333333333,
+    "at": "2026-11-28T19:38:21.579Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.236309,
+    "minutes": 3.36965,
+    "at": "2026-11-28T19:41:43.891Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.605707,
+    "minutes": 1.3785833333333335,
+    "at": "2026-11-28T20:13:23.510Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.8538136000000001,
+    "minutes": 2.4543,
+    "at": "2026-11-28T20:15:50.900Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 1.0224497999999997,
+    "minutes": 2.387433333333333,
+    "at": "2026-11-28T20:18:14.293Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.910576,
+    "minutes": 2.603,
+    "at": "2026-11-28T20:20:50.622Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.9415857999999999,
+    "minutes": 2.68,
+    "at": "2026-11-28T20:23:31.557Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7786253999999999,
+    "minutes": 2.148633333333333,
+    "at": "2026-11-28T20:25:40.605Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.75698,
+    "minutes": 1.8968666666666667,
+    "at": "2026-11-28T20:27:34.559Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 1.1573832,
+    "minutes": 2.9319333333333333,
+    "at": "2026-11-28T20:30:30.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.6689754,
+    "minutes": 1.35365,
+    "at": "2026-11-28T20:31:52.018Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 0.7889797999999999,
+    "minutes": 2.1444166666666664,
+    "at": "2026-11-28T20:34:00.845Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.9065181999999999,
+    "minutes": 2.5272833333333335,
+    "at": "2026-11-28T20:36:32.685Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.8964053999999999,
+    "minutes": 1.9807833333333333,
+    "at": "2026-11-28T20:38:31.740Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 597,
+ "firstArea": "labkit.clock_2"
+}
