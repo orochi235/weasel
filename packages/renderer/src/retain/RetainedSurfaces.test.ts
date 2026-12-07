@@ -200,3 +200,22 @@ describe('RetainedSurfaces, scratch buffers of each sample count', () => {
     expect(multisampled()).toBe(0);
   });
 });
+
+describe('RetainedSurfaces, the device\'s largest texture', () => {
+  it('cuts a panning surface back to the buffer when its margin is past the largest texture side', () => {
+    const made: { width: number; height: number }[] = [];
+    const gpu = {
+      limits: { maxTextureSize: 8192 },
+      createTarget: (d: { width: number; height: number }) => { made.push(d); return { ...d, color: {}, bytes: d.width * d.height * 4 }; },
+      deleteTarget: () => {},
+      resolve: () => {},
+    } as unknown as ConstructorParameters<typeof RetainedSurfaces>[0];
+    const store = new RetainedSurfaces(gpu, Infinity);
+    store.beginFrame([]);
+    const box = { x0: -Infinity, y0: 0, x1: Infinity, y1: 256 };
+    const grown = { x: -1024, y: -32, width: 10240, height: 320 };
+    const draw = store.reserve('bg', 8192, 256, { x: -1024, y: 0, width: 10240, height: 256 }, true, { box, window: grown })!;
+    expect(draw.rect).toEqual({ x: 0, y: 0, width: 8192, height: 256 });
+    expect(made.every((d) => d.width <= 8192)).toBe(true);
+  });
+});

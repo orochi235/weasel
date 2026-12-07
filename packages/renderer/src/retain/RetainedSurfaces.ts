@@ -93,6 +93,7 @@ export class RetainedSurfaces {
   private readonly gpu: GpuDevice;
   private budget: number;
   private readonly samples: number;
+  private readonly maxSide: number | undefined;
   private readonly surfaces = new Map<string, Surface>();
   private readonly scratches: RetainScratches;
   private width = 0;
@@ -111,6 +112,7 @@ export class RetainedSurfaces {
     const samples = gpu.limits.samples;
     this.samples = samples !== undefined && samples > 1 ? samples : 0;
     this.scratches = new RetainScratches(gpu);
+    this.maxSide = gpu.limits.maxTextureSize;
   }
 
   /** GPU memory held now, scratch buffer included. */
@@ -216,10 +218,10 @@ export class RetainedSurfaces {
 
   /** Somewhere to draw `id` this frame, covering `rect` of a drawing buffer
    *  `width × height` device pixels, or `null` when that would take the total
-   *  past the budget. Drawn multisampled as the default framebuffer is, or
+   *  past the budget or the device's largest texture side. Drawn multisampled as the default framebuffer is, or
    *  single-sampled when `multisample` is false. With `reach`, the surface
    *  may stand in for its group moved (see `lookup`); one whose window
-   *  reaches past the buffer and does not fit is cut back to the buffer.
+   *  reaches past the buffer and does not fit either limit is cut back to the buffer.
    *  Short of room, it first frees the surfaces of groups drawn straight
    *  through while they move, largest first, if that makes enough. */
   reserve(
@@ -228,13 +230,13 @@ export class RetainedSurfaces {
   ): RetainedDraw | null {
     this.fitTo(width, height);
     const buffer = { x: 0, y: 0, width, height };
-    if (reach && (reach.window.width > width || reach.window.height > height) && !this.room(id, rect, true)) {
+    if (reach && (reach.window.width > width || reach.window.height > height) && (!this.fits(rect) || !this.room(id, rect, true))) {
       return this.reserve(id, width, height, boxWithin(reach.box, buffer), multisample, { box: reach.box, window: buffer });
     }
     const existing = this.surfaces.get(id);
     const empty = rect.width === 0 || rect.height === 0;
     const samples = multisample ? this.samples : 0;
-    if (!this.room(id, rect, true)) {
+    if (!this.fits(rect) || !this.room(id, rect, true)) {
       this.declined++;
       return null;
     }
@@ -323,6 +325,11 @@ export class RetainedSurfaces {
       surface.evicted = true;
     }
     return true;
+  }
+
+  /** Whether the device can hold a texture covering `rect`. */
+  private fits(rect: Rect): boolean {
+    return this.maxSide === undefined || (rect.width <= this.maxSide && rect.height <= this.maxSide);
   }
 
   private keptBytes(): number {
