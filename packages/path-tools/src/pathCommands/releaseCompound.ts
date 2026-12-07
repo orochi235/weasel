@@ -111,7 +111,7 @@ export const releaseCompoundAction: Action & { requires: string[] } = {
         ops.push(...liftChildren(scene, node, at), coreOps.deleteNode(scene, node.node, LABEL));
         const origins = subpathOrigins(node.path, pieces);
         const copies = pieces.flatMap((piece, i) => pathCopy(scene, node, piece, origins[i]) ?? []);
-        copies.forEach((copy, k) => ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, LABEL)));
+        copies.forEach((copy, k) => { ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, LABEL)); });
         made.set(node.id, copies.map((c) => c.id));
       }
       const selected = deps.operands?.get() ?? [];
