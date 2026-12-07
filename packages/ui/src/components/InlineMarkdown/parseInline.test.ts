@@ -84,6 +84,17 @@ describe('parseInline', () => {
     ]);
   });
 
+  it('keeps pairs of brackets in a link label, but no link', () => {
+    expect(parseInline('[About items[index]](/guide)')).toEqual([
+      { type: 'link', href: '/guide', children: [{ type: 'text', text: 'About items[index]' }] },
+    ]);
+    expect(parseInline('[a [b](/x) c](/y)')).toEqual([
+      { type: 'text', text: '[a ' },
+      { type: 'link', href: '/x', children: [{ type: 'text', text: 'b' }] },
+      { type: 'text', text: ' c](/y)' },
+    ]);
+  });
+
   it('keeps balanced parentheses in a link address', () => {
     expect(parseInline('[x](https://en.wikipedia.org/wiki/Foo_(bar)) after')).toEqual([
       { type: 'link', href: 'https://en.wikipedia.org/wiki/Foo_(bar)', children: [{ type: 'text', text: 'x' }] },
@@ -117,7 +128,7 @@ describe('parseInline', () => {
       }
       return best;
     };
-    for (const mark of ['[', '[a', '**a ', '~~a ', '<kbd>']) {
+    for (const mark of ['[', '[a', '[a [', '**a ', '~~a ', '<kbd>']) {
       const short = mark.repeat(Math.ceil(5_000 / mark.length));
       const long = mark.repeat(Math.ceil(40_000 / mark.length));
       expect(parseInline(long)).toEqual([{ type: 'text', text: long }]);

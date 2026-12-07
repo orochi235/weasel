@@ -5102,3 +5102,6 @@ Calls the lanes made without a ruling:
   or more punctuation running to one follows, so the second star of `*.ts;*.js` or `src/*.ts` stays part of its glob.
   `*"this"*s` is therefore literal; a code span or `<kbd>` span before the close counts as no punctuation.
   CommonMark's flanking rule, which closes there, was the alternative.
+- 2026-12-07 (the fixer's call): An `InlineMarkdown` link label holds balanced pairs of brackets, but not a link, so
+  `[a [b](/x) c](/y)` reads as text around the inner link, as CommonMark reads it. Before, the label ended at the
+  first `]` and that line read as a link labeled `a [b`.
