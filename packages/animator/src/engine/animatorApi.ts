@@ -150,6 +150,8 @@ export function createAnimatorApi(host: ApiHost): Animator {
         clock.frameT = null;
         host.halt();
         ctx.targets.show();
+        // No frame comes to let go of what the cancels left, so it goes now.
+        ctx.codec.sweep();
       });
     },
     isActive: (key) => {

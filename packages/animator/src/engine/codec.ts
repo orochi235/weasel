@@ -80,6 +80,8 @@ export interface SpringReader extends Reader {
 export interface Codec {
   /** Advances the codec's clock by `dtMs` of animator time, then reads every subject. */
   frame(dtMs: number): void;
+  /** Lets go of the subjects whose last voice left since the last frame, as `frame` does. */
+  sweep(): void;
   tween(s: TweenStart): Reader;
   spring(s: SpringStart): SpringReader;
   path(s: PathStart): Reader;
@@ -201,6 +203,7 @@ export function createCodec(
       lanes.frame(time);
       rewinds.frame();
     },
+    sweep: () => lanes.sweep(),
     tween(s) {
       const v = joinTween(lanes, s);
       keep(v, s.id, s.clock);
