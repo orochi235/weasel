@@ -84,17 +84,34 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
   }
   if (leaf.kind === 'list' || leaf.kind === 'map') {
     // An entry is described by the item, as the reader reads through it; a path the item does not describe stays unseen.
-    const dot = rest.indexOf('.');
-    const step = dot < 0 ? rest : rest.slice(0, dot);
+    const { item } = leaf as PrefList | PrefMap;
+    const [step, inner] = prefEntrySplit(leaf, rest);
     if (leaf.kind === 'map' || /^\d+$/.test(step)) {
-      const { item } = leaf as PrefList | PrefMap;
-      const found: PrefLeavesFound = dot < 0 ? [{ leaf: item }] : insideLeaf(item, rest.slice(dot + 1), under(at, step));
+      const found: PrefLeavesFound = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, step));
       if (found === UNSEEN) return found;
       if (found !== undefined) return found.map((each) => ({ ...each, entries: [{ at, key: step }, ...(each.entries ?? [])] }));
     }
     return UNSEEN;
   }
   return !isBuiltinPref(leaf) || leaf.kind === 'paint' ? UNSEEN : undefined;
+}
+
+/**
+ * `rest`, a path inside the list or the map `leaf`, as the key of the entry it is in and the path inside that entry,
+ * `undefined` for the entry itself. A key is the first step, but for a map whose item has fields: its keys may hold
+ * dots, so the key is the longest one whose remainder names a field of the item, else the whole of `rest`.
+ */
+export function prefEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inner: string | undefined] {
+  const { item } = leaf as Partial<PrefList | PrefMap>;
+  if (leaf.kind !== 'map' || item === undefined || (item.kind !== 'object' && item.kind !== 'union')) {
+    const dot = rest.indexOf('.');
+    return dot < 0 ? [rest, undefined] : [rest.slice(0, dot), rest.slice(dot + 1)];
+  }
+  for (let dot = rest.lastIndexOf('.'); dot > 0; dot = rest.lastIndexOf('.', dot - 1)) {
+    const found = insideLeaf(item, rest.slice(dot + 1), '');
+    if (found !== undefined && found !== UNSEEN) return [rest.slice(0, dot), rest.slice(dot + 1)];
+  }
+  return [rest, undefined];
 }
 
 /**

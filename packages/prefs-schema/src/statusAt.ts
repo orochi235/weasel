@@ -5,7 +5,7 @@ import { prefAliasTarget, type PrefAlias } from './alias';
 import { prefConditionPaths, type PrefCondition } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefLeafAt, prefSectionLeaves } from './helpers';
-import { fieldHolding } from './holding';
+import { fieldHolding, prefEntrySplit } from './holding';
 import { resolvePrefGroupConditions } from './groupConditions';
 import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
@@ -200,12 +200,12 @@ function statusInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwn
     const { item } = leaf as Partial<PrefList | PrefMap>;
     if (item === undefined) return status;
     const inItem = deferEntryConditions(holds);
-    const dot = rest.indexOf('.');
-    const at = `${path}.${dot < 0 ? rest : rest.slice(0, dot)}`;
+    const [key, inner] = prefEntrySplit(leaf, rest);
+    const at = `${path}.${key}`;
     const sits = prefStatusIn(owner, at, inItem);
     const entry = prefStatusUnder(sits, { enableIf: item.enableIf }, inItem);
-    if (dot < 0) return entry;
-    return statusInside(item, at, rest.slice(dot + 1), prefOwner({ enableIf: item.enableIf }, entry, sits, undefined, prefSwitchOf(owner, at)), inItem, narrow);
+    if (inner === undefined) return entry;
+    return statusInside(item, at, inner, prefOwner({ enableIf: item.enableIf }, entry, sits, undefined, prefSwitchOf(owner, at)), inItem, narrow);
   }
   if (leaf.kind !== 'union') return status;
   // A field only a variant the value does not hold has is not there, and answers for the union, as the walk marks it.
