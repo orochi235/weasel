@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
-/** Whether keyboard focus is on a tooltip's trigger: the element an open tooltip describes. */
-function focusOnTrigger(): boolean {
-  const ids = document.activeElement?.getAttribute('aria-describedby');
-  return !!ids && ids.split(' ').some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip');
+/** Whether keyboard focus is on the open tooltip's trigger: the element that tooltip, `tooltipId`, describes. With
+ *  no id known, as under a tooltip that is not the kit's, any element a tooltip describes. */
+function focusOnTrigger(tooltipId: string | undefined): boolean {
+  const ids = document.activeElement?.getAttribute('aria-describedby')?.split(' ');
+  if (!ids) return false;
+  if (tooltipId !== undefined) return ids.includes(tooltipId);
+  return ids.some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip');
 }
 
 /** An Escape on its way through the document: the stops made on it there so far, held back. */
@@ -23,14 +26,14 @@ interface HeldEscape {
  * it, the second makes them, less the one the trigger's own listener made: that listener closes the tooltip right
  * after its stop, which the returned callback, called as the tooltip closes, counts off.
  */
-export function useEscapePassesThrough(open: boolean): () => void {
+export function useEscapePassesThrough(open: boolean, tooltipId: RefObject<string | undefined>): () => void {
   const held = useRef<HeldEscape | null>(null);
   // No dependencies: react-aria registers its listener again on every render of its trigger, so the two here are
   // registered again around it.
   useLayoutEffect(() => {
     if (!open) return;
     const before = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || focusOnTrigger()) return;
+      if (e.key !== 'Escape' || focusOnTrigger(tooltipId.current)) return;
       const own = Object.getOwnPropertyDescriptor(e, 'stopPropagation');
       const escape: HeldEscape = {
         stops: 0,

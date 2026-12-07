@@ -71,4 +71,20 @@ describe('an Escape pressed away from an open tooltip', () => {
     pressEscapeInEditor();
     expect(editorKeys).toHaveBeenCalledWith('Escape');
   });
+
+  it('reaches a control another tooltip describes, as help of its own', () => {
+    editorKeys.mockClear();
+    render(
+      <>
+        <TooltipTrigger open>
+          <Focusable><button type="button">Save</button></Focusable>
+          <Tooltip>Save the document</Tooltip>
+        </TooltipTrigger>
+        <input data-testid="editor" aria-describedby="help" onKeyDown={(e) => editorKeys(e.key)} />
+        <div role="tooltip" id="help">Type a name</div>
+      </>,
+    );
+    pressEscapeInEditor();
+    expect(editorKeys).toHaveBeenCalledWith('Escape');
+  });
 });
