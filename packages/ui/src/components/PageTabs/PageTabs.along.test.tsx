@@ -116,6 +116,29 @@ describe('PageTabs along a curve', () => {
     expect(onMove).toHaveBeenLastCalledWith('b', 0);
   });
 
+  test('a drag across a rename field\'s text leaves an overflowing strip where it is', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}` }));
+    render(
+      <Along arc={TOP}>
+        <PageTabs aria-label="Pages" pages={many} current="p0" labelOf={pageName} onSelect={vi.fn()} onRename={vi.fn()} />
+      </Along>,
+    );
+    const press = (el: HTMLElement) => {
+      fireEvent.pointerDown(el, { pointerId: 1, button: 0, ...client(along(el)) });
+      fireEvent.pointerUp(document, { pointerId: 1, button: 0, ...client(along(el)) });
+    };
+    press(tab('Page 2'));
+    press(tab('Page 2'));
+    const field = screen.getByLabelText('Page name');
+    const before = along(tab('Page 3'));
+    const from = along(field.closest<HTMLElement>('[role="tab"]')!);
+    fireEvent.pointerDown(field, { pointerId: 2, button: 0, ...client(from) });
+    act(() => { fireEvent.pointerMove(document, { pointerId: 2, ...client(from - 30) }); });
+    fireEvent.pointerUp(document, { pointerId: 2, ...client(from - 30) });
+    expect(along(tab('Page 3'))).toBeCloseTo(before, 3);
+    expect(screen.getByLabelText('Page name')).toBe(field);
+  });
+
   test('+ adds a page from its place on the run', () => {
     const { onAdd } = setup();
     fireEvent.click(add());
