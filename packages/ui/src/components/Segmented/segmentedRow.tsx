@@ -54,6 +54,8 @@ export interface SegmentedRowProps {
   tiling?: Tiling;
   /** A drag across the segments sweeps them, so a touch on the row must not pan the page. */
   sweeps?: boolean;
+  /** Whether a press on `target` is its own to drag, so a curved row too long for its run does not scroll from it. */
+  ownsPress?: (target: Element) => boolean;
 }
 
 /** What a segmented bar takes to wrap its segments into a grid in one well. */

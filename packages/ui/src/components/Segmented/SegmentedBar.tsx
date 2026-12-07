@@ -14,7 +14,7 @@ import {
 } from '@weasel-js/ui-input';
 import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard, type SegmentSweep } from './segmentSweep';
 import s from './segmentedControl.module.css';
-import { SegmentCell } from './segmentCell';
+import { SegmentCell, SLOT_ATTR } from './segmentCell';
 import { SegmentedRow, segmentClassName, segmentPlaceProps, useCurvedRun, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
 import type { SegmentedVariant } from './segmentedVariant';
 import { tilingRoving } from '../../tiling';
@@ -207,6 +207,13 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
 
   const sweep = props.mode === 'multiple' || props.mode === 'each' ? props.sweep : undefined;
   const guard = useSweepGuard(roving.rootRef);
+  const sweeps = sweep !== undefined && sweep !== false;
+  // A curved row too long for its run scrolls from a drag, except one a slot's control or a sweep owns.
+  const ownsPress = (target: Element): boolean => {
+    const slot = target.closest(`[${SLOT_ATTR}]`);
+    if (slot !== null && roving.rootRef.current?.contains(slot)) return true;
+    return sweeps && target.closest(`[${SWEEP_INDEX_ATTR}]`) !== null;
+  };
   const press = (i: number, alt: boolean): void => {
     if (!usable(i) || guard.sweeping()) return;
     if (alt && behavior.model) soloFrom(behavior.model, i, items.length, usable);
@@ -224,7 +231,8 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       size={size}
       variant={variant}
       orientation={orientation}
-      sweeps={sweep !== undefined && sweep !== false}
+      sweeps={sweeps}
+      ownsPress={ownsPress}
       wrap={(segments) => <FitScope value={fit}>{segments}</FitScope>}
       segments={items.map((item, i) => {
         const state = behavior.model?.stateOf(i) ?? 'off';
