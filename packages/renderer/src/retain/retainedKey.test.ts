@@ -32,3 +32,18 @@ describe('keepKey, an effect without uniforms', () => {
     expect(sameKey(kept, key())).toBe(false);
   });
 });
+
+describe('sameKey, effect uniforms', () => {
+  it('differs when overlapping uniform writes come in another order', () => {
+    const program = { id: 'w' } as ShaderProgramHandle;
+    const children: RetainedKey['children'] = [];
+    const key = (uniforms: Record<string, number | Float32Array>): RetainedKey => ({
+      children, transform: mat3.identity(), alpha: 1, colorMatrix: new Float32Array(20), viewMatrix: undefined, clips: [],
+      effects: [{ program, reach: 0, uniforms }],
+    });
+    const whole = new Float32Array([0.2, 0.4]);
+    const a = keepKey(key({ u_weights: whole, 'u_weights[0]': 0.8 }));
+    expect(sameKey(a, key({ u_weights: whole, 'u_weights[0]': 0.8 }))).toBe(true);
+    expect(sameKey(a, key({ 'u_weights[0]': 0.8, u_weights: whole }))).toBe(false);
+  });
+});

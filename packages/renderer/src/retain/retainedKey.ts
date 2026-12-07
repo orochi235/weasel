@@ -1,5 +1,5 @@
 import type { GlMat3, Path, Rect } from '@weasel-js/geom';
-import { getOwn, sameList, setOwn } from '@weasel-js/registry';
+import { sameList, setOwn } from '@weasel-js/registry';
 import type { DrawCommand } from '../DrawCommand';
 import type { Effect } from '../effects/types';
 import type { ShaderUniform } from '../shaders/registerProgram';
@@ -110,11 +110,12 @@ function sameEffects(a: readonly Effect[] | undefined, b: readonly Effect[] | un
   return true;
 }
 
+/** Compared in order: the uploader writes entries in order, so `u_w` and `u_w[0]` swapped leave a different slot 0. */
 function sameUniforms(a: Record<string, ShaderUniform> | undefined, b: Record<string, ShaderUniform> | undefined): boolean {
   if (a === b) return true;
   const ea = Object.entries(a ?? {});
-  if (ea.length !== Object.keys(b ?? {}).length) return false;
-  return ea.every(([k, u]) => sameUniform(u, b && getOwn(b, k)));
+  const eb = Object.entries(b ?? {});
+  return ea.length === eb.length && ea.every(([k, u], i) => eb[i]![0] === k && sameUniform(u, eb[i]![1]));
 }
 
 function sameUniform(a: ShaderUniform, b: ShaderUniform | undefined): boolean {
