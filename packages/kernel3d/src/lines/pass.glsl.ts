@@ -152,7 +152,9 @@ vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, float segLen, float toEnd, bool a
   float stretch = 1.0;
   /* Only an end that meets its neighbor miters; a shaft cut short under the head, or at the near plane, stays square,
      as does one past the miter limit, where the joint's bevel fills the outside of the turn. */
-  if (atEnd ? l.cut <= toEnd && !cutTo : !cutFrom) {
+  /* A free end packs itself as its neighbor; that is read before projection, where the copies are equal bit for bit. */
+  bool free = a_adj == (atEnd ? a_to : a_from);
+  if (!free && (atEnd ? l.cut <= toEnd && !cutTo : !cutFrom)) {
     vec4 cc = atEnd ? cb0 : ca0;
     vec4 cj = u_viewProjection * vec4(a_adj, 1.0);
     float nc = cc.z + cc.w;
