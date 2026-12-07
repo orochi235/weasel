@@ -113,3 +113,19 @@ describe('a trial clock reopened from a stored position', () => {
     warn.mockRestore();
   });
 });
+
+describe('a trial clock holding a stored position its span cannot reach', () => {
+  it('lets a later span move it once it has come back to the position', async () => {
+    await mount((n) => ({ duration: n > 0 ? n * 1000 : 1000 }));
+    await reopenAt({ elapsed: 3000, rate: 0 });
+    expect(clockOf().elapsed).toBe(1000);
+    await config(6);
+    expect(clockOf().elapsed).toBe(3000);
+    await config(12);
+    expect(clockOf().elapsed).toBe(3000);
+    act(() => {
+      clockOf().duration = 24_000;
+    });
+    expect(clockOf().elapsed).toBe(6000);
+  });
+});

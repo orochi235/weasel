@@ -5,6 +5,8 @@ import {
   type ClockSpec,
   createClock,
   declaredSpeed,
+  holdPosition,
+  type PlayheadHold,
 } from '@weasel-js/clock';
 import { isDev } from '@weasel-js/react';
 import type { Instrument } from '../instrument/types';
@@ -48,6 +50,28 @@ export function reopenTrialClock(
       );
     return { handle: fresh, reopenAt: null };
   }
+}
+
+/** Holds `handle` at `at`, a stored position its span does not reach yet, until the span grows to reach it or the
+ *  clock is worked some other way; `ended` hears either. A span that changes after that moves the clock as it would
+ *  any other. */
+export function restorePosition(handle: ClockHandle, at: ClockPosition, ended: () => void): PlayheadHold {
+  const hold = holdPosition(handle, at);
+  let done = false;
+  let stop = (): void => {};
+  const release = (): void => {
+    done = true;
+    stop();
+    hold.release();
+  };
+  if (hold.pending() === null) release();
+  else
+    stop = handle.clock.subscribe(() => {
+      if (done || hold.pending() !== null) return;
+      release();
+      ended();
+    });
+  return { pending: () => (done ? null : hold.pending()), release };
 }
 
 /** How long `clock`'s whole run lasts, every pass of it; a run makes at least one pass. */

@@ -1,4 +1,3 @@
-import { holdPosition } from '@weasel-js/clock';
 import { useLatest } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
 import { onLeave } from '@weasel-js/storage';
@@ -23,6 +22,7 @@ import {
   declaredShape,
   openingShape,
   reopenTrialClock,
+  restorePosition,
   type TrialClockHandle,
 } from './trialClock';
 
@@ -196,7 +196,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
 
   useEffect(() => {
     if (!held || held.reopenAt === null) return;
-    return holdPosition(held.handle, held.reopenAt).release;
+    return restorePosition(held.handle, held.reopenAt, () => {}).release;
   }, [held]);
 
   const pending = !onLab && spec !== null && held === null;

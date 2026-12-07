@@ -40,6 +40,22 @@ describe('useLabClocks', () => {
     expect(clock.elapsed).toBe(6000);
   });
 
+  it('lets the span move the clock once it has come back to its record', () => {
+    const records = memoryRecords();
+    records.values.set(valueRecord(null, 'lk-lab-clock'), { elapsed: 3000, rate: 0 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000 }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    act(() => {
+      clock.duration = 6000;
+    });
+    expect(clock.elapsed).toBe(3000);
+    act(() => {
+      clock.duration = 12_000;
+    });
+    expect(clock.elapsed).toBe(6000);
+  });
+
   it('opens fresh from a stored position its declaration refuses', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const records = memoryRecords();

@@ -1,4 +1,4 @@
-import { type ClockRegistry, createClockRegistry, holdPosition } from '@weasel-js/clock';
+import { type ClockRegistry, createClockRegistry } from '@weasel-js/clock';
 import { useClockLoop } from '@weasel-js/clock/react';
 import { onLeave, type RecordCache } from '@weasel-js/storage';
 import { useEffect, useState } from 'react';
@@ -8,6 +8,7 @@ import {
   type ClockPosition,
   clockPosition,
   reopenTrialClock,
+  restorePosition,
 } from './trialClock';
 
 const LAB_CLOCK_RECORD = valueRecord(null, 'lk-lab-clock');
@@ -32,7 +33,7 @@ export function useLabClocks(
   useEffect(() => {
     const lab = clocks.shared;
     if (!lab || !reopenAt) return;
-    return holdPosition(lab, reopenAt).release;
+    return restorePosition(lab, reopenAt, () => {}).release;
   }, [clocks, reopenAt]);
   useEffect(() => {
     const lab = clocks.shared;
