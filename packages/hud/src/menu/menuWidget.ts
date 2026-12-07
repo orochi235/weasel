@@ -12,7 +12,7 @@ import { menuMeasureEnv } from './menuEnv';
 import { textWidth } from './textWidth';
 import { createPlacer, type PlacedPanel } from './placePanels';
 import { caretAt, caretX } from './valueRows';
-import { createTextEditor, editMods } from './textEdit';
+import { createTextEditor, draftOffset, editMods, shownEdit } from './textEdit';
 import { DEFAULT_MENU_PALETTE, pickerTexts, withColorPickers } from './colorPicker';
 import type { Point } from '@weasel-js/geom';
 import { chordKey } from '@weasel-js/gestures';
@@ -140,10 +140,12 @@ function pressRow(
   c.press(level, index);
   typing.start(e);
   const left = fieldLeft(panel.layout, index);
-  typing.place(e, (draft) => caretAt(
-    draft, panel.rect.width, m, x, measureRun,
-    left === undefined ? undefined : { left, caret: typing.current()?.caret ?? Array.from(draft).length },
-  ));
+  // Hit the text as it is drawn, with any composition in it, then find that place in the draft.
+  typing.place(e, (edit) => {
+    const shown = shownEdit(edit).edit;
+    const at = caretAt(shown.draft, panel.rect.width, m, x, measureRun, left === undefined ? undefined : { left, caret: shown.caret });
+    return at === undefined ? undefined : draftOffset(edit, at);
+  });
 }
 
 /** End `typing`'s edit, keeping what was typed, once its row is on no open level, as the DOM menu's field does when
