@@ -41,3 +41,30 @@ describe('zoomTrackOf', () => {
 test('the zoom stops are every power of two from 1× to 64×', () => {
   expect(FACTOR_STOPS).toEqual([1, 2, 4, 8, 16, 32, 64]);
 });
+
+describe('zoomTrackOf on a small body', () => {
+  test('a narrow square body keeps a track across half its width, below its middle', () => {
+    const track = zoomTrackOf('square', { width: 30, height: 30 });
+    if (track.kind !== 'line') throw new Error('not a line');
+    const shape = track.shape({ width: 30, height: 30 });
+    const [a, b] = [shape.at(0).point, shape.at(1).point];
+    expect(b.x - a.x).toBeGreaterThanOrEqual(15);
+    expect(a.y).toBeGreaterThan(15);
+    expect(a.y).toBeLessThan(30);
+  });
+
+  test('a small round body keeps an arc of some radius', () => {
+    const track = zoomTrackOf('circle', { width: 40, height: 40 });
+    if (track.kind !== 'arc') throw new Error('not an arc');
+    expect(20 - (track.arc.inset ?? 0)).toBeGreaterThanOrEqual(10);
+  });
+
+  test('a small stretched body keeps an ellipse of some size', () => {
+    const track = zoomTrackOf('circle', { width: 60, height: 40 });
+    if (track.kind !== 'ellipse') throw new Error('not an ellipse');
+    const shape = track.shape({ width: 60, height: 40 });
+    expect(shape.at(0.5).point.y).toBeLessThan(40);
+    expect(shape.at(0.5).point.y).toBeGreaterThan(20);
+    expect(shape.at(0).point.x).not.toBeCloseTo(shape.at(1).point.x);
+  });
+});
