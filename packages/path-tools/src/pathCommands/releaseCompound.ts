@@ -39,11 +39,15 @@ function subpathOrigins(whole: PolygonPath, pieces: readonly PolygonPath[]): (Po
   });
 }
 
-/** Whether `path` moves to a new subpath anywhere past its start: cheaper than splitting it to count. */
+/** Whether `path` opens a new subpath anywhere past its start, by a move or by drawing on after a close, as
+ *  `splitSubpaths` cuts it: cheaper than splitting it to count. */
 function isCompound(path: PolygonPath): boolean {
-  let moves = 0;
-  for (const command of path.commands) if (command === PATH_M && ++moves >= 2) return true;
-  return false;
+  let found = false;
+  forEachSegment(path.commands, path.coords, (cmd, _ci, _px, _py, i, opens) => {
+    if (i > 0 && (cmd === PATH_M || opens)) found = true;
+    return !found;
+  });
+  return found;
 }
 
 type Release = { node: PathNode; pieces: PolygonPath[]; at: number };
