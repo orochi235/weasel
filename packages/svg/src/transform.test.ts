@@ -98,3 +98,15 @@ describe('formatMatrix', () => {
     expect(formatMatrix([0.5, 0, 0, 2, 10.25, 20])).toBe('matrix(0.5 0 0 2 10.25 20)');
   });
 });
+
+describe('decomposeRotation', () => {
+  it('refuses a scale near 1 that moves a wide shape visibly', () => {
+    expect(decomposeRotation([1.00004, 0, 0, 1.00004, 0, 0], 0, 0, undefined, 50_000)).toBeNull();
+    expect(decomposeRotation([1.00004, 0, 0, 1.00004, 0, 0], 0, 0)).not.toBeNull();
+  });
+
+  it('reads a scale near 1 on a wide rect as geometry, not a rotation', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><rect x="-50000" y="-5" width="100000" height="10" transform="scale(1.00004)"/></svg>');
+    expect(boundsOfPath((nodes[0] as SvgPathNode).path).width).toBeCloseTo(100_004, 3);
+  });
+});

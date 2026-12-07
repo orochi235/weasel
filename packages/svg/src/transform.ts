@@ -177,11 +177,19 @@ export function rotationComponent(m: Matrix): number {
   return Math.atan2(m[1], m[0]);
 }
 
+/** `n` to six significant digits at least, where `trimNumber`'s fixed places would round a small scale to 0. */
+function trimCoefficient(n: number): string {
+  if (n === 0 || !Number.isFinite(n)) return trimNumber(n);
+  return trimNumber(n, Math.max(6, 5 - Math.floor(Math.log10(Math.abs(n)))));
+}
+
 /** Format a matrix as an SVG `matrix(a b c d e f)` value, or `null` when `m`
- *  is (effectively) the identity, so the caller can omit the attribute. */
+ *  is (effectively) the identity, so the caller can omit the attribute. Its
+ *  linear part keeps its significant digits, since a tiny scale of huge
+ *  coordinates draws at a visible size. */
 export function formatMatrix(m: Matrix): string | null {
   if (isIdentity(m)) return null;
-  return `matrix(${m.map((n) => trimNumber(n)).join(' ')})`;
+  return `matrix(${m.map((n, i) => (i < 4 ? trimCoefficient(n) : trimNumber(n))).join(' ')})`;
 }
 
 export { trimNumber };
