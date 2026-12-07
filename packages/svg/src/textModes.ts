@@ -76,8 +76,12 @@ export function withTextMode(
         : `the face ${faceName(missing.face)} has no font file to embed; text set in it is written as outlines`);
       return outlined(node);
     }
-    // Declared under the face the text names, which a reader matches, holding the one the canvas draws.
-    for (const { requested, embedding } of found) faces.set(faceKey(requested), { ...requested, embedding: embedding! });
+    // Declared under the family the text names, which a reader matches, holding the one the canvas draws, at that
+    // face's own weight and style: a reader then synthesizes the bold or italic the canvas does over it.
+    for (const { requested, face, embedding } of found) {
+      const declared = { family: requested.family, weight: face.weight, style: face.style };
+      faces.set(faceKey(declared), { ...declared, embedding: embedding! });
+    }
     // A reader sets text with no family in its own default face, never the embedded one.
     return node.style?.fontFamily ? node : { ...node, style: { ...node.style, fontFamily: resolveTextStyle(node.style).fontFamily } };
   };

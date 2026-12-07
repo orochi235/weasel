@@ -252,3 +252,14 @@ describe('a stroked text node that shrinks to fit its box', () => {
     expect(width).toBeCloseTo(10 * k, 3);
   });
 });
+
+describe("text: 'embed' in a style its family has no face for", () => {
+  it('declares the face it substitutes at its own style, so a reader slants it as the canvas does', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    const { svg } = await warmed([text('svg-inter', { style: { fontFamily: 'svg-inter', fontSize: 48, fontStyle: 'italic' } })], 'embed');
+    expect(svg).toContain('font-style="italic"');
+    const rules = [...svg.matchAll(/@font-face\{([^}]*)\}/g)].map((m) => m[1]!);
+    expect(rules).toHaveLength(1);
+    expect(rules[0]).toContain('font-family:"svg-inter";font-weight:400;font-style:normal;');
+  });
+});
