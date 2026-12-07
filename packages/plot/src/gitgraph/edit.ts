@@ -7,7 +7,7 @@ export function setGitTag(data: GitGraphData, command: number, text: string): Gi
   const cmd = data.commands[command];
   if (cmd === undefined || cmd.kind === 'branch' || cmd.kind === 'checkout') throw new Error(`setGitTag: command ${command} makes no commit`);
   const tag = text.trim();
-  if ((cmd.tag ?? '') === tag) return data;
+  if (tag === '' ? cmd.tag === undefined : cmd.tag === tag) return data;
   const { tag: _, ...rest } = cmd;
   const next = tag === '' ? rest : { ...rest, tag };
   return { ...data, commands: data.commands.map((c, i) => (i === command ? next : c)) };
