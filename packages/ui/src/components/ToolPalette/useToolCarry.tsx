@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { startCarry, swallowNextClick, type Carry, type CarryPayload, type Tool } from '@weasel-js/routing';
+import { openPointerSession, startCarry, swallowNextClick, type Carry, type CarryPayload, type Tool } from '@weasel-js/routing';
 import { useKitSetting } from '@weasel-js/react';
 import { DragGhost } from '../DragGhost';
 import { isPrimaryPress, pastDragThreshold } from '@weasel-js/gestures';
@@ -49,6 +49,7 @@ export function useToolCarry(
     const origin = { clientX: e.clientX, clientY: e.clientY };
     const from = e.currentTarget;
     const id = e.pointerId;
+    const view = from.ownerDocument.defaultView ?? window;
     let moved = false;
     const carry: Carry = startCarry(from, e, payload, {
       onMove: (m) => {
@@ -62,11 +63,13 @@ export function useToolCarry(
         moved ||= pastDragThreshold(origin, event, dragPx);
         ghostOf(id, () => undefined);
         // The release's click would pick whatever button it lands on (a lone tool, or a stack that opens its menu).
-        if (moved) swallowNextClick(from.ownerDocument.defaultView ?? window);
+        if (moved) swallowNextClick(view);
       },
-      onCancel: () => {
+      onCancel: (reason) => {
         live.current.delete(carry);
         ghostOf(id, () => undefined);
+        // Escape backs out of the press with the pointer still down: its release must pick nothing either.
+        if (reason === 'escape') openPointerSession(from, e, { onEnd: () => swallowNextClick(view) }, { capture: false, escape: false });
       },
     }, { slop: dragPx });
     live.current.add(carry);

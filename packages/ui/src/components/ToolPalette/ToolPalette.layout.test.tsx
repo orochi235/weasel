@@ -159,6 +159,18 @@ describe('ToolPalette carryTool', () => {
     expect(screen.queryByTestId('ghost-c')).not.toBeNull();
   });
 
+  it('picks nothing with the release of a carry Escape canceled', () => {
+    const tools = fakeTools([tool('a')]);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    fireEvent.pointerDown(a, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 30, clientY: 10 });
+    fireEvent.keyDown(a, { key: 'Escape' });
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 30, clientY: 10 });
+    fireEvent.click(a);
+    expect(tools.setActive).not.toHaveBeenCalled();
+  });
+
   it('takes its ghost down when the carry is canceled', () => {
     const tools = fakeTools([tool('a')]);
     renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carryGhost={() => <span data-testid="ghost" />} />);
