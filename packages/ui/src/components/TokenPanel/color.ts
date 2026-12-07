@@ -24,6 +24,8 @@ function serialized(value: string): string | null {
 
 function rgbaOf(value: string): readonly [number, number, number, number] | null {
   const v = value.trim();
+  // A detached canvas resolves currentColor to its own black, not the color the token takes where it is used.
+  if (/currentcolor/i.test(v)) return null;
   const direct = tryParseColor(v);
   if (direct) return direct;
   const browser = typeof document === 'undefined' ? null : serialized(v);
