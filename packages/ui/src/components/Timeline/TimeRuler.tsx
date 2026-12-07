@@ -65,8 +65,7 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!onSeek || !isPrimaryPress(e) || sessionRef.current?.active) return;
     const before = playhead;
-    seekTo.current(msAt(e.clientX));
-
+    const at = msAt(e.clientX);
     const end = (): void => { sessionRef.current = null; };
     sessionRef.current = openPointerSession(e.currentTarget, e, {
       onMove: (ev) => { scrubTo.current(ev.clientX); },
@@ -80,6 +79,8 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
         if (reason === 'escape') seekTo.current(before);
       },
     }, { capture: false });
+    // After the session opens, so an `onSeek` that unmounts the ruler ends it in the unmount's cleanup.
+    seekTo.current(at);
   };
 
   const onWheel = useLatest((e: WheelEvent): void => {

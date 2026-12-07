@@ -126,6 +126,16 @@ describe('TimeRuler', () => {
     expect(onSeek).toHaveBeenLastCalledWith(700);
   });
 
+  it('opens no scrub when its first seek unmounts the ruler', () => {
+    const onSeek = vi.fn();
+    let unmount = (): void => {};
+    const closes = (t: number): void => { onSeek(t); unmount(); };
+    ({ unmount } = render(<TimeRuler {...props} onSeek={closes} />));
+    fireEvent.pointerDown(ruler(), { clientX: 100, clientY: 5, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 5 });
+    expect(onSeek.mock.calls).toEqual([[200]]);
+  });
+
   it('stops scrubbing after pointerup', () => {
     const onSeek = vi.fn();
     render(<TimeRuler {...props} onSeek={onSeek} />);
