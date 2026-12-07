@@ -11,4 +11,9 @@ describe('specificity escapes', () => {
   it('skips an escaped bracket inside an attribute selector', () => {
     expect(specificity('[data-name=a\\]b]')).toEqual([0, 1, 0]);
   });
+
+  it('weighs an escaped functional pseudo-class name as the name it spells', () => {
+    expect(specificity(':w\\68 ere(rect)')).toEqual([0, 0, 0]);
+    expect(specificity(':\\69 s(#a, rect)')).toEqual([1, 0, 0]);
+  });
 });

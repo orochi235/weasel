@@ -24,6 +24,38 @@ export function skipString(s: string, i: number): number {
   return s.length;
 }
 
+/** The end of the CSS escape whose backslash is at `i`: up to six hex digits and one whitespace, or one character. */
+export function escapeEnd(s: string, i: number): number {
+  let j = i + 1;
+  while (j < s.length && j < i + 7 && /[0-9a-fA-F]/.test(s[j])) j++;
+  if (j === i + 1) return i + 2;
+  if (s[j] === '\r' && s[j + 1] === '\n') return j + 2;
+  return /[ \t\n\r\f]/.test(s[j] ?? '') ? j + 1 : j;
+}
+
+/** `s` with each CSS escape replaced by the character it stands for: `th\65 me` is `theme`. */
+export function unescaped(s: string): string {
+  if (!s.includes('\\')) return s;
+  let out = '';
+  let i = 0;
+  while (i < s.length) {
+    if (s[i] !== '\\') {
+      out += s[i++];
+      continue;
+    }
+    const end = escapeEnd(s, i);
+    const hex = /^[0-9a-fA-F]+/.exec(s.slice(i + 1, end))?.[0];
+    out += hex === undefined ? s.slice(i + 1, end) : codePointOf(parseInt(hex, 16));
+    i = end;
+  }
+  return out;
+}
+
+/** The character a hex escape names; U+FFFD for zero, a surrogate, or past the last code point, as CSS reads them. */
+function codePointOf(code: number): string {
+  return code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? '\ufffd' : String.fromCodePoint(code);
+}
+
 const MARKERS = ['<!--', '-->', '<![CDATA[', ']]>'];
 
 /**

@@ -1,18 +1,9 @@
 /** CSS Selectors 4 specificity. */
 
-import { parenEnd, skipString, splitTopLevel } from './cssScan';
+import { escapeEnd, parenEnd, skipString, splitTopLevel, unescaped } from './cssScan';
 
 /** A selector's specificity as (ids, classes, types). */
 export type Specificity = readonly [number, number, number];
-
-/** The end of the CSS escape whose backslash is at `i`: up to six hex digits and one whitespace, or one character. */
-function escapeEnd(s: string, i: number): number {
-  let j = i + 1;
-  while (j < s.length && j < i + 7 && /[0-9a-fA-F]/.test(s[j])) j++;
-  if (j === i + 1) return i + 2;
-  if (s[j] === '\r' && s[j + 1] === '\n') return j + 2;
-  return /[ \t\n\r\f]/.test(s[j] ?? '') ? j + 1 : j;
-}
 
 /** Read an identifier (with escapes) starting at `i`; returns its end index. */
 function identEnd(s: string, i: number): number {
@@ -68,7 +59,7 @@ export function specificity(selector: string): Specificity {
       const element = s[i + 1] === ':';
       const nameStart = i + (element ? 2 : 1);
       const nameEnd = identEnd(s, nameStart);
-      const name = s.slice(nameStart, nameEnd).toLowerCase();
+      const name = unescaped(s.slice(nameStart, nameEnd)).toLowerCase();
       let arg: string | null = null;
       i = nameEnd;
       if (s[i] === '(') {
