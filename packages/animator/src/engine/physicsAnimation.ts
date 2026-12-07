@@ -1,7 +1,7 @@
 import { SPRING_PRESETS } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import type { AnimationKind, PhysicsHandle, PhysicsOptions } from '../types';
-import { axesOf, type Axes } from './axes';
+import { allFinite, axesOf, type Axes } from './axes';
 import type { AnimationContext } from './context';
 
 export function resolveSpringConstants(o: { preset?: string; stiffness?: number; damping?: number; mass?: number }) {
@@ -45,10 +45,17 @@ export function startPhysics<T>(
     throw new Error(`${kind}: mass is positive, and damping and stiffness 0 or more, each finite`);
   }
   const axes = requireAxes(o.from, kind);
+  /** `v`'s numbers, refused where any is not finite: the spring would never rest, and tick NaN. */
+  const finite = (v: T, what: string): number[] => {
+    const a = axes.to(v);
+    if (!allFinite(a)) throw new Error(`${kind}: ${what} is not all finite numbers`);
+    return a;
+  };
   const checkShape = (v: T, what: string): number[] => {
     if (axesOf(v)?.shape !== axes.shape) throw new Error(`${kind}: ${what} is not the same shape as \`from\``);
-    return axes.to(v);
+    return finite(v, what);
   };
+  const start = finite(o.from, '`from`');
   // Nothing pulls a spring with no stiffness to `to`, so it would tick forever and never end.
   const reachable = (what: string): void => {
     if (stiffness === 0) throw new Error(`${kind}: ${what} needs stiffness above 0 to reach it`);
@@ -66,7 +73,7 @@ export function startPhysics<T>(
   ctx.seedClock();
   // Started ahead of `register`, whose `start` listeners may already cancel it.
   const reader = codec.spring({
-    id, axes: axes.count, from: axes.to(o.from), to: target && target.axes, velocity: velocity.slice(),
+    id, axes: axes.count, from: start, to: target && target.axes, velocity: velocity.slice(),
     stiffness, damping, mass, settle: restThreshold, tag: o.cancelKey,
   });
   const landed = (): boolean => codec.landed(id);

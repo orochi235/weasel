@@ -50,6 +50,12 @@ function fieldByField(keys: readonly string[]): { add(v: Fields, d: ArrayLike<nu
   }
 }
 
+/** Whether every one of `a`'s numbers is finite, a hole in a sparse array counting as not. */
+export function allFinite(a: ArrayLike<number>): boolean {
+  for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false;
+  return true;
+}
+
 /** The axes of `sample`'s shape: a number, a plain array of numbers, or a plain object whose
  *  fields are all numbers. Null for any other shape, which blits cannot move. */
 export function axesOf<T>(sample: T): Axes<T> | null {
