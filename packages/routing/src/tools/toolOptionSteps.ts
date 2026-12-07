@@ -11,7 +11,7 @@ import { ActionDisabledReason, type Action } from '../interactions/actions/actio
 import type { ActionDeps, ImmediateInvoker } from '../interactions/actions/invoker';
 import type { GestureBinding } from '../interactions/actions/binding';
 import {
-  liveTool, setToolOption, steppedOption, toolOptionNumberLeaf, toolOptionParams,
+  boundedLeafFor, liveTool, setToolOption, steppedOption, toolOptionNumberLeaf, toolOptionParams,
   type ToolOptionsSpec, type ToolOptionStep, type ToolOptionValues,
 } from './toolOptions';
 
@@ -36,14 +36,16 @@ const STEPS: readonly StepSpec[] = [
   { name: 'lower', which: 'strength', dir: -1, label: (t, o) => `Lower ${t} ${o}` },
 ];
 
-/** Move `toolId`'s `step` option one step in `dir`, in `values`. A step its bounds stop writes nothing, so a shared
+/** Move `toolId`'s `step` option one step in `dir`, in `values`, inside the bounds it reads from its sibling options.
+ *  A step its bounds stop writes nothing, so a shared
  *  value it reads clamped stays as another tool set it. */
 function stepOption(
   toolId: string, options: ToolOptionsSpec, values: ToolOptionValues, step: ToolOptionStep, leaf: PrefNumber, dir: 1 | -1,
 ): void {
-  const held = getOwn(toolOptionParams(toolId, options, values), step.option);
+  const params = toolOptionParams(toolId, options, values);
+  const held = getOwn(params, step.option);
   const current = typeof held === 'number' ? held : leaf.default ?? 0;
-  const next = steppedOption(leaf, current, step, dir);
+  const next = steppedOption(boundedLeafFor(leaf, params), current, step, dir);
   if (!Object.is(next, current)) setToolOption(toolId, options, values, step.option, next);
 }
 

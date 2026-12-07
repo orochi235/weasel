@@ -1,11 +1,11 @@
 // src/tools/useTools.ts
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ModeRegistry } from '@weasel-js/modes';
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { dlog } from '../dlog';
 import type { AnyTool, Tool } from './types';
 import type { HotkeyTrigger } from '../contributions/types';
-import { useActiveToolContext } from '../interactions/actions/activeToolContext';
+import { ActiveToolNodeContext, useActiveToolContext } from '../interactions/actions/activeToolContext';
 import { useContributions } from '../contributions/useContributions';
 import type { Contribution, Eligibility, OverlayPosition } from '../contributions/types';
 import type { KernelOverlay } from '../index';
@@ -107,10 +107,12 @@ function useStableSources<T extends AnyTool, A extends Contribution<unknown>>(
   );
 }
 
+/** Whether `a` and `b` hold the same tools under the same keys in the same order, which sets registration priority. */
 function sameRecord<T>(a: Record<string, T>, b: Record<string, T>): boolean {
   const ak = Object.keys(a);
-  if (ak.length !== Object.keys(b).length) return false;
-  return ak.every((k) => Object.hasOwn(b, k) && a[k] === b[k]);
+  const bk = Object.keys(b);
+  if (ak.length !== bk.length) return false;
+  return ak.every((k, i) => bk[i] === k && getOwn(a, k) === getOwn(b, k));
 }
 
 function sameEligibility(a: Eligibility | undefined, b: Eligibility): boolean {
@@ -118,6 +120,12 @@ function sameEligibility(a: Eligibility | undefined, b: Eligibility): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Eligibility>;
   for (const key of keys) if (a[key] !== b[key]) return false;
   return true;
+}
+
+/** One tool's eligibility as both its registry and its ambient copy declare it: a slot either copy is live in
+ *  stays live, so the ambient copy's own `focus: false` cannot undo the registry's. */
+function mergedEligibility(a: Eligibility | undefined, b: Eligibility | undefined): Eligibility {
+  return { ...a, ...b, ...(a?.focus || b?.focus ? { focus: true } : {}), ...(a?.always || b?.always ? { always: true } : {}) };
 }
 
 /** `sources` with each tool's slot declared, and the one contribution per id the registry routes by.
@@ -154,7 +162,7 @@ function slotSources<TOverlay>(sources: { registry: Record<string, Tool<TOverlay
   const byId = new Map<string, Contribution<TOverlay>>();
   for (const tool of [...Object.values(registry), ...ambient]) {
     const prior = byId.get(tool.id);
-    if (prior) byId.set(tool.id, { ...tool, eligibility: { ...prior.eligibility, ...tool.eligibility } });
+    if (prior) byId.set(tool.id, { ...tool, eligibility: mergedEligibility(prior.eligibility, tool.eligibility) });
     else byId.set(tool.id, tool);
   }
   return { registry, ambient, entries: [...byId.values()] };
@@ -184,6 +192,7 @@ export function useTools<TOverlay = KernelOverlay>(
   });
 
   const ctx = useActiveToolContext();
+  const toolNode = useContext(ActiveToolNodeContext);
 
   // Rebuilt when the tools themselves change, not the objects holding them:
   // callers commonly pass `opts.registry` / `opts.ambient` as literals made
@@ -258,7 +267,8 @@ export function useTools<TOverlay = KernelOverlay>(
 
   // Only a registry tool can be made active; an ambient one is always on.
   const activatable = useCallback((id: string): boolean => Object.hasOwn(slotted.registry, id), [slotted]);
-  useModeDefaultTool(opts.modes, { active: contributions.focused, initial: initialActive, setActive, has: activatable });
+  const current = useCallback(() => (toolNode ? toolNode.snapshot().active : activeRef.current), [toolNode, activeRef]);
+  useModeDefaultTool(opts.modes, { current, initial: initialActive, setActive, has: activatable });
   const shortcuts = useToolShortcuts(useActionsRegistry(), slotted.registry);
 
   // Memoized: a consumer using `tools` as an effect dep loops infinitely on

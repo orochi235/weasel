@@ -16,6 +16,7 @@ function hostFor(run: (params: Record<string, unknown>) => void, history = creat
     rerun: (_id, params) => { run(params); history.applyOps([noop], 'run'); return true; },
     admits: () => true,
     keep: () => false,
+    bindKeep: () => null,
   };
 }
 

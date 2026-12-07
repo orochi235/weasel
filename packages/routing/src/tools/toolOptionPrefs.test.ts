@@ -69,6 +69,22 @@ describe('toolOptionsPrefs', () => {
     expect(() => toolOptionsPrefs([RECT, STAR], { shared: { fil: '#f00' } })).toThrow(/"fil".*no tool names/);
   });
 
+  it('gives a shared group’s leaves the defaults the host names, and refuses one its leaves do not take', () => {
+    const tip = {
+      id: 'brush',
+      options: {
+        actionId: 'paint',
+        prefs: { name: 'Brush', children: { tip: { name: 'Tip', children: { size: { kind: 'number', name: 'Size', description: '', default: 5, min: 1, max: 20 } } } } },
+        share: { tip: 'tip' },
+      } as ToolOptionsSpec,
+    };
+    const group = toolOptionsPrefs([tip], { shared: { tip: { size: 12 } } }).children[SHARED_TOOL_OPTIONS] as { children: Record<string, { children: Record<string, { default: unknown }> }> };
+    expect(group.children.tip.children.size.default).toBe(12);
+    expect(() => toolOptionsPrefs([tip], { shared: { tip: { size: 50 } } })).toThrow(/"tip\.size"/);
+    expect(() => toolOptionsPrefs([tip], { shared: { tip: { width: 3 } } })).toThrow(/"tip\.width"/);
+    expect(() => toolOptionsPrefs([tip], { shared: { tip: 12 } })).toThrow(/shared group "tip"/);
+  });
+
   it('places a tool listed twice once, and refuses two tools of one id with different options', () => {
     const schema = toolOptionsPrefs([RECT, STAR, { ...RECT }]);
     expect(Object.keys(schema.children)).toEqual(['rect', 'star', SHARED_TOOL_OPTIONS]);
@@ -100,6 +116,12 @@ describe('toolOptionsPrefs: a shared number', () => {
     expect(() => toolOptionsPrefs([sized('small', 30), sized('big', 100)], { shared: { size: 500 } })).toThrow(/size/);
     expect(() => toolOptionsPrefs([sized('small', 30)], { shared: { size: 'big' } })).toThrow(/size/);
     expect(sharedLeaf(toolOptionsPrefs([sized('small', 30), sized('big', 100)], { shared: { size: 80 } })).default).toBe(80);
+  });
+
+  it('refuses a host default inside the widened bounds that no tool naming it takes', () => {
+    const tools = [sized('small', 10, 1), sized('big', 30, 20)];
+    expect(() => toolOptionsPrefs(tools, { shared: { size: 15 } })).toThrow(/15.*"size"/);
+    expect(sharedLeaf(toolOptionsPrefs(tools, { shared: { size: 25 } })).default).toBe(25);
   });
 
   it('is unbounded at an end any tool leaves open', () => {
@@ -154,6 +176,16 @@ describe('prefsToolOptionValues', () => {
     expect(values.get('rect')).toBe(first);
     expect(listener).toHaveBeenCalledTimes(2);
   });
+
+  it('answers the frozen empty values for an owner the store holds none for, and a fresh object once it does', () => {
+    const { values } = open();
+    const none = values.get('ghost');
+    expect(Object.isFrozen(none)).toBe(true);
+    expect(none).toEqual({});
+    values.set('ghost', 'sides', 3);
+    expect(values.get('ghost')).toEqual({ sides: 3 });
+    expect(values.get('ghost')).toBe(values.get('ghost'));
+  });
 });
 
 describe('tool ids and option keys named like Object.prototype members', () => {
@@ -204,6 +236,18 @@ describe('tool options of a dotted tool id in a prefs store', () => {
     expect(() => toolOptionsPrefs([sized('path.brush'), sized('path', 'brush')])).toThrow(/share one place/);
   });
 
+  it('refuses a tool whose options would sit inside another tool’s option group, in either order', () => {
+    const ink = {
+      id: 'ink',
+      options: {
+        actionId: 'paint',
+        prefs: { name: 'Ink', children: { brush: { name: 'Brush', children: { radius: { kind: 'number', name: 'Radius', description: '', default: 2 } } } } },
+      } as ToolOptionsSpec,
+    };
+    expect(() => toolOptionsPrefs([ink, sized('ink.brush', 'strength')])).toThrow(/inside an option at "brush"/);
+    expect(() => toolOptionsPrefs([sized('ink.brush', 'strength'), ink])).toThrow(/share one place/);
+  });
+
   it('nests a dotted id’s group where the store keeps it, beside the options of the tool it sits in', () => {
     const schema = toolOptionsPrefs([sized('path.brush'), sized('path', 'pen')]);
     expect([...prefLeaves(schema).keys()]).toEqual(['path.brush.size', 'path.pen']);
@@ -247,6 +291,24 @@ describe('toolOptionsPrefs: a shared option that is not a number', () => {
     expect((leaf.options as { value: string }[]).map((o) => o.value)).toEqual(['solid', 'none', 'hatch']);
   });
 
+  it('is clearable, with no default, where any tool naming it is, in either order', () => {
+    const plain = tool('a', choice('solid', 'none'));
+    const clearing = tool('b', { ...choice('solid', 'hatch'), clearable: true, default: undefined });
+    for (const tools of [[plain, clearing], [clearing, plain]]) {
+      const leaf = sharedFill(toolOptionsPrefs(tools));
+      expect([leaf.clearable, 'default' in leaf, leaf.default]).toEqual([true, true, undefined]);
+    }
+    expect(sharedFill(toolOptionsPrefs([plain, tool('c', choice('solid'))])).default).toBe('solid');
+  });
+
+  it('throws where two tools store an enum differently, and takes one encoding every tool shares', () => {
+    const encoding = { read: (v: unknown) => (Array.isArray(v) ? 'dashed' : 'solid'), write: (o: string) => (o === 'dashed' ? [4, 2] : undefined) };
+    const encoded = tool('b', { ...choice('solid', 'dashed'), encoding });
+    expect(() => toolOptionsPrefs([tool('a', choice('solid')), encoded])).toThrow(/"fill" is an enum two tools store differently/);
+    expect(() => toolOptionsPrefs([encoded, tool('a', choice('solid'))])).toThrow(/store differently/);
+    expect(sharedFill(toolOptionsPrefs([encoded, tool('c', { ...choice('solid'), encoding })])).encoding).toBe(encoding);
+  });
+
   it('takes the longest maxLength, and none where any tool sets none', () => {
     expect(sharedFill(toolOptionsPrefs([tool('a', text(4)), tool('b', text(10))])).maxLength).toBe(10);
     expect(sharedFill(toolOptionsPrefs([tool('a', text(4)), tool('b', text())])).maxLength).toBeUndefined();
@@ -258,6 +320,15 @@ describe('toolOptionsPrefs: a shared option that is not a number', () => {
     });
     expect(() => toolOptionsPrefs([tool('a', list('Fill', 2)), tool('b', list('Fill', 5))])).toThrow(/"fill" is a list declared differently/);
     expect(() => toolOptionsPrefs([tool('a', list('Fill', 2)), tool('b', list('Fills', 2))])).not.toThrow();
+  });
+
+  it('throws where two tools declare an object field differently, even one named like a presentation key', () => {
+    const object = (maxLength: number) => ({
+      kind: 'object', name: 'Fill', description: '', default: {},
+      children: { name: { kind: 'string', name: 'Name', description: '', default: '', maxLength } },
+    });
+    expect(() => toolOptionsPrefs([tool('a', object(10)), tool('b', object(50))])).toThrow(/"fill" is a object declared differently/);
+    expect(() => toolOptionsPrefs([tool('a', object(10)), tool('b', object(10))])).not.toThrow();
   });
 
   it('throws where two tools name it as different kinds', () => {

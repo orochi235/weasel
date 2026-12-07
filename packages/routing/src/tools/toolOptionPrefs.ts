@@ -3,7 +3,7 @@
  * under, and the `toolOptionValues` that reads and writes them there.
  */
 import { repairPrefValue, type PrefEnum, type PrefGroup, type PrefLeaf, type PrefNumber, type PrefString } from '@weasel-js/prefs-schema';
-import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { checkToolOptionOwner, SHARED_TOOL_OPTIONS, toolOptionSlot, type ToolOptionsSpec, type ToolOptionValues } from './toolOptions';
 
 /** A tool as these read it: its id and its options. */
@@ -24,7 +24,7 @@ export interface ToolOptionsPrefsSpec {
   name?: string;
   description?: string;
   /** A shared key's default where the host decides it: the fill a new shape takes before anyone picks one. A key
-   *  left out defaults as the first tool naming it declares. */
+   *  left out defaults as the first tool naming it declares. A shared group takes an object of its leaves' defaults. */
   shared?: Readonly<Record<string, unknown>>;
 }
 
@@ -43,10 +43,7 @@ function widened(key: string, held: PrefLeaf | PrefGroup, next: PrefLeaf | PrefG
     throw new Error(`toolOptionsPrefs: the shared option "${key}" is of kind "${kindOf(held)}" for one tool and "${kindOf(next)}" for another`);
   }
   if (isNumber(held) && isNumber(next)) return widenedNumber(held, next);
-  if (isEnum(held) && isEnum(next)) {
-    const have = new Set(held.options.map((o) => o.value));
-    return { ...held, options: [...held.options, ...next.options.filter((o) => !have.has(o.value))] } as PrefEnum;
-  }
+  if (isEnum(held) && isEnum(next)) return widenedEnum(key, held, next);
   if (isString(held) && isString(next)) {
     const { maxLength: _maxLength, ...rest } = held;
     const maxLength = held.maxLength === undefined || next.maxLength === undefined ? undefined : Math.max(held.maxLength, next.maxLength);
@@ -64,11 +61,32 @@ const PRESENTATION = new Set([
   'icon', 'pair', 'short', 'control', 'placeholder',
 ]);
 
+// Keys of a node whose own keys are names a schema author chose (a field called `name`), never presentation.
+const NAMED = new Set(['children', 'members', 'variants']);
+
 /** `node` less what only presents it, down through every child it holds. */
 function repairShape(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(repairShape);
   if (!node || typeof node !== 'object') return node;
-  return Object.fromEntries(Object.entries(node).filter(([k]) => !PRESENTATION.has(k)).map(([k, v]) => [k, repairShape(v)]));
+  return Object.fromEntries(Object.entries(node).filter(([k]) => !PRESENTATION.has(k)).map(([k, v]) => [k, NAMED.has(k) ? namedShape(v) : repairShape(v)]));
+}
+
+/** A map of named nodes, each name kept and each node less what only presents it. */
+function namedShape(map: unknown): unknown {
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return repairShape(map);
+  return Object.fromEntries(Object.entries(map).map(([k, v]) => [k, repairShape(v)]));
+}
+
+/** Every tool's choices, and clearable with no default where any tool's leaf is: a default would bring a choice back
+ *  the moment a clearing tool cleared the field. */
+function widenedEnum(key: string, held: PrefEnum, next: PrefEnum): PrefEnum {
+  if (held.encoding !== next.encoding) {
+    throw new Error(`toolOptionsPrefs: the shared option "${key}" is an enum two tools store differently (its \`encoding\`), and a store repairing one's values would lose the other's`);
+  }
+  const have = new Set(held.options.map((o) => o.value));
+  const options = [...held.options, ...next.options.filter((o) => !have.has(o.value))];
+  const clearable = held.clearable === true || next.clearable === true;
+  return { ...held, options, ...(clearable ? { clearable: true, default: undefined } : {}) } as PrefEnum;
 }
 
 function widenedNumber(held: PrefNumber, next: PrefNumber): PrefNumber {
@@ -102,26 +120,63 @@ function widenedNumber(held: PrefNumber, next: PrefNumber): PrefNumber {
 
 const isGroup = (node: PrefLeaf | PrefGroup | undefined): node is PrefGroup => !!node && !('kind' in node);
 
+const INVALID = Symbol('invalid');
+
+/** Whether `node` is a leaf that keeps `value` as it is, rather than repairing it. */
+const takesUnrepaired = (node: PrefLeaf | PrefGroup, value: unknown): boolean =>
+  'kind' in node && deepEqual(repairPrefValue({ ...node, default: INVALID } as PrefLeaf, value), value);
+
+/** `node` defaulting to the host's `value`. A leaf takes a value one of `declared`, the nodes the tools naming it
+ *  declare, keeps as it is: checked against each tool's own, not the widened one, since 15 lies inside the widened
+ *  1–30 of tools taking 1–10 and 20–30 yet each would read it clamped. A group takes an object of its leaves'
+ *  defaults. Throws for any other value. */
+function withHostDefault(key: string, node: PrefLeaf | PrefGroup, declared: readonly (PrefLeaf | PrefGroup)[], value: unknown): PrefLeaf | PrefGroup {
+  if (!isGroup(node)) {
+    if (!declared.some((own) => takesUnrepaired(own, value))) {
+      throw new Error(`toolOptionsPrefs: the host's default ${JSON.stringify(value)} for the shared option "${key}" is not a value any tool naming it takes`);
+    }
+    return { ...node, default: value } as PrefLeaf;
+  }
+  if (!isPlainObject(value)) {
+    throw new Error(`toolOptionsPrefs: the host's default for the shared group "${key}" is ${JSON.stringify(value)}, not an object of its options' defaults`);
+  }
+  const children = { ...node.children };
+  for (const [child, v] of Object.entries(value)) {
+    const at = getOwn(children, child);
+    if (!at) throw new Error(`toolOptionsPrefs: the host gives a default for "${key}.${child}", which the shared group "${key}" does not hold`);
+    const below = declared.flatMap((own) => { const c = isGroup(own) ? getOwn(own.children, child) : undefined; return c ? [c] : []; });
+    setOwn(children, child, withHostDefault(`${key}.${child}`, at, below, v));
+  }
+  return { ...node, children };
+}
+
 /** Lay `group` into `children` at `toolId`, a group per segment of a dotted id, as a prefs store nests the names it
- *  keeps. Throws where one tool's option and another's group would sit in one place. */
-function placeToolGroup(children: Record<string, PrefLeaf | PrefGroup>, toolId: string, group: PrefGroup): void {
+ *  keeps. `places` holds every group a tool or a segment made, telling them from a tool's own option groups. Throws
+ *  where one tool's option and another's group would sit in one place, whichever tool comes first. */
+function placeToolGroup(children: Record<string, PrefLeaf | PrefGroup>, toolId: string, group: PrefGroup, places: WeakSet<object>): void {
   const parts = toolId.split('.');
+  const optionAt = (part: string) => new Error(`toolOptionsPrefs: tool "${toolId}" would keep its options inside an option at "${part}"`);
   let at = children;
   for (const part of parts.slice(0, -1)) {
     const node = getOwn(at, part);
-    if (node && !isGroup(node)) throw new Error(`toolOptionsPrefs: tool "${toolId}" would keep its options inside an option at "${part}"`);
+    if (node && !places.has(node)) throw optionAt(part);
     const next = node ?? { name: part, children: {} };
-    if (!node) setOwn(at, part, next);
+    if (!node) {
+      setOwn(at, part, next);
+      places.add(next);
+    }
     at = (next as PrefGroup).children as Record<string, PrefLeaf | PrefGroup>;
   }
   const last = parts.at(-1)!;
   const held = getOwn(at, last);
-  if (held && !isGroup(held)) throw new Error(`toolOptionsPrefs: tool "${toolId}" would keep its options inside an option at "${last}"`);
+  if (held && !(isGroup(held) && places.has(held))) throw optionAt(last);
   const below = held ? held.children : {};
   for (const key of Object.keys(group.children)) {
     if (Object.hasOwn(below, key)) throw new Error(`toolOptionsPrefs: tool "${toolId}"'s option "${key}" and the tool "${toolId}.${key}" would share one place`);
   }
-  setOwn(at, last, { ...group, children: { ...below, ...group.children } });
+  const placed = { ...group, children: { ...below, ...group.children } };
+  places.add(placed);
+  setOwn(at, last, placed);
 }
 
 /**
@@ -130,10 +185,12 @@ function placeToolGroup(children: Record<string, PrefLeaf | PrefGroup>, toolId: 
  * key once, as the first tool naming it declares it, with the default the host
  * gives it. A shared number takes the widest bounds of the tools naming it, a
  * `step`, `scale` or bound read from the holder only where they agree, every
- * tool's `stops`, and `clearable` where any is; each tool reads it held to its own; a shared enum takes every tool's options, and a shared string the longest
+ * tool's `stops`, and `clearable` where any is; each tool reads it held to its own; a shared enum takes every tool's
+ * options and is `clearable`, with no default, where any tool's is, and must be stored alike (one `encoding`, or
+ * none) by every tool; a shared string takes the longest
  * `maxLength`; any other shared kind must be declared alike by every tool, wording aside. Throws where tools name one
- * shared key as leaves of different kinds or declare another kind differently, the host gives one a default its leaf
- * does not take or a default for a key no tool shares, or two tools of one id declare different options; one tool
+ * shared key as leaves of different kinds or declare another kind differently, the host gives one a default no
+ * tool naming it takes as it is or a default for a key no tool shares, or two tools of one id declare different options; one tool
  * listed twice is placed once. A tool with no options of its own has no group, and a dotted id's group sits a level
  * down for each dot (`path.brush` in `path`), named for the segment until a tool of that id names it.
  */
@@ -141,6 +198,9 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
   const children: Record<string, PrefLeaf | PrefGroup> = {};
   const shared: Record<string, PrefLeaf | PrefGroup> = {};
   const seen = new Map<string, ToolOptionsSpec>();
+  const places = new WeakSet<object>();
+  // Each shared key's node as every tool naming it declares it, which a host default is checked against.
+  const declared = new Map<string, (PrefLeaf | PrefGroup)[]>();
   for (const tool of tools) {
     const options = tool.options;
     if (!options) continue;
@@ -156,19 +216,17 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
         throw new Error(`toolOptionsPrefs: ${tool.id}'s option "${key}" is kept under "${slot.key}", and a prefs store reads a "." there as a group`);
       }
       if (slot.owner === tool.id) setOwn(own, key, leaf);
-      else setOwn(shared, slot.key, Object.hasOwn(shared, slot.key) ? widened(slot.key, getOwn(shared, slot.key)!, leaf) : leaf);
+      else {
+        setOwn(shared, slot.key, Object.hasOwn(shared, slot.key) ? widened(slot.key, getOwn(shared, slot.key)!, leaf) : leaf);
+        declared.set(slot.key, [...(declared.get(slot.key) ?? []), leaf]);
+      }
     }
-    if (Object.keys(own).length > 0) placeToolGroup(children, tool.id, { ...options.prefs, children: own });
+    if (Object.keys(own).length > 0) placeToolGroup(children, tool.id, { ...options.prefs, children: own }, places);
   }
   for (const [key, value] of Object.entries(spec.shared ?? {})) {
     const leaf = getOwn(shared, key);
     if (!leaf) throw new Error(`toolOptionsPrefs: the host gives a default for the shared option "${key}", which no tool names`);
-    if (!('kind' in leaf)) continue;
-    const invalid = Symbol('invalid');
-    if (!deepEqual(repairPrefValue({ ...leaf, default: invalid } as PrefLeaf, value), value)) {
-      throw new Error(`toolOptionsPrefs: the host's default ${JSON.stringify(value)} for the shared option "${key}" is not a value any tool naming it takes`);
-    }
-    setOwn(shared, key, { ...leaf, default: value } as PrefLeaf);
+    setOwn(shared, key, withHostDefault(key, leaf, declared.get(key) ?? [], value));
   }
   if (Object.keys(shared).length > 0) {
     children[SHARED_TOOL_OPTIONS] = { name: 'Shared', description: 'Settings every tool naming them uses.', children: shared };
@@ -193,19 +251,23 @@ const NONE: Readonly<Record<string, unknown>> = Object.freeze({});
  * default the host gave it.
  */
 export function prefsToolOptionValues(store: ToolOptionPrefsStore, base: string): ToolOptionValues {
-  const cache = new Map<string, { values: unknown; out: Readonly<Record<string, unknown>> }>();
+  // Each owner's subtree as last read, and the answer given for it: only owners the store holds values for, and no
+  // more of the store than their own subtree, so the cache is bounded by what the store holds.
+  const cache = new Map<string, { held: unknown; out: Readonly<Record<string, unknown>> }>();
   return {
     get(owner) {
-      const values = store.values();
-      const hit = cache.get(owner);
-      if (hit && hit.values === values) return hit.out;
-      const tree = subtree(values, base);
+      const tree = subtree(store.values(), base);
       // The store nests a dotted name, so a tool id `a.b` is kept at `a` → `b`.
       const held = tree && subtree(tree, owner);
-      let out = held && typeof held === 'object' ? (held as Readonly<Record<string, unknown>>) : NONE;
+      if (!held) {
+        cache.delete(owner);
+        return NONE;
+      }
+      const hit = cache.get(owner);
+      if (hit?.held === held) return hit.out;
       // An unchanged answer keeps its identity, so a subscriber comparing it sees no change.
-      if (hit && deepEqual(hit.out, out)) out = hit.out;
-      cache.set(owner, { values, out });
+      const out = hit && deepEqual(hit.out, held) ? hit.out : (held as Readonly<Record<string, unknown>>);
+      cache.set(owner, { held, out });
       return out;
     },
     set: (owner, key, value) => store.set(pathOf(base, owner, key), value),

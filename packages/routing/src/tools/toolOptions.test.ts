@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrefNumber } from '@weasel-js/prefs-schema';
 import type { ImmediateInvoker } from '../interactions/actions/invoker';
 import { defineTool } from './defineTool';
-import { createToolOptionValues, steppedOption, toolOptionParams, withToolOptionDefault, type ToolOptionsSpec } from './toolOptions';
+import { createToolOptionValues, keepToolOptions, setToolOption, steppedOption, toolOptionParams, withToolOptionDefault, type ToolOptionsSpec } from './toolOptions';
 import { toolOptionSteps, WHEEL_SIZE_BURST_MS, WHEEL_SIZE_STEP_PX } from './toolOptionSteps';
 
 const OPTIONS: ToolOptionsSpec = {
@@ -166,6 +166,64 @@ describe('toolOptionParams', () => {
       prefs: { ...OPTIONS.prefs, children: { toString: { kind: 'number', name: 'T', description: '', default: 3 } } },
     };
     expect(toolOptionParams('b', named, createToolOptionValues())).toEqual({ toString: 3 });
+  });
+});
+
+describe('an option in a group', () => {
+  const tipped = (share?: Record<string, string>): ToolOptionsSpec => ({
+    actionId: 'brush',
+    prefs: {
+      name: 'Brush',
+      children: {
+        flow: { kind: 'number', name: 'Flow', description: '', default: 1 },
+        tip: { name: 'Tip', children: { size: { kind: 'number', name: 'Size', description: '', default: 5, min: 1, max: 50 } } },
+      },
+    },
+    ...(share ? { share } : {}),
+  });
+
+  it('reaches the action nested, read from and kept at its path', () => {
+    const options = tipped();
+    const values = createToolOptionValues();
+    expect(toolOptionParams('b', options, values)).toEqual({ flow: 1, tip: { size: 5 } });
+    setToolOption('b', options, values, 'tip.size', 9);
+    expect(values.get('b')).toEqual({ tip: { size: 9 } });
+    expect(toolOptionParams('b', options, values)).toEqual({ flow: 1, tip: { size: 9 } });
+    keepToolOptions('b', options, values, { tip: { size: 12 } });
+    expect(toolOptionParams('b', options, values)).toEqual({ flow: 1, tip: { size: 12 } });
+  });
+
+  it('goes with the group a share names', () => {
+    const options = tipped({ tip: 'tip' });
+    const values = createToolOptionValues();
+    keepToolOptions('b', options, values, { tip: { size: 7 } });
+    expect(values.get('shared')).toEqual({ tip: { size: 7 } });
+    expect(toolOptionParams('other', options, values).tip).toEqual({ size: 7 });
+  });
+});
+
+describe('keepToolOptions', () => {
+  it('clears a clearable option a panel cleared, so the next run reads it unset', () => {
+    const options: ToolOptionsSpec = {
+      actionId: 'brush',
+      prefs: { name: 'Brush', children: { spacing: { kind: 'number', name: 'Spacing', description: '', clearable: true, default: undefined } } },
+    };
+    const values = createToolOptionValues();
+    setToolOption('b', options, values, 'spacing', 12);
+    keepToolOptions('b', options, values, { spacing: undefined });
+    expect(toolOptionParams('b', options, values)).toEqual({ spacing: undefined });
+    expect(Object.hasOwn(toolOptionParams('b', options, values), 'spacing')).toBe(true);
+  });
+
+  it('leaves a clearable option alone where params do not name it', () => {
+    const options: ToolOptionsSpec = {
+      actionId: 'brush',
+      prefs: { name: 'Brush', children: { spacing: { kind: 'number', name: 'Spacing', description: '', clearable: true, default: undefined } } },
+    };
+    const values = createToolOptionValues();
+    setToolOption('b', options, values, 'spacing', 12);
+    keepToolOptions('b', options, values, {});
+    expect(toolOptionParams('b', options, values)).toEqual({ spacing: 12 });
   });
 });
 

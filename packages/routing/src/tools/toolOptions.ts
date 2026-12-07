@@ -8,9 +8,9 @@
  * or a strength also gets step actions for them (`toolOptionSteps`).
  */
 import type { PrefGroup, PrefLeaf, PrefNumber } from '@weasel-js/prefs-schema';
-import { prefClampNumber, prefValueAbsent, repairPrefValue } from '@weasel-js/prefs-schema';
+import { prefBoundedNumber, prefClampNumber, prefValueAbsent, repairPrefValue } from '@weasel-js/prefs-schema';
 import { endlessAllows } from '@weasel-js/quantity';
-import { createEmitter, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { createEmitter, createPart, deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 
 /** How a step action moves one option: by a factor, or by an amount. */
 export interface ToolOptionStep {
@@ -29,7 +29,7 @@ export type ToolOptionShare = Readonly<Record<string, string | null>>;
 /** What a tool declares about its options. See {@link ToolDef.options}. */
 export interface ToolOptionsSpec {
   /** The action, or actions, the options are params of: each leaf of `prefs`
-   *  is the param of the same key. */
+   *  is the param of the same key, and a leaf in a group the param nested at its path (`{ tip: { size } }`). */
   actionId: string | readonly string[];
   /** The options, keyed by param, with their bounds and defaults. A host draws
    *  them from this (a group drawn `as: 'bar'` makes an options row) and keeps
@@ -61,7 +61,44 @@ export interface ToolOptionValues {
 
 const NONE: Readonly<Record<string, unknown>> = Object.freeze({});
 
-/** A {@link ToolOptionValues} held in memory, for a host that keeps no prefs. */
+/** Whether `tree` holds an own entry at the dotted `path`, and what. */
+function entryAt(tree: Readonly<Record<string, unknown>>, path: string): { value: unknown } | undefined {
+  const parts = path.split('.');
+  let at: unknown = tree;
+  for (const part of parts.slice(0, -1)) at = at !== null && typeof at === 'object' ? getOwn(at as Record<string, unknown>, part) : undefined;
+  const last = parts.at(-1)!;
+  return at !== null && typeof at === 'object' && Object.hasOwn(at, last) ? { value: (at as Record<string, unknown>)[last] } : undefined;
+}
+
+/** Set `value` at the dotted `path` in `tree` itself, making the groups on the way. */
+function putAt(tree: Record<string, unknown>, path: string, value: unknown): void {
+  const parts = path.split('.');
+  let at = tree;
+  for (const part of parts.slice(0, -1)) {
+    const next = getOwn(at, part);
+    const branch: Record<string, unknown> = isPlainObject(next) ? next : {};
+    if (branch !== next) setOwn(at, part, branch);
+    at = branch;
+  }
+  setOwn(at, parts.at(-1)!, value);
+}
+
+/** `tree` with `value` at the dotted `path`, each group on the way copied. */
+function withValueAt(tree: Readonly<Record<string, unknown>> | undefined, path: string, value: unknown): Record<string, unknown> {
+  const dot = path.indexOf('.');
+  const out = { ...tree };
+  if (dot < 0) {
+    setOwn(out, path, value);
+    return out;
+  }
+  const head = path.slice(0, dot);
+  const below = getOwn(out, head);
+  setOwn(out, head, withValueAt(isPlainObject(below) ? below : undefined, path.slice(dot + 1), value));
+  return out;
+}
+
+/** A {@link ToolOptionValues} held in memory, for a host that keeps no prefs. A dotted key is kept nested, as a prefs
+ *  store keeps it. */
 export function createToolOptionValues(): ToolOptionValues {
   const values = new Map<string, Record<string, unknown>>();
   const changed = createEmitter();
@@ -69,8 +106,9 @@ export function createToolOptionValues(): ToolOptionValues {
     get: (owner) => values.get(owner) ?? NONE,
     set(owner, key, value) {
       const held = values.get(owner);
-      if (held && Object.hasOwn(held, key) && deepEqual(held[key], value)) return;
-      values.set(owner, { ...held, [key]: value });
+      const at = held && entryAt(held, key);
+      if (at && deepEqual(at.value, value)) return;
+      values.set(owner, withValueAt(held, key, value));
       changed.emit();
     },
     subscribe: changed.subscribe,
@@ -120,10 +158,13 @@ export function liveTool(
   return slot?.active ?? null;
 }
 
-/** Where `toolId`'s option `option` is kept: under the tool, or under its shared key. */
+/** Where `toolId`'s option `option` is kept: under the tool, or under its shared key. `option` may be a leaf's dotted
+ *  path in a group; a share names a top-level option, and the leaves of a group it names go with it. */
 export function toolOptionSlot(toolId: string, options: ToolOptionsSpec, option: string): { owner: string; key: string } {
-  const shared = options.share && Object.hasOwn(options.share, option) ? options.share[option] : null;
-  return shared ? { owner: SHARED_TOOL_OPTIONS, key: shared } : { owner: toolId, key: option };
+  const dot = option.indexOf('.');
+  const top = dot < 0 ? option : option.slice(0, dot);
+  const shared = options.share && Object.hasOwn(options.share, top) ? options.share[top] : null;
+  return shared ? { owner: SHARED_TOOL_OPTIONS, key: dot < 0 ? shared : `${shared}${option.slice(dot)}` } : { owner: toolId, key: option };
 }
 
 /** `option`'s leaf in `options`, if it has one. */
@@ -158,39 +199,81 @@ function readHeld(leaf: PrefLeaf, held: unknown): unknown {
 
 const REJECTED = Symbol('rejected');
 
-function* optionKeys(options: ToolOptionsSpec): Iterable<[string, PrefLeaf]> {
-  for (const key of Object.keys(options.prefs.children)) {
-    const leaf = toolOptionLeaf(options, key);
-    if (leaf && 'default' in leaf) yield [key, leaf];
-  }
+const isClearable = (leaf: PrefLeaf): boolean => (leaf as { clearable?: boolean }).clearable === true;
+
+/** Each leaf of `prefs` that holds a value, by dotted path: a leaf in a group `tip` at `tip.size`. */
+const valueLeavesOf = createPart((prefs: PrefGroup): readonly [string, PrefLeaf][] => {
+  const found: [string, PrefLeaf][] = [];
+  const walk = (group: PrefGroup, prefix: string): void => {
+    for (const [key, child] of Object.entries(group.children)) {
+      const path = prefix + key;
+      if (typeof (child as { kind?: unknown }).kind === 'string') {
+        if ('default' in child || isClearable(child as PrefLeaf)) found.push([path, child as PrefLeaf]);
+      } else if (isPlainObject((child as { children?: unknown }).children)) walk(child as PrefGroup, `${path}.`);
+    }
+  };
+  walk(prefs, '');
+  return found;
+});
+
+const optionKeys = (options: ToolOptionsSpec): readonly [string, PrefLeaf][] => valueLeavesOf(options.prefs);
+
+/** What `toolId`'s option at `path` reads as from its slot in `values`, or `undefined` where it holds nothing. */
+function heldAt(toolId: string, options: ToolOptionsSpec, values: ToolOptionValues, path: string, leaf: PrefLeaf): unknown {
+  const slot = toolOptionSlot(toolId, options, path);
+  const held = entryAt(values.get(slot.owner), slot.key);
+  return held ? readHeld(leaf, held.value) : undefined;
 }
 
-/** The options `values` holds for `toolId`, each read from its slot: only those held, so an option it does not
- *  hold leaves whatever else sets it in place. */
+const boundBySiblings = (leaf: PrefLeaf): leaf is PrefNumber =>
+  leaf.kind === 'number' && ((leaf as PrefNumber).minAt !== undefined || (leaf as PrefNumber).maxAt !== undefined);
+
+/** `leaf` with the bounds it reads from its sibling options (`minAt`, `maxAt`) read from `params`, a tool's options'
+ *  values by path. */
+export function boundedLeafFor(leaf: PrefNumber, params: Readonly<Record<string, unknown>>): PrefNumber {
+  return prefBoundedNumber(leaf, (path) => entryAt(params, path)?.value);
+}
+
+/** The options `values` holds for `toolId`, each read from its slot and a leaf in a group nested in it: only those
+ *  held, so an option it does not hold leaves whatever else sets it in place. A number is held inside the bounds it
+ *  reads from its sibling options. */
 export function heldToolOptions(
   toolId: string, options: ToolOptionsSpec, values: ToolOptionValues | undefined,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (!values) return out;
-  for (const [key, leaf] of optionKeys(options)) {
-    const slot = toolOptionSlot(toolId, options, key);
-    const own = values.get(slot.owner);
-    const v = Object.hasOwn(own, slot.key) ? readHeld(leaf, own[slot.key]) : undefined;
-    if (v !== undefined) setOwn(out, key, v);
+  let all: Record<string, unknown> | undefined;
+  for (const [path, leaf] of optionKeys(options)) {
+    let v = heldAt(toolId, options, values, path, leaf);
+    if (v !== undefined && boundBySiblings(leaf)) {
+      all ??= toolOptionParams(toolId, options, values);
+      v = entryAt(all, path)?.value;
+    }
+    if (v !== undefined) putAt(out, path, v);
   }
   return out;
 }
 
-/** Every option's value for `toolId`: what its slot in `values` holds, else its default. */
+/** Every option's value for `toolId`, a leaf in a group nested in it: what its slot in `values` holds, else its
+ *  default, a number held inside the bounds it reads from its sibling options. */
 export function toolOptionParams(
   toolId: string, options: ToolOptionsSpec, values: ToolOptionValues | undefined,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [key, leaf] of optionKeys(options)) setOwn(out, key, (leaf as { default?: unknown }).default);
-  return { ...out, ...heldToolOptions(toolId, options, values) };
+  for (const [path, leaf] of optionKeys(options)) {
+    const v = values ? heldAt(toolId, options, values, path, leaf) : undefined;
+    putAt(out, path, v !== undefined ? v : (leaf as { default?: unknown }).default);
+  }
+  for (const [path, leaf] of optionKeys(options)) {
+    const held = boundBySiblings(leaf) ? entryAt(out, path)?.value : undefined;
+    if (typeof held !== 'number') continue;
+    const v = prefClampNumber(boundedLeafFor(leaf as PrefNumber, out), held);
+    if (!Object.is(v, held)) putAt(out, path, v);
+  }
+  return out;
 }
 
-/** Write `value` as `toolId`'s option `option`, into its slot. */
+/** Write `value` as `toolId`'s option `option`, a leaf's dotted path in a group, into its slot. */
 export function setToolOption(
   toolId: string, options: ToolOptionsSpec, values: ToolOptionValues, option: string, value: unknown,
 ): void {
@@ -198,15 +281,22 @@ export function setToolOption(
   values.set(slot.owner, slot.key, value);
 }
 
-/** Write each of `toolId`'s options that `params` sets to a new value into its slot. */
+/** Write each of `toolId`'s options that `params` sets to a new value into its slot, a leaf in a group read from
+ *  `params` nested. A clearable option `params` holds as `undefined` (or `null`) is cleared in its slot. */
 export function keepToolOptions(
   toolId: string, options: ToolOptionsSpec, values: ToolOptionValues, params: Readonly<Record<string, unknown>>,
 ): void {
   const now = toolOptionParams(toolId, options, values);
-  for (const [key, leaf] of optionKeys(options)) {
-    if (!Object.hasOwn(params, key)) continue;
-    const v = readHeld(leaf, params[key]);
-    if (v !== undefined && !deepEqual(v, getOwn(now, key))) setToolOption(toolId, options, values, key, v);
+  for (const [path, leaf] of optionKeys(options)) {
+    const given = entryAt(params, path);
+    if (!given) continue;
+    if (isClearable(leaf) && prefValueAbsent(leaf, given.value)) {
+      // An explicit clear, written as one where the slot holds a value.
+      if (heldAt(toolId, options, values, path, leaf) !== undefined) setToolOption(toolId, options, values, path, undefined);
+      continue;
+    }
+    const v = readHeld(leaf, given.value);
+    if (v !== undefined && !deepEqual(v, entryAt(now, path)?.value)) setToolOption(toolId, options, values, path, v);
   }
 }
 

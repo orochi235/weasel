@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ActionDisabledReason } from '../interactions/actions/action';
 import type { ImmediateInvoker } from '../interactions/actions/invoker';
-import { createToolOptionValues, toolOptionParams, type ToolOptionsSpec } from './toolOptions';
+import { createToolOptionValues, heldToolOptions, toolOptionParams, type ToolOptionsSpec } from './toolOptions';
 import { toolOptionSteps } from './toolOptionSteps';
 import { defineTool } from './defineTool';
 import { findScopedConflicts } from './routing/reflection/conflicts';
@@ -60,5 +60,32 @@ describe('the wheel size step', () => {
     expect(toolOptionParams('brush', brush, values).size).toBe(11);
     run(10);
     expect(toolOptionParams('brush', brush, values).size).toBe(10);
+  });
+});
+
+describe('an option bounded by a sibling option', () => {
+  const capped: ToolOptionsSpec = {
+    actionId: 'paint',
+    prefs: {
+      name: 'Brush',
+      children: {
+        limit: { kind: 'number', name: 'Limit', description: '', default: 100, min: 0, max: 100 },
+        width: { kind: 'number', name: 'Width', description: '', default: 10, min: 0, max: 100, maxAt: (read) => read('limit') as number },
+      },
+    },
+    size: { option: 'width', plus: 5 },
+  };
+
+  it('reaches the action and its step held inside the bound it reads', () => {
+    const values = createToolOptionValues();
+    values.set('brush', 'width', 60);
+    values.set('brush', 'limit', 40);
+    expect(toolOptionParams('brush', capped, values).width).toBe(40);
+    expect(heldToolOptions('brush', capped, values).width).toBe(40);
+    const deps = { activeTool: { active: 'brush', hotkeyStack: [] }, toolOptionValues: values };
+    const step = toolOptionSteps('brush', 'Brush', capped).actions.find((a) => a.id === 'brush.grow')!;
+    values.set('brush', 'width', 38);
+    (step.invoker as ImmediateInvoker).run(deps as never, undefined);
+    expect(values.get('brush').width).toBe(40);
   });
 });

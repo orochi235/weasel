@@ -32,8 +32,9 @@ export interface LastOperationStore {
   /**
    * Undo the operation's entry, put back the selection it ran on, and run it again with `patch` laid over its
    * values (a gesture is replayed by its handle), keeping the entry that makes in place of the old one: the
-   * history, or the journal open on it, still holds one entry for it. Each tuning that keeps the merged values is
-   * handed them (`ActionTuning.keep`); for an action none keeps, they become its params for the rest of the
+   * history, or the journal open on it, still holds one entry for it. Each tuning that keeps the action's params
+   * is handed the leaves `patch` sets, nested (`ActionTuning.keep`), so a value the panel did not touch is not
+   * written over a newer one; for an action none keeps, the merged values become its params for the rest of the
    * session, under any tuning. Returns whether it ran.
    */
   adjust(patch: Readonly<Record<string, unknown>>): boolean;
@@ -58,9 +59,22 @@ export interface LastOperationHost {
   /** Whether the action live for `id` here would run with `params`: one is registered, and neither its `eligible`
    *  rule nor `enabled` refuses. */
   admits(id: string, params: Record<string, unknown>): boolean;
-  /** Hand `params`, which a panel change made `id`'s for the session, to each tuning of `id` that keeps them, and
-   *  say whether any did. */
+  /** Hand `params`, which a panel change made `id`'s for the session, to each tuning of `id` that keeps them unbound
+   *  to a run, and say whether any did. */
   keep(id: string, params: Readonly<Record<string, unknown>>): boolean;
+  /** The keeps `id`'s tunings bind for the run being held now (`ActionTuning.bindKeep`), as one call; `null` where
+   *  none binds. */
+  bindKeep(id: string): ((params: Readonly<Record<string, unknown>>) => void) | null;
+}
+
+/** How a held run of `id` keeps its panel changes: the keeps bound as it was held, then every unbound one live at the
+ *  change. Says whether any tuning keeps them. */
+function keepOf(host: LastOperationHost, id: string): (values: Readonly<Record<string, unknown>>) => boolean {
+  const bound = host.bindKeep(id);
+  return (values) => {
+    bound?.(values);
+    return host.keep(id, values) || bound !== null;
+  };
 }
 
 /** Where an edit lands: the history, or the journal open on it. */
@@ -160,6 +174,14 @@ function withValues(params: Readonly<Record<string, unknown>> | undefined, value
   return out;
 }
 
+/** The leaves of the form `values` covers that `patch` sets, as `patch` sets them: what a panel change changed,
+ *  rather than every value the rerun took. */
+function patchedLeaves(patch: Readonly<Record<string, unknown>>, values: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [path, value] of Object.entries(patch)) if (Object.hasOwn(values, path)) setOwn(out, path, value);
+  return out;
+}
+
 /** The store one actions tree keeps at its root. `onSession` is told when an action's session params change. */
 export class LastOperationKeeper implements LastOperationStore {
   private held: Held | null = null;
@@ -237,7 +259,7 @@ export class LastOperationKeeper implements LastOperationStore {
       return false;
     }
     held.op = { ...held.op, values };
-    if (!held.keep(nestPrefValues(values))) this.remember(held.op.id, values);
+    if (!held.keep(nestPrefValues(patchedLeaves(patch, values)))) this.remember(held.op.id, values);
     // More than one entry: the next adjustment could undo only one of them.
     if (!clean) this.dismiss();
     else this.listeners.emit();
@@ -267,11 +289,12 @@ export class LastOperationKeeper implements LastOperationStore {
       if (!schema) return invoker.run(deps, given);
       const restore = host.takeSelection();
       const values = formValues(schema, leavesOf(resolved));
+      // Bound as the form is read, before the run can change what the tunings answer.
+      const keep = keepOf(host, action.id);
       const stack = editStackOf(history);
       const { out, entry } = soleEntry(stack, () => invoker.run(deps, given));
       if (entry !== null && out !== 'pass') {
         const op = { id: action.id, label: schema.name || action.label, schema, values };
-        const keep = (v: Readonly<Record<string, unknown>>) => host.keep(action.id, v);
         const rerun = (v: Record<string, unknown>) => host.rerun(action.id, withValues(resolved, v));
         this.hold({ op, gesture: false, entry, stack, history, restore, takeSelection: host.takeSelection, keep, rerun, host });
       }
@@ -321,7 +344,7 @@ export class LastOperationKeeper implements LastOperationStore {
         if (!schema) return;
         const values = formValues(schema, leavesOf(resolved));
         const op = { id, label: schema.name || label, schema, values };
-        const keep = (v: Readonly<Record<string, unknown>>) => host.keep(id, v);
+        const keep = keepOf(host, id);
         const rerun = (v: Record<string, unknown>) => {
           const params = withValues(resolved, v);
           if (!host.admits(id, params)) return false;

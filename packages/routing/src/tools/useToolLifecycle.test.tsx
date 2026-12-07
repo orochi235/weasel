@@ -43,4 +43,15 @@ describe('useToolLifecycle', () => {
     rerender({ entries: both, active: 'u' });
     expect(switches).toBe(3);
   });
+
+  it('ends nothing when the slot moves between tools this canvas does not hold', () => {
+    const tool = (id: string) => ({ id, eligibility: { always: true }, bindings: [] }) as unknown as Contribution<unknown>;
+    let switches = 0;
+    const { rerender } = renderHook(
+      ({ active }) => useToolLifecycle({ entriesById: new Map([['laser', tool('laser')]]), active, hotkeyStack: [], onSwitch: () => { switches++; } }),
+      { initialProps: { active: 'pen' as string | null } },
+    );
+    rerender({ active: 'brush' });
+    expect(switches).toBe(0);
+  });
 });

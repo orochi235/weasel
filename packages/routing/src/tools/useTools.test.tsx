@@ -68,6 +68,22 @@ describe('useTools registry ids', () => {
   it('merges one tool object passed in both registry and ambient', () => {
     expect(mount({ registry: { a }, ambient: [a] }).has('a')).toBe(true);
   });
+
+  it('routes to a tool passed in both registry and ambient that declares no focus of its own', () => {
+    const quiet = { id: 'q', eligibility: { focus: false }, bindings: [] } as unknown as AnyTool;
+    expect(mount({ active: 'q', registry: { q: quiet }, ambient: [quiet] }).routed).toBe('q');
+  });
+
+  it('takes a registry passed again in a new order', () => {
+    let tools!: ToolsApi<unknown>;
+    function Host({ registry }: { registry: Record<string, AnyTool> }): null {
+      tools = useTools({ registry });
+      return null;
+    }
+    const view = render(<ActiveToolContextProvider><Host registry={{ a, b }} /></ActiveToolContextProvider>);
+    view.rerender(<ActiveToolContextProvider><Host registry={{ b, a }} /></ActiveToolContextProvider>);
+    expect(Object.keys(tools.registry)).toEqual(['b', 'a']);
+  });
 });
 
 describe('useTools after an abandoned render', () => {

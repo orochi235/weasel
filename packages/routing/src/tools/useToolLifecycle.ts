@@ -8,8 +8,8 @@ export interface ToolLifecycleOptions {
   /** The active tool's id, and the tools held on a hotkey, as the input scope reports them. */
   active: string | null;
   hotkeyStack: readonly string[];
-  /** The active tool changed away from a tool, or the tool holding the slot left `entriesById`.
-   *  Not called when an empty slot is first filled. */
+  /** The active tool changed away from a tool in `entriesById`, or the tool holding the slot left it.
+   *  Not called when an empty slot is first filled, nor when the slot moves between tools this canvas does not hold. */
   onSwitch?: () => void;
 }
 
@@ -39,10 +39,10 @@ export function useToolLifecycle(opts: ToolLifecycleOptions): void {
     }
     liveRef.current = next;
     for (const [id, tool] of prev) if (!sameHooks(tool, next.get(id))) fire(id, tool, 'onDeactivate');
-    // An empty slot being seeded has no outgoing tool, so nothing to end. A
-    // tool dropped from the registry while it held the slot is switched away from too.
+    // An empty slot being seeded, or one holding a tool this canvas does not mount, has no outgoing tool, so nothing
+    // to end. A tool dropped from the registry while it held the slot is switched away from too.
     const prevActive = prevActiveRef.current;
-    const switched = prevActive !== null && prevActive !== active && prevActive !== droppedRef.current;
+    const switched = prevActive !== null && prevActive !== active && prevActive !== droppedRef.current && prev.has(prevActive);
     const dropped = active !== null && prev.has(active) && !next.has(active);
     if (switched || dropped) onSwitchRef.current?.();
     const stillGone = active !== null && active === droppedRef.current && !next.has(active);
