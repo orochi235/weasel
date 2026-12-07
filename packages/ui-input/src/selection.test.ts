@@ -73,6 +73,16 @@ describe('createEachSelectionModel', () => {
     edit.revert();
     expect(calls).toEqual(['a:true', 'c:true', 'c:false', 'a:false']);
   });
+
+  it('leaves alone an index past the list, as an item gone since the edit began is', () => {
+    const calls: string[] = [];
+    const m = createEachSelectionModel([{ selected: false, onChange: (on) => calls.push(`a:${on}`) }]);
+    const edit = m.edit();
+    expect(() => edit.set(2, true)).not.toThrow();
+    expect(() => edit.apply(new Map([[0, true], [1, true]]))).not.toThrow();
+    expect(m.stateOf(1)).toBe('off');
+    expect(calls).toEqual(['a:true']);
+  });
 });
 
 describe('sweepFrom', () => {
@@ -167,6 +177,17 @@ describe('soloSweepFrom', () => {
     run.reach(3);
     run.revert();
     expect(seen.at(-1)).toEqual(['c', 'd']);
+  });
+
+  it('leaves alone an item `enabled` refuses after the press', () => {
+    const seen: string[][] = [];
+    let disabled = -1;
+    const run = soloSweepFrom(multiple(['a'], seen), 0, 5, (i) => i !== disabled);
+    run.reach(0);
+    expect(seen.at(-1)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    disabled = 2;
+    run.reach(1);
+    expect(seen.at(-1)).toEqual(['a', 'b', 'c']);
   });
 
   it('neither reaches nor changes an item `enabled` refuses in a single selection', () => {

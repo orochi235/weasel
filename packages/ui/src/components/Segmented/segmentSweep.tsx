@@ -111,6 +111,21 @@ const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift']);
 const CHANNELS = { pointer: true, wheel: false, pinch: false, contextMenu: false, ingest: false, carry: false } as const;
 const NO_ENTRIES = new Map();
 
+/** Whether `a` and `b` list the same values in the same order. */
+function sameValues<V>(a: readonly V[], b: readonly V[]): boolean {
+  return a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
+}
+
+/** Sets each segment of the bar `now` draws whose value `was` holds back to on or off as `was` says. */
+function revertByValue<V>(was: ReadonlyMap<V, boolean>, now: { values: readonly V[]; model: SelectionModel }): void {
+  const changes = new Map<number, boolean>();
+  now.values.forEach((v, i) => {
+    const on = was.get(v);
+    if (on !== undefined && (now.model.stateOf(i) === 'on') !== on) changes.set(i, on);
+  });
+  if (changes.size > 0) now.model.edit().apply(changes);
+}
+
 /** The pointer that last pressed in `root`, which is the one a sweep starting there runs on. */
 function usePressingPointer(root: RefObject<HTMLElement | null>): RefObject<number | undefined> {
   const pointer = useRef<number | undefined>(undefined);
@@ -145,9 +160,16 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
       // Each step reports through the bar's latest model, and renders before the next, so its handler sees the
       // value it now holds even when one move reaches several segments.
       const model = createLiveSelectionModel(() => latest.current.model, () => latest.current.values.length);
+      const sweepable = (index: number): boolean => latest.current.sweepable(index);
       const run = ctx.modifiers.alt
-        ? soloSweepFrom(model, key, p.values.length, p.sweepable)
+        ? soloSweepFrom(model, key, p.values.length, sweepable)
         : sweepFrom(model, key);
+      // The run counts segments by their place at the press. Once the bar's values move, it reaches no more, and a
+      // cancel puts each segment back by its value.
+      const pressed = p.values;
+      const was = new Map(pressed.map((v, i) => [v, p.model.stateOf(i) === 'on']));
+      const moved = (): boolean => !sameValues(latest.current.values, pressed);
+      const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
       const by = pointer.current;
       // A bar portaled into another frame hears its keys in that frame's window.
       const win = p.rootRef.current?.ownerDocument.defaultView ?? window;
@@ -157,7 +179,7 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
         over = true;
         win.removeEventListener('keydown', onKey, true);
         latest.current.swept(how, by);
-        if (how !== 'commit') run.revert();
+        if (how !== 'commit') undo();
         else if (latest.current.refill) refill(latest.current.model, latest.current.values.length, latest.current.sweepable);
       };
       // The dispatcher hears no keys here, so the sweep takes its own Escape, and stops it there as a drag's does.
@@ -169,7 +191,7 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
       };
       win.addEventListener('keydown', onKey, true);
       return {
-        enter: ({ key: index }) => { if (!over) flushSync(() => run.reach(index)); },
+        enter: ({ key: index }) => { if (!over && !moved()) flushSync(() => run.reach(index)); },
         // The dispatcher cancels a sweep whose pointer it lost; Escape comes through `onKey`.
         end: (how) => finish(how === 'commit' ? 'commit' : 'lost'),
       };

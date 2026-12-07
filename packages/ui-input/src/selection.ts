@@ -172,15 +172,17 @@ export function createEachSelectionModel(items: readonly OwnSelection[]): Select
   return {
     mode: 'multiple',
     followsFocus: false,
-    stateOf: (i) => (items[i]!.selected ? 'on' : 'off'),
+    stateOf: (i) => (items[i]?.selected ? 'on' : 'off'),
     press: (i) => items[i]!.onChange(!items[i]!.selected),
     edit: (from) => {
       const initial = startFrom<readonly boolean[]>(from, 'each', items.map((it) => it.selected));
       const working = items.map((it) => it.selected);
+      // An index past the list is an item gone since the edit began, and is left alone.
       const set = (i: number, to: boolean): void => {
-        if (working[i] === to) return;
+        const item = items[i];
+        if (item === undefined || working[i] === to) return;
         working[i] = to;
-        items[i]!.onChange(to);
+        item.onChange(to);
       };
       return begun({
         set,
@@ -188,8 +190,7 @@ export function createEachSelectionModel(items: readonly OwnSelection[]): Select
         revert: () => {
           working.forEach((to, i) => {
             if (i >= initial.length || to === initial[i]) return;
-            working[i] = initial[i]!;
-            items[i]!.onChange(initial[i]!);
+            set(i, initial[i]!);
           });
         },
       }, 'each', initial);
@@ -237,8 +238,9 @@ export function soloFrom(
  * An Alt-sweep over `model` from a press on item `from`: the items reached so far on and every other one off,
  * worked out each time from the states at the press, never from the last step. Until a second item is reached it
  * is {@link soloFrom}'s solo of `from`, so a sweep that never leaves it can turn every item back on. An item
- * `enabled` refuses is neither reached nor changed; `revert` puts back the press-time states. A single selection
- * sweeps as {@link sweepFrom} does, over the items `enabled` lets through.
+ * `enabled` refuses at the press is neither reached nor changed, and one it refuses at a later step is not changed
+ * by that step; `revert` puts back the press-time states. A single selection sweeps as {@link sweepFrom} does, over
+ * the items `enabled` lets through.
  */
 export function soloSweepFrom(
   model: SelectionModel,
@@ -259,7 +261,9 @@ export function soloSweepFrom(
       const key = String(i);
       if (!states.has(key) || keep.has(key)) return;
       keep.add(key);
-      edit.apply(keep.size === 1 ? soloTargets(states, keep) : new Map([...states.keys()].map((k) => [Number(k), keep.has(k)])));
+      const targets = keep.size === 1 ? soloTargets(states, keep) : new Map([...states.keys()].map((k) => [Number(k), keep.has(k)]));
+      // An item disabled since the press is left as it is now.
+      edit.apply(new Map([...targets].filter(([at]) => enabled(at))));
     },
     revert: () => edit.revert(),
   };
