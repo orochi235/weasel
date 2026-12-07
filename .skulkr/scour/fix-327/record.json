@@ -1,0 +1,462 @@
+{
+ "run": 327,
+ "area": "svg.part4_2",
+ "commit": "14ce3fe8281032125f6d3175fb6150c592753172",
+ "on": "main",
+ "ledgerCommit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+ "size": 32,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T05:57:02.199Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "defects": [
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/smilValues.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cascade.ts",
+      "packages/svg/src/stylesheet.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/stylesheet.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/stylesheet.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cascade.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssScan.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssScan.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssScan.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/condition.ts",
+      "packages/svg/src/cssScan.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/cssAnimation.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/strokeOutlineSvg.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/strokeOutlineSvg.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/strokeOutlineSvg.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/attributeValue.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/attributeValue.ts",
+      "packages/svg/src/propertyLengths.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/strokeAttrs.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/strokeAttrs.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts",
+      "packages/stroke/src/strokeToPath.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serialize.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/testing/documentScene.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/testing/documentScene.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/specificity.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/serializeText.ts",
+      "packages/svg/src/alignedTextStroke.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/parse.ts",
+      "packages/svg/src/readPaint.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/properties.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readGradients.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 6fdafd6c5f (guided)",
+     "sha": "6fdafd6c5f"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 93c92cc482 (guided)",
+     "sha": "93c92cc482"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed defe8aec09 (guided)",
+     "sha": "defe8aec09"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 7b37ddc3fe (guided)",
+     "sha": "7b37ddc3fe"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 93c92cc482 (guided)",
+     "sha": "93c92cc482"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 222758e755 (guided)",
+     "sha": "222758e755"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 93c92cc482 (guided)",
+     "sha": "93c92cc482"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 90a8d34ab6 (guided)",
+     "sha": "90a8d34ab6"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 7e571f4275 (guided)",
+     "sha": "7e571f4275"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 7e571f4275 (guided)",
+     "sha": "7e571f4275"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 90a8d34ab6 (guided)",
+     "sha": "90a8d34ab6"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 282086af20 (guided)",
+     "sha": "282086af20"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 282086af20 (guided)",
+     "sha": "282086af20"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 282086af20 (guided)",
+     "sha": "282086af20"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 5ff3774f50 (guided)",
+     "sha": "5ff3774f50"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed defe8aec09 (guided)",
+     "sha": "defe8aec09"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 0c75e57fe6 (guided)",
+     "sha": "0c75e57fe6"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 0c75e57fe6 (guided)",
+     "sha": "0c75e57fe6"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 0c75e57fe6 (guided)",
+     "sha": "0c75e57fe6"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed defe8aec09 (guided)",
+     "sha": "defe8aec09"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed defe8aec09 (guided)",
+     "sha": "defe8aec09"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 663d69ec90 (guided)",
+     "sha": "663d69ec90"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 9d2e3de1f2 (guided)",
+     "sha": "9d2e3de1f2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 90d57f451a (guided)",
+     "sha": "90d57f451a"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 50ec7ed998 (guided)",
+     "sha": "50ec7ed998"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed a45e9a8ac6 (guided)",
+     "sha": "a45e9a8ac6"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed a45e9a8ac6 (guided)",
+     "sha": "a45e9a8ac6"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c59b79830d (guided)",
+     "sha": "c59b79830d"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 0427ced01f (guided)",
+     "sha": "0427ced01f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 06677cc5a3 (guided)",
+     "sha": "06677cc5a3"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 6f54ed497a (guided)",
+     "sha": "6f54ed497a"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 6721789e6b (guided)",
+     "sha": "6721789e6b"
+    }
+   ],
+   "commits": 25,
+   "branch": "scour327-svg.part4_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 58,
+    "testFiles": {
+     "failed": 0,
+     "passed": 729,
+     "total": 729
+    },
+    "gui": true,
+    "tip": "1ad6baa1e123151059332f171a81d5485f755785"
+   },
+   "repairs": 0,
+   "costUsd": 11.849966600000004,
+   "minutes": 22.58205,
+   "guided": true
+  }
+ ]
+}

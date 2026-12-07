@@ -1,0 +1,923 @@
+{
+ "area": "svg.part4_2",
+ "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+ "files": [
+  "packages/svg/src/smilValues.ts",
+  "packages/svg/src/specificity.ts",
+  "packages/svg/src/strokeAttrs.ts",
+  "packages/svg/src/strokeOutlineSvg.ts",
+  "packages/svg/src/styleAt.ts",
+  "packages/svg/src/stylesheet.ts",
+  "packages/svg/src/supports.ts",
+  "packages/svg/src/svgTag.ts",
+  "packages/svg/src/testing/documentScene.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5645526,
+   "minutes": 3.2687,
+   "at": "2026-12-07T02:59:31.608Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 18
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.642321,
+   "minutes": 3.5924,
+   "at": "2026-12-07T03:03:13.239Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 17
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6283194,
+   "minutes": 4.043233333333333,
+   "at": "2026-12-07T03:07:16.949Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6214674,
+   "minutes": 3.788266666666667,
+   "at": "2026-12-07T03:11:20.468Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 19
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A semicolon inside a selector escape causes the parser to discard the start of the rule.",
+   "where": "packages/svg/src/stylesheet.ts:127 (parseRuleList)",
+   "severity": "low",
+   "scenario": "An SVG uses CSS .a\\;b { fill: red } to style a class named a;b. The lexer treats the escaped semicolon as a statement terminator, leaving only b as the selector and the intended shape unstyled.",
+   "size": "function",
+   "cause": "rule prelude scan ignores escapes",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D26",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "An invalid selector in an ordinary comma-separated selector list fails to invalidate the entire rule.",
+   "where": "packages/svg/src/stylesheet.ts:169 (parseRuleList)",
+   "severity": "medium",
+   "scenario": "A style rule uses rect, :unknown-pseudo { fill: red }. A browser discards the whole ordinary selector list. The importer makes rect an independent rule, so the rectangle turns red.",
+   "fix": [
+    "packages/svg/src/cascade.ts"
+   ],
+   "size": "function",
+   "cause": "ordinary selector lists are split before validation",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D35",
+    "sightings": [
+     2
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Stylesheet parsing rewrites delimiter-like text inside strings.",
+   "where": "packages/svg/src/stylesheet.ts:92 (parseStylesheet)",
+   "severity": "low",
+   "scenario": "A rule uses [id=\"a<!--b\"] to select an element whose XML ID attribute contains the escaped less-than character. The global cleanup rewrites the selector string before parsing, and the rule no longer selects that element.",
+   "size": "function",
+   "cause": "global delimiter stripping ignores token boundaries",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D39",
+    "sightings": [
+     3,
+     5,
+     6
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Escaped functional pseudo-class names get the wrong cascade weight",
+   "where": "packages/svg/src/specificity.ts:71 (specificity)",
+   "severity": "low",
+   "scenario": "A stylesheet lists `rect { fill: blue }` followed by `:w\\\\68 ere(rect) { fill: red }`. The escaped name spells `where` and the selector matches the rect. The scorer counts it as an ordinary pseudo-class, making red win where blue should win.",
+   "size": "function",
+   "cause": "raw escaped pseudo-class name lookup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Long SMIL point lists can throw when calculating paced distances",
+   "where": "packages/svg/src/smilValues.ts:108 (distance)",
+   "severity": "medium",
+   "scenario": "Import a paced points animation with two generated polygon frames of 100,000 vertices each. Each space-separated list parses, but the distance calculation spreads 200,000 coordinates into one Math.hypot call and can exceed the JavaScript engine's argument limit. It should compute a distance for these lists without throwing.",
+   "size": "function",
+   "cause": "unbounded function argument spread",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An outline with private markers can lose the stroke on reimport",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:167 (withOutlinedStroke)",
+   "severity": "medium",
+   "scenario": "Round-trip a path carrying an outer-aligned stroke with `paint: { kind: 'none' }` and a registered marker that has its own solid paint. Export hides the marker in the private namespace. On import, readStroke sees no public marker and returns undefined for the none paint. The early return then drops the private marker and the entire stroke.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/readPaint.ts"
+   ],
+   "size": "function",
+   "cause": "public stroke filtering precedes private marker restoration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A nonfinite dash becomes a solid shaft after an SVG round trip",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:76 (outlinedStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "Export a visible stroke with `dash: [Infinity, 4]` and a registered arrowhead. The outline draws just the head as intended, but the original path carries the nonfinite dash in the SVG dash attribute. The property reader rejects that attribute when the SVG is reopened, leaving the restored positive-width stroke solid.",
+   "fix": [
+    "packages/svg/src/strokeAttrs.ts"
+   ],
+   "size": "function",
+   "cause": "special dash state stored only as an invalid SVG dash list",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Keyframes inside an unmet container query can override active keyframes",
+   "where": "packages/svg/src/stylesheet.ts:156 (parseRuleList)",
+   "severity": "medium",
+   "scenario": "Define `@keyframes fade { to { opacity: .5 } }` followed by `@container (min-width: 10000px) { @keyframes fade { to { opacity: 0 } } }` in a small SVG whose rect uses `animation: fade 1s`. The second definition overwrites the first in the document's keyframe map even though its container condition fails. The rect should animate to .5.",
+   "fix": [
+    "packages/svg/src/cascade.ts",
+    "packages/svg/src/cssAnimation.ts"
+   ],
+   "size": "design",
+   "cause": "keyframe registration drops enclosing container queries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Escaped commas in class selectors split the rule",
+   "where": "packages/svg/src/stylesheet.ts:168 (parseRuleList)",
+   "severity": "low",
+   "scenario": "A rect with class `icon,large` and a stylesheet rule `.icon\\,large { fill: red }` should get the red fill. The selector list splitter treats the escaped comma as a separator, so it sends two different selectors to the matcher and the rect receives neither declaration.",
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ],
+   "size": "function",
+   "cause": "selector splitting ignores CSS escapes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Valid CSS-wide resets fail @supports declaration tests",
+   "where": "packages/svg/src/supports.ts:27 (evaluateSupports)",
+   "severity": "medium",
+   "scenario": "A parent sets `fill: red` and `@supports (fill: initial) { rect { fill: initial } }` tries to reset its child rect to default black. The normal cascade implements that reset, but the support test sends `initial` to the paint reader and reports false, leaving the rect red.",
+   "fix": [
+    "packages/svg/src/properties.ts"
+   ],
+   "size": "function",
+   "cause": "support test bypasses cascade-wide keyword handling",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Private gradient dispatch depends on the namespace prefix chosen by the writer",
+   "where": "packages/svg/src/svgTag.ts:13 (tagOf)",
+   "severity": "medium",
+   "scenario": "Rename the `wzl` prefix in an exported conic gradient's element and namespace declaration to `w`, keeping the same namespace URI and paint reference. The gradient index expects `wzl:conicgradient`. Dispatch now returns `w:conicgradient`, so the importer loses the conic gradient and uses its fallback paint. A prefix-only rename should preserve the imported paint.",
+   "size": "function",
+   "cause": "dispatch uses lexical prefix in place of namespace identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/svg/src/readGradients.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Outlined strokes repaint fixed-color marker heads in the shaft color",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:117 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Export a blue variable-width path whose arrowhead is registered with a red solid fill. The outline merges the shaft and the head into one path and paints all of it blue. The original path's marker reference is private, so the native SVG marker cannot supply the red fill. The exported shaft should stay blue and the head red.",
+   "fix": [
+    "packages/svg/src/serialize.ts",
+    "packages/stroke/src/strokeToPath.ts"
+   ],
+   "size": "design",
+   "cause": "shaft and marker geometry merged before applying distinct paints",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An outlined non-scaling stroke scales with its SVG",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:117 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Export an inner-aligned stroke with width `{ px: 4 }` and display the SVG at twice the size specified by its viewBox. The filled outline doubles to eight screen pixels. The `non-scaling-stroke` attribute remains on the zero-width source path and cannot preserve the visible outline's screen-pixel width.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "screen-space stroke baked as user-space fill",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Invalid branches of forgiving selectors can win the cascade specificity",
+   "where": "packages/svg/src/specificity.ts:38 (maxSpecificity)",
+   "severity": "medium",
+   "scenario": "On a rect with class `active`, `rect.active { fill: blue } :is(rect, #unused:no-such-pseudo) { fill: red }` should paint blue. A forgiving selector discards the unknown pseudo-class's branch, leaving only the type selector. The scorer still counts that branch's ID, letting the red rule beat the class.",
+   "fix": [
+    "packages/svg/src/cascade.ts",
+    "packages/svg/src/stylesheet.ts"
+   ],
+   "size": "function",
+   "cause": "specificity includes branches discarded by selector parsing",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "CSS dash animations reject uppercase NONE",
+   "where": "packages/svg/src/smilValues.ts:72 (smilValue)",
+   "severity": "medium",
+   "scenario": "Animate a stroked path's `stroke-dasharray` between `NONE` and `4 2` in CSS keyframes. The static reader accepts the case-insensitive keyword, but the keyframe reader falls through to the number-list parser and drops the entire track. Both readers should accept the solid stroke endpoint.",
+   "size": "line",
+   "cause": "case-sensitive comparison for a CSS keyword",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Nonfinite animation sums pass through as clip values",
+   "where": "packages/svg/src/smilValues.ts:93 (addValues)",
+   "severity": "low",
+   "scenario": "A path animates `stroke-dashoffset` with `from=\"1e308\" by=\"1e308\"`. Each input individually passes the finite check. Adding the two creates an infinite end key, which cannot be played as a finite dash offset or survive JSON export as a number. The reader should reject the overflowing sum.",
+   "size": "function",
+   "cause": "arithmetic result bypasses finite-value validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Reopening into an existing paged scene ignores the saved page association",
+   "where": "packages/svg/src/testing/documentScene.ts:44 (reopened)",
+   "severity": "low",
+   "scenario": "Reopen a saved document into a scene with the same two page IDs. A root recorded on the first page but positioned fully over the second page is reparented according to its bounds. The helper promises to restore the saved page association, which addSvgDrafts can already do when given the page ID.",
+   "size": "line",
+   "cause": "explicit destination disables page metadata",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A stored dash offset is lost when a solid stroke later animates its dash pattern",
+   "where": "packages/svg/src/strokeAttrs.ts:123 (dashAttrs)",
+   "severity": "medium",
+   "scenario": "Export a path with `dashOffset: 3` and no static dash list, plus an animation that supplies a dash list and leaves the offset alone. The writer drops the static offset, so SVG draws every animated pattern at phase zero. The offset can be stored on a solid stroke and should take effect when the animated dash list appears.",
+   "size": "function",
+   "cause": "dash offset emission gated on a static dash list",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Equivalent one- and two-entry dash patterns are treated as incompatible, forcing discrete instead of interpolated animation",
+   "where": "packages/svg/src/smilValues.ts:72 (smilValue)",
+   "severity": "medium",
+   "scenario": "An animation from stroke-dasharray=\"4\" to \"8 8\" should animate the repeated pattern from [4, 4] to [8, 8]. The static reader already repeats odd lists as SVG specifies, but the animation reader leaves [4] in its raw shape. Both SMIL and CSS animation then see unequal shapes and step between the patterns.",
+   "size": "function",
+   "cause": "animation reader omits odd-list repetition",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/svg/src/cssAnimation.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Outlined strokes lose their trim when the SVG is reopened",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:72 (outlinedStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "Save a stroke with per-vertex widths and trim from 25% to 75%. The generated outline draws the trimmed span, but the original path remains whole and its private attributes omit the trim. Reopening discards the outline and restores a stroke along the full path.",
+   "size": "function",
+   "cause": "trim omitted from outline round-trip metadata",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Dash animation values reject length forms that the static stroke reader accepts",
+   "where": "packages/svg/src/smilValues.ts:72 (smilValue)",
+   "severity": "medium",
+   "scenario": "A path can use stroke-dasharray=\"1em 2em\" and stroke-dashoffset=\"0.5em\" as ordinary declarations. Animating those same lengths with SMIL or CSS drops the tracks because the animation reader only understands raw numbers and px for these properties.",
+   "fix": [
+    "packages/svg/src/attributeValue.ts",
+    "packages/svg/src/propertyLengths.ts"
+   ],
+   "size": "function",
+   "cause": "animation lengths bypass the stroke property readers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Escaped @layer identifiers cause their whole blocks to be dropped",
+   "where": "packages/svg/src/stylesheet.ts:105 (layerNames)",
+   "severity": "low",
+   "scenario": "A stylesheet may write @layer th\\65 me { rect { fill: red } } to declare layer theme. The name regex rejects the valid escape, so the parser never visits the rule or registers its layer. Escaped and plain spellings should open the same layer.",
+   "size": "function",
+   "cause": "layer name validation operates on raw identifier spelling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Document test helper returns content in insertion order instead of tree order after a reorder",
+   "where": "packages/svg/src/testing/documentScene.ts:51 (contentOf)",
+   "severity": "low",
+   "scenario": "Create sibling nodes A and B, then move B ahead of A. The children list now visits B before A, but contentOf still returns A before B from the node Map. A test using the helper to check reopened tree order can compare insertion order instead.",
+   "size": "function",
+   "cause": "node storage iteration substituted for tree traversal",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A missing per-vertex width shifts later widths onto earlier anchors",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:80 (outlinedStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "Export a three-anchor path with vertexWidths [2, , 8] and a fallback width of 4. The renderer uses widths 2, 4, 8, but Array.map skips the hole, writing \"2  8\". The reader splits on runs of whitespace and restores [2, 8], giving reopened widths 2, 8, 4.",
+   "size": "line",
+   "cause": "sparse entries serialized without an unset token",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Uppercase NONE in an imported display animation is not recognized, so the node stays displayed",
+   "where": "packages/svg/src/smilValues.ts:78 (smilValue)",
+   "severity": "low",
+   "scenario": "A CSS keyframe or SMIL set with display=\"NONE\" should hide the element, as the static property reader does. The animation reader compares only the lowercase literal and produces 1, the visible value.",
+   "size": "line",
+   "cause": "case-sensitive comparison of a CSS keyword",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Outlined marker geometry is given a stroke whose paint has been stripped",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:97 (kitStroke)",
+   "severity": "low",
+   "scenario": "Register a marker whose path callback selects its geometry using `ctx.stroke.paint` and attach it to a painted path with vertex widths. The outline calls the callback with a geometry-only stroke. It can draw the wrong head or throw when accessing the paint that was present on the original stroke.",
+   "size": "function",
+   "cause": "paint omitted from marker callback context",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Valid layer names that start with a double hyphen cause the rules in that layer to be dropped",
+   "where": "packages/svg/src/stylesheet.ts:102 (layerNames)",
+   "severity": "low",
+   "scenario": "Import an SVG containing `@layer --theme { rect { fill:red } }`. CSS accepts the identifier `--theme`, but the layer name regex rejects it and the parser skips the whole block. Escaped layer identifiers are rejected by the same validator.",
+   "size": "function",
+   "cause": "layer regex accepts only a subset of CSS identifiers",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Stroke-width animations with em values are dropped, though static SVG import accepts em widths",
+   "where": "packages/svg/src/smilValues.ts:19 (smilKind)",
+   "severity": "medium",
+   "scenario": "On a path with a 20px font size, animate stroke-width with `values=\"0.1em;0.3em\"`. The static stroke reader understands em widths, but animation routes the property to the bare number reader and drops the track. The keys should be widths 2 and 6.",
+   "fix": [
+    "packages/svg/src/attributeValue.ts"
+   ],
+   "size": "function",
+   "cause": "animated presentation lengths bypass their unit-aware reader",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "SMIL animations of gradient stop offsets reject percentage values",
+   "where": "packages/svg/src/smilValues.ts:20 (smilKind)",
+   "severity": "medium",
+   "scenario": "A gradient stop animates offset with values=\"0%;100%\". The offset is classified as a bare number and both percentage values fail parsing, so the track is dropped instead of moving the stop from 0 to 1.",
+   "size": "line",
+   "cause": "offset uses the bare-number reader",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "SMIL point-list animations can throw while parsing number lists for large paths",
+   "where": "packages/svg/src/smilValues.ts:56 (numberList)",
+   "severity": "low",
+   "scenario": "A generated polyline animation supplies a valid sign-delimited points value with hundreds of thousands of coordinates in one token. The spread into Array.push exceeds the engine's argument limit and aborts import instead of parsing the list.",
+   "size": "line",
+   "cause": "unbounded argument spread",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Long SMIL dash tracks can throw while 'none' is normalized to zeros",
+   "where": "packages/svg/src/smilValues.ts:86 (withNoneAsZeros)",
+   "severity": "low",
+   "scenario": "A generated stroke-dasharray animation has hundreds of thousands of semicolon-separated samples. Computing the longest sample spreads every length into Math.max and can throw instead of importing the samples.",
+   "size": "line",
+   "cause": "unbounded argument spread",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An @supports condition whose outer group is never closed can be accepted as true",
+   "where": "packages/svg/src/supports.ts:24 (evaluateSupports)",
+   "severity": "low",
+   "scenario": "`@supports not ((fill:red) { rect { fill: red } }` applies its rules despite the missing outer parenthesis. The condition scanner mistakes the inner close for the outer close, falls back to a false declaration test for the truncated contents, and negates that to true.",
+   "fix": [
+    "packages/svg/src/condition.ts",
+    "packages/svg/src/cssScan.ts"
+   ],
+   "size": "function",
+   "cause": "EOF and a balanced close share a return value",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Text strokes silently lose their calligraphic nib",
+   "where": "packages/svg/src/strokeAttrs.ts:69 (coreStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "A styled text run uses a stroke with a non-circular nib. The renderer tessellates the glyph strokes using that nib, but SVG save emits a uniform stroke and no nib metadata. Reopening the saved document also loses the nib.",
+   "fix": [
+    "packages/svg/src/serializeText.ts",
+    "packages/svg/src/alignedTextStroke.ts"
+   ],
+   "size": "design",
+   "cause": "text stroke export omits variable-width stroke geometry and metadata",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "svg.part4",
+ "carried": {
+  "area": "svg.smil",
+  "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.008716799999999999,
+    "minutes": 0.14726666666666666,
+    "at": "2026-12-06T01:42:33.718Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.6600152,
+    "minutes": 4.743033333333334,
+    "at": "2026-12-06T01:47:19.539Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 34
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.5376943999999999,
+    "minutes": 3.1711666666666662,
+    "at": "2026-12-06T01:50:30.162Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 25
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.7962764,
+    "minutes": 4.9737,
+    "at": "2026-12-06T01:55:28.955Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.7666316,
+    "minutes": 4.433216666666667,
+    "at": "2026-12-06T01:59:55.290Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5667384,
+    "minutes": 2.98625,
+    "at": "2026-12-06T02:02:56.267Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 33
+   }
+  ]
+ },
+ "lines": 905
+}
