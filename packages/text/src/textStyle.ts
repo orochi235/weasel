@@ -202,9 +202,12 @@ export interface TextPaint {
   /**
    * Outline painted over the glyph fill. Absent means no outline.
    *
-   * Only glyphs on the outline tier are stroked: below
-   * `textOutlineMinScreenSize` a glyph is a sampled distance field with no
-   * geometry to stroke, and it renders unstroked. `width` is in world units —
+   * Only glyphs drawn from outlines are stroked. A stroked glyph is drawn
+   * from its face's outlines whatever its size, below
+   * `textOutlineMinScreenSize` too, so it is stroked wherever its face has
+   * outlines (`registerFontOutlines`); a glyph in a face without them is a
+   * sampled distance field with no geometry to stroke, and it renders
+   * unstroked. `width` is in world units —
    * it does not scale with `fontSize`, though `fit: 'shrink'` scales it, and its
    * dash, with the rest of the text.
    */
