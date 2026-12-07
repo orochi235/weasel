@@ -25,7 +25,9 @@ export function collectOverlayBoxes(
 
   const boxes: ChromeBox[] = [];
   for (const resolved of resolveOverlays(overlays)) {
-    if (resolved.kind !== 'marquee' && resolved.kind !== 'insertPreview') continue;
+    const boxed = resolved.kind === 'marquee'
+      || (resolved.kind === 'insertPreview' && resolved.geometry.kind !== 'pencil');
+    if (!boxed) continue;
     const { x, y, width, height } = resolved.bounds;
     boxes.push({ x: x - origin.x, y: y - origin.y, width, height, tint: 'gesture' });
   }

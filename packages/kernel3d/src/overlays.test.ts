@@ -47,6 +47,20 @@ describe('collectOverlayBoxes', () => {
     expect(collectOverlayBoxes([handle(null), { } as OngoingHandle], ORIGIN)).toEqual([]);
   });
 
+  it('skips a pencil insert preview, which is a path and not its bounds', () => {
+    const samples = [{ x: 100, y: 60 }, { x: 140, y: 90 }];
+    const boxes = collectOverlayBoxes(
+      [handle({
+        kind: 'insertPreview',
+        shape: 'pencil',
+        bounds: { x: 100, y: 60, width: 40, height: 30 },
+        extras: { samples },
+      } as OngoingOverlay)],
+      ORIGIN,
+    );
+    expect(boxes).toEqual([]);
+  });
+
   it('skips a run of points, which this renderer draws no path for', () => {
     const boxes = collectOverlayBoxes(
       [handle({ kind: 'polyline', points: [{ x: 100, y: 60 }, { x: 140, y: 90 }], role: 'cut' })],
