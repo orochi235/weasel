@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { IconSpec } from '@weasel-js/icons';
 import type { Grade } from '@weasel-js/registry';
 import { useLatest, useStableByContent } from '@weasel-js/react';
-import { deepEqual, getOwn, isPlainObject } from '@weasel-js/registry';
+import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import type { ActionUnavailable } from './action';
 import type { ActionSettingsState } from './actionSettings';
 import type { BoundGesture } from './binding';
@@ -115,19 +115,26 @@ type Fn = (...args: unknown[]) => unknown;
 /** `keys` equal by value, any two functions in the same place counting as equal when their own fields are: thunked
  *  params and target predicates are new on every render, and the registered binding calls the latest through
  *  {@link live}. */
-function sameKeys(a: unknown, b: unknown): boolean {
-  if (typeof a === 'function' && typeof b === 'function') return sameKeys({ ...a }, { ...b });
+function sameKeys(a: unknown, b: unknown, comparing = new Map<object, Set<unknown>>()): boolean {
+  if (typeof a === 'function' && typeof b === 'function') return sameKeys({ ...a }, { ...b }, comparing);
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return Object.is(a, b);
+  // A pair already being compared further up a cyclic value counts as equal here; the outer comparison decides.
+  const against = comparing.get(a) ?? new Set<unknown>();
+  if (against.has(b)) return true;
+  against.add(b);
+  comparing.set(a, against);
   if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameKeys(v, b[i]));
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameKeys(v, b[i], comparing));
   }
   if (!isPlainObject(a) || !isPlainObject(b)) return Object.is(a, b);
   const names = Object.keys(a);
-  return names.length === Object.keys(b).length && names.every((k) => Object.hasOwn(b, k) && sameKeys(a[k], b[k]));
+  return names.length === Object.keys(b).length
+    && names.every((k) => Object.hasOwn(b, k) && sameKeys(getOwn(a, k), getOwn(b, k), comparing));
 }
 
 /** `value` with each function in it replaced by one calling the function at the same place in `at()`, its own
- *  fields (a predicate's `readsAffordance`) kept. */
-function live<T>(value: T, at: () => unknown): T {
+ *  fields (a predicate's `readsAffordance`) kept. A value met again inside itself is its copy, so a cycle stays one. */
+function live<T>(value: T, at: () => unknown, copies = new Map<object, unknown>()): T {
   if (typeof value === 'function') {
     const own = value as unknown as Fn;
     return Object.assign((...args: unknown[]) => {
@@ -135,12 +142,21 @@ function live<T>(value: T, at: () => unknown): T {
       return (typeof now === 'function' ? (now as Fn) : own)(...args);
     }, value) as T;
   }
-  if (Array.isArray(value)) return value.map((v, i) => live(v, () => (at() as unknown[] | undefined)?.[i])) as T;
-  if (!isPlainObject(value)) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([k, v]) => [k, live(v, () => {
+  if (!Array.isArray(value) && !isPlainObject(value)) return value;
+  if (copies.has(value)) return copies.get(value) as T;
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    copies.set(value, out);
+    value.forEach((v, i) => { out.push(live(v, () => (at() as unknown[] | undefined)?.[i], copies)); });
+    return out as T;
+  }
+  const out: Record<string, unknown> = {};
+  copies.set(value, out);
+  for (const [k, v] of Object.entries(value)) {
+    setOwn(out, k, live(v, () => {
       const now = at();
       return now !== null && typeof now === 'object' ? getOwn(now as Record<string, unknown>, k) : undefined;
-    })]),
-  ) as T;
+    }, copies));
+  }
+  return out as T;
 }

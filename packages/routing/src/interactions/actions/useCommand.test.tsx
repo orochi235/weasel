@@ -79,6 +79,21 @@ describe('useCommand', () => {
     expect(typeof params === 'function' ? params() : params).toEqual({ step: 5 });
   });
 
+  it('forwards a cyclic object in its keys\' params, and compares it on later renders', () => {
+    const cyclic = (): Record<string, unknown> => {
+      const parent: Record<string, unknown> = { name: 'p' };
+      parent.child = { parent };
+      return parent;
+    };
+    const options = (): CommandOptions => ({ keys: { spec: { kind: 'key', key: 'c' }, opts: { params: { node: cyclic() } } } });
+    const { found, registry, rerender } = mount({ label: 'A', run: () => {}, options: options() });
+    const register = vi.spyOn(registry, 'register');
+    rerender({ label: 'A', run: () => {}, options: options() });
+    expect(register).not.toHaveBeenCalled();
+    const node = (actionBindings(found()!)[0]!.opts?.params as { node: Record<string, unknown> }).node;
+    expect((node.child as { parent: unknown }).parent).toBe(node);
+  });
+
   it('does not re-register for an inline icon with a mark, equal by value', () => {
     const { found, rerender } = mount({ label: 'A', run: () => {}, options: { icon: { name: toIconRef('ui:layers')!, mark: toIconRef('ui:markAdd')! } } });
     const before = found();
