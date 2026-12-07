@@ -1,0 +1,618 @@
+{
+ "area": "ui.components.part4_2",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/Foundations/Foundations.stories.tsx",
+  "packages/ui/src/components/FpsMeter/FpsMeter.module.css",
+  "packages/ui/src/components/FpsMeter/FpsMeter.stories.tsx",
+  "packages/ui/src/components/FpsMeter/FpsMeter.tsx",
+  "packages/ui/src/components/FpsMeter/fpsAverage.ts",
+  "packages/ui/src/components/FpsMeter/index.ts",
+  "packages/ui/src/components/HistoryList/HistoryList.module.css",
+  "packages/ui/src/components/HistoryList/HistoryList.stories.tsx",
+  "packages/ui/src/components/HistoryList/HistoryList.tsx",
+  "packages/ui/src/components/HistoryList/index.ts",
+  "packages/ui/src/components/Icon/Icon.gallery.stories.module.css",
+  "packages/ui/src/components/Icon/Icon.gallery.stories.tsx",
+  "packages/ui/src/components/Icon/Icon.tsx",
+  "packages/ui/src/components/Icon/actionIcon.ts",
+  "packages/ui/src/components/Icon/iconFromData.ts",
+  "packages/ui/src/components/Icon/index.ts",
+  "packages/ui/src/components/Icon/layers.ts",
+  "packages/ui/src/components/Icon/placeholder.ts",
+  "packages/ui/src/components/Icon/resolveIcon.tsx",
+  "packages/ui/src/components/InlineMarkdown/InlineMarkdown.stories.tsx",
+  "packages/ui/src/components/InlineMarkdown/InlineMarkdown.tsx",
+  "packages/ui/src/components/InlineMarkdown/index.ts",
+  "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085788,
+   "minutes": 0.18906666666666666,
+   "at": "2026-12-06T03:37:37.636Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.293078,
+   "minutes": 2.4463,
+   "at": "2026-12-06T03:40:08.704Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2201464,
+   "minutes": 1.9879333333333333,
+   "at": "2026-12-06T03:42:10.321Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.44327320000000003,
+   "minutes": 3.415633333333333,
+   "at": "2026-12-06T03:45:35.953Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2213168,
+   "minutes": 2.007633333333333,
+   "at": "2026-12-06T03:47:37.740Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The history list fails to scroll the active row back into view after label reflow moves it below the viewport.",
+   "where": "packages/ui/src/components/HistoryList/HistoryList.tsx:48",
+   "severity": "medium",
+   "scenario": "Relabeling or wrapping existing rows shifts the active row below the viewport while its index and the entry count stay unchanged, leaving it out of view.",
+   "cause": "The reveal effect depends only on the active row index and entry count.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/HistoryList/HistoryList.tsx"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Strong text prematurely closes enclosing emphasis",
+   "where": "packages/ui/src/components/InlineMarkdown/inlineScan.ts:150 (InlineScan.walk)",
+   "severity": "medium",
+   "scenario": "Parse `*use **this** carefully*`. The opening `**` is preceded by a space, so it fails the closer check, then stops the emphasis walk outright. Only the inner strong text renders with formatting. The whole phrase should be emphasized with \"this\" also bold.",
+   "fix": [
+    "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+   ],
+   "size": "design",
+   "cause": "emphasis treats strong delimiters as single-star stops",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Markdown inside a link destination can break surrounding formatting",
+   "where": "packages/ui/src/components/InlineMarkdown/inlineScan.ts:154 (InlineScan.walk)",
+   "severity": "medium",
+   "scenario": "Parse `**[search](https://example.com/?q=**term**) now**`. The strong scan takes the first pair of stars in the URL as its closer, leaving a truncated link as literal text. The complete link should remain clickable within the bold phrase.",
+   "fix": [
+    "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+   ],
+   "size": "design",
+   "cause": "the delimiter walk scans through link destinations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Unclosed keyboard tags make the inline scanner rescan the entire suffix",
+   "where": "packages/ui/src/components/InlineMarkdown/inlineScan.ts:36 (kbdEnd)",
+   "severity": "low",
+   "scenario": "Render a long one-line snippet containing thousands of literal or unfinished `<kbd>` tags and no closing tag. Every opener searches the rest of the string for the same absent closer. Work grows quadratically and runs synchronously in rendering, contrary to the scanner's single-walk guarantee for unclosed marks.",
+   "fix": [
+    "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+   ],
+   "size": "function",
+   "cause": "keyboard tag lookup repeats failed suffix searches",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Invalid icon warnings retain every distinct input for the session",
+   "where": "packages/ui/src/components/Icon/iconFromData.ts:24 (iconFromData)",
+   "severity": "low",
+   "scenario": "In development, repeatedly load prefs with different invalid icon strings or invalid objects containing variable metadata. Every serialized value is retained in the module-level Set, even after the prefs and their views are discarded. The retained memory grows with the number and size of distinct invalid values.",
+   "fix": [
+    "packages/ui/src/components/Icon/iconFromData.ts",
+    "packages/ui/src/components/Icon/placeholder.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded warning deduplication",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Missing icon warnings retain every distinct reference for the session",
+   "where": "packages/ui/src/components/Icon/placeholder.ts:12 (warnMissing)",
+   "severity": "low",
+   "scenario": "In development, preview many imported documents with different qualified icon references to absent custom glyphs. Every missing reference lives in the warning Set for the lifetime of the module, even after the documents, registries and views are discarded.",
+   "fix": [
+    "packages/ui/src/components/Icon/placeholder.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded warning deduplication",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A semicolon-separated glob filter is partly rendered as emphasis",
+   "where": "packages/ui/src/components/InlineMarkdown/inlineScan.ts:70 (opensAt)",
+   "severity": "medium",
+   "scenario": "Parse `Match *.ts;*.js`, as in a file filter description. The first star can open because it follows a space, and the second can close because it follows a semicolon. The output emphasizes `.ts;` and leaves `.js` outside, although the scanner promises to leave globs as written.",
+   "fix": [
+    "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+   ],
+   "size": "function",
+   "cause": "glob punctuation is accepted at both delimiter boundaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Brackets inside a link label prevent the link from rendering",
+   "where": "packages/ui/src/components/InlineMarkdown/inlineScan.ts:127 (InlineScan.link)",
+   "severity": "medium",
+   "scenario": "Parse `[About items[index]](/guide)`. The first closing bracket is taken as the label boundary, then the following bracket fails the required opening-parenthesis check. The entire Markdown remains literal instead of making \"About items[index]\" clickable.",
+   "fix": [
+    "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+   ],
+   "size": "function",
+   "cause": "label scanning stops at the first unescaped closing bracket",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The fill tint can dim the icon's original artwork",
+   "where": "packages/ui/src/components/Icon/Icon.tsx:74 (Icon)",
+   "severity": "medium",
+   "scenario": "Register a fillable custom glyph with an outline and a solid center dot in its body. Turn on `filled` with `fillOpacity={0}`. The enclosed-region tint should disappear, but the solid dot disappears too because it inherits the root SVG's fill opacity.",
+   "fix": [
+    "packages/ui/src/components/Icon/Icon.tsx",
+    "packages/ui/src/components/Icon/layers.ts"
+   ],
+   "size": "function",
+   "cause": "shade opacity is inherited by the glyph body",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The typography story renders the UI face for the display face sample",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:141 (TextView)",
+   "severity": "low",
+   "scenario": "Choose a distinct Display face in Forge, keeping the UI face at Oswald. The specimen is labeled with both `--wzl-font-ui` and `--wzl-font-display`, but its samples always read the first token and remain Oswald. The text identifying the families is also hard-coded, so changing the UI, Body, or Mono face can make its description disagree with the sample.",
+   "fix": [
+    "packages/ui/src/components/Foundations/Foundations.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "combined specimen uses one token and static font descriptions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The Foundations color readout drops transparency",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:345 (ThemedSwatch)",
+   "severity": "low",
+   "scenario": "Override `--wzl-accent` with `#ff000080`. The chip paints translucent red, but the displayed and copyable value is `#ff0000` because the color-input conversion explicitly discards alpha.",
+   "fix": [
+    "packages/ui/src/components/Foundations/Foundations.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "opaque color-input formatter reused for a token readout",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The Foundations color gallery omits semantic tokens it claims to show",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:300 (COLOR_TOKEN_GROUPS)",
+   "severity": "low",
+   "scenario": "Open Colors to compare `--wzl-surface-popover` or `--wzl-line-strong` across modes. The gallery says it shows every semantic and primitive color token, but the hard-coded rows omit both. In themes such as Platinum that define a distinct popover surface, the raised-surface row cannot serve as its specimen.",
+   "fix": [
+    "packages/ui/src/components/Foundations/Foundations.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "partial token list presented as exhaustive",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Replacing the history with the same number of entries can leave the current row hidden.",
+   "where": "packages/ui/src/components/HistoryList/HistoryList.tsx:52 (HistoryList)",
+   "severity": "medium",
+   "scenario": "Switch between two documents with equally long histories and the same current index while keeping HistoryList mounted. If the first list was manually scrolled away from that index, or the second document's labels wrap differently, the new current row can be hidden. The reveal effect skips the replacement because it watches only the index and length.",
+   "size": "function",
+   "cause": "incomplete reveal dependencies",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "BothModes replaces the selected theme's palette with Weasel mode defaults.",
+   "where": "packages/ui/src/components/Icon/Icon.gallery.stories.tsx:106 (BothModes)",
+   "severity": "low",
+   "scenario": "Select a non-Weasel theme such as Platinum, then open BothModes to check glyph contrast. The mode-only attributes on the panels match the built-in Weasel mode rules, which declare their own surface and foreground tokens on the panels and override the selected palette inherited from the frame.",
+   "size": "function",
+   "cause": "nested mode scopes lack the selected theme",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The Colors story displays Weasel mode values when another theme is selected.",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:333 (ThemedSwatch)",
+   "severity": "medium",
+   "scenario": "Pick a different theme in Forge and compare --wzl-accent-base in Colors. The built-in mode rules declare fixed Weasel accent values directly on the two swatch wrappers. The story rereads those values on theme changes and continues to show Weasel's accents instead of the selected theme's.",
+   "size": "design",
+   "cause": "nested mode scopes lack the selected theme",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/forge/forge.frame.tsx",
+    "packages/ui/src/components/Icon/Icon.gallery.stories.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "The HistoryList story ignores live changes to its current control.",
+   "where": "packages/ui/src/components/HistoryList/HistoryList.stories.tsx:25 (Default.render)",
+   "severity": "low",
+   "scenario": "Open Default in Forge and change the current control from 2 to 1. The renderer receives the new argument, but useState only uses it at mount, and the explicit current prop after the spread keeps the original state. The selected row and redo boundary should move to the controlled index.",
+   "size": "function",
+   "cause": "story control copied into local state only on mount",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The font story labels Win9x font samples as Oswald and Inter.",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:65 (FONT_FAMILIES)",
+   "severity": "low",
+   "scenario": "Choose Win9x and open Text. Its UI and body samples read the active font tokens, which now specify the MS Sans Serif stack, but their descriptions still identify the samples as Oswald and Inter and describe Weasel's weight choices.",
+   "size": "function",
+   "cause": "hardcoded font descriptions for theme-dependent samples",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A history list mounted in a hidden pane fails to scroll its current row into view when the pane becomes visible.",
+   "where": "packages/ui/src/components/HistoryList/HistoryList.tsx:52 (HistoryList)",
+   "severity": "low",
+   "scenario": "Mount the Long story's history data in a pane with display none, then show the pane without changing the entries or index. The initial reveal measures zero-size boxes and the effect does not run on show, so step 35 stays below the scrollbar's visible range.",
+   "size": "function",
+   "cause": "revealing is tied to data changes instead of visible geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Icon proof stories render below the repository's required proof scale.",
+   "where": "packages/ui/src/components/Icon/Icon.gallery.stories.tsx:76 (AtProofSize)",
+   "severity": "low",
+   "scenario": "Open the default proof sheet at browser zoom 100%. It renders the 20-unit icons at 160px, only 8× their authored size, though the story points to the drawing rules as its proofing procedure. The same undersized render is used for the core, editing, shape, paint-kind, and marked proof sheets.",
+   "fix": [
+    "packages/ui/src/components/Icon/Icon.gallery.stories.module.css"
+   ],
+   "size": "line",
+   "cause": "proof size is below the documented minimum magnification",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An asterisk in a glob prematurely closes the surrounding emphasis.",
+   "where": "packages/ui/src/components/InlineMarkdown/inlineScan.ts:150 (InlineScan.walk)",
+   "severity": "medium",
+   "scenario": "Render `*Check src/*.ts before release*`. The star in the glob follows a slash, so the scanner uses it to close the span. The result emphasizes only “Check src/”, removes the glob star, and leaves the last star visible. The whole phrase should be emphasized with the glob intact.",
+   "size": "function",
+   "cause": "closer detection checks only the preceding character for whitespace",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "After a Forge variable edit, Foundations color chips update while their hex captions retain the previous value.",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:324 (useThemeEdits)",
+   "severity": "medium",
+   "scenario": "In the Color tokens story, change --wzl-accent in Forge's CSS Variables panel. Forge writes the override into a style element's stylesheet, which repaints the chip without changing any of the observed attributes. The caption retains the previous value until an unrelated matching attribute changes.",
+   "size": "function",
+   "cause": "invalidation watches only attribute mutations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "HistoryList can scroll to a matching row inside another row's label.",
+   "where": "packages/ui/src/components/HistoryList/HistoryList.tsx:50 (HistoryList)",
+   "severity": "low",
+   "scenario": "Render a ReactNode label on an earlier history entry that contains a descendant with data-row-index=\"2\", such as a nested list. With current=2, querySelector returns that descendant before the actual selected row, so the scroll goes to the wrong element.",
+   "size": "function",
+   "cause": "unscoped descendant lookup",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.part4",
+ "lines": 1216
+}
