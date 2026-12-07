@@ -71,6 +71,15 @@ describe('TokenPanel', () => {
     expect(onChange).toHaveBeenCalledWith('--wzl-gray-100', '#000000');
   });
 
+  it('keeps a family’s picked swatch and its editor through a fold of its section', () => {
+    renderWithIcons(<TokenPanel tokens={tokens} onChange={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: '--wzl-gray-100' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Color' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Color' }));
+    expect(screen.getByRole('button', { name: '--wzl-gray-100' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('textbox', { name: '--wzl-gray-100 value' })).toHaveValue('#e6e7e9');
+  });
+
   it('draws a size scale of three or more as one slider, a thumb per step labeled by what its name adds', () => {
     const onChange = vi.fn();
     const scale: TokenEntry[] = [
@@ -371,6 +380,41 @@ describe('TokenPanel', () => {
     expect(group.getByRole('textbox', { name: 'radius base' })).toBeInTheDocument();
   });
 
+  it('draws a generated group’s scale only in a section holding a token it generates', () => {
+    const tokens: TokenEntry[] = [
+      { name: '--transition-near', type: 'dimension', group: 'transition', value: '4px' },
+      { name: '--transition-far', type: 'dimension', group: 'transition', value: '8px' },
+      { name: '--transition-time', type: 'duration', group: 'transition', value: '120ms' },
+    ];
+    const scale: TokenScale = { tokens: ['--transition-near', '--transition-far'], base: 4, rule: { kind: 'ratio', ratio: 2 } };
+    renderWithIcons(<TokenPanel tokens={tokens} onChange={() => {}} scales={{ transition: scale }} onScaleChange={() => {}} />);
+    expect(section('Size').getByRole('textbox', { name: 'transition base' })).toBeInTheDocument();
+    expect(section('Motion').queryByRole('textbox', { name: 'transition base' })).toBeNull();
+    expect(section('Motion').getByRole('group', { name: '--transition-time' })).toBeInTheDocument();
+  });
+
+  it('refits a scale split across sections to its steps in every section', () => {
+    const tokens: TokenEntry[] = [
+      { name: '--space-sm', type: 'dimension', group: 'space', value: '4px' },
+      { name: '--space-lg', type: 'dimension', group: 'space', value: '20px', overridden: true },
+    ];
+    const scale: TokenScale = { tokens: ['--space-sm', '--space-lg'], base: 4, rule: { kind: 'factors', factors: [1, 3] } };
+    const onScaleChange = vi.fn();
+    renderWithIcons(
+      <TokenPanel
+        tokens={tokens}
+        onChange={() => {}}
+        scales={{ space: scale }}
+        onScaleChange={onScaleChange}
+        categorize={(token) => (token.name === '--space-sm' ? 'size' : 'other')}
+      />,
+    );
+    fireEvent.click(section('Size').getByRole('radio', { name: 'step' }));
+    expect(onScaleChange).toHaveBeenLastCalledWith('space', { ...scale, rule: { kind: 'step', step: 16 } });
+    fireEvent.click(section('Other').getByRole('radio', { name: 'ratio' }));
+    expect(onScaleChange).toHaveBeenLastCalledWith('space', { ...scale, rule: { kind: 'ratio', ratio: 5 } });
+  });
+
   it('keeps a unit on each step of a scale whose units differ', () => {
     const scale: TokenEntry[] = [
       { name: '--tracking-none', type: 'dimension', group: 'tracking', value: '0' },
@@ -545,6 +589,30 @@ describe('TokenPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '--wzl-gray-100' }));
     const editor = screen.getByRole('group', { name: '--wzl-gray-100' });
     expect(editor.querySelector('span')?.textContent).toBe('gray 100');
+  });
+
+  it('labels a family’s picked step without namePrefix, though its names share nothing else', () => {
+    renderWithIcons(
+      <TokenPanel
+        tokens={['--wzl-accent', '--brand-accent', '--neutral-accent'].map((name) => ({ name, type: 'color', group: 'palette', value: '#808080' }))}
+        onChange={() => {}}
+        namePrefix="--wzl-"
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '--wzl-accent' }));
+    const editor = screen.getByRole('group', { name: '--wzl-accent' });
+    expect(editor.querySelector('span')?.textContent).not.toMatch(/wzl/);
+  });
+
+  it('labels a family’s picked step by its own name when the group is no part of it', () => {
+    renderWithIcons(
+      <TokenPanel
+        tokens={['primary', 'secondary', 'accent'].map((step) => ({ name: `--brand-${step}`, type: 'color', group: 'palette', value: '#808080' }))}
+        onChange={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '--brand-primary' }));
+    expect(screen.getByRole('group', { name: '--brand-primary' }).querySelector('span')?.textContent).toBe('brand-primary');
   });
 
   it('shows the group on a run’s row named as the group, wherever it stands', () => {

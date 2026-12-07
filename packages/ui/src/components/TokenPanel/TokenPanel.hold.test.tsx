@@ -60,6 +60,21 @@ describe('TokenPanel held', () => {
     expect(screen.queryByRole('group', { name: '--wzl-focus-ring' })).toBeNull();
   });
 
+  it('disabled, by its own props or a scope, still folds its sections', () => {
+    const onChange = vi.fn();
+    const panels = [
+      <TokenPanel key="own" tokens={TOKENS} onChange={onChange} disabled />,
+      <Disabled key="scope"><TokenPanel tokens={TOKENS} onChange={onChange} /></Disabled>,
+    ];
+    for (const panel of panels) {
+      const { unmount } = renderWithIcons(panel);
+      fireEvent.click(screen.getByRole('button', { name: 'Color' }));
+      expect(screen.queryByRole('group', { name: '--wzl-focus-ring' })).toBeNull();
+      unmount();
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('nested scopes: the nearest reason wins, and disabled={false} adds nothing', () => {
     const onChange = renderPanel((n) => <Disabled reason="Locked"><Disabled reason="Busy">{n}</Disabled></Disabled>, { disabled: false });
     tryEverything();

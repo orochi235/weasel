@@ -1,4 +1,4 @@
-import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
+import { parsesAsColor, rgbaToHex, tryParseColor } from '@weasel-js/paint';
 
 
 let paint: CanvasRenderingContext2D | null | undefined;
@@ -7,7 +7,7 @@ let paint: CanvasRenderingContext2D | null | undefined;
 function serialized(value: string): string | null {
   if (paint === undefined) {
     try {
-      paint = document.createElement('canvas').getContext('2d');
+      paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     } catch {
       paint = null;
     }
@@ -22,12 +22,27 @@ function serialized(value: string): string | null {
   return onBlack === String(paint.fillStyle) ? onBlack : null;
 }
 
+/** `value`, one the canvas accepts, painted into one sRGB pixel: the conversion a serialization in another color
+ *  space, such as display-p3, leaves undone. */
+function painted(value: string): readonly [number, number, number, number] | null {
+  if (!paint) return null;
+  paint.clearRect(0, 0, 1, 1);
+  paint.fillStyle = value;
+  paint.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0, a = 0] = paint.getImageData(0, 0, 1, 1).data;
+  return [r / 255, g / 255, b / 255, a / 255];
+}
+
 function rgbaOf(value: string): readonly [number, number, number, number] | null {
   const v = value.trim();
+  // A detached canvas resolves currentColor to its own black, not the color the token takes where it is used.
+  if (/currentcolor/i.test(v)) return null;
   const direct = tryParseColor(v);
   if (direct) return direct;
   const browser = typeof document === 'undefined' ? null : serialized(v);
-  return browser && browser !== v ? tryParseColor(browser) : null;
+  if (!browser) return null;
+  // Some canvases keep any string as their fill style, so only a color is painted.
+  return (browser !== v ? tryParseColor(browser) : null) ?? (parsesAsColor(v) ? painted(v) : null);
 }
 
 /** `value` as the `#rrggbb` a color input takes, alpha dropped; null when it cannot be converted. */
@@ -41,5 +56,9 @@ export function toHex(value: string): string | null {
 export function keepAlpha(hex: string, value: string): string {
   const alpha = rgbaOf(value)?.[3] ?? 1;
   const picked = tryParseColor(hex);
-  return alpha >= 1 || alpha <= 0 || !picked ? hex : rgbaToHex([picked[0], picked[1], picked[2], alpha]);
+  if (alpha >= 1 || alpha <= 0 || !picked) return hex;
+  const [r, g, b] = picked;
+  // Hex holds alpha in 255ths, which would round an alpha this faint away to nothing.
+  if (Math.round(alpha * 255) === 0) return `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)} / ${alpha})`;
+  return rgbaToHex([r, g, b, alpha]);
 }

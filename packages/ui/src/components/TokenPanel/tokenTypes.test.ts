@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatedAmounts, inferTokenType, refitScale, shownAlike, tokenCategory, type TokenScale } from './tokenTypes';
+import { bezierPoints, generatedAmounts, inferTokenType, refitScale, shownAlike, splitUnit, tokenCategory, type TokenScale } from './tokenTypes';
 
 describe('tokenCategory', () => {
   it('files each DTCG type under its section', () => {
@@ -54,6 +54,44 @@ describe('inferTokenType', () => {
     expect(inferTokenType('calc(100% - 4px)')).toBe('string');
     expect(inferTokenType('')).toBe('string');
   });
+
+  it('reads a shadow by CSS’s lengths, any unit in any case, and a bare number only as zero', () => {
+    expect(inferTokenType('0 1lh 2lh #000')).toBe('shadow');
+    expect(inferTokenType('0 1PX 2PX #000')).toBe('shadow');
+    expect(inferTokenType('0 1ch 2ch black')).toBe('shadow');
+    expect(inferTokenType('0 0 0.5vmin red')).toBe('shadow');
+    expect(inferTokenType('1 2 red')).toBe('string');
+    expect(inferTokenType('0 1px 50% red')).toBe('string');
+  });
+
+  it('reads a shadow with inset anywhere but among its lengths', () => {
+    expect(inferTokenType('0 1px 3px inset black')).toBe('shadow');
+    expect(inferTokenType('black inset 0 1px 3px')).toBe('shadow');
+    expect(inferTokenType('0 inset 1px black')).toBe('string');
+    expect(inferTokenType('inset 0 1px inset')).toBe('string');
+    expect(inferTokenType('0 1px red 2px')).toBe('string');
+  });
+
+  it('reads a gradient only when its call closes at the end', () => {
+    expect(inferTokenType('repeating-linear-gradient(red, rgb(0 0 255) 10%)')).toBe('gradient');
+    expect(inferTokenType('linear-gradient(')).toBe('string');
+    expect(inferTokenType('linear-gradient(red, blue) extra')).toBe('string');
+    expect(inferTokenType('linear-gradient()')).toBe('string');
+  });
+
+  it('reads a cubic-bezier() only with its time coordinates from 0 to 1, its outputs free to overshoot', () => {
+    expect(inferTokenType('cubic-bezier(0.34, 1.56, 0.64, -0.5)')).toBe('cubicBezier');
+    expect(inferTokenType('cubic-bezier(-0.3, 0, 1.2, 1)')).toBe('string');
+    expect(bezierPoints('cubic-bezier(-0.3, 0, 1.2, 1)')).toBeNull();
+    expect(bezierPoints('cubic-bezier(0, 0, 1.01, 1)')).toBeNull();
+  });
+
+  it('reads no number in a decimal point with no digit after it, as CSS reads none', () => {
+    expect(inferTokenType('1.px')).toBe('string');
+    expect(inferTokenType('1.')).toBe('string');
+    expect(splitUnit('1.px')).toBeNull();
+    expect(inferTokenType('.5px')).toBe('dimension');
+  });
 });
 
 describe('refitScale', () => {
@@ -62,6 +100,10 @@ describe('refitScale', () => {
   it('fits a ratio of 1 when the steps do not grow by any positive ratio', () => {
     expect(refitScale(scale, 'ratio', [2, 3, -4]).rule).toEqual({ kind: 'ratio', ratio: 1 });
     expect(refitScale(scale, 'ratio', [2, 3, 0]).rule).toEqual({ kind: 'ratio', ratio: 1 });
+  });
+
+  it('fits a positive ratio to steps that are all negative', () => {
+    expect(refitScale(scale, 'ratio', [-16, -8, -4])).toEqual({ ...scale, base: -16, rule: { kind: 'ratio', ratio: 0.5 } });
   });
 
   it('fits a ratio and factors that regenerate the steps they were fitted to', () => {
@@ -73,6 +115,15 @@ describe('refitScale', () => {
     const regenerated = factors.kind === 'factors' ? factors.factors.map((f) => 16 * f) : [];
     expect(regenerated).toHaveLength(5);
     regenerated.forEach((amount, i) => expect(Math.abs(amount - amounts[i]!)).toBeLessThan(0.005));
+  });
+
+  it('fits factors that keep each step, where rounding them as a field shows them would not', () => {
+    const fine = { ...scale, tokens: ['--a', '--b'], base: 100 };
+    const fitted = refitScale(fine, 'factors', [0.00001, 0.00101]).rule;
+    const regenerated = fitted.kind === 'factors' ? fitted.factors.map((f) => 100 * f) : [];
+    expect(regenerated[0]).toBeCloseTo(0.00001, 12);
+    expect(regenerated[1]).toBeCloseTo(0.00101, 12);
+    expect(refitScale({ ...fine, base: 1000 }, 'factors', [1.23456, 2000]).rule).toEqual({ kind: 'factors', factors: [0.00123456, 2] });
   });
 
   it('fits factors from the first positive step when the base is not positive', () => {

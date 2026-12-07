@@ -61,6 +61,16 @@ export function ReadOnly({ when = true, reason, children }: ReadOnlyScopeProps):
   return <ReadOnlyContext.Provider value={hold}>{children}</ReadOnlyContext.Provider>;
 }
 
+/** Lifts every scope around it, for a control a held container keeps live, as a held `TokenPanel` keeps its sections
+ *  folding. The package does not export it. */
+export function Unheld({ children }: { children?: ReactNode }): ReactElement {
+  return (
+    <DisabledContext.Provider value={NO_HOLD}>
+      <ReadOnlyContext.Provider value={NO_HOLD}>{children}</ReadOnlyContext.Provider>
+    </DisabledContext.Provider>
+  );
+}
+
 /** Whether a control is disabled, by its own props or a {@link Disabled} scope around it, and why. */
 export function useDisabled(own?: DisableableProps): { disabled: boolean; reason: string | undefined } {
   const hold = nestHold(useContext(DisabledContext), own?.disabled, own?.disabledReason);

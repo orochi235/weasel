@@ -65,6 +65,14 @@ export function generatedAmounts(scale: TokenScale): (number | undefined)[] {
  *  was fitted to. */
 export const roundFit = (n: number) => (Number.isFinite(n) ? Number(SHOWN.format(n)) : n);
 
+/** The factor that makes `amount` of `base`: rounded as a field shows it, unless that would regenerate the step as
+ *  another amount than it shows, or a nonzero one as zero, where the exact factor keeps the step. */
+function factorFor(amount: number, base: number): number {
+  const exact = amount / base;
+  const rounded = roundFit(exact);
+  return shownAlike(base * rounded, amount) && (rounded !== 0 || amount === 0) ? rounded : exact;
+}
+
 /**
  * The same scale under another rule, fitted to the amounts its steps have now.
  * A ratio or step counts from the first step, so switching to one moves the
@@ -78,10 +86,13 @@ export function refitScale(scale: TokenScale, kind: TokenScaleRule['kind'], amou
     case 'factors': {
       const base = scale.base > 0 ? scale.base : amounts.find((a) => a > 0);
       if (base === undefined) return { ...scale, rule: { kind, factors: amounts.map(() => 1) } };
-      return { ...scale, base, rule: { kind, factors: amounts.map((a) => roundFit(a / base)) } };
+      return { ...scale, base, rule: { kind, factors: amounts.map((a) => factorFor(a, base)) } };
     }
-    case 'ratio':
-      return { ...scale, base: first, rule: { kind, ratio: first > 0 && last > 0 ? roundFit((last / first) ** (1 / spans)) : 1 } };
+    case 'ratio': {
+      // Steps of one sign, negative ones too, grow by a positive ratio.
+      const growth = first === 0 ? 0 : last / first;
+      return { ...scale, base: first, rule: { kind, ratio: growth > 0 ? roundFit(growth ** (1 / spans)) : 1 } };
+    }
     case 'step':
       return { ...scale, base: first, rule: { kind, step: roundFit((last - first) / spans) } };
   }
@@ -127,15 +138,15 @@ export function tokenCategory(token: TokenEntry): TokenCategory {
 }
 
 // CSS's <number>: a sign, and an exponent as `${n}` writes one past 1e21 or below 1e-6.
-const AMOUNT = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
-// CSS's lengths: font-relative ones and their root forms, viewport ones in every size, container ones, and absolute ones.
-const DIMENSION = new RegExp(
-  `^${AMOUNT}(?:%|r?(?:em|ex|cap|ch|ic|lh)|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|px|pt|pc|cm|mm|in|q)$`,
-  'i',
-);
+const AMOUNT = String.raw`[+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?`;
+// CSS's length units: font-relative ones and their root forms, viewport ones in every size, container ones, and absolute ones.
+const LENGTH_UNIT = `r?(?:em|ex|cap|ch|ic|lh)|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|px|pt|pc|cm|mm|in|q`;
+const DIMENSION = new RegExp(`^${AMOUNT}(?:%|${LENGTH_UNIT})$`, 'i');
 const DURATION = new RegExp(`^${AMOUNT}m?s$`, 'i');
 const NUMBER = new RegExp(`^${AMOUNT}$`);
-const LENGTH = new RegExp(`^${AMOUNT}(?:px|rem|em)?$`);
+const LENGTH = new RegExp(`^${AMOUNT}(?:${LENGTH_UNIT})$`, 'i');
+/** A shadow's offset or radius: a length, or a bare zero, the one number CSS takes as a length. */
+const isLength = (part: string) => LENGTH.test(part) || (NUMBER.test(part) && Number(part) === 0);
 const BEZIER = new RegExp(`^cubic-bezier\\(\\s*(${AMOUNT})\\s*,\\s*(${AMOUNT})\\s*,\\s*(${AMOUNT})\\s*,\\s*(${AMOUNT})\\s*\\)$`, 'i');
 const GRADIENT = /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
 /** `value` split at each character `isSeparator` accepts outside parentheses: a shadow's layers at commas, or a layer's
@@ -157,15 +168,34 @@ function splitOutside(value: string, isSeparator: (ch: string) => boolean): stri
   return out;
 }
 
+/** Whether `value` is one call, its first parenthesis closed by its last character, with something inside. */
+function isOneCall(value: string): boolean {
+  let depth = 0;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (ch === '(') depth++;
+    else if (ch === ')' && --depth === 0) return i === value.length - 1 && value.slice(value.indexOf('(') + 1, i).trim() !== '';
+  }
+  return false;
+}
+
+type ShadowPart = 'inset' | 'length' | 'color';
+
+function shadowPartOf(part: string): ShadowPart | null {
+  if (/^inset$/i.test(part)) return 'inset';
+  if (isLength(part)) return 'length';
+  return parsesAsColor(part) ? 'color' : null;
+}
+
+/** Whether every layer is `inset`, two to four lengths, and a color, each at most once and in any order, as CSS
+ *  takes them: the lengths stand together, and `inset` may sit between them and the color. */
 function isShadow(value: string): boolean {
   return splitOutside(value, (ch) => ch === ',').every((layer) => {
-    const parts = splitOutside(layer, (ch) => /\s/.test(ch)).filter(Boolean);
-    // `inset` may lead or trail the layer.
-    const inset = /^inset$/i;
-    const body = inset.test(parts[0] ?? '') ? parts.slice(1) : inset.test(parts.at(-1) ?? '') ? parts.slice(0, -1) : parts;
-    const lengths = body.filter((part) => LENGTH.test(part));
-    const rest = body.filter((part) => !LENGTH.test(part));
-    return lengths.length >= 2 && lengths.length <= 4 && rest.length <= 1 && rest.every((part) => parsesAsColor(part));
+    const parts = splitOutside(layer, (ch) => /\s/.test(ch)).filter(Boolean).map(shadowPartOf);
+    if (parts.includes(null)) return false;
+    const runs = parts.filter((part, i) => part !== parts[i - 1]);
+    const count = (kind: ShadowPart) => parts.filter((part) => part === kind).length;
+    return new Set(runs).size === runs.length && count('inset') <= 1 && count('color') <= 1 && count('length') >= 2 && count('length') <= 4;
   });
 }
 
@@ -176,8 +206,8 @@ export function inferTokenType(value: string): string {
   if (DURATION.test(v)) return 'duration';
   if (DIMENSION.test(v)) return 'dimension';
   if (NUMBER.test(v)) return 'number';
-  if (BEZIER.test(v)) return 'cubicBezier';
-  if (GRADIENT.test(v)) return 'gradient';
+  if (bezierPoints(v)) return 'cubicBezier';
+  if (GRADIENT.test(v) && isOneCall(v)) return 'gradient';
   if (parsesAsColor(v)) return 'color';
   if (isShadow(v)) return 'shadow';
   return 'string';
@@ -190,10 +220,12 @@ export function splitUnit(value: string): { amount: number; unit: string } | nul
   return match && Number.isFinite(amount) ? { amount, unit: match[2] ?? '' } : null;
 }
 
-/** The four control points of a `cubic-bezier()`, or null for any other easing. */
+/** The four control points of a `cubic-bezier()`, or null for any other easing, and for one whose time coordinates
+ *  CSS rejects: outside 0 to 1. Its outputs may overshoot. */
 export function bezierPoints(value: string): readonly [number, number, number, number] | null {
   const match = BEZIER.exec(value.trim());
   if (!match) return null;
   const [x1, y1, x2, y2] = match.slice(1, 5).map(Number) as [number, number, number, number];
-  return [x1, y1, x2, y2];
+  const inTime = (x: number) => x >= 0 && x <= 1;
+  return inTime(x1) && inTime(x2) && Number.isFinite(y1) && Number.isFinite(y2) ? [x1, y1, x2, y2] : null;
 }
