@@ -43,6 +43,13 @@ describe('snipPathByPolyline at a joint of the cut', () => {
     expect(pieces).toHaveLength(3);
   });
 
+  it('keeps a crossing at the joint when the path crosses again just past it', () => {
+    // x = 1000(t - 0.5), y = 100000(t - 0.5)(t - 0.50005): crossings at x = 0 and x = 0.05.
+    const p = new PathBuilder().moveTo(-500, 25002.5).quadTo(0, -25000, 500, 24997.5).build();
+    const pieces = snipPathByPolyline(p, [P(-10, 0), P(0, 0), P(10, 0)])!;
+    expect(pieces).toHaveLength(3);
+  });
+
   it('does not cut where the cut only reverses against the stroke', () => {
     const p = new PathBuilder().moveTo(0, -2).lineTo(0, 2).build();
     expect(snipPathByPolyline(p, [P(-5, 0), P(0, 0), P(-3, 0)])).toBeNull();
