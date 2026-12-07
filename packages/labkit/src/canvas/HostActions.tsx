@@ -82,16 +82,19 @@ function HostDispatch({
   return null;
 }
 
-/** Whether `hostRef` is the camera's own element, read after commit, when both refs are attached; `null` until
- *  then, so nothing registers on the camera for a host that turns out not to be its element. */
+/** Whether `hostRef` holds the camera's own element, read after each commit, once every ref is attached; `null`
+ *  until the first, so nothing registers on the camera for a host that turns out not to be its element. A host that
+ *  is missing is never the camera's, even when the camera's element is missing too. */
 function useOnCameraElement(
   hostRef: RefObject<HTMLElement | null>,
   camera: CameraContextValue | null,
 ): boolean | null {
   const [on, setOn] = useState<boolean | null>(camera === null ? false : null);
+  // Every commit: the ref keeps its identity while the element under it changes.
   useEffect(() => {
-    setOn(camera !== null && hostRef.current === camera.element());
-  }, [camera, hostRef]);
+    const host = hostRef.current;
+    setOn(camera !== null && host !== null && host === camera.element());
+  });
   return on;
 }
 

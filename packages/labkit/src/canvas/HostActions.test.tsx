@@ -116,4 +116,61 @@ describe('<HostActions>', () => {
     expect((40 - last.pan.x) / last.zoom).toBeCloseTo(40);
     expect((30 - last.pan.y) / last.zoom).toBeCloseTo(30);
   });
+
+  it('dispatches on the element its ref holds after a swap', () => {
+    const run = vi.fn();
+    const actions = [wheelAction('test.swap', run)];
+    let swap: () => void = () => {};
+    function Host() {
+      const [key, setKey] = useState(0);
+      swap = () => setKey((k) => k + 1);
+      const ref = useRef<HTMLDivElement | null>(null);
+      return (
+        <>
+          <div key={key} ref={ref} className="host" />
+          <HostActions hostRef={ref} actions={actions} />
+        </>
+      );
+    }
+    const { container } = render(
+      <WeaselProvider isolate>
+        <Host />
+      </WeaselProvider>,
+    );
+    act(() => swap());
+    act(() => wheel(container.querySelector('.host') as Element));
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispatches for a host that appears while the camera's element is missing too", () => {
+    const run = vi.fn();
+    const actions = [wheelAction('test.later', run)];
+    let attach: () => void = () => {};
+    function Host() {
+      const [shown, setShown] = useState(false);
+      attach = () => setShown(true);
+      const ref = useRef<HTMLDivElement | null>(null);
+      const cam = useRef<HTMLDivElement | null>(null);
+      const [camera] = useState<CameraContextValue>(() => ({
+        view: { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), set: () => {} },
+        frame: { originPx: { x: 0, y: 0 }, yDir: 1 },
+        element: () => cam.current,
+      }));
+      return (
+        <CameraContext.Provider value={camera}>
+          {shown ? <div ref={cam} className="camera" /> : null}
+          {shown ? <div ref={ref} className="pane" /> : null}
+          <HostActions hostRef={ref} actions={actions} />
+        </CameraContext.Provider>
+      );
+    }
+    const { container } = render(
+      <WeaselProvider isolate>
+        <Host />
+      </WeaselProvider>,
+    );
+    act(() => attach());
+    act(() => wheel(container.querySelector('.pane') as Element));
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });
