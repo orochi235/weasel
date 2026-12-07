@@ -112,8 +112,12 @@ export function bridge(loops: Pair[][]): Ring {
   return ring;
 }
 
+/** Twice the ring's signed area, measured from its first point so that far from the origin no product rounds it away. */
 function ringArea(ring: Ring): number {
+  const [ox, oy] = ring[0];
   let a = 0;
-  for (let i = 0; i + 1 < ring.length; i++) a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+  for (let i = 1; i + 2 < ring.length; i++) {
+    a += (ring[i][0] - ox) * (ring[i + 1][1] - oy) - (ring[i + 1][0] - ox) * (ring[i][1] - oy);
+  }
   return a;
 }
