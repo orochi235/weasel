@@ -44,6 +44,13 @@ function mount(value: MeshGradientPaint, onChange = vi.fn(), onInput = vi.fn()) 
   return { onChange, onInput };
 }
 
+/** A caller that writes each preview and commit back. */
+function Live({ initial }: { initial: MeshGradientPaint }) {
+  const [value, setValue] = useState<MeshGradientPaint>(initial);
+  const take = (next: Paint) => setValue(next as unknown as MeshGradientPaint);
+  return <MeshHandles value={value} toScreen={toScreen} toLocal={toLocal} onInput={take} onChange={take} width={400} height={300} />;
+}
+
 describe('MeshHandles', () => {
   it('puts a handle on every corner and edge control, through toScreen', () => {
     mount(local(seedMeshPatch('#3366ccff')));
@@ -99,12 +106,7 @@ describe('MeshHandles', () => {
   it('keeps a point dragged onto another patch\'s point its own handle until the drag lands', () => {
     const one = local(seedMeshPatch('#3366ccff'));
     const two = { ...one, patches: [...one.patches, ...one.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x + 100, y: q.y })) }))] };
-    function Live() {
-      const [value, setValue] = useState<MeshGradientPaint>(two);
-      const take = (next: Paint) => setValue(next as unknown as MeshGradientPaint);
-      return <MeshHandles value={value} toScreen={toScreen} toLocal={toLocal} onInput={take} onChange={take} width={400} height={300} />;
-    }
-    render(<Live />);
+    render(<Live initial={two} />);
     const moving = screen.getAllByRole('button').find((b) => /^Patch 2 edge \d control/.test(b.getAttribute('aria-label') ?? ''))!;
     const target = screen.getByLabelText('Patch 1 edge 1 control 1');
     const label = moving.getAttribute('aria-label')!;
@@ -118,12 +120,7 @@ describe('MeshHandles', () => {
   it('keeps a point dragged onto another patch\'s point its own handle while another pointer lets go', () => {
     const one = local(seedMeshPatch('#3366ccff'));
     const two = { ...one, patches: [...one.patches, ...one.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x + 100, y: q.y })) }))] };
-    function Live() {
-      const [value, setValue] = useState<MeshGradientPaint>(two);
-      const take = (next: Paint) => setValue(next as unknown as MeshGradientPaint);
-      return <MeshHandles value={value} toScreen={toScreen} toLocal={toLocal} onInput={take} onChange={take} width={400} height={300} />;
-    }
-    render(<Live />);
+    render(<Live initial={two} />);
     const moving = screen.getAllByRole('button').find((b) => /^Patch 2 edge \d control/.test(b.getAttribute('aria-label') ?? ''))!;
     const target = screen.getByLabelText('Patch 1 edge 1 control 1');
     const other = screen.getByLabelText('Patch 1 corner 1');

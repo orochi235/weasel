@@ -11,6 +11,19 @@ const css = readFileSync(resolve(__dirname, 'OpacityRange.module.css'), 'utf8');
 const range = () => screen.getByLabelText<HTMLInputElement>('Fill opacity');
 const slide = (pct: number) => fireEvent.input(range(), { target: { value: String(pct) } });
 
+/** A caller that writes each preview back rounded to 8-bit alpha. */
+function Rounding({ onInput }: { onInput: (alpha: number) => void }) {
+  const [alpha, setAlpha] = useState(127 / 255);
+  return (
+    <OpacityRange
+      aria-label="Fill"
+      value={alpha}
+      onInput={(a) => { onInput(a); setAlpha(Math.round(a * 255) / 255); }}
+      onChange={() => {}}
+    />
+  );
+}
+
 describe('OpacityRange', () => {
   it('shows the drag in its readout and commits the alpha once at the end', () => {
     const onChange = vi.fn();
@@ -49,18 +62,7 @@ describe('OpacityRange', () => {
 
   it('keeps the exact starting alpha through previews a caller rounds to 8-bit alpha', () => {
     const onInput = vi.fn();
-    function Rounding() {
-      const [alpha, setAlpha] = useState(127 / 255);
-      return (
-        <OpacityRange
-          aria-label="Fill"
-          value={alpha}
-          onInput={(a) => { onInput(a); setAlpha(Math.round(a * 255) / 255); }}
-          onChange={() => {}}
-        />
-      );
-    }
-    render(<Rounding />);
+    render(<Rounding onInput={onInput} />);
     fireEvent.pointerDown(range());
     slide(70);
     fireEvent.keyDown(range(), { key: 'Escape' });
