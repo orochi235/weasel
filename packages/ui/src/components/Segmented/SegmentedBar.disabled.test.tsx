@@ -65,7 +65,7 @@ describe('SegmentedBar held', () => {
     ['its disabled prop', (bar: ReactElement<{ disabled?: boolean }>) => cloneElement(bar, { disabled: true })],
     ['a Disabled scope', (bar: ReactElement<{ disabled?: boolean }>) => <Disabled>{bar}</Disabled>],
   ])('dims every cell of a slotted bar held by %s', (_, hold) => {
-    const bar = <SegmentedBar mode="multiple" aria-label="Pick" items={[{ value: 'a', label: 'A', after: <span>badge</span> }, { value: 'b', label: 'B' }]} value={[]} onChange={() => {}} />;
+    const bar = <SegmentedBar<string> mode="multiple" aria-label="Pick" items={[{ value: 'a', label: 'A', after: <span>badge</span> }, { value: 'b', label: 'B' }]} value={[]} onChange={() => {}} />;
     const { container } = render(hold(bar));
     const cells = container.querySelectorAll('[role="group"] > *');
     expect(cells).toHaveLength(2);
