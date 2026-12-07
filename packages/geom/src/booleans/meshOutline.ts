@@ -73,7 +73,10 @@ function walkLoops(edges: Map<string, number>): string[][] {
   for (const [edge, n] of edges) {
     const [a, b] = edge.split('|');
     let list = out.get(a);
-    if (!list) out.set(a, (list = []));
+    if (!list) {
+      list = [];
+      out.set(a, list);
+    }
     for (let i = 0; i < n; i++) list.push(b);
   }
   const loops: string[][] = [];
