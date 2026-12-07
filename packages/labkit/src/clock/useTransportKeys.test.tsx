@@ -123,4 +123,42 @@ describe('useTransportKeyActions', () => {
     toggle().run({ repeat: true });
     expect(toggled).toEqual(['lab']);
   });
+
+  it('reads focus from the document its transports sit in when that one has it', () => {
+    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const other = document.implementation.createHTMLDocument('popout');
+    other.hasFocus = () => true;
+    const anchor = other.createElement('div');
+    const slider = other.createElement('div');
+    slider.setAttribute('role', 'slider');
+    slider.tabIndex = 0;
+    other.body.append(anchor, slider);
+    act(() => {
+      result.current.claim({ anchor: () => anchor, control: () => control([], 'popout') });
+    });
+    expect(enabledOf('lab.transport.forward')).toBe(true);
+    // A document with no window of its own takes no focus in jsdom.
+    Object.defineProperty(other, 'activeElement', { get: () => slider });
+    expect(enabledOf('lab.transport.forward')).not.toBe(true);
+  });
+
+  it('leaves an arrow to a slider focused inside a shadow root', () => {
+    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const lab = trial(null);
+    act(() => {
+      result.current.claim({
+        anchor: () => lab.firstElementChild,
+        control: () => ({ ...control([], 'lab'), seek: () => {} }) as TransportControl,
+      });
+    });
+    expect(enabledOf('lab.transport.forward')).toBe(true);
+    const host = document.createElement('div');
+    lab.append(host);
+    const slider = document.createElement('div');
+    slider.setAttribute('role', 'slider');
+    slider.tabIndex = 0;
+    host.attachShadow({ mode: 'open' }).append(slider);
+    slider.focus();
+    expect(enabledOf('lab.transport.forward')).not.toBe(true);
+  });
 });
