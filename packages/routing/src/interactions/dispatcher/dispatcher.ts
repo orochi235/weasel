@@ -49,8 +49,10 @@ export type { DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing } from
 export { multiTouchGestureId, pointerGestureId } from './gestureIds';
 export { filterEligible, preferContextual } from './ranking';
 
-/** The first action the walk asked whose `enabled` refused, and its answer. */
+/** The first action the walk asked whose `enabled` refused, and its answer; `null` when an action it reached passed
+ *  its gate (and declined to run, or was misbound), since then not every action reached refused. */
 function firstRefusal(r: Ranking, walked: Walked): Refusal | null {
+  if (walked.steps.some(({ step }) => step.kind === 'empty-handle' || step.kind === 'misbound')) return null;
   for (const { match, step } of walked.steps) {
     if (step.kind !== 'declined') continue;
     const action = r.actionMap.get(match.binding.actionId);
