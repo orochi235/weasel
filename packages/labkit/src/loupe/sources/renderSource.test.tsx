@@ -39,6 +39,22 @@ function hostAt(left: number, top: number): HTMLElement {
 }
 
 describe('createRenderSource', () => {
+  it('gives each slot its own portal key, though a Split lens’s slots share a lens id', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const source = createRenderSource<null>((r) => <Shown factor={r.factor} />);
+    render(<RenderSourcePortals source={source} />);
+    const left = document.createElement('div');
+    const right = document.createElement('div');
+    act(() => {
+      source.attach(left, request);
+      source.attach(right, { ...request, factor: 8 });
+    });
+    expect(left.textContent).toBe('none 4');
+    expect(right.textContent).toBe('none 8');
+    expect(error.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
+    error.mockRestore();
+  });
+
   it('ignores a handle once it is detached, or its slot attached again', () => {
     const source = createRenderSource<null>(() => null);
     const slot = document.createElement('div');
