@@ -297,6 +297,20 @@ describe('the last operation', () => {
     expect(next.undoDepth()).toBe(0);
   });
 
+  it('tells its listeners of an adjustment that landed though a tuning keeping its params throws', () => {
+    const { doc, registry, store } = setup();
+    act(() => { registry.tune('widen', { keep: () => { throw new Error('storage full'); } }); });
+    act(() => { registry.trigger(dynamicActionId('widen'), { by: 2 }); });
+    const heard = vi.fn();
+    store.subscribe(heard);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    act(() => { expect(store.adjust({ by: 4 })).toBe(true); });
+    error.mockRestore();
+    expect(doc.width).toBe(14);
+    expect(store.get()?.values).toEqual({ by: 4 });
+    expect(heard).toHaveBeenCalled();
+  });
+
   it('clears on a redo', () => {
     const { history, registry, store } = setup();
     act(() => { registry.trigger(dynamicActionId('widen'), { by: 3 }); });

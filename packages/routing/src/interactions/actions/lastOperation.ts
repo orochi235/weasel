@@ -165,7 +165,14 @@ export class LastOperationKeeper implements LastOperationStore {
       return false;
     }
     held.op = { ...held.op, values };
-    if (!held.keep(nestPrefValues(values))) this.remember(held.op.id, values);
+    // The edit has landed by now: a tuning failing to store its values must not keep the panel from hearing of it.
+    let kept = true;
+    try {
+      kept = held.keep(nestPrefValues(values));
+    } catch (err) {
+      console.error(`weasel last operation: a tuning keeping the params of "${held.op.id}" threw`, err);
+    }
+    if (!kept) this.remember(held.op.id, values);
     // More than one entry: the next adjustment could undo only one of them.
     if (!clean) this.dismiss();
     else this.listeners.emit();
