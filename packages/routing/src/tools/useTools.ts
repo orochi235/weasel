@@ -122,6 +122,12 @@ function sameEligibility(a: Eligibility | undefined, b: Eligibility): boolean {
   return true;
 }
 
+/** One tool's eligibility as both its registry and its ambient copy declare it: a slot either copy is live in
+ *  stays live, so the ambient copy's own `focus: false` cannot undo the registry's. */
+function mergedEligibility(a: Eligibility | undefined, b: Eligibility | undefined): Eligibility {
+  return { ...a, ...b, ...(a?.focus || b?.focus ? { focus: true } : {}), ...(a?.always || b?.always ? { always: true } : {}) };
+}
+
 /** `sources` with each tool's slot declared, and the one contribution per id the registry routes by.
  *  Throws on a registry key that is not its tool's id, and on two different tools with one id. */
 function slotSources<TOverlay>(sources: { registry: Record<string, Tool<TOverlay>>; ambient: readonly Contribution<TOverlay>[] }): {
@@ -156,7 +162,7 @@ function slotSources<TOverlay>(sources: { registry: Record<string, Tool<TOverlay
   const byId = new Map<string, Contribution<TOverlay>>();
   for (const tool of [...Object.values(registry), ...ambient]) {
     const prior = byId.get(tool.id);
-    if (prior) byId.set(tool.id, { ...tool, eligibility: { ...prior.eligibility, ...tool.eligibility } });
+    if (prior) byId.set(tool.id, { ...tool, eligibility: mergedEligibility(prior.eligibility, tool.eligibility) });
     else byId.set(tool.id, tool);
   }
   return { registry, ambient, entries: [...byId.values()] };
