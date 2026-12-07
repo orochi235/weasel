@@ -177,4 +177,58 @@ describe('a disabled Tab', () => {
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
+
+  it('opens past a tab disabledKeys names, as past one disabled by its own prop', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <Tabs disabledKeys={['a']} onSelectionChange={onSelectionChange}>
+        <TabList aria-label="Sections">
+          <Tab id="a">A</Tab>
+          <Tab id="b">B</Tab>
+        </TabList>
+        <TabPanel id="a">panel-a</TabPanel>
+        <TabPanel id="b">panel-b</TabPanel>
+      </Tabs>,
+    );
+    expect(screen.getByText('panel-b')).toBeTruthy();
+    expect(screen.queryByText('panel-a')).toBeNull();
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('chooses nothing once its only tab is disabled', () => {
+    const one = (disabled: boolean) => (
+      <Tabs>
+        <TabList aria-label="Sections">
+          <Tab id="a" disabled={disabled}>A</Tab>
+        </TabList>
+        <TabPanel id="a">panel-a</TabPanel>
+      </Tabs>
+    );
+    const { rerender } = render(one(false));
+    expect(screen.getByText('panel-a')).toBeTruthy();
+    rerender(one(true));
+    expect(screen.queryByText('panel-a')).toBeNull();
+    expect(tab('A')).not.toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('warns once per disabled key a controlled selectedKey names, however they alternate', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const tabs = (key: string) => (
+      <Tabs selectedKey={key}>
+        <TabList aria-label="Sections">
+          <Tab id="a" disabled>A</Tab>
+          <Tab id="b" disabled>B</Tab>
+          <Tab id="c">C</Tab>
+        </TabList>
+        <TabPanel id="a">panel-a</TabPanel>
+        <TabPanel id="b">panel-b</TabPanel>
+        <TabPanel id="c">panel-c</TabPanel>
+      </Tabs>
+    );
+    const { rerender } = render(tabs('a'));
+    rerender(tabs('b'));
+    rerender(tabs('a'));
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
 });

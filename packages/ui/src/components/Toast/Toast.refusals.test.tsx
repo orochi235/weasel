@@ -93,4 +93,21 @@ describe('ToastRegion and a refused command', () => {
     expect(racQueueOf(b).visibleToasts).toHaveLength(0);
     warn.mockRestore();
   });
+
+  it('keeps telling the region mounted last when an older one is handed a new queue', () => {
+    const older = createToastQueue();
+    const swapped = createToastQueue();
+    const newer = createToastQueue();
+    const regions = (first: typeof older) => (
+      <App>
+        <ToastRegion queue={first} />
+        <ToastRegion queue={newer} />
+      </App>
+    );
+    const { rerender } = renderWithIcons(regions(older));
+    rerender(regions(swapped));
+    press();
+    expect(racQueueOf(newer).visibleToasts).toHaveLength(1);
+    expect(racQueueOf(swapped).visibleToasts).toHaveLength(0);
+  });
 });

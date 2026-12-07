@@ -20,7 +20,9 @@
   border-bottom: 1px solid var(--wzl-border);
 }
 
-.tabs[data-orientation="vertical"] .list {
+/* Each rule keyed off orientation reads the list's own, so a tab set nested in another's panel keeps its own, and a
+   list laid along a run takes none of them. */
+.list[data-orientation="vertical"]:not(.joined) {
   flex-direction: column;
   border-bottom: none;
   border-inline-end: 1px solid var(--wzl-border);
@@ -52,13 +54,13 @@
   pointer-events: none;
 }
 
-.tabs[data-orientation="vertical"] .tab::before {
+.list[data-orientation="vertical"]:not(.joined) > .tab::before {
   inset-block: 0;
   inset-inline: 0 calc(-1 * var(--_open));
   clip-path: inset(0 var(--_open) 0 0);
 }
 
-.tabs[data-orientation="vertical"] .tab:dir(rtl)::before {
+.list[data-orientation="vertical"]:not(.joined) > .tab:dir(rtl)::before {
   clip-path: inset(0 0 0 var(--_open));
 }
 
@@ -87,7 +89,7 @@
   }
 }
 
-.tabs[data-orientation="vertical"] .tab[data-selected]::after {
+.list[data-orientation="vertical"]:not(.joined) > .tab[data-selected]::after {
   inset-inline-start: auto;
   inset-inline-end: calc(-1 * (var(--wzl-space-4) + 1px));
   top: 0;
@@ -180,4 +182,13 @@
 .ruleDrop {
   stroke: var(--wzl-accent);
   stroke-width: 2px;
+}
+
+/* As the straight indicator does, the curved marker keeps Highlight under forced colors, apart from the rule. */
+@media (forced-colors: active) {
+  .ruleMarker,
+  .ruleDrop {
+    forced-color-adjust: none;
+    stroke: Highlight;
+  }
 }

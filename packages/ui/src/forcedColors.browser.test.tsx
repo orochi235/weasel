@@ -1,6 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Input } from '@weasel-js/ui/components/Input';
@@ -80,6 +80,26 @@ describe('a chosen control still reads as chosen', () => {
     );
     const tab = screen.getByRole('tab', { name: 'A' });
     expect(bg(tab, '::after')).not.toBe(canvas());
+  });
+
+  test('a curved tab list strokes its selection marker in Highlight', async () => {
+    render(
+      <div style={{ position: 'relative', width: 320, height: 320 }}>
+        <Along arc={{ at: 0, span: '120deg', inset: 24 }}>
+          <Tabs><TabList aria-label="t"><Tab id="a">A</Tab><Tab id="b">B</Tab></TabList><TabPanel id="a">x</TabPanel><TabPanel id="b">y</TabPanel></Tabs>
+        </Along>
+      </div>,
+    );
+    const marker = await vi.waitFor(() => {
+      const found = document.querySelector('[data-tab-marker]');
+      if (!found) throw new Error('the marker is not drawn yet');
+      return found;
+    });
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.setAttribute('style', 'forced-color-adjust: none; color: Highlight');
+    expect(getComputedStyle(marker).stroke).toBe(getComputedStyle(probe).color);
+    probe.remove();
+    expect(getComputedStyle(marker).stroke).not.toBe(getComputedStyle(document.querySelector('[data-tab-rule]')!).stroke);
   });
 
   test('a selected segment fills apart from the others', () => {

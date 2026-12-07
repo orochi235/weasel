@@ -54,9 +54,9 @@ export function Tabs({ children, className, disabled, allowDisabledSelected, sel
   const shown = (uncontrolled ? (ownKey ?? NO_TAB) : selectedKey) as Key;
   const stateRef = useRef<ContextType<typeof TabListStateContext>>(null);
   const choose = (k: Key): void => {
-    const coll = stateRef.current?.collection;
-    if (!coll) return;
-    const to = isHeldKey(coll, k) ? (shown == null ? freeKeyFrom(coll, coll.getFirstKey(), 1) : null) : k;
+    const state = stateRef.current;
+    if (!state) return;
+    const to = isHeldTab(state, k) ? (shown == null ? firstFreeTab(state) : null) : k;
     if (to === null) return;
     if (uncontrolled) setOwnKey(to);
     onSelectionChange?.(to);
@@ -67,7 +67,7 @@ export function Tabs({ children, className, disabled, allowDisabledSelected, sel
         <StateProbe context={TabListStateContext} intoRef={stateRef} />
         {uncontrolled && <KeepChosen chosen={ownKey} onFall={(k, moved) => {
           setOwnKey(k);
-          if (moved) onSelectionChange?.(k);
+          if (moved && k !== null) onSelectionChange?.(k);
         }} />}
         {!uncontrolled && !allowDisabledSelected && <WarnHeldShown shown={selectedKey} />}
         {children}
@@ -79,30 +79,43 @@ export function Tabs({ children, className, disabled, allowDisabledSelected, sel
 /** The key an uncontrolled {@link Tabs} hands React Aria before any tab can be chosen, which names no tab. */
 const NO_TAB = '\u0000weasel-no-tab';
 
+type TabState = NonNullable<ContextType<typeof TabListStateContext>>;
+
+/** Whether the tab at `k` cannot be chosen: disabled by its own prop, or named in the set's `disabledKeys`. */
+function isHeldTab(state: TabState, k: Key): boolean {
+  return state.disabledKeys.has(k) || isHeldKey(state.collection, k);
+}
+
+/** The first tab that can be chosen, or null. */
+function firstFreeTab(state: TabState): Key | null {
+  return freeKeyFrom(state.collection, state.collection.getFirstKey(), 1, state.disabledKeys);
+}
+
 /** Keeps an uncontrolled tab set on a tab that can be chosen, before paint: `onFall` gets the first one when `chosen`
- *  is unset, held or gone, `moved` false until a tab has been chosen, so opening is not reported as a change. */
-function KeepChosen({ chosen, onFall }: { chosen: Key | null; onFall(k: Key, moved: boolean): void }): null {
-  const coll = useContext(TabListStateContext)?.collection;
+ *  is unset, held or gone, or null when none is left, `moved` false until a tab has been chosen, so opening is not
+ *  reported as a change. */
+function KeepChosen({ chosen, onFall }: { chosen: Key | null; onFall(k: Key | null, moved: boolean): void }): null {
+  const state = useContext(TabListStateContext);
   const settled = useRef(false);
   useLayoutEffect(() => {
-    if (!coll) return;
-    if (chosen !== null && coll.getItem(chosen) && !isHeldKey(coll, chosen)) {
+    if (!state) return;
+    if (chosen !== null && state.collection.getItem(chosen) && !isHeldTab(state, chosen)) {
       settled.current = true;
       return;
     }
-    const free = freeKeyFrom(coll, coll.getFirstKey(), 1);
-    if (free !== null && free !== chosen) onFall(free, settled.current);
+    const free = firstFreeTab(state);
+    if (free !== chosen) onFall(free, settled.current);
   });
   return null;
 }
 
 /** Warns once per key when a controlled tab set shows a disabled tab, which the user could not have chosen. */
 function WarnHeldShown({ shown }: { shown: Key | null }): null {
-  const coll = useContext(TabListStateContext)?.collection;
-  const warned = useRef<Key | null>(null);
+  const state = useContext(TabListStateContext);
+  const warned = useRef(new Set<Key>());
   useLayoutEffect(() => {
-    if (!coll || shown === null || warned.current === shown || !coll.getItem(shown) || !isHeldKey(coll, shown)) return;
-    warned.current = shown;
+    if (!state || shown === null || warned.current.has(shown) || !state.collection.getItem(shown) || !isHeldTab(state, shown)) return;
+    warned.current.add(shown);
     console.warn(`weasel: Tabs' controlled selectedKey is "${String(shown)}", a disabled tab the user could not choose. Choose a tab that can be chosen, or pass \`allowDisabledSelected\` if showing it is meant.`);
   });
   return null;

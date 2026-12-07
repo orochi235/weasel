@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { ToastRegion, createToastQueue } from '@weasel-js/ui/components/Toast';
+import { useState } from 'react';
+import { ToastRegion, createToastQueue, type ToastRegionProps } from '@weasel-js/ui/components/Toast';
 import { Button } from '@weasel-js/ui/components/Button';
 import st from './Toast.stories.module.css';
 
@@ -11,10 +12,10 @@ export default meta;
 
 type Story = StoryObj<typeof ToastRegion>;
 
-const queue = createToastQueue();
-
-export const Interactive: Story = {
-  render: (args) => (
+/** The demo's buttons and region, on a queue of its own each time the story mounts. */
+function InteractiveDemo(args: ToastRegionProps) {
+  const [queue] = useState(createToastQueue);
+  return (
     <>
       <div className={st.buttons}>
         <Button onClick={() => queue.add('info', 'Heads up', { description: 'Neutral information.' })}>info</Button>
@@ -25,5 +26,9 @@ export const Interactive: Story = {
       </div>
       <ToastRegion {...args} queue={queue} />
     </>
-  ),
+  );
+}
+
+export const Interactive: Story = {
+  render: (args) => <InteractiveDemo {...args} />,
 };

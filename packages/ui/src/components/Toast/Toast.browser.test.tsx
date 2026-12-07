@@ -21,15 +21,17 @@ afterEach(() => {
 
 const hostStyle = document.createElement('style');
 hostStyle.textContent =
-  '.toast-host { position: absolute; left: 400px; top: 300px; width: 480px; height: 260px; }';
+  '.toast-host { position: absolute; left: 400px; top: 300px; width: 480px; height: 260px; }' +
+  '.toast-host.narrow { width: 200px; }' +
+  '.toast-moved { transform: translateZ(0); margin-top: 200px; height: 3000px; }';
 document.head.append(hostStyle);
 
 type Via = 'provider' | 'prop';
 
-function Hosted({ via, ...props }: ToastRegionProps & { via: Via }) {
+function Hosted({ via, narrow, ...props }: ToastRegionProps & { via: Via; narrow?: boolean }) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   return (
-    <div className="toast-host" data-testid="host" ref={setHost}>
+    <div className={narrow ? 'toast-host narrow' : 'toast-host'} data-testid="host" ref={setHost}>
       {host &&
         (via === 'provider' ? (
           <OverlayPortalProvider container={host}>
@@ -89,4 +91,62 @@ test('with no container, the region joins its themed ancestor but stays fixed to
   const toast = (await screen.findByRole('alertdialog')).getBoundingClientRect();
   expect(window.innerWidth - toast.right).toBeCloseTo(16, 0);
   expect(window.innerHeight - toast.bottom).toBeCloseTo(16, 0);
+});
+
+test('a long unbroken title and description wrap inside a narrow container', async () => {
+  const queue = createToastQueue();
+  renderWithIcons(<Hosted via="prop" narrow queue={queue} />);
+  const long = 'x'.repeat(120);
+  act(() => queue.add('info', `report-${long}.pdf`, { ttlMs: null, description: `https://example.com/${long}` }));
+  const toast = (await screen.findByRole('alertdialog')).getBoundingClientRect();
+  const host = screen.getByTestId('host').getBoundingClientRect();
+  // Wrapped this narrow, the toast is taller than the container and scrolls in it, so only its width is held.
+  expect(toast.left).toBeGreaterThanOrEqual(host.left);
+  expect(toast.right).toBeLessThanOrEqual(host.right);
+  for (const text of [screen.getByText(/^report-/), screen.getByText(/^https:/)]) {
+    expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+  }
+});
+
+test('a stack taller than its container scrolls inside it, every dismiss button in reach', async () => {
+  const queue = createToastQueue();
+  renderWithIcons(<Hosted via="prop" queue={queue} />);
+  act(() => {
+    for (let i = 0; i < 8; i++) queue.add('danger', `Sticky ${i}`, { ttlMs: null, description: 'Stays until dismissed.' });
+  });
+  await screen.findAllByRole('alertdialog');
+  const host = screen.getByTestId('host').getBoundingClientRect();
+  const region = screen.getByRole('region', { name: /notification/i });
+  const box = region.getBoundingClientRect();
+  expect(box.top).toBeGreaterThanOrEqual(host.top - 0.5);
+  expect(box.bottom).toBeLessThanOrEqual(host.bottom + 0.5);
+  expect(region.scrollHeight).toBeGreaterThan(region.clientHeight);
+  const dismiss = screen.getAllByRole('button', { name: 'Dismiss notification' });
+  for (const button of [dismiss[0]!, dismiss.at(-1)!]) {
+    button.scrollIntoView({ block: 'nearest' });
+    const at = button.getBoundingClientRect();
+    expect(at.top).toBeGreaterThanOrEqual(host.top);
+    expect(at.bottom).toBeLessThanOrEqual(host.bottom);
+  }
+});
+
+test('with no container, a transformed themed root in a scrolled page leaves the stack in the viewport corner', async () => {
+  const queue = createToastQueue();
+  renderWithIcons(
+    <div className="toast-moved" data-testid="themed" data-wzl-theme="default">
+      <ToastRegion queue={queue} />
+    </div>,
+  );
+  window.scrollTo(0, 400);
+  try {
+    act(() => queue.add('info', 'Page level', { ttlMs: null }));
+    const region = await screen.findByRole('region', { name: /notification/i });
+    expect(region.parentElement).toBe(screen.getByTestId('themed'));
+    const toast = (await screen.findByRole('alertdialog')).getBoundingClientRect();
+    const view = document.documentElement;
+    expect(view.clientWidth - toast.right).toBeCloseTo(16, 0);
+    expect(view.clientHeight - toast.bottom).toBeCloseTo(16, 0);
+  } finally {
+    window.scrollTo(0, 0);
+  }
 });

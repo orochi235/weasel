@@ -90,7 +90,7 @@
   box-shadow: var(--_frame-shadow, var(--wzl-bevel-sunken, none));
   color: var(--_frame-fg, var(--wzl-fg));
   font-size: var(--_frame-font-size, var(--wzl-field-font-size, var(--wzl-font-size)));
-  line-height: 1;
+  line-height: var(--_frame-line-height, 1);
   transition: border-color var(--wzl-motion-fast), box-shadow var(--wzl-motion-fast);
 }
 

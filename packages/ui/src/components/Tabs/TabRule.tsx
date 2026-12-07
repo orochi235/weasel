@@ -14,9 +14,28 @@ export interface TabRuleProps {
   drop?: number | null;
 }
 
-/** Which way a run's tabs stand off their rule: toward their up on a run bending that way, else away from it. */
-export function ruleSide(run: TrackRun): 1 | -1 {
-  return bendAt(run, 0.5) === 1 ? 1 : -1;
+/** Which way a run's tabs stand off their rule at `g`: toward their up where the run bends that way, else away from
+ *  it, as each tab's own bevel opens (`insideOf`). */
+export function ruleSideAt(run: TrackRun, g: number): 1 | -1 {
+  return bendAt(run, g) === 1 ? 1 : -1;
+}
+
+/** Path data for the rule along `run`, `half` px to the inside of the bend: in pieces that change side where an
+ *  S-shaped run's bend does, so each stretch lies under the tabs on it. */
+export function ruleLineD(run: TrackRun, half: number): string {
+  const steps = Math.max(1, Math.ceil(run.length / 4));
+  const pieces: string[] = [];
+  let from = 0;
+  let side = ruleSideAt(run, 0.5 / steps);
+  for (let i = 1; i <= steps; i++) {
+    const next = i === steps ? side : ruleSideAt(run, (i + 0.5) / steps);
+    if (next === side && i < steps) continue;
+    const to = (run.length * i) / steps;
+    pieces.push(runStretchD(run, from, to, side * half));
+    from = to;
+    side = next;
+  }
+  return pieces.join(' ');
 }
 
 /**
@@ -28,7 +47,6 @@ export const TabRule = forwardRef(function TabRule(
   { run, host, selected, drop = null }: TabRuleProps,
   ref: Ref<SVGSVGElement>,
 ) {
-  const side = ruleSide(run);
   const half = host.thickness / 2;
   const place = selected === null ? undefined : host.placeOf(selected);
   let marker: string | null = null;
@@ -38,11 +56,11 @@ export const TabRule = forwardRef(function TabRule(
     const from = clamp(center - reach, 0, run.length);
     const to = clamp(center + reach, 0, run.length);
     // Laid half its own width onto the tabs' side, so it covers the rule and reads as part of the lit tab.
-    if (to > from) marker = runStretchD(run, from, to, side * (half - 0.5));
+    if (to > from) marker = runStretchD(run, from, to, ruleSideAt(run, place.at) * (half - 0.5));
   }
   return (
     <svg className={s.rule} aria-hidden="true" ref={ref}>
-      <path className={s.ruleLine} data-tab-rule="" d={runStretchD(run, 0, run.length, side * half)} />
+      <path className={s.ruleLine} data-tab-rule="" d={ruleLineD(run, half)} />
       {marker !== null && <path className={s.ruleMarker} data-tab-marker="" d={marker} />}
       {drop !== null && <path className={s.ruleDrop} data-tab-drop="" d={dropD(run, drop, half)} />}
     </svg>

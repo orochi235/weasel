@@ -1,8 +1,8 @@
 .frame {
   --_frame-h: auto;
+  --_frame-line-height: 1.4;
   display: flex;
   padding: var(--wzl-space-2) var(--wzl-field-pad-x);
-  line-height: 1.4;
 }
 
 .frame textarea {
