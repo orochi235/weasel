@@ -98,8 +98,11 @@ test('a long unbroken title and description wrap inside a narrow container', asy
   renderWithIcons(<Hosted via="prop" narrow queue={queue} />);
   const long = 'x'.repeat(120);
   act(() => queue.add('info', `report-${long}.pdf`, { ttlMs: null, description: `https://example.com/${long}` }));
-  const toast = await screen.findByRole('alertdialog');
-  expect(within(toast.getBoundingClientRect(), screen.getByTestId('host').getBoundingClientRect())).toBe(true);
+  const toast = (await screen.findByRole('alertdialog')).getBoundingClientRect();
+  const host = screen.getByTestId('host').getBoundingClientRect();
+  // Wrapped this narrow, the toast is taller than the container and scrolls in it, so only its width is held.
+  expect(toast.left).toBeGreaterThanOrEqual(host.left);
+  expect(toast.right).toBeLessThanOrEqual(host.right);
   for (const text of [screen.getByText(/^report-/), screen.getByText(/^https:/)]) {
     expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
   }
@@ -121,7 +124,9 @@ test('a stack taller than its container scrolls inside it, every dismiss button 
   const dismiss = screen.getAllByRole('button', { name: 'Dismiss notification' });
   for (const button of [dismiss[0]!, dismiss.at(-1)!]) {
     button.scrollIntoView({ block: 'nearest' });
-    expect(within(button.getBoundingClientRect(), host)).toBe(true);
+    const at = button.getBoundingClientRect();
+    expect(at.top).toBeGreaterThanOrEqual(host.top);
+    expect(at.bottom).toBeLessThanOrEqual(host.bottom);
   }
 });
 

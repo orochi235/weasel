@@ -18,6 +18,7 @@
   max-height: calc(100% - 32px);
   padding: var(--_bleed);
   margin: calc(-1 * var(--_bleed));
+  scroll-padding: var(--_bleed);
   overflow-y: auto;
   overscroll-behavior: contain;
   outline: none;
