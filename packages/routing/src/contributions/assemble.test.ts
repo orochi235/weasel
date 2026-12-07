@@ -33,4 +33,10 @@ describe('assembleEntries', () => {
     expect(live(['creates-shapes'])).toBe(1);
     expect(live(['navigation'])).toBe(0);
   });
+
+  it('opens a keymap whose id is the empty string', () => {
+    const km: Contribution = { id: '', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'drag' }, actionId: 'km.drag' }] };
+    const { ordered, state } = assembleEntries([km], { focusedId: null, hotkeyStack: [], openKeymap: '' });
+    expect(scopeBindings(ordered, state).map((b) => b.scope)).toEqual(['hotkey']);
+  });
 });

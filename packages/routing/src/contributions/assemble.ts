@@ -75,7 +75,7 @@ export function assembleEntries<T extends Contribution<unknown>>(
     state: {
       focusedId: inputs.focusedId,
       engagedIds: new Set(inputs.hotkeyStack),
-      ...(inputs.openKeymap ? { openKeymap: inputs.openKeymap } : {}),
+      ...(typeof inputs.openKeymap === 'string' ? { openKeymap: inputs.openKeymap } : {}),
       ...(inputs.inputOwner !== undefined ? { inputOwner: inputs.inputOwner } : {}),
       ...(allowed ? { allows: (tags: readonly CapabilityTag[]) => capabilitiesAllowed(allowed, tags) } : {}),
     },
