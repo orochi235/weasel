@@ -184,20 +184,22 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
           declaredSpec.current?.loop,
         ),
       );
+    // The record keeps a position the clock waits for until it comes back to it or is moved elsewhere.
+    const own = held?.handle === handle ? held : null;
+    const restore = own?.reopenAt ? restorePosition(handle, own.reopenAt, write) : null;
+    const changed = () => {
+      if (restore?.pending() == null) write();
+    };
     // A playing clock notifies only when its run changes, so where it stands is written again as the page goes;
     // captured, so it lands ahead of the lab storage's own flush.
     const stopLeave = onLeave(() => clock.rate !== 0 && write(), { capture: true });
-    const stop = clock.subscribe(write);
+    const stop = clock.subscribe(changed);
     return () => {
+      restore?.release();
       stopLeave();
       stop();
     };
-  }, [handle, onLab, record.id, updateTrialClock, declaredSpec]);
-
-  useEffect(() => {
-    if (!held || held.reopenAt === null) return;
-    return restorePosition(held.handle, held.reopenAt, () => {}).release;
-  }, [held]);
+  }, [handle, held, onLab, record.id, updateTrialClock, declaredSpec]);
 
   const pending = !onLab && spec !== null && held === null;
   return { handle, provided: pending ? PENDING_CLOCK : (handle ?? NO_CLOCK) };

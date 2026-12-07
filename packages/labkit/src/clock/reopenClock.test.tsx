@@ -129,3 +129,16 @@ describe('a trial clock holding a stored position its span cannot reach', () => 
     expect(clockOf().elapsed).toBe(6000);
   });
 });
+
+describe('a trial clock waiting for a stored position', () => {
+  it('keeps the position in its record until it gets there or is moved', async () => {
+    await mount((n) => ({ duration: n > 0 ? n * 1000 : 1000 }));
+    await reopenAt({ elapsed: 2500, rate: 0 });
+    expect(clockOf().elapsed).toBe(1000);
+    await config(2);
+    expect(clockOf().elapsed).toBe(2000);
+    expect(stored()).toMatchObject({ elapsed: 2500 });
+    act(() => clockOf().seek(500));
+    expect(stored()).toMatchObject({ elapsed: 500 });
+  });
+});

@@ -32,11 +32,6 @@ export function useLabClocks(
   });
   useEffect(() => {
     const lab = clocks.shared;
-    if (!lab || !reopenAt) return;
-    return restorePosition(lab, reopenAt, () => {}).release;
-  }, [clocks, reopenAt]);
-  useEffect(() => {
-    const lab = clocks.shared;
     if (!lab) return;
     // Against the declaration the clock was made from, so a later `spec` is not recorded as an override.
     const write = () =>
@@ -44,14 +39,20 @@ export function useLabClocks(
         LAB_CLOCK_RECORD,
         clockPosition(lab.clock, opened?.duration, opened?.origin, opened?.loop),
       );
+    // The record keeps a position the clock waits for until it comes back to it or is moved elsewhere.
+    const restore = reopenAt ? restorePosition(lab, reopenAt, write) : null;
+    const changed = () => {
+      if (restore?.pending() == null) write();
+    };
     // Captured, so a playing clock's place lands ahead of the records' own flush as the page goes.
     const stopLeave = onLeave(() => lab.clock.rate !== 0 && write(), { capture: true });
-    const stop = lab.clock.subscribe(write);
+    const stop = lab.clock.subscribe(changed);
     return () => {
+      restore?.release();
       stopLeave();
       stop();
     };
-  }, [clocks, opened, records]);
+  }, [clocks, opened, records, reopenAt]);
   useClockLoop(clocks);
   return clocks;
 }

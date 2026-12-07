@@ -56,6 +56,21 @@ describe('useLabClocks', () => {
     expect(clock.elapsed).toBe(6000);
   });
 
+  it('keeps its record of a position it waits for while a longer span still falls short', () => {
+    const records = memoryRecords();
+    const key = valueRecord(null, 'lk-lab-clock');
+    records.values.set(key, { elapsed: 3000, rate: 0 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000 }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    act(() => {
+      clock.duration = 2000;
+    });
+    expect(records.values.get(key)).toEqual({ elapsed: 3000, rate: 0 });
+    act(() => clock.seek(500));
+    expect(records.values.get(key)).toMatchObject({ elapsed: 500 });
+  });
+
   it('opens fresh from a stored position its declaration refuses', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const records = memoryRecords();
