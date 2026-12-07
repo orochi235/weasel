@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { TOKEN_MANIFEST } from '@weasel-js/theme';
-import { toHex } from '../TokenPanel/color';
+import { toHexWithAlpha } from '../TokenPanel/color';
 import { Section } from './section.story';
 import s from './Foundations.module.css';
 
@@ -44,7 +44,7 @@ function ThemedSwatch({ token, theme, edits }: { token: string; theme: 'dark' | 
   return (
     <div ref={ref} data-wzl-mode={theme} className={s.swatchPair}>
       <div className={s.swatchPairChip} style={{ background: `var(${token})` }} />
-      <code className={s.swatchPairValue}>{toHex(value) ?? value.trim()}</code>
+      <code className={s.swatchPairValue}>{toHexWithAlpha(value) ?? value.trim()}</code>
     </div>
   );
 }
