@@ -10,7 +10,11 @@ import {
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
 import type { CameraView } from '../canvas/CameraInput';
 import { CameraWheelContext, type CameraWheelSlot } from '../canvas/CameraWheelContext';
-import { CameraPublishContext, CameraRegistryContext } from '../canvas/cameraRegistry';
+import {
+  CameraPublishContext,
+  type CameraPublishOptions,
+  CameraRegistryContext,
+} from '../canvas/cameraRegistry';
 import { TrialClockContext, TrialRootContext } from '../clock/contexts';
 import type { Instrument } from '../instrument/types';
 import { TrialIdProvider, type TrialWriters } from '../state/context';
@@ -91,7 +95,11 @@ export function TrialBodyScope({
   const trialId = record.id;
   const cameras = useContext(CameraRegistryContext);
   const publishCamera = useMemo(
-    () => (cameras ? (camera: CameraView) => cameras.register(trialId, camera) : null),
+    () =>
+      cameras
+        ? (camera: CameraView, options?: CameraPublishOptions) =>
+            cameras.register(trialId, camera, options)
+        : null,
     [cameras, trialId],
   );
   return (

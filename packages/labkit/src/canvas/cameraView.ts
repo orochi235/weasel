@@ -37,26 +37,26 @@ export function frameLocalToWorld(p: Point, frame: WorldFrame = DEFAULT_FRAME): 
   return { x: p.x, y: p.y * frame.yDir };
 }
 
+/** One axis of `clampZoomAbout`: its scale's magnitude held to [`min`, `max`], its sign kept, and its position moved
+ *  so the screen point the step from `s0` to `s1` was anchored on stays put. */
+function clampAxis(x0: number, s0: number, x1: number, s1: number, min: number, max: number) {
+  const scale = Math.sign(s1) * Math.min(max, Math.max(min, Math.abs(s1)));
+  if (scale === s1 || s0 === s1) return { at: x1, scale: s1 };
+  // The screen point both views agree on: p / s0 + x0 = p / s1 + x1.
+  const p = (x1 - x0) / (1 / s0 - 1 / s1);
+  return { at: x0 + p / s0 - p / scale, scale };
+}
+
 /**
  * `next` with its zoom held to [`min`, `max`], about the screen point the step
  * from `prev` was anchored on, so a zoom that hits a bound stays anchored where
- * the pointer is. A pan (equal scales) passes through.
+ * the pointer is. A flipped axis stays flipped. A pan (equal scales) passes through.
  */
 export function clampZoomAbout(prev: View, next: View, min: number, max: number): View {
-  const s0 = prev.scale.x;
-  const s1 = next.scale.x;
-  const clamped = Math.min(max, Math.max(min, s1));
   // A pan has no anchor to rescale about, so it passes through even outside the range;
   // the next zoom brings the view back inside it.
-  if (clamped === s1 || s0 === s1) return next;
-  // The screen point both views agree on: p / s0 + x0 = p / s1 + x1.
-  const inv = 1 / s0 - 1 / s1;
-  const px = (next.x - prev.x) / inv;
-  const py = (next.y - prev.y) / inv;
-  // The same point under the clamped scale.
-  return {
-    x: prev.x + px / s0 - px / clamped,
-    y: prev.y + py / s0 - py / clamped,
-    scale: { x: clamped, y: clamped },
-  };
+  const x = clampAxis(prev.x, prev.scale.x, next.x, next.scale.x, min, max);
+  const y = clampAxis(prev.y, prev.scale.y, next.y, next.scale.y, min, max);
+  if (x.scale === next.scale.x && y.scale === next.scale.y) return next;
+  return { ...next, x: x.at, y: y.at, scale: { x: x.scale, y: y.scale } };
 }

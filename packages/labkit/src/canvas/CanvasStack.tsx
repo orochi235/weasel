@@ -241,19 +241,24 @@ export function CanvasStack({
           <div
             ref={containerRef}
             className={className ? `lk-canvas-stack ${className}` : 'lk-canvas-stack'}
-            data-lk-touch={touchMode(resolveGestures(gestures))}
             style={containerStyle}
           >
-            {layers.map((layer) => (
-              <canvas
-                key={layer.id}
-                ref={(el) => setCanvasRef(layer.id, el)}
-                className="lk-canvas-stack__canvas"
-                width={canvasPx.width}
-                height={canvasPx.height}
-                style={{ ...canvasCss, display: layer.visible ? 'block' : 'none' }}
-              />
-            ))}
+            {/* The touch policy sits on the layers, not the host, so it does not reach the overlay's controls. */}
+            <div
+              className="lk-canvas-stack__layers"
+              data-lk-touch={touchMode(resolveGestures(gestures))}
+            >
+              {layers.map((layer) => (
+                <canvas
+                  key={layer.id}
+                  ref={(el) => setCanvasRef(layer.id, el)}
+                  className="lk-canvas-stack__canvas"
+                  width={canvasPx.width}
+                  height={canvasPx.height}
+                  style={{ ...canvasCss, display: layer.visible ? 'block' : 'none' }}
+                />
+              ))}
+            </div>
             <LinkedCursor />
             <div className="lk-canvas-stack__overlay">{children}</div>
           </div>

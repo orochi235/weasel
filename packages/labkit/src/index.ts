@@ -168,6 +168,7 @@ export { fitView, fromWeaselView, toWeaselView } from './annotations/view';
 export type {
   CameraContextValue,
   CameraGestures,
+  CameraPublishOptions,
   CameraRegistry,
   CameraScopeProps,
   CameraView,

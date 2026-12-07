@@ -133,6 +133,7 @@ export function useTrialChromeContext({
   return useMemo<TrialChromeContext>(() => {
     const view2d = chromeView(record.view, cameraKind);
     const setZoom = (z: number): void => {
+      if (Number.isNaN(z)) return;
       if (camera) zoomCameraTo(camera, z);
       else if (view2d) writes.updateTrialView(trialId, withZoom(view2d, z));
     };

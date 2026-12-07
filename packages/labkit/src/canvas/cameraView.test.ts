@@ -63,4 +63,14 @@ describe('clampZoomAbout', () => {
     const pan: View = { x: 3, y: -2, scale: { x: 20, y: 20 } };
     expect(clampZoomAbout(at20, pan, 0.1, 8)).toBe(pan);
   });
+
+  it('keeps a y-up view y-up at the bound, about its anchor', () => {
+    // A 4x zoom about screen (100, 50) of a y-up view: world (100, -50) stays under it.
+    const up: View = { x: 0, y: 0, scale: { x: 1, y: -1 } };
+    const next: View = { x: 75, y: -37.5, scale: { x: 4, y: -4 } };
+    const out = clampZoomAbout(up, next, 0.5, 2);
+    expect(out.scale).toEqual({ x: 2, y: -2 });
+    expect(100 / out.scale.x + out.x).toBeCloseTo(100);
+    expect(50 / out.scale.y + out.y).toBeCloseTo(-50);
+  });
 });

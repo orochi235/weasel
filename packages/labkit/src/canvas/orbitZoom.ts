@@ -8,11 +8,7 @@ import {
 import { as3DView } from '../state/view';
 import type { CameraView } from './CameraInput';
 
-/** An orbit's magnification: its home distance over its distance now, so 1 at
- *  home, 2 halfway in. What the zoom chrome reads it as. */
-export function orbitZoom(camera: Camera3d, home: Camera3d | null): number {
-  return (home ?? camera).distance / camera.distance;
-}
+const ANY_DISTANCE = { minDistance: 0, maxDistance: Number.POSITIVE_INFINITY };
 
 /** What {@link orbitZoomView} reads, each at the moment it is asked. */
 export interface OrbitZoomSource {
@@ -24,16 +20,23 @@ export interface OrbitZoomSource {
 }
 
 /**
- * An orbit as a 2D `CameraView` whose scale is its {@link orbitZoom}, so the
- * zoom chrome a lab has for its 2D cameras — the steps, the percentage, actual
- * size — dollies an orbit with no 3D case of its own. Pan has no meaning here:
- * a view handed to `set` moves the distance and nothing else.
+ * An orbit as a 2D `CameraView` whose scale is its magnification: its home distance over its distance now, so 1 at
+ * home, 2 halfway in. The zoom chrome a lab has for its 2D cameras (the steps, the percentage, actual size) then
+ * dollies an orbit with no 3D case of its own. Pan has no meaning here: a view handed to `set` moves the distance
+ * and nothing else.
  */
 export function orbitZoomView(source: OrbitZoomSource): CameraView {
-  const homeDistance = (): number => (source.home() ?? source.get()).distance;
+  // With no home, 100% is the distance the orbit had when first asked, not whatever it has now.
+  let opening: number | undefined;
+  const homeDistance = (): number => {
+    const home = source.home();
+    if (home) return home.distance;
+    opening ??= source.get().distance;
+    return opening;
+  };
   return {
     get: (): View => {
-      const z = orbitZoom(source.get(), source.home());
+      const z = homeDistance() / source.get().distance;
       return { x: 0, y: 0, scale: { x: z, y: z } };
     },
     set: (next: View) => {
@@ -44,8 +47,10 @@ export function orbitZoomView(source: OrbitZoomSource): CameraView {
     },
     hostSize: source.hostSize,
     zoomOf: (view) => {
-      const camera = as3DView(view, source.limits());
-      return camera ? orbitZoom(camera, source.home()) : null;
+      // At the distance the orbit draws it at, as `get` reads: a retained view meets the distance limits only once
+      // it next moves.
+      const camera = as3DView(view, { ...source.limits(), ...ANY_DISTANCE });
+      return camera ? homeDistance() / camera.distance : null;
     },
     zoomRange: () => {
       const l = { ...DEFAULT_ORBIT_LIMITS, ...source.limits() };

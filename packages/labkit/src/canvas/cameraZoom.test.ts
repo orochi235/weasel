@@ -44,4 +44,11 @@ describe('zoomCameraTo', () => {
     expect(cam.view.scale.x).toBe(1.2);
     expect(cam.view.x + 100 / cam.view.scale.x).toBeCloseTo(100);
   });
+
+  it('ignores a NaN zoom', () => {
+    const cam = fakeCamera({ width: 200, height: 100 });
+    const before = cam.view;
+    zoomCameraTo(cam, Number.NaN);
+    expect(cam.view).toBe(before);
+  });
 });

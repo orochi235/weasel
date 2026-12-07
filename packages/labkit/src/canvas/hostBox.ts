@@ -36,11 +36,14 @@ export function bordersOf(el: HTMLElement): { left: number; top: number; x: numb
   };
 }
 
-/** `el`'s box, or `null` when there is no element. */
+/** `el`'s box, or `null` when there is no element or a transform collapses it, as `scale(0)` does: no client point
+ *  maps into it then. */
 export function hostBox(el: HTMLElement | null | undefined): HostBox | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   const { x: scaleX, y: scaleY } = clientScaleOf(el, r);
+  if (!(scaleX > 0 && scaleY > 0 && Number.isFinite(scaleX) && Number.isFinite(scaleY)))
+    return null;
   const border = bordersOf(el);
   return {
     left: r.left + border.left * scaleX,
@@ -54,11 +57,13 @@ export function hostBox(el: HTMLElement | null | undefined): HostBox | null {
 
 /**
  * How much the pages embedding `win` enlarge it: the scale an ancestor transform shows each frame element at, from
- * `win`'s up to the top-level page. A transform outside a frame's document is invisible to any measurement inside
- * it. 1 at the top level, and above a frame whose parent is another origin's.
+ * `win`'s up to the top-level page, along whichever axis it enlarges more, so a canvas backed at it is undersampled
+ * along neither. A transform outside a frame's document is invisible to any measurement inside it. 1 at the top
+ * level, and above a frame whose parent is another origin's.
  */
 export function embedScale(win: Window | null | undefined): number {
-  let scale = 1;
+  let x = 1;
+  let y = 1;
   for (let w = win; w; ) {
     let el: Element | null;
     try {
@@ -70,13 +75,20 @@ export function embedScale(win: Window | null | undefined): number {
     // CSS zoom on the frame or above it already reaches the frame's devicePixelRatio; only a transform does not.
     const zoom = el.currentCSSZoom || 1;
     const r = el.getBoundingClientRect();
-    scale *= clientScaleOf(
-      { getBoundingClientRect: () => r, offsetWidth: (el as HTMLElement).offsetWidth * zoom },
+    const frame = el as HTMLElement;
+    const scale = clientScaleOf(
+      {
+        getBoundingClientRect: () => r,
+        offsetWidth: frame.offsetWidth * zoom,
+        offsetHeight: frame.offsetHeight * zoom,
+      },
       r,
-    ).x;
+    );
+    x *= scale.x;
+    y *= scale.y;
     w = el.ownerDocument.defaultView;
   }
-  return scale;
+  return Math.max(x, y);
 }
 
 /** `el`'s size in its own layout px, or `null` when it has none. */

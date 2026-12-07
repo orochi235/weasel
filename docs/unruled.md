@@ -1489,6 +1489,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-07 (my call, scour fix 352): a labkit camera's own `contributions` and those `CameraContributionsContext`
+  hands it are merged with core's `mergeContributions`, so a contribution id or dep name given by both throws, as a
+  surface's do, rather than the host's binding entry quietly replacing the camera's while both installed the rest.
 - 2026-12-07 (my call, scour fix 349): inserting, removing, or moving a git graph command, or changing its kind, keeps
   each cherry-pick on the commit it named, renaming it to the id the replay now gives that commit. A pick naming a
   commit the edit takes out keeps the old id, which may then name another commit.

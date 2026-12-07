@@ -1,7 +1,12 @@
 .lk-canvas-stack {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   background: var(--wzl-surface-sunken);
+}
+
+.lk-canvas-stack__layers {
+  position: absolute;
+  inset: 0;
 }
 
 .lk-canvas-stack__canvas {

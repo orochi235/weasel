@@ -13,8 +13,10 @@ export function viewMiddle(camera: CameraView): { x: number; y: number } {
   return size ? { x: size.width / 2, y: size.height / 2 } : { x: 0, y: 0 };
 }
 
-/** Zoom `camera` to `zoom` about the middle of its view, within its range. */
+/** Zoom `camera` to `zoom` about the middle of its view, within its range. A NaN zoom, as an empty field parses to,
+ *  leaves it where it is. */
 export function zoomCameraTo(camera: CameraView, zoom: number): void {
+  if (Number.isNaN(zoom)) return;
   const { min, max } = camera.zoomRange();
   const scale = Math.min(max, Math.max(min, zoom));
   camera.set(atScale(camera.get(), scale, viewMiddle(camera)));

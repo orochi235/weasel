@@ -22,7 +22,7 @@ export { CanvasStackContext } from './CanvasStackContext';
 export type { LabZoomAtOptions } from './camera';
 export { centerOn, labZoomAt } from './camera';
 export type { CameraGestures } from './cameraGestures';
-export type { CameraRegistry } from './cameraRegistry';
+export type { CameraPublishOptions, CameraRegistry } from './cameraRegistry';
 export {
   CameraPublishContext,
   CameraRegistryContext,

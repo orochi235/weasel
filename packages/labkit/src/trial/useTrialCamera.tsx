@@ -172,6 +172,7 @@ export function useTrialCamera({
     zoom: view2d?.zoom ?? (view3d && orbitZoom ? orbitZoom.get().scale.x : 1),
     // Through the live camera where there is one, so this zooms as the chrome's does.
     setZoom: (z) => {
+      if (Number.isNaN(z)) return;
       if (registered) zoomCameraTo(registered, z);
       else if (view2d) setView(withZoom(view2d, z));
       else if (view3d) orbitZoom?.set({ x: 0, y: 0, scale: { x: z, y: z } });

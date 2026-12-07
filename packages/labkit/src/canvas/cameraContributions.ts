@@ -4,6 +4,7 @@ import {
   type DepName,
   type DepSource,
   layerAffordance,
+  mergeContributions,
   type SurfaceContribution,
   useOptionalDepRegistry,
   type ViewApi,
@@ -25,8 +26,25 @@ export interface CameraContributionRouting {
   affordanceAt?: (world: { x: number; y: number }) => AffordanceHit | null;
 }
 
+/** Run each registration and return a release of them all. One that throws releases those before it, then throws:
+ *  an effect that throws never returns its cleanup. */
+function registerAll(registrations: readonly (() => () => void)[]): () => void {
+  const offs: (() => void)[] = [];
+  const release = () => {
+    for (const off of offs.splice(0)) off();
+  };
+  try {
+    for (const register of registrations) offs.push(register());
+  } catch (err) {
+    release();
+    throw err;
+  }
+  return release;
+}
+
 /**
- * Install the input roles of `own` and of {@link CameraContributionsContext}'s contributions on a camera: each one's actions in `registry`, its deps in the dep registry
+ * Install the input roles of `own` and of {@link CameraContributionsContext}'s contributions on a camera, which may
+ * not share an id or a dep name: each one's actions in `registry`, its deps in the dep registry
  * in scope, its bindings in the dispatcher's entries, and its layers' `hitTest`s as the affordances those bindings
  * target, the last registered hit first, in the camera's frame-local world. A camera draws nothing, so the layers'
  * painting, `attach`, the frame hooks, overlays, views, markers and menus are left alone.
@@ -40,28 +58,28 @@ export function useCameraContributions(
   const depRegistry = useOptionalDepRegistry();
   const inherited = useContext(CameraContributionsContext);
   const contributions = useMemo(
-    () => (inherited.length === 0 ? own : [...(own ?? []), ...inherited]),
+    () => (own || inherited.length > 0 ? mergeContributions(own ?? NONE, inherited) : undefined),
     [own, inherited],
   );
 
   useEffect(() => {
     if (!contributions) return;
-    const offs = contributions.flatMap((c) => (c.actions ?? []).map((a) => registry.register(a)));
-    return () => {
-      for (const off of offs) off();
-    };
+    return registerAll(
+      contributions.flatMap((c) => (c.actions ?? []).map((a) => () => registry.register(a))),
+    );
   }, [contributions, registry]);
 
   useEffect(() => {
     if (!contributions || !depRegistry) return;
-    const offs = contributions.flatMap((c) =>
-      Object.entries(c.deps ?? {}).map(([name, source]) =>
-        depRegistry.register(name as DepName, source as DepSource<DepName>),
+    return registerAll(
+      contributions.flatMap((c) =>
+        Object.entries(c.deps ?? {}).map(
+          ([name, source]) =>
+            () =>
+              depRegistry.register(name as DepName, source as DepSource<DepName>),
+        ),
       ),
     );
-    return () => {
-      for (const off of offs) off();
-    };
   }, [contributions, depRegistry]);
 
   return useMemo(() => {

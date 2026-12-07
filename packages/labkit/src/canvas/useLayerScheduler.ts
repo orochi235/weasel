@@ -1,4 +1,4 @@
-import { useVisibleRaf } from '@weasel-js/core';
+import { useLatest, useVisibleRaf } from '@weasel-js/core';
 import { type RefObject, useEffect, useRef } from 'react';
 import type { ViewTransform2D } from '../instrument/types';
 import { DEFAULT_FRAME, type WorldFrame } from './worldSpec';
@@ -30,6 +30,29 @@ interface SchedulerOptions {
   onPaint?: () => void;
 }
 
+/** Paints one layer on a cleared canvas. What its `render` throws is logged, and its context state undone, so one
+ *  failing layer costs the others neither their frame nor a clean context. */
+function paintLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: CanvasLayerDescriptor,
+  view: ViewTransform2D,
+  frame: WorldFrame,
+  size: SchedulerOptions['size'],
+): void {
+  ctx.save();
+  try {
+    ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
+    ctx.clearRect(0, 0, size.width, size.height);
+    // Neither clearRect nor restore drops the current path, which a stroke would draw again.
+    ctx.beginPath();
+    layer.render(ctx, view, frame);
+  } catch (err) {
+    console.error(`[labkit] canvas layer ${JSON.stringify(layer.id)} threw`, err);
+  } finally {
+    ctx.restore();
+  }
+}
+
 export function useLayerScheduler({
   layers,
   view,
@@ -41,23 +64,28 @@ export function useLayerScheduler({
   onPaint,
 }: SchedulerOptions): void {
   const dirty = useRef<Set<string>>(new Set());
-  const lastRenderRef = useRef<Map<string, CanvasLayerDescriptor['render']>>(new Map());
+  const lastRef = useRef<Map<string, Pick<CanvasLayerDescriptor, 'render' | 'visible'>>>(new Map());
 
+  // Only a layer whose own paint could differ is dirtied: a new array replacing one descriptor leaves the rest.
   useEffect(() => {
     for (const layer of layers) {
-      const prev = lastRenderRef.current.get(layer.id);
-      if (prev !== layer.render) dirty.current.add(layer.id);
-      lastRenderRef.current.set(layer.id, layer.render);
+      const prev = lastRef.current.get(layer.id);
+      if (!prev || prev.render !== layer.render || (layer.visible && !prev.visible)) {
+        dirty.current.add(layer.id);
+      }
+      lastRef.current.set(layer.id, { render: layer.render, visible: layer.visible });
     }
-    for (const id of [...lastRenderRef.current.keys()]) {
-      if (!layers.find((l) => l.id === id)) lastRenderRef.current.delete(id);
-    }
+    const ids = new Set(layers.map((l) => l.id));
+    for (const id of [...lastRef.current.keys()]) if (!ids.has(id)) lastRef.current.delete(id);
+    for (const id of [...dirty.current]) if (!ids.has(id)) dirty.current.delete(id);
   }, [layers]);
 
+  // The layers as they are, not a trigger: a new layers array dirties only what the effect above finds changed.
+  const latestLayers = useLatest(layers);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-mark dirty when view or size changes
   useEffect(() => {
-    for (const layer of layers) dirty.current.add(layer.id);
-  }, [view, frame, size, layers]);
+    for (const layer of latestLayers.current) dirty.current.add(layer.id);
+  }, [view, frame, size, latestLayers]);
 
   // Painting only what is dirty is not the same as doing nothing: a hidden tab
   // still commits React updates, and the effect above marks every layer dirty
@@ -78,11 +106,7 @@ export function useLayerScheduler({
         if (!canvas) continue;
         const ctx = canvas.getContext('2d');
         if (!ctx) continue;
-        ctx.save();
-        ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
-        ctx.clearRect(0, 0, size.width, size.height);
-        layer.render(ctx, view, frame);
-        ctx.restore();
+        paintLayer(ctx, layer, view, frame, size);
         painted = true;
       }
       dirty.current.clear();

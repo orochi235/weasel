@@ -23,6 +23,7 @@ interface St {
 const ctxSpies = {
   save: vi.fn(),
   restore: vi.fn(),
+  beginPath: vi.fn(),
   setTransform: vi.fn(),
   clearRect: vi.fn(),
   translate: vi.fn(),

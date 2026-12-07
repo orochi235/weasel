@@ -23,9 +23,16 @@ function touchActions(gestures?: CameraGestures): string[] {
       <CanvasStack layers={[]} view={VIEW} onViewChange={() => {}} gestures={gestures} />
     </>,
   );
-  return [...container.querySelectorAll('.lk-stage, .lk-canvas-stack')].map(
+  return [...container.querySelectorAll('.lk-stage__underlay, .lk-canvas-stack__layers')].map(
     (el) => getComputedStyle(el).touchAction,
   );
+}
+
+/** Each touch-action from `el` up to the document, which the browser intersects to decide what a touch on `el` may do. */
+function touchActionsAbove(el: Element | null): string[] {
+  const out: string[] = [];
+  for (let at = el; at; at = at.parentElement) out.push(getComputedStyle(at).touchAction);
+  return out;
 }
 
 test('a camera that pans takes every touch', () => {
@@ -38,4 +45,25 @@ test('a camera that does not pan lets one finger scroll the page and keeps the p
 
 test('a camera that takes no touch leaves it all to the browser', () => {
   expect(touchActions({ drag: false, pinch: false })).toEqual(['auto', 'auto']);
+});
+
+test("a camera's touch policy does not reach the controls in its overlay", () => {
+  const { container } = render(
+    <>
+      <Stage
+        size={{ width: 10, height: 10 }}
+        view={VIEW}
+        onViewChange={() => {}}
+        overlay={<input type="range" className="lk-test-stage-range" />}
+      />
+      <CanvasStack layers={[]} view={VIEW} onViewChange={() => {}}>
+        <input type="range" className="lk-test-stack-range" />
+      </CanvasStack>
+    </>,
+  );
+  for (const control of ['.lk-test-stage-range', '.lk-test-stack-range']) {
+    expect(touchActionsAbove(container.querySelector(control)).every((t) => t === 'auto')).toBe(
+      true,
+    );
+  }
 });
