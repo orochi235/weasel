@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': minor
 ---
 
 A SMIL `fill-opacity` or `stroke-opacity` animation that starts at 0 keeps a translucent color's own alpha, rather than ending fully opaque.
