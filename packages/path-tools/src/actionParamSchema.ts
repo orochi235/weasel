@@ -23,16 +23,18 @@ import type { LinkAnchorParams } from './constraints/linkAnchor';
 import type { EditFilletParams } from './fillet/editFillet';
 import type { CycleFilletParams } from './fillet/filletCommands';
 
-/** A path effect's settings as params: every field but `kind`, each optional. */
-export type PathEffectParams<E> = { [K in Exclude<keyof E, 'kind'>]?: E[K] };
+/** A new path effect's settings as params: every field but `kind` and `foundHidden`, which the action records, each optional. */
+export type PathEffectParams<E> = { [K in Exclude<keyof E, 'kind' | 'foundHidden'>]?: E[K] };
 /** The `tween` action's params; its `reverse` also takes `'auto'`, handing the direction back to `autoAlign`. */
 export type TweenParams = Omit<PathEffectParams<TweenEffect>, 'reverse'> & { reverse?: boolean | 'auto' };
 /** The `setFillets` action's params. Either field left out keeps that part of each selected corner. */
 export type SetFilletsParams = { shape?: CornerShape; radius?: number };
+/** The settings an edit of an existing effect changes: all but `hideSources`, which only a new effect takes. */
+type EditedEffectParams<E> = Omit<PathEffectParams<E>, 'hideSources'>;
 /** The `editPathEffect` action's params: the effects' settings, and which nodes and effect kind they edit. */
-export type EditPathEffectParams = TweenParams & PathEffectParams<BendAlongEffect> & PathEffectParams<RepeatAlongEffect>
-  & PathEffectParams<TextAlongEffect> & PathEffectParams<RoughenEffect> & PathEffectParams<ZigzagEffect>
-  & PathEffectParams<PuckerBloatEffect> & { ids?: readonly string[]; kind?: PathEffect['kind'] };
+export type EditPathEffectParams = Omit<TweenParams, 'hideSources'> & EditedEffectParams<BendAlongEffect>
+  & EditedEffectParams<RepeatAlongEffect> & EditedEffectParams<TextAlongEffect> & EditedEffectParams<RoughenEffect>
+  & EditedEffectParams<ZigzagEffect> & EditedEffectParams<PuckerBloatEffect> & { ids?: readonly string[]; kind?: PathEffect['kind'] };
 
 /** `offsetPath`'s params: how far to grow each outline (a negative distance shrinks it), and how its corners join. */
 export type OffsetPathParams = { distance?: number; join?: OffsetPathOptions['join']; miterLimit?: number };
