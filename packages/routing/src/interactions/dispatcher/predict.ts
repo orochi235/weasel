@@ -11,7 +11,7 @@ import type { DispatchRecord } from './dispatchRecord';
 import type { InputEvent } from './matcher';
 import { routeThroughKeymap } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
-import { rank, verdictsOf, walk } from './walk';
+import { createWalkMemo, rank, verdictsOf, walk } from './walk';
 
 /** Whether a binding of the innermost open keymap matches `event` that its walk would ask: one whose action is
  *  registered and eligible. */
@@ -44,9 +44,10 @@ function routed(
   event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>, busy: boolean,
   collectBarred: boolean, evaluateShadowed: boolean,
 ): Route {
+  const tried = createWalkMemo();
   const walkPass = (passCtx: DispatcherContext): Pass => {
     const r = rank(event, passCtx, engaged, collectBarred);
-    return { ctx: passCtx, r, walked: walk(r, event, passCtx, null, evaluateShadowed) };
+    return { ctx: passCtx, r, walked: walk(r, event, passCtx, null, evaluateShadowed, tried) };
   };
   let last: Pass | null = null;
   const outcome = routeThroughKeymap(event, ctx, {

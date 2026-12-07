@@ -33,7 +33,7 @@ import { handOff } from './handOff';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
 import { bindsInKeymap, explain, keymapSettledRecord, resolveAll, resolveOnly } from './predict';
-import { rank, walk, type Attempt } from './walk';
+import { createWalkMemo, rank, walk, type Attempt } from './walk';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
 import type { Refusal } from '../actions/refusal';
@@ -144,9 +144,11 @@ export function createDispatcher(opts?: {
   function route(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
     const trace = ctx.trace?.recording() ? ctx.trace : null;
     const passes: Pass[] = [];
+    // A keymap's pass and the passes after it are one input: an action one of them asked, the rest do not ask again.
+    const tried = createWalkMemo();
     const walkPass = (passCtx: DispatcherContext): 'handled' | 'unhandled' => {
       const r = rank(event, passCtx, inFlight.engagedOwners(), trace !== null);
-      const walked = walk(r, event, passCtx, invoking(event, keymapRoutedOf(passCtx)), false);
+      const walked = walk(r, event, passCtx, invoking(event, keymapRoutedOf(passCtx)), false, tried);
       passes.push({ r, walked, ctx: passCtx });
       return walked.stop === 'fired' ? 'handled' : 'unhandled';
     };
