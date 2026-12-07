@@ -36,9 +36,17 @@ describe('guideHandles', () => {
     const wall = spec({ kind: 'wallpaper', angle: 0, spacing: 30, rowAngle: Math.PI / 2, rowSpacing: 20 });
     expect(guideHandles(wall, C, VIEW, 64)).toEqual([
       { handle: 'center', at: { x: 100, y: 100 } },
-      { handle: 'step', at: { x: 160, y: 100 } },
       { handle: 'row', at: { x: 100, y: 140 } },
+      { handle: 'step', at: { x: 160, y: 100 } },
     ]);
+  });
+
+  it('gives a press on a row handle sitting on the step handle to the row, which a drag can pull off it', () => {
+    const wall = spec({ kind: 'wallpaper', angle: 0, spacing: 30, rowAngle: 0, rowSpacing: 30 });
+    const layer = createSymmetryGuideLayer(source(wall));
+    for (const dx of [0, 2]) {
+      expect((layer.hitTest!(C.x + 30 + dx, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('row');
+    }
   });
 });
 

@@ -65,9 +65,10 @@ export function guideHandles(
     // A step its spacing or angle puts nowhere has no handle, as it draws no copy.
     if (Number.isFinite(x) && Number.isFinite(y)) out.push({ handle, at: { x, y } });
   };
-  if (spec.kind === 'repeat' || spec.kind === 'wallpaper') along('step', spec.angle, spec.spacing);
+  // The row above the step: where they meet, as on a collapsed lattice, the row is what drags them apart.
   if (spec.kind === 'wallpaper') along('row', spec.angle + spec.rowAngle, spec.rowSpacing);
-  else if (hasAxis(spec)) {
+  if (spec.kind === 'repeat' || spec.kind === 'wallpaper') along('step', spec.angle, spec.spacing);
+  if (hasAxis(spec)) {
     const d = screenDir(spec.angle, view);
     const reachPx = reach * Math.hypot(Math.cos(spec.angle) * view.scale.x, Math.sin(spec.angle) * view.scale.y);
     const dist = reach > 0 ? Math.max(knobPx, reachPx + 2 * clearPx) : knobPx;
