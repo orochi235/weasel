@@ -1,3 +1,4 @@
+import { deepEqual } from '@weasel-js/registry';
 import type { Affine, Point } from '@weasel-js/geom';
 import { statedFields, worldPoseOf, type NodeId, type Scene } from '@weasel-js/core';
 import { carryPose, isBox, type BoxPose } from './carry';
@@ -12,8 +13,18 @@ export interface CopyRun {
   /** How far the shown world sits from the document where the copies go, a scroll's offset, taken back out of each
    *  carried pose so the copy draws where the live one did. */
   shift: Point;
+  /** The layer of the group drawing the copy: a node on another parallax plane is not copied. */
+  layer: string;
   /** Where every node the bake cannot copy is reported. */
   skipped: NodeId[];
+}
+
+/** Whether layers `a` and `b` draw in one plane: neither a parallax plane, or both the same one. A copy carried into
+ *  another plane moves with the camera, which no stored pose reproduces. */
+function samePlane(scene: AnyScene, a: string, b: string): boolean {
+  if (a === b) return true;
+  const plane = (l: string) => scene.layers.find((r) => r.id === l)?.parallax;
+  return deepEqual(plane(a), plane(b));
 }
 
 /** `pose` moved back by `shift`: from where it shows to where it is stored. */
@@ -51,6 +62,10 @@ export function copyAll(scene: AnyScene, ids: readonly NodeId[], parent: NodeId,
 function copySubtree(scene: AnyScene, id: NodeId, parent: NodeId, run: CopyRun, copyOf: Map<NodeId, NodeId>): void {
   const node = scene.get(id);
   if (!node) return;
+  if (!samePlane(scene, node.layer, run.layer)) {
+    run.skipped.push(id);
+    return;
+  }
   const derived = node.dependsOn !== undefined && node.derivePose !== undefined;
   const world = worldPoseOf(scene, id, 'shown');
   // A derived pose is placed by what it derives from, and falls back to the carried one when that gives none.

@@ -66,3 +66,17 @@ describe('bakeSymmetry, on a scrolled group', () => {
     expect(shown(copy!)).toEqual({ x: -before.x - 10, y: before.y });
   });
 });
+
+describe('bakeSymmetry, with a leaf on another parallax plane', () => {
+  it('reports the leaf in skipped and makes no copy of it', () => {
+    const scene = createScene<unknown, 'main' | 'near', RectPose>({
+      systemLayers: [{ id: 'main' }, { id: 'near', parallax: { pan: 0.5 } }], registry: symmetryRegistry,
+    });
+    const group = createSymmetry(scene as never).create({ center: { x: 0, y: 0 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } });
+    scene.add({ kind: 'mark', layer: 'main', parent: group, id: asNodeId('sq'), pose: { x: 20, y: 10, width: 10, height: 10 }, data: {} });
+    scene.add({ kind: 'mark', layer: 'near', parent: group, id: asNodeId('fg'), pose: { x: 40, y: 10, width: 10, height: 10 }, data: {} });
+    const result = bakeSymmetry(scene as never, group)!;
+    expect(result.skipped).toEqual(['fg']);
+    expect(scene.childrenOf(result.group)).toHaveLength(3);
+  });
+});

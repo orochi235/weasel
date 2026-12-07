@@ -9,8 +9,9 @@ export { carryPose, type BoxPose } from './carry';
 export interface BakeResult {
   /** The plain group that replaced the symmetry group. */
   group: NodeId;
-  /** Leaves whose pose is not a box, which kept their place but whose
-   *  copies were not made. */
+  /** Nodes that kept their place but whose copies were not made: a leaf
+   *  whose pose is not a box, and one on another parallax plane than the
+   *  group, whose live copies move with the camera. */
   skipped: NodeId[];
 }
 
@@ -20,7 +21,8 @@ export interface BakeResult {
  * draws copies, a symmetry group or any other, is baked first, so the copies
  * hold real nodes for its copies too. A copy keeps its leaf's data, and its pose is
  * carried through the copy's transform by {@link carryPose}; a leaf whose pose
- * is not a box is reported in `skipped`. Returns `null` when `id` is not a
+ * is not a box, or whose layer is another parallax plane than the group's, is
+ * reported in `skipped` and not copied. Returns `null` when `id` is not a
  * symmetry group, and throws, changing nothing, when it is locked or when a node
  * it holds would sit in a singular frame once the group is replaced, where no
  * stored pose keeps it where it drew. A locked node inside bakes like
@@ -70,7 +72,7 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
     throw new Error(`bakeSymmetry: "${unplaced[0]}" would sit in a singular frame under the plain group, where it cannot stay where it drew`);
   }
   const shift = shownShift(scene, children);
-  for (const m of copies) copyAll(scene, children, plain, { m, shift, skipped });
+  for (const m of copies) copyAll(scene, children, plain, { m, shift, layer: group.layer, skipped });
   retarget(scene, id, plain);
   scene.remove(id);
   return { group: plain, skipped: [...new Set(skipped)] };
