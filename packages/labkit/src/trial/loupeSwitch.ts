@@ -12,8 +12,6 @@ import type { LoupeBindings } from './TrialChrome';
 /** What an eyedropper reads at a client point, in CSS px: a color, or null where there is none to give. */
 export type LoupeSampler = (client: { x: number; y: number }) => string | null;
 
-const NO_SAMPLE: LoupeSampler = () => null;
-
 /**
  * A lab's loupe switch, which every trial's toolbar toggle drives. The lab's loupe reports itself through `mount`,
  * and turns its latched lens on and off as `on` does.
@@ -33,8 +31,8 @@ export interface LabLoupeSwitch {
 /** A lab's loupe switch, off, with no loupe mounted. */
 export function createLabLoupeSwitch(): LabLoupeSwitch {
   const changes = createEmitter();
-  const samplers: LoupeSampler[] = [];
-  let mounts = 0;
+  // One entry per mount, so a release removes its own registration even when two share a sampler.
+  const mounts: { sample: LoupeSampler | undefined }[] = [];
   let on = false;
   const set = (next: boolean) => {
     if (next === on) return;
@@ -43,20 +41,27 @@ export function createLabLoupeSwitch(): LabLoupeSwitch {
   };
   return {
     mount(sample) {
-      mounts++;
-      if (sample) samplers.push(sample);
+      const entry = { sample };
+      mounts.push(entry);
       changes.emit();
       return () => {
-        mounts--;
-        if (sample) samplers.splice(samplers.indexOf(sample), 1);
-        if (mounts === 0) on = false;
+        const at = mounts.indexOf(entry);
+        if (at < 0) return;
+        mounts.splice(at, 1);
+        if (mounts.length === 0) on = false;
         changes.emit();
       };
     },
-    mounted: () => mounts > 0,
+    mounted: () => mounts.length > 0,
     on: () => on,
     setOn: set,
-    sample: (client) => (samplers.at(-1) ?? NO_SAMPLE)(client),
+    sample: (client) => {
+      for (let i = mounts.length - 1; i >= 0; i--) {
+        const sample = mounts[i]?.sample;
+        if (sample) return sample(client);
+      }
+      return null;
+    },
     subscribe: (fn) => changes.subscribe(fn),
   };
 }
