@@ -139,3 +139,19 @@ describe('records stored without their meta', () => {
     expect(backing.has(P + META_RECORD)).toBe(false);
   });
 });
+
+describe('records stored by an older labkit', () => {
+  it('writes them back at the current version once opened', async () => {
+    const backing = new Map<string, unknown>();
+    backing.set(P + trialRecord('w1'), { ...trial('w1'), order: 3 });
+    backing.set(P + META_RECORD, { version: 4, mode: 'light' });
+    const opened = await open(backing);
+    expect(ids(opened)).toEqual(['w1']);
+    await opened.close();
+    expect(backing.get(P + META_RECORD)).toEqual({
+      version: CURRENT_DOCUMENT_VERSION,
+      mode: 'light',
+    });
+    expect(backing.get(P + trialRecord('w1'))).toMatchObject({ order: 3 });
+  });
+});

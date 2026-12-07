@@ -98,12 +98,19 @@ export interface LabMeta {
 
 const isObject = isPlainObject;
 
-/** A document as the records a lab stores it in, `meta` last — so a write in
+/** A document as the records a lab stores it in, each trial at its place in `orders` or else its index, `meta`
+ *  last — so a write in
  *  this order that stops partway leaves no `meta`, and the next open folds the
  *  old storage again rather than trusting a partial set. */
-export function recordsOfDocument(doc: LabDocument): [string, unknown][] {
+export function recordsOfDocument(
+  doc: LabDocument,
+  orders?: ReadonlyMap<string, number>,
+): [string, unknown][] {
   return [
-    ...doc.trials.map((t, order): [string, unknown] => [trialRecord(t.id), { ...t, order }]),
+    ...doc.trials.map((t, i): [string, unknown] => [
+      trialRecord(t.id),
+      { ...t, order: orders?.get(t.id) ?? i },
+    ]),
     ...doc.saves.map((s): [string, unknown] => [saveRecord(s.id), s]),
     [LAYOUT_RECORD, doc.layout],
     [UNDOCK_RECORD, doc.undockedPanels],

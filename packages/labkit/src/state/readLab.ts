@@ -61,7 +61,10 @@ function labOfJoined(
 ): ReadLab {
   const outcome = runMigrations(joined.doc, MIGRATIONS, CURRENT_DOCUMENT_VERSION);
   if (outcome.ok) {
-    return { doc: normalizeDocument(outcome.doc, mode), orders: joined.orders };
+    const doc = normalizeDocument(outcome.doc, mode);
+    // Stored in the new shape and stamped with the new version, so a tab on the older labkit stops writing.
+    const rewrite = outcome.migrated ? recordsOfDocument(doc, joined.orders) : undefined;
+    return { doc, orders: joined.orders, ...(rewrite ? { rewrite } : {}) };
   }
   const why =
     outcome.reason === 'future' ? 'are from a newer version of labkit' : 'failed to migrate';
