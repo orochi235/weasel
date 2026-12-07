@@ -926,6 +926,363 @@
      5
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "Wheel handoff drops the axis the local scroller can't consume instead of chaining it to an ancestor",
+   "where": "packages/labkit/src/loupe/lens/scrollByWheel.ts:65",
+   "severity": "low",
+   "scenario": "a diagonal trackpad gesture over a horizontal scroller nested in a vertical document scrolls only horizontally; the native event is canceled, so the vertical component never reaches the document",
+   "fix": [
+    "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+   ],
+   "size": "function",
+   "cause": "per-element handling rather than per-axis",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "closeLens drops a lens's hold only under Follow, so closing a quick lens (which holds a Glass body) by a quick-key tap leaves its hold to be cleaned up only if the host api notices the deletion",
+   "where": "packages/labkit/src/loupe/lens/lensActionDefs.ts:258 (closeLens), :345 (quick onEnd tap path)",
+   "severity": "low",
+   "scenario": "open a quick lens with F2 and hold it while the pointer moves (followMove → `api.follow(..., carried)` takes `scene.overrides.hold()` on the Glass lens's body), release, then tap F2 again while moving: the tap path calls `closeLens`, which calls `api.unfollow` only when `s.aim === 'follow'`; the quick lens is Glass, so the hold on the deleted body is never dropped by the actions. `createLensApi` happens to release it from its scene watch, but `LensActionApi`'s contract (and `lensApiFixture`, which has no watch) does not; any host api built to the contract keeps an override for a deleted node id. Holds are taken under any aim `follow()` is called with, so closeLens should unfollow whenever the lens may be held (or the tap path should call `api.unfollow(lensId)` as the drag path does).",
+   "fix": [
+    "packages/labkit/src/loupe/lens/lensActionDefs.ts"
+   ],
+   "size": "line",
+   "cause": "hold release keyed on aim, not on whether a hold exists",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D3",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Pixel grid draws lines past the capture's edge, over area with no captured pixels",
+   "where": "packages/labkit/src/loupe/lens/pixelGrid.ts:128 (drawPixelGrid)",
+   "severity": "low",
+   "scenario": "the tint loop is bounded by `columns` and `rows`, but the line loops run from the origin to `size.width` / `size.height` whatever the capture's extent. A capture smaller than the cell, such as a reticle near the page's right or bottom edge where the capture box is clipped, or one whose `at` puts its first pixel inside the cell, gets boundary lines drawn across the empty part of the cell, so it reads as captured pixels that are not there. The lines should stop at `origin + columns*step` and `origin + rows*step`.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/pixelGrid.ts"
+   ],
+   "size": "function",
+   "cause": "line loops ignore capture extent",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D5",
+    "sightings": [
+     3,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "paintDifference returns without drawing while the lens clears its message, so the previous diff is shown as if current",
+   "where": "packages/labkit/src/loupe/lens/difference.ts:85 (paintDifference)",
+   "severity": "low",
+   "scenario": "when `readBitmap` returns null for either capture (no 2d context), `paintDifference` returns 0 without touching `canvas`. LensDifference then calls `say(null)` (LensSlot.tsx:176), which un-hides the canvas, and the last diff drawn, for a different reticle, factor or comparison, is shown as this one. The early return should clear the canvas, or LensDifference should report that nothing was drawn.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/difference.ts",
+    "packages/labkit/src/loupe/lens/LensSlot.tsx"
+   ],
+   "size": "function",
+   "cause": "failed draw path leaves the old image and reports success",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D8",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A press on a lens in a multi-lens selection focuses the first selected lens instead of the one pressed",
+   "where": "packages/labkit/src/loupe/lens/useFocusReports.ts:20 (report), :41 (end)",
+   "severity": "low",
+   "scenario": "lenses A and B both selected (Shift+click, or a marquee); the user presses a chrome toggle on A (focus → A), then presses B's body. The selection stays as it was, so `end` calls `report()`, which reports `scene.getSelection()[0]`, which is A. The lens actions keep landing on A even though the press was on B. The same happens when Shift+click adds B to [A]: the subscriber reports A, not the lens just clicked. The press handler already has `e.target.closest('.lk-lens-hit')` with `data-node`, which names the pressed lens.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/useFocusReports.ts"
+   ],
+   "size": "function",
+   "cause": "focus derived from selection order instead of from the press target",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D9",
+    "sightings": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A press on a Follow lens's own body hits its reticle, because the lens canvas still picks the reticle",
+   "where": "packages/labkit/src/loupe/lens/lensShapes.ts:46 (lensShapes, labkit:lens-reticle matches/silhouette)",
+   "severity": "medium",
+   "scenario": "Set a lens to Follow (Alt+L, F) and move the pointer onto that lens's body. `loupe.follow` hears hover on the whole lab body, which holds the lens layer, so the reticle is held centered on the pointer, inside the body, and it paints above the body (it was inserted after it). Press the body to select or drag it: the press reaches the dispatcher through the body's hit box, and the canvas picks the topmost silhouette at that point, which is the Follow reticle. `lensShapes` gives it a silhouette for every aim but Glass. So the reticle gets selected and the drag writes `setPose` to it while the hold keeps overriding it: nothing visibly moves, and the body cannot be dragged at all while it is under the pointer. The press should take the body. `hitBoxesOf` already drops a Follow reticle's DOM box for this reason (\"a box would take every press meant for the trial\"), but the scene pick still answers for it. `held: 'optional'` on `loupe.follow` also keeps the reticle under the pointer throughout the drag.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/lensShapes.ts"
+   ],
+   "size": "line",
+   "cause": "Follow reticle left pickable in the scene",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D14",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The aim actions (pinned, follow, glass) stay enabled when the lens already has that aim, unlike every other lens setting action",
+   "where": "packages/labkit/src/loupe/lens/lensActionDefs.ts:258 (lensLifeActions)",
+   "severity": "low",
+   "scenario": "With a Pinned lens current, `loupe.aim.pinned` is enabled: the palette and keymap list it as available, and firing it applies `setAimOps(... 'pinned')`, which returns `[]`, so it does nothing. Every action built with `set` reports `NotApplicable` when its write would change nothing (`changes(...)`). So \"does this action do anything here\" gets two different answers: Source: live on a live lens is disabled, but Aim: pinned on a pinned lens is not.",
+   "size": "function",
+   "cause": "aim actions built with `on`, skipping the no-change check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D16",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "intoFrames maps a point into a frame using the frame's horizontal scale on both axes",
+   "where": "packages/labkit/src/loupe/lens/intoFrames.ts:23 (intoFrames)",
+   "severity": "low",
+   "scenario": "An isolated story frame scaled unevenly (`transform: scale(1, 0.5)`, or a pane stretched on one axis). `scale` is `box.width / offsetWidth` = 1 and is used for `top` and `y` too, so a wheel under a lens is dispatched to the frame at twice the true y. It lands on the wrong element or misses the frame's viewport. The y axis should use `box.height / offsetHeight`.",
+   "size": "line",
+   "cause": "one scale for both axes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D17",
+    "sightings": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A new lens on a lab body narrower than the lens body hangs off the right edge",
+   "where": "packages/labkit/src/loupe/lens/lensApi.ts:72 (bodyBeside)",
+   "severity": "low",
+   "scenario": "The lab body (the region) is under 160px wide, e.g. a narrow sidebar layout or a small embedded lab. `region.left + half > region.right - half`, and geom's `clamp` returns `lo` when the bounds cross, so the body is centered at `left + 80` and runs past `right`, outside the lab body. The same happens vertically on a short body. It should center in the region when the region is smaller than the body.",
+   "size": "line",
+   "cause": "clamp with crossed bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D18",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "scrollByWheel walks light-DOM parents, so it skips the shadow-tree scrollers a slotted element sits in",
+   "where": "packages/labkit/src/loupe/lens/scrollByWheel.ts:43 (parentOf)",
+   "severity": "low",
+   "scenario": "content slotted into a web component whose shadow tree wraps the `<slot>` in an `overflow: auto` scroller. Under a lens, the wheel is handed to the slotted element; `parentOf` returns its `parentElement` (the host, in light DOM) and never visits the scroller around the slot, so the scroller does not scroll, although the browser's own scroll chaining follows the flat tree (`assignedSlot`) and would scroll it.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+   ],
+   "size": "line",
+   "cause": "light-tree parent instead of flat-tree parent",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D24",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Two quick toggles of the same lens setting merge into one undo entry that changes nothing",
+   "where": "packages/labkit/src/loupe/lens/lensScene.ts:248 (setLensOps)",
+   "severity": "low",
+   "scenario": "every `setLensOps` op carries `coalesceKey: lens:<id>:<sorted patch keys>`. The history recorder (`packages/history/src/recording.ts` `canCoalesce`) merges consecutive entries with the same keys inside its coalesce window. So pressing Alt+L then `t` twice in quick succession (token readout on, then off), or `v`/`x` back and forth, or toggling a chrome readout on and off, folds into one entry. Its net effect is no change, and the first Undo press visibly does nothing. Zoom-in pressed twice likewise becomes a single undo step. Discrete toggles should not share a coalesce key: keep the key only for continuous writes (the seam, the factor while dragging), which pass their own.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/lensScene.ts",
+    "packages/labkit/src/loupe/lens/lensActionDefs.ts"
+   ],
+   "size": "function",
+   "cause": "coalesce key on discrete toggles",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D25",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A canceled quick-lens press is treated as a tap and closes the lens",
+   "where": "packages/labkit/src/loupe/lens/lensActionDefs.ts:333 (quick action, onEnd)",
+   "severity": "low",
+   "scenario": "the quick lens is open, and F2 is pressed again and then canceled within 250 ms (window blur, a dialog taking focus, or the dispatcher canceling the held key). `onEnd` ignores its end reason and checks only the elapsed time, so the cancel runs `closeLens` and the lens disappears. A cancel should take the keep-or-unfollow path, not count as a tap.",
+   "size": "line",
+   "cause": "onEnd ignores end reason",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D26",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Ctrl+wheel (trackpad pinch) over a lens is passed through as a scroll of the story beneath instead of being left to zoom the page",
+   "where": "packages/labkit/src/loupe/lens/useWheelPassThrough.ts:40 (onWheel)",
+   "severity": "low",
+   "scenario": "the pointer is over a lens hit box above a story with a scroller and no wheel handler of its own; the user pinches on a trackpad, which arrives as `wheel` with `ctrlKey: true`. Nothing cancels the copy, so `scrollByWheel(beneath.el, copy)` scrolls the scroller by `deltaY` and returns true, and the hook calls `e.preventDefault()` on the original. The story scrolls and the browser's pinch zoom is suppressed. A trusted Ctrl+wheel never scrolls a box, and the hook's own comment promises to do what a browser does for a trusted wheel. Expected: with `ctrlKey` set, skip `scrollByWheel` and leave the original uncanceled unless the copy was canceled.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/useWheelPassThrough.ts",
+    "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+   ],
+   "size": "line",
+   "cause": "modifier ignored when emulating a native scroll",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D29",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Shift+wheel over a lens scrolls the story vertically, where a browser would scroll horizontally",
+   "where": "packages/labkit/src/loupe/lens/scrollByWheel.ts:61 (scrollByWheel)",
+   "severity": "low",
+   "scenario": "on Windows or Linux, a mouse wheel with Shift held arrives with `deltaY ≠ 0`, `deltaX = 0` and `shiftKey: true`. The browser scrolls that horizontally. `scrollByWheel` reads `wheelPixels(wheel)` as given, so over a lens a horizontal-only scroller (`overflow-x: auto`, no vertical room) does not move at all, and a box that can move both ways moves vertically. Expected: swap the axes for a `shiftKey` wheel that has no `deltaX`, as the platform does for a trusted wheel.",
+   "size": "line",
+   "cause": "shift axis swap not emulated",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D30",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A scroller with overscroll-behavior: contain that is at its end still hands the lens's wheel on to the page instead of stopping the chain",
+   "where": "packages/labkit/src/loupe/lens/scrollByWheel.ts:56 (scrollByWheel / canMove)",
+   "severity": "low",
+   "scenario": "a story has an inner list with `overscroll-behavior: contain` (or `none`), scrolled to its bottom, inside a page that can scroll. A trusted wheel down over the list scrolls nothing, because the list blocks scroll chaining. Through a lens, `canMove` is false for the list, so the loop goes on to `parentOf(el)` and scrolls the outer scroller or the document. Expected: the walk stops at an element whose computed `overscroll-behavior-x/y` is not `auto` on the moving axis, once that element is a scroll container.",
+   "size": "function",
+   "cause": "scroll chaining ignores overscroll-behavior",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D31",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Wheel pass-through hit-tests without piercing open shadow roots, so a wheel over a lens never reaches content inside a shadow tree beneath it",
+   "where": "packages/labkit/src/loupe/lens/useWheelPassThrough.ts:13 (onWheel); packages/labkit/src/loupe/lens/intoFrames.ts:20 (intoFrames)",
+   "severity": "low",
+   "scenario": "a story renders its scroller, or a canvas with a wheel-zoom listener, inside a web component's open shadow root. `elementFromPoint` retargets to the shadow host. `intoFrames` descends into frames but never into `host.shadowRoot.elementFromPoint`, so the copy is dispatched on the host. It cannot reach listeners inside the shadow tree: dispatching on the host never enters its shadow tree. `scrollByWheel` then starts its walk at the host and skips the inner scroller. Under a lens, the story's zoom and scroll stop working. `scrollByWheel`'s `parentOf` already climbs out of shadow roots, so a walk starting inside one is clearly meant to happen. Expected: follow the point down through open shadow roots, as is done for frames.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/intoFrames.ts"
+   ],
+   "size": "function",
+   "cause": "hit test does not descend into shadow roots",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D32",
+    "sightings": [
+     15
+    ]
+   }
   }
  ],
  "target": 2600,
