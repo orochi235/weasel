@@ -68,6 +68,8 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   /** The tree's last operation, kept at its root. */
   readonly lastOperation: LastOperationKeeper;
   private opHost: LastOperationHost | null = null;
+  /** The ids of the holds {@link live} is resolving, so one that holds itself through others ends. */
+  private readonly holding = new Set<string>();
 
   constructor(
     parent: ActionsNode | null,
@@ -89,12 +91,19 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return undefined;
   }
 
-  /** `a` as it runs from here: tuned, and a hold holding the action live here for its id, or none when that is gone. */
+  /** `a` as it runs from here: tuned, and a hold holding the action live here for its id, or none when that is gone
+   *  or holds, through other holds, itself. */
   private live(a: Action): Action | undefined {
     const target = heldActionId(a);
     if (target === undefined) return this.tuned(a);
-    const held = this.resolve(target);
-    return held ? this.tuned(holdingLive(a, held)) : undefined;
+    if (this.holding.has(a.id)) return cyclicHold(a);
+    this.holding.add(a.id);
+    try {
+      const held = this.resolve(target);
+      return held ? this.tuned(holdingLive(a, held)) : undefined;
+    } finally {
+      this.holding.delete(a.id);
+    }
   }
 
   /** Every tuning for `id` from the root down to here, root first. */
@@ -350,6 +359,17 @@ function enabledFor(a: Action, deps: ActionDeps, params: Record<string, unknown>
 }
 
 const NODES = new WeakMap<ActionsRegistry, ActionsNode>();
+
+const warnedCycles = new WeakSet<Action>();
+
+/** A hold that holds itself through other holds resolves as absent, warned of once per descriptor in dev. */
+function cyclicHold(a: Action): undefined {
+  if (IS_DEV && !warnedCycles.has(a)) {
+    warnedCycles.add(a);
+    console.warn(`weasel ActionsRegistry: the hold "${a.id}" holds itself through other holds, so it resolves as absent.`);
+  }
+  return undefined;
+}
 
 /** The tree node behind `registry`, when it is one of ours. */
 export function actionsNodeOf(registry: ActionsRegistry | null): ActionsNode | null {
