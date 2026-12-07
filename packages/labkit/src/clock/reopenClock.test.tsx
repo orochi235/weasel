@@ -205,3 +205,21 @@ describe('a paused trial clock reopened from config', () => {
     expect(clockOf().rate).toBe(-2);
   });
 });
+
+describe('a trial clock reopened and redeclared in one config change', () => {
+  it('leaves the outgoing clock alone, which may refuse the new declaration', async () => {
+    await mount((n) => (n > 0 ? { start: 0 } : { duration: 1000, start: 'end' }));
+    await config(1);
+    expect(clockOf().duration).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("records the replacement's position, not the outgoing clock's", async () => {
+    await mount((n) => ({ duration: 10_000, origin: n > 0 ? 100 : 0, ...(n > 0 ? { speeds: [1, 2] } : {}) }));
+    act(() => clockOf().seek(500));
+    const was = handle;
+    await config(1);
+    expect(handle).not.toBe(was);
+    expect(stored()).toMatchObject({ elapsed: clockOf().elapsed });
+    expect(clockOf().origin + clockOf().elapsed).toBe(500);
+  });
+});

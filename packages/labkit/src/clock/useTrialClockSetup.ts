@@ -37,17 +37,23 @@ interface Held {
   declared: ClockCapability;
   /** The hold waiting for `reopenAt`, while the effect that keeps the record has one. */
   restore: PlayheadHold | null;
+  /** The trial's record does not say where the clock opened, so the clock writes it. */
+  unrecorded: boolean;
 }
 
 function open(spec: ClockCapability, at: ClockPosition | undefined): Held {
-  return { ...reopenTrialClock(spec, at), declared: spec, restore: null };
+  const { handle, reopenAt } = reopenTrialClock(spec, at);
+  return { handle, reopenAt, declared: spec, restore: null, unrecorded: false };
 }
 
 /** `held`'s clock, last declared `from`, opened again from `spec` where it stands, or at the stored position it
  *  still waits for; paused, if it ran backward and `spec` cannot. */
 function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
   const at = held.restore?.pending() != null && held.reopenAt ? held.reopenAt : standing(held, from, spec);
-  return open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
+  const next = open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at);
+  // Recorded against `from`, which a reload would read against `spec`.
+  next.unrecorded = true;
+  return next;
 }
 
 /** Where `held`'s clock, last declared `from`, stands, for a clock opened from `spec`: carried as `declare` carries
@@ -86,14 +92,15 @@ function createSlot() {
  * makes none and StrictMode's second effect pass reuses the first one's. It
  * opens at `seed` when it is the first of the mount, or when `seed` changed
  * while there was none (a snapshot load turning it back on); else fresh. A new
- * `opening` while there is one has `remake` open it again.
+ * `opening` while there is one has `remake` open it again. `current` reads the clock as it stands, which a layout
+ * effect after this one's sees before React renders again.
  */
 function useSeededClock(
   opening: string | null,
   seed: ClockPosition | undefined,
   make: (at: ClockPosition | undefined) => Held | null,
   remake: (held: Held) => Held | null,
-): Held | null {
+): { held: Held | null; current: () => Held | null } {
   const [slot] = useState(createSlot);
   const held = useSyncExternalStore(slot.subscribe, slot.get, slot.get);
   /** The seed as the last clock was dropped; null before the mount's first. */
@@ -114,7 +121,7 @@ function useSeededClock(
     else
       slot.set(make(dropped.current === null || dropped.current.seed !== seed ? seed : undefined));
   }, [opening, latest, slot]);
-  return opening === null ? null : held;
+  return { held: opening === null ? null : held, current: slot.get };
 }
 
 interface Args {
@@ -157,7 +164,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     shape: string;
     spec: ClockCapability;
   } | null>(null);
-  const held = useSeededClock(
+  const { held, current } = useSeededClock(
     spec ? openingShape(spec) : null,
     record.clock,
     (at) => {
@@ -178,12 +185,14 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
 
   const shape = spec ? declaredShape(spec) : null;
   useLayoutEffect(() => {
-    if (!held || !spec || shape === null) return;
+    // `held` may be gone already: a reopen earlier in this commit opened its replacement from `spec`.
+    const now = current();
+    if (!now || !spec || shape === null) return;
     const last = lastDeclared.current;
-    lastDeclared.current = { handle: held.handle, shape, spec };
-    if (last?.handle !== held.handle || last.shape === shape) return;
-    held.handle.declare(spec);
-  }, [held, shape, spec]);
+    lastDeclared.current = { handle: now.handle, shape, spec };
+    if (last?.handle !== now.handle || last.shape === shape) return;
+    now.handle.declare(spec);
+  }, [held, current, shape, spec]);
 
   useEffect(() => {
     if (!handle || !clocks) return;
@@ -210,6 +219,10 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     const changed = () => {
       if (restore?.pending() == null) write();
     };
+    if (own?.unrecorded) {
+      own.unrecorded = false;
+      changed();
+    }
     // A playing clock notifies only when its run changes, so where it stands is written again as the page goes;
     // captured, so it lands ahead of the lab storage's own flush.
     const stopLeave = onLeave(() => clock.rate !== 0 && write(), { capture: true });
