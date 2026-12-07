@@ -5,6 +5,7 @@ import type { GestureBinding } from '../actions/binding';
 import { platformRoleKeys, resolveRoles, roleKeysOf } from '../actions/modifierRoles';
 import type { WorldPoint } from '../actions/invoker';
 import type { ModifierState } from '../../vocabulary';
+import { pendingKindOf } from '../../ingestion/ingestItems';
 import type { InputEvent } from './matcher';
 
 /**
@@ -47,6 +48,11 @@ export function worldPointOf(event: InputEvent): { x: number; y: number } | unde
 
 /** What a drop, a paste or a carry brings, for `Action.enabled`'s `carried`
  *  argument. Undefined for every other event. */
+/** Whether `event` is an OS drag still in flight, whose items are placeholders the browser fills in only at the drop. */
+export function isDragInFlight(event: InputEvent): boolean {
+  return event.kind === 'drop' && event.items.some((it) => pendingKindOf(it) !== undefined);
+}
+
 export function carriedBy(event: InputEvent): Carried | undefined {
   if (event.kind === 'carry') return { items: [], carry: { type: event.type, value: event.value } };
   return event.kind === 'drop' || event.kind === 'paste' ? { items: event.items } : undefined;

@@ -14,7 +14,7 @@ import type { ActionDeps } from '../actions/invoker';
 import { assembleEntries, scopeBindings } from '../../contributions/assemble';
 import type { DispatcherContext, ResolvedCandidate } from './dispatcherApi';
 import type { WalkStep } from './dispatchRecord';
-import { carriedBy, worldPointOf } from './inputFacts';
+import { carriedBy, isDragInFlight, worldPointOf } from './inputFacts';
 import { invokerFit } from './invokerFit';
 import type { BindingScope, InputEvent, MatchResult, ScopedBinding } from './matcher';
 import { affordanceOwnerOf, matchSortedWithBarred, specificity } from './matcher';
@@ -175,7 +175,8 @@ export function walk(
     // winner's invoke reuses the same bag. Shared with
     // `ActionsRegistry.trigger`, including the dev undeclared-read guard.
     const deps = createActionDeps(action, ctx.depRegistry);
-    const gate = action.enabled;
+    // A drag in flight is matched on its item types alone: `enabled` reads the real items, once the drop has them.
+    const gate = isDragInFlight(event) ? undefined : action.enabled;
     const enabled = gate
       ? gateEnabled(action, () => gate(deps, worldPointOf(event), carriedBy(event), resolveParams(bindingOptionsOf(match.binding)?.params), ctx.viewId))
       : true;
