@@ -11,4 +11,12 @@ describe('gitgraphSchema', () => {
     expect(field('mainBranch').set(DEV, '  ')).toBe(DEV);
     expect(field('mainBranch').set(DEV, 'trunk')).toMatchObject({ mainBranch: 'trunk' });
   });
+
+  it('sets a fractional branch order through the Order column', () => {
+    const order = gitgraphSchema.tables[0]!.columns(DEV, [])
+      .find((c) => c.key === 'order')!;
+    const d = { ...DEV, commands: [DEV.commands[0]!, { kind: 'branch' as const, name: 'dev', order: 1.5 }, DEV.commands[2]!] };
+    expect(order.set(d, [], 1, 2.5).commands[1]).toEqual({ kind: 'branch', name: 'dev', order: 2.5 });
+    expect(order.set(d, [], 1, Number.NaN)).toBe(d);
+  });
 });
