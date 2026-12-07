@@ -202,6 +202,40 @@ describe('useEyedropperTool', () => {
       expect(onPick.mock.calls).toEqual([['#222222']]);
     });
 
+    it('delivers a late answer to the onPick of its click, not one the host swapped in since', async () => {
+      const first = vi.fn();
+      const second = vi.fn();
+      let answer: (hex: string | null) => void = () => {};
+      const colorAt = () => new Promise<string | null>((resolve) => { answer = resolve; });
+      const { result, rerender } = renderHook(({ onPick }) => useEyedropperTool({ onPick }), { initialProps: { onPick: first } });
+      run(result.current, pixelDeps(colorAt), { press: { x: 0, y: 0 } });
+      rerender({ onPick: second });
+      answer('#333333');
+      await Promise.resolve();
+      expect(second).not.toHaveBeenCalled();
+      expect(first).toHaveBeenCalledExactlyOnceWith('#333333');
+    });
+
+    it('drops an answer that lands after the tool unmounts', async () => {
+      const onPick = vi.fn();
+      let answer: (hex: string | null) => void = () => {};
+      const colorAt = () => new Promise<string | null>((resolve) => { answer = resolve; });
+      const { result, unmount } = renderHook(() => useEyedropperTool({ onPick }));
+      run(result.current, pixelDeps(colorAt), { press: { x: 0, y: 0 } });
+      unmount();
+      answer('#444444');
+      await Promise.resolve();
+      expect(onPick).not.toHaveBeenCalled();
+    });
+
+    it('waits for a promise from another realm, which fails instanceof Promise', async () => {
+      const onPick = vi.fn();
+      const foreign = { then: (ok: (hex: string) => void) => { ok('#555555'); } };
+      const { result } = renderHook(() => useEyedropperTool({ onPick }));
+      run(result.current, pixelDeps(() => foreign as unknown as Promise<string>), { press: { x: 0, y: 0 } });
+      expect(onPick).toHaveBeenCalledExactlyOnceWith('#555555');
+    });
+
     it('takes the press as the screen point where no view is sourced, as on a 3D host', () => {
       const colorAt = vi.fn(() => '#000000');
       const { result } = renderHook(() => useEyedropperTool({ onPick: () => {} }));

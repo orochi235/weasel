@@ -39,10 +39,11 @@ export interface CreateStarToolOptions extends UseStarToolOptions {
 }
 
 /**
- * Drag-from-center star tool. Pointerdown sets center; drag determines
- * outer radius + rotation; release commits via `insertAction`. Inner
- * radius = outer × `innerRatio` (default 0.5). Point count defaults to
- * 5, adjustable mid-gesture via ArrowUp/Down or wheel.
+ * Star tool. A drag spans the star's box from the press, as the rect tool's
+ * does; with Alt held the press is its center instead. Release commits via
+ * `insertAction`. Inner radius = outer × `innerRatio` (default 0.5). Point
+ * count defaults to 5, adjustable mid-gesture via ArrowUp/Down or wheel,
+ * and Shift+wheel rotates it, Alt held or not.
  *
  * Live preview painted by the dispatcher overlay layer reading
  * `insertAction.overlay()`. Consumers wanting custom star geometry
@@ -90,12 +91,13 @@ export function createStarTool(options: CreateStarToolOptions = {}): Tool {
       },
       INSERT_REPOSITION_BINDING,
       {
-        spec: { kind: 'wheel', phase: 'engaged' },
+        // Alt is optional on both wheels: it flips the drag to center mode, and stays held through it.
+        spec: { kind: 'wheel', phase: 'engaged', mods: { alt: 'optional' } },
         actionId: 'star.adjustPoints',
         opts: { id: 'star.wheelPoints' },
       },
       {
-        spec: { kind: 'wheel', phase: 'engaged', mods: { shift: true } },
+        spec: { kind: 'wheel', phase: 'engaged', mods: { shift: true, alt: 'optional' } },
         actionId: 'insert.rotate',
         opts: { id: 'star.wheelRotation' },
       },

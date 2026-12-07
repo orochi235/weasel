@@ -32,15 +32,21 @@ function adapterPickEvery<TNode extends { id: string }, TPose>(
   };
 }
 
-/** The kit's range for a bare adapter: every node whose center lies in the box the two ends span. */
+/** The kit's range for a bare adapter: every node whose center lies in the box the two ends span, each where its
+ *  layer's plane paints it, as `adapterPickEvery` picks it. */
 function adapterBetween<TNode extends { id: string }, TPose>(
   adapter: SelectAdapter<TNode, TPose>,
   options: UseSelectToolOptions<TPose>,
 ): (from: string, to: string) => string[] {
-  return centersBetween<TPose>(adapter, (options.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>, {
-    ...(options.alphaOf ? { alphaOf: options.alphaOf } : {}),
-    ...(options.layerIsPainted ? { layerIsPainted: options.layerIsPainted } : {}),
-  });
+  return (from, to) => {
+    const camera = options.getView?.() ?? null;
+    const planeOf = camera ? createLayerPlaneLookup(adapter.getLayers?.(), camera) : null;
+    return centersBetween<TPose>(adapter, (options.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>, {
+      ...(options.alphaOf ? { alphaOf: options.alphaOf } : {}),
+      ...(options.layerIsPainted ? { layerIsPainted: options.layerIsPainted } : {}),
+      ...(planeOf ? { planeOf } : {}),
+    })(from, to);
+  };
 }
 
 /** The select tool: {@link createPickerSelectTool} with `options().pickEvery` and `options().between`, or the kit's

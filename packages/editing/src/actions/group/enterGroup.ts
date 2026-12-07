@@ -36,7 +36,7 @@ export function leaveGroupsOutside(
 }
 
 /**
- * `group.enter` — enters the group a press at the point would select. Bound to a double-click
+ * `group.enter` — enters the group a press at the double-click's press would select. Bound to a double-click
  * on a body by `useSelectTool`. It declines where that is not a group, so the double-click
  * falls through to text editing, path editing and the mode triggers.
  */
@@ -54,12 +54,14 @@ export function createEnterGroupAction(opts: EnterGroupOptions): Action {
     label: 'Enter group',
     eligible: { capability: 'creates-selection' },
     requires: ['enteredGroup'],
+    // A double-click's gate is asked at its press, as the dispatcher hands it, and its run looks there too.
     enabled: (deps, at, _carried, _params, viewId) =>
       (targetAt(deps, at, viewId) !== null ? true : ActionDisabledReason.NotApplicable),
     invoker: {
       timing: 'immediate',
       run: (deps, p) => {
-        const target = p?.world ? targetAt(deps, p.world, p.viewId) : null;
+        const at = p?.press ?? p?.world;
+        const target = at ? targetAt(deps, at, p?.viewId) : null;
         if (target !== null) deps.enteredGroup?.enter(target as NodeId);
       },
     },

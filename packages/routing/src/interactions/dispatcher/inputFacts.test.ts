@@ -61,3 +61,11 @@ it('gives the routed view and the held roles beneath a binding that names neithe
   } as never, { step: 2 }, { action: action as never, binding: { spec: { kind: 'click' }, actionId: 'a' } as never, viewId: 'main', apple: false });
   expect(p).toMatchObject({ viewId: 'main', roles: { fine: true }, step: 2 });
 });
+
+it.each(['click', 'doubleclick'] as const)('gives a %s the point its press landed on', (kind) => {
+  const p = immediateParams({
+    kind, x: 3, y: 4, pressX: 1, pressY: 2,
+    shiftKey: false, altKey: false, metaKey: false, ctrlKey: false,
+  } as never, undefined);
+  expect(p).toMatchObject({ world: { x: 3, y: 4 }, press: { x: 1, y: 2 } });
+});

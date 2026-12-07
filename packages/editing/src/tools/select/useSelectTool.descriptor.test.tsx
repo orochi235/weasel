@@ -29,3 +29,17 @@ describe('useSelectTool — default pickEvery reads the descriptor', () => {
     expect(result.current.sel.current).toEqual(['c']);
   });
 });
+
+describe('useSelectTool — reflection', () => {
+  it('declares its press, click and marquee bindings on Tool.def, as it runs them', () => {
+    const { result } = renderHook(() => {
+      const scene = useScene<object, 'default', CirclePose>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+      const sel = useSelection({ mode: 'single' });
+      return useSelectTool(sceneToAdapter(scene, { selection: sel, poseDescriptor: CIRCLE_POSE_DESCRIPTOR }) as never, {} as never);
+    });
+    const def = result.current.def as { bindings?: readonly { opts?: { id?: string } }[] } | undefined;
+    const declared = def?.bindings?.map((b) => b.opts?.id);
+    expect(declared).toEqual(result.current.bindings?.map((b) => b.opts?.id));
+    expect(declared).toEqual(expect.arrayContaining(['select.pick', 'select.collapseDeferred', 'select.marquee', 'select.clearOnClick']));
+  });
+});

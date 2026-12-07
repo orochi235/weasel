@@ -3,10 +3,10 @@ import { useLatest } from '@weasel-js/react';
 import type { View, Tool } from '@weasel-js/core';
 import type { LayerEnumerableAdapter, MoveAdapter, AreaSelectAdapter, PoseDescriptor } from '@weasel-js/core/engine';
 import { defineTool, topmostOf, rangeAmong } from '@weasel-js/core';
-import type { WorldPoint } from '@weasel-js/routing';
+import type { SelectionApi, WorldPoint } from '@weasel-js/routing';
 import { ANY_MODS } from '@weasel-js/gestures';
 import { createSelectPickAction } from './selectPick';
-import { createCollapseDeferredAction, type DeferredClick } from './collapseDeferred';
+import { createCollapseDeferredAction, createDeferredClicks } from './collapseDeferred';
 import { GROUP_LEAVE_PRESS_BINDING } from './groupEntry';
 import { createSelectDeepAction } from './selectDeep';
 import { isBodyOffChrome, isEmptyOffChrome } from './selectionContributions';
@@ -16,15 +16,18 @@ import type {} from '@weasel-js/core';
 /** Options for `useSelectTool`: how a point resolves to nodes, how a click
  *  chooses among them, and the appearance of the marquee. */
 export interface UseSelectToolOptions<TPose> {
-  /** Return ids of all objects whose painted body covers `world`.
-   *  Order doesn't matter — the tool collapses parent/child overlap via
-   *  `topmostOf`. When omitted, defaults to an AABB-vs-point walk of
+  /** Return ids of all objects whose painted body covers `world`, bottom
+   *  first. The tool collapses parent/child overlap via `topmostOf`, which
+   *  ranks the rest by the adapter's `compareZ` or `getZIndex`; an adapter
+   *  with neither takes the last id as topmost. When omitted, defaults to an AABB-vs-point walk of
    *  the adapter's tree using the pose descriptor. Override for tighter
    *  shapes (path / polygon hit-tests). `viewId` is the view the press
    *  landed in, where the host routes views. */
   pickEvery?: (world: WorldPoint, viewId?: string | null) => string[];
   /** Optional alt-aware selection-update hit returning the single id the
-   *  click should act on. */
+   *  click should act on. It chooses only among the nodes the hit test puts
+   *  under the pointer: a press the dispatcher classifies as empty never
+   *  reaches it. For bigger targets, widen the hit test (`pickTolerance`). */
   pickBest?: (world: WorldPoint, alt: boolean, selection: readonly string[], viewId?: string | null) => string | null;
   /** How to read poses for the default `pickEvery` and `between`. Default
    *  `AUTO_POSE_DESCRIPTOR`. */
@@ -70,7 +73,7 @@ export interface UseSelectToolOptions<TPose> {
   /** The camera of the view this tool picks for. With it, a node on an
    *  adapter layer carrying `parallax` (`getLayers`) is picked where that
    *  camera's plane paints it; without it, every layer is taken to move with
-   *  the camera. Ignored when `pickEvery` is supplied. */
+   *  the camera. Read by the default `pickEvery` and `between`. */
   getView?: () => View | null;
   /**
    * When this returns true, a toggle or range click must NOT change the
@@ -101,29 +104,6 @@ export type SelectAdapter<TNode extends { id: string }, TPose> =
   MoveAdapter<TNode, TPose>
   & AreaSelectAdapter
   & LayerEnumerableAdapter;
-
-/**
- * What the press classified, carried from `select.pick` (pointerDown) to
- * `select.collapseDeferred` (click) and to the tool's cursor.
- *
- * This is tool-local bookkeeping between two dispatches of the same gesture,
- * so it lives in a ref the tool owns rather than in dispatcher state.
- *
- * @internal
- */
-interface PressClassification {
-  /**
-   * Set when a press with no extend modifier hit an already-selected node
-   * inside a multi-selection, or a node inside a selected group.
-   *
-   * The selection is deliberately NOT collapsed on the press: the user may be
-   * starting a drag of the whole set, or of the group. If the gesture turns out to be a click,
-   * `select.collapseDeferred` collapses to this id on release, with the press's modifiers.
-   */
-  deferred: DeferredClick | null;
-}
-
-
 
 /** The routed view as a trailing argument, or none: a pick no view was routed for is asked as before. */
 function routed(viewId: string | null | undefined): [] | [string | null] {
@@ -215,14 +195,19 @@ const SELECT_TOOL_BINDINGS = [
  *    overlay layer, driven by areaSelectAction's `overlay()`.
  *  - moving and transforming the selection are not the tool's: they are the
  *    ambient bindings in `selectionContributions.ts`.
+ *
+ *  The empty-canvas click and marquee, like the ambient move bindings, read the
+ *  body class the dispatcher's `classifyTarget` reports. A host on its own
+ *  dispatcher wires one that answers `'empty'` where `pickEvery` finds nothing,
+ *  or a press there neither clears the selection nor starts a marquee.
  */
 export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   adapter: () => SelectAdapter<TNode, TPose>,
   options: () => UseSelectToolOptions<TPose> & Required<Pick<UseSelectToolOptions<TPose>, 'pickEvery'>>,
 ): Tool {
-  // What the last press classified. Written by `select.pick`, read by
-  // `select.collapseDeferred` and the cursor. See `PressClassification`.
-  const pressRef: { current: PressClassification } = { current: { deferred: null } };
+  // The click a press inside a multi-selection, or a selected group, held back: the user may be starting a drag of the
+  // whole set. Written by `select.pick`, spent by `select.collapseDeferred` on release, per canvas.
+  const deferrals = createDeferredClicks();
 
   // The node under a point, before any group above it is considered.
   const pickHit = (world: WorldPoint, alt: boolean, sel: readonly string[], viewId?: string | null): string | null => {
@@ -234,7 +219,7 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   };
 
   const extendLocked = () => options().extendClickLocked?.() === true;
-  const settled = () => { pressRef.current = { deferred: null }; };
+  const settled = (selection: SelectionApi) => { deferrals.hold(selection, null); };
   // A range among what a press inside `level` selects.
   const rangeIn = (level: string | null) => {
     const between = options().between;
@@ -247,11 +232,11 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   const pickAction = createSelectPickAction({
     pickHit, extendLocked, rangeIn,
     tree: () => adapter(),
-    pressed: (deferred) => { pressRef.current = { deferred }; },
+    pressed: (selection, deferred) => { deferrals.hold(selection, deferred); },
   });
-  const collapseDeferredAction = createCollapseDeferredAction(pressRef);
+  const collapseDeferredAction = createCollapseDeferredAction(deferrals);
 
-  const base = defineTool({
+  return defineTool({
     id: 'select',
     keybinding: { key: 'V' },
     capabilities: ['creates-selection'],
@@ -265,9 +250,8 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
       group: 'select',
     },
     actions: [pickAction, deepAction, collapseDeferredAction],
+    bindings: SELECT_TOOL_BINDINGS,
   });
-
-  return { ...base, bindings: SELECT_TOOL_BINDINGS };
 }
 
 /** {@link createPickerSelectTool} for the life of the calling component, reading `adapter` and `options` live. */

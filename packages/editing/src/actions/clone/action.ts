@@ -14,6 +14,7 @@ import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTa
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { beginDragSnap, snappedDelta } from '../move/dragSnap';
 import { createEmitter } from '@weasel-js/registry';
+import { selectPressedBody } from '../move/selectPressedBody';
 import * as coreOps from '@weasel-js/core/ops';
 
 interface CloneScratch {
@@ -179,18 +180,19 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
   activeCursor: 'copy',
   eligible: { capability: ['edits-page', 'creates-selection'] },
   modifierRoles: SNAP_ROLES,
-  requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap'],
+  requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
     start(ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle {
+      const restore = selectPressedBody(ctx);
       const selection = ctx.deps.operands;
       const scene = ctx.deps.scene;
       const applyOps = ctx.deps.applyOps;
 
-      if (!selection || !scene) return {};
+      if (!selection || !scene) { restore(); return {}; }
 
       const ids = selection.get() as NodeId[];
-      if (ids.length === 0) return {};
+      if (ids.length === 0) { restore(); return {}; }
 
       // Capture origin poses once at drag start.
       const frame = scenePoseFrame(scene);
@@ -203,7 +205,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
         originPoses.set(id, carryPose(descriptorOf(id), frame.world(id), toEdited));
       }
 
-      if (originPoses.size === 0) return {};
+      if (originPoses.size === 0) { restore(); return {}; }
 
       const scratch: CloneScratch = {
         ids: rootsAmong(scene, ids),

@@ -22,8 +22,8 @@ export function modifierStateOf(e: {
   return { alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey };
 }
 
-/** The world point an event landed on: `Action.enabled`'s position argument,
- *  and the `world` an immediate invoker's params carry. Undefined for events
+/** The world point an event landed on: `Action.enabled`'s position argument
+ *  (but a double-click's, {@link gatePointOf}), and the `world` an immediate invoker's params carry. Undefined for events
  *  with no position (keys, pastes, multitouch). */
 export function worldPointOf(event: InputEvent): { x: number; y: number } | undefined {
   switch (event.kind) {
@@ -45,6 +45,15 @@ export function worldPointOf(event: InputEvent): { x: number; y: number } | unde
   }
 }
 
+/** The point `Action.enabled` is asked at: where the event landed, but for a double-click its press, where its target
+ *  was classified, so a release drifting off the body the binding matched does not decline it. */
+export function gatePointOf(event: InputEvent): { x: number; y: number } | undefined {
+  if (event.kind === 'doubleclick' && event.pressX !== undefined && event.pressY !== undefined) {
+    return { x: event.pressX, y: event.pressY };
+  }
+  return worldPointOf(event);
+}
+
 /** What a drop, a paste or a carry brings, for `Action.enabled`'s `carried`
  *  argument. Undefined for every other event. */
 export function carriedBy(event: InputEvent): Carried | undefined {
@@ -61,8 +70,9 @@ export function carriedBy(event: InputEvent): Carried | undefined {
 export type ImmediateParams = {
   /** Where the event landed; a click's release. */
   world?: WorldPoint;
-  /** Where a click's press landed. Geometry placed at a click pins here, so
-   *  the drift between press and release can't move a snapped point. */
+  /** Where a click's or a double-click's press landed. Geometry placed at a
+   *  click pins here, so the drift between press and release can't move a
+   *  snapped point. */
   press?: WorldPoint;
   clientX?: number;
   clientY?: number;
@@ -160,7 +170,7 @@ function carried(event: InputEvent): ImmediateParams {
     case 'doubleclick':
       return {
         ...landed(event),
-        ...(event.kind === 'click' && event.pressX !== undefined && event.pressY !== undefined
+        ...(event.pressX !== undefined && event.pressY !== undefined
           ? { press: { x: event.pressX, y: event.pressY } } : {}),
       };
     // Only a `stage: 'press'` pointerdown reaches an immediate invoker: the

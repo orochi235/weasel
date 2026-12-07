@@ -40,7 +40,7 @@ export interface UseLassoToolOptions extends UseLassoSelectOptions {
  *
  *  The legacy `useLassoSelect` hook is removed — all gesture
  *  state, overlay rendering, and selection commit live in
- *  `lassoSelectAction` (see `src/interactions/actions/defaults/lassoSelect.ts`). */
+ *  `lassoSelectAction` (see `packages/editing/src/actions/lassoSelect/action.ts`). */
 export function createLassoTool(
   options: UseLassoToolOptions = {},
   /** Read for the vertex spacing at each gesture instead of `options.minVertexSpacing`. */

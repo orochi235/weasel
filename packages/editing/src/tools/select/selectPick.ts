@@ -1,7 +1,7 @@
 import { defineAction, type Action, type SelectionApi, type WorldPoint } from '@weasel-js/routing';
 import type { SelectModifiers } from '@weasel-js/select';
 import type { NodeId } from '@weasel-js/core';
-import { extendPressLocked, extendsSelection } from './extendPressLocked';
+import { extendPressLocked } from './extendPressLocked';
 import { pressTarget, type PressTargetTree } from '@weasel-js/core/engine';
 import { pressDecision, type PressTree } from './pressDecision';
 import type { DeferredClick } from './collapseDeferred';
@@ -18,8 +18,8 @@ export interface SelectPickOptions {
   tree: () => PressTree & PressTargetTree;
   /** What a range covers for a press inside `level`, or undefined to walk the selection's order. */
   rangeIn: (level: string | null) => Between | undefined;
-  /** Told the click the press held back, with the modifiers it was classified with, or null. */
-  pressed: (deferred: DeferredClick | null) => void;
+  /** Told the click the press held back for `selection`, with the modifiers it was classified with, or null. */
+  pressed: (selection: SelectionApi, deferred: DeferredClick | null) => void;
 }
 
 /**
@@ -45,7 +45,7 @@ export function createSelectPickAction(opts: SelectPickOptions): Action {
         const sel = selection.get();
         const hit = opts.pickHit(p.world, mods.alt, sel, p.viewId);
         if (hit === null) {
-          opts.pressed(null);
+          opts.pressed(selection, null);
           return;
         }
         const entered = deps.enteredGroup?.get() ?? null;
@@ -56,9 +56,9 @@ export function createSelectPickAction(opts: SelectPickOptions): Action {
         // modifiers, and `enabled` is evaluated without them.
         const intent = selection.intentOf(mods);
         const locked = extendPressLocked(intent, mods.shift === true, opts.extendLocked);
-        const press = pressDecision(top, sel, extendsSelection(intent), locked, tree);
+        const press = pressDecision(top, sel, intent, locked, tree);
         if (press.applyNow) applyClickIn(selection, top as NodeId, mods, intent === 'range' ? opts.rangeIn(entered) : undefined);
-        opts.pressed(press.deferred === null ? null : { id: press.deferred, mods });
+        opts.pressed(selection, press.deferred === null ? null : { id: press.deferred, mods });
       },
     },
   });

@@ -1,4 +1,4 @@
-import { boundsOfPath, type Path } from '@weasel-js/geom';
+import { boundsOfPath, pathIntersectsRect, type Path } from '@weasel-js/geom';
 import { pickWalk, type AdapterPickGates, type PickCandidate, type PickQuery, type PickSource } from 'canvas/pickWalk';
 import { adapterPickSource, type PickAdapter } from 'canvas/adapterPickSource';
 import { poseDescriptorForNode, visualBoundsViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
@@ -6,8 +6,8 @@ import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 
 /**
- * A range for the select tool over a bare adapter: every node a pick can reach whose center
- * lies in the box `from` and `to` span, as each is drawn in world (turned and framed), in paint
+ * A range for the select tool over a bare adapter: every node a pick can reach, and its ancestors' clips leave
+ * showing, whose center lies in the box `from` and `to` span, as each is drawn in world (turned and framed), in paint
  * order. Empty when either end is not reachable.
  */
 export function centersBetween<TPose>(
@@ -41,15 +41,20 @@ export function centersAmong<TPose>(
   };
 }
 
-/** A query every node passes, recording each one's box into `boxes`, carried out of `plane` when it has one. */
+/** A query every node its clips leave showing passes, recording each one's box into `boxes`, carried out of `plane`
+ *  when it has one. */
 function boxQuery<TPose>(boxes: Map<string, Bounds>, descriptor: PoseDescriptor<TPose>, plane: PlaneMap | null): PickQuery<TPose> {
+  const boxOf = (node: PickCandidate<TPose>, pose: TPose, derived?: Path | null): Bounds =>
+    derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, poseDescriptorForNode(descriptor, node));
   return {
-    hits: (node: PickCandidate<TPose>, pose: TPose, derived?: Path | null) => {
-      const box = derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, poseDescriptorForNode(descriptor, node));
+    intersectClips: true,
+    hits: (node, pose, derived) => {
+      const box = boxOf(node, pose, derived);
       boxes.set(node.id, plane === null ? box : rectFromPlane(plane, box));
       return true;
     },
-    clipAdmits: () => true,
+    // A node its clips hide whole is one no press can reach, so no range takes it either.
+    clipAdmits: (clip, node, pose, derived) => pathIntersectsRect(clip, boxOf(node, pose, derived)),
     inPlane: (map) => boxQuery(boxes, descriptor, map),
   };
 }

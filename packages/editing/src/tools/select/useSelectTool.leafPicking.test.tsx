@@ -18,8 +18,8 @@ import type { Fill } from '@weasel-js/paint';
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { useSelection } from '../../selection/useSelection';
 
-interface Item { shape?: string; fill?: Fill; color?: string }
-type Pose = { x: number; y: number; width: number; height: number };
+interface Item { shape?: string; fill?: Fill; color?: string; stroke?: unknown }
+type Pose = { x: number; y: number; width: number; height: number; rotation?: number };
 
 function harness(
   initial: UseSceneOptions<Item, 'default', Pose>['initial'],
@@ -110,5 +110,38 @@ describe('useSelectTool leafPicking', () => {
     ], { leafPicking: 'silhouette' });
     h.press(2, 2);
     expect(h.selection()).toEqual(['under']);
+  });
+
+  // 100×20 at the origin turned a quarter about its center (50, 10): drawn across x 40–60, y -40–60.
+  const UPRIGHT = [{
+    id: asNodeId('u'),
+    kind: 'mark' as const,
+    layer: 'default' as const,
+    pose: { x: 0, y: 0, width: 100, height: 20, rotation: Math.PI / 2 },
+    data: { shape: 'rect', fill: { paint: { color: '#000' } } },
+  }];
+
+  it.each(['aabb', 'silhouette'] as const)("%s picks a rotated shape where it is drawn, outside its unrotated box", (leafPicking) => {
+    const h = harness(UPRIGHT, { leafPicking });
+    h.press(50, 45);
+    expect(h.selection()).toEqual(['u']);
+  });
+
+  it("'aabb' misses a rotated shape inside its unrotated box, where nothing is drawn", () => {
+    const h = harness(UPRIGHT, { leafPicking: 'aabb' });
+    h.press(5, 10);
+    expect(h.selection()).toEqual([]);
+  });
+
+  it("'silhouette' picks a stroke where it reaches past the pose box", () => {
+    const h = harness([{
+      id: asNodeId('s'),
+      kind: 'mark' as const,
+      layer: 'default' as const,
+      pose: { x: 0, y: 0, width: 100, height: 100 },
+      data: { shape: 'rect', fill: { paint: { color: '#000' } }, stroke: { paint: { color: '#000' }, width: 10 } },
+    }], { leafPicking: 'silhouette' });
+    h.press(102, 50);
+    expect(h.selection()).toEqual(['s']);
   });
 });

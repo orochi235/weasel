@@ -55,6 +55,7 @@ function harness(scene: AnyScene, entered: string | null = null) {
   };
   return {
     pick: (x: number, y: number, mods: Partial<Mods> = {}) => run('select.pick', x, y, mods),
+    release: (x: number, y: number) => run('select.collapseDeferred', x, y, {}),
     deep: (x: number, y: number, mods: Partial<Mods> = {}) => run('select.deep', x, y, { meta: true, alt: true, ...mods }),
     selection: () => [...result.current.sel.current].sort(),
   };
@@ -67,14 +68,17 @@ describe('Cmd-click', () => {
     h.pick(55, 5, CMD);
     expect(h.selection()).toEqual(['a', 'b']);
     h.pick(5, 5, CMD);
+    h.release(5, 5);
     expect(h.selection()).toEqual(['b']);
   });
 
-  it('on a member of a multi-selection takes it out on the press', () => {
+  it('on a member of a multi-selection takes it out on the release, so a drag from the press moves it', () => {
     const h = harness(sceneOf([{ id: 'a', pose: rect(0, 0) }, { id: 'b', pose: rect(50, 0) }]));
     h.pick(5, 5);
     h.pick(55, 5, CMD);
     h.pick(55, 5, CMD);
+    expect(h.selection()).toEqual(['a', 'b']);
+    h.release(55, 5);
     expect(h.selection()).toEqual(['a']);
   });
 });
