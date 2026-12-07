@@ -25,7 +25,7 @@ export interface LinePass {
    * that viewport in CSS pixels, the unit a
    * line's width is given in. Depth is tested, not written, and blending is
    * straight alpha. The capabilities, depth mask, blend function, program,
-   * vertex array and array buffer it changes are put back as it found them.
+   * blend equation, vertex array and array buffer it changes are put back as it found them.
    */
   draw(
     vertices: Float32Array,
@@ -121,6 +121,8 @@ export function createLinePass(gl: WebGL2RenderingContext): LinePass {
         depthMask: gl.getParameter(gl.DEPTH_WRITEMASK) as boolean,
         blendFunc: [gl.BLEND_SRC_RGB, gl.BLEND_DST_RGB, gl.BLEND_SRC_ALPHA, gl.BLEND_DST_ALPHA]
           .map((p) => gl.getParameter(p) as number) as [number, number, number, number],
+        blendEquation: [gl.BLEND_EQUATION_RGB, gl.BLEND_EQUATION_ALPHA]
+          .map((p) => gl.getParameter(p) as number) as [number, number],
       };
 
       const logDepth = options.logDepth ?? null;
@@ -131,6 +133,7 @@ export function createLinePass(gl: WebGL2RenderingContext): LinePass {
       gl.uniform2f(p.halfViewport, Math.max(1, size.width) / 2, Math.max(1, size.height) / 2);
       if (logDepth) gl.uniform3fv(p.logDepth, logDepthUniform(logDepth));
       gl.enable(gl.BLEND);
+      gl.blendEquation(gl.FUNC_ADD);
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // A segment's quad winds whichever way its direction on screen turns it.
       gl.disable(gl.CULL_FACE);
@@ -151,6 +154,7 @@ export function createLinePass(gl: WebGL2RenderingContext): LinePass {
       set(gl.CULL_FACE, was.cull);
       gl.depthMask(was.depthMask);
       gl.blendFuncSeparate(...was.blendFunc);
+      gl.blendEquationSeparate(...was.blendEquation);
     },
 
     dispose() {
