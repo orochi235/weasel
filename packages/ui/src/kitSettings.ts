@@ -17,8 +17,8 @@ import { SNAP_RADIUS_PX } from './snap';
  *  `history.coalesceMs` holds until an app sets it. */
 export const HISTORY_COALESCE_MS = 800;
 
-const ms = (name: string, def: number, max: number, description: string) =>
-  pref.number(name, def, { description, min: 0, max, step: 10, unit: { scale: 1, suffix: 'ms' } });
+const ms = (name: string, def: number, max: number, description: string, min = 0) =>
+  pref.number(name, def, { description, min, max, step: 10, unit: { scale: 1, suffix: 'ms' } });
 
 const px = (name: string, def: number, description: string) =>
   pref.number(name, def, { description, min: 0, max: 48, step: 1, unit: PX_UNIT });
@@ -65,7 +65,8 @@ export const uiKitSettingsSchema = pref.group('Components', {
     icon: pref.boolean('Icon', HELP_ICON, { description: 'Mark a described row with an ⓘ beside its label.' }),
   }),
   toast: pref.group('Toasts', {
-    ttlMs: ms('Duration', DEFAULT_TTL_MS, 60000, 'How long a toast stays when it does not set its own time.'),
+    // A toast's delay must be above 0, so the least offered is one step.
+    ttlMs: ms('Duration', DEFAULT_TTL_MS, 60000, 'How long a toast stays when it does not set its own time.', 10),
   }),
   targets: pref.group('Targets', {
     curveKeyHitPx: px('Curve key', KEY_HIT_PX, 'How near a press must land to a keyframe to take it.'),
