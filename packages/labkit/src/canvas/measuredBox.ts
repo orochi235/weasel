@@ -17,6 +17,15 @@ export function backingDensity(width: number, height: number, dpr: number, scale
   return Math.min(wanted, Math.max(dpr, most));
 }
 
+/** Whether a client size and a layout size, both known, are more than rounding apart. */
+function differs(client: number, layout: number): boolean {
+  return client > 0 && layout > 0 && Math.abs(client - layout) > 0.5;
+}
+
+function ratio(client: number, layout: number): number {
+  return layout > 0 ? client / layout : 1;
+}
+
 /**
  * The element's layout size in CSS px and the backing density its canvases need, kept current. Measured from layout,
  * not from its client rect, which a scaled ancestor (a lens, a `<Stage>`) inflates or shrinks: the scale goes into
@@ -42,10 +51,11 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
       // Before the observer first reports, the offset size, rounded to whole px, stands in for it.
       const known = layout ?? { width: el.offsetWidth, height: el.offsetHeight };
       // Unscaled, the client rect is the box, read the same way on every call: a size that changed only in how it
-      // was rounded would place a view a second time.
-      const scaled = known.width > 0 && rect.width > 0 && Math.abs(rect.width - known.width) > 0.5;
+      // was rounded would place a view a second time. An ancestor may scale one axis alone.
+      const scaled = differs(rect.width, known.width) || differs(rect.height, known.height);
       const box = scaled ? known : rect;
-      const scale = (box.width > 0 ? rect.width / box.width : 1) * embedScale(win);
+      const scale =
+        Math.max(ratio(rect.width, box.width), ratio(rect.height, box.height)) * embedScale(win);
       const { width, height } = box;
       const dpr = backingDensity(width, height, win?.devicePixelRatio ?? 1, scale);
       setSize((prev) => {
