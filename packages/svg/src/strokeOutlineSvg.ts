@@ -76,11 +76,12 @@ export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly str
   const width = typeof stroke.width === 'number' ? stroke.width : stroke.width.px;
   const nonFinite = stroke.dash !== undefined && dashPattern(stroke.dash) === 'non-finite';
   const out = [
-    ...strokeAttrs.map((a) => (a.startsWith('stroke-width=') ? 'stroke-width="0"'
-      // A non-finite dash is no SVG dash list, so it rides in the private namespace beside the markers.
-      : MARKER_ATTR.test(a) || (a.startsWith(`${DASH}=`) && nonFinite) ? `${WEASEL_NS_PREFIX}:${a}` : a)),
+    ...strokeAttrs.filter((a) => !(nonFinite && a.startsWith(`${DASH}=`))).map((a) => (a.startsWith('stroke-width=') ? 'stroke-width="0"'
+      : MARKER_ATTR.test(a) ? `${WEASEL_NS_PREFIX}:${a}` : a)),
     `${WEASEL_NS_PREFIX}:${WIDTH}="${trimNumber(width)}"`,
   ];
+  // A non-finite dash is no SVG dash list, so it rides in the private namespace, each entry as written.
+  if (nonFinite) out.push(`${WEASEL_NS_PREFIX}:${DASH}="${stroke.dash!.map(String).join(' ')}"`);
   if (stroke.vertexWidths?.length) {
     // Array.from visits a sparse list's holes, which map skips, so each writes as unset in its place.
     const list = Array.from(stroke.vertexWidths, (e) => (e === undefined ? UNSET : widthToken(e))).join(' ');
