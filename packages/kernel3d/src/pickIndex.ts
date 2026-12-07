@@ -78,7 +78,7 @@ function sidePlanes(vp: Viewport3d, rect: ScreenRect): HalfSpace[] {
   ];
 }
 
-/** Every node is tag 1: a layer gate is the caller's, applied to each hit. */
+/** Every node carries tag bit 0, mask 1: a layer gate is the caller's, applied to each hit. */
 const EVERY = 1;
 
 class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
@@ -135,7 +135,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     let best: string | null = null;
     let bestRank = Infinity;
     let bestT = Infinity;
-    const q: ReachQuery = { wanted: EVERY, regions: [undefined, { ray: probe }] };
+    const q: ReachQuery = { wanted: EVERY, regions: [{ ray: probe }] };
     this.tree.collect(q, (id) => {
       const box = this.exact.get(id);
       const node = this.world.scene.get(id as NodeId);
@@ -156,7 +156,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
 
   inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate): NodeId[] {
     const found: string[] = [];
-    this.tree.collect({ wanted: EVERY, regions: [undefined, { planes: sidePlanes(vp, rect) }] }, (id) => {
+    this.tree.collect({ wanted: EVERY, regions: [{ planes: sidePlanes(vp, rect) }] }, (id) => {
       found.push(id);
     });
     const m = viewProjectionOf(vp);

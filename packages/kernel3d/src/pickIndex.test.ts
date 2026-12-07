@@ -372,6 +372,23 @@ describe('worldPickIndex', () => {
     expect(worldPickIndex(world).nearestOnRay(ray, null)).toBeNull();
   });
 
+  it('visits only the nodes near a ray or a small marquee, not the whole scene', () => {
+    const initial = Array.from({ length: 200 }, (_, i) => ({
+      kind: 'mark' as const, layer: 'solids' as const, pose: pose3({ x: (i % 20) * 10, y: Math.floor(i / 20) * 10, z: 0 }), data: {},
+    }));
+    const scene = createScene<TestData, TestLayer, Pose3>({ composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'solids' }], initial });
+    const vp: Viewport3d = { camera: createCamera({ target: { x: 0, y: 0, z: 0 }, distance: 30 }), width: WIDTH, height: HEIGHT };
+    const world: World3d<TestData, TestLayer> = { scene, viewport: () => vp, bounds: boundsOfTestNode };
+    let visited = 0;
+    const gate = () => { visited++; return true; };
+    worldPickIndex(world).nearestOnRay({ origin: { x: 0, y: 0, z: -50 }, direction: { x: 0, y: 0, z: 1 } }, null, Infinity, gate);
+    expect(visited).toBeLessThan(20);
+    visited = 0;
+    worldPickIndex(world).inScreenRect(vp, { x: WIDTH / 2 - 2, y: HEIGHT / 2 - 2, width: 4, height: 4 }, gate);
+    expect(visited).toBeLessThan(20);
+  });
+
   it('projects a node’s screen box with the data its override shows it with', () => {
     const scene = createScene<TestData, TestLayer, Pose3>({ composition: IDENTITY_POSE_COMPOSITION,
       systemLayers: [{ id: 'solids' }],
