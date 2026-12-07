@@ -34,4 +34,15 @@ describe('compileGitGraph layout', () => {
       expect(id.x + id.width).toBeLessThanOrEqual(800);
     }
   });
+
+  it('draws a cherry-pick\'s link straight from its source, not along the source\'s lane past later commits', () => {
+    const { marks, layout } = compile(graph([
+      { kind: 'commit', id: 'A' }, { kind: 'branch', name: 'dev' }, { kind: 'commit', id: 'B' }, { kind: 'commit', id: 'C' },
+      { kind: 'checkout', name: 'main' }, { kind: 'cherry-pick', id: 'B' },
+    ]), { width: 800, height: 300 });
+    const link = marks.find((m) => m.key === 'pick:5')!;
+    const coords = (link.data.path as { coords: Float32Array }).coords;
+    expect(coords).toHaveLength(4);
+    expect(layout.points[2]!.y).toBe(layout.points[1]!.y);
+  });
 });

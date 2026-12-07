@@ -80,8 +80,11 @@ function lines(layout: GitGraphLayout, lr: boolean, theme: PlotTheme): PlotMark[
     const source = history.commits.find((x) => x.id === from)!;
     const lane = laneIndex.get(source.branch)!;
     const to = at.get(c.id)!;
+    // A merge's link runs along the merged branch, whose head it leaves from; a pick's source may have commits after it
+    // there, so its link goes straight across.
+    const points = c.source !== undefined ? [at.get(from)!, to] : [at.get(from)!, onLane(lr, lanes[lane]!, to), to];
     marks.push(lineMark({
-      key: `${c.source !== undefined ? 'pick' : 'merge'}:${c.command}`, points: [at.get(from)!, onLane(lr, lanes[lane]!, to), to],
+      key: `${c.source !== undefined ? 'pick' : 'merge'}:${c.command}`, points,
       color: seriesColor(theme, lane), datum: { command: c.command }, ...(c.source !== undefined ? { dash: [4, 3] } : {}),
     }));
   }
