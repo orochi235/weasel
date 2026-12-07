@@ -31,4 +31,16 @@ describe('useHeldAriaRef', () => {
     expect(el.hasAttribute('data-disabled')).toBe(false);
     expect(el.hasAttribute('aria-description')).toBe(false);
   });
+
+  it('leaves a description it did not write, and puts back one it covered', () => {
+    for (const reason of [undefined, 'Why not']) {
+      const el = document.createElement('div');
+      el.setAttribute('aria-description', 'Archived');
+      const { result, rerender } = renderHook(({ held }) => useHeldAriaRef(held, reason), { initialProps: { held: true } });
+      result.current(el);
+      rerender({ held: false });
+      result.current(el);
+      expect(el.getAttribute('aria-description')).toBe('Archived');
+    }
+  });
 });
