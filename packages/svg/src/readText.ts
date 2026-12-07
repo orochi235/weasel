@@ -149,7 +149,7 @@ export function parseTextElement(
   const inheritedShift = textShift ? shiftInEms(textShift, fontSize) : {};
 
   const tracker = new LineTracker(el, onWarn, fontSizeOf(leafStyle));
-  const { runs, lead } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
+  const { runs, lead, firstX } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
   const plain = runs.map((r) => r.text).join('');
   // If serialized by us, `y` is already the top edge. Otherwise SVG's
   // default is `y` = baseline of the first line — shift up by one
@@ -174,7 +174,8 @@ export function parseTextElement(
   const opacity = ownValue(el, 'opacity');
   const node: SvgTextNode = {
     kind: 'text',
-    x: ax + lead - anchorOffset(textStyle, width, plain),
+    // Laid-out lines place each line by its own `x`, and the text's `x` stays the box's.
+    x: (laid ? ax : firstX ?? ax) + lead - anchorOffset(textStyle, width, plain),
     y: topY,
     width,
     height,

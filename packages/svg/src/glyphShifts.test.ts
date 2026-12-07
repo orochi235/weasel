@@ -13,6 +13,15 @@ const text = (body: string): { node: SvgTextNode; warnings: string[] } => {
 };
 const spacing = (node: SvgTextNode) => node.runs?.map((r) => [r.text, r.letterSpacing]);
 
+describe('a first tspan with an x of its own', () => {
+  it('starts the text at its x, not the text\'s', () => {
+    expect(text('<text x="10" y="5"><tspan x="80">ABC</tspan></text>').node.x).toBe(80);
+    expect(text('<text x="10" y="5">\n  <tspan x="80">ABC</tspan></text>').node.x).toBe(80);
+    expect(text('<text x="10" y="5"><tspan x="80" dx="2">ABC</tspan></text>').node.x).toBe(82);
+    expect(text('<text x="10" y="5">A<tspan x="80">BC</tspan></text>').node.x).toBe(10);
+  });
+});
+
 describe('a tspan dx list read as letter spacing', () => {
   it('gives each glyph the shift of the glyph after it as extra advance', () => {
     const even = text('<text x="10" y="5"><tspan dx="0 2 2">abc</tspan></text>');

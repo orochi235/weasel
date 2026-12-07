@@ -4,7 +4,7 @@ import { resolveScreenLength } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import { holdsOnlyText, joinLines, LineTracker, statesLines } from './tspanLines';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
-import { type Piece, placeTspanRun, TextShifts } from './glyphShifts';
+import { type Piece, placeTspanRun, readList, TextShifts } from './glyphShifts';
 import { type Moves, movesOf, NO_MOVES, raiseRuns, risesOver, TextMoves } from './glyphRises';
 import { collapseRunWhitespace, preservedRun, preservesSpace } from './textWhitespace';
 import { fontSizeOf } from './fontSize';
@@ -36,7 +36,8 @@ const declaresShift = (el: Element): boolean => {
  * The element's runs, with a `\n` wherever a `<tspan>` opens a new line:
  * text nodes become plain runs, and `<tspan>` elements become runs carrying
  * their attribute overrides. Glyphs moved off their line are raised or
- * lowered by `baselineShift`, and turned glyphs take `rotate`. `lead` is how far a leading `dx` moves the text.
+ * lowered by `baselineShift`, and turned glyphs take `rotate`. `lead` is how far a leading `dx` moves the text;
+ * `firstX`, where the first glyph's tspan places it with an `x` of its own, is where the text starts in place of its own `x`.
  */
 export function readRuns(
   el: Element,
@@ -46,7 +47,7 @@ export function readRuns(
   gradients: GradientTable,
   leafStyle: StyleContext,
   onWarn: (m: string) => void,
-): { runs: StyledRun[]; lead: number } {
+): { runs: StyledRun[]; lead: number; firstX?: number } {
   const runLines: StyledRun[][] = [[]];
   const fontSize = resolveScreenLength(textStyle.fontSize ?? 16, 1);
   const moves = new TextMoves(el, onWarn, fontSize);
@@ -57,6 +58,7 @@ export function readRuns(
     raiseRuns(runLines[runLines.length - 1], risesOver(Array.from(text), own, inherited, tracker, placed), fontSize, textStyle);
   let leading = 0;
   let lead = 0;
+  let firstX: number | undefined;
   if (holdsOnlyText(el) && (el.hasAttribute('dx') || el.hasAttribute('x'))) {
     const t = el.textContent ?? '';
     if (t) {
@@ -98,7 +100,9 @@ export function readRuns(
       // line unless it says how many it stepped.
       if (runLines.length === 1 && runLines[0].length === 0 && statesLines(sp)) leading = lines;
       else for (let n = 0; n < lines; n++) runLines.push([]);
-      lead += placeTspanRun(sp, run, runLines, textStyle, onWarn, shifts.take(run));
+      const inheritedDx = shifts.take(run);
+      if (!afterText && runLines.length === 1 && !inheritedDx.merged) firstX ??= readList(sp, 'x', () => {})[0];
+      lead += placeTspanRun(sp, run, runLines, textStyle, onWarn, inheritedDx);
       raise(run.text, movesOf(sp, onWarn), inherited, true);
       turn(run.text, turnsOf(sp, onWarn));
     }
@@ -108,7 +112,7 @@ export function readRuns(
   if (fontSizeOf(leafStyle) === 0) {
     for (const line of runLines) for (const r of line) if (r.fontSize == null && r.fontScale == null) r.fontScale = 0;
   }
-  return { runs: joinLines(runLines, leading), lead };
+  return { runs: joinLines(runLines, leading), lead, ...(firstX !== undefined ? { firstX } : {}) };
 }
 
 /** `run`, marked to keep its white space where `xml:space` on `from` or around it says to. */
