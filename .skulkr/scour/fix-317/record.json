@@ -1,0 +1,337 @@
+{
+ "run": 317,
+ "area": "ui.components.part5_2",
+ "commit": "484736df9457ec64d9d315ede9bd4805c0e761f9",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 22,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T03:59:46.815Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "484736df9457ec64d9d315ede9bd4805c0e761f9",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
+      "packages/ui/src/useReorderDragList.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useReorderDragList.ts",
+      "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PageTabs/usePageTabs.tsx",
+      "packages/ui/src/useReorderDragList.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PageTabs/usePageTabs.tsx",
+      "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/assignRef.ts",
+      "packages/ui/src/components/MenuButton/MenuButton.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MenuButton/MenuButton.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/useMenuTrigger.tsx",
+      "packages/ui/src/components/MenuButton/MenuButton.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MeshEditor/MeshEditor.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MeshEditor/MeshEditor.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.tsx",
+      "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/GradientEditor/handleOverlay.tsx",
+      "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PageTabs/PageTabs.stories.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/OpacityRange/OpacityRange.module.css"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/OpacityRange/OpacityRange.module.css"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts",
+      "packages/ui/src/components/OpacityRange/OpacityRange.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PageTabs/RenameField.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PageTabs/RenameField.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 1b472d1f29 (guided)",
+     "sha": "1b472d1f29"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed c9d44d66fe (guided)",
+     "sha": "c9d44d66fe"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 068bdc9f46 (guided)",
+     "sha": "068bdc9f46"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 0befd27962 (guided)",
+     "sha": "0befd27962"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 6352d5c23c (guided)",
+     "sha": "6352d5c23c"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 5bf86c5774 (guided)",
+     "sha": "5bf86c5774"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 451fde4366 (guided)",
+     "sha": "451fde4366"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 94cee00266 (guided)",
+     "sha": "94cee00266"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed a0dd1099c8 (guided)",
+     "sha": "a0dd1099c8"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 8e099763c1 (guided)",
+     "sha": "8e099763c1"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 7bb7dcf8dc (guided)",
+     "sha": "7bb7dcf8dc"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed f7c4daa748 (guided)",
+     "sha": "f7c4daa748"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d675eaf090 (guided)",
+     "sha": "d675eaf090"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 13a3987c4d (guided)",
+     "sha": "13a3987c4d"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed ca758eba74 (guided)",
+     "sha": "ca758eba74"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed ca758eba74 (guided)",
+     "sha": "ca758eba74"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 230144de1a (guided)",
+     "sha": "230144de1a"
+    },
+    {
+     "id": "D16",
+     "verdict": "not fixed",
+     "line": "[D16] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 10e5dc21dc (guided)",
+     "sha": "10e5dc21dc"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 0aaa4cb713 (guided)",
+     "sha": "0aaa4cb713"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour317-ui.components.part5_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 51,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3718,
+     "total": 3718
+    },
+    "gui": true,
+    "tip": "367dc5d2c3785c7096bc05ca0a1110aaaab18c55"
+   },
+   "repairs": 0,
+   "costUsd": 7.969322000000001,
+   "minutes": 40.35993333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T04:29:26.958Z",
+ "relanded": "2026-12-07T04:40:17.179Z"
+}

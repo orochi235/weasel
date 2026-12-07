@@ -1,0 +1,641 @@
+{
+ "area": "ui.components.part5_2",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/MenuButton/MenuButton.tsx",
+  "packages/ui/src/components/MenuButton/index.ts",
+  "packages/ui/src/components/MeshEditor/MeshEditor.module.css",
+  "packages/ui/src/components/MeshEditor/MeshEditor.stories.tsx",
+  "packages/ui/src/components/MeshEditor/MeshEditor.tsx",
+  "packages/ui/src/components/MeshEditor/MeshHandles.stories.module.css",
+  "packages/ui/src/components/MeshEditor/MeshHandles.stories.tsx",
+  "packages/ui/src/components/MeshEditor/MeshHandles.tsx",
+  "packages/ui/src/components/MeshEditor/index.ts",
+  "packages/ui/src/components/OpacityRange/OpacityRange.module.css",
+  "packages/ui/src/components/OpacityRange/OpacityRange.stories.tsx",
+  "packages/ui/src/components/OpacityRange/OpacityRange.tsx",
+  "packages/ui/src/components/OpacityRange/index.ts",
+  "packages/ui/src/components/PageTabs/PageTabs.module.css",
+  "packages/ui/src/components/PageTabs/PageTabs.stories.module.css",
+  "packages/ui/src/components/PageTabs/PageTabs.stories.tsx",
+  "packages/ui/src/components/PageTabs/PageTabs.tsx",
+  "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
+  "packages/ui/src/components/PageTabs/RenameField.tsx",
+  "packages/ui/src/components/PageTabs/index.ts",
+  "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085588,
+   "minutes": 0.14025,
+   "at": "2026-12-06T03:48:01.256Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3496512,
+   "minutes": 2.36025,
+   "at": "2026-12-06T03:50:24.997Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3218944,
+   "minutes": 1.95685,
+   "at": "2026-12-06T03:52:25.036Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3330588,
+   "minutes": 3.5539666666666667,
+   "at": "2026-12-06T03:55:58.937Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3231476,
+   "minutes": 2.318033333333333,
+   "at": "2026-12-06T03:58:18.618Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A tab removed during rename reopens its rename editor and takes focus when it returns.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:46",
+   "severity": "medium",
+   "scenario": "A page is removed while its rename editor is open. The editor unmounts at line 119, then remounts and takes focus when the page returns in a later update.",
+   "cause": "Removing the page leaves its editing ID set.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "line",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "MenuButton discards callback ref cleanup.",
+   "where": "packages/ui/src/components/MenuButton/MenuButton.tsx:85 (MenuButton)",
+   "severity": "low",
+   "scenario": "A React callback ref installs a ResizeObserver on the trigger and returns a cleanup that disconnects it. On unmount the wrapper has discarded that cleanup via assignRef, so React calls the wrapper with null and the observer remains connected.",
+   "fix": [
+    "packages/react/src/assignRef.ts",
+    "packages/ui/src/components/MenuButton/MenuButton.tsx"
+   ],
+   "size": "function",
+   "cause": "callback ref return value discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Removing a mesh patch during a corner drag leaves a handle that can throw.",
+   "where": "packages/ui/src/components/MeshEditor/MeshHandles.tsx:64 (MeshHandles)",
+   "severity": "medium",
+   "scenario": "Drag a corner on the second patch far enough to preview, then undo an earlier patch addition or otherwise supply a mesh with only the first patch while the overlay stays mounted. The frozen corner remains interactive at its fallback position. The next drag event passes its missing patch to moveMeshHandle, whose corner path accesses that patch's points. The stale gesture should end safely.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx",
+    "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "frozen positional refs survive topology replacement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Ending one touch unfreezes mesh handle groups while another touch still drags.",
+   "where": "packages/ui/src/components/MeshEditor/MeshHandles.tsx:68 (MeshHandles)",
+   "severity": "medium",
+   "scenario": "On a two-patch mesh, use one finger to drag a corner from the second patch onto a corner of the first, then release a second finger that was holding a different handle. The first finger's drag is still active in the shared edit session, but the release clears the frozen groups. The second patch's corner now merges under the first patch's key and its active DragPoint disappears. Group membership should stay fixed for the remaining gesture.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx",
+    "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "frozen groups cleared at individual pointer end",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "MenuButton removes the trigger from the tab order when it is disabled for a reason.",
+   "where": "packages/ui/src/components/MenuButton/MenuButton.tsx:120 (MenuButton)",
+   "severity": "medium",
+   "scenario": "Render a menu button with disabled and disabledReason=\"No document open\". The trigger is natively disabled, so a keyboard user cannot focus it to learn the reason. The kit requires controls held for a reason to stay focusable while refusing activation.",
+   "size": "function",
+   "cause": "disabled state used as the native disabled attribute without checking the reason",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An open MenuButton still runs actions after it becomes disabled.",
+   "where": "packages/ui/src/components/MenuButton/MenuButton.tsx:133 (MenuButton)",
+   "severity": "medium",
+   "scenario": "Open a menu with a delete item, then have the enclosing scope disable the control as the document becomes locked. The open portal remains interactive and choosing Delete still invokes the callback. Disabling the control should prevent further actions from that menu.",
+   "fix": [
+    "packages/ui/src/components/Menu/useMenuTrigger.tsx",
+    "packages/ui/src/components/MenuButton/MenuButton.tsx"
+   ],
+   "size": "function",
+   "cause": "disabled state only applies to the trigger element",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "MeshEditor leaves the patch swatch at the committed color during a commit-only drag.",
+   "where": "packages/ui/src/components/MeshEditor/MeshEditor.tsx:72 (MeshEditor)",
+   "severity": "medium",
+   "scenario": "Supply onChange alone and drag a corner's opacity. The corner readout follows its local draft, but the patch swatch still shows the original alpha until release. The edit protocol requires the control to draw its draft for commit-only callers.",
+   "size": "function",
+   "cause": "corner previews are only forwarded to the optional external callback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/MeshEditor/MeshEditor.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "OpacityRange loses the exact starting alpha when a caller normalizes previews.",
+   "where": "packages/ui/src/components/OpacityRange/OpacityRange.tsx:32 (OpacityRange)",
+   "severity": "medium",
+   "scenario": "Start at 127/255 and write each onInput preview back through an 8-bit alpha field. A drag to 80% writes back 204/255, which equals 0.8, but a drag to 70% writes back 179/255, which differs from 0.7. After that render, Escape asks to restore 50% and alphaAt takes the normalized preview as a new start, emitting 0.5 instead of 127/255.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/useRangeEdit.ts",
+    "packages/ui/src/components/OpacityRange/OpacityRange.tsx"
+   ],
+   "size": "design",
+   "cause": "gesture start inferred from controlled prop echoes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A disabled opacity slider retains a visible thumb outline in beveled themes.",
+   "where": "packages/ui/src/components/OpacityRange/OpacityRange.module.css:27 (disabled thumb rules)",
+   "severity": "low",
+   "scenario": "Disable an opacity slider in the Win9x theme. The thumb background becomes transparent but InlineRange's inset bevel still draws its outline. The disabled treatment calls for the thumb to disappear.",
+   "size": "function",
+   "cause": "thumb background cleared while the thumb shadow remains",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/OpacityRange/OpacityRange.module.css"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "PageTabs interprets distant presses on the same tab as a double press.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:60 (usePageTabs)",
+   "severity": "low",
+   "scenario": "Press opposite ends of a wide tab within the double-click time window. The second press opens rename and skips the regular onSelect notification, even with the presses much farther apart than the kit's double-click distance limit.",
+   "fix": [
+    "packages/ui/src/useReorderDragList.ts",
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+   ],
+   "size": "function",
+   "cause": "double-click test compares only tab identity and elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "PageTabs reports a move for a page deleted during its drag.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:80 (usePageTabs)",
+   "severity": "medium",
+   "scenario": "Start dragging page A, then remove A through undo or a document update while the list stays mounted. Release the drag. The saved dragged ids still include A, and movedIndex ignores its -1 source index, so onMove receives the missing id. The PageTabs story's consumer would splice undefined into its pages and fail on the next render.",
+   "size": "line",
+   "cause": "missing source page treated as a valid reorder",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Enter in the page rename field can submit an enclosing form.",
+   "where": "packages/ui/src/components/PageTabs/RenameField.tsx:37 (RenameField)",
+   "severity": "medium",
+   "scenario": "Render the page strip inside a form with a submit button, open a rename and press Enter. The field commits but never prevents Enter's implicit form submission, so the surrounding form can submit during the inline rename.",
+   "size": "line",
+   "cause": "rename completion stops propagation but leaves the key's default action",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Confirming an unchanged page name can rename it.",
+   "where": "packages/ui/src/components/PageTabs/RenameField.tsx:19 (RenameField)",
+   "severity": "low",
+   "scenario": "Load a page with the name `  Draft  `, open the rename field and press Enter without typing. The handler compares the trimmed value to the untrimmed initial name, firing onRename with `Draft` even though the field was unchanged.",
+   "size": "line",
+   "cause": "unchanged check compares normalized text with raw initial text",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PageTabs/RenameField.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Dragging to select text in a page name can scroll the curved tab strip.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:48 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Use an overflowing curved strip with onRename and without onMove, open a rename field, then drag across the text to select it. The outer capture handler starts a run-scroll session before the input can stop bubbling. Crossing the scroll threshold takes pointer capture and scrolls the strip during the text selection. The field should keep the pointer gesture.",
+   "size": "line",
+   "cause": "scroll capture includes rename input",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "The navigation-only story cannot switch pages.",
+   "where": "packages/ui/src/components/PageTabs/PageTabs.stories.tsx:51 (NavigateOnly)",
+   "severity": "low",
+   "scenario": "Open NavigateOnly and choose Page 1 by click or keyboard. The supplied callback discards the choice and current stays hardcoded to \"b\", so Page 2 stays selected. The story says the strip navigates and should demonstrate its controlled selection changing.",
+   "size": "function",
+   "cause": "controlled selection never updated",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Returning the opacity slider to its starting position leaves preview transactions open.",
+   "where": "packages/ui/src/components/OpacityRange/OpacityRange.tsx:38 (OpacityRange)",
+   "severity": "medium",
+   "scenario": "Start at 40%, drag to 60%, return to 40%, and release. onInput opened a preview transaction, but InlineRange emits neither a commit nor a cancel when the final percent equals the starting percent. The caller should receive an end signal for the abandoned preview without an undo step.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+   ],
+   "size": "function",
+   "cause": "unchanged release suppresses both terminal callbacks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Curved PageTabs reorder jumps across the seam of a closed track.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:42 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Drag a page near the end of a circle past the closure by a few pixels → the pointer measurement wraps back to the start and the drop gap jumps to the first tab. The pointer should stay unwrapped around its previous position, as it does when scrolling the same run.",
+   "size": "function",
+   "cause": "closed-track projection has no previous position",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
+    "packages/ui/src/useReorderDragList.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Alt+arrow reorders in the wrong direction on a reversed curved track.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:158 (createKeyCapture)",
+   "severity": "low",
+   "scenario": "In an LTR document, lay pages along an arc that runs from screen right to screen left. Alt+Left on a middle tab decrements its page index, moving it toward screen right. The chord should move the tab toward the arrow, as it does on the straight strip.",
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx",
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "keyboard direction uses CSS direction instead of run direction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A disabled opacity slider retains its accent fill.",
+   "where": "packages/ui/src/components/OpacityRange/OpacityRange.module.css:19 (disabled range rules)",
+   "severity": "low",
+   "scenario": "Disable the 70% slider in the story. The rules restyle the native track pseudo-element, but InlineRange paints the accent gradient on the input itself. The gradient remains visible on the disabled slider, and a theme with a raised bevel still draws the transparent thumb's shadow.",
+   "fix": [
+    "packages/ui/src/components/OpacityRange/OpacityRange.module.css"
+   ],
+   "size": "function",
+   "cause": "disabled styling overrides only part of the shared range skin",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A held tab strip can resume a stale reorder when the hold is lifted.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:79 (usePageTabs)",
+   "severity": "low",
+   "scenario": "Start dragging a tab, put the strip in read-only mode before release, then lift read-only while the pointer is still down. The ghost and target keep tracking while held, and release calls onMove for the original drag once editing becomes available again.",
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx",
+    "packages/ui/src/useReorderDragList.ts"
+   ],
+   "size": "function",
+   "cause": "hold gates the callback without ending the active drag",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Holding Enter repeatedly activates the tab.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:162 (createKeyCapture)",
+   "severity": "low",
+   "scenario": "Focus the current tab and hold Enter through keyboard auto-repeat. Every repeated keydown calls onSelect for the same tab, so a caller that navigates or reloads on selection runs that action repeatedly for one press.",
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+   ],
+   "size": "line",
+   "cause": "activation handler accepts auto-repeat",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Canceling a corner opacity edit can change the starting paint's stored color.",
+   "where": "packages/ui/src/components/MeshEditor/MeshEditor.tsx:82 (MeshEditor)",
+   "severity": "low",
+   "scenario": "Start with a corner stored as `#f00`, echo onInput into the controlled paint, drag its opacity, then press Escape. ColorField restores the starting opacity by composing an eight-digit hex color. MeshEditor forwards that normalized color, so the paint seen before onCancel contains `#ff0000ff` instead of the original `#f00`.",
+   "fix": [
+    "packages/ui/src/components/MeshEditor/MeshEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "cancellation reconstructs paint from a normalized child value",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part5",
+ "lines": 1215
+}
