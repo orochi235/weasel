@@ -550,6 +550,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   and BareCanvas, and minimap's MinimapCanvas. Closes when those forward refs with `attachRef` and a forwarded callback
   ref's cleanup runs on detach.
 
+- **(P3) [agent] loupe's `canvasPixelSource` reads a frame's `width` for its size** (2026-12-07, found fixing scour 324
+  `labkit.loupe.sources`). labkit's lens sources now take a frame's intrinsic size (`drawCanvasLens`'s `sourceSize`,
+  a per-axis scale in `lensSourceRect`); `@weasel-js/loupe`'s `canvasPixelSource` still reads `frame.width`, so the same
+  wrong-size sampling may apply there. Closes when it reads the intrinsic size, with a test.
+
 - **(P3) [agent] BarAlong measures its reorder without `about`** (2026-12-06, found fixing scour 317
   `ui.components.part5_2` D17). Its reorder calls `positionAt` with no `about`, so a pointer on a closed seam may jump
   rows the way D17's `ReorderLine.pointer` did before it took `about`. Closes when BarAlong passes `about` and a drag
