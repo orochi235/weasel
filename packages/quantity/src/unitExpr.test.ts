@@ -48,6 +48,10 @@ describe('resolveUnitExpr', () => {
     expect(() => resolveUnitExpr('1K + 2degC', { unitSystem: TEMPERATURE })).toThrow(/offset/);
   });
 
+  it('throws on a step past the range of a number, even where a later division brings it back', () => {
+    expect(() => resolveUnitExpr('1e308 / (1e308 * 10)')).toThrow(/past the range of a number/);
+  });
+
   it('names an unknown unit and a malformed expression', () => {
     expect(() => resolveUnitExpr('2furlong', { unitSystem: IMPERIAL_INCHES })).toThrow(/unknown unit 'furlong'/);
     expect(() => resolveUnitExpr('2ft +', { unitSystem: IMPERIAL_INCHES })).toThrow(/unitExpr/);
@@ -117,6 +121,22 @@ describe('a fraction written onto its unit', () => {
     expect(resolveUnitExpr('6/2')).toBe(3);
   });
 
+  it('reads one written onto a unit the system names, an operator in its name included', () => {
+    const RATE: UnitSystem = { base: 'Hz', units: { Hz: 1, '/min': 1 / 60 } };
+    expect(resolveUnitExpr('2/min', { unitSystem: RATE })).toBeCloseTo(2 / 60);
+    expect(resolveUnitExpr('1/2/min', { unitSystem: RATE })).toBeCloseTo(1 / 120);
+  });
+
+  it('divides by a divisor written in exponent notation', () => {
+    expect(resolveUnitExpr('4/2e3')).toBeCloseTo(0.002);
+    expect(resolveUnitExpr('4/2E-1')).toBeCloseTo(20);
+    expect(resolveUnitExpr('3/4em', { unitSystem: { base: 'em', units: { em: 1 } } })).toBe(0.75);
+  });
+
+  it('throws on a denominator past the range of a number, rather than reading zero', () => {
+    expect(() => resolveUnitExpr(`1/1${'0'.repeat(309)}in`, inches)).toThrow(/past the range of a number/);
+  });
+
   it('throws on a zero denominator', () => {
     expect(() => resolveUnitExpr('3/0in', inches)).toThrow(/^unitExpr: cannot divide by zero/);
   });
@@ -155,7 +175,23 @@ describe('a stored expression nested past the parser\'s limit', () => {
     expect(() => resolveUnitExpr(sum)).toThrow(/nests more than 1000 levels deep/);
   });
 
+  it('throws on one that contains itself down its left side', () => {
+    const node = { op: 'add', left: { op: 'value', value: 1 }, right: { op: 'value', value: 2 } } as { op: 'add'; left: UnitExpr; right: UnitExpr };
+    node.left = node;
+    expect(() => resolveUnitExpr(node)).toThrow(/contains itself/);
+  });
+
   it('resolves one as deep as the parser takes', () => {
     expect(resolveUnitExpr(`${'-('.repeat(500)}1${')'.repeat(500)}`)).toBe(1);
+  });
+});
+
+describe('a unit name spelled like an exponent', () => {
+  const SYSTEM: UnitSystem = { base: 'u', units: { u: 1, E3: 2 } };
+
+  it('reads as the unit the system names, written onto the number or apart', () => {
+    expect(resolveUnitExpr('1 E3', { unitSystem: SYSTEM })).toBe(2);
+    expect(resolveUnitExpr('1E3', { unitSystem: SYSTEM })).toBe(2);
+    expect(resolveUnitExpr('1.5E3 + 1e3', { unitSystem: SYSTEM })).toBe(1003);
   });
 });

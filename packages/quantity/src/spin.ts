@@ -31,7 +31,9 @@ export function snapToStep(n: number, step: number | undefined, origin = 0): num
   if (step === undefined || !(step > 0)) return n;
   if (!Number.isFinite(origin)) origin = 0;
   const places = Math.max(decimalPlaces(step), decimalPlaces(origin));
-  return fixedTo(stepsFrom(origin, n, step, places) * step + origin, places, step, origin);
+  const snapped = fixedTo(stepsFrom(origin, n, step, places) * step + origin, places, step, origin);
+  // Steps too many to count overflow; at that size the grid is finer than a double's spacing, so `n` is on it.
+  return Number.isFinite(snapped) || !Number.isFinite(n) ? snapped : n;
 }
 
 /** How many whole steps `n` is from `origin`, a half rounded away from it, counted in whole units of the
@@ -41,14 +43,19 @@ function stepsFrom(origin: number, n: number, step: number, places: number): num
   if (places > EXACT_PLACES) return roundWhole((n - origin) / step);
   const scale = 10 ** (all <= EXACT_PLACES ? all : places);
   const at = all <= EXACT_PLACES ? Math.round(n * scale) : n * scale;
-  return roundWhole((at - Math.round(origin * scale)) / Math.round(step * scale));
+  const from = Math.round(origin * scale);
+  const by = Math.round(step * scale);
+  // Past a double's whole numbers the subtraction itself rounds, and can carry `n` across the half.
+  if (Math.max(Math.abs(at), Math.abs(from), by) > Number.MAX_SAFE_INTEGER) return roundWhole((n - origin) / step);
+  return roundWhole((at - from) / by);
 }
 
 /**
  * The value a spin-button key moves `from` to, or `null` for a key that does
  * not spin: the arrows by a step, Page Up and Page Down by ten, and Home and
  * End to a bound, where there is one. A sum of steps is rounded to the places
- * its operands carry, so `0.1 + 0.2` lands on `0.3`.
+ * its operands carry, so `0.1 + 0.2` lands on `0.3`. A value already past a
+ * bound, stepped back toward it, lands on the bound first.
  */
 export function spinKey(key: string, from: number, bounds: SpinBounds): number | null {
   const { endless, step, min, max } = bounds;
@@ -60,9 +67,9 @@ export function spinKey(key: string, from: number, bounds: SpinBounds): number |
     ...(max === undefined && !endlessAt(endless, 1) ? {} : { max: track.max }),
   });
   if (at === null) return null;
-  // A step that would carry a value past an endless bound, or one already past it, lands on the bound first.
-  if (key !== 'End' && max !== undefined && from !== max && from !== Infinity && at > max) return max;
-  if (key !== 'Home' && min !== undefined && from !== min && from !== -Infinity && at < min) return min;
+  // A step that would carry a value past an endless bound, or bring one already past it back, lands on the bound first.
+  if (key !== 'End' && max !== undefined && from !== max && from !== Infinity && (at > max || (from > max && key !== 'Home'))) return max;
+  if (key !== 'Home' && min !== undefined && from !== min && from !== -Infinity && (at < min || (from < min && key !== 'End'))) return min;
   return track.fromTrack(at);
 }
 
@@ -90,6 +97,9 @@ export function arrowMove(key: string, shift: boolean): { dx: number; dy: number
 
 function finiteSpin(key: string, from: number, bounds: SpinBounds): number | null {
   const by = (n: number) => {
+    // A value already past a bound comes back to it first, as a native spin button's does.
+    if (n < 0 && bounds.max !== undefined && from > bounds.max) return bounds.max;
+    if (n > 0 && bounds.min !== undefined && from < bounds.min) return bounds.min;
     // Digits past a double's fifteen significant ones are binary noise (0.1 + 0.2), not places `from` is written with.
     const places = Math.max(decimalPlaces(Number(from.toPrecision(15))), decimalPlaces(bounds.step));
     return clampToBounds(fixedTo(from + n * bounds.step, places, bounds.step), bounds);

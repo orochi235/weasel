@@ -4988,3 +4988,11 @@ Calls the lanes made without a ruling:
   as its `FocusScope<HTMLElement>` type says its targets are HTML elements, so `focused`, `moveFocus`, and
   `subscribeFocus` agree. Widening the targets to `HTMLElement | SVGElement` was the alternative, and would change
   the type every caller reads.
+## Audit scour fix 318 (2026-12-06): quantity's units
+
+- 2026-12-06 (the fixer's call): a tone ramp placed `over` a range with an infinite end places a finite value at the
+  finite end (`rarityTones([-Infinity, 100])` tones 50 legendary, `[0, Infinity]` tones it common), and halfway when
+  both ends are infinite; an infinite end itself is 0 or 1. Leaving a finite value untoned was the alternative.
+- 2026-12-06 (the fixer's call): `spinKey` brings a value already past a bound back to that bound first, for an arrow
+  or page key heading back toward the range, endless bound or not, as a native spin button does: ArrowDown from 10.5
+  under a `max` of 10 is 10, where it was 9.5. A step from one far past the bound already landed there.

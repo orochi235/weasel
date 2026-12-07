@@ -27,6 +27,23 @@ describe('stepped tones', () => {
     expect(toneAt({ stops: [] }, 1)).toBeUndefined();
   });
 
+  it('give a value on a decimal seam of `over` the stop starting there', () => {
+    const tones: Tones = { over: [0.1, 0.5], stops: [{ from: 0, data: { color: 'blue' } }, { from: 0.5, data: { color: 'red' } }] };
+    expect(toneAt(tones, 0.3)?.color).toBe('red');
+    expect(toneAt(tones, 0.2999999)?.color).toBe('blue');
+  });
+
+  it('tone every value over a range with an infinite end', () => {
+    expect(toneAt(rarityTones([0, Infinity]), Infinity)?.name).toBe('legendary');
+    expect(toneAt(rarityTones([0, Infinity]), 50)?.name).toBe('common');
+    expect(toneAt(rarityTones([-Infinity, 100]), 50)?.name).toBe('legendary');
+    expect(toneAt(rarityTones([-Infinity, 100]), -Infinity)?.name).toBe('common');
+    expect(toneAt(rarityTones([-Infinity, 100]), 200)?.name).toBe('legendary');
+    expect(toneAt(rarityTones([-Infinity, Infinity]), 0)?.name).toBe('rare');
+    expect(toneAt(rarityTones([Infinity, 0]), 50)?.name).toBe('legendary');
+    expect(toneAt(rarityTones([0, Infinity]), NaN)).toBeUndefined();
+  });
+
   it('give NaN no tone over a range of zero width', () => {
     expect(toneAt(rarityTones([5, 5]), NaN)).toBeUndefined();
     expect(toneAt(rarityTones([5, 5]), 6)?.name).toBe('legendary');
@@ -140,6 +157,18 @@ describe('tones through a unit conversion', () => {
     expect(warm.value).toBeCloseTo(68);
     expect(warm.tone?.name).toBe('cold');
     expect(qty(tag(30, withTones(unit(), { stops }), 'degC')).to('degF', TEMPERATURE).tone?.name).toBe('hot');
+  });
+
+  it('keeps every amount\'s tone through a conversion that reverses the axis', () => {
+    const AXIS = { base: 'up', units: { up: 1, down: -1 } };
+    const steps = [{ from: 0, data: { color: 'blue', name: 'low' } }, { from: 10, data: { color: 'red', name: 'high' } }];
+    for (const n of [-5, 5, 20]) {
+      const before = qty(tag(n, withTones(unit(), { stops: steps }), 'up'));
+      expect(before.to('down', AXIS).tone?.name).toBe(before.tone?.name);
+    }
+    const hex = [{ from: 0, data: { color: '#0000ff' } }, { from: 10, data: { color: '#ff0000' } }];
+    const blended = qty(tag(2.5, withTones(unit(), { stops: hex, blend: true }), 'up'));
+    expect(blended.to('down', AXIS).tone?.color).toBe(blended.tone?.color);
   });
 
   it('rescales the range a ramp is placed over', () => {

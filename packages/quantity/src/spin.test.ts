@@ -45,6 +45,15 @@ describe('snapToStep', () => {
     expect(snapToStep(3.2e-21, 1e-21)).toBeGreaterThan(0);
   });
 
+  it('keeps a finite value finite where counting its steps would overflow', () => {
+    expect(snapToStep(1e308, 0.1)).toBe(1e308);
+    expect(snapToStep(-1e308, 0.1, 1e308)).toBe(-1e308);
+  });
+
+  it('rounds the right way where scaling to the origin\'s places passes a double\'s whole numbers', () => {
+    expect(snapToStep(10.5, 1, 1e-15)).toBeCloseTo(10, 12);
+  });
+
   it('leaves a value alone when there is no step', () => {
     expect(snapToStep(0.123, 0)).toBe(0.123);
   });
@@ -102,6 +111,19 @@ describe('canSpin', () => {
     const down = { step: 1, min: -100, endless: 'min' as const };
     expect(spinKey('ArrowUp', -1000, down)).toBe(-100);
     expect(spinKey('Home', -1000, down)).toBe(-Infinity);
+  });
+
+  it('brings a value less than a step past a bound back to the bound first, endless or not', () => {
+    const up = { step: 1, max: 10, endless: 'max' as const };
+    expect(spinKey('ArrowDown', 10.5, up)).toBe(10);
+    expect(spinKey('ArrowDown', 10.5, { ...up, endless: undefined })).toBe(10);
+    expect(spinKey('PageDown', 10.5, up)).toBe(10);
+    expect(spinKey('ArrowUp', 10.5, up)).toBe(10);
+    expect(spinKey('Home', 10.5, { ...up, min: 0 })).toBe(0);
+    const down = { step: 1, min: -10, endless: 'min' as const };
+    expect(spinKey('ArrowUp', -10.5, down)).toBe(-10);
+    expect(spinKey('ArrowUp', -10.5, { ...down, endless: undefined })).toBe(-10);
+    expect(spinKey('End', -10.5, { ...down, max: 0 })).toBe(0);
   });
 });
 

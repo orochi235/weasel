@@ -5,7 +5,7 @@ import { parseAs, partsOf, partsToHtml, present, type PresentOptions } from './p
 import { amount, displayOf, retag, tag, unitOf, type Display, type Quantity, type Tagged } from './quantity';
 import type { UnitDisplay } from './kinds/measure';
 import { rescaledTones, toneOf, type ValueTone } from './tones';
-import { entryScale, unitScale, type UnitScale, type Unit, type UnitSystem } from './units';
+import { entryScale, systemNameOf, unitScale, type UnitScale, type Unit, type UnitSystem } from './units';
 
 /**
  * A short-lived view of a quantity with its presentation as methods. Nothing
@@ -72,14 +72,15 @@ export class QuantityView<Q extends Quantity = Quantity> {
     const offset = (from.offset - to.offset) / to.factor;
     const convert = (n: number): number => (n * from.factor) / to.factor + offset;
     const value = convert(this.value);
+    const sameUnit = source === target || systemNameOf(system, source) === systemNameOf(system, target);
     const shown = (d: Display | undefined): Display | undefined => {
-      if (d?.tones !== undefined) d = { ...d, tones: rescaledTones(d.tones, convert) };
+      if (d?.tones !== undefined) d = { ...d, tones: rescaledTones(d.tones, convert, from.factor / to.factor < 0) };
       if (d?.kind !== 'unit') return d;
       const accepts = d['accepts'] as UnitTable | undefined;
       // Spoken names belong to the unit they name.
       const { spoken: _spoken, ...rest } = d;
       return {
-        ...(source === target ? d : rest),
+        ...(sameUnit ? d : rest),
         ...(d['unit'] === undefined ? {} : { unit: target }),
         ...(accepts === undefined ? {} : { accepts: rescaled(accepts, from, to, Object.hasOwn(accepts, source) ? target : undefined) }),
       };

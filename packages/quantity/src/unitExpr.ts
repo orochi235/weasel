@@ -26,8 +26,9 @@ type Token = { kind: 'value'; value: number; unit?: Unit } | { kind: 'op'; op: s
 /** A number as `parseNumber` reads one: `5.`, `.5` and `1e3` included. */
 const TOKEN = /\s*(?:((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+−]?\d+)?)\s*([^\s\d.+\-−*×/÷()]+)?|([+\-−*×/÷()]))/y;
 /** A fraction written straight onto its unit, `3/4in`: whole numbers, no space around the `/` or before the unit. */
-const FRACTION = /\s*(\d+)\/(\d+)(?=[^\s\d.+\-−*×/÷(),])/y;
+const FRACTION = /\s*(\d+)\/(\d+)/y;
 const UNIT = /[^\s\d.+\-−*×/÷()]+/y;
+const EXPONENT = /[eE][-+−]?\d/y;
 const OPS: Record<string, string> = { [MINUS_SIGN]: '-', '×': '*', '÷': '/' };
 
 /** How deeply an expression may nest parentheses and signs: far past any typed one, and short of the call stack. */
@@ -40,6 +41,16 @@ function unusualNames(names: readonly string[]): string[] {
   return names.filter((n) => /[\s\d.+\-−*×/÷()]/.test(n)).sort((a, b) => b.length - a.length);
 }
 
+/** Where `m`'s exponent starts, when a name in `names` starts there and reads at least to the exponent's end. */
+function namedExponent(m: RegExpExecArray, names: readonly string[]): number | undefined {
+  const e = m[1]!.search(/[eE]/);
+  if (e < 0 || names.length === 0) return undefined;
+  const start = m.index + m[0].indexOf(m[1]!);
+  const from = start + e;
+  const through = m[1]!.length - e;
+  return names.some((n) => n.length >= through && m.input.startsWith(n, from)) ? from : undefined;
+}
+
 function tokenize(text: string, names: readonly string[]): Token[] {
   const tokens: Token[] = [];
   let at = 0;
@@ -47,21 +58,31 @@ function tokenize(text: string, names: readonly string[]): Token[] {
   /** The unit name at `start`: the default lexing's, or a longer name the system carries there. */
   const unitAt = (start: number, lexed: string | undefined): string | undefined =>
     names.find((n) => n.length > (lexed?.length ?? 0) && text.startsWith(n, start)) ?? lexed;
+  /** The unit a fraction ending at `start` is written onto: a name the system carries there, else the default
+   *  lexing's, never a comma or an exponent (`4/2e3`); `undefined` when there is none, so the slash divides. */
+  const fractionUnit = (start: number): string | undefined => {
+    UNIT.lastIndex = start;
+    const lexed = UNIT.exec(text)?.[0];
+    const unit = unitAt(start, lexed);
+    if (unit !== lexed) return unit;
+    EXPONENT.lastIndex = start;
+    return lexed === undefined || lexed.startsWith(',') || EXPONENT.test(text) ? undefined : lexed;
+  };
   while (at < end) {
     FRACTION.lastIndex = at;
     const f = FRACTION.exec(text);
-    if (f) {
+    const onto = f ? fractionUnit(FRACTION.lastIndex) : undefined;
+    if (f && onto !== undefined) {
       const d = Number(f[2]);
       if (d === 0) throw new Error(`unitExpr: cannot divide by zero, in '${text}'`);
-      UNIT.lastIndex = FRACTION.lastIndex;
-      const unit = unitAt(FRACTION.lastIndex, UNIT.exec(text)?.[0])!;
-      at = FRACTION.lastIndex + unit.length;
+      if (!Number.isFinite(d)) throw new Error(`unitExpr: '${f[2]}' is past the range of a number, in '${text}'`);
+      at = FRACTION.lastIndex + onto.length;
       const prev = tokens.at(-1);
       // A whole number before it makes a mixed number: `5 1/2in`.
       const whole = prev?.kind === 'value' && prev.unit === undefined && Number.isInteger(prev.value) ? tokens.pop()! as { value: number } : null;
       const value = (whole?.value ?? 0) + Number(f[1]) / d;
       if (!Number.isFinite(value)) throw new Error(`unitExpr: '${f[0].trim()}' is past the range of a number, in '${text}'`);
-      tokens.push({ kind: 'value', value, unit });
+      tokens.push({ kind: 'value', value, unit: onto });
       continue;
     }
     TOKEN.lastIndex = at;
@@ -71,6 +92,14 @@ function tokenize(text: string, names: readonly string[]): Token[] {
     if (m[1] === undefined) {
       const op = m[3]!;
       tokens.push({ kind: 'op', op: Object.hasOwn(OPS, op) ? OPS[op]! : op });
+      continue;
+    }
+    const exponentAt = namedExponent(m, names);
+    if (exponentAt !== undefined) {
+      // A name the system carries outranks an exponent it spells: `1E3` in a unit named `E3`.
+      const unit = unitAt(exponentAt, undefined)!;
+      at = exponentAt + unit.length;
+      tokens.push({ kind: 'value', value: Number(m[1].slice(0, m[1].search(/[eE]/))), unit });
       continue;
     }
     const value = Number(m[1].replace(MINUS_SIGN, '-'));
@@ -189,7 +218,7 @@ interface Resolved {
 }
 
 function resolveNode(expr: UnitExpr, ctx: UnitExprContext, depth = 0): Resolved {
-  if (expr.op === 'value') return resolveValue(expr.value, expr.unit, ctx);
+  if (expr.op === 'value') return inRange(resolveValue(expr.value, expr.unit, ctx));
   // A stored expression never passed through the parser's limit, so the resolver holds it to the same one.
   if (depth > MAX_DEPTH) throw new Error(`unitExpr: the expression nests more than ${MAX_DEPTH} levels deep`);
   if (expr.op === 'neg') {
@@ -198,14 +227,23 @@ function resolveNode(expr: UnitExpr, ctx: UnitExprContext, depth = 0): Resolved 
   }
   // A run of terms is a left spine as long as the run, so it is walked in a loop; only the right side recurses.
   const spine: BinaryExpr[] = [];
+  const seen = new Set<UnitExpr>();
   let at: UnitExpr = expr;
   while (at.op !== 'value' && at.op !== 'neg') {
+    if (seen.has(at)) throw new Error('unitExpr: the expression contains itself');
+    seen.add(at);
     spine.push(at);
     at = at.left;
   }
   let l = amountOf(resolveNode(at, ctx, depth + 1));
-  for (let k = spine.length - 1; k >= 0; k--) l = combine(spine[k]!.op, l, amountOf(resolveNode(spine[k]!.right, ctx, depth + 1)));
+  for (let k = spine.length - 1; k >= 0; k--) l = inRange(combine(spine[k]!.op, l, amountOf(resolveNode(spine[k]!.right, ctx, depth + 1))));
   return l;
+}
+
+/** `r`, held to the range of a number at every step: a later division would hide an overflow, `1e308 / (1e308 * 10)`. */
+function inRange(r: Resolved): Resolved {
+  if (!Number.isFinite(r.n)) throw new Error('unitExpr: the result is past the range of a number');
+  return r;
 }
 
 function combine(op: BinaryExpr['op'], l: Resolved, r: Resolved): Resolved {
@@ -255,10 +293,8 @@ function resolveValue(value: number, unit: Unit | undefined, ctx: UnitExprContex
  * read as base units, as it is everywhere a `UnitValue` goes, and beside `*`
  * or `/` as a scalar. A measure over a measure is a scalar; a product of two
  * measures, or a scalar over a measure, throws, as do a division by zero and
- * a result past the range of a number.
+ * a result, or any step toward it, past the range of a number.
  */
 export function resolveUnitExpr(expr: UnitExpr | string, ctx: UnitExprContext = {}): number {
-  const n = resolveNode(typeof expr === 'string' ? parseUnitExpr(expr, ctx.unitSystem) : expr, ctx).n;
-  if (!Number.isFinite(n)) throw new Error('unitExpr: the result is past the range of a number');
-  return n;
+  return resolveNode(typeof expr === 'string' ? parseUnitExpr(expr, ctx.unitSystem) : expr, ctx).n;
 }

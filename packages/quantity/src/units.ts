@@ -76,6 +76,12 @@ export function unitScale(unitSystem: UnitSystem, unit: Unit): Required<UnitScal
   return entryScale(entry);
 }
 
+/** The name `unitSystem` carries `unit` under: itself, or the name it is a catalog spelling of (`ft` for `′`). */
+export function systemNameOf(unitSystem: UnitSystem, unit: Unit): Unit | undefined {
+  if (Object.hasOwn(unitSystem.units, unit)) return unit;
+  return Object.keys(unitSystem.units).find((known) => unitSpellings(known).includes(unit));
+}
+
 function entryNamed(units: Readonly<UnitTable>, unit: Unit): UnitEntry | undefined {
   return Object.hasOwn(units, unit) ? units[unit] : undefined;
 }
@@ -137,7 +143,10 @@ export function formatUnit(
   if (!Number.isFinite(baseValue)) return Number.isNaN(baseValue) ? 'NaN' : baseValue > 0 ? '∞' : '-∞';
   const suffix = opts?.suffix ?? true;
   // Rounded as written, a half away from zero, as `Intl` rounds for the `unit` kind: 1.005 is 1.01, not 1.00.
-  const display = shiftedDecimal(roundWhole(shiftedDecimal((baseValue - offset) / factor, places)), -places);
+  // Shifted past a double's whole numbers, it has nothing at `places` to round, and the shift can overflow.
+  const value = (baseValue - offset) / factor;
+  const shifted = shiftedDecimal(value, places);
+  const display = Math.abs(shifted) < Number.MAX_SAFE_INTEGER ? shiftedDecimal(roundWhole(shifted), -places) : value;
   let s = display.toFixed(places);
   if (Number(s) === 0) s = s.replace(/^-/, '');
   if (!opts?.pad && s.includes('.') && !s.includes('e')) {

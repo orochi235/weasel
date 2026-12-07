@@ -11,6 +11,7 @@ import {
   withInfinity,
   fraction,
   fractionKind,
+  IMPERIAL_INCHES,
   integer,
   METRIC_MM,
   multiplier,
@@ -109,6 +110,11 @@ describe('quantity shape', () => {
     const inches = unit('in', { spoken: ['inch', 'inches'] });
     expect(qty(tag(1, inches, 'in')).to('mm', sys).spoken).toBe('25.4 millimeters');
     expect(qty(tag(2, inches, 'in')).to('in', sys).spoken).toBe('2 inches');
+  });
+
+  it('keeps spoken names through a change of spelling alone', () => {
+    const drawing = unit('in', { spoken: ['drawing inch', 'drawing inches'] });
+    expect(qty(tag(2, drawing, 'in')).to('″', IMPERIAL_INCHES).spoken).toBe('2 drawing inches');
   });
 
   it('reads typed text in the target unit once converted', () => {
