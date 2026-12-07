@@ -1075,8 +1075,10 @@ only story runner in the repo.
 - **(P2) [agent] labkit: `LabLightbox.browser.test.tsx` reads a mark's pixel color flakily** (2026-12-06). "an
   expanded trial keeps its marks over it and takes new ones" failed once in guided fix 294's gate (`expected
   '67,56,202' to be '0,0,255'`), then passed on the same tree in the capstone retest and on `main`; the batch
-  touched no labkit code. A read before the mark finishes painting is the likely cause. Closes when the test waits
-  for the painted mark and passes repeatedly under load.
+  touched no labkit code. It failed the same way, same pixel, in audit round 331's `ui.overlays-b1` check (342
+  browser files at once, 2026-12-07), again touching no labkit code, and passed alone on the fleet at 851 ms. Its
+  read already retries for 5 s, so the margin stays `67,56,202` for 5 s under load: a stale frame, not a read
+  that comes early. Closes when the cause is found and the test passes repeatedly under load.
 
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`

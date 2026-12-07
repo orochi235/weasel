@@ -40,3 +40,30 @@ it.each([1, 1.5, 2])('opens a callout against its trigger inside a box drawn at 
   expect(popover.top).toBeCloseTo(trigger.bottom + 12 * scale, 0);
   expect(popover.left + popover.width / 2).toBeCloseTo(trigger.left + trigger.width / 2, 0);
 });
+
+function StaticZoomed() {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  return (
+    <div ref={setBox} className="wzl-popover-test-zoomed">
+      <button ref={trigger} type="button">
+        Open
+      </button>
+      {box ? (
+        <Callout triggerRef={trigger} portalContainer={box} open placement="bottom" offset={12} showCloseButton={false} title="Menu">
+          Item
+        </Callout>
+      ) : null}
+    </div>
+  );
+}
+
+it('opens a callout against its trigger inside a static box zoomed 2×, with no positioned ancestor', async () => {
+  const { container } = renderWithIcons(<StaticZoomed />);
+  await frames(3);
+  const trigger = container.querySelector('button')!.getBoundingClientRect();
+  const popover = container.querySelector('[data-weasel-overlay]')!.getBoundingClientRect();
+  // React Aria floors a placement to a whole px of the box, which is 2 client px here.
+  expect(Math.abs(popover.top - (trigger.bottom + 12 * 2))).toBeLessThanOrEqual(2);
+  expect(Math.abs(popover.left + popover.width / 2 - (trigger.left + trigger.width / 2))).toBeLessThanOrEqual(2);
+});

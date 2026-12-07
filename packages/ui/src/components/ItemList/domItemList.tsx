@@ -10,17 +10,21 @@ export interface DomItemListState {
   /** The width of a row's `leading` or `trailing` content, which measuring cannot read off a React node. Absent,
    *  such content is measured as 0 wide. */
   slotWidth?(row: ItemListRow, slot: 'leading' | 'trailing'): number;
+  /** The text a row's label renders, where its React node does not hold it, as a component rendering a translation
+   *  does not. Absent, each label is measured by its text content. */
+  labelText?(row: ItemListRow): string;
 }
 
-/** What `state`'s list shows, as `measureRowList` reads it: each row's label by its text content. Once any row has
- *  trailing content every row gets a trailing cell, an empty one 0 wide, as `ItemList` draws its grid. */
+/** What `state`'s list shows, as `measureRowList` reads it: each row's label by `labelText`, by default its text
+ *  content. Once any row has trailing content every row gets a trailing cell, an empty one 0 wide, as `ItemList`
+ *  draws its grid. */
 export function itemListFaceOf(state: DomItemListState): RowListFace {
   const trailingColumn = state.props.rows.some((r) => r.trailing != null);
   const width = (r: ItemListRow, slot: 'leading' | 'trailing') =>
     (r[slot] == null ? (slot === 'trailing' && trailingColumn ? 0 : undefined) : state.slotWidth?.(r, slot) ?? 0);
   return {
     rows: state.props.rows.map((r) => ({
-      id: r.id, label: nodeText(r.label), leadingWidth: width(r, 'leading'), trailingWidth: width(r, 'trailing'),
+      id: r.id, label: state.labelText?.(r) ?? nodeText(r.label), leadingWidth: width(r, 'leading'), trailingWidth: width(r, 'trailing'),
     })),
     ...(state.props.empty != null ? { empty: nodeText(state.props.empty) } : {}),
   };

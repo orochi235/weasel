@@ -59,6 +59,24 @@ describe('domButton', () => {
   });
 });
 
+/** A label as a translation component gives it: React renders its text, which its element does not hold. */
+function Message({ text }: { text: string }) {
+  return <>{text}</>;
+}
+
+describe('a label whose text a component renders', () => {
+  it('is measured by the text the caller supplies, for a button', () => {
+    const supplied = domButton.measure({ children: <Message text="Save" />, labelText: () => 'Save' }, UNBOUNDED, env);
+    expect(supplied.width).toBe(domButton.measure({ children: 'Save' }, UNBOUNDED, env).width);
+    expect(buttonFaceOf({ children: <Message text="Save" /> }, () => 'Save').label).toBe('Save');
+  });
+
+  it('is measured by the text the caller supplies, for an item list row', () => {
+    const rows = [{ id: 'a', label: <Message text="Alpha" /> }];
+    expect(itemListFaceOf({ props: { rows }, labelText: () => 'Alpha' }).rows[0]!.label).toBe('Alpha');
+  });
+});
+
 describe('domItemList', () => {
   const rows = [{ id: 'a', label: <em>Alpha</em>, leading: <i /> }, { id: 'b', label: 'Be' }];
 

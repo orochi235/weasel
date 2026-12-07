@@ -2,8 +2,9 @@ import { forwardRef, useCallback, useMemo, useRef } from 'react';
 import { mergeRefs } from 'react-aria';
 import { Popover as RACPopover, type PopoverProps as RACPopoverProps } from 'react-aria-components';
 import { targetInBlockUnits } from '../../overlays/blockFrame';
-import { frameBoundary, mountOverlayFrame, targetInFrame } from '../../overlays/overlayFrame';
+import { frameBoundary, targetInFrame } from '../../overlays/overlayFrame';
 import { useOverlayTarget, withPortalTarget } from '../../overlays/portalHost';
+import { useOverlayFrame } from '../../overlays/useOverlayFrame';
 
 /** Props for {@link Popover}: React Aria's, with `open` for its `isOpen`. */
 export type PopoverProps = Omit<RACPopoverProps, 'isOpen'> & {
@@ -35,7 +36,7 @@ export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
 ) {
   const own = useRef<HTMLElement | null>(null);
   const { anchor, container, ready } = useOverlayTarget(props);
-  const frame = useMemo(() => mountOverlayFrame(container), [container]);
+  const { frame, hold } = useOverlayFrame(container);
   const targetRect = useCallback(
     (target: Element) => {
       const rect = getTargetRect?.(target) ?? target.getBoundingClientRect();
@@ -43,7 +44,7 @@ export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
     },
     [getTargetRect, frame],
   );
-  const merged = useMemo(() => mergeRefs(own, ref), [ref]);
+  const merged = useMemo(() => mergeRefs<HTMLElement>(own, ref, hold), [ref, hold]);
   return (
     <>
       {anchor}

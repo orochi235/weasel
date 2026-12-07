@@ -53,6 +53,11 @@ describe('uiKitSettingsSchema', () => {
     expect(Object.fromEntries([...leaves].map(([path, leaf]) => [path, leaf.default]))).toEqual(expected);
   });
 
+  it('offers only toast durations a toast honors, all above 0', () => {
+    const ttl = prefLeaves(uiKitSettingsSchema).get('toast.ttlMs') as { min?: number } | undefined;
+    expect(ttl?.min).toBeGreaterThan(0);
+  });
+
   it('has exactly the KitSettings paths of the areas it covers, with their value types', () => {
     expectTypeOf<PrefPath<Schema>>().toExtend<KitSettingPath>();
     // `targets` is shared with other packages' keys, so only the areas ui owns alone are compared whole.
