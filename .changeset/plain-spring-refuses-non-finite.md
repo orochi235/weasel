@@ -2,6 +2,8 @@
 '@weasel-js/animator': patch
 ---
 
-A spring, coast, or physics animation that hands values to `onTick` throws when its `from`, `to`, or `velocity`, or a later `setTarget` or `setVelocity`, holds a number that is not finite, as one on a target does, rather than ticking `NaN` for as long as the animator runs.
+A spring or coast that hands values to `onTick` throws on a `NaN` or infinite `from`, `to`, or `velocity`, as one on a target does.
+
+The same holds for `setTarget` and `setVelocity`; before, such a spring ticked `NaN` for as long as the animator ran.
 
 <!-- entry: fix -->
