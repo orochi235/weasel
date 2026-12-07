@@ -84,3 +84,15 @@ test("a frame's stack measures again on its window's resize, after the page chan
   win.dispatchEvent(new Event('resize'));
   await expectSharp(m.canvas, m.frame);
 });
+
+test('a stack in a frame the page stretches only vertically is backed at the stretch', async () => {
+  const m = mountScaled(1, true);
+  m.wrap.style.transform = 'scaleY(2)';
+  const win = m.frame?.contentWindow;
+  if (!win) throw new Error('the frame has no window');
+  win.dispatchEvent(new Event('resize'));
+  await waitFor(() => {
+    const canvas = m.canvas();
+    expect(canvas.height).toBeCloseTo(50 * 2 * devicePixelRatio, 0);
+  });
+});
