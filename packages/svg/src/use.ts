@@ -7,13 +7,13 @@ import { imageHref } from './readImage';
 import { deriveStyle, ownValue, type StyleContext } from './cascade';
 import { fontSizeOf } from './fontSize';
 import { tagOf } from './svgTag';
+import { conditionsHold } from './conditional';
+import { contentPaintFrom, type GroupPaintFrom } from './groupPaint';
+import type { GradientTable } from './readGradients';
+import { enterUse, isDrawingUse, leaveUse } from './useInstances';
 
-type Draw = (target: Element, ctm: Matrix, style: StyleContext) => SvgNode | SvgNode[] | null;
-
-/** The `<use>` elements being drawn now, outermost first: one met again is a reference cycle. */
-const drawing: Element[] = [];
-/** The element each of `drawing` references. */
-const targets: Element[] = [];
+/** Lowers one element drawn in a copy, taking from its group the paint `from` says. */
+type Draw = (target: Element, ctm: Matrix, style: StyleContext, from: GroupPaintFrom) => SvgNode | SvgNode[] | null;
 
 /**
  * How many elements a document's `<use>` references may draw in all. References nest, so a few dozen
@@ -24,29 +24,33 @@ export const USE_ELEMENT_BUDGET = 100_000;
 /** What each document has left of {@link USE_ELEMENT_BUDGET}; negative once a reference has been refused for it. */
 const budgets = new WeakMap<Document, number>();
 
-/** The user space `el` draws its target in: its transform, then its `x` and `y`. */
-export function spaceOfUse(el: Element, ctm: Matrix, style: StyleContext, onWarn: (m: string) => void): Matrix {
+/** `el`'s own transform, then its `x` and `y`: what it draws its target through, in the space it sits in. */
+function ownSpaceOfUse(el: Element, style: StyleContext, onWarn: (m: string) => void): Matrix {
   const em = fontSizeOf(deriveStyle(style, el));
   const at: Matrix = [1, 0, 0, 1, readLength(el, 'x', 'x', 0, onWarn, em), readLength(el, 'y', 'y', 0, onWarn, em)];
-  return multiply(multiply(ctm, parseTransform(el.getAttribute('transform'), onWarn)), at);
+  return multiply(parseTransform(el.getAttribute('transform'), onWarn), at);
 }
 
-/** Whether a `<use>` is being drawn: what is read now is a copy of its target, not the element. */
-export const insideUse = (): boolean => drawing.length > 0;
+/** The user space `el` draws its target in: its transform, then its `x` and `y`. */
+export function spaceOfUse(el: Element, ctm: Matrix, style: StyleContext, onWarn: (m: string) => void): Matrix {
+  return multiply(ctm, ownSpaceOfUse(el, style, onWarn));
+}
 
-/** `el`'s parent as the copy being drawn inherits: the `<use>` drawing it, for the element a `<use>` references. */
-export function instanceParentOf(el: Element): Element | null {
-  const at = targets.lastIndexOf(el);
-  return at >= 0 ? drawing[at] : el.parentElement;
+/** The paint servers and what the `<use>` takes from the group around it, for {@link parseUse}. */
+export interface UseContext {
+  from: GroupPaintFrom;
+  gradients: GradientTable;
+  keepHidden: boolean;
 }
 
 /**
  * What `el` draws: its target under `el`'s transform, moved by its `x` and `y`,
  * inheriting from `el` rather than from where the target sits. A `<symbol>`
- * draws its children, hidden ones only under `keepHidden`. `draw` lowers one element.
+ * draws its children through its own transform and opacity, when its conditions hold, hidden ones only under
+ * `keepHidden`. `draw` lowers one element.
  */
 export function parseUse(
-  el: Element, ctm: Matrix, style: StyleContext, draw: Draw, onWarn: (m: string) => void, keepHidden = false,
+  el: Element, ctm: Matrix, style: StyleContext, at: UseContext, draw: Draw, onWarn: (m: string) => void,
 ): SvgNode | SvgNode[] | null {
   const href = imageHref(el)?.trim();
   const target = href?.startsWith('#') ? el.ownerDocument.getElementById(href.slice(1)) : null;
@@ -54,38 +58,59 @@ export function parseUse(
     onWarn(`<use> references ${href ?? 'nothing'}, which the document does not define`);
     return null;
   }
-  if (drawing.includes(el) || target.contains(el)) {
+  if (isDrawingUse(el) || target.contains(el)) {
     onWarn(`<use> referencing #${target.id} is part of a reference cycle; it is not drawn`);
     return null;
   }
-  const m = spaceOfUse(el, ctm, style, onWarn);
+  const own = ownSpaceOfUse(el, style, onWarn);
+  const m = multiply(ctm, own);
   const inner = deriveStyle(style, el);
-  // `draw` drops or keeps a hidden target as it would any element; a symbol's children are drawn without it, so here.
+  const from = contentPaintFrom(el, at.from, inner, own, at.gradients);
+  // `draw` drops or keeps a hidden or failing target as it would any element; a symbol's children are drawn without it, so here.
   const symbol = tagOf(target) === 'symbol';
+  if (symbol && !conditionsHold(target)) return null;
   const hiddenSymbol = symbol && ownValue(target, 'display') === 'none';
-  if (hiddenSymbol && !keepHidden) return null;
-  const doc = el.ownerDocument;
-  const left = budgets.get(doc) ?? USE_ELEMENT_BUDGET;
-  const cost = 1 + target.getElementsByTagName('*').length;
-  if (cost > left) {
-    if (left >= 0) {
-      onWarn(`<use> references would draw more than ${USE_ELEMENT_BUDGET} elements; #${target.id} and every reference after it are not drawn`);
-    }
-    budgets.set(doc, -1);
-    return null;
-  }
-  budgets.set(doc, left - cost);
-  drawing.push(el);
-  targets.push(target);
+  if (hiddenSymbol && !at.keepHidden) return null;
+  if (!spend(el.ownerDocument, target, onWarn)) return null;
+  enterUse(el, target);
   try {
-    if (!symbol) return draw(target, m, inner);
-    if (target.hasAttribute('viewBox')) onWarn('<symbol> viewBox is not modeled; its children are not rescaled');
-    const symbolStyle = deriveStyle(inner, target);
-    const drawn = Array.from(target.children).flatMap((c) => draw(c, m, symbolStyle) ?? []);
+    if (!symbol) return draw(target, m, inner, from);
+    const drawn = drawSymbol(target, m, inner, from, at.gradients, draw, onWarn);
     if (hiddenSymbol) for (const n of drawn) n.hidden = true;
     return drawn;
   } finally {
-    drawing.pop();
-    targets.pop();
+    leaveUse();
   }
+}
+
+/** A `<symbol>`'s children, through its own transform and under its own paint and opacity. */
+function drawSymbol(
+  symbol: Element, ctm: Matrix, style: StyleContext, from: GroupPaintFrom, gradients: GradientTable, draw: Draw,
+  onWarn: (m: string) => void,
+): SvgNode[] {
+  if (symbol.hasAttribute('viewBox')) onWarn('<symbol> viewBox is not modeled; its children are not rescaled');
+  const own = parseTransform(symbol.getAttribute('transform'), onWarn);
+  const symbolStyle = deriveStyle(style, symbol);
+  const childFrom = contentPaintFrom(symbol, from, symbolStyle, own, gradients);
+  const m = multiply(ctm, own);
+  const drawn = Array.from(symbol.children).flatMap((c) => draw(c, m, symbolStyle, childFrom) ?? []);
+  const opacity = ownValue(symbol, 'opacity');
+  return opacity == null ? drawn : [{ kind: 'group', children: drawn, opacity }];
+}
+
+/**
+ * Take what drawing `target` costs from its document's {@link USE_ELEMENT_BUDGET}: false, warned once, where that is
+ * more than is left. Once a reference has been refused, every later one is, without counting what it would draw.
+ */
+function spend(doc: Document, target: Element, onWarn: (m: string) => void): boolean {
+  const left = budgets.get(doc) ?? USE_ELEMENT_BUDGET;
+  if (left < 0) return false;
+  const cost = 1 + target.getElementsByTagName('*').length;
+  if (cost > left) {
+    onWarn(`<use> references would draw more than ${USE_ELEMENT_BUDGET} elements; #${target.id} and every reference after it are not drawn`);
+    budgets.set(doc, -1);
+    return false;
+  }
+  budgets.set(doc, left - cost);
+  return true;
 }

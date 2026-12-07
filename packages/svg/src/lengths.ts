@@ -14,6 +14,7 @@ import { styleAt } from './styleAt';
 import { parseViewBoxAttr } from './viewBox';
 import { isViewportUnit, viewportUnitPx } from './viewportUnits';
 import { tagOf } from './svgTag';
+import { instanceParentOf } from './useInstances';
 
 const LENGTH = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*([a-z%]*)\s*$/i;
 
@@ -24,13 +25,15 @@ export type LengthAxis = 'x' | 'y' | 'other';
 /** A side no attribute sizes is `NaN`. */
 type Viewport = { readonly width: number; readonly height: number };
 
+/** A copy a `<use>` draws walks up through the `<use>`, so it takes the viewport it is drawn in, not the one its
+ *  target is defined in. */
 function viewportOf(el: Element): Viewport | undefined {
-  return viewportFrom(el.parentElement);
+  return viewportFrom(instanceParentOf(el));
 }
 
 /** The viewport `start` establishes, or the nearest one around it. */
 function viewportFrom(start: Element | null): Viewport | undefined {
-  for (let e = start; e; e = e.parentElement) {
+  for (let e = start; e; e = instanceParentOf(e)) {
     const tag = tagOf(e);
     if (tag !== 'svg' && tag !== 'symbol' && tag !== 'marker') continue;
     const box = parseViewBoxAttr(e.getAttribute('viewBox'));
@@ -64,7 +67,7 @@ const orUndefined = (v: Viewport): Viewport | undefined =>
   (Number.isFinite(v.width) || Number.isFinite(v.height) ? v : undefined);
 
 function hasSvgAbove(el: Element): boolean {
-  for (let e = el.parentElement; e; e = e.parentElement) if (tagOf(e) === 'svg') return true;
+  for (let e = instanceParentOf(el); e; e = instanceParentOf(e)) if (tagOf(e) === 'svg') return true;
   return false;
 }
 
