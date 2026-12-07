@@ -31,4 +31,15 @@ describe('compileJourney layout', () => {
     expect(dots(0)).toHaveLength(4);
     expect(rightOfFirst).toBeLessThan(leftOfSecond);
   });
+
+  it('puts step names in rows so none overlaps another', () => {
+    const names = ['Confirm shipping address', 'Review payment details', 'Choose delivery slot', 'Apply discount code', 'Place the order', 'Read confirmation'];
+    const { marks } = compile({ kind: 'journey', sections: [{ tasks: names.map((name) => ({ name, score: 3, actors: [] })) }] }, { width: 400, height: 400 });
+    const labels = marks.filter((m) => m.key.startsWith('task:label:')).map((m) => m.pose);
+    expect(labels).toHaveLength(names.length);
+    labels.forEach((a, i) => labels.slice(i + 1).forEach((b) => {
+      const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+      expect(apart).toBe(true);
+    }));
+  });
 });
