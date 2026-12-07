@@ -2,7 +2,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import type { MarkHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
-import { inWindow, markTimeText, windowRun, type TimeWindow } from './timeScale';
+import { inWindow, markPlacesOf, markTimeText, windowRun, type TimeWindow } from './timeScale';
 import type { LaneRow } from './lanes';
 
 export type { MarkHold };
@@ -32,7 +32,7 @@ export function SegmentMarks({ times, label, offset, win, mark, selectedSegment,
             role="button"
             {...mark}
             tabIndex={t + offset < win.from || from > win.to ? -1 : mark.tabIndex}
-            aria-label={`${label} segment into ${markTimeText(t + offset, locale)}`}
+            aria-label={`${label} segment into ${markTimeText(t + offset, locale, markPlacesOf(win))}`}
             aria-current={selectedSegment === i ? 'true' : undefined}
             data-testid="timeline-segment"
             data-segment-index={i}
@@ -70,7 +70,7 @@ export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, 
           role="button"
           {...mark}
           tabIndex={inWindow(win, t + row.offset) ? mark.tabIndex : -1}
-          aria-label={`${row.label} ${event ? 'event' : 'key'} at ${markTimeText(t + row.offset, locale)}`}
+          aria-label={`${row.label} ${event ? 'event' : 'key'} at ${markTimeText(t + row.offset, locale, markPlacesOf(win))}`}
           aria-current={selection === i ? 'true' : undefined}
           data-testid={event ? 'timeline-event' : 'timeline-key'}
           data-keyframe-index={i}

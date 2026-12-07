@@ -31,10 +31,30 @@ export function timeText(ms: number, secondsPlaces: number, msPlaces: number, lo
   return ms >= 1000 ? secondsText(ms, secondsPlaces, locale).text : millisecondsText(ms, msPlaces, locale);
 }
 
-/** A key's or segment's time as its name reads it: to the whole ms, with a ruler label's decimals (`1.25s`, `2s`). */
-export function markTimeText(ms: number, locale: string): string {
-  const r = Math.round(ms);
-  return timeText(r, r % 1000 === 0 ? 0 : r % 10 === 0 ? 2 : 3, 0, locale);
+/** A key's or segment's time as its name reads it: to `msPlaces` decimals of a ms, the whole ms by default, with a ruler
+ *  label's decimals (`1.25s`, `2s`) and no trailing zero past the whole ms. */
+export function markTimeText(ms: number, locale: string, msPlaces = 0): string {
+  const scale = 10 ** msPlaces;
+  const r = Math.round(ms * scale) / scale;
+  const d = placesIn(r, msPlaces);
+  const whole = Math.round(r);
+  const seconds = d > 0 ? 3 + d : whole % 1000 === 0 ? 0 : whole % 10 === 0 ? 2 : 3;
+  return timeText(r, seconds, d, locale);
+}
+
+/** The decimals of a ms a mark's name needs in `window` to tell apart times a thousandth of it apart, up to three. */
+export function markPlacesOf(window: TimeWindow): number {
+  const places = Math.ceil(-Math.log10((window.to - window.from) / 1000));
+  return Number.isNaN(places) ? 0 : Math.max(0, Math.min(3, places));
+}
+
+/** The fewest decimals, up to `max`, that write `x` exactly. */
+function placesIn(x: number, max: number): number {
+  for (let d = 0; d < max; d++) {
+    const scaled = x * 10 ** d;
+    if (Math.abs(scaled - Math.round(scaled)) < 1e-6) return d;
+  }
+  return max;
 }
 
 /** Whether `ms` lies in the window, either end included. */

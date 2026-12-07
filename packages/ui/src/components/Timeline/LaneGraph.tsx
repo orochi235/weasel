@@ -12,7 +12,7 @@ import { KeyframeLayer } from '../CurveEditor/KeyframeLayer';
 import type { MarkHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
-import { markTimeText, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
+import { markPlacesOf, markTimeText, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
 
 /** Keeps the extreme keys inside the lane: at the very edge a key centers on
  *  the lane's border and hangs half into its neighbor. As a percentage of
@@ -95,7 +95,8 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
   const playedTo = played ? played.to - offset : Infinity;
   const playedX = useMemo(() => [playedFrom, playedTo] as const, [playedFrom, playedTo]);
   const locale = useFieldLocale();
-  const formatX = useMemo(() => (x: number) => markTimeText(x + offset, locale), [offset, locale]);
+  const places = markPlacesOf(win);
+  const formatX = useMemo(() => (x: number) => markTimeText(x + offset, locale, places), [offset, locale, places]);
   // By value: a lane builds its hold afresh each render, and a new one rebuilds the layer.
   const { tabIndex = 0, 'aria-disabled': disabled, 'aria-readonly': readOnly, 'aria-describedby': describedBy } = mark ?? {};
   const markHold = useMemo<MarkHold>(

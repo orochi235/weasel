@@ -34,6 +34,12 @@ describe('Lane marks at the window edges', () => {
     expect(screen.getAllByTestId('timeline-segment').map((k) => k.tabIndex)).toEqual([-1, 0, 0, -1]);
   });
 
+  it('tells keys a fraction of a ms apart by name, zoomed in far enough to draw them apart', () => {
+    render(<Lane {...base} window={{ from: 1000, to: 1001 }} row={buildLanes([sampled([1000.1, 1000.4])], new Set())[0]!} />);
+    const names = screen.getAllByTestId('timeline-key').map((k) => k.getAttribute('aria-label'));
+    expect(names).toEqual(['x key at 1.0001s', 'x key at 1.0004s']);
+  });
+
   it('cuts a segment that starts before the window at its start', () => {
     render(<Lane {...base} row={buildLanes([sampled([500, 1500, 2500])], new Set())[0]!} />);
     const [into, out] = screen.getAllByTestId('timeline-segment');

@@ -5,7 +5,7 @@ import s from './Timeline.module.css';
 import { decimalsOf, type TickSet } from '@weasel-js/scale';
 import { sliderAt, sliderKey, spanMap, spanPan, spanZoom, wheelPixels } from '@weasel-js/ui-input';
 import { Ruler, RulerMark, type RulerSpacing } from '../Ruler';
-import { markTimeText, MIN_SPAN_MS, TICK_SPACING_PX, timeText, windowScale, type TimeWindow } from './timeScale';
+import { markPlacesOf, markTimeText, MIN_SPAN_MS, TICK_SPACING_PX, timeText, windowScale, type TimeWindow } from './timeScale';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { alongTrack } from '../../alongTrack';
 import { useFieldLocale } from '../../useFieldLocale';
@@ -132,7 +132,7 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
       onPointerDown={onPointerDown}
       {...(onSeek ? {
         role: 'slider', tabIndex: 0, 'aria-label': 'Playhead', 'aria-valuemin': bounds.from, 'aria-valuemax': bounds.to,
-        'aria-valuenow': playhead, 'aria-valuetext': markTimeText(playhead, locale), onKeyDown,
+        'aria-valuenow': playhead, 'aria-valuetext': markTimeText(playhead, locale, markPlacesOf(win)), onKeyDown,
       } : {})}
     >
       <RulerMark at={playhead} cursor data-testid="timeline-playhead" />
