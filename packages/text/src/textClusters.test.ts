@@ -259,6 +259,8 @@ describe('textClusters', () => {
     });
     const [b] = inkBounds(x);
     expect(b.y + b.height).toBeCloseTo(-20, 1);
+    const [plain] = textClusters(text('x'));
+    expect(x.middle).toBeCloseTo(plain.middle + 20, 6);
   });
 
   it('carries each decoration rule across the slots it covers, on the baseline the outlines sit on', () => {

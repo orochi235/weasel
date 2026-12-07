@@ -25,7 +25,8 @@ export interface TextCluster {
   /** Outlines with the slot's left edge at x = 0 and the baseline at y = 0, y down, one per paint; empty for a
    *  space or a color glyph. */
   paths: TextPaintPath[];
-  /** Height of the x-height's middle above the baseline. */
+  /** Height of the x-height's middle above the line's baseline, where `paths` set the glyph, its run's
+   *  `baselineShift` included. */
   middle: number;
   /** The decoration rules crossing the slot, cut to it, in the frame `paths` use; underline, then strikethrough, then
    *  overline. A rule running on into the next slot ends at `advance` here and starts at 0 there. An unfilled run
@@ -167,7 +168,8 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
       x: left,
       advance: right - left,
       paths,
-      middle: (xHeight === undefined ? MIDDLE_FALLBACK : xHeight / 2) * first.fontSize,
+      // Raised with the glyph by its run's baseline shift.
+      middle: (xHeight === undefined ? MIDDLE_FALLBACK : xHeight / 2) * first.fontSize + line.baselineY - first.baselineY,
       rules,
     };
   });
