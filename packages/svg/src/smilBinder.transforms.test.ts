@@ -152,6 +152,24 @@ describe('svgClipBinder on a transform whose leaf is edited after binding', () =
   });
 });
 
+describe('svgClipBinder on replacing animateTransforms that begin at different times', () => {
+  it('gives the later begin priority, whatever their document order', () => {
+    const { xAt, parsed } = play('<rect id="r" width="10" height="10">'
+      + '<animateTransform attributeName="transform" type="translate" from="20 0" to="20 0" begin="2s" dur="2s"/>'
+      + '<animateTransform attributeName="transform" type="scale" from="2" to="2" dur="5s"/></rect>');
+    expect(parsed.animatedTransforms?.r.stack).toEqual([{ type: 'scale', sum: false }, { type: 'translate', sum: false }]);
+    expect(xAt(2500)).toBeCloseTo(20, 5);
+  });
+
+  it('numbers the keys of one type in that order', () => {
+    const { parsed } = play('<rect id="r" width="10" height="10">'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="20" begin="2s" dur="1s"/>'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="4" dur="1s"/></rect>');
+    expect((parsed.clip?.tracks ?? []).map((t) => [(t as { label?: string }).label, (t as { target?: string }).target]))
+      .toEqual([[expect.any(String), 'r.transform.translate.2'], [expect.any(String), 'r.transform.translate']]);
+  });
+});
+
 describe('svgClipBinder on a transform whose leaves are deleted', () => {
   it('commits to the leaves still in the scene, past a deleted one', () => {
     const parsed = parseSvg(doc('<g id="g"><rect id="a" width="10" height="10"/><rect id="b" width="10" height="10"/>'
