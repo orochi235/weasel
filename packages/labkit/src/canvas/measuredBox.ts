@@ -1,0 +1,70 @@
+import { watchDevicePixelRatio } from '@weasel-js/core';
+import { watchResize } from '@weasel-js/react';
+import { type RefObject, useEffect, useState } from 'react';
+import { embedScale } from './hostBox';
+
+/** The most backing pixels one layer's canvas is given, whatever magnifies it: 4096², 64 MB of RGBA. */
+const MAX_BACKING_PIXELS = 4096 * 4096;
+
+/**
+ * Backing pixels per CSS px for a box of `width × height` CSS px that a transform shows at `scale` times its size on a
+ * display of `dpr`: enough to stay sharp, capped at {@link MAX_BACKING_PIXELS} but never below `dpr` itself.
+ */
+export function backingDensity(width: number, height: number, dpr: number, scale: number): number {
+  const wanted = dpr * scale;
+  const area = width * height;
+  const most = area > 0 ? Math.sqrt(MAX_BACKING_PIXELS / area) : wanted;
+  return Math.min(wanted, Math.max(dpr, most));
+}
+
+/**
+ * The element's layout size in CSS px and the backing density its canvases need, kept current. Measured from layout,
+ * not from its client rect, which a scaled ancestor (a lens, a `<Stage>`) inflates or shrinks: the scale goes into
+ * the density instead, so a magnified stack is drawn sharp rather than enlarged. In a frame, the scale the embedding
+ * pages show the frame at goes in too.
+ */
+export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
+  width: number;
+  height: number;
+  dpr: number;
+} {
+  const [size, setSize] = useState({ width: 0, height: 0, dpr: 1 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const win = el.ownerDocument.defaultView;
+    // The layout box as the observer last reported it; a transform does not reach it.
+    let layout: { width: number; height: number } | null = null;
+    const update = (entries?: readonly ResizeObserverEntry[]) => {
+      const observed = entries?.at(-1)?.contentRect;
+      if (observed) layout = { width: observed.width, height: observed.height };
+      const rect = el.getBoundingClientRect();
+      // Before the observer first reports, the offset size, rounded to whole px, stands in for it.
+      const known = layout ?? { width: el.offsetWidth, height: el.offsetHeight };
+      // Unscaled, the client rect is the box, read the same way on every call: a size that changed only in how it
+      // was rounded would place a view a second time.
+      const scaled = known.width > 0 && rect.width > 0 && Math.abs(rect.width - known.width) > 0.5;
+      const box = scaled ? known : rect;
+      const scale = (box.width > 0 ? rect.width / box.width : 1) * embedScale(win);
+      const { width, height } = box;
+      const dpr = backingDensity(width, height, win?.devicePixelRatio ?? 1, scale);
+      setSize((prev) => {
+        if (prev.width === width && prev.height === height && prev.dpr === dpr) return prev;
+        return { width, height, dpr };
+      });
+    };
+    update();
+    // A window moved to a display of another density keeps its CSS box, so no observer fires.
+    const unwatchDensity = watchDevicePixelRatio(() => update());
+    // Nor does a page changing the transform it shows this frame at; it says so with a resize.
+    const remeasure = () => update();
+    win?.addEventListener('resize', remeasure);
+    const unwatchResize = watchResize(el, update);
+    return () => {
+      unwatchDensity();
+      win?.removeEventListener('resize', remeasure);
+      unwatchResize();
+    };
+  }, [ref]);
+  return size;
+}
