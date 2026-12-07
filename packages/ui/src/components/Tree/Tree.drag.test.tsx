@@ -320,6 +320,19 @@ describe('Tree — drag to reorder', () => {
     expect(onDragOutside).toHaveBeenLastCalledWith(['z'], null, 'copy');
   });
 
+  it('tells an outside target that refused the drag once the drag comes back', () => {
+    const onDragOutside = vi.fn(() => false);
+    const { tree, row } = setup({ onDragOutside });
+    Object.defineProperty(tree, 'getBoundingClientRect', {
+      configurable: true, value: () => ({ top: 0, left: 0, right: 200, bottom: 72, width: 200, height: 72 } as DOMRect),
+    });
+    press(row('Zed'), 60);
+    move(60, 400);
+    move(60, 50);
+    expect(onDragOutside).toHaveBeenLastCalledWith(['z'], null, 'move');
+    release(60, 50);
+  });
+
   it('leaves a disabled branch closed however long a drag rests over it', () => {
     vi.useFakeTimers();
     const onExpandedChange = vi.fn();
