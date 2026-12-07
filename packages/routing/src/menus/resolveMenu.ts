@@ -67,22 +67,25 @@ const SUBMENU_AS: ReadonlySet<PrefGroupAs | undefined> = new Set(['menu', 'page'
 const noop = () => {};
 const withAccess = (access?: string): { access?: string } => (access ? { access } : {});
 
-function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, access?: string): MenuEntry {
+/** What an `action` leaf says of its row over the registered action's own. */
+type ActionOwn = Pick<PrefAction, 'access' | 'shortcut'>;
+
+function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, own: ActionOwn = {}): MenuEntry {
   const deps = ctx.src.depsFor(it.action);
   const params = { ...ctx.params, ...it.params, ...(ctx.at ? { world: ctx.at } : {}) };
   const { enabled, reason }: ActionEnabledResult = ctx.src.eligible?.(it.action) === false
     ? { enabled: false }
     : checkEnabled(it.action, deps, ctx.at, params);
   const why = !off && reason !== undefined ? { disabledReason: reason } : {};
-  if (it.action.settings) return settingsOf(ctx, it, params, key, label, off || !enabled, why, access);
+  if (it.action.settings) return settingsOf(ctx, it, params, key, label, off || !enabled, why, own);
   return {
     kind: 'item',
     key,
     label,
-    ...withAccess(access),
+    ...withAccess(own.access),
     icon: it.icon,
     ...hintOf(it),
-    shortcut: shortcutOf(it),
+    shortcut: own.shortcut ?? shortcutOf(it),
     disabled: off || !enabled,
     ...why,
     checked: checkActive(it.action, deps, params),
@@ -104,7 +107,7 @@ const hintOf = ({ description, grade }: ActionItem): Pick<ActionItem, 'descripti
  *  menu resolves; each change triggers the action with the params it makes. */
 function settingsOf(
   ctx: Ctx, it: ActionItem, base: Record<string, unknown>, key: string, label: string, off: boolean,
-  why: { disabledReason?: string }, access?: string,
+  why: { disabledReason?: string }, own: ActionOwn,
 ): MenuEntry {
   const settings = it.action.settings!;
   const state = off ? null : readActionSettings(it.action, ctx.src.depsFor(it.action));
@@ -127,7 +130,7 @@ function settingsOf(
     label,
     ...(it.icon ? { icon: it.icon } : {}),
     ...hintOf(it),
-    ...withAccess(access),
+    ...withAccess(own.access),
     ...(entries.length === 0 ? { disabled: true, ...why } : {}),
     entries,
   };
@@ -167,7 +170,7 @@ function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): Menu
     return [{ kind: 'item', key, label: own, disabled: true, run: noop }];
   }
   const items = itemsNamed(ctx, leaf.action);
-  if (items.length === 1) return [itemOf(ctx, items[0]!, key, own || items[0]!.label, off, leaf.access)];
+  if (items.length === 1) return [itemOf(ctx, items[0]!, key, own || items[0]!.label, off, leaf)];
   return items.map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));
 }
 
