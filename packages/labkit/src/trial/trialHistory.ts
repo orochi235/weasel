@@ -5,7 +5,7 @@ import {
   type ReactNode,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -96,7 +96,8 @@ export const TrialHistoryContext = createContext<MountTrialHistory | null>(null)
  */
 export function useTrialHistory(source: TrialHistorySource | null): void {
   const mount = useContext(TrialHistoryContext);
-  useEffect(() => {
+  // In layout, so a settings write a body makes in its own layout effect already records onto this history.
+  useLayoutEffect(() => {
     if (!mount || !source) return;
     return mount(source);
   }, [mount, source]);

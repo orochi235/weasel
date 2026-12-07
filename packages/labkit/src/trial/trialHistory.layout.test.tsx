@@ -1,0 +1,48 @@
+import type { Op } from '@weasel-js/core';
+import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import { withIcons } from '@weasel-js/ui/testing/withIcons';
+import { useLayoutEffect, useRef } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { f } from '../config/builder';
+import { defineInstrument } from '../instrument/defineInstrument';
+import type { RenderContext } from '../instrument/types';
+import { Lab } from '../lab/Lab';
+import { type TrialHistorySource, useTrialHistory } from './trialHistory';
+
+const recorded: Op[] = [];
+const history: TrialHistorySource = {
+  canUndo: () => recorded.length > 0,
+  canRedo: () => false,
+  undo: () => {},
+  redo: () => {},
+  subscribe: () => () => {},
+  record: vi.fn((op: Op) => void recorded.push(op)),
+};
+
+type Ctx = RenderContext<Record<string, never>, { size: number }>;
+
+function Measured({ ctx }: { ctx: Ctx }) {
+  useTrialHistory(history);
+  const wrote = useRef(false);
+  useLayoutEffect(() => {
+    if (wrote.current) return;
+    wrote.current = true;
+    ctx.setConfig('size', 40);
+  });
+  return null;
+}
+
+const measured = defineInstrument({
+  name: 'Measured',
+  config: f.schema({ size: f.number(20) }),
+  initialState: () => ({}),
+  undo: {},
+  render: (ctx) => <Measured ctx={ctx} />,
+});
+
+describe('useTrialHistory', () => {
+  it('records a settings write the body makes in its first layout effect onto the history it hands over', async () => {
+    await renderSettled(<Lab instruments={[measured]} />, { wrapper: withIcons });
+    expect(history.record).toHaveBeenCalledTimes(1);
+  });
+});
