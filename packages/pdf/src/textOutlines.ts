@@ -4,9 +4,14 @@ import type { GroupDrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel
 import { glyphOutlineAt, glyphTurn, type PlacedGlyph, SYNTHETIC_ITALIC_RADIANS } from '@weasel-js/text';
 import type { PageCtx } from './drawCommands';
 
-/** Word breaks a reader copies and searches by: written as glyphs where the face has one, and never ink. */
+const SPACE_SEPARATOR = /^\p{Zs}$/u;
+/** The one space separator that draws a mark. */
+const OGHAM_SPACE_MARK = 0x1680;
+
+/** Word breaks a reader copies and searches by, the narrow and no-break ones included: written as
+ *  glyphs where the face has one, and never ink. */
 export function isSpace(cp: number): boolean {
-  return cp === 0x20 || cp === 0xa0;
+  return cp !== OGHAM_SPACE_MARK && SPACE_SEPARATOR.test(String.fromCodePoint(cp));
 }
 
 export function codepointLabel(cp: number): string {

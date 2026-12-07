@@ -296,6 +296,20 @@ describe('writeText', () => {
     expect(content).toMatch(new RegExp(`\n${num(10 + g.x + ex * SIZE)} ${num(30 + g.baselineY + ey * SIZE)} [ml]\n`));
   });
 
+  it('writes a narrow no-break space as its glyph where the face has one', async () => {
+    const fonts: PdfFontSource = {
+      ...registryFontSource,
+      embedding: async (family, weight, style) => {
+        const e = await registryFontSource.embedding(family, weight, style);
+        return e && { ...e, glyphIndexOf: (cp: number) => e.glyphIndexOf(cp === 0x202f ? 0x20 : cp) };
+      },
+    };
+    const { content, skipped } = await render(textCmd([run('a\u202F:')]), fonts);
+    expect(skipped).toEqual([]);
+    const hex = tjOf(content).flat().filter((t) => typeof t === 'string').join('');
+    expect(hex).toHaveLength(12);
+  });
+
   it('writes a space as its glyph, so a reader copies the word break', async () => {
     const { content, skipped } = await render(textCmd([run('Hello World')]));
     expect(skipped).toEqual([]);
