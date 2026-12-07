@@ -48,7 +48,7 @@ export interface UnitDefinition {
 function formOf(def: UnitFormDefinition): UnitForm {
   return typeof def === 'string'
     ? { text: def, attaches: false, raised: false, aliases: [] }
-    : { text: def.text, attaches: def.attaches ?? false, raised: def.raised ?? false, aliases: def.aliases ?? [] };
+    : { text: def.text, attaches: def.attaches ?? false, raised: def.raised ?? false, aliases: [...(def.aliases ?? [])] };
 }
 
 function catalogUnitOf(def: UnitDefinition): CatalogUnit {
@@ -57,7 +57,7 @@ function catalogUnitOf(def: UnitDefinition): CatalogUnit {
     symbol: formOf(def.symbol),
     ...(def.compact === undefined ? {} : { compact: formOf(def.compact) }),
     ...(def.intl === undefined ? {} : { intl: def.intl }),
-    ...(def.spoken === undefined ? {} : { spoken: def.spoken }),
+    ...(def.spoken === undefined ? {} : { spoken: [def.spoken[0], def.spoken[1]] as const }),
     ...(def.css === undefined ? {} : { css: def.css }),
   };
 }

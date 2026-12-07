@@ -128,4 +128,16 @@ describe('registerUnit', () => {
     }
     expect(unitSymbol('deg').text).toBe('°');
   });
+
+  it('keeps the spellings it was registered with when the caller changes its alias array', () => {
+    const aliases = ['fl'];
+    const release = registerUnit({ name: 'furlong', symbol: { text: 'fur', aliases } });
+    try {
+      aliases.push('furl');
+      expect(unitSpellings('fur')).toEqual(['fur', 'fl']);
+      expect(catalogUnit('furl')).toBeUndefined();
+    } finally {
+      release();
+    }
+  });
 });
