@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { boundsOfPath, pathFromD, registerFontOutlines } from '@weasel-js/core';
-import { textFitScale, textToPathsByPaint } from '@weasel-js/text';
+import { layoutTextPose, textFitScale, textToPathsByPaint } from '@weasel-js/text';
 import { _resetFallbackForTests, _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { setDefaultFontFamily, type OutlineFace } from '@weasel-js/font';
@@ -218,5 +218,22 @@ describe('a text node that shrinks to fit its box', () => {
     await warmSvg([leaf]);
     const size = Number(/font-size="([\d.]+)"/.exec(serializeSvg([leaf]))![1]);
     expect(size).toBeCloseTo(100 * textFitScale(leaf), 3);
+  });
+});
+
+describe('the automatic viewBox of live text with a layout', () => {
+  it('takes in glyph ink a slanted face puts past the line box', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    const node = text('svg-inter', { text: 'IH', width: 60, style: { fontFamily: 'svg-inter', fontSize: 48, fontStyle: 'italic' } });
+    await warmSvg([node], { text: 'outline', textLayout: layoutTextPose });
+    const svg = serializeSvg([node], { textLayout: layoutTextPose });
+    const [x, y, w, h] = /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number);
+    const ink = textToPathsByPaint(node, node).map((p) => boundsOfPath(p.path));
+    for (const r of ink) {
+      expect(x).toBeLessThanOrEqual(r.x + 1e-6);
+      expect(y).toBeLessThanOrEqual(r.y + 1e-6);
+      expect(x + w).toBeGreaterThanOrEqual(r.x + r.width - 1e-6);
+      expect(y + h).toBeGreaterThanOrEqual(r.y + r.height - 1e-6);
+    }
   });
 });

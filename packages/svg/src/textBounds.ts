@@ -1,6 +1,7 @@
-/** How far live text inks, for the automatic `viewBox`: its box, its laid-out lines, and its stroke. */
+/** How far live text inks, for the automatic `viewBox`: its box, its laid-out lines and glyphs, and its stroke. */
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
-import type { TextPoseLayout } from '@weasel-js/text';
+import { boundsOfPath } from '@weasel-js/core';
+import { TextOutlinesError, textToPathsByPaint, type TextPoseLayout } from '@weasel-js/text';
 import { layoutMeasured } from './laidLines';
 import type { SvgTextNode } from './types';
 
@@ -31,6 +32,8 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk 
       b.maxX = Math.max(b.maxX, layout.x + line.x1);
       b.maxY = Math.max(b.maxY, layout.y + line.y1);
     }
+    const ink = glyphInk(node);
+    if (ink) Object.assign(b, union(b, ink));
   }
   let reach = 0;
   let pxReach = 0;
@@ -42,6 +45,31 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk 
   for (const run of node.runs ?? []) take(run.stroke);
   return { box: grown(b, reach), pxReach };
 }
+
+/**
+ * Where `node`'s glyphs ink in its unturned frame, which a slanted or shifted glyph can put past its line box, or
+ * `null` where a face it is set in has no outlines loaded.
+ */
+function glyphInk(node: SvgTextNode): Box | null {
+  let parts: ReturnType<typeof textToPathsByPaint>;
+  try {
+    parts = textToPathsByPaint(node, { x: node.x, y: node.y, width: node.width, height: node.height });
+  } catch (e) {
+    if (e instanceof TextOutlinesError) return null;
+    throw e;
+  }
+  let out: Box | null = null;
+  for (const part of parts) {
+    const r = boundsOfPath(part.path);
+    const box = { minX: r.x, minY: r.y, maxX: r.x + r.width, maxY: r.y + r.height };
+    out = out ? union(out, box) : box;
+  }
+  return out;
+}
+
+const union = (a: Box, b: Box): Box => ({
+  minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY),
+});
 
 /** `b` grown by `by` on every side. */
 export function grown(b: Box, by: number): Box {
