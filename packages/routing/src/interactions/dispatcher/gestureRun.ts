@@ -12,6 +12,7 @@ import type { GestureFactsStore } from './gestureFacts';
 import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures';
 import { immediateRunParams } from './inputFacts';
+import { invokerFit } from './invokerFit';
 import { deferredStart } from './deferredStart';
 import { createFirstSeen } from './firstSeen';
 import { buildInvocationCtx, endingCtx, uiInvocationCtx } from './invocationCtx';
@@ -266,11 +267,7 @@ export function invokeAction(
   }
 
   if (action.invoker?.timing === 'ongoing') {
-    // A `pointerDown` binding fires at press time, on the same
-    // `pointer-<id>` gesture id the drag will use. Letting an ongoing
-    // action open its handle here would make the drag's own dispatch find
-    // a handle already in flight and silently no-op.
-    if (event.kind === 'hover' || (event.kind === 'pointerdown' && event.stage === 'press')) {
+    if (invokerFit(event, action) === 'misbound') {
       reportMisbound(action.id, event.kind === 'hover');
       return 'misbound';
     }
