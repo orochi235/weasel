@@ -6,3 +6,11 @@ describe('near', () => {
     expect(near([Number.NaN, 0, 0, 1, 0, 0], [1, 0, 0, 1, 0, 0])).toBe(false);
   });
 });
+
+describe('lookup', () => {
+  it('finds an affine near by a translation tolerance wider than its buckets', () => {
+    const has = lookup([[1, 0, 0, 1, 1_000_000_000, 0]], 10);
+    expect(near([1, 0, 0, 1, 1_000_000_000, 0], [1, 0, 0, 1, 1_000_000_050, 0])).toBe(true);
+    expect(has([1, 0, 0, 1, 1_000_000_050, 0])).toBe(true);
+  });
+});

@@ -73,9 +73,15 @@ export function lookup(ms: readonly Affine[], cellSize: number, probe: Point = {
     buckets.set(k, [...(buckets.get(k) ?? []), m]);
   }
   return (m, tol = 1e-7) => {
+    // How far apart {@link near} lets two affines take `probe`: its linear tolerance over the probe's coordinates, and
+    // its translation tolerance, which grows with the larger translation, at most `1 / (1 - tol)` of `m`'s.
+    const scale = Math.max(1, Math.abs(m[4]), Math.abs(m[5])) / Math.max(0, 1 - tol);
+    const reach = tol * (Math.abs(probe.x) + Math.abs(probe.y) + scale);
+    const r = Math.ceil(reach / cellSize);
+    if (!(r <= 64)) return ms.some((n) => near(n, m, tol));
     const [x, y] = at(m);
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      for (let dy = -r; dy <= r; dy++) {
         if (buckets.get(`${cell(x) + dx},${cell(y) + dy}`)?.some((n) => near(n, m, tol))) return true;
       }
     }
