@@ -194,7 +194,8 @@ export function pathTrim(...paths: Path[]): BooleanPiece[] {
   // Front to back, so the cover over each input is built once.
   let cover: (typeof mps)[number] | null = null;
   for (let i = mps.length - 1; i >= 0; i--) {
-    const shown = cover ? clipper.difference(mps[i], cover) : mps[i];
+    // The topmost input goes through the clipper too, which drops rings that enclose nothing.
+    const shown = cover ? clipper.difference(mps[i], cover) : clipper.union(mps[i]);
     if (shown.length > 0) out.unshift({ path: toPath(shown, paths), sources: [i] });
     cover = cover ? clipper.union(cover, mps[i]) : mps[i];
   }

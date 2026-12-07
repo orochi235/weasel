@@ -113,6 +113,11 @@ describe('curve-preserving trim, merge and crop', () => {
     expect(pathMerge(inputs, () => NaN).map((p) => p.sources)).toEqual([[0], [1]]);
   });
 
+  it('trims a rectangle of no width to nothing', () => {
+    expect(pathTrim(rect(0, 0, 0, 20))).toEqual([]);
+    expect(pathTrim(rect(0, 0, 10, 10), rect(5, 0, 0, 20)).map((p) => p.sources)).toEqual([[0]]);
+  });
+
   it('crops circles to a circular mask with curves', () => {
     const inputs = [circle(0, 0, 10), circle(30, 0, 5), circle(8, 0, 6)];
     const pieces = pathCropPieces(...inputs);
