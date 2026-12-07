@@ -7,6 +7,7 @@ import { f } from '../config/builder';
 import { defineInstrument } from '../instrument/defineInstrument';
 import type { RenderContext } from '../instrument/types';
 import { Lab } from '../lab/Lab';
+import { useTrialConfigChange } from './trialConfigChange';
 import { type TrialHistorySource, useTrialHistory } from './trialHistory';
 
 const recorded: Op[] = [];
@@ -44,5 +45,32 @@ describe('useTrialHistory', () => {
   it('records a settings write the body makes in its first layout effect onto the history it hands over', async () => {
     await renderSettled(<Lab instruments={[measured]} />, { wrapper: withIcons });
     expect(history.record).toHaveBeenCalledTimes(1);
+  });
+});
+
+const heard: number[] = [];
+
+function Derived({ ctx }: { ctx: Ctx }) {
+  useTrialConfigChange<{ size: number }>((config) => void heard.push(config.size));
+  const wrote = useRef(false);
+  useLayoutEffect(() => {
+    if (wrote.current) return;
+    wrote.current = true;
+    ctx.setConfig('size', 30);
+  });
+  return null;
+}
+
+const derived = defineInstrument({
+  name: 'Derived',
+  config: f.schema({ size: f.number(20) }),
+  initialState: () => ({}),
+  render: (ctx) => <Derived ctx={ctx} />,
+});
+
+describe('useTrialConfigChange', () => {
+  it('runs for a setting the body writes in its first layout effect', async () => {
+    await renderSettled(<Lab instruments={[derived]} />, { wrapper: withIcons });
+    expect(heard).toEqual([30]);
   });
 });

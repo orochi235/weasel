@@ -1,5 +1,5 @@
 import { useLatest } from '@weasel-js/core';
-import { createContext, useCallback, useContext, useEffect, useRef } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef } from 'react';
 
 /** What {@link useTrialConfigChange} runs: the trial's config after a write, and before it, auto values resolved. */
 export type TrialConfigChangeHandler<TC = unknown> = (config: TC, prev: TC) => void;
@@ -22,7 +22,8 @@ export const TrialConfigChangeContext = createContext<MountTrialConfigChange | n
 export function useTrialConfigChange<TC>(handler: TrialConfigChangeHandler<TC>): void {
   const mount = useContext(TrialConfigChangeContext);
   const latest = useLatest(handler);
-  useEffect(
+  // In layout, so a write the body makes in its own layout effect on mount already runs it.
+  useLayoutEffect(
     () => mount?.((config, prev) => latest.current(config as TC, prev as TC)),
     [mount, latest],
   );
