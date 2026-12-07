@@ -79,17 +79,32 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
       trim: want,
     };
   });
-  const scale = cuts.map(() => 1);
-  c.segs.forEach((_seg, k) => {
-    const a = k, b = (k + 1) % n;
-    const sum = (cuts[a]?.want ?? 0) + (cuts[b]?.want ?? 0);
-    if (sum <= lengths[k]) return;
-    const f = lengths[k] / sum;
-    scale[a] = Math.min(scale[a], f);
-    scale[b] = Math.min(scale[b], f);
-  });
-  cuts.forEach((cut, i) => { if (cut) cut.trim = cut.want * scale[i]; });
+  const trims = clampTrims(c, cuts.map((cut) => cut?.want ?? 0), lengths);
+  cuts.forEach((cut, i) => { if (cut) cut.trim = trims[i]; });
   return cuts;
+}
+
+/** How far each anchor of `c` cuts, given how far each `wants` to: every cut grows in proportion to its want until
+ *  the two cuts on some segment meet. Those two stop there, and the rest grow on into the room left beside them. */
+function clampTrims(c: Contour, wants: readonly number[], lengths: readonly number[]): number[] {
+  const n = wants.length;
+  const trims = wants.map(() => 0);
+  const done = wants.map((w) => !(w > 0));
+  for (;;) {
+    let scale = 1, tight = -1;
+    c.segs.forEach((_seg, k) => {
+      const ends = [k, (k + 1) % n].filter((e, j) => j === 0 || e !== k);
+      const free = ends.reduce((sum, e) => sum + (done[e] ? 0 : wants[e]), 0);
+      if (!(free > 0)) return;
+      const taken = ends.reduce((sum, e) => sum + (done[e] ? trims[e] : 0), 0);
+      const at = Math.max(0, lengths[k] - taken) / free;
+      if (at < scale) { scale = at; tight = k; }
+    });
+    for (let i = 0; i < n; i++) if (!done[i]) trims[i] = wants[i] * scale;
+    if (tight < 0) return trims;
+    done[tight] = true;
+    done[(tight + 1) % n] = true;
+  }
 }
 
 /** Every anchor of `path` that can take a corner, with the cut its spec
@@ -106,7 +121,7 @@ export function cornerFrames(path: PolygonPath): CornerFrame[] {
       const next = (i + 1) % n;
       const inLen = segLength(c.segs[prev]);
       const outLen = segLength(c.segs[i]);
-      const room = (len: number, j: number): number => len - Math.min(len, cuts[j]?.want ?? 0);
+      const room = (len: number, j: number): number => len - Math.min(len, cuts[j]?.trim ?? 0);
       out.push({
         ...cut.frame,
         trim: cut.trim,

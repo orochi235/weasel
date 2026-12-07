@@ -180,6 +180,15 @@ describe('cornerFrames', () => {
     expect(cornerFrames(p)).toHaveLength(4);
   });
 
+  it('leaves a corner the room a neighbor clamped by its other edge does not take', () => {
+    const p = withCorner(pathFromD('M 0 0 L 0 10 L 100 10 L 100 110') as PolygonPath, 1, { shape: 'bevel', radius: 80 });
+    expect(cornerFrameAt(p, 1)?.trim).toBeCloseTo(10, 9);
+    expect(cornerFrameAt(p, 2)?.maxTrim).toBeCloseTo(90, 9);
+    const cut = withCorner(p, 2, { shape: 'bevel', radius: 50 });
+    expect(cornerFrameAt(cut, 2)?.trim).toBeCloseTo(50, 9);
+    expect(cornerFrameAt(cut, 1)?.trim).toBeCloseTo(10, 9);
+  });
+
 
 });
 
