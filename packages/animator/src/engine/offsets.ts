@@ -196,8 +196,8 @@ export interface TargetBook {
 
 export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBook {
   /** The targets whose `adjust` holds something. A frame walks these and not every moving target. */
-  const adjusted: TargetState[] = [];
-  const token: TargetOwner = { ...owner, adjusted: (s) => { adjusted.push(s); } };
+  const adjusted = new Set<TargetState>();
+  const token: TargetOwner = { ...owner, adjusted: (s) => { adjusted.add(s); } };
   /** The moving targets with a `show`: the ones a frame has to call. */
   const showing = new Set<TargetState>();
   const rested = new Set<TargetState>();
@@ -268,6 +268,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       s.dimmed = false;
       clearOffset(s.axes, s.adjust);
       s.stale = false;
+      adjusted.delete(s);
       if (s.show && showing.delete(s)) rested.add(s);
     },
     settle() {
@@ -278,7 +279,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
         for (const b of s.behind) b.adjust = null;
         s.stale = false;
       }
-      adjusted.length = 0;
+      adjusted.clear();
       for (const store of stores.keys()) store.frame();
       for (const t of tables.keys()) t.settle();
     },
