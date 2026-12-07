@@ -116,18 +116,22 @@ describe('packLines, property', () => {
       for (const { r } of visible) {
         const segments = r.closed ? r.points.length : r.points.length - 1;
         const total = Math.fround(runLength(r.points, r.closed));
-        let last = 0;
+        let before = Infinity;
         for (let i = 0; i < segments; i++) {
           const count = 6 + (r.headed && i === segments - 1 ? 3 : 0);
+          const length = Math.fround(distance(r.points[i]!, r.points[(i + 1) % r.points.length]!));
+          let toEnd = 0;
           for (let k = 0; k < count; k++) {
             const v = packed.subarray(at * LINE_FLOATS, (at + 1) * LINE_FLOATS);
-            expect(v[11]).toBeGreaterThanOrEqual(last * (1 - 1e-6) - 1e-6);
-            expect(v[12]).toBeGreaterThanOrEqual(v[11]!);
+            expect(v[11]).toBe(length);
+            toEnd = v[12]!;
+            expect(toEnd).toBeGreaterThanOrEqual(0);
+            if (i === segments - 1) expect(toEnd).toBe(0);
+            if (before !== Infinity) expect(Math.abs(toEnd + v[11]! - before)).toBeLessThanOrEqual(1e-5 * (1 + total));
             expect(Math.abs(v[13]! - total)).toBeLessThanOrEqual(1e-5 * (1 + total));
-            expect(v[12]).toBeLessThanOrEqual(v[13]! * (1 + 1e-6) + 1e-6);
             at++;
           }
-          last = packed[(at - 1) * LINE_FLOATS + 11]!;
+          before = toEnd;
         }
         seen.count('run');
       }

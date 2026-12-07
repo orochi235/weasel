@@ -115,9 +115,14 @@ describe('packLines', () => {
     expect(vs.at(-1)!.slice(0, 6)).toEqual([0, 1, 0, 0, 0, 0]);
   });
 
-  it('carries the length along the run, not 0 and 1 a segment', () => {
+  it('carries each segment’s length, its end’s distance from the run’s end, and the run’s length', () => {
     const vs = vertices(packLines([line([v(0), v(1), v(3), v(4)], { head: null })]));
-    expect([0, 6, 12].map((i) => vs[i].slice(11, 14))).toEqual([[0, 1, 4], [1, 3, 4], [3, 4, 4]]);
+    expect([0, 6, 12].map((i) => vs[i].slice(11, 14))).toEqual([[1, 3, 4], [2, 1, 4], [1, 0, 4]]);
+  });
+
+  it('keeps a short last segment’s length exact at the end of a very long run', () => {
+    const vs = vertices(packLines([line([v(0), v(1e8), v(0), v(0, 1)], { head: null })]));
+    expect(vs.at(-1)!.slice(11, 13)).toEqual([1, 0]);
   });
 
   it('gives every vertex of a run the tip, its last segment’s start and that segment’s length', () => {
@@ -135,7 +140,7 @@ describe('packLines', () => {
     const model = compose(v(10), quatIdentity(), v(2, 2, 2));
     const [x] = vertices(packLines([line([v(0), v(1)], { model })]));
     expect(x.slice(0, 6)).toEqual([10, 0, 0, 12, 0, 0]);
-    expect(x.slice(11, 14)).toEqual([0, 1, 1]);
+    expect(x.slice(11, 14)).toEqual([1, 0, 1]);
   });
 
   it('packs nothing for a line of one point', () => {

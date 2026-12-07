@@ -40,24 +40,24 @@ vec2 screenOf(vec4 c) { return c.xy / c.w * u_halfViewport; }
 
 void main() {
   v_color = a_color;
-  vec4 ca = u_viewProjection * vec4(a_from, 1.0);
-  vec4 cb = u_viewProjection * vec4(a_to, 1.0);
-  float s0 = a_along.x;
-  float s1 = a_along.y;
+  vec4 ca0 = u_viewProjection * vec4(a_from, 1.0);
+  vec4 cb0 = u_viewProjection * vec4(a_to, 1.0);
+  /* Lengths are measured back from the run's tip, so the stretch near it, where the head is cut, keeps its digits
+     however long the run. */
+  float segLen = a_along.x;
+  float toEnd = a_along.y;
   /* An end past the near plane projects through the eye, so a segment straddling it is clipped there, as
      projectAabbToScreen clips a box's edges; one wholly past it is dropped. Clip space is linear in the
-     world, so the cut's fraction of the segment is its fraction of the run's length too. */
-  float na = ca.z + ca.w;
-  float nb = cb.z + cb.w;
+     world, so the cut's fraction of the segment is its fraction of the segment's length too. */
+  float na = ca0.z + ca0.w;
+  float nb = cb0.z + cb0.w;
   if (na < 0.0 && nb < 0.0) { gl_Position = CULLED; return; }
   bool cutFrom = na < 0.0;
   bool cutTo = nb < 0.0;
-  if (cutFrom || cutTo) {
-    float t = na / (na - nb);
-    vec4 cn = mix(ca, cb, t);
-    float sn = mix(s0, s1, t);
-    if (cutFrom) { ca = cn; s0 = sn; } else { cb = cn; s1 = sn; }
-  }
+  float tA = cutFrom ? na / (na - nb) : 0.0;
+  float tB = cutTo ? na / (na - nb) : 1.0;
+  vec4 ca = mix(ca0, cb0, tA);
+  vec4 cb = mix(ca0, cb0, tB);
   if (ca.w <= 0.0 || cb.w <= 0.0) { gl_Position = CULLED; return; }
   vec2 sa = screenOf(ca);
   vec2 sb = screenOf(cb);
@@ -68,7 +68,7 @@ void main() {
   float role = a_corner.x;
   float side = a_corner.y;
   float total = a_along.z;
-  float span = s1 - s0;
+  float span = segLen * (tB - tA);
 
   /* Pixels per unit near the tip, the same for every segment of the run; this segment's own where the tip is unseen. */
   float density = span > 0.0 ? L / span : 0.0;
@@ -86,14 +86,15 @@ void main() {
   float headPx = 0.0;
   float headHalf = 0.0;
   float shaft = shaftHalf;
-  float shaftEnd = total;
+  /* How far back from the tip the shaft stops. */
+  float cut = 0.0;
   /* A tip past the near plane has no head, and its shaft runs to the cut. */
   bool tipSeen = cp.z + cp.w >= 0.0;
   if (wanted > 0.0 && density > 0.0 && tipSeen) {
     headPx = max(0.0, min(wanted, a_shape.z * density * total));
     headHalf = headPx * a_shape.w;
     shaft = min(shaftHalf * (headPx / wanted), headHalf);
-    shaftEnd = total - headPx / density * (1.0 - OVERDRAW);
+    cut = headPx / density * (1.0 - OVERDRAW);
   }
 
   if (role > ${(ROLE_SHAFT_END + 0.5).toFixed(1)}) {
@@ -104,15 +105,17 @@ void main() {
     return;
   }
 
-  float to = min(s1, shaftEnd);
-  if (to <= s0 || span <= 0.0) { gl_Position = CULLED; return; }
+  /* The fraction of the segment, from its start, where the shaft stops. */
+  float fCut = cut > toEnd ? 1.0 - (cut - toEnd) / segLen : 1.0;
+  float fEnd = min(tB, fCut);
+  if (fEnd <= tA || span <= 0.0) { gl_Position = CULLED; return; }
   bool atEnd = role > 0.5;
   /* Clip space is linear in the world, so a fraction of the segment lands at its true depth. */
-  vec4 c = mix(ca, cb, atEnd ? (to - s0) / span : 0.0);
+  vec4 c = mix(ca0, cb0, atEnd ? fEnd : tA);
   vec2 miter = perp;
   float stretch = 1.0;
   /* Only an end that meets its neighbor miters; a shaft cut short under the head, or at the near plane, stays square. */
-  if (atEnd ? to >= s1 && !cutTo : !cutFrom) {
+  if (atEnd ? cut <= toEnd && !cutTo : !cutFrom) {
     vec4 cj = u_viewProjection * vec4(a_adj, 1.0);
     if (cj.w > 0.0) {
       vec2 sj = screenOf(cj);

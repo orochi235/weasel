@@ -121,7 +121,7 @@ function windowRun(
  * | 0–2, 3–5 | the segment's two ends, in the world less `origin` |
  * | 6–8 | the point past this vertex's own end, so the shaft can miter |
  * | 9, 10 | role and side |
- * | 11–13 | the segment's start and end along its run, and the run's length, in the line's own units |
+ * | 11–13 | the segment's length, its end's distance from the run's end, and the run's length, in the line's own units |
  * | 14–17 | half the shaft's width in pixels, then the head's `lenRatio`, `maxShare` and `aspect` (`lenRatio` 0: no head) |
  * | 18–20, 21–23, 24 | the run's tip, the start of its last segment, and that segment's length: one screen scale for every vertex of the run |
  * | 25–28 | straight RGBA |
@@ -172,12 +172,17 @@ function packRun(out: Float32Array, k: number, { run, placed, shaftHalf, head, c
   const n = placed.length;
   const segments = run.closed ? n : n - 1;
   const at = (i: number) => placed[wrapPositive(i, n)];
-  const along = [0];
-  for (let i = 0; i < segments; i++) along.push(along[i] + dist(run.points[i], run.points[(i + 1) % n]));
-  const total = along[segments];
+  // Each length is taken in doubles, and neither is a difference of two run lengths, which float32 rounds alike.
+  const lengths = Array.from({ length: segments }, (_, i) => dist(run.points[i], run.points[(i + 1) % n]));
+  const toEnd = new Array<number>(segments);
+  let total = 0;
+  for (let i = segments - 1; i >= 0; i--) {
+    toEnd[i] = total;
+    total += lengths[i];
+  }
   const apex = at(segments);
   const apexBack = at(segments - 1);
-  const reach = total - along[segments - 1];
+  const reach = lengths[segments - 1];
   const [lenRatio, maxShare, aspect] = head ? [head.lenRatio, head.maxShare, head.aspect] : [0, 0, 0];
   const [r, g, bl, alpha] = color;
   for (let i = 0; i < segments; i++) {
@@ -193,7 +198,7 @@ function packRun(out: Float32Array, k: number, { run, placed, shaftHalf, head, c
       out[k++] = b.x; out[k++] = b.y; out[k++] = b.z;
       out[k++] = adj.x; out[k++] = adj.y; out[k++] = adj.z;
       out[k++] = role; out[k++] = side;
-      out[k++] = along[i]; out[k++] = along[i + 1]; out[k++] = total;
+      out[k++] = lengths[i]; out[k++] = toEnd[i]; out[k++] = total;
       out[k++] = shaftHalf; out[k++] = lenRatio; out[k++] = maxShare; out[k++] = aspect;
       out[k++] = apex.x; out[k++] = apex.y; out[k++] = apex.z;
       out[k++] = apexBack.x; out[k++] = apexBack.y; out[k++] = apexBack.z; out[k++] = reach;
