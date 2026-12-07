@@ -35,8 +35,8 @@ export interface EditorDocument<V> {
   draftSavedAt: number | null;
   /** The value last handed to `onChange`, ahead of the render that shows it. */
   current(): V;
-  /** Run a submission, and remember what it carried once it succeeds. */
-  send(run: () => Promise<void> | void): Promise<void>;
+  /** Run a submission, and remember what it carried once it succeeds: the value, or what `carried` keeps of it. */
+  send(run: () => Promise<void> | void, carried?: (value: V) => V): Promise<void>;
 }
 
 interface Swap<V> { before: V; after: V }
@@ -124,8 +124,8 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
     canRedo: history.canRedo(),
     draftSavedAt,
     current: () => emitted.current,
-    async send(run) {
-      const packed = codec.packSent(emitted.current, editedOn.current);
+    async send(run, carried) {
+      const packed = codec.packSent(carried ? carried(emitted.current) : emitted.current, editedOn.current);
       // eslint-disable-next-line no-restricted-syntax -- the newest send to land wins, not the newest to leave
       const mine = ++sends.current.left;
       await run();

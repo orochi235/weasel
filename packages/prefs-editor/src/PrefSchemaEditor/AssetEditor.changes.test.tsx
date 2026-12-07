@@ -84,4 +84,28 @@ describe('AssetEditor changes', () => {
     view.rerender(<Host tick={1} />);
     expect(submit()).toHaveTextContent('Sent');
   });
+
+  it('keeps the edits to an asset it does not send once a submission is taken', async () => {
+    let take = () => {};
+    let latest = ASSET_SET;
+    function Host() {
+      const [assetSet, setAssetSet] = useState(ASSET_SET);
+      const [original, setOriginal] = useState(ASSET_SET);
+      const [taken, setTaken] = useState(false);
+      latest = assetSet;
+      take = () => { setOriginal({ assets: [latest.assets[0]!, ASSET_SET.assets[1]!] }); setTaken(true); };
+      return <AssetEditor list assetSet={assetSet} original={original} taken={taken} codec={assetSetCodec([])} sends={(a) => a.id === 'settings'}
+        onChange={setAssetSet} onSubmit={() => {}} />;
+    }
+    renderWithIcons(<Host />);
+    fireEvent.click(asset('Code'));
+    pickRow('grid');
+    fireEvent.keyDown(structure(), { key: 'Delete' });
+    fireEvent.click(asset('Settings'));
+    pickRow('snap');
+    fireEvent.keyDown(structure(), { key: 'Delete' });
+    await act(async () => { fireEvent.click(submit()); });
+    act(() => take());
+    expect(latest.assets[1]!.root).toEqual({ name: 'Code', children: {} });
+  });
 });

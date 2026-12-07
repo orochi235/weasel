@@ -143,8 +143,9 @@ export function AssetEditor(
 
   const changedAssets = useAssetChanges(base, assetSet, same, onChangedAssets, sends);
   const { exported, changes, changed, changedAttrs } = useShownChanges(changedAssets, assetId, types, selection.lead);
-  // The document packs every asset as sent, so every changed one is handed over, whichever is shown.
-  const submit: SubmitChanges | undefined = onSubmit && (() => doc.send(() => onSubmit(changedAssets.sent(types))));
+  // Every changed asset `sends` takes is handed over, whichever is shown, and only those are recorded as sent.
+  const carried = sends && ((set: AssetSet): AssetSet => ({ ...set, assets: set.assets.filter(sends) }));
+  const submit: SubmitChanges | undefined = onSubmit && (() => doc.send(() => onSubmit(changedAssets.sent(types)), carried));
   const actionList = useEditorActions(actions);
   const catalog = useActionCatalog({ assetSet, current: () => latest.current.assetSet, actions: actionList, write: doc.commit, onPick: () => { selection.set([]); setNotice(null); } });
   // A row picked among the actions is what the attributes show, until one of the structure's is.
