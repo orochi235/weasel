@@ -163,7 +163,7 @@ export function compileGitGraph(
     const lane = history.branches.findIndex((b) => b.name === c.branch);
     marks.push(...commitMarks(c, layout.points[i]!, seriesColor(theme, lane), theme));
   });
-  history.commits.forEach((c, i) => marks.push(...commitLabels(data, c, layout.points[i]!, lr, theme, measure)));
+  history.commits.forEach((c, i) => { marks.push(...commitLabels(data, c, layout.points[i]!, lr, theme, measure)); });
   history.branches.forEach((b, i) => {
     const lane = layout.lanes[i]!;
     const at = lr ? { x: box.x, y: lane, anchor: 'start' as const }

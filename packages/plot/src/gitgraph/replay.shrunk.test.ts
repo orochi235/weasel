@@ -19,7 +19,7 @@ describe('replayGitGraph, shrunk', () => {
   it('places a branch whose order is NaN as one with none', () => {
     const orders = [Number.NaN, 5, 1, Number.NaN, 0];
     const commands: GitCommand[] = [{ kind: 'commit' }];
-    ['a', 'b', 'c', 'd', 'e'].forEach((name, i) => commands.push({ kind: 'branch', name, order: orders[i] }, { kind: 'checkout', name: 'main' }));
+    ['a', 'b', 'c', 'd', 'e'].forEach((name, i) => { commands.push({ kind: 'branch', name, order: orders[i] }, { kind: 'checkout', name: 'main' }); });
     expect(replayGitGraph({ kind: 'gitgraph', commands }).branches.map((b) => b.name)).toEqual(['main', 'e', 'a', 'c', 'd', 'b']);
   });
 });
