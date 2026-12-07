@@ -28,6 +28,13 @@ export const HEAD: HeadShape = { lenRatio: 8, maxShare: 0.5, aspect: 7 / 16 };
  */
 export const HEAD_OVERDRAW = 0.1;
 
+/**
+ * The shortest head drawn, in pixels. A shorter one cannot be seen, and its shaft runs to the end rather than stopping
+ * under it: where the tip's segment is foreshortened to nearly nothing, the cap leaves such a head, and the shaft cut
+ * for it would be half the line.
+ */
+export const HEAD_MIN_PX = 0.5;
+
 /** The head a shaft carries, in pixels, and the shaft that goes under it. */
 export interface HeadSize {
   /** The head's length. */
@@ -87,7 +94,8 @@ export function backFromTip(d: number, pxPerUnit: number, tip?: TipSegment): num
 /**
  * How a line `length` long in its own units, drawn at `pxPerUnit` pixels per
  * unit near its tip, splits between shaft and head. A line with no head
- * (`head` null) or no known scale runs its shaft to the end. Given `tip`, its
+ * (`head` null), no known scale, or a head under half a pixel runs its shaft
+ * to the end. Given `tip`, its
  * last segment on screen (whose `px / reach` is `pxPerUnit`), a head that fits
  * on that segment stops the shaft where perspective puts it, as the line pass
  * does.
@@ -97,5 +105,6 @@ export function layoutLine(
 ): LineLayout {
   if (!head || !(pxPerUnit > 0)) return { headLen: 0, headHalf: 0, shaftHalf, shaftEnd: length };
   const size = headFor(shaftHalf, pxPerUnit * length, head);
+  if (size.headLen < HEAD_MIN_PX) return { headLen: 0, headHalf: 0, shaftHalf, shaftEnd: length };
   return { ...size, shaftEnd: length - backFromTip(size.headLen * (1 - HEAD_OVERDRAW), pxPerUnit, tip) };
 }

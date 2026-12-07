@@ -68,6 +68,10 @@ describe('layoutLine', () => {
     expect(layoutLine(2, 10, 10, HEAD, { px: 10, reach: 1, wTip: 1, wBack: 2 }).shaftEnd).toBeCloseTo(10 - 1.44, 9);
   });
 
+  it('draws no head under half a pixel, and runs the shaft to the end', () => {
+    expect(layoutLine(2, 10, 1e-4, HEAD)).toEqual({ headLen: 0, headHalf: 0, shaftHalf: 2, shaftEnd: 10 });
+  });
+
   it('caps against the whole line, however it is cut into segments', () => {
     // 30 units at 2 px a unit is 60 px of line, so the 48 px a 6 px shaft asks for is cut to 30.
     expect(layoutLine(6, 30, 2, HEAD).headLen).toBeCloseTo(30);
