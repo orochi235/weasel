@@ -1,7 +1,7 @@
 /** Stylesheet text read into cascade rules: conditional at-rules, layers and source order. */
 
 import { closeOfBlock, parseDeclarations, skipString, splitTopLevel, stripComments, unescaped, type Declaration } from './cssScan';
-import { specificity, type Specificity } from './specificity';
+import { specificityFor, type Specificity } from './specificity';
 import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from './media';
 import { evaluateSupports } from './supports';
 
@@ -23,7 +23,9 @@ export interface StyleRule {
 export interface StylesheetContext {
   /** The environment `@media` answers to; {@link DEFAULT_MEDIA_ENVIRONMENT} when omitted. */
   readonly media?: SvgMediaEnvironment;
-  /** Answers `@supports selector(…)`; every selector test is false without it. */
+  /** Answers `@supports selector(…)`, and which selectors are valid: a style rule whose list it rejects is dropped
+   *  whole, and a branch of `:is()` it rejects adds no specificity. Every selector test is false without it, and every
+   *  rule's selectors valid. */
   readonly selector?: (selector: string) => boolean;
   /** Receives a notice for each `@import`, which is never fetched. */
   readonly onWarn?: (message: string) => void;
@@ -167,14 +169,15 @@ function parseRuleList(
       } else if (conditionHolds(name, at[2], ctx)) {
         parseRuleList(src, i + 1, bodyEnd, layer, ctx, rules, state);
       }
-    } else if (prelude) {
+    } else if (prelude && (!ctx.selector || ctx.selector(prelude))) {
       const declarations = parseDeclarations(src.slice(i + 1, bodyEnd));
+      const isValid = ctx.selector ?? ((): boolean => true);
       for (const raw of splitTopLevel(prelude, ',')) {
         const selector = raw.trim();
         if (selector) {
           const { containers } = state;
           rules.push({
-            selector, declarations, specificity: specificity(selector), order: state.order++, layer,
+            selector, declarations, specificity: specificityFor(selector, isValid), order: state.order++, layer,
             ...(containers ? { containers } : {}),
           });
         }

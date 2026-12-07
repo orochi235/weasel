@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ownProp } from './cascade';
+import { specificityFor } from './specificity';
 
 /** The fill the cascade gives `<rect id="r">` under `css`, its other attributes `attrs`. */
 const fill = (css: string, attrs = ''): string | null => {
@@ -30,5 +31,18 @@ describe('layer names', () => {
   it('opens one layer for a name and its escaped spelling', () => {
     expect(fill('@layer th\\65 me { rect { fill: #f00 } }')).toBe('#f00');
     expect(fill('@layer th\\65 me; @layer other { rect { fill: #0f0 } } @layer theme { rect { fill: #f00 } }')).toBe('#0f0');
+  });
+});
+
+describe('selector validity', () => {
+  it('drops a whole rule whose selector list has an invalid selector', () => {
+    expect(fill('rect, :unknown-pseudo { fill: #f00 }')).toBeNull();
+    expect(fill('rect, #r { fill: #f00 }')).toBe('#f00');
+  });
+
+  it('weighs a forgiving list by the branches it keeps', () => {
+    expect(specificityFor(':is(rect, #unused:no-such-pseudo)', (s) => !s.includes('no-such'))).toEqual([0, 0, 1]);
+    expect(specificityFor(':not(rect, #a)', (s) => !s.includes('#'))).toEqual([1, 0, 0]);
+    expect(fill('rect.active { fill: #00f } :is(rect, #unused:no-such-pseudo) { fill: #f00 }', 'class="active"')).toBe('#00f');
   });
 });
