@@ -1,6 +1,6 @@
 import type { Display } from './quantity';
 import type { Unit } from './units';
-import { LEADING_MINUS, MINUS_SIGN, signed, unsignedZero } from './number';
+import { LEADING_MINUS, MINUS_SIGN, numberTextIn, signed, unsignedZero } from './number';
 
 export { signed };
 
@@ -56,7 +56,7 @@ export function textOf(parts: readonly Part[]): string {
 
 /** A number run from `Intl`, with the real minus sign. */
 export function numberPart(value: number, locale: string, options?: Intl.NumberFormatOptions): Part {
-  return { type: 'number', value: signed(unsignedZero(value, (n) => n.toLocaleString(locale, options))) };
+  return { type: 'number', value: unsignedZero(value, (n) => numberTextIn(n, locale, options)) };
 }
 
 /** A leading minus sign read aloud: `−3` is spoken `minus 3`, which a screen

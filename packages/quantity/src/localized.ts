@@ -1,5 +1,5 @@
 import { fieldLocale } from './fieldLocale';
-import { formatCompactIn, parseNumberIn, signed, unsignedZero, type UnitTable } from './number';
+import { formatCompactIn, numberTextIn, parseNumberIn, signed, unsignedZero, type UnitTable } from './number';
 
 /**
  * The locale numbers are shown and read in when none is asked for: the browser's language as
@@ -15,10 +15,9 @@ export function defaultLocale(): string {
  * hyphen `toLocaleString` emits. Non-finite values stringify as-is.
  */
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
-  const formatted = Number.isFinite(value)
-    ? unsignedZero(value, (n) => n.toLocaleString(defaultLocale(), options))
-    : String(value);
-  return signed(formatted);
+  if (!Number.isFinite(value)) return signed(String(value));
+  const locale = defaultLocale();
+  return unsignedZero(value, (n) => numberTextIn(n, locale, options));
 }
 
 /**

@@ -17,6 +17,16 @@ export function signed(text: string): string {
 
 const LEADING_HYPHEN = /^([\u061c\u200e\u200f]*)-/;
 
+/** `value` as `Intl` writes it in `locale`, its minus sign {@link MINUS_SIGN} wherever it falls: after the `\u20ac`
+ *  of a Dutch currency amount as much as at the front. */
+export function numberTextIn(value: number, locale: string, options?: Intl.NumberFormatOptions): string {
+  let text = '';
+  for (const p of new Intl.NumberFormat(locale, options).formatToParts(value)) {
+    text += p.type === 'minusSign' ? p.value.replace('-', MINUS_SIGN) : p.value;
+  }
+  return text;
+}
+
 /** Whether `text` starts with a minus sign, either spelling, past any bidi marks before it. */
 export const LEADING_MINUS = /^[\u061c\u200e\u200f]*[-\u2212]/;
 
