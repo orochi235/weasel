@@ -34,9 +34,10 @@ export interface SymmetryGuideStyle {
 
 /** What the guide draws: the active group's spec and center, or null for none.
  *  `reach` is the world distance from the center to the farthest point of the
- *  group's contents; the angle knob sits past it so it never covers a shape. */
+ *  group's contents; the angle knob sits past it so it never covers a shape.
+ *  A `locked` group's guide draws its lines and no handles, and takes no press. */
 export interface SymmetryGuideSource {
-  current(): { group: string; spec: SymmetrySpec; center: Point; reach?: number } | null;
+  current(): { group: string; spec: SymmetrySpec; center: Point; reach?: number; locked?: boolean } | null;
   subscribe(listener: () => void): () => void;
 }
 
@@ -201,7 +202,7 @@ export function createSymmetryGuideLayer(source: SymmetryGuideSource, style: Sym
         }
       }
       if (spec.kind === 'wallpaper') out.push(...latticeGuide(spec, center, view, faint));
-      const handles = guideHandles(spec, center, view, knob, contentReach, hitR);
+      const handles = g.locked ? [] : guideHandles(spec, center, view, knob, contentReach, hitR);
       for (const h of handles) {
         if (h.handle === 'angle') out.push(line({ x: cx, y: cy }, h.at, color));
         if (h.handle === 'step' || h.handle === 'row') out.push(line({ x: cx, y: cy }, h.at, faint));
@@ -219,7 +220,7 @@ export function createSymmetryGuideLayer(source: SymmetryGuideSource, style: Sym
     },
     hitTest(worldX, worldY, _data, view): LayerHit | null {
       const g = source.current();
-      if (!g) return null;
+      if (!g || g.locked) return null;
       const [px, py] = worldToScreen(worldX, worldY, viewToTransform(view));
       // The nearest handle in reach, and on a tie the one drawn on top.
       let best: SymmetryHandle | null = null;

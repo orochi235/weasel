@@ -76,7 +76,8 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
         if (!press) return {};
         const id = press.group as NodeId;
         const origin = ctrl.read(id);
-        if (!origin) return {};
+        // A lock set since the press was offered refuses the drag, as it refuses every edit of the group.
+        if (!origin || ctrl.scene.isLocked(id)) return {};
         const from = { x: ctx.world.x, y: ctx.world.y };
         const c = origin.center;
         const base = press.handle === 'row' ? origin.spec.angle : 0;

@@ -160,6 +160,8 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
       const id = ctrl.active();
       const g = symmetryOf(scene, id);
       if (g === null || id === null) return null;
+      // A locked group takes no edit, so its guide offers no handle.
+      if (scene.isLocked(id)) return { group: id, ...g, locked: true };
       // Only the angle knob reads the reach, and only a kind with an axis shows one.
       return hasAxis(g.spec) ? { group: id, ...g, reach: reachFrom(scene, id, g.center) } : { group: id, ...g };
     },

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, RECT_POSE_COMPOSITION, type RectPose } from '@weasel-js/core';
+import {
+  asNodeId, createScene, RECT_POSE_COMPOSITION, type InvocationCtx, type OngoingInvoker, type RectPose, type RenderLayer,
+} from '@weasel-js/core';
 import { rectPath } from '@weasel-js/geom';
 import { createSymmetry } from './controller';
 import { symmetryRegistry } from './group';
+import { createSymmetryHandleAction } from './handleDrag';
 import { VERTICAL_AXIS } from './kinds';
 
 function inFrame() {
@@ -30,5 +33,45 @@ describe('SymmetryController.subscribe', () => {
     off();
     scene.scroll.set(frame, null);
     expect(heard).toBe(1);
+  });
+});
+
+/** The guide layer `sym`'s contribution registers. */
+function guideOf(sym: ReturnType<typeof createSymmetry>): RenderLayer<unknown> {
+  let layer: RenderLayer<unknown> | null = null;
+  sym.contribution.attach!({ registerLayer: (l: RenderLayer<unknown>) => { layer = l; return () => {}; }, requestRedraw: () => {} } as never);
+  return layer!;
+}
+
+describe('a locked symmetry group', () => {
+  const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const DIMS = { width: 400, height: 400, dpr: 1 };
+
+  it('shows its guide\'s lines but no handle, and takes no press', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: symmetryRegistry });
+    const sym = createSymmetry(scene as never);
+    const group = sym.create({ center: { x: 100, y: 100 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } });
+    const layer = guideOf(sym);
+    expect(layer.hitTest!(100, 100, undefined, VIEW, DIMS)).not.toBeNull();
+    scene.setLocked(group, true);
+    expect(layer.hitTest!(100, 100, undefined, VIEW, DIMS)).toBeNull();
+    const draws = layer.draw(undefined, VIEW, DIMS);
+    expect(draws.length).toBeGreaterThan(0);
+    expect(draws.some((d) => d.kind === 'path' && 'fill' in d && d.fill)).toBe(false);
+  });
+
+  it('refuses a handle drag started after the lock', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: symmetryRegistry });
+    const sym = createSymmetry(scene as never);
+    const group = sym.create({ center: { x: 100, y: 100 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } });
+    scene.setLocked(group, true);
+    const p = { x: 100, y: 150 };
+    const ctx = {
+      world: p, screen: p, modifiers: { alt: false, ctrl: false, meta: false, shift: false }, deps: {},
+      drag: { start: p, current: p, delta: { x: 0, y: 0 }, affordance: { payload: { handle: 'angle', group } } },
+    } as unknown as InvocationCtx;
+    const h = (createSymmetryHandleAction(sym).invoker as OngoingInvoker).start(ctx, undefined);
+    expect(h.onMove).toBeUndefined();
+    expect(h.onEnd).toBeUndefined();
   });
 });
