@@ -55,6 +55,15 @@ describe('inferTokenType', () => {
     expect(inferTokenType('')).toBe('string');
   });
 
+  it('reads a shadow by CSS's lengths, any unit in any case, and a bare number only as zero', () => {
+    expect(inferTokenType('0 1lh 2lh #000')).toBe('shadow');
+    expect(inferTokenType('0 1PX 2PX #000')).toBe('shadow');
+    expect(inferTokenType('0 1ch 2ch black')).toBe('shadow');
+    expect(inferTokenType('0 0 0.5vmin red')).toBe('shadow');
+    expect(inferTokenType('1 2 red')).toBe('string');
+    expect(inferTokenType('0 1px 50% red')).toBe('string');
+  });
+
   it('reads no number in a decimal point with no digit after it, as CSS reads none', () => {
     expect(inferTokenType('1.px')).toBe('string');
     expect(inferTokenType('1.')).toBe('string');
