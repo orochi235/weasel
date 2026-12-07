@@ -28,3 +28,19 @@ describe("a target tween's interpolator", () => {
     for (const v of [...seen, target.read()]) expect(v.every((x) => Number.isFinite(x))).toBe(true);
   });
 });
+
+describe('a target tween whose interpolator factory throws', () => {
+  it('leaves the tween it would have replaced running', () => {
+    const { animator, tick } = hosted();
+    let value = 0;
+    const target = createTarget({ get: () => value, set: (v: number) => { value = v; } });
+    const first = animator.tween({ target, to: 100, ms: 100, cancelKey: 'k' });
+    tick(0);
+    tick(30);
+    expect(() => animator.tween({
+      target, from: 0, to: 50, ms: 100, cancelKey: 'k',
+      interpolator: () => { throw new Error('no path'); },
+    })).toThrow('no path');
+    expect(animator.live().map((a) => a.id)).toContain(first.id);
+  });
+});

@@ -22,15 +22,18 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
     id, kind: 'tween', cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
   } as AnimationSeed;
   ctx.targets.check(s as never);
+  const pathFrom = (from: T): ((u: number) => T) | null => (o.interpolator ? o.interpolator(from, o.to)
+    : o.interpolate ? (u: number) => o.interpolate!(from, o.to, u)
+      : null);
+  // A factory that throws leaves what it would interrupt running, wherever its `from` is known first.
+  const early = o.from === undefined ? undefined : pathFrom(o.from);
   // Ahead of reading the committed value: an interrupted animation commits where it stopped.
   if (interrupted === undefined && o.cancelKey != null && interrupts) ctx.interrupt(o.cancelKey, seed);
   s.handoff?.release();
   const committed = ax.to(s.get());
   const base = takeUp(s);
   const from = o.from === undefined ? ax.from(base) : o.from;
-  const path = o.interpolator ? o.interpolator(from, o.to)
-    : o.interpolate ? (u: number) => o.interpolate!(from, o.to, u)
-      : null;
+  const path = early === undefined ? pathFrom(from) : early;
   const easing = resolveKeyEasing(o.easing ?? easeOutQuad);
   const ms = voiceMs(o.ms);
 
