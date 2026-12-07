@@ -142,7 +142,7 @@ export function Stage({
   } as CSSProperties;
 
   return (
-    <CameraScope yoke={yoke}>
+    <CameraScope yoke={yoke} own>
       <CameraContext.Provider value={cameraCtx}>
         <CameraInput
           hostRef={host}

@@ -169,6 +169,7 @@ export type {
   CameraContextValue,
   CameraGestures,
   CameraRegistry,
+  CameraScopeProps,
   CameraView,
   CanvasLayerDescriptor,
   CanvasStackContextValue,

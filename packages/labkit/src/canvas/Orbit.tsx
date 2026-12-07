@@ -136,7 +136,7 @@ export function Orbit({
   // diagram beside the viewport — would otherwise hear the camera's bindings.
   return (
     <>
-      <CameraScope yoke={yoke}>
+      <CameraScope yoke={yoke} own>
         <OrbitInput
           hostRef={area}
           view={view}

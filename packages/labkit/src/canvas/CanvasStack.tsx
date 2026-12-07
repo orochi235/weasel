@@ -258,7 +258,7 @@ export function CanvasStack({
   };
 
   return (
-    <CameraScope yoke={yoke}>
+    <CameraScope yoke={yoke} own>
       <CameraContext.Provider value={cameraCtx}>
         <CanvasStackContext.Provider value={ctxValue}>
           <CameraInput

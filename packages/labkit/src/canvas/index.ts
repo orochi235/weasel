@@ -1,6 +1,7 @@
 export type {
   CameraContextValue,
   CameraInputProps,
+  CameraScopeProps,
   CameraView,
   CameraViewOptions,
   ZoomRange,

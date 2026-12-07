@@ -239,4 +239,27 @@ describe('camera input', () => {
     expect(first.querySelector('.lk-linked-cursor')).toBeNull();
     expect(container.querySelector('.second .lk-linked-cursor')).not.toBeNull();
   });
+
+  it('pans the stage, not a canvas stack inside it, on a drag outside the stack', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { container } = render(
+      <Stage
+        size={{ width: 200, height: 200 }}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={outer}
+      >
+        <CanvasStack layers={[]} view={{ zoom: 1, pan: { x: 0, y: 0 } }} onViewChange={inner} />
+        <div className="outside" />
+      </Stage>,
+    );
+    const outside = container.querySelector('.outside') as HTMLElement;
+    act(() => {
+      pointer(outside, 'pointerdown', 150, 150);
+      pointer(outside, 'pointermove', 170, 160);
+      pointer(outside, 'pointerup', 170, 160, 0);
+    });
+    expect(inner).not.toHaveBeenCalled();
+    expect(outer).toHaveBeenCalled();
+  });
 });

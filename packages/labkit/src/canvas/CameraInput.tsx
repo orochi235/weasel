@@ -54,7 +54,12 @@ export function useCameraViewId(): string {
   return `${STAGE_VIEW_ID}:${useId()}`;
 }
 
-export { CameraContext, type CameraContextValue, CameraScope } from './cameraScope';
+export {
+  CameraContext,
+  type CameraContextValue,
+  CameraScope,
+  type CameraScopeProps,
+} from './cameraScope';
 
 /** Options for {@link useCameraView}. */
 export interface CameraViewOptions {
