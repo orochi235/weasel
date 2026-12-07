@@ -13,7 +13,7 @@ import { actionItems, type ActionItem } from '../interactions/actions/actionItem
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
 import { checkActive, checkEnabled, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
 import { actionSettingsParams, readActionSettings } from '../interactions/actions/actionSettings';
-import { isDev } from '@weasel-js/registry';
+import { createWarnOnce, isDev } from '@weasel-js/registry';
 import { sep, tidy, withReason } from './separators';
 import { booleanRows, colorRows, enumRows, numberRows, stringRows } from './valueRows';
 import type { MenuDef } from './types';
@@ -144,14 +144,13 @@ function itemsNamed(ctx: Ctx, name: string): ActionItem[] {
   const action = ctx.byId.get(name);
   const variant = variantNamed(ctx, name);
   if (!action) return variant;
-  if (variant.length && isDev() && !collisionsWarned.has(name)) {
-    collisionsWarned.add(name);
-    console.warn(`weasel: menu row "${name}" names both an action and a variant of "${variant[0]!.action.id}"; the action wins. Rename one.`);
+  if (variant.length) {
+    warnCollision(`weasel: menu row "${name}" names both an action and a variant of "${variant[0]!.action.id}"; the action wins. Rename one.`, name);
   }
   return actionItems(action);
 }
 
-const collisionsWarned = new Set<string>();
+const warnCollision = createWarnOnce();
 
 /** The variant `name` picks as `id:variant`, trying each colon, since an action id may hold one itself. */
 function variantNamed(ctx: Ctx, name: string): ActionItem[] {
