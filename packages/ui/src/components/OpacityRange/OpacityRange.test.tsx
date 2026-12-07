@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
+import { useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { OpacityRange } from './OpacityRange';
 import s from './OpacityRange.module.css';
@@ -44,6 +45,26 @@ describe('OpacityRange', () => {
     slide(80);
     fireEvent.keyDown(range(), { key: 'Escape' });
     expect(onInput.mock.calls.map((c) => c[0])).toEqual([0.8, 0.004]);
+  });
+
+  it('keeps the exact starting alpha through previews a caller rounds to 8-bit alpha', () => {
+    const onInput = vi.fn();
+    function Rounding() {
+      const [alpha, setAlpha] = useState(127 / 255);
+      return (
+        <OpacityRange
+          aria-label="Fill"
+          value={alpha}
+          onInput={(a) => { onInput(a); setAlpha(Math.round(a * 255) / 255); }}
+          onChange={() => {}}
+        />
+      );
+    }
+    render(<Rounding />);
+    fireEvent.pointerDown(range());
+    slide(70);
+    fireEvent.keyDown(range(), { key: 'Escape' });
+    expect(onInput.mock.calls.at(-1)![0]).toBe(127 / 255);
   });
 
   it('draws a range disabled for a reason as dead as one disabled outright', () => {
