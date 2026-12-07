@@ -54,10 +54,12 @@ export function constraintLinkMarks(
       ...(p.outHandle ? { outHandle: toScreen(p.outHandle) } : {}),
     }));
     const out = constraintGlyphs(screen, [link.constraint], conflict, style);
-    const want = wanted(link, screen);
+    // Where the link wants its anchor is a world-space question: a stretched view would move a nearest point.
+    const want = wanted(link, link.points);
     if (want) {
       const from = screen[want.from];
-      const path = new PathBuilder().moveTo(from.x, from.y).lineTo(want.to.x, want.to.y).build();
+      const to = toScreen(want.to);
+      const path = new PathBuilder().moveTo(from.x, from.y).lineTo(to.x, to.y).build();
       out.push({ kind: 'path', path, stroke: { paint: { kind: 'solid', color: style.conflictStroke }, width: 1.5, dash: DASH } });
     }
     return out;

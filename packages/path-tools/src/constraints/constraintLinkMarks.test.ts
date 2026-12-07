@@ -36,6 +36,20 @@ describe('broken constraint link marks', () => {
     expect(Array.from(dashed.path.coords)).toEqual([80, -40, 80, 0]);
   });
 
+  it('ends the dashed line where the link wants its anchor in the world, under a stretched view too', () => {
+    const scene = createScene<Record<string, unknown>, 'main', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+    const wedge = scene.add({ kind: 'mark', layer: 'main', pose: poly([0, 0], [10, 10], [20, 0]), data: {} });
+    const held = scene.add({ kind: 'mark', layer: 'main', pose: poly([0, 10], [-50, 50], [-60, 40]), data: {} });
+    scene.add(constraintLinkNode<unknown>({
+      layer: 'main', nodes: [held, wedge], constraint: { kind: 'onPath', anchor: 0, segment: [3, 4] },
+    }) as never);
+    // In the world (0, 10) is nearest (5, 5) on the segment from (0, 0) to (10, 10); stretched by (2, 1) that is (10, 5).
+    const marks = constraintLinkMarks(brokenConstraintLinks(scene), (p) => ({ x: p.x * 2, y: p.y }), STYLE);
+    const dashed = marks[1] as { path: PolygonPath };
+    expect(dashed.path.coords[2]).toBeCloseTo(10, 3);
+    expect(dashed.path.coords[3]).toBeCloseTo(5, 3);
+  });
+
   /** Attach `entry` to a stand-in canvas over `scene`; returns the layer it registered and the detach. */
   function attachTo(entry: ReturnType<typeof createConstraintLinkMarks>, scene: unknown) {
     const layers: RenderLayer<unknown>[] = [];
