@@ -28,4 +28,11 @@ describe('toTreeNodes', () => {
     const [bar] = toTreeNodes(root, null, new Set(), undefined, undefined, actions);
     expect(bar!.children!.map((row) => row.id)).toEqual(['bar#b', 'bar#a']);
   });
+
+  it('gives a layout pointer\'s row the tooltip of the setting it points at', () => {
+    const over: PrefGroup = { name: '', children: { view: { name: 'View', children: { snap: { kind: 'boolean', name: 'Snap', description: 'Snap to the grid.', default: false } } } } };
+    const layout: PrefGroup = { name: '', children: { snap: { kind: 'alias', name: '', description: '', default: undefined, of: 'view.snap' } as never } };
+    const [row] = toTreeNodes(layout, null, new Set(), undefined, over);
+    expect(row!.tooltip).toBe('Snap to the grid.');
+  });
 });

@@ -60,6 +60,7 @@ export function toTreeNodes(node: SchemaNode, path: string | null, changed: Read
     // A layout's pointer reads as the setting it points at, and one that points at none as its key.
     const drawn = over && isPrefLeaf(child) && child.kind === 'alias' ? drawnLeaf(over, child as PrefAlias) : undefined;
     const name = drawn?.name ?? child.name;
+    const description = drawn?.description ?? child.description;
     const named = nodeLabel(name, key);
     const label = changed.has(p) ? <span className={s.changed}>{named}</span> : named;
     const run = actions && isActionsLeaf(child) ? drawnActionRows(p, child, actions) : undefined;
@@ -67,7 +68,7 @@ export function toTreeNodes(node: SchemaNode, path: string | null, changed: Read
     return soughtRow({
       id: p,
       label: grouping ? label : leafLabel(label),
-      ...(child.description ? { tooltip: child.description } : {}),
+      ...(description ? { tooltip: description } : {}),
       leading: nodeIcon(child, path === null, actions),
       trailing: grouping
         // Its glyph says how a grouping is drawn, so it carries no badge to say it again.
