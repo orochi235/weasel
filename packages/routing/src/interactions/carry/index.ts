@@ -1,2 +1,2 @@
 export { startCarry } from './carry';
-export type { Carry, CarryCallbacks, CarryPayload, CarryPointer, CarryStage } from './carry';
+export type { Carry, CarryCallbacks, CarryOptions, CarryPayload, CarryPointer, CarryStage } from './carry';

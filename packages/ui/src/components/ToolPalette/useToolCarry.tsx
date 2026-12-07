@@ -45,7 +45,7 @@ export function useToolCarry(
         if (moved) swallowNextClick(window);
       },
       onCancel: () => { setGhost(null); },
-    });
+    }, { slop: dragPx });
   };
   return {
     press,

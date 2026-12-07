@@ -21,6 +21,24 @@ const move = (buttons: number) =>
   new PointerEvent('pointermove', { pointerId: 3, bubbles: true, buttons, clientX: 50, clientY: 50 });
 
 describe('startCarry', () => {
+  it('comes over no surface, and drops nothing, for a release within its slop', () => {
+    const heard = surface();
+    const origin = document.createElement('button');
+    document.body.append(origin);
+    cleanups.push(() => origin.remove());
+    const onEnd = vi.fn();
+    const at = (type: string, x: number) => new PointerEvent(type, { pointerId: 3, bubbles: true, buttons: 1, clientX: x, clientY: 40 });
+    startCarry(origin, at('pointerdown', 40), { type: 't', value: 1 }, { onEnd }, { slop: 5 });
+    document.dispatchEvent(at('pointermove', 42));
+    document.dispatchEvent(at('pointerup', 43));
+    expect(heard).toEqual([]);
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ taken: false }));
+    startCarry(origin, at('pointerdown', 40), { type: 't', value: 1 }, {}, { slop: 5 });
+    document.dispatchEvent(at('pointermove', 42));
+    document.dispatchEvent(at('pointermove', 50));
+    document.dispatchEvent(at('pointerup', 50));
+    expect(heard).toEqual(['enter', 'drop']);
+  });
 
   it('cancels on a window blur', () => {
     surface();
