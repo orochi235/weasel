@@ -264,6 +264,7 @@ export interface Instrument<TS = unknown, TC = unknown, TItem = unknown> {
   /** The config a new trial starts from. Default: `config`'s defaults, or `{}` where the instrument declares no
    *  `config`. Read it through `defaultConfigOf`. */
   defaultConfig?: () => TC;
+  /** The state a new or reset trial opens on, from its config as `render` reads it: auto paths resolved. */
   initialState: (config: TC) => TS;
   /** The instrument's config, declared once: values, types and controls.
    *  Without it the instrument has no settings panel. */

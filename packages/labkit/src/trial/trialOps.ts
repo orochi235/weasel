@@ -1,6 +1,6 @@
 import { withoutMarkHistory } from '../annotations/history';
 import { isAuto } from '../config/auto';
-import { startAutoPathsOf } from '../config/autoConfig';
+import { resolveAutoConfig, startAutoPathsOf } from '../config/autoConfig';
 import { fillConfigDefaults, isRecord, setOwn } from '../config/path';
 import { defaultConfigOf } from '../instrument/defineInstrument';
 import { unruledConfigSchema } from '../instrument/serializers';
@@ -85,6 +85,15 @@ function openingAutoPaths(
   return [...new Set([...fromSchema, ...(autoSeed ?? [])])];
 }
 
+/** The state a trial opens on: `initialState` handed its config as the instrument reads it, auto paths resolved,
+ *  so the state agrees with the config its first render reads. */
+function openingState(instrument: Instrument, config: unknown, autoPaths: readonly string[]): unknown {
+  const schema = unruledConfigSchema(instrument);
+  const resolved =
+    schema && autoPaths.length > 0 ? resolveAutoConfig(schema, config, new Set(autoPaths)) : config;
+  return instrument.initialState(resolved);
+}
+
 /** Append a new trial running `instrumentName`, at that instrument's default
  *  config — with `options.config` written over it — and the initial state
  *  that config produces. */
@@ -99,7 +108,7 @@ export function addTrial(
   const autoPaths = openingAutoPaths(instrument, seeded.config, seeded.autoPaths);
   // No seed leaves the defaults whole, whatever shape they are: an empty seed would replace a non-record default.
   const config = seedConfig(defaultConfigOf(instrument), options.config ? seeded.config : undefined);
-  const state = instrument.initialState(config);
+  const state = openingState(instrument, config, autoPaths);
   const record: TrialRecord = {
     id: newId(),
     instrumentName,
@@ -158,12 +167,12 @@ export function resetTrial(
   if (!current) return trials;
   const instrument = findInstrument(instruments, current.instrumentName);
   const config = seedConfig(defaultConfigOf(instrument), current.configSeed);
-  const state = instrument.initialState(config);
   const autoPaths = openingAutoPaths(
     instrument,
     current.configSeed as Record<string, unknown> | undefined,
     current.autoSeed,
   );
+  const state = openingState(instrument, config, autoPaths);
   const { auto: _unpinnedNow, ...kept } = withoutUndo(current);
   const reset: TrialRecord = {
     ...kept,
