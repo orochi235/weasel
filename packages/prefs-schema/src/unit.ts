@@ -63,9 +63,9 @@ export interface ResolvedPrefUnit extends PrefFunctionUnit {
 }
 
 /** What a unit leaf's field reads as typed text: its `accepts` table, and its
- *  `suffix` as the display unit itself. */
+ *  `suffix` as the display unit itself, over any entry of `accepts` by that name. */
 export function prefUnitAccepts(unit: PrefNumberUnit): Readonly<UnitTable> {
-  return unit.suffix === undefined ? { ...unit.accepts } : { [unit.suffix]: 1, ...unit.accepts };
+  return unit.suffix === undefined ? { ...unit.accepts } : { ...unit.accepts, [unit.suffix]: 1 };
 }
 
 /** Whether `unit` is the data form, and so can be written out and edited. */
@@ -128,7 +128,7 @@ export function resolvePrefUnit(unit: PrefNumberUnit): ResolvedPrefUnit {
  * A display unit built from a {@link UnitSystem}: values are stored in the
  * system's base and shown in `display`, rounded to `places` decimal places when
  * given, and every unit in the system is accepted as typed text. `suffix`
- * defaults to the unit's name and is accepted too. Every unit of a system is
+ * defaults to the unit's name and is accepted too, as the display unit even where a unit of the system has that name. Every unit of a system is
  * linear, so what comes back is data.
  */
 export function prefUnit(
@@ -145,6 +145,8 @@ export function prefUnit(
   const suffix = opts?.suffix ?? display;
   const accepts: Record<string, UnitEntry> = { [suffix]: 1 };
   for (const name of Object.keys(system.units)) {
+    // The suffix names the display unit itself, whatever the system calls by that name.
+    if (name === suffix) continue;
     const other = unitScale(system, name);
     // A number typed in `name` reaches display units through base:
     // `(n * factor + offset - self.offset) / self.factor`.

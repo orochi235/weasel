@@ -136,6 +136,12 @@ describe('prefUnit', () => {
     expect(prefUnit(METRIC_MM, 'cm').accepts).toEqual({ mm: 0.1, cm: 1, m: 100, km: 100_000 });
   });
 
+  it('reads a suffix that names another unit of the system as the display unit', () => {
+    const cm = prefUnit(METRIC_MM, 'cm', { suffix: 'mm' });
+    expect(cm.accepts?.mm).toBe(1);
+    expect(prefUnitAccepts(cm).mm).toBe(1);
+  });
+
   it('throws on a display unit the system does not have', () => {
     expect(() => prefUnit(METRIC_MM, 'ft')).toThrow(/unknown unit 'ft'/);
   });
@@ -181,5 +187,6 @@ describe('prefUnitAccepts', () => {
   it('reads the display suffix as the display unit, beside what the unit accepts', () => {
     expect(prefUnitAccepts({ scale: 10, suffix: 'cm', accepts: { mm: 0.1 } })).toEqual({ cm: 1, mm: 0.1 });
     expect(prefUnitAccepts({ scale: 10, accepts: { mm: 0.1 } })).toEqual({ mm: 0.1 });
+    expect(prefUnitAccepts({ scale: 10, suffix: 'mm', accepts: { mm: 0.1 } }).mm).toBe(1);
   });
 });
