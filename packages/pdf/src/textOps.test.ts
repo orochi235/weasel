@@ -175,6 +175,22 @@ describe('writeText', () => {
     expect(s).not.toContain('/Font');
   });
 
+  it('paints the glyphs after an outline-drawn one over it, in a text object of their own', async () => {
+    const fonts: PdfFontSource = {
+      ...registryFontSource,
+      embedding: async (family, weight, style) => {
+        const e = await registryFontSource.embedding(family, weight, style);
+        return e && { ...e, glyphIndexOf: (cp: number) => (cp === 0x42 ? null : e.glyphIndexOf(cp)) };
+      },
+    };
+    const { content, skipped } = await render(textCmd([run('ABA', { letterSpacing: -6 })]), fonts);
+    expect(skipped).toEqual([]);
+    expect(tjOf(content)).toHaveLength(2);
+    const fill = content.indexOf('\nf\n');
+    expect(fill).toBeGreaterThan(content.indexOf('\nBT\n'));
+    expect(content.lastIndexOf('\nBT\n')).toBeGreaterThan(fill);
+  });
+
   it('reports an outline source that throws with its error, not as a missing glyph', async () => {
     const fonts: PdfFontSource = {
       embedding: async () => null,

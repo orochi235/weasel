@@ -125,8 +125,11 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       }
       if (space) continue;
       const outline = outlineCommand(ctx, g, cmd, dx, dy);
-      if ('kind' in outline) items.push(outline);
-      else skipNoOutline(ctx, g, outline, 'has no glyph to draw');
+      // The glyphs after it paint over it, so they cannot join the text drawn before it.
+      if ('kind' in outline) {
+        items.push(outline);
+        seg = undefined;
+      } else skipNoOutline(ctx, g, outline, 'has no glyph to draw');
     }
   }
 
