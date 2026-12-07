@@ -135,6 +135,10 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
       forks.retireRedo(forks.forkPoint());
       clock.bump(stepOf('drop', dropped));
     },
+    dropBranch(id) {
+      const dropped = forks.discard(id);
+      if (dropped) clock.bump(stepOf('drop', dropped));
+    },
     switchBranch(id) {
       const chosen = forks.switchTo(id);
       if (chosen) clock.bump(stepOf('branch', chosen));

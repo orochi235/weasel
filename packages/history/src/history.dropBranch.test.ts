@@ -1,0 +1,47 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createHistory } from './history';
+import type { HistoryStep } from './historyTypes';
+import type { Op } from './op';
+
+interface Box { v: number }
+
+function setOp(from: number, to: number): Op {
+  return { apply(a: Box) { a.v = to; }, invert: () => setOp(to, from) };
+}
+
+/** A branching history whose entry `one` was undone and replaced by `uno`, keeping `one` as a branch. */
+function replaced(onEvict?: (e: { label: string }) => void) {
+  const box: Box = { v: 0 };
+  const history = createHistory(box, { branching: true, ...(onEvict ? { onEvict } : {}) });
+  history.applyOps([setOp(0, 1)], 'one');
+  const one = history.entries().undo[0]!.id;
+  history.undo();
+  history.applyOps([setOp(0, 2)], 'uno');
+  return { box, history, one };
+}
+
+describe('History.dropBranch', () => {
+  it('evicts the kept branch starting at the entry, reporting it as a drop step, and leaves the stacks alone', () => {
+    const onEvict = vi.fn();
+    const { box, history, one } = replaced(onEvict);
+    const steps: HistoryStep[] = [];
+    history.observe((s) => steps.push(s));
+    history.undo();
+    expect(history.branches()).toHaveLength(2);
+    history.redo();
+    history.dropBranch!(one);
+    expect(onEvict.mock.calls.map(([e]) => e.label)).toEqual(['one']);
+    expect(steps.at(-1)).toMatchObject({ kind: 'drop', entries: [{ label: 'one' }] });
+    expect(box.v).toBe(2);
+    expect(history.undoDepth()).toBe(1);
+    history.undo();
+    expect(history.branches().map((b) => b.label)).toEqual(['uno']);
+  });
+
+  it('does nothing for an id no kept branch starts with', () => {
+    const { history } = replaced();
+    const version = history.getVersion();
+    history.dropBranch!(9999);
+    expect(history.getVersion()).toBe(version);
+  });
+});

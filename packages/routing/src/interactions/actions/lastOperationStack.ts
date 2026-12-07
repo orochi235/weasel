@@ -47,3 +47,11 @@ export function soleEntry<T>(stack: EditStack, run: () => T): Watched & { out: T
   return { out, ...watch.stop() };
 }
 
+
+/** Put `replaced`, the entry an adjustment undid and ran again in place of, out of reach once the rerun succeeded:
+ *  off the redo stack when the rerun pushed nothing, and out of the branches a branching history kept it in when the
+ *  rerun's push retired it, so neither Redo nor a branch switch brings back the value the panel replaced. */
+export function retireReplaced(stack: EditStack, history: History, replaced: number, watched: Watched): void {
+  if (watched.entry === null && watched.clean) stack.dropRedo();
+  if (stack === history) history.dropBranch?.(replaced);
+}

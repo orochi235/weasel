@@ -12,7 +12,7 @@ import type { Action, Carried } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { runsInvoker, tunedParams, type ActionTuning } from './tuning';
 import { handleWith } from './handleWith';
-import { editStackOf, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
+import { editStackOf, retireReplaced, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
 import { formValues, leavesOf, withValues } from './lastOperationValues';
 
 /** One operation that can still be adjusted. */
@@ -162,9 +162,9 @@ export class LastOperationKeeper implements LastOperationStore {
           back?.();
         }
       } else {
+        const replaced = held.entry;
         ({ entry: held.entry, clean } = watched);
-        // The new run stands in place of the old one even when it made no entry: Redo must not bring the old back.
-        if (undid && watched.entry === null && watched.clean) stack.dropRedo();
+        if (replaced !== null) retireReplaced(stack, held.history, replaced, watched);
       }
     } finally {
       this.busy = false;
