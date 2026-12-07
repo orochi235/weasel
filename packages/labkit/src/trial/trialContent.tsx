@@ -1,3 +1,4 @@
+import { identityKeyOf } from '@weasel-js/registry';
 import type { ComponentProps, ReactNode, RefObject } from 'react';
 import { CanvasStack } from '../canvas/CanvasStack';
 import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
@@ -20,20 +21,6 @@ export interface TrialContentSources {
   setView: (view: unknown) => void;
   /** The camera's rulers, where its instrument offers them. */
   rulers: TrialRulersPart | null;
-}
-
-const renderKeys = new WeakMap<Instrument['render'], string>();
-let nextRenderKey = 0;
-
-/** The key an instrument's output mounts under: one per `render` function, so an instrument replaced with
- *  another `render` mounts its output afresh rather than handing its hooks a list that no longer matches. */
-function renderKeyOf(render: Instrument['render']): string {
-  let key = renderKeys.get(render);
-  if (key === undefined) {
-    key = `render-${nextRenderKey++}`;
-    renderKeys.set(render, key);
-  }
-  return key;
 }
 
 /** The instrument's `render`, called in a component of its own: the hooks it uses are this component's, under the
@@ -65,7 +52,8 @@ export function renderTrialContent({
 }: TrialContentSources): ReactNode {
   const { camera, view2d } = cam;
   const output = (
-    <InstrumentOutput key={renderKeyOf(instrument.render)} instrument={instrument} ctx={ctx} />
+    // Keyed by `render`, so an instrument replaced with another one mounts its output afresh, hooks and all.
+    <InstrumentOutput key={identityKeyOf(instrument.render)} instrument={instrument} ctx={ctx} />
   );
   if (camera?.kind === 'canvas') {
     const canvas = camera.capability;
