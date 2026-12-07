@@ -1,6 +1,6 @@
 import { compact, decimal } from './kinds/plain';
 import { remembered } from './memo';
-import { parseAs, present } from './present';
+import { displayKindRegistry, parseAs, present } from './present';
 import type { Display } from './quantity';
 
 /** Numbers that exercise every mark a locale writes: a sign, groups, a decimal, and a magnitude suffix. */
@@ -8,6 +8,7 @@ const PROBES = [-1_234_567.891, 0.5, 1_500, -0.25, 98_765_432.1, 40_000];
 const PROBE_DISPLAYS: Display[] = [decimal({ maxPlaces: 20, grouping: false }), decimal(), compact({ places: 1 })];
 
 const settled = new Map<string, string>();
+let settledAt = -1;
 
 /**
  * The locale a number field shows and reads numbers in, given the one it is
@@ -21,6 +22,12 @@ const settled = new Map<string, string>();
  */
 export function fieldLocale(requested?: string): string {
   if (requested === undefined || requested === '') return 'en-US';
+  // The probes read through the registered display kinds, so a change to those voids what they settled.
+  const kinds = displayKindRegistry.getVersion();
+  if (kinds !== settledAt) {
+    settled.clear();
+    settledAt = kinds;
+  }
   return remembered(settled, requested, () =>
     [requested, latinOf(requested)].find((tag) => tag !== undefined && roundTrips(tag)) ?? 'en-US');
 }

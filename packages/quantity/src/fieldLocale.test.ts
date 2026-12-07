@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fieldLocale } from './fieldLocale';
 import { defaultLocale } from './localized';
-import { decimal } from './kinds/plain';
-import { parseAs } from './present';
+import { decimal, decimalKind } from './kinds/plain';
+import { parseAs, registerDisplayKind } from './present';
 import { qty } from './view';
 import { LOCALES } from './pbt.fixture';
 
@@ -15,6 +15,16 @@ describe('fieldLocale', () => {
     expect(fieldLocale()).toBe('en-US');
     expect(fieldLocale('')).toBe('en-US');
     expect(fieldLocale('not a locale!')).toBe('en-US');
+  });
+
+  it('settles a locale again once a display kind it probed through is released', () => {
+    const release = registerDisplayKind({ ...decimalKind, format: () => [{ type: 'number', value: 'x' }] });
+    try {
+      expect(fieldLocale('de-DE')).toBe('en-US');
+    } finally {
+      release();
+    }
+    expect(fieldLocale('de-DE')).toBe('de-DE');
   });
 });
 
