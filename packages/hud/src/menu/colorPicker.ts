@@ -47,10 +47,10 @@ export function withColorPickers(
       const row: MenuEntry = {
         kind: 'item', key: `${e.key}/${color}`, label: color, radio: true,
         keepOpen: true,
-        // Checked when choosing it would write the color held now.
+        // Checked when choosing it would write the color held now, alpha included.
         get checked() {
           const held = now();
-          return held !== undefined && (hexColor(held, alpha) ?? held) === writes(held);
+          return held !== undefined && (hexColor(held, true) ?? held) === hexColor(writes(held), true);
         },
         run: () => c().setColor(e, writes(now())),
       };

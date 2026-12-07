@@ -25,6 +25,12 @@ describe('hexColor', () => {
 describe('withColorPickers', () => {
   const ctrl = (held?: string) => ({ colorValue: (e: MenuColorEntry) => held ?? e.value, setColor: vi.fn() });
 
+  it('checks no opaque swatch for a translucent color a picker without alpha holds', () => {
+    const c = ctrl('#00000080');
+    const picker = withColorPickers([fill('#00000080')], ['#000000', '#ffffff'], () => c).entries[0] as MenuSubmenuEntry;
+    expect(picker.entries.slice(0, 2).map((e) => (e as MenuItemEntry).checked)).toEqual([false, false]);
+  });
+
   it('makes a writable color row a submenu of swatches and a hex row, and leaves any other color row be', () => {
     const readOnly: MenuEntry = { kind: 'color', key: 'ro', label: 'RO', value: '#000000' };
     const off: MenuEntry = { ...fill('#000000'), key: 'off', disabled: true };
