@@ -37,15 +37,14 @@ describe('a spring steered from its onTick as it lands', () => {
     const { animator, tick } = hosted();
     const seen: number[] = [];
     let done = 0;
-    let calls = 0;
     let steeredAt = -1;
     const h = animator.spring({
       from: 0, to: 10,
       // Steer on the destination the landing frame hands over.
-      onTick: (v) => { seen.push(v); calls += 1; if (v === 10 && steeredAt < 0) { steeredAt = seen.length; h.setTarget(20); } },
+      onTick: (v) => { seen.push(v); if (v === 10 && steeredAt < 0) { steeredAt = seen.length; h.setTarget(20); } },
       onDone: () => { done += 1; },
     });
-    for (let t = 0; t < 5000 && done === 0; t += 16) { calls = 0; tick(t); }
+    for (let t = 0; t < 5000 && done === 0; t += 16) tick(t);
     expect(steeredAt).toBeGreaterThan(0);
     expect(seen.slice(steeredAt).some((v) => v > 10 && v < 19)).toBe(true);
     expect(seen.at(-1)).toBe(20);
