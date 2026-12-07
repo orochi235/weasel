@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { cloneElement, type ReactElement } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Disabled, ReadOnly } from '../Disabled';
 import { SegmentedBar } from './SegmentedBar';
@@ -58,5 +59,16 @@ describe('SegmentedBar held', () => {
     fireEvent.click(x);
     fireEvent.keyDown(x, { key: 'Enter' });
     expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['its disabled prop', (bar: ReactElement<{ disabled?: boolean }>) => cloneElement(bar, { disabled: true })],
+    ['a Disabled scope', (bar: ReactElement<{ disabled?: boolean }>) => <Disabled>{bar}</Disabled>],
+  ])('dims every cell of a slotted bar held by %s', (_, hold) => {
+    const bar = <SegmentedBar mode="multiple" aria-label="Pick" items={[{ value: 'a', label: 'A', after: <span>badge</span> }, { value: 'b', label: 'B' }]} value={[]} onChange={() => {}} />;
+    const { container } = render(hold(bar));
+    const cells = container.querySelectorAll('[role="group"] > *');
+    expect(cells).toHaveLength(2);
+    for (const cell of cells) expect(cell.hasAttribute('data-disabled')).toBe(true);
   });
 });

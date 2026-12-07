@@ -191,7 +191,8 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const { items, capped } = itemsOf(props);
   useWarnCapped(capped, props['aria-label']);
   const holdsValue = props.mode !== 'momentary';
-  const held = useButtonAccess({ ...props, holdsValue }).state !== 'enabled';
+  const access = useButtonAccess({ ...props, holdsValue }).state;
+  const held = access !== 'enabled';
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
   const behavior = behaviorOf(props, items, usable);
   const sweep = props.mode === 'multiple' || props.mode === 'each' ? props.sweep : undefined;
@@ -247,7 +248,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
               </ButtonTooltip>
             );
             if (!cells) return button;
-            return <SegmentCell state={state} place={place} disabled={item.disabled} after={item.after} size={resolved}>{button}</SegmentCell>;
+            return <SegmentCell state={state} place={place} disabled={access === 'disabled' || item.disabled} after={item.after} size={resolved}>{button}</SegmentCell>;
           },
         };
       })}
