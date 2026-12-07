@@ -1,0 +1,55 @@
+import { renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type CanvasLayerDescriptor, useLayerScheduler } from './useLayerScheduler';
+
+const view = { zoom: 1, pan: { x: 0, y: 0 } };
+const size = { width: 10, height: 10, dpr: 1 };
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+
+function fakeContext() {
+  return {
+    save: vi.fn(),
+    restore: vi.fn(),
+    setTransform: vi.fn(),
+    clearRect: vi.fn(),
+    beginPath: vi.fn(),
+  };
+}
+
+function canvasesFor(ids: string[]) {
+  const contexts = new Map<string, ReturnType<typeof fakeContext>>();
+  const map = new Map<string, HTMLCanvasElement>();
+  for (const id of ids) {
+    const ctx = fakeContext();
+    contexts.set(id, ctx);
+    map.set(id, { getContext: () => ctx } as unknown as HTMLCanvasElement);
+  }
+  return { contexts, refs: { current: map } };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('useLayerScheduler', () => {
+  it('restores a throwing layer and still paints the layers after it', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { contexts, refs } = canvasesFor(['bad', 'good']);
+    const layers: CanvasLayerDescriptor[] = [
+      {
+        id: 'bad',
+        visible: true,
+        render: () => {
+          throw new Error('broken image');
+        },
+      },
+      { id: 'good', visible: true, render: vi.fn() },
+    ];
+    renderHook(() => useLayerScheduler({ layers, view, canvasRefs: refs, size }));
+    await nextFrame();
+    const bad = contexts.get('bad');
+    expect(bad?.restore).toHaveBeenCalledTimes(bad?.save.mock.calls.length ?? -1);
+    expect(layers[1]?.render).toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('"bad"'), expect.any(Error));
+  });
+});

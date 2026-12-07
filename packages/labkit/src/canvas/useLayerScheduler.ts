@@ -30,6 +30,27 @@ interface SchedulerOptions {
   onPaint?: () => void;
 }
 
+/** Paints one layer on a cleared canvas. What its `render` throws is logged, and its context state undone, so one
+ *  failing layer costs the others neither their frame nor a clean context. */
+function paintLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: CanvasLayerDescriptor,
+  view: ViewTransform2D,
+  frame: WorldFrame,
+  size: SchedulerOptions['size'],
+): void {
+  ctx.save();
+  try {
+    ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
+    ctx.clearRect(0, 0, size.width, size.height);
+    layer.render(ctx, view, frame);
+  } catch (err) {
+    console.error(`[labkit] canvas layer ${JSON.stringify(layer.id)} threw`, err);
+  } finally {
+    ctx.restore();
+  }
+}
+
 export function useLayerScheduler({
   layers,
   view,
@@ -78,11 +99,7 @@ export function useLayerScheduler({
         if (!canvas) continue;
         const ctx = canvas.getContext('2d');
         if (!ctx) continue;
-        ctx.save();
-        ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
-        ctx.clearRect(0, 0, size.width, size.height);
-        layer.render(ctx, view, frame);
-        ctx.restore();
+        paintLayer(ctx, layer, view, frame, size);
         painted = true;
       }
       dirty.current.clear();
