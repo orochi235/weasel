@@ -34,6 +34,16 @@ describe('SMIL values', () => {
     expect(track?.keys.map((k) => k.value)).toEqual([0, 1]);
   });
 
+  it('animates a gradient stop offset between percentages', () => {
+    const { clip } = parseSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg"><linearGradient id="g"><stop id="s" offset="0" stop-color="red">'
+      + '<animate attributeName="offset" values="0%;100%" dur="1s" fill="freeze"/></stop></linearGradient>'
+      + '<rect width="5" height="5" fill="url(#g)"/></svg>',
+    );
+    const track = clip?.tracks.find((t) => t.target === 's.offset') as { keys: { value: unknown }[] } | undefined;
+    expect(track?.keys.map((k) => k.value)).toEqual([0, 1]);
+  });
+
   it('lets a dash animation of a solid stroke go back to solid', () => {
     const { clip } = parseSvg(
       '<svg xmlns="http://www.w3.org/2000/svg"><path id="p" d="M0 0L10 0" stroke="#000">'

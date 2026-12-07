@@ -9,16 +9,17 @@ import { PATH_NUMBERS } from './smilPathData';
 /** A value a SMIL animation takes, as a clip key holds it. */
 export type SmilValue = number | number[] | string;
 
-/** How an attribute's values are read and whether they interpolate: an `opacity` as a number or a percentage of 1,
+/** How an attribute's values are read and whether they interpolate: an `opacity` (an opacity, or a gradient stop's
+ *  `offset`) as a number or a percentage of 1,
  *  `dashes` as a list where `none` is the empty one, and `display` as 1 where it shows and 0 at `none`, as its clip
  *  target takes it, stepping. */
 export type SmilKind = 'number' | 'opacity' | 'list' | 'dashes' | 'color' | 'path' | 'display' | 'string';
 
-const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity']);
+const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity', 'offset']);
 const NUMBERS = new Set([
   'stroke-width', 'stroke-dashoffset',
   'stroke-miterlimit', 'r', 'rx', 'ry', 'cx', 'cy', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'font-size',
-  'offset', 'pathLength', 'stdDeviation',
+  'pathLength', 'stdDeviation',
 ]);
 const COLORS = new Set(['fill', 'stroke', 'stop-color', 'color', 'flood-color', 'lighting-color']);
 const LISTS = new Set(['points', 'viewBox']);
