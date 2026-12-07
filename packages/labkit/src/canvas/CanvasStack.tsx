@@ -5,7 +5,6 @@ import {
   type ReactNode,
   type RefObject,
   useContext,
-  useEffect,
   useMemo,
   useRef,
 } from 'react';
@@ -24,7 +23,7 @@ import {
 import { CanvasStackContext, type CanvasStackContextValue } from './CanvasStackContext';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { LinkedCursor } from './LinkedCursor';
-import { useMeasuredBox } from './measuredBox';
+import { useMeasuredBox, useReportSize } from './measuredBox';
 import { type CanvasLayerDescriptor, useLayerScheduler } from './useLayerScheduler';
 import { resolveFrame, type ViewportSize, type WorldSpec } from './worldSpec';
 
@@ -142,14 +141,7 @@ export function CanvasStack({
     else canvasMap.current.delete(id);
   };
 
-  const onResizeRef = useLatest(onResize);
-  // The zero size before the first measurement is not one; a collapse after it is.
-  const measuredRef = useRef(false);
-  useEffect(() => {
-    if (size.width === 0 && size.height === 0 && !measuredRef.current) return;
-    measuredRef.current = true;
-    onResizeRef.current?.({ width: size.width, height: size.height });
-  }, [size.width, size.height, onResizeRef]);
+  useReportSize(size, onResize);
 
   const { spec, frame } = useWorldFrame(worldSpec, size);
 

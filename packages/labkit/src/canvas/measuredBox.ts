@@ -1,8 +1,9 @@
-import { watchDevicePixelRatio } from '@weasel-js/core';
+import { useLatest, watchDevicePixelRatio } from '@weasel-js/core';
 import { watchResize } from '@weasel-js/react';
-import { type RefObject, useContext, useEffect, useState } from 'react';
+import { type RefObject, useContext, useEffect, useRef, useState } from 'react';
 import { bordersOf, embedScale } from './hostBox';
 import { TransformChangesContext } from './transformChanges';
+import type { ViewportSize } from './worldSpec';
 
 /** The most backing pixels one layer's canvas is given, whatever magnifies it: 4096², 64 MB of RGBA. */
 const MAX_BACKING_PIXELS = 4096 * 4096;
@@ -87,4 +88,20 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
     };
   }, [ref, transformChanges]);
   return size;
+}
+
+/** Calls `onResize` with each size `size` takes: not the zero size before the first measurement, but a collapse to
+ *  zero after one. */
+export function useReportSize(
+  size: { width: number; height: number },
+  onResize: ((size: ViewportSize) => void) | undefined,
+): void {
+  const onResizeRef = useLatest(onResize);
+  const measuredRef = useRef(false);
+  const { width, height } = size;
+  useEffect(() => {
+    if (width === 0 && height === 0 && !measuredRef.current) return;
+    measuredRef.current = true;
+    onResizeRef.current?.({ width, height });
+  }, [width, height, onResizeRef]);
 }
