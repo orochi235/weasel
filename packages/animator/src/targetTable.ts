@@ -86,13 +86,25 @@ function rowTarget(
   return target;
 }
 
+/** Where a pass writes its rows. A Float32 `shown` gets them through `work`, in double precision,
+ *  each row copied out once it is done, so a row several moves add to is rounded once, as the
+ *  target reads it; `touched` lists the rows to copy. */
+interface PassOut {
+  shown: ShownArray;
+  work: Float64Array | null;
+  touched: number[];
+  stamp: PassStamps;
+}
+
 /** Every moving or held row's value on screen into `shown`: its committed value, what its
  *  holds add to it, what its voices in `columns` do, and what its moves in `moved` show past
  *  its holds. */
 function pass(
-  shown: ShownArray, committed: Float64Array, n: number, holds: HoldStore | null,
-  moves: TableMoves, columns: LaneColumns | null, moved: LaneColumns | null, stamp: PassStamps, at: number,
+  into: PassOut, committed: Float64Array, n: number, holds: HoldStore | null,
+  moves: TableMoves, columns: LaneColumns | null, moved: LaneColumns | null, at: number,
 ): void {
+  const { stamp, touched } = into;
+  const out = into.work ?? into.shown;
   const h = holds && holds.size > 0 ? holds : null;
   const delta = h ? h.delta : null;
   if (h) {
@@ -100,7 +112,7 @@ function pass(
     for (let j = 0; j < size; j++) {
       const row = held[j]!;
       stamp[row] = at;
-      for (let k = 0; k < n; k++) shown[row * n + k] = committed[row * n + k]! + delta![row * n + k]!;
+      for (let k = 0; k < n; k++) out[row * n + k] = committed[row * n + k]! + delta![row * n + k]!;
     }
   }
   if (columns) {
@@ -109,11 +121,20 @@ function pass(
       const row = tags[j]!;
       const base = row * n;
       stamp[row] = at;
-      if (delta) for (let k = 0; k < n; k++) shown[base + k] = committed[base + k]! + cols[j * n + k]! + delta[base + k]!;
-      else for (let k = 0; k < n; k++) shown[base + k] = committed[base + k]! + cols[j * n + k]!;
+      if (delta) for (let k = 0; k < n; k++) out[base + k] = committed[base + k]! + cols[j * n + k]! + delta[base + k]!;
+      else for (let k = 0; k < n; k++) out[base + k] = committed[base + k]! + cols[j * n + k]!;
     }
   }
-  moves.add(shown, committed, delta, h ? h.cover : null, moved, stamp, at);
+  moves.add(out, committed, delta, h ? h.cover : null, moved, stamp, at);
+  if (!into.work) return;
+  // Every row this pass wrote is stamped with it: the held, the voiced, and the moved.
+  if (h) for (let j = 0; j < h.size; j++) touched.push(h.held[j]!);
+  if (columns) for (let j = 0; j < columns.count; j++) touched.push(columns.tags[j]!);
+  moves.rowsOf(moved, touched);
+  for (const row of touched) {
+    for (let k = 0; k < n; k++) into.shown[row * n + k] = into.work[row * n + k]!;
+  }
+  touched.length = 0;
 }
 
 /** Which of a table's row indexes are in use, and which a new row takes: a removed one first. */
@@ -177,7 +198,11 @@ export function createTargetTable<S extends ShownArray = Float64Array>(opts: Tar
   let holds: HoldStore | null = null;
   const moves = createTableMoves(n);
   /** The pass that last wrote each row's value on screen. */
-  let stamp = createStamps(committed.length / n);
+  /** Where each pass writes; `work` only for a Float32 `shown`. */
+  const into: PassOut = {
+    shown, work: shown.BYTES_PER_ELEMENT < 8 ? new Float64Array(committed.length) : null, touched: [],
+    stamp: createStamps(committed.length / n),
+  };
   let passes = 0;
   /** Where the last frame's pass found the animator's voices. */
   let last: (group: object) => LaneColumns | null = () => null;
@@ -199,7 +224,8 @@ export function createTargetTable<S extends ShownArray = Float64Array>(opts: Tar
 
   const fillRows = (columns: (group: object) => LaneColumns | null): void => {
     last = columns;
-    pass(shown, committed, n, holds, moves, columns(rows), columns(moves.group), stamp, ++passes);
+    into.shown = shown;
+    pass(into, committed, n, holds, moves, columns(rows), columns(moves.group), ++passes);
     flush();
   };
 
@@ -244,7 +270,8 @@ export function createTargetTable<S extends ShownArray = Float64Array>(opts: Tar
         wider.set(shown);
         shown = wider;
         holds?.grow(grown.length / n);
-        stamp = createStamps(grown.length / n, stamp);
+        into.stamp = createStamps(grown.length / n, into.stamp);
+        if (into.work) into.work = new Float64Array(grown.length);
       }
       put(committed, n, row, value);
       put(shown, n, row, value);

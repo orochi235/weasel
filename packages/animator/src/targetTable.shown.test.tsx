@@ -61,3 +61,37 @@ describe('a target table asked for `shown` as a Float32Array', () => {
     expect(Array.from(t.shown.subarray(0, 9))).toEqual([0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]);
   });
 });
+
+describe('a Float32 table row moved by several animations at once', () => {
+  const big = 16_777_216;
+
+  it('shows their sum rounded once, as the target reads it', () => {
+    const { animator, frame } = setup();
+    const t = createTargetTable({ axes: 1, shown: Float32Array });
+    const row = t.add([big]);
+    const target = t.target(row);
+    act(() => {
+      animator.tween({ target, from: [big + 2], to: [big], ms: 100, easing: linear });
+      animator.tween({ target, from: [big + 2], to: [big], ms: 100, easing: linear });
+    });
+    frame(0);
+    frame(50);
+    expect(target.read()).toEqual([big + 2]);
+    expect(t.shown[row]).toBe(big + 2);
+  });
+
+  it('shows them over a hold, rounded once', () => {
+    const { animator, frame } = setup();
+    const t = createTargetTable({ axes: 1, shown: Float32Array });
+    const row = t.add([big]);
+    const target = t.target(row);
+    act(() => {
+      animator.hold({ target, value: [big], weight: 0.5 });
+      animator.tween({ target, from: [big + 2], to: [big], ms: 100, easing: linear });
+      animator.tween({ target, from: [big + 2], to: [big], ms: 100, easing: linear });
+    });
+    frame(0);
+    frame(50);
+    expect(t.shown[row]).toBe(Math.fround(target.read()[0]!));
+  });
+});

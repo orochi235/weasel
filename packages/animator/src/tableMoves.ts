@@ -31,6 +31,8 @@ export interface TableMoves {
     shown: ShownArray, committed: Float64Array, delta: Float64Array | null, cover: Float64Array | null,
     columns: LaneColumns | null, stamp: PassStamps, pass: number,
   ): void;
+  /** Pushes onto `out` each row `add` wrote from `columns` and what waits beside the holds. */
+  rowsOf(columns: LaneColumns | null, out: number[]): void;
 }
 
 export function createTableMoves(n: number): TableMoves {
@@ -112,8 +114,19 @@ export function createTableMoves(n: number): TableMoves {
         }
       }
       for (const [row, value] of besides) {
-        for (let k = 0; k < n; k++) shown[row * n + k] = shown[row * n + k]! + value[k]!;
+        // A row this pass has not written starts from its committed value and what its holds add.
+        const fresh = stamp[row] !== pass;
+        stamp[row] = pass;
+        for (let k = 0; k < n; k++) {
+          const at = row * n + k;
+          const from = fresh ? committed[at]! + (delta ? delta[at]! : 0) : shown[at]!;
+          shown[at] = from + value[k]!;
+        }
       }
+    },
+    rowsOf(columns, out) {
+      if (columns) for (let j = 0; j < columns.count; j++) out.push(rowOf[columns.tags[j]!]!);
+      for (const row of besides.keys()) out.push(row);
     },
   };
 }
