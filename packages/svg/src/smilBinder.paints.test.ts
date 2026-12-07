@@ -55,6 +55,13 @@ describe('svgClipBinder on paints', () => {
     expect(dataAt('r', 1500).fill?.paint?.opacity ?? 1).toBeCloseTo(1, 5);
   });
 
+  it('keeps a translucent color\'s own alpha as its fill opacity rises from 0', () => {
+    const { dataAt } = play('<rect id="r" width="5" height="5" fill="rgba(255,0,0,.25)" fill-opacity="0">'
+      + '<animate attributeName="fill-opacity" from="0" to="1" dur="1s" fill="freeze"/></rect>');
+    expect(dataAt('r', 500).fill?.paint?.opacity ?? 1).toBeCloseTo(0.125, 5);
+    expect(dataAt('r', 1500).fill?.paint?.opacity ?? 1).toBeCloseTo(0.25, 5);
+  });
+
   it('draws a solid stroke solid again once its dash animation lets go', () => {
     const { dataAt } = play('<path id="p" d="M0 0L10 0" stroke="black"><animate attributeName="stroke-dasharray" from="4 4" to="8 8" dur="1s"/></path>');
     expect(dataAt('p', 500).stroke?.dash).toEqual([6, 6]);

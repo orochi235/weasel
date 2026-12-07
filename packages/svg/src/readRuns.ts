@@ -4,14 +4,14 @@ import { resolveScreenLength } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import { holdsOnlyText, joinLines, LineTracker, statesLines } from './tspanLines';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
-import { type Piece, placeTspanRun, TextShifts } from './glyphShifts';
+import { type Piece, placeTspanRun, readList, TextShifts } from './glyphShifts';
 import { type Moves, movesOf, NO_MOVES, raiseRuns, risesOver, TextMoves } from './glyphRises';
 import { collapseRunWhitespace, preservedRun, preservesSpace } from './textWhitespace';
 import { fontSizeOf } from './fontSize';
 import { ownLang } from './textLang';
 import type { GradientTable } from './readGradients';
 import { deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from './cascade';
-import { readProperty, shiftInEms, type PropertyName, type PropertyValue } from './properties';
+import { readProperty, type PropertyName, type PropertyValue } from './properties';
 import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { withOutlinedStroke } from './strokeOutlineSvg';
@@ -36,7 +36,8 @@ const declaresShift = (el: Element): boolean => {
  * The element's runs, with a `\n` wherever a `<tspan>` opens a new line:
  * text nodes become plain runs, and `<tspan>` elements become runs carrying
  * their attribute overrides. Glyphs moved off their line are raised or
- * lowered by `baselineShift`, and turned glyphs take `rotate`. `lead` is how far a leading `dx` moves the text.
+ * lowered by `baselineShift`, and turned glyphs take `rotate`. `lead` is how far a leading `dx` moves the text;
+ * `firstX`, where the first glyph's tspan places it with an `x` of its own, is where the text starts in place of its own `x`.
  */
 export function readRuns(
   el: Element,
@@ -46,7 +47,7 @@ export function readRuns(
   gradients: GradientTable,
   leafStyle: StyleContext,
   onWarn: (m: string) => void,
-): { runs: StyledRun[]; lead: number } {
+): { runs: StyledRun[]; lead: number; firstX?: number } {
   const runLines: StyledRun[][] = [[]];
   const fontSize = resolveScreenLength(textStyle.fontSize ?? 16, 1);
   const moves = new TextMoves(el, onWarn, fontSize);
@@ -57,6 +58,7 @@ export function readRuns(
     raiseRuns(runLines[runLines.length - 1], risesOver(Array.from(text), own, inherited, tracker, placed), fontSize, textStyle);
   let leading = 0;
   let lead = 0;
+  let firstX: number | undefined;
   if (holdsOnlyText(el) && (el.hasAttribute('dx') || el.hasAttribute('x'))) {
     const t = el.textContent ?? '';
     if (t) {
@@ -67,7 +69,7 @@ export function readRuns(
   } else {
     // Every run is read before any is placed: the text's `x` list is folded
     // into spacing by measuring together the runs it reaches.
-    const styled = new ChainStyle(el, gradients, leafStyle, onWarn);
+    const styled = new ChainStyle(el, gradients, leafStyle, fontSize, onWarn);
     const pieces = Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
       if (child.nodeType === 1 && undisplayed(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
@@ -98,13 +100,19 @@ export function readRuns(
       // line unless it says how many it stepped.
       if (runLines.length === 1 && runLines[0].length === 0 && statesLines(sp)) leading = lines;
       else for (let n = 0; n < lines; n++) runLines.push([]);
-      lead += placeTspanRun(sp, run, runLines, textStyle, onWarn, shifts.take(run));
+      const inheritedDx = shifts.take(run);
+      if (!afterText && runLines.length === 1 && !inheritedDx.merged) firstX ??= readList(sp, 'x', () => {})[0];
+      lead += placeTspanRun(sp, run, runLines, textStyle, onWarn, inheritedDx);
       raise(run.text, movesOf(sp, onWarn), inherited, true);
       turn(run.text, turnsOf(sp, onWarn));
     }
   }
   for (const line of runLines) collapseRunWhitespace(line);
-  return { runs: joinLines(runLines, leading), lead };
+  // A zero-size text is read at a size of its own, so the runs taking that zero are scaled to nothing.
+  if (fontSizeOf(leafStyle) === 0) {
+    for (const line of runLines) for (const r of line) if (r.fontSize == null && r.fontScale == null) r.fontScale = 0;
+  }
+  return { runs: joinLines(runLines, leading), lead, ...(firstX !== undefined ? { firstX } : {}) };
 }
 
 /** `run`, marked to keep its white space where `xml:space` on `from` or around it says to. */
@@ -138,13 +146,19 @@ function lineOpenings(el: Element, pieces: readonly Piece[], fontSize: number): 
 class ChainStyle {
   private readonly runs = new Map<Element, StyledRun>();
   private readonly styles = new Map<Element, StyleContext>();
+  /** The size a run's scale and shift are ems of: the text's, or the node's where the text's is zero. */
+  private readonly rootSize: number;
 
   constructor(
     private readonly text: Element,
     private readonly gradients: GradientTable,
     private readonly leafStyle: StyleContext,
+    nodeSize: number,
     private readonly onWarn: (m: string) => void,
-  ) {}
+  ) {
+    const own = fontSizeOf(leafStyle);
+    this.rootSize = own > 0 ? own : nodeSize;
+  }
 
   /** The cascade on the innermost of `chain`. */
   style(chain: readonly Element[]): StyleContext {
@@ -168,11 +182,13 @@ class ChainStyle {
       opacity *= ownValue(e, 'opacity') ?? 1;
       let own = this.runs.get(e);
       if (own === undefined) {
-        own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), fontSizeOf(this.leafStyle), this.onWarn);
+        own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), this.rootSize, this.onWarn);
         this.runs.set(e, own);
       }
       overlay(out, own);
     });
+    // A shift of zero only stood for a reset of an outer tspan's.
+    if (out.baselineShift === 0 && out.script == null) delete out.baselineShift;
     return opacity < 1 ? fadeRun(this.painted(out, chain), opacity) : out;
   }
 
@@ -242,10 +258,12 @@ function readTspanRun(
   // `normal` (read as null) resets tracking the text or an outer tspan set.
   if (ls != null) run.letterSpacing = ls;
   else if (ls === null && styleValue(style, 'letter-spacing')) run.letterSpacing = 0;
-  const read = ownRead(el, 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
-  const shift = read && shiftInEms(read, parentSize);
+  const shift = ownRead(el, 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
   if (shift?.script != null) run.script = shift.script;
-  if (shift?.baselineShift != null) run.baselineShift = ofRoot(shift.baselineShift);
+  if (shift?.px != null) run.baselineShift = shift.px / rootSize;
+  else if (shift?.baselineShift != null) run.baselineShift = ofRoot(shift.baselineShift);
+  // `baseline` or zero replaces a shift an outer tspan set, which `overlay` keeps unless the run sets one.
+  else if (shift && shift.script == null) run.baselineShift = 0;
   const decoration = ownValue(el, 'text-decoration', onWarn);
   if (decoration?.underline) run.underline = true;
   if (decoration?.strikethrough) run.strikethrough = true;

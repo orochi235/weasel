@@ -101,3 +101,22 @@ describe('a <tspan> opacity', () => {
     expect(runWith(node, 'B')?.fill).toEqual({ paint: { kind: 'solid', color: '#ff0000', opacity: 0.25 } });
   });
 });
+
+describe('a nested <tspan> resetting its baseline shift', () => {
+  it.each(['baseline', '0', '0%'])('sets its text on the baseline under baseline-shift="%s"', (v) => {
+    const node = textOf(`<text><tspan baseline-shift="super">a<tspan baseline-shift="${v}">b</tspan></tspan></text>`);
+    expect(runWith(node, 'a')?.script).toBe('super');
+    expect(runWith(node, 'b')?.script).toBeUndefined();
+    expect(runWith(node, 'b')?.baselineShift).toBeUndefined();
+  });
+});
+
+describe('a zero-size <text>', () => {
+  it('keeps a sized tspan\'s absolute shift finite, and scales the zero-size text to nothing', () => {
+    const node = textOf('<text font-size="0">x<tspan font-size="16" baseline-shift="4px">A</tspan></text>');
+    expect(node.style?.fontSize).toBe(16);
+    expect(runWith(node, 'A')).toMatchObject({ fontSize: 16, baselineShift: 0.25 });
+    expect(runWith(node, 'x')?.fontScale).toBe(0);
+    for (const r of node.runs ?? []) for (const v of Object.values(r)) if (typeof v === 'number') expect(Number.isFinite(v)).toBe(true);
+  });
+});

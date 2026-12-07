@@ -3,6 +3,7 @@ import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
 import { asPaint, registerPaintKind } from '@weasel-js/paint-kinds';
 import type { SvgNode } from './types';
+import { inheritedAttr, inheritedStops } from './gradientChain';
 
 function gradientOf(svg: string, index = 0): Record<string, unknown> {
   const node = parseSvg(svg).nodes[index] as { fill: { kind: string; paint: Record<string, unknown> } };
@@ -346,5 +347,63 @@ describe('a degenerate gradient', () => {
   it('leaves a gradient with length alone', () => {
     const paint = gradientOf(doc(`<linearGradient id="g">${STOPS}</linearGradient>`));
     expect(paint.stops).toEqual([{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }]);
+  });
+});
+
+describe('reading gradient definitions as SVG resolves them', () => {
+  const doc = (body: string, attrs = '') => `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>${body}</svg>`;
+
+  it('finds weasel\'s gradients under any prefix bound to its namespace', () => {
+    const svg = doc('<defs><kit:conicGradient id="g"><stop offset="0" stop-color="#f00"/></kit:conicGradient></defs>'
+      + RECT, 'xmlns:kit="urn:weasel-js:svg"');
+    expect(parseSvg(svg).warnings).toEqual([]);
+    expect(gradientOf(svg).kind).toBe('conic-gradient');
+  });
+
+  it('resolves a template href with white space around it', () => {
+    const paint = gradientOf(doc(
+      '<linearGradient id="base"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#00f"/></linearGradient>'
+      + `<linearGradient id="g" href=" #base "/>${RECT}`,
+    ));
+    expect(paint.stops).toHaveLength(2);
+  });
+
+  it('resolves a <use> href with white space around it, as a gradient\'s is', () => {
+    const r = parseSvg(doc('<defs><rect id="r" width="4" height="4"/></defs><use href=" #r "/>'));
+    expect(r.nodes).toHaveLength(1);
+  });
+
+  it('follows a template chain longer than the call stack', () => {
+    const xml = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg"/>', 'image/svg+xml');
+    const elements = new Map<string, Element>();
+    for (let i = 0; i <= 50000; i++) {
+      const el = xml.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+      el.setAttribute('id', `g${i}`);
+      if (i < 50000) el.setAttribute('href', `#g${i + 1}`);
+      else el.setAttribute('x2', '0.5');
+      elements.set(`g${i}`, el);
+    }
+    expect(inheritedAttr(elements.get('g0')!, elements, 'x2')).toBe('0.5');
+    expect(inheritedStops(elements.get('g0')!, elements)).toEqual([]);
+  });
+
+  it('reads a bounding-box coordinate with trailing junk as its default', () => {
+    const paint = gradientOf(doc(`<linearGradient id="g" x2="50oops"><stop offset="0" stop-color="#f00"/></linearGradient>${RECT}`));
+    expect(paint.to).toEqual({ x: 1, y: 0 });
+  });
+
+  it('resolves a userSpaceOnUse percentage in the viewport of the element it paints', () => {
+    const r = parseSvg(doc(
+      '<linearGradient id="g" gradientUnits="userSpaceOnUse" x2="100%"><stop offset="0" stop-color="#f00"/></linearGradient>'
+      + '<rect width="10" height="10" fill="url(#g)"/>'
+      + '<svg width="100" height="50"><rect width="10" height="10" fill="url(#g)"/></svg>',
+      'width="400" height="200"',
+    ));
+    const x2 = (n: SvgNode): unknown => {
+      const leaf = n.kind === 'group' ? n.children[0] : n;
+      return ((leaf as { fill: { paint: { to: { x: number } } } }).fill.paint.to.x);
+    };
+    expect(x2(r.nodes[0])).toBe(400);
+    expect(x2(r.nodes[1])).toBe(100);
   });
 });

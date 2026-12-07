@@ -18,7 +18,7 @@ export interface FadedLeaf {
   readonly node: string;
   readonly fade: DraftFade;
   /** The element its `fill-opacity` and `stroke-opacity` come from where a clip moves them, and
-   *  the value it takes there, which is divided out of its unfaded paints. */
+   *  the value it takes there, which its unfaded paints are without. */
   readonly own: { fill?: { id: string; value: number }; stroke?: { id: string; value: number } };
 }
 
@@ -87,15 +87,7 @@ export function createFadeTargets(
   ];
 
   const lensOf = (leaf: FadedLeaf): DataLens<Data, Strength> => {
-    const unfaded = leaf.fade.unfaded as Data;
-    // A paint opacity a clip moves is taken back out of the unfaded paint, which carries it. Where
-    // it is 0, nothing of the color's own alpha survived, and the color is taken as opaque.
-    const base: Data = { ...unfaded };
-    const without = (holder: unknown, own: number | undefined): unknown =>
-      own === undefined || !isPaintHolder(holder) || !holder.paint ? holder
-        : { ...holder, paint: { ...holder.paint, opacity: own > 0 ? (holder.paint.opacity ?? 1) / own : 1 } };
-    base.fill = without(unfaded.fill, leaf.own.fill?.value) as Data['fill'];
-    base.stroke = without(unfaded.stroke, leaf.own.stroke?.value) as Data['stroke'];
+    const base = leaf.fade.unfaded as Data;
     return { key: 'svg:fade', get: () => [1, 1, 1], with: (data, strength) => faded(data, base, strength) };
   };
   const lenses = new Map(leaves.map((l) => [l, lensOf(l)]));

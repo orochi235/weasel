@@ -13,13 +13,13 @@ import {
   type SvgNode, type SvgPathNode,
 } from './types';
 import {
-  multiply, parseTransform, decomposeRotation, rebaseTransform, rotationComponent, isIdentity,
+  multiply, parseTransform, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity,
 } from './transform';
 import { boundsOfPath, transformPath } from '@weasel-js/core';
 import { readLength } from './lengths';
 import { fontSizeOf } from './fontSize';
 import { isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
-import { collectGradients, type GradientTable } from './readGradients';
+import { collectGradients, gradientsWithin, type GradientTable } from './readGradients';
 import { collectPatterns } from './patterns';
 import {
   bindStylesheets, deriveStyle, EMPTY_STYLE, ownProp, ownValue, styleValue, type StyleContext,
@@ -234,7 +234,8 @@ function parseElement(
     if (image) {
       const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) image.meta = meta;
-      return image;
+      const clip = clipFor(el, multiply(ctm, parseTransform(el.getAttribute('transform'))), clips, onWarn);
+      return clip ? { kind: 'group', children: [image], clip } : image;
     }
   }
   if (tag === 'use') {
@@ -273,7 +274,7 @@ function parseElement(
     const transform = parseTransform(el.getAttribute('transform'), onWarn);
     noteTransform(el, ctm, transform);
     const own = multiply(ctm, transform);
-    const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradients, clips, onWarn, uriToPrefix, keepHidden);
+    const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradientsWithin(gradients, el), clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownValue(el, 'opacity');
     const meta = collectElementMeta(el, uriToPrefix, onWarn);
     // An id is the viewport's own, so it takes a group rather than naming its content.
@@ -329,7 +330,8 @@ function parseLeaf(
     const bounds = boundsOfPath(path);
     const cx = bounds.x + bounds.width / 2;
     const cy = bounds.y + bounds.height / 2;
-    const angle = worldLocal && decomposeRotation(worldLocal, cx, cy);
+    const turn = worldLocal && decomposeRotation(worldLocal, cx, cy);
+    const angle = turn != null && rotatesOnly(worldLocal!, turn, bounds) ? turn : null;
     if (!worldLocal) {
       onWarn('leaf transform sits under a singular parent transform; dropped');
     } else if (angle != null && !isTransformAnimated(el)) {

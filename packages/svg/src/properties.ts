@@ -20,7 +20,8 @@ import {
   badPaint, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
 } from './propertyPaint';
 import {
-  badDecorationLine, badDisplay, keyword, readDecoration, readFontStyle, readFontVariant, readFontWeight, readTextTransform,
+  badDecoration, badDisplay, badFontVariant, keyword, readDecoration, readDominantBaseline, readFontStyle, readFontVariant,
+  readFontWeight, readTextTransform,
 } from './propertyText';
 
 export type { Warn } from './propertyLengths';
@@ -94,15 +95,12 @@ export const PROPERTIES = {
   'font-weight': inherited(readFontWeight, 'plain'),
   'font-style': inherited(readFontStyle, 'plain'),
   'text-anchor': inherited(keyword('start', 'middle', 'end'), 'unread'),
-  'dominant-baseline': inherited(keyword(
-    'auto', 'alphabetic', 'ideographic', 'middle', 'central', 'mathematical', 'hanging', 'text-top', 'text-bottom',
-    'use-script', 'no-change', 'reset-size', 'text-before-edge', 'text-after-edge',
-  ), 'unread'),
+  'dominant-baseline': inherited(readDominantBaseline, 'unread'),
   'letter-spacing': inherited(readLetterSpacing, 'plain'),
-  'text-decoration': inherited(readDecoration, badDecorationLine),
+  'text-decoration': inherited(readDecoration, badDecoration),
   'direction': inherited(keyword('ltr', 'rtl'), 'unread'),
   'text-transform': inherited(readTextTransform, 'unread'),
-  'font-variant': inherited(readFontVariant),
+  'font-variant': inherited(readFontVariant, badFontVariant),
   'opacity': own(readRatio, 'plain'),
   'stop-color': own(readSolidColor, unreadColor((v) => readSolidColor(v, () => {}, ''))),
   'stop-opacity': own(readRatio, 'plain'),
@@ -159,16 +157,22 @@ export function presentationAttribute(el: Element, prop: PropertyName): string |
   return raw == null || isDeclarationInvalid(prop, raw) ? null : raw;
 }
 
+/** The properties that do not inherit whose reader follows an explicit `inherit` to the parent (`isNonScalingStroke`). */
+const FOLLOWS_INHERIT: ReadonlySet<string> = new Set(['vector-effect']);
+
 /**
  * Whether a declaration of `prop: value` would change what this parser
- * produces, exactly as asked. `inherit` is honored for inherited properties
- * only, since only the inheritance fold reads it.
+ * produces, exactly as asked. `initial` and `unset` are honored for every
+ * property, as the inheritance fold and each reader's initial value take them;
+ * `inherit` for inherited properties and those {@link FOLLOWS_INHERIT} names.
  */
 export function isDeclarationHonored(prop: string, value: string): boolean {
   const name = prop.toLowerCase();
   if (!hasOwnKey(PROPERTIES, name)) return false;
   const v = value.trim();
-  if (v.toLowerCase() === 'inherit') return PROPERTIES[name].inherits;
+  const word = v.toLowerCase();
+  if (word === 'inherit') return PROPERTIES[name].inherits || FOLLOWS_INHERIT.has(name);
+  if (word === 'initial' || word === 'unset') return true;
   let warned = false;
   return readProperty(name, v, () => { warned = true; }) !== undefined && !warned;
 }

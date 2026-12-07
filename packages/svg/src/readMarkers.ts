@@ -1,6 +1,5 @@
 /** Ingesting `<marker>` defs the kit has no entry for. */
 
-import { solid } from '@weasel-js/paint';
 import {
   type Path,
   type PolygonPath,
@@ -10,21 +9,20 @@ import {
   getMarker,
   resolveMarkerSize,
   type MarkerEntry,
-  type MarkerPaint,
 } from '@weasel-js/core';
-import { DEG_TO_RAD, joinPaths, worldCoords, type Rect } from '@weasel-js/geom';
+import { joinPaths, worldCoords, type Rect } from '@weasel-js/geom';
 import { deepEqual } from '@weasel-js/registry';
 import type { Matrix, SvgNode, ScreenLength } from './types';
 import { multiply, parseTransform } from './transform';
 import { styleAt } from './styleAt';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import type { GradientTable } from './readGradients';
-import { deriveStyle, styleValue, type StyleContext } from './cascade';
-import { readProperty } from './properties';
+import { deriveStyle, ownValue, styleValue, type StyleContext } from './cascade';
+import { markerSide } from './lengths';
+import { markerOrient, markerPaint, markerRef } from './markerAttrs';
 import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf } from './lowerLeaf';
 import { parseViewBoxAttr } from './viewBox';
 import { shortHash } from './markerDefs';
-import { readPaint } from './readPaint';
 import { isHiddenElement } from './hiddenElement';
 import { userScaleOf } from './userScale';
 import { tagOf, taggedIn } from './svgTag';
@@ -151,50 +149,6 @@ function markerInsetAttr(el: Element): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-/** SVG 2's keyword forms of `refX` / `refY`, else a number. */
-function markerRef(raw: string | null, lo: number, span: number): number {
-  const v = raw?.trim();
-  if (v === 'left' || v === 'top') return lo;
-  if (v === 'center') return lo + span / 2;
-  if (v === 'right' || v === 'bottom') return lo + span;
-  const n = v ? parseFloat(v) : 0;
-  return Number.isFinite(n) ? n : 0;
-}
-
-/** `orient` as the kit's `'auto' | radians`, with whether a start reference
- *  has to be turned around to match what SVG draws. Absent is SVG's `0`. */
-function markerOrient(raw: string | null): { orient: 'auto' | number; reverseAtStart: boolean } {
-  const v = raw?.trim() ?? '';
-  if (v === 'auto') return { orient: 'auto', reverseAtStart: true };
-  if (v === 'auto-start-reverse') return { orient: 'auto', reverseAtStart: false };
-  const m = /^(-?[\d.]+(?:e-?\d+)?)(deg|rad|grad|turn)?$/i.exec(v);
-  if (!m) return { orient: 0, reverseAtStart: false };
-  const n = parseFloat(m[1]);
-  const unit = (m[2] ?? 'deg').toLowerCase();
-  const rad = unit === 'rad' ? n
-    : unit === 'grad' ? (n * Math.PI) / 200
-    : unit === 'turn' ? n * 2 * Math.PI
-    : n * DEG_TO_RAD;
-  return { orient: rad, reverseAtStart: false };
-}
-
-function markerPaint(
-  style: StyleContext,
-  attr: 'fill' | 'stroke',
-  gradients: GradientTable,
-  onWarn: (m: string) => void,
-): MarkerPaint {
-  const context = readProperty(attr, style[attr]);
-  if (context?.kind === 'context') {
-    if (context.of === 'fill') onWarn(`a marker's ${attr}="context-fill" is read as the line's stroke paint`);
-    return 'line';
-  }
-  const paint = readPaint(style, attr, gradients, onWarn);
-  if (paint.kind === 'none') return 'none';
-  if (paint.kind === 'gradient') return paint.paint;
-  return paint.opacity != null ? { ...solid(paint.color), opacity: paint.opacity } : solid(paint.color);
-}
-
 function asPolygon(path: Path): PolygonPath {
   if (path.kind === 'polygon') return path;
   const { x, y, width: w, height: h } = path as Rect;
@@ -230,15 +184,15 @@ function markerEntryFrom(
   onWarn: (m: string) => void,
   userScale = 1,
 ): MarkerEntry | null {
-  const num = (name: string, fallback: number): number => {
-    const n = parseFloat(el.getAttribute(name) ?? '');
-    return Number.isFinite(n) ? n : fallback;
-  };
+  const width = markerSide(el, 'markerWidth');
+  const height = markerSide(el, 'markerHeight');
+  // A zero-sized viewport draws nothing.
+  if (width === 0 || height === 0) return null;
   const vb = parseViewBoxAttr(el.getAttribute('viewBox'));
   let sx = 1, sy = 1;
   if (vb && vb.width > 0 && vb.height > 0) {
-    sx = num('markerWidth', 3) / vb.width;
-    sy = num('markerHeight', 3) / vb.height;
+    sx = width / vb.width;
+    sy = height / vb.height;
     const par = el.getAttribute('preserveAspectRatio')?.trim() ?? '';
     if (!par.startsWith('none')) {
       const s = par.endsWith('slice') ? Math.max(sx, sy) : Math.min(sx, sy);
@@ -248,7 +202,7 @@ function markerEntryFrom(
   }
 
   // With no viewBox the marker's viewport is its own coordinate system, so the keywords resolve against it.
-  const givenY = markerRef(el.getAttribute('refY'), vb?.y ?? 0, vb?.height ?? num('markerHeight', 3));
+  const givenY = markerRef(el.getAttribute('refY'), vb?.y ?? 0, vb?.height ?? height);
   // Marker units are stroke widths already, unless the marker is sized in
   // user space; then this reference's width converts it, its user unit `userScale` long.
   const k = el.getAttribute('markerUnits') === 'userSpaceOnUse' && strokeWidth > 0
@@ -257,7 +211,7 @@ function markerEntryFrom(
   // A seated def's reference point sits on the head's back, `inset` behind the tip the kit anchors at, along
   // the shaft: off the marker's +x for a fixed-angle head.
   const seatedBy = weaselAttr(el, 'seated') === 'true' ? markerInsetAttr(el) / (sx * k) : 0;
-  const givenX = markerRef(el.getAttribute('refX'), vb?.x ?? 0, vb?.width ?? num('markerWidth', 3));
+  const givenX = markerRef(el.getAttribute('refX'), vb?.x ?? 0, vb?.width ?? width);
   const back = Math.hypot(givenX, givenY);
   const [refX, refY] = seatedBy === 0 ? [givenX, givenY]
     : back > 0 ? [givenX - (givenX / back) * seatedBy, givenY - (givenY / back) * seatedBy] : [seatedBy, givenY];
@@ -265,18 +219,19 @@ function markerEntryFrom(
   const turn = role === 'start' && reverseAtStart ? -1 : 1;
   const base: Matrix = [turn * sx * k, 0, 0, turn * sy * k, -turn * sx * k * refX, -turn * sy * k * refY];
 
-  const parts: { path: PolygonPath; style: StyleContext }[] = [];
-  const collect = (parent: Element, m: Matrix, style: StyleContext): void => {
+  const parts: { path: PolygonPath; style: StyleContext; m: Matrix; alpha: number }[] = [];
+  const collect = (parent: Element, m: Matrix, style: StyleContext, alpha: number): void => {
     for (let i = 0; i < parent.children.length; i++) {
       const child = parent.children[i];
       const tag = tagOf(child);
       if (isHiddenElement(child, style)) continue;
       const cm = multiply(m, parseTransform(child.getAttribute('transform'), onWarn));
       const cs = deriveStyle(style, child);
-      if (tag === 'g') collect(child, cm, cs);
+      const ca = alpha * (ownValue(child, 'opacity') ?? 1);
+      if (tag === 'g') collect(child, cm, cs, ca);
       else if (SUPPORTED_LEAF_TAGS.has(tag)) {
         const path = lowerLeaf(child, tag, cm, onWarn);
-        if (path) parts.push({ path: asPolygon(path), style: cs });
+        if (path) parts.push({ path: asPolygon(path), style: cs, m: cm, alpha: ca });
       } else if (!IGNORED_TAGS.has(tag)) {
         onWarn(`<marker id="${id}"> child <${child.tagName}> is not supported; skipped`);
       }
@@ -284,27 +239,28 @@ function markerEntryFrom(
   };
   // The content inherits from the marker's own ancestors, never from the
   // element that references it.
-  collect(el, base, styleAt(el));
+  collect(el, base, styleAt(el), 1);
   if (parts.length === 0) {
     onWarn(`<marker id="${id}"> draws nothing this kit can read; dropped`);
     return null;
   }
 
-  const first = parts[0].style;
-  const fill = markerPaint(first, 'fill', gradients, onWarn);
-  const outlinePaint = markerPaint(first, 'stroke', gradients, onWarn);
-  const outlineWidth = (styleValue(first, 'stroke-width', onWarn) ?? 1) * Math.sqrt(sx * sy) * k;
+  const { style: first, m: firstM, alpha } = parts[0];
+  const fill = markerPaint(first, 'fill', gradients, onWarn, alpha);
+  const outlinePaint = markerPaint(first, 'stroke', gradients, onWarn, alpha);
+  // The part's own transforms scale its outline as they do its shape.
+  const outlineWidth = (styleValue(first, 'stroke-width', onWarn) ?? 1) * Math.sqrt(Math.abs(firstM[0] * firstM[3] - firstM[1] * firstM[2]));
   const outline = outlinePaint !== 'none' && outlineWidth > 0
     ? { width: outlineWidth, paint: outlinePaint }
     : false;
-  if (parts.some((p) => !deepEqual(p.style, first))) {
+  if (parts.some((p) => !deepEqual(p.style, first) || p.alpha !== alpha)) {
     onWarn(`<marker id="${id}"> paints its parts differently; all take the first part's paint`);
   }
 
   const joined = joinPaths(parts.map((p) => p.path));
   const commands = joined.commands;
   const coords = worldCoords(joined);
-  const fillRule = parts[0].path.fillRule ?? 'nonzero';
+  const fillRule = styleValue(first, 'fill-rule') ?? parts[0].path.fillRule ?? 'nonzero';
 
   const inset = markerInsetAttr(el);
   const round = (v: number): number => Math.round(v * 1e4) / 1e4 + 0;

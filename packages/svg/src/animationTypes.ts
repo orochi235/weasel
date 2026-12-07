@@ -14,8 +14,9 @@ export interface AnimatedShape {
 }
 
 /** For each paint property a clip animates, the element a node takes it from, and the value it
- *  takes there: what moves the node when that element's `fill`, `stroke`, their opacity, or a stroke length moves. */
-export type SvgAnimatedFrom = Partial<Record<SvgAnimatedPaint, { id: string; value: number }>>;
+ *  takes there: what moves the node when that element's `fill`, `stroke`, their opacity, or a stroke length moves.
+ *  For `fill-opacity` and `stroke-opacity`, `alpha` is the opacity the node's paint has apart from it, its color's own. */
+export type SvgAnimatedFrom = Partial<Record<SvgAnimatedPaint, { id: string; value: number; alpha?: number }>>;
 
 /** The paint properties `SvgAnimatedFrom` follows. */
 export type SvgAnimatedPaint = 'fill' | 'stroke' | 'fill-opacity' | 'stroke-opacity' | 'stroke-width' | 'stroke-dasharray' | 'stroke-dashoffset';

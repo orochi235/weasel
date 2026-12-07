@@ -276,3 +276,25 @@ describe('export then import', () => {
       .toEqual({ ...first, x: 0, y: 0, width: 0, height: 0, rotation: 0, transform: 0 });
   });
 });
+
+describe('a transform near a shortcut\'s form', () => {
+  it('keeps a near-uniform stretch of text as a residual transform', () => {
+    const { node } = only<SvgTextNode>(`<text transform="scale(2 2.0002)" x="0" y="10" ${BOXED}>Hi</text>`);
+    expect(node.transform).toBeDefined();
+    const [a, , , d] = poseFrameOf(node)!;
+    expect(d / a).toBeCloseTo(1.0001, 6);
+  });
+
+  it('keeps a slight shear of a large image rather than reading it as no turn', () => {
+    const { node } = only<SvgImageNode>(
+      '<image transform="matrix(1 0 0.00009 1 0 0)" x="-10000" y="-10000" width="20000" height="20000" href="a.png"/>',
+    );
+    expect(drawnCorners(node)[0]).toEqual([-10000.9, -10000]);
+  });
+
+  it('bakes a slight shear of a large path rather than reading it as no turn', () => {
+    const { node } = only<SvgNode>('<path transform="matrix(1 0 0.00009 1 0 0)" d="M-10000 -10000H10000V10000H-10000Z"/>');
+    expect((node as { rotation?: number }).rotation).toBeUndefined();
+    expect(JSON.stringify(node)).toContain('-10000.9');
+  });
+});

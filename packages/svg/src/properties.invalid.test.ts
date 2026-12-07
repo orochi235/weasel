@@ -52,6 +52,29 @@ describe('a text-decoration line CSS rejects', () => {
   it('still takes none beside a color', () => {
     expect(isDeclarationInvalid('text-decoration', 'none red')).toBe(false);
   });
+
+  it('is invalid with a word that is no line, style, thickness, or color, so a lower-ranked underline stands', () => {
+    expect(isDeclarationInvalid('text-decoration', 'underlin')).toBe(true);
+    expect(isDeclarationInvalid('text-decoration', 'underline wavy dotted')).toBe(true);
+    expect(isDeclarationInvalid('text-decoration', 'underline wavy red 2px')).toBe(false);
+    const { nodes } = parse('<text text-decoration="underline" style="text-decoration: underlin">a</text>');
+    const text = leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> };
+    expect(text.style).toMatchObject({ underline: true });
+  });
+});
+
+describe('a font-variant shorthand CSS rejects', () => {
+  it.each(['small-caps normal', 'normal small-caps', 'none small-caps', 'small-caps small-caps', 'small-caps unicase'])(
+    'is invalid as %s', (v) => {
+      expect(isDeclarationInvalid('font-variant', v)).toBe(true);
+      expect(readProperty('font-variant', v)).toBeUndefined();
+    });
+
+  it('lets a lower-ranked small-caps stand', () => {
+    const { nodes } = parse('<text font-variant="small-caps" style="font-variant: small-caps normal">a</text>');
+    const text = leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> };
+    expect(text.style).toMatchObject({ fontVariantCaps: 'small-caps' });
+  });
 });
 
 describe('a math function in a numeric property', () => {

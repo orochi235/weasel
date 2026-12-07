@@ -45,3 +45,15 @@ describe('the cropped image form', () => {
     expect(nodes).toMatchObject([{ kind: 'image' }]);
   });
 });
+
+describe('a cropped image under a clip of its own', () => {
+  it('keeps the clip on the wrapping group', () => {
+    const { nodes } = parse(
+      '<clipPath id="k"><rect width="5" height="5"/></clipPath>'
+      + '<g data-weasel-image="true" clip-path="url(#k)"><svg x="0" y="0" width="10" height="10" viewBox="0 0 0.5 1" preserveAspectRatio="none">'
+      + '<image href="a.png" x="0" y="0" width="1" height="1" preserveAspectRatio="none"/></svg></g>',
+    );
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]).toMatchObject({ kind: 'group', clip: expect.anything(), children: [{ kind: 'image' }] });
+  });
+});

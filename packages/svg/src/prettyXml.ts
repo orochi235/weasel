@@ -1,9 +1,14 @@
-/** A tag, with any `>` inside a double-quoted attribute value kept in it, or a run of character data. */
-const TOKEN = /<(?:[^>"]|"[^"]*")*>|[^<]+/g;
+/** A comment, a CDATA section, a processing instruction, a tag with any `>` inside a quoted attribute value kept in
+ *  it, or a run of character data. */
+const TOKEN = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+/g;
 
-const isTag = (t: string | undefined): t is string => t !== undefined && t.startsWith('<');
+const isCData = (t: string) => t.startsWith('<![CDATA[');
+/** Markup rather than character data: a CDATA section is character data. */
+const isTag = (t: string | undefined): t is string => t !== undefined && t.startsWith('<') && !isCData(t);
 const isClose = (t: string) => t.startsWith('</');
-const isSelfClosing = (t: string) => t.endsWith('/>');
+/** A tag that opens nothing: a self-closing element, a comment, a declaration, or a processing instruction. */
+const isSelfClosing = (t: string) => t.endsWith('/>') || t.startsWith('<!') || t.startsWith('<?');
+const preservesSpace = (t: string) => /\sxml:space\s*=\s*(?:"preserve"|'preserve')/.test(t);
 const tagName = (t: string) => /^<\/?([^\s/>]+)/.exec(t)![1];
 
 /** Index of the close tag matching the open tag at `open`. */
@@ -20,9 +25,10 @@ function matchingClose(tokens: readonly string[], open: number): number {
 
 /**
  * Indent the compact XML `serializeSvg` writes, one element per line. An
- * element with direct character data, an empty element, or `<text>` is written
- * whole because added whitespace would be read as content.
- * Expects double-quoted attribute values and no whitespace between elements.
+ * element with direct character data (a CDATA section included), an empty
+ * element, `<text>`, or one under `xml:space="preserve"` is written whole
+ * because added whitespace would be read as content.
+ * Expects no whitespace between elements.
  */
 export function prettyXml(xml: string): string {
   const tokens = xml.match(TOKEN) ?? [];
@@ -47,7 +53,7 @@ export function prettyXml(xml: string): string {
     } else if (isClose(t)) {
       depth--;
       lines.push('  '.repeat(depth) + t);
-    } else if (tagName(t) === 'text' || characterData.has(i) || isClose(tokens[i + 1] ?? '')) {
+    } else if (tagName(t) === 'text' || characterData.has(i) || preservesSpace(t) || isClose(tokens[i + 1] ?? '')) {
       const close = matchingClose(tokens, i);
       lines.push('  '.repeat(depth) + tokens.slice(i, close + 1).join(''));
       i = close;

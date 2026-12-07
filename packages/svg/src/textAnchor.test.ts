@@ -134,4 +134,24 @@ describe('external <text> without data-weasel-*', () => {
       warn.mockRestore();
     }
   });
+
+  it('estimates a fontless width at each run\'s own size', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const n = onlyText(`<svg xmlns="http://www.w3.org/2000/svg">
+        <text x="100" y="50" font-size="16" text-anchor="end"><tspan font-size="64">ABCD</tspan></text></svg>`);
+      expect(n.width).toBeCloseTo(4 * 64 * 0.6, 6);
+      expect(n.x + n.width).toBeCloseTo(100, 6);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('measures preserved tabs at the tab size it states', async () => {
+    await register();
+    const n = onlyText(external('text-anchor="middle" xml:space="preserve" data-weasel-tab-size="8"', 'A\tB'));
+    expect(n.style?.tabSize).toBe(8);
+    const line = paintedLine(n);
+    expect((line.left + line.right) / 2).toBeCloseTo(200, 6);
+  });
 });

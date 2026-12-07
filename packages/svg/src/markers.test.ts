@@ -206,7 +206,7 @@ describe('ingesting a marker the kit has no key for', () => {
     const first = parseSvg(lineWith('marker-start="url(#tri)" marker-end="url(#tri)"'));
     const disposers = first.markers!.map(registerMarker);
     const out = serializeSvg(first.nodes);
-    disposers.forEach((d) => d());
+    for (const d of disposers) d();
 
     // Read back in a session that never registered them.
     const again = parseSvg(out);
@@ -234,7 +234,7 @@ describe('ingesting a marker the kit has no key for', () => {
     expect(group.stroke?.markerEnd).toBe(child.stroke?.markerEnd);
     const disposers = parsed.markers!.map(registerMarker);
     const out = serializeSvg(parsed.nodes);
-    disposers.forEach((d) => d());
+    for (const d of disposers) d();
     expect(out.slice(out.indexOf('</defs>'))).toMatch(/marker-end="url\(#[^)]+\)"/);
   });
 });
@@ -258,5 +258,54 @@ describe('a document marker sharing a kit key', () => {
     const svg = serializeSvg([line]);
     expect(svg).toContain('<marker id="arrow"');
     expect((parseSvg(svg).nodes[0] as SvgPathNode).stroke?.markerEnd).toBe('arrow');
+  });
+});
+
+describe('reading a marker as SVG draws it', () => {
+  const only = (def: string, attrs = 'marker-end="url(#m)"') => parseSvg(lineWith(attrs, def));
+  const head = (body: string, attrs = 'viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6"') =>
+    `<marker id="m" ${attrs}>${body}</marker>`;
+  const TIP = '<path d="M0 0 L10 5 L0 10 Z" fill="#ff0000"/>';
+
+  it('resolves a percentage refX against the viewBox', () => {
+    const { markers } = only(head(TIP, 'viewBox="0 0 10 10" refX="50%" refY="5" markerWidth="10" markerHeight="10"'));
+    expect(coordsOf(markers![0])).toEqual([-5, -5, 5, 0, -5, 5]);
+  });
+
+  it('reads a signed positive orient', () => {
+    const { markers } = only(head(TIP, 'viewBox="0 0 10 10" refX="10" refY="5" orient="+45"'));
+    expect(markers![0].orient).toBeCloseTo(Math.PI / 4, 9);
+  });
+
+  it('draws nothing for a zero-sized viewport', () => {
+    const { nodes, markers } = only(head(TIP, 'markerWidth="0"'));
+    expect((nodes[0] as SvgPathNode).stroke?.markerEnd).toBeUndefined();
+    expect(markers).toBeUndefined();
+  });
+
+  it('converts the viewport\'s length units', () => {
+    const { markers } = only(head(TIP, 'viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6pt" markerHeight="6pt"'));
+    expect(coordsOf(markers![0])).toEqual([-8, -4, 0, 0, -8, 4]);
+  });
+
+  it('fades a part\'s paint by its opacity', () => {
+    const { markers } = only(head('<path d="M0 0 L10 5 L0 10 Z" fill="#ff0000" opacity=".4"/>'));
+    expect(markers![0].fill).toMatchObject({ color: '#ff0000', opacity: 0.4 });
+  });
+
+  it('reads a context paint drawn at no opacity as none', () => {
+    const { markers } = only(head('<path d="M0 0 L10 5 L0 10 Z" fill="context-stroke" fill-opacity="0"/>'));
+    expect(markers![0].fill).toBe('none');
+  });
+
+  it('scales a part\'s outline by its own transforms', () => {
+    const def = head('<g transform="scale(2)"><path d="M0 0 L5 2.5 L0 5 Z" fill="none" stroke="#000"/></g>');
+    const { markers } = only(def);
+    expect(markers![0].outline).toMatchObject({ width: 1.2 });
+  });
+
+  it('keeps a part\'s fill-rule', () => {
+    const { markers } = only(head('<path fill-rule="evenodd" d="M0 0H10V10H0Z M2 2H8V8H2Z" fill="#000"/>'));
+    expect((markers![0].path({ size: 1, stroke: { paint: { color: '#000' } } }) as PolygonPath).fillRule).toBe('evenodd');
   });
 });

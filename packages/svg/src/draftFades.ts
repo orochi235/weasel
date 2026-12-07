@@ -5,7 +5,7 @@
  */
 import type { Clip, ClipTrack } from '@weasel-js/animator';
 import type { SvgKitLeafData } from './fromKit';
-import type { SvgNode } from './types';
+import type { SvgAnimatedFrom, SvgNode } from './types';
 
 /** What fades a leaf: the static `opacity` of each animated element over it or on it, by id, and
  *  the product of every other opacity that does. */
@@ -49,6 +49,23 @@ export interface FadeWalk {
   fadeOf(source: SvgNode, unfaded: () => SvgKitLeafData): DraftFade | undefined;
 }
 
+type PaintHolder = { paint?: { opacity?: number } };
+const isPaintHolder = (v: unknown): v is PaintHolder => typeof v === 'object' && v !== null;
+
+/** `data` with the animated `fill-opacity` and `stroke-opacity` `from` names out of its paints, which keep their
+ *  color's own alpha: a fade multiplies the animated value back in. */
+function withoutOwnOpacity(data: SvgKitLeafData, from: SvgAnimatedFrom | undefined): SvgKitLeafData {
+  const without = (holder: unknown, own: { value: number; alpha?: number } | undefined): unknown => {
+    if (own === undefined || !isPaintHolder(holder) || !holder.paint) return holder;
+    const opacity = own.alpha ?? (own.value > 0 ? (holder.paint.opacity ?? 1) / own.value : holder.paint.opacity);
+    return { ...holder, paint: { ...holder.paint, opacity } };
+  };
+  const out: Record<string, unknown> = { ...data };
+  if (from?.['fill-opacity']) out.fill = without(out.fill, from['fill-opacity']);
+  if (from?.['stroke-opacity']) out.stroke = without(out.stroke, from['stroke-opacity']);
+  return out as SvgKitLeafData;
+}
+
 /** A walk of the fades `clip` animates. */
 export function createFadeWalk(clip: Clip | undefined): FadeWalk {
   const faders = fadersOf(clip);
@@ -66,7 +83,7 @@ export function createFadeWalk(clip: Clip | undefined): FadeWalk {
     fadeOf(source, unfaded) {
       const from = source.animatedFrom;
       const reached = Object.keys(walk.now.by).length > 0 || from?.['fill-opacity'] !== undefined || from?.['stroke-opacity'] !== undefined;
-      return reached ? { ...walk.now, unfaded: unfaded() } : undefined;
+      return reached ? { ...walk.now, unfaded: withoutOwnOpacity(unfaded(), from) } : undefined;
     },
   };
   return walk;

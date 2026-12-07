@@ -9,7 +9,7 @@ import { multiply, parseTransform, isIdentity } from './transform';
 import { anchorOffset } from './textAnchor';
 import { placeNode } from './placeBox';
 import { readFirstLength } from './lengths';
-import { fontSizeOf } from './fontSize';
+import { DEFAULT_FONT_SIZE, fontSizeOf } from './fontSize';
 import { DEFAULT_LINE_HEIGHT, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from './tspanLines';
 import { LAID_ATTR } from './laidLines';
 import { readRuns } from './readRuns';
@@ -45,8 +45,34 @@ function laidOutWidth(runs: readonly StyledRun[], style: TextStyle, plain: strin
     tabSize: resolved.tabSize,
   });
   if (bounds.width > 0) return bounds.width;
-  const longest = plain.split('\n').reduce((max, line) => Math.max(max, line.length), 0);
-  return longest * resolved.fontSize * ESTIMATED_GLYPH_ADVANCE_EM;
+  return estimatedWidth(runs.length > 0 ? runs : [{ text: plain }], resolved.fontSize);
+}
+
+/** The widest line of `runs` at an estimated advance per glyph, each run at its own size over `fontSize`, the node's. */
+function estimatedWidth(runs: readonly StyledRun[], fontSize: number): number {
+  let widest = 0;
+  let line = 0;
+  for (const run of runs) {
+    const size = run.fontSize != null ? resolveScreenLength(run.fontSize, 1) : fontSize * (run.fontScale ?? 1);
+    const parts = run.text.split('\n');
+    parts.forEach((part, i) => {
+      if (i > 0) {
+        widest = Math.max(widest, line);
+        line = 0;
+      }
+      line += Array.from(part).length * size * ESTIMATED_GLYPH_ADVANCE_EM;
+    });
+  }
+  return Math.max(widest, line);
+}
+
+/** The first absolute `font-size` a descendant of `el` sets, above zero. */
+function firstRunSize(el: Element): number | undefined {
+  for (const e of Array.from(el.getElementsByTagName('*'))) {
+    const size = ownValue(e, 'font-size')?.fontSize;
+    if (size != null && size > 0) return size;
+  }
+  return undefined;
 }
 
 /** A finite number attribute, or `undefined`. */
@@ -117,6 +143,8 @@ export function parseTextElement(
   const ay = readFirstLength(el, 'y', 0, onWarn, fontSizeOf(leafStyle));
 
   const textStyle = readTextStyle(leafStyle, onWarn);
+  // A zero size is no em for the runs' scales and shifts to be in, so the node takes a run's size, its runs a scale of 0.
+  if (textStyle.fontSize === 0) textStyle.fontSize = firstRunSize(el) ?? DEFAULT_FONT_SIZE;
   // weasel states the default family on every text it writes, so stating it says nothing of its own.
   if (writtenByWeasel(el) && textStyle.fontFamily === DEFAULT_TEXT_STYLE.fontFamily) delete textStyle.fontFamily;
   const lang = inheritedLang(el);
@@ -138,7 +166,7 @@ export function parseTextElement(
   const inheritedShift = textShift ? shiftInEms(textShift, fontSize) : {};
 
   const tracker = new LineTracker(el, onWarn, fontSizeOf(leafStyle));
-  const { runs, lead } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
+  const { runs, lead, firstX } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
   const plain = runs.map((r) => r.text).join('');
   // If serialized by us, `y` is already the top edge. Otherwise SVG's
   // default is `y` = baseline of the first line — shift up by one
@@ -152,6 +180,14 @@ export function parseTextElement(
   if (pitched !== undefined) textStyle.lineHeight = pitched;
   const lineHeight = textStyle.lineHeight ?? DEFAULT_LINE_HEIGHT;
 
+  // An absent `direction` is `ltr` in SVG and the text's own in this model, so
+  // only text weasel wrote, which says `ltr` when it means it, keeps it absent.
+  if (textStyle.direction === undefined && !writtenByWeasel(el)) {
+    textStyle.direction = 'ltr';
+  }
+  const tabSize = Number(el.getAttribute('data-weasel-tab-size') ?? NaN);
+  if (Number.isFinite(tabSize)) textStyle.tabSize = tabSize;
+
   // data-weasel-* attrs win; otherwise the box is what the text lays out to.
   const dataW = num(el.getAttribute('data-weasel-width'), NaN);
   const dataH = num(el.getAttribute('data-weasel-height'), NaN);
@@ -163,7 +199,8 @@ export function parseTextElement(
   const opacity = ownValue(el, 'opacity');
   const node: SvgTextNode = {
     kind: 'text',
-    x: ax + lead - anchorOffset(textStyle, width, plain),
+    // Laid-out lines place each line by its own `x`, and the text's `x` stays the box's.
+    x: (laid ? ax : firstX ?? ax) + lead - anchorOffset(textStyle, width, plain),
     y: topY,
     width,
     height,
@@ -182,15 +219,8 @@ export function parseTextElement(
     (r) => Object.entries(r).some(([k, v]) => k !== 'text' && v !== undefined),
   );
   if (hasStyling) node.runs = runs;
-  // An absent `direction` is `ltr` in SVG and the text's own in this model, so
-  // only text weasel wrote, which says `ltr` when it means it, keeps it absent.
-  if (textStyle.direction === undefined && !writtenByWeasel(el)) {
-    textStyle.direction = 'ltr';
-  }
   if (el.getAttribute('data-weasel-wrap') === 'true') textStyle.wrap = true;
   if (el.getAttribute('data-weasel-align') === 'justify') textStyle.align = 'justify';
-  const tabSize = Number(el.getAttribute('data-weasel-tab-size') ?? NaN);
-  if (Number.isFinite(tabSize)) textStyle.tabSize = tabSize;
   const va = el.getAttribute('data-weasel-vertical-align');
   if (va === 'center' || va === 'bottom') node.verticalAlign = va;
   if (Object.keys(textStyle).length > 0) node.style = textStyle;

@@ -25,7 +25,12 @@ export type LengthAxis = 'x' | 'y' | 'other';
 type Viewport = { readonly width: number; readonly height: number };
 
 function viewportOf(el: Element): Viewport | undefined {
-  for (let e = el.parentElement; e; e = e.parentElement) {
+  return viewportFrom(el.parentElement);
+}
+
+/** The viewport `start` establishes, or the nearest one around it. */
+function viewportFrom(start: Element | null): Viewport | undefined {
+  for (let e = start; e; e = e.parentElement) {
     const tag = tagOf(e);
     if (tag !== 'svg' && tag !== 'symbol' && tag !== 'marker') continue;
     const box = parseViewBoxAttr(e.getAttribute('viewBox'));
@@ -46,11 +51,13 @@ function viewportOf(el: Element): Viewport | undefined {
 
 /** A marker without a viewBox: its content's units are marker units, `markerWidth` × `markerHeight` of them. */
 function markerViewport(marker: Element): Viewport {
-  const side = (name: string): number => {
-    const n = parseFloat(marker.getAttribute(name) ?? '');
-    return Number.isFinite(n) && n >= 0 ? n : 3;
-  };
-  return { width: side('markerWidth'), height: side('markerHeight') };
+  return { width: markerSide(marker, 'markerWidth'), height: markerSide(marker, 'markerHeight') };
+}
+
+/** A marker's `markerWidth` or `markerHeight` in user units; absent, unreadable, or negative is SVG's 3. */
+export function markerSide(marker: Element, name: 'markerWidth' | 'markerHeight'): number {
+  const n = readLength(marker, name, name === 'markerWidth' ? 'x' : 'y', 3, () => {});
+  return n >= 0 ? n : 3;
 }
 
 const orUndefined = (v: Viewport): Viewport | undefined =>
@@ -145,8 +152,20 @@ export function resolveLength(
   return Number.isFinite(n) ? n : fallback;
 }
 
+/** {@link resolveLength} with a percentage of the viewport `viewport` establishes (or the nearest around it) rather
+ *  than `el`'s: a length written on one element and used in another's user space, as a paint server's is. */
+export function resolveLengthIn(
+  raw: string | null, el: Element, viewport: Element, name: string, axis: LengthAxis, fallback: number,
+  onWarn: (m: string) => void,
+): number {
+  if (raw == null) return fallback;
+  const n = lengthOf(raw, el, name, axis, onWarn, undefined, () => viewportFrom(viewport));
+  return Number.isFinite(n) ? n : fallback;
+}
+
 function lengthOf(
   raw: string, el: Element, name: string, axis: LengthAxis, onWarn: (m: string) => void, fontSize?: number,
+  viewOf: () => Viewport | undefined = () => viewportOf(el),
 ): number {
   const m = LENGTH.exec(raw);
   const tag = tagOf(el);
@@ -166,7 +185,7 @@ function lengthOf(
     onWarn(`<${tag} ${name}="${raw}"> unit "${unit}" is not converted; read as ${n}`);
     return n;
   }
-  const view = viewportOf(el);
+  const view = viewOf();
   const of = !view ? NaN : axis === 'x' ? view.width
     : axis === 'y' ? view.height
       : Math.sqrt((view.width * view.width + view.height * view.height) / 2);
