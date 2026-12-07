@@ -55,7 +55,8 @@ export function resolveDrop(
   const i = rows.findIndex((r) => p.y < r.top + r.height);
   if (i === -1) return gapAfter(rows, rows.length - 1, p.x, indent);
   const r = rows[i]!;
-  if (p.y < r.top) return before(r);
+  // A gap below a subtree's last row reads as that row's lower half, so the pointer's x still picks the depth.
+  if (p.y < r.top) return i > 0 && rows[i - 1]!.level > r.level ? gapAfter(rows, i - 1, p.x, indent) : before(r);
   const where = dropBand((p.y - r.top) / r.height, r.branch ? 0.25 : 0.5);
   if (where === 'before') return before(r);
   if (where === 'after') return gapAfter(rows, i, p.x, indent);

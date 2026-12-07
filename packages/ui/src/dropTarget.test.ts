@@ -32,6 +32,20 @@ describe('resolveDrop — flat list', () => {
   });
 });
 
+describe('resolveDrop — gaps', () => {
+  it('keeps the depth the pointer picks in the gap after a subtree, as in its last row', () => {
+    const gapped: DropRow[] = [
+      { id: 'f', parentId: null, level: 1, index: 0, branch: true, expanded: true, childCount: 1, top: 0, height: 20 },
+      { ...leaf('c', 0, 'f', 2), top: 20, height: 20 },
+      { ...leaf('s', 1), top: 44, height: 20 },
+    ];
+    const indent = { originX: 0, indent: 16 };
+    expect(resolveDrop(gapped, { x: 20, y: 39 }, indent).target).toEqual({ parentId: 'f', index: 1 });
+    expect(resolveDrop(gapped, { x: 20, y: 41 }, indent).target).toEqual({ parentId: 'f', index: 1 });
+    expect(resolveDrop(gapped, { x: 4, y: 41 }, indent).target).toEqual({ parentId: null, index: 1 });
+  });
+});
+
 describe('resolveDrop — tree', () => {
   // g (expanded) > [x, y]; then z
   const tree = rows([

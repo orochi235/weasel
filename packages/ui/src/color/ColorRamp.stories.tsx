@@ -82,17 +82,22 @@ export const ChromaCurveAlongL: Story = {
 };
 
 const SPACES: ColorInterpolationSpace[] = ['oklch', 'oklab', 'hsl', 'srgb', 'srgb-linear'];
+/** The spaces whose hue goes around the wheel, the only ones a `hue` option moves. */
+const POLAR: ReadonlySet<ColorInterpolationSpace> = new Set(['oklch', 'hsl']);
 
 function EachSpace({ from, to, options }: { from: string; to: string; options?: ColorRampOptions }) {
   return (
     <div className={st.space}>
       <div className={st.heading}>
         {from} → {to}
-        {options?.hue ? ` (hue: ${options.hue})` : ''}
         {options?.chroma ? ' with a chroma curve' : ''}
       </div>
       {SPACES.map((space) => (
-        <Strip key={space} label={space} colors={colorRamp(from, to, 32, { ...options, space })} />
+        <Strip
+          key={space}
+          label={options?.hue && POLAR.has(space) ? `${space} (hue: ${options.hue})` : space}
+          colors={colorRamp(from, to, 32, { ...options, space })}
+        />
       ))}
     </div>
   );

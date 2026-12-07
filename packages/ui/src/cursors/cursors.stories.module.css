@@ -23,7 +23,7 @@
  * separate stories where the comparison has to be done from memory. */
 .sheet {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--cell, 150px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--cell, 150px), 100%), 1fr));
   gap: 20px 12px;
 }
 
@@ -59,7 +59,8 @@
   text-align: center;
 }
 
-.proof { --cell: 320px; }
+/* Three 96px samples, each padded 10px a side, and the border around them. */
+.proof { --cell: 350px; }
 
 /* Live strip: the only way to check a hotspot is to put the real cursor on
  * the screen and aim it. Each cell's class is generated alongside a <style>
@@ -83,7 +84,8 @@
 
 .angles {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  /* Eight to a row where they fit, wrapping where they don't. */
+  grid-template-columns: repeat(auto-fill, minmax(max(48px, (100% - 7 * 8px) / 8), 1fr));
   gap: 8px;
   max-width: 720px;
 }
