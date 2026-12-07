@@ -5,7 +5,7 @@
  * (`overlaySmallCaps.ts`).
  */
 
-import { isSolidPaint, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
+import { isSolidPaint, paintChipColor, tryParseColor, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
 import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, type StyledRun } from '@weasel-js/text';
 import { cssFontFamily } from '@weasel-js/font';
 import { deepEqual } from '@weasel-js/registry';
@@ -24,10 +24,15 @@ export { charOffsetToDomPosition, domPositionToCharOffset } from './domOffsets';
 export { appendOverlayText, sourceText } from './overlayBreaks';
 export { normalizeSmallCaps, SMALL_CAPS_SCALE_PROPERTY, type OverlayRunBase } from './overlaySmallCaps';
 
+/** A solid paint's color as CSS, its opacity folded into the alpha as the canvas folds it. */
 function solidColor(p: Paint | null | undefined): string | null {
-  if (!p) return null;
-  if (isSolidPaint(p)) return p.color;
-  return null;
+  if (!p || !isSolidPaint(p)) return null;
+  const opacity = p.opacity ?? 1;
+  if (opacity >= 1) return p.color;
+  const rgba = tryParseColor(p.color);
+  if (rgba === null) return paintChipColor(p) ?? null;
+  const [r, g, b] = rgba.slice(0, 3).map((c) => Math.round(c * 255));
+  return `rgba(${r}, ${g}, ${b}, ${Number((rgba[3] * Math.max(0, opacity)).toFixed(4))})`;
 }
 
 /** Walk an overlay tree and emit a coalesced `StyledRun[]`. */

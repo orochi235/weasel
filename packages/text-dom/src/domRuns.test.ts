@@ -459,6 +459,13 @@ describe('domRuns round-trip — decoration and tracking', () => {
     expect(domToRuns(parent)).toEqual(runs);
   });
 
+  it('shows a solid fill at its opacity, and reads the fill back whole', () => {
+    const runs: StyledRun[] = [{ text: 'a', fill: { paint: { kind: 'solid', color: '#ff0000', opacity: 0.25 } } }];
+    runsToDom(runs, parent);
+    expect((parent.firstElementChild as HTMLElement).style.color).toBe('rgba(255, 0, 0, 0.25)');
+    expect(domToRuns(parent)).toEqual(runs);
+  });
+
   it('writes a fontScale against the node\'s size, and reads it back exactly', () => {
     const runs: StyledRun[] = [{ text: 'a', fontScale: 0.07 }, { text: 'b', fontScale: 0.29 }, { text: 'c', fontScale: 1.13 }];
     runsToDom(runs, parent);
