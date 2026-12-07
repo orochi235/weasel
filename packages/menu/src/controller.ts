@@ -2,7 +2,7 @@ import { createEmitter } from '@weasel-js/registry';
 import { createNumberValues } from './numberValues';
 import { createHeldValues } from './heldValues';
 import { entriesAt, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberEntry, type MenuTextEntry } from './entries';
-import { firstRow, type MenuStack } from './keys';
+import { firstRow, type KeyEffect, type MenuStack } from './keys';
 import { EMPTY_TYPEAHEAD, timerScheduler, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { planKey } from './keyPlan';
 import { carryStack } from './carryStack';
@@ -94,6 +94,21 @@ function createPending(sched: Scheduler, closed: () => boolean) {
   return { cancel, later, kind: () => kind };
 }
 
+/** Carry out what a key asks beyond moving the highlight. */
+function applyKeyEffect(effect: KeyEffect, opts: MenuControllerOptions, on: {
+  choose(level: number, index: number): void; finish(): void;
+  entryAt(level: number, index: number): MenuEntry | undefined; spin(e: MenuNumberEntry, key: string): boolean;
+}): void {
+  if (effect.kind === 'choose') on.choose(effect.level, effect.index);
+  else if (effect.kind === 'close') on.finish();
+  else if (effect.kind === 'edge') opts.onEdge?.(effect.dir);
+  else if (effect.kind === 'edit') opts.onEdit?.(effect.level, effect.index);
+  else if (effect.kind === 'step') {
+    const e = on.entryAt(effect.level, effect.index);
+    if (e?.kind === 'number') on.spin(e, effect.dir > 0 ? 'ArrowUp' : 'ArrowDown');
+  }
+}
+
 /** Creates the controller that runs one open menu: highlight, keys, submenus and typeahead. */
 export function createMenuController(opts: MenuControllerOptions): MenuController {
   const { onClose } = opts;
@@ -160,15 +175,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       cancel();
       typed = plan.typed;
       if (plan.stack !== stack) set(plan.stack);
-      const { effect } = plan;
-      if (effect.kind === 'choose') choose(effect.level, effect.index);
-      else if (effect.kind === 'close') finish();
-      else if (effect.kind === 'edge') opts.onEdge?.(effect.dir);
-      else if (effect.kind === 'edit') opts.onEdit?.(effect.level, effect.index);
-      else if (effect.kind === 'step') {
-        const e = entryAt(effect.level, effect.index);
-        if (e?.kind === 'number') numbers.spin(e, effect.dir > 0 ? 'ArrowUp' : 'ArrowDown');
-      }
+      applyKeyEffect(plan.effect, opts, { choose, finish, entryAt, spin: numbers.spin });
       return true;
     },
     hover(level, row, point) {

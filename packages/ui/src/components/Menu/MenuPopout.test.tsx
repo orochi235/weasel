@@ -36,6 +36,6 @@ it('dismisses a menu drawn in a popout on a press outside it in the popout, and 
   fireEvent.pointerDown(doc.body);
   expect(close).toHaveBeenCalled();
   close.mockClear();
-  fireEvent(view, new view.Event('resize'));
+  fireEvent(view, new (view as unknown as typeof globalThis).Event('resize'));
   expect(close).toHaveBeenCalled();
 });

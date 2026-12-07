@@ -64,30 +64,7 @@ export function MenuPanel(props: {
     if (row && ref.current) revealInBox(row, ref.current);
   }, [highlight, idBase, level]);
 
-  // Every key stops here, so Shift+F10 or the ContextMenu key inside a menu never
-  // reaches the canvas; a key held with Ctrl, Meta or Alt is a command, not typeahead.
-  const onKeyDown = (e: KeyboardEvent) => {
-    e.stopPropagation();
-    // A key typed into a row's field is the field's; Enter, Escape, and Tab, which end the edit, give focus back. Enter
-    // or Tab in a picker a row portals out of the panel stays there: Enter may be opening the system's color dialog.
-    if (e.target !== e.currentTarget) {
-      const own = e.currentTarget.contains(e.target as Node);
-      const ends = e.key === 'Escape' || (own && (e.key === 'Enter' || e.key === 'Tab'));
-      if (!ends || imeKey(e.nativeEvent)) return;
-      ref.current?.focus();
-      // Tab ends the edit and then does what it does on the panel: closes the menu.
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        c.key('Tab', inlineDirection(e.currentTarget));
-      }
-      return;
-    }
-    // A key an input method is composing with is its own, as in a field.
-    if (imeKey(e.nativeEvent)) return;
-    // AltGr, which types letters on many layouts, reports itself as Ctrl and Alt on Windows.
-    if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return;
-    if (c.key(e.key, inlineDirection(e.currentTarget))) e.preventDefault();
-  };
+  const onKeyDown = (e: KeyboardEvent) => panelKey(e, c, () => ref.current?.focus());
 
   return (
     <div
@@ -140,6 +117,31 @@ export function MenuPanel(props: {
       />
     </div>
   );
+}
+
+/** A key pressed in a panel. Every key stops here, so Shift+F10 or the ContextMenu key inside a menu never
+ *  reaches the canvas; a key held with Ctrl, Meta or Alt is a command, not typeahead. `refocus` gives the panel focus. */
+function panelKey(e: KeyboardEvent, c: MenuController, refocus: () => void): void {
+  e.stopPropagation();
+  // A key typed into a row's field is the field's; Enter, Escape, and Tab, which end the edit, give focus back. Enter
+  // or Tab in a picker a row portals out of the panel stays there: Enter may be opening the system's color dialog.
+  if (e.target !== e.currentTarget) {
+    const own = e.currentTarget.contains(e.target as Node);
+    const ends = e.key === 'Escape' || (own && (e.key === 'Enter' || e.key === 'Tab'));
+    if (!ends || imeKey(e.nativeEvent)) return;
+    refocus();
+    // Tab ends the edit and then does what it does on the panel: closes the menu.
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      c.key('Tab', inlineDirection(e.currentTarget as HTMLElement));
+    }
+    return;
+  }
+  // A key an input method is composing with is its own, as in a field.
+  if (imeKey(e.nativeEvent)) return;
+  // AltGr, which types letters on many layouts, reports itself as Ctrl and Alt on Windows.
+  if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return;
+  if (c.key(e.key, inlineDirection(e.currentTarget as HTMLElement))) e.preventDefault();
 }
 
 type PanelAnchor = { client: { x: number; y: number }; under?: MenuRect; side?: MenuSide } | null;
