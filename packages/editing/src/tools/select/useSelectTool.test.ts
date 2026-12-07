@@ -233,15 +233,23 @@ describe('useSelectTool', () => {
     expect(pickBest).toHaveBeenCalledWith({ x: 50, y: 50 }, true, ['outer']);
   });
 
-  it('shift-press forwards the modifier to applyClick and skips the defer', () => {
+  it('shift-press on an unselected node forwards the modifier to applyClick on the press', () => {
     // applyClick is the single source of selection mutation: the action hands
     // the modifiers through and applyClick decides add / remove / replace
-    // against the host's configured extend key. Shift also short-circuits the
-    // deferred-collapse branch, so the change lands on the press.
-    const tool = mount({ pickEvery: () => ['a'] });
+    // against the host's configured extend key.
+    const tool = mount({ pickEvery: () => ['d'] });
     const sel = selectionStub(['a', 'b', 'c']);
     press(tool, sel.api, { mods: { shift: true } });
-    expect(sel.applyClick).toHaveBeenCalledWith('a', { ...NO_MODS, shift: true });
+    expect(sel.applyClick).toHaveBeenCalledWith('d', { ...NO_MODS, shift: true });
+  });
+
+  it('shift-press on a selected node holds its toggle back to the release, so a drag moves what it pressed', () => {
+    const tool = mount({ pickEvery: () => ['a'] });
+    const sel = selectionStub(['a', 'b']);
+    press(tool, sel.api, { mods: { shift: true } });
+    expect(sel.applyClick).not.toHaveBeenCalled();
+    expect(release(tool, sel.api)).toBe('ran');
+    expect(sel.applyClick).toHaveBeenCalledExactlyOnceWith('a', { ...NO_MODS, shift: true });
   });
 
   it('alt-press falls through to plain selection (clone is alt-DRAG, not alt-click)', () => {
@@ -277,10 +285,12 @@ describe('useSelectTool', () => {
       action.invoker.run({ selection } as unknown as ActionDeps, { world: { x: 50, y: 50 }, mods: { ...NO_MODS, ...mods } });
     };
 
-    it('a Cmd-press on a member of a multi-selection toggles it on the press', () => {
+    it('a Cmd-press on a member of a multi-selection toggles it on the release', () => {
       const tool = mount({ pickEvery: () => ['a'] });
       const sel = selectionStub(['a', 'b'], keys);
       press(tool, sel.api, { mods: { meta: true } });
+      expect(sel.applyClick).not.toHaveBeenCalled();
+      release(tool, sel.api);
       expect(sel.applyClick).toHaveBeenCalledWith('a', { ...NO_MODS, meta: true });
     });
 

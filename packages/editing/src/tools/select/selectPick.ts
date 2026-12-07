@@ -1,7 +1,7 @@
 import { defineAction, type Action, type SelectionApi, type WorldPoint } from '@weasel-js/routing';
 import type { SelectModifiers } from '@weasel-js/select';
 import type { NodeId } from '@weasel-js/core';
-import { extendPressLocked, extendsSelection } from './extendPressLocked';
+import { extendPressLocked } from './extendPressLocked';
 import { pressTarget, type PressTargetTree } from '@weasel-js/core/engine';
 import { pressDecision, type PressTree } from './pressDecision';
 import type { DeferredClick } from './collapseDeferred';
@@ -56,7 +56,7 @@ export function createSelectPickAction(opts: SelectPickOptions): Action {
         // modifiers, and `enabled` is evaluated without them.
         const intent = selection.intentOf(mods);
         const locked = extendPressLocked(intent, mods.shift === true, opts.extendLocked);
-        const press = pressDecision(top, sel, extendsSelection(intent), locked, tree);
+        const press = pressDecision(top, sel, intent, locked, tree);
         if (press.applyNow) applyClickIn(selection, top as NodeId, mods, intent === 'range' ? opts.rangeIn(entered) : undefined);
         opts.pressed(selection, press.deferred === null ? null : { id: press.deferred, mods });
       },
