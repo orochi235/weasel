@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useArgs } from '@weasel-js/forge/preview-api';
 import type { CanvasLayerDescriptor } from '@weasel-js/labkit/canvas';
-import { CanvasStack, type CanvasStackProps } from '@weasel-js/labkit/canvas';
+import { applyCamera, CanvasStack, type CanvasStackProps } from '@weasel-js/labkit/canvas';
 import { ScaleBar } from '@weasel-js/ui/components/ScaleBar';
 import '../frames.stories.less';
 
@@ -21,14 +21,12 @@ function makeColoredLayer(id: string, color: string, x: number, y: number): Canv
   return {
     id,
     visible: true,
-    render: (ctx, view) => {
+    render: (ctx, view, frame) => {
+      ctx.save();
+      applyCamera(ctx, view, frame);
       ctx.fillStyle = color;
-      ctx.fillRect(
-        x * view.zoom + view.pan.x,
-        y * view.zoom + view.pan.y,
-        80 * view.zoom,
-        80 * view.zoom,
-      );
+      ctx.fillRect(x, y, 80, 80);
+      ctx.restore();
     },
   };
 }

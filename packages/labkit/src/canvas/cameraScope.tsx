@@ -22,23 +22,35 @@ export interface CameraContextValue {
   element: () => HTMLElement | null;
   /** The content's own rect, frame-local, when it has one — a `<Stage>`'s. */
   content?: Rect;
+  /** The view id the camera publishes the pointer over it under, its own among every camera's. Omitted,
+   *  `STAGE_VIEW_ID`. */
+  viewId?: string;
 }
 
 /** The camera around the caller, or `null` outside one. */
 export const CameraContext = createContext<CameraContextValue | null>(null);
 
+/** Props for `<CameraScope>`. */
+export interface CameraScopeProps {
+  yoke?: Yoke;
+  /** Whether what it holds mounts a dispatcher of its own, as `<Stage>`, `<CanvasStack>`, and `<Orbit>` do: such a
+   *  camera always gets a scope of its own, even inside another, since two dispatchers in one scope publish the same
+   *  deps and action ids. Default false. */
+  own?: boolean;
+  children: ReactNode;
+}
+
 /**
- * The input scope a camera routes through. Inside another camera — a loupe or
- * an overlay laid over a canvas stack — it joins that camera's scope, so its
- * actions reach the dispatcher already listening there. Anywhere else it
- * mounts a scope of its own, which keeps its own tool unless it joins `yoke`:
- * a camera beside another never takes that one's gestures. The pointer store is the exception — one
- * already in scope is kept, since sharing it is the point.
+ * The input scope a camera routes through. Inside another camera, something with no dispatcher of its own — a
+ * loupe's gestures — joins that camera's scope, so its actions reach the dispatcher already listening there. A camera
+ * that dispatches for itself (`own`), or anything outside a camera, mounts a scope of its own, which keeps its own
+ * tool unless it joins `yoke`: a camera beside another never takes that one's gestures. The pointer store is the
+ * exception — one already in scope is kept, since sharing it is the point.
  */
-export function CameraScope({ yoke, children }: { yoke?: Yoke; children: ReactNode }) {
+export function CameraScope({ yoke, own = false, children }: CameraScopeProps) {
   const around = useContext(CameraContext);
   const pointer = usePointerContext();
-  if (around) return <>{children}</>;
+  if (around && !own) return <>{children}</>;
   const scoped = <InputScope yoke={yoke}>{children}</InputScope>;
   return pointer ? scoped : <PointerContextProvider>{scoped}</PointerContextProvider>;
 }

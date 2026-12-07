@@ -4,13 +4,7 @@
  * published into the store in scope. What `usePanZoom` used to hand-roll.
  */
 import {
-  type Action,
   type ActionsRegistry,
-  contextMenuAction,
-  createTouchZoomAction,
-  createViewportZoomAction,
-  defineAction,
-  type OngoingInvoker,
   type PointerWorldPos,
   type SurfaceContribution,
   screenToWorld,
@@ -21,16 +15,15 @@ import {
   usePublishPointer as usePublishPointerOf,
   type View,
   type ViewApi,
-  viewportDragPanAction,
   viewToTransform,
   worldToScreen,
 } from '@weasel-js/core';
-import { type RefObject, useContext, useEffect, useInsertionEffect, useMemo, useRef } from 'react';
-import type {} from '../actionParamSchema';
+import { type RefObject, useContext, useId, useInsertionEffect, useMemo, useRef } from 'react';
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { LabContextMenusContext } from '../lab/labContextMenus';
 import { as2DView, normalize2DView } from '../state/view';
 import { useCameraWheelSlot } from './CameraWheelContext';
+import { useCameraActions } from './cameraActions';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures } from './cameraGestures';
 import { usePublishCamera } from './cameraRegistry';
@@ -38,10 +31,20 @@ import { clampZoomAbout, frameLocalToWorld, fromCameraView, toCameraView } from 
 import { clientToHost, hostBox, hostToClient } from './hostBox';
 import type { ViewportSize, WorldFrame } from './worldSpec';
 
-/** The view id the stage publishes its pointer under. */
+/** What the view id a 2D camera publishes its pointer under starts with; each camera adds its own suffix. */
 export const STAGE_VIEW_ID = 'stage';
 
-export { CameraContext, type CameraContextValue, CameraScope } from './cameraScope';
+/** A view id of this camera's own, so two cameras under one pointer store tell their pointers apart. */
+export function useCameraViewId(): string {
+  return `${STAGE_VIEW_ID}:${useId()}`;
+}
+
+export {
+  CameraContext,
+  type CameraContextValue,
+  CameraScope,
+  type CameraScopeProps,
+} from './cameraScope';
 
 /** Options for {@link useCameraView}. */
 export interface CameraViewOptions {
@@ -136,32 +139,6 @@ export function useCameraView({
   }, [bounds, hostRef]);
 }
 
-const TAP_ID = 'camera.tap';
-const HOME_ID = 'camera.home';
-const CHANNELS = { contextMenu: false, ingest: false } as const;
-const CHANNELS_WITH_MENU = { ingest: false } as const;
-// A trial pans on a plain drag; the kit action binds none of its own.
-const DRAG_PAN = {
-  ...viewportDragPanAction,
-  defaultBinding: [{ spec: { kind: 'drag' }, opts: { id: `${viewportDragPanAction.id}.drag` } }],
-} as Action;
-
-/**
- * Core's two-finger zoom, clamped to the camera's range as it stands when each
- * pinch starts. The pinch clamps about where the fingers were and then pans,
- * so a pinch at a bound still pans.
- */
-const TOUCH_ZOOM: Action = {
-  ...createTouchZoomAction(),
-  invoker: {
-    timing: 'ongoing',
-    start: (ctx, opts) => {
-      const range = (ctx.deps.view as Partial<CameraView> | undefined)?.zoomRange?.();
-      return (createTouchZoomAction(range).invoker as OngoingInvoker).start(ctx, opts);
-    },
-  },
-};
-
 /** Props for `<CameraInput>`. */
 export interface CameraInputProps {
   hostRef: RefObject<HTMLElement | null>;
@@ -178,7 +155,9 @@ export interface CameraInputProps {
   onHome?: () => void;
   /** Weasel contributions whose input the camera's dispatcher routes: their actions, deps, bindings, and the
    *  affordances their layers' `hitTest`s claim, in the frame-local world. Nothing of them is painted. */
-  contributions?: readonly SurfaceContribution[];
+  contributions?: readonly SurfaceContribution[] /** The view id the pointer over the camera is published under, as its `CameraContext` gives it. Omitted, one of its
+   *  own. */;
+  viewId?: string;
 }
 
 /**
@@ -200,8 +179,11 @@ function CameraDispatch({
   onHome,
   gestures,
   contributions,
+  viewId: givenViewId,
   registry,
 }: CameraInputProps & { registry: ActionsRegistry }) {
+  const ownViewId = useCameraViewId();
+  const viewId = givenViewId ?? ownViewId;
   const frameRef = useLatest(frame);
   const onTapRef = useLatest(onTap);
   const onHomeRef = useLatest(onHome);
@@ -240,69 +222,31 @@ function CameraDispatch({
     return hostToClient(box, sx, sy);
   });
 
-  const actions = useMemo<Action[]>(() => {
-    // Unclamped here: `camera.set` clamps, to a range widened around the
-    // zooms it was placed at, and anchors the clamp where the wheel was. The
-    // pinch is the exception: each step zooms and pans at once, which `set`
-    // cannot tell apart, so it clamps to the camera's range itself.
-    const unclamped = { min: 1e-9, max: Number.POSITIVE_INFINITY };
-    const zoom = createViewportZoomAction({ wheel: wheel || 'plain', ...unclamped });
-    // The wheel and the trackpad's two pinch forms (ctrl+wheel, WebKit's
-    // gesture events), in that order: the zoom keys listen on the window, and
-    // every trial on a page would take them at once.
-    const [wheelBinding, ...trackpadPinch] = (
-      zoom.defaultBinding as { spec: { kind: string } }[]
-    ).filter((b) => b.spec.kind === 'wheel' || b.spec.kind === 'pinch');
-    const zoomBindings = [...(wheel ? [wheelBinding] : []), ...(padPinch ? trackpadPinch : [])];
-    const tap: Action = defineAction({
-      id: TAP_ID,
-      label: 'Tap the canvas',
-      defaultBinding: [{ spec: { kind: 'click' }, opts: { id: `${TAP_ID}.click` } }],
-      invoker: {
-        timing: 'immediate',
-        run: (_deps, params) => {
-          const world = params?.world;
-          if (!world) return;
-          onTapRef.current?.(frameLocalToWorld(world, frameRef.current));
-        },
-      },
-    });
-    const goHome: Action = {
-      id: HOME_ID,
-      label: 'Reset view',
-      defaultBinding: [{ spec: { kind: 'doubleClick' }, opts: { id: `${HOME_ID}.doubleClick` } }],
-      invoker: { timing: 'immediate', run: () => onHomeRef.current?.() },
-    };
-    return [
-      ...(labMenu ? [contextMenuAction] : []),
-      ...(drag ? [DRAG_PAN] : []),
-      ...(zoomBindings.length > 0
-        ? [{ ...zoom, defaultBinding: zoomBindings as Action['defaultBinding'] }]
-        : []),
-      ...(touchPinch ? [TOUCH_ZOOM] : []),
-      ...(taps ? [tap] : []),
-      ...(homes ? [goHome] : []),
-    ];
-  }, [frameRef, onTapRef, onHomeRef, drag, wheel, padPinch, touchPinch, taps, homes, labMenu]);
-
-  useEffect(() => {
-    const offs = actions.map((a) => registry.register(a));
-    return () => {
-      for (const off of offs) off();
-    };
-  }, [registry, actions]);
+  useCameraActions(registry, {
+    gestures: { drag, wheel, padPinch, touchPinch, taps, homes },
+    labMenu: Boolean(labMenu),
+    onTap: (world) => onTapRef.current?.(frameLocalToWorld(world, frameRef.current)),
+    onHome: () => onHomeRef.current?.(),
+  });
 
   const routed = useCameraContributions(contributions, registry, camera, hostRef);
+  // A press opens a gesture and captures the pointer, which takes the click from the content under it: only a camera
+  // with something to do with a press listens for one.
+  const presses = drag || touchPinch || taps || homes || routed.entriesById.size > 0;
+  const channels = useMemo(
+    () => ({ pointer: presses, hover: true, contextMenu: Boolean(labMenu), ingest: false }),
+    [presses, labMenu],
+  );
   useGestureDispatcher({
     canvasRef: hostRef,
     actions: registry,
     ...routed,
     clientToWorld,
     clientToLocal,
-    channels: labMenu ? CHANNELS_WITH_MENU : CHANNELS,
+    channels,
   });
 
-  usePublishPointer(hostRef, clientToWorld, frame, STAGE_VIEW_ID);
+  usePublishPointer(hostRef, clientToWorld, frame, viewId);
   usePublishCamera(camera);
 
   // Input that lands outside the camera's element — an annotation target's

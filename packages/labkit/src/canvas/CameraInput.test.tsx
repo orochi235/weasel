@@ -10,7 +10,7 @@ import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ViewTransform2D } from '../instrument/types';
-import { type CameraView, useCameraView } from './CameraInput';
+import { type CameraView, STAGE_VIEW_ID, useCameraView } from './CameraInput';
 import { CanvasStack } from './CanvasStack';
 import { Stage } from './Stage';
 import { DEFAULT_FRAME } from './worldSpec';
@@ -165,7 +165,8 @@ describe('camera input', () => {
     );
     const host = container.querySelector('.lk-canvas-stack') as HTMLElement;
     act(() => pointer(host, 'pointermove', 40, 30, 0));
-    expect(store.get()).toEqual({ world: { x: 20, y: -15 }, viewId: 'stage' });
+    expect(store.get()?.world).toEqual({ x: 20, y: -15 });
+    expect(store.get()?.viewId?.startsWith(STAGE_VIEW_ID)).toBe(true);
   });
 
   it('reads, writes and clamps through the committed props, never an abandoned render', () => {
@@ -193,5 +194,72 @@ describe('camera input', () => {
     act(() => cam.set(cam.get()));
     expect(abandoned).not.toHaveBeenCalled();
     expect(committed).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a press to the content when it takes no pointer gesture', () => {
+    // A proxy: jsdom does not retarget a click after a capture, so what can fail is the capture itself.
+    const capture = HTMLElement.prototype.setPointerCapture as ReturnType<typeof vi.fn>;
+    const { container } = render(
+      <Stage
+        size={{ width: 100, height: 100 }}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={() => {}}
+        gestures={{ drag: false, tap: false, pinch: false }}
+      >
+        <div className="lk-test-button" />
+      </Stage>,
+    );
+    capture.mockClear();
+    const button = container.querySelector('.lk-test-button') as HTMLElement;
+    act(() => {
+      pointer(button, 'pointerdown', 50, 50);
+      pointer(button, 'pointerup', 50, 50, 0);
+    });
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it('draws the crosshair on a second stack while the pointer is over the first', () => {
+    const store = createPointerStore();
+    const stack = (name: string) => (
+      <CanvasStack
+        className={name}
+        layers={[]}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={() => {}}
+      />
+    );
+    const { container } = render(
+      <PointerContextProvider store={store}>
+        {stack('lk-test-first')}
+        {stack('lk-test-second')}
+      </PointerContextProvider>,
+    );
+    const first = container.querySelector('.lk-test-first') as HTMLElement;
+    act(() => pointer(first, 'pointermove', 40, 30, 0));
+    expect(first.querySelector('.lk-linked-cursor')).toBeNull();
+    expect(container.querySelector('.lk-test-second .lk-linked-cursor')).not.toBeNull();
+  });
+
+  it('pans the stage, not a canvas stack inside it, on a drag outside the stack', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { container } = render(
+      <Stage
+        size={{ width: 200, height: 200 }}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={outer}
+      >
+        <CanvasStack layers={[]} view={{ zoom: 1, pan: { x: 0, y: 0 } }} onViewChange={inner} />
+        <div className="lk-test-outside" />
+      </Stage>,
+    );
+    const outside = container.querySelector('.lk-test-outside') as HTMLElement;
+    act(() => {
+      pointer(outside, 'pointerdown', 150, 150);
+      pointer(outside, 'pointermove', 170, 160);
+      pointer(outside, 'pointerup', 170, 160, 0);
+    });
+    expect(inner).not.toHaveBeenCalled();
+    expect(outer).toHaveBeenCalled();
   });
 });

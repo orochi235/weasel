@@ -36,6 +36,7 @@ import { type CameraGestures, resolveGestures, touchMode } from './cameraGesture
 import { usePublishCamera } from './cameraRegistry';
 import { clientSize } from './hostBox';
 import { orbitZoomView } from './orbitZoom';
+import { TransformChangesContext } from './transformChanges';
 import type { ViewportSize } from './worldSpec';
 
 /** Props for `<Orbit>`. */
@@ -108,12 +109,18 @@ export function Orbit({
   const touch = touchMode(resolveGestures(gestures, { home: true }));
   useEffect(() => {
     if (!areaEl) return;
+    // A caller's viewport may carry a touch policy of its own, which it gets back.
+    const before = areaEl.getAttribute('data-lk-touch');
     areaEl.setAttribute('data-lk-touch', touch);
-    return () => areaEl.removeAttribute('data-lk-touch');
+    return () => {
+      if (before === null) areaEl.removeAttribute('data-lk-touch');
+      else areaEl.setAttribute('data-lk-touch', before);
+    };
   }, [areaEl, touch]);
 
   const surface = useSurfaceOptional();
   const onResizeRef = useLatest(onResize);
+  const transformChanges = useContext(TransformChangesContext);
   useEffect(() => {
     const el = areaEl;
     if (!el) return;
@@ -124,14 +131,24 @@ export function Orbit({
       surface?.invalidateRects();
     };
     measure();
-    return watchResize(el, measure);
-  }, [areaEl, onResizeRef, surface]);
+    // An ancestor transform changes the client size with no resize to observe: a `<Stage>` around says when it
+    // zooms, and a page changing any other says so with a window resize, as for a `<CanvasStack>`.
+    const win = el.ownerDocument.defaultView;
+    win?.addEventListener('resize', measure);
+    const unwatchTransform = transformChanges?.(measure);
+    const unwatchResize = watchResize(el, measure);
+    return () => {
+      win?.removeEventListener('resize', measure);
+      unwatchTransform?.();
+      unwatchResize();
+    };
+  }, [areaEl, onResizeRef, surface, transformChanges]);
 
   // The scene sits outside the camera's input scope: a canvas drawn in it — a
   // diagram beside the viewport — would otherwise hear the camera's bindings.
   return (
     <>
-      <CameraScope yoke={yoke}>
+      <CameraScope yoke={yoke} own>
         <OrbitInput
           hostRef={area}
           view={view}
@@ -176,6 +193,13 @@ const NO_LIMITS: Partial<OrbitLimits> = {};
 /** A 3D host's world is its client space; kernel3d's deps cast rays from it. */
 const IDENTITY = (x: number, y: number) => ({ x, y });
 
+/** Client px from `el`'s top-left, an ancestor transform's scale left in: the space the camera's `size` reads, so a
+ *  wheel's or a pinch's anchor lands where it is on screen. */
+function clientOffsetIn(el: HTMLElement | null, cx: number, cy: number): { x: number; y: number } {
+  const r = el?.getBoundingClientRect();
+  return r ? { x: cx - r.left, y: cy - r.top } : { x: cx, y: cy };
+}
+
 function OrbitDispatch({
   hostRef,
   view,
@@ -191,10 +215,12 @@ function OrbitDispatch({
     wheel,
     trackpadPinch,
     touchPinch,
-    home: homes,
+    home: homeGesture,
   } = resolveGestures(gestures, {
     home: true,
   });
+  // With nowhere to go, a double click is the page's.
+  const homes = homeGesture && home !== undefined;
   const labMenu = useContext(LabContextMenusContext);
 
   // Written by each commit and by `set`, ahead of the render it asks for — two
@@ -216,7 +242,7 @@ function OrbitDispatch({
       size: () => clientSize(hostRef.current) ?? { width: 1, height: 1 },
       limits: () => live.current.limits ?? NO_LIMITS,
       up: () => live.current.up,
-      home: () => live.current.home?.() ?? live.current.view,
+      home: () => live.current.home?.() ?? null,
     };
   }, [hostRef]);
   const zoomView = useMemo(
@@ -259,6 +285,10 @@ function OrbitDispatch({
     actions: registry,
     ...routed,
     clientToWorld: IDENTITY,
+    clientToLocal: useMemo(
+      () => (cx: number, cy: number) => clientOffsetIn(hostRef.current, cx, cy),
+      [hostRef],
+    ),
     channels: useMemo(
       () => ({
         pointer: drag || homes || touchPinch || contributed,

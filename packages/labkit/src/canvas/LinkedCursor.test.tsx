@@ -1,7 +1,10 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { createPointerStore, PointerContextProvider, type ViewApi } from '@weasel-js/core';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import type { ViewTransform2D } from '../instrument/types';
 import { CameraContext } from './CameraInput';
+import { CanvasStack } from './CanvasStack';
 import { LinkedCursor } from './LinkedCursor';
 import type { WorldFrame } from './worldSpec';
 
@@ -43,6 +46,26 @@ describe('LinkedCursor', () => {
   it('draws it unflipped under a y-down frame', () => {
     const down: WorldFrame = { originPx: { x: 0, y: 0 }, yDir: 1 };
     const at = center(bars(down, { x: 20, y: 15 }));
+    expect(at.x).toBeCloseTo(40, 0);
+    expect(at.y).toBeCloseTo(30, 0);
+  });
+
+  it('moves with a view set from outside, with the pointer still', () => {
+    const store = createPointerStore();
+    store.set({ world: { x: 20, y: 15 }, viewId: 'overview' });
+    let place: (v: ViewTransform2D) => void = () => {};
+    function Host() {
+      const [view, setView] = useState<ViewTransform2D>({ zoom: 1, pan: { x: 0, y: 0 } });
+      place = setView;
+      return <CanvasStack layers={[]} view={view} onViewChange={setView} />;
+    }
+    const { container } = render(
+      <PointerContextProvider store={store}>
+        <Host />
+      </PointerContextProvider>,
+    );
+    act(() => place({ zoom: 2, pan: { x: 0, y: 0 } }));
+    const at = center([...container.querySelectorAll('.lk-linked-cursor__bar')]);
     expect(at.x).toBeCloseTo(40, 0);
     expect(at.y).toBeCloseTo(30, 0);
   });

@@ -27,8 +27,8 @@ export interface Camera3dDep {
   /** The world's up (`World3d.up`), which a pan and a dolly slide the target across the screen against. Omitted
    *  or `undefined`, +y. */
   up?(): Vec3 | undefined;
-  /** Where `camera.home` returns it. Omitted, `camera.home` does nothing. */
-  home?(): Camera3d;
+  /** Where `camera.home` returns it. Omitted, or answering `null`, `camera.home` does nothing. */
+  home?(): Camera3d | null;
 }
 
 declare module '@weasel-js/routing' {

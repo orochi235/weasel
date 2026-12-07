@@ -5,10 +5,17 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef } from '
 import type { ViewTransform2D } from '../instrument/types';
 import { normalize2DView } from '../state/view';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
-import { CameraContext, CameraInput, CameraScope, useCameraView } from './CameraInput';
+import {
+  CameraContext,
+  CameraInput,
+  CameraScope,
+  useCameraView,
+  useCameraViewId,
+} from './CameraInput';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { layoutSize } from './hostBox';
 import { LinkedCursor } from './LinkedCursor';
+import { TransformChangesContext, useTransformSource } from './transformChanges';
 import { DEFAULT_FRAME, type ViewportSize } from './worldSpec';
 
 /** Props for `<Stage>`. */
@@ -91,14 +98,16 @@ export function Stage({
     minZoom,
     maxZoom,
   });
+  const viewId = useCameraViewId();
   const cameraCtx = useMemo(
     () => ({
       view: camera,
       frame: DEFAULT_FRAME,
       element: () => host.current,
       content: { x: 0, y: 0, width: size.width, height: size.height },
+      viewId,
     }),
-    [camera, size.width, size.height],
+    [camera, size.width, size.height, viewId],
   );
 
   const onResizeRef = useLatest(onResize);
@@ -122,6 +131,13 @@ export function Stage({
     surface?.invalidateRects();
   }, [surface, view.zoom, view.pan.x, view.pan.y]);
 
+  // A zoom rescales everything inside without resizing it: a canvas stack in the content measures its density again.
+  const transform = useTransformSource();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the zoom is the trigger, not an input.
+  useEffect(() => {
+    transform.changed();
+  }, [transform, view.zoom]);
+
   // The camera changes every frame of a pan, and a transform has nowhere to
   // live but the element's own style: set as custom properties the stylesheet
   // reads.
@@ -134,7 +150,7 @@ export function Stage({
   } as CSSProperties;
 
   return (
-    <CameraScope yoke={yoke}>
+    <CameraScope yoke={yoke} own>
       <CameraContext.Provider value={cameraCtx}>
         <CameraInput
           hostRef={host}
@@ -143,6 +159,7 @@ export function Stage({
           gestures={gestures}
           onHome={onHome}
           contributions={contributions}
+          viewId={viewId}
         />
         <div
           ref={(el) => {
@@ -153,7 +170,9 @@ export function Stage({
           data-lk-touch={touchMode(resolveGestures(gestures))}
         >
           <div className="lk-stage__content" style={cameraVars}>
-            {children}
+            <TransformChangesContext.Provider value={transform.changes}>
+              {children}
+            </TransformChangesContext.Provider>
           </div>
           <LinkedCursor />
           {overlay}

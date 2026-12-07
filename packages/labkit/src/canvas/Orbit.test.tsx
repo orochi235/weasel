@@ -198,4 +198,58 @@ describe('<Orbit>', () => {
     expect(last()?.yaw).toBe(OPEN.yaw);
     expect(camera.zoomRange()).toEqual({ min: 10 / 500, max: 10 / 0.5 });
   });
+
+  it('leaves a double click alone with no home to go to', () => {
+    for (const home of [undefined, () => null]) {
+      const { host, seen } = mount(undefined, { home });
+      act(() => {
+        pointer(host, 'pointerdown', 50, 50);
+        pointer(host, 'pointerup', 50, 50);
+        pointer(host, 'pointerdown', 50, 50);
+        pointer(host, 'pointerup', 50, 50);
+      });
+      expect(seen).toEqual([]);
+    }
+  });
+
+  it("puts back the touch policy a caller's viewport had when it leaves", () => {
+    const pane = document.createElement('div');
+    pane.setAttribute('data-lk-touch', 'pan-y');
+    document.body.append(pane);
+    const { unmount } = render(
+      <Orbit view={OPEN} onViewChange={() => {}} viewport={pane}>
+        <div />
+      </Orbit>,
+    );
+    expect(pane.dataset.lkTouch).toBe('none');
+    unmount();
+    expect(pane.dataset.lkTouch).toBe('pan-y');
+    pane.remove();
+  });
+
+  it('dollies about the point under the wheel inside a scaled viewport', () => {
+    const { host, last } = mount();
+    // Laid out at 400 × 300 and shown at twice that by an ancestor transform.
+    Object.defineProperty(host, 'offsetWidth', { configurable: true, value: 400 });
+    Object.defineProperty(host, 'offsetHeight', { configurable: true, value: 300 });
+    host.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);
+    wheel(host, { clientX: 400, clientY: 300, deltaY: -100 });
+    const after = last();
+    if (!after) throw new Error('no dolly');
+    expect(after.distance).toBeLessThan(OPEN.distance);
+    // The visible center is the pane's middle, so the target does not slide.
+    expect(after.target.x).toBeCloseTo(OPEN.target.x);
+    expect(after.target.y).toBeCloseTo(OPEN.target.y);
+    expect(after.target.z).toBeCloseTo(OPEN.target.z);
+  });
+
+  it('reports a size an ancestor transform changed once the page says so', () => {
+    const onResize = vi.fn();
+    const { host } = mount(undefined, { onResize });
+    host.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(onResize).toHaveBeenLastCalledWith({ width: 800, height: 600 });
+  });
 });

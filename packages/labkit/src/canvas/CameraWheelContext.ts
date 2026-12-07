@@ -1,4 +1,5 @@
 import type { ActionsRegistry } from '@weasel-js/core';
+import { createPart } from '@weasel-js/registry';
 import { createContext, type RefObject, useContext, useEffect } from 'react';
 
 /** Where a trial's camera takes a wheel event from outside its own element. */
@@ -12,8 +13,41 @@ export type CameraWheelSlot = { current: ((e: WheelEvent) => void) | null };
  */
 export const CameraWheelContext = createContext<CameraWheelSlot | null>(null);
 
-/** Claims the trial's wheel slot for the camera dispatching on `hostRef`
- *  whenever its scope, `registry`, is the active one. */
+type Forward = (e: WheelEvent) => void;
+
+/** The cameras mounted on each slot, the one that claimed it last at the end: whoever takes it over when its holder
+ *  unmounts. */
+const camerasOn = createPart((_slot: CameraWheelSlot): Forward[] => []);
+
+/** `e` again, for the camera's element alone: a copy that bubbled would reach the element's ancestors a second time
+ *  once the original bubbles up from where it landed. */
+function copyForCamera(e: WheelEvent): WheelEvent {
+  const { deltaX, deltaY, deltaZ, deltaMode, clientX, clientY, screenX, screenY, button, buttons } =
+    e;
+  const { ctrlKey, shiftKey, altKey, metaKey } = e;
+  return new WheelEvent('wheel', {
+    deltaX,
+    deltaY,
+    deltaZ,
+    deltaMode,
+    clientX,
+    clientY,
+    screenX,
+    screenY,
+    button,
+    buttons,
+    ctrlKey,
+    shiftKey,
+    altKey,
+    metaKey,
+    bubbles: false,
+    cancelable: true,
+  });
+}
+
+/** Claims the trial's wheel slot for the camera dispatching on `hostRef` whenever its scope, `registry`, is the
+ *  active one. While any camera is mounted the slot holds one: when its holder unmounts, the camera that claimed it
+ *  before takes it back, or failing that one mounted beside it. */
 export function useCameraWheelSlot(
   hostRef: RefObject<HTMLElement | null>,
   registry: ActionsRegistry,
@@ -21,19 +55,25 @@ export function useCameraWheelSlot(
   const wheelSlotRef = useContext(CameraWheelContext);
   useEffect(() => {
     if (!wheelSlotRef) return;
-    const forward = (e: WheelEvent): void => {
+    const forward: Forward = (e) => {
       // The dispatcher cancels the copy it takes; the page acts on the original.
-      const taken = hostRef.current?.dispatchEvent(new WheelEvent('wheel', e)) === false;
+      const taken = hostRef.current?.dispatchEvent(copyForCamera(e)) === false;
       if (taken) e.preventDefault();
     };
+    const cameras = camerasOn(wheelSlotRef);
+    cameras.unshift(forward);
     const claim = (): void => {
-      if (registry.isActive()) wheelSlotRef.current = forward;
+      if (!registry.isActive()) return;
+      cameras.splice(cameras.indexOf(forward), 1);
+      cameras.push(forward);
+      wheelSlotRef.current = forward;
     };
     claim();
     const off = registry.subscribe(claim);
     return () => {
       off();
-      if (wheelSlotRef.current === forward) wheelSlotRef.current = null;
+      cameras.splice(cameras.indexOf(forward), 1);
+      if (wheelSlotRef.current === forward) wheelSlotRef.current = cameras.at(-1) ?? null;
     };
   }, [wheelSlotRef, hostRef, registry]);
 }

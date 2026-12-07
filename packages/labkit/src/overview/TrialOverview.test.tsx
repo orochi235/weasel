@@ -12,6 +12,7 @@ import type { PointerContextValue } from '@weasel-js/core';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { STAGE_VIEW_ID } from '../canvas/CameraInput';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
 import { TrialOverview } from './TrialOverview';
@@ -127,7 +128,7 @@ describe('<TrialOverview>', () => {
     const h = await mount();
     const host = h.container.querySelector('.lk-stage') as HTMLElement;
     await act(async () => pointer(host, 'pointermove', 10, 10, 0));
-    expect(h.store()?.get()?.viewId).toBe('stage');
+    expect(h.store()?.get()?.viewId?.startsWith(STAGE_VIEW_ID)).toBe(true);
     expect(h.container.querySelector('.lk-stage .lk-linked-cursor')).toBeNull();
   });
 });

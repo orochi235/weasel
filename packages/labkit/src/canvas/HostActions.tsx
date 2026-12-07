@@ -29,48 +29,72 @@ const NO_TOOLS: ReadonlyMap<string, Tool> = new Map();
 const CHANNELS = { pointer: false, hover: true, contextMenu: false, ingest: false } as const;
 const POINTER_CHANNELS = { ...CHANNELS, pointer: true } as const;
 
-function HostDispatch({
-  hostRef,
-  actions,
-  pointer = false,
-  onRegistry,
-  registry,
-  ownDispatcher,
-}: HostActionsProps & { registry: ActionsRegistry; ownDispatcher: boolean }) {
-  useEffect(() => onRegistry?.(registry, !ownDispatcher), [onRegistry, registry, ownDispatcher]);
+/** Registers `actions` on `registry` while mounted, then tells `onRegistry`, so the callback finds them there. */
+function useRegistered(
+  registry: ActionsRegistry,
+  actions: readonly Action[],
+  onRegistry: HostActionsProps['onRegistry'],
+  onCamera: boolean,
+): void {
   useEffect(() => {
     const offs = actions.map((a) => registry.register(a));
     return () => {
       for (const off of offs) off();
     };
   }, [registry, actions]);
+  useEffect(() => onRegistry?.(registry, onCamera), [onRegistry, registry, onCamera]);
+}
+
+/** On the camera's own element: the actions join its registry and nothing else, since a dispatcher mounted here,
+ *  even a disabled one, would publish deps over the live one's. */
+function CameraJoin({
+  actions,
+  onRegistry,
+  registry,
+}: HostActionsProps & { registry: ActionsRegistry }) {
+  useRegistered(registry, actions, onRegistry, true);
+  return null;
+}
+
+/** A dispatcher of the host's own, in the host's own scope's registry, so two hosts under one provider do not stack
+ *  their actions on one id. It hears only its own actions: input none of them binds goes on to the camera around. */
+function OwnDispatch(props: HostActionsProps) {
+  const registry = useActionsRegistry();
+  if (!registry) return null;
+  return <HostDispatch {...props} registry={registry} />;
+}
+
+function HostDispatch({
+  hostRef,
+  actions,
+  pointer = false,
+  onRegistry,
+  registry,
+}: HostActionsProps & { registry: ActionsRegistry }) {
+  useRegistered(registry, actions, onRegistry, false);
   useGestureDispatcher({
     canvasRef: hostRef,
     actions: registry,
     entriesById: NO_TOOLS,
     channels: pointer ? POINTER_CHANNELS : CHANNELS,
-    enabled: ownDispatcher,
+    hears: 'own',
   });
   return null;
 }
 
-/** The host's own scope's registry, so two hosts under one provider do not stack their actions on one id. */
-function OwnDispatch(props: HostActionsProps) {
-  const registry = useActionsRegistry();
-  if (!registry) return null;
-  return <HostDispatch {...props} registry={registry} ownDispatcher />;
-}
-
-/** Whether `hostRef` is the camera's own element, read after commit, when both refs are attached; `null` until
- *  then, so nothing registers on the camera for a host that turns out not to be its element. */
+/** Whether `hostRef` holds the camera's own element, read after each commit, once every ref is attached; `null`
+ *  until the first, so nothing registers on the camera for a host that turns out not to be its element. A host that
+ *  is missing is never the camera's, even when the camera's element is missing too. */
 function useOnCameraElement(
   hostRef: RefObject<HTMLElement | null>,
   camera: CameraContextValue | null,
 ): boolean | null {
   const [on, setOn] = useState<boolean | null>(camera === null ? false : null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- every commit: the ref keeps its identity while the element under it changes, and an unchanged answer sets no state
   useEffect(() => {
-    setOn(camera !== null && hostRef.current === camera.element());
-  }, [camera, hostRef]);
+    const host = hostRef.current;
+    setOn(camera !== null && host !== null && host === camera.element());
+  });
   return on;
 }
 
@@ -81,7 +105,7 @@ export function HostActions(props: HostActionsProps) {
   const camera = useContext(CameraContext);
   const onCamera = useOnCameraElement(props.hostRef, camera);
   if (!registry || onCamera === null) return null;
-  if (onCamera) return <HostDispatch {...props} registry={registry} ownDispatcher={false} />;
+  if (onCamera) return <CameraJoin {...props} registry={registry} />;
   return (
     <InputScope>
       <OwnDispatch {...props} />
