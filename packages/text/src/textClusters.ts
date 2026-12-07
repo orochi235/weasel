@@ -4,7 +4,7 @@
  * one by one, as text along a path does.
  */
 import { faceMetricsOf, glyphGeneration } from '@weasel-js/font';
-import { joinPaths, type PolygonPath, minOf } from '@weasel-js/geom';
+import { joinPaths, type PolygonPath } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
 import { assertLinesOutlinable, paintsOf, placedGlyphOutline } from './glyphOutlines';
 import { lineDecorations, type DecorationKind } from './layout/decorationMetrics';
@@ -100,6 +100,13 @@ const remembered = new WeakMap<TextOutlineSource, {
   width: number; height: number; scale: number; generation: number; engines: number; clusters: TextCluster[];
 }>();
 
+/** The item of `items`, which has one, that `key` puts first. */
+function minBy<T>(items: readonly T[], key: (item: T) => number): T {
+  let best = items[0]!;
+  for (const item of items) if (key(item) < key(best)) best = item;
+  return best;
+}
+
 function clustersOf(data: TextOutlineSource, width: number, height: number, scale: number): TextCluster[] {
   const opts = { scale };
   const box = { x: 0, y: 0, width, height };
@@ -125,9 +132,12 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
   });
 
   // Visual order is the glyphs' own, not their pens': tracking tighter than a cluster's advance sets the next
-  // one's pen left of it.
+  // one's pen left of it, and a slot opens at the pen of its own first glyph.
   const slots = groups
-    .map((glyphs) => ({ glyphs, left: minOf(glyphs, (g) => g.x), at: minOf(glyphs, (g) => visualAt.get(g)!) }))
+    .map((glyphs) => {
+      const first = minBy(glyphs, (g) => visualAt.get(g)!);
+      return { glyphs, left: first.x, at: visualAt.get(first)! };
+    })
     .sort((a, b) => a.at - b.at);
   // The first slot opens the line even where tracking sets a pen before the line's start.
   if (slots.length > 0) slots[0]!.left = line.x0;

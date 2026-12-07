@@ -131,6 +131,19 @@ describe('textClusters', () => {
     expect(cs[0].advance).toBeCloseTo(60, 6);
   });
 
+  it('opens a right-to-left slot at its first glyph\'s pen, its tracking in its own advance', async () => {
+    registerFontOutlines('marks', {}, new ArrayBuffer(4), {
+      parser: () => ({ ...ALL, advanceOf: (cp: number) => (cp >= 0x591 && cp <= 0x5c7 ? 0 : 0.6) }),
+    });
+    await loadFontOutlines('marks');
+    registerBidi(bidi);
+    // Alef with a qamats, then bet: the mark closes alef's cluster, so it takes the tracking.
+    const cs = textClusters({ text: '\u05d0\u05b8\u05d1', style: { fontFamily: 'marks', fontSize: 100, letterSpacing: -10 }, fill: INK });
+    expect(cs).toHaveLength(2);
+    expect(cs.map((c) => c.advance)).toEqual([expect.closeTo(50, 6), expect.closeTo(50, 6)]);
+    expect(cs[1]!.x - cs[0]!.x).toBeCloseTo(50, 6);
+  });
+
   it('lays out again once a bidi engine is registered', async () => {
     await registerAll();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
