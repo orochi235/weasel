@@ -1,6 +1,7 @@
 import type { ConfigSchema } from '@weasel-js/labkit/config';
 import type { StoryGlobals } from '../../protocol/messages';
 import { formatRoute, knobsToParams, pinParams } from '../../route/url';
+import { playheadParams } from '../../timeline/playheadUrl';
 import { ISSUES_PATH, type IssueRepo, type IssuesAnswer, issueLabel } from '../../vite/issues/answer';
 import { maxOf } from '@weasel-js/geom';
 
@@ -22,15 +23,18 @@ export async function fetchIssues(base: string, component: string, signal?: Abor
   return (await res.json()) as IssuesAnswer;
 }
 
-/** A workshop URL reopening `story` at `config`'s knobs, with every global in `globals` pinned on its trial. */
+/** A workshop URL reopening `story` at `config`'s knobs, with every global in `globals` pinned on its trial, and at
+ *  `playhead` (ms) when one is given. */
 export function reopenLink(
   page: string,
   story: string,
   schema: Pick<ConfigSchema<unknown>, 'nodes'>,
   config: unknown,
   globals: StoryGlobals,
+  playhead: number | null = null,
 ): string {
-  return `${page}${formatRoute({ story, params: { ...knobsToParams(schema, config), ...pinParams(globals) } })}`;
+  const params = { ...knobsToParams(schema, config), ...pinParams(globals), ...playheadParams(playhead) };
+  return `${page}${formatRoute({ story, params })}`;
 }
 
 /** Where the report was made from: the link back to it, and the checkout. */

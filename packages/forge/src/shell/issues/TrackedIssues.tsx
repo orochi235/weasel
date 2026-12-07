@@ -1,4 +1,4 @@
-import { useLabContext } from '@weasel-js/labkit';
+import { useLabContext, useTrialClockHandle } from '@weasel-js/labkit';
 import type { ConfigSchema } from '@weasel-js/labkit/config';
 import { useContext, useEffect, useState } from 'react';
 import type { ForgeIssue, IssuesAnswer } from '../../vite/issues/answer';
@@ -7,6 +7,7 @@ import { GlobalDeclarationsContext, StoryGlobalsContext } from '../StoryGlobalsC
 import { IssuesPanel } from './IssuesPanel';
 import { fetchIssues, type IssueReport, newIssueUrl, reopenLink } from './tracker';
 import { messageOf } from '../../messageOf';
+import { heldPlayhead } from '../../timeline/playheadUrl';
 
 /** What the panel shows of the dev server's answer: the issues, or a note in their place. */
 type Listing = { issues: readonly ForgeIssue[]; more?: string } | { note: string };
@@ -42,6 +43,7 @@ export function TrackedIssues({
   const lab = useLabContext();
   const labGlobals = useContext(StoryGlobalsContext);
   const declarations = useContext(GlobalDeclarationsContext);
+  const clock = useTrialClockHandle(trialId);
   const [answer, setAnswer] = useState<IssuesAnswer | null>(null);
   const [listing, setListing] = useState<Listing>({ note: 'Listing issues…' });
   useEffect(() => {
@@ -67,7 +69,7 @@ export function TrackedIssues({
       | undefined;
     const globals = effectiveGlobals(labGlobals, config?.[GLOBALS_KEY], declarations);
     const page = `${location.origin}${location.pathname}${location.search}`;
-    const link = reopenLink(page, storyId, schema ?? NO_KNOBS, config, globals);
+    const link = reopenLink(page, storyId, schema ?? NO_KNOBS, config, globals, clock ? heldPlayhead(clock.clock) : null);
     const href = newIssueUrl(answer.repo, made, { link, branch: answer.branch, commit: answer.commit });
     // Not `noopener`, under which `open` answers null whether or not the tab opened: it is cut loose here instead.
     const tab = window.open(href, '_blank');

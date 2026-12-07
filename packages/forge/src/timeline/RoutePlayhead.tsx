@@ -3,7 +3,7 @@ import { useLabContext, useTrialClockHandle } from '@weasel-js/labkit';
 import { type RefObject, useEffect, useRef } from 'react';
 import { routedTrial } from '../shell/routedTrial';
 import { readRoute, useRoute } from '../shell/useRoute';
-import { formatSeconds, parseSeconds, readPlayheadParam, writePlayheadParam } from './playheadUrl';
+import { formatSeconds, heldPlayhead, parseSeconds, readPlayheadParam, writePlayheadParam } from './playheadUrl';
 import { shownTime } from './shown';
 import { compositeKey } from '@weasel-js/registry';
 
@@ -41,8 +41,7 @@ function PlayheadSync({ trialId, route, appliedRef }: PlayheadSyncProps) {
     const toUrl = (): void => {
       // Until this trial unmounts, the hash may already name the story taking over.
       if (readRoute() !== route || (hold && hold.pending() !== null)) return;
-      const time = shownTime(clock);
-      const next = clock.rate !== 0 || time === clock.origin ? null : time;
+      const next = heldPlayhead(clock);
       if (next === held) return;
       held = next;
       writePlayheadParam(next);
