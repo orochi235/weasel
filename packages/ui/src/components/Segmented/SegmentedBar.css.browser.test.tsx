@@ -27,3 +27,22 @@ test('a sweeping curved bar whose segments fit its run keeps a touch drag across
   );
   for (const b of screen.getAllByRole('button')) expect(getComputedStyle(b).touchAction).toBe('none');
 });
+
+/** What a segment's variant paints. */
+const look = (el: Element) => {
+  const cs = getComputedStyle(el);
+  return [cs.backgroundImage, cs.backgroundColor, cs.boxShadow, cs.borderTopWidth, cs.borderTopLeftRadius, cs.color, cs.paddingLeft].join(' | ');
+};
+
+test.each(['minimal', 'flat'] as const)('a default bar in a %s bar\'s slot draws as it does alone', (variant) => {
+  const inner = (label: string) => <SegmentedBar aria-label={label} size="sm" items={ABC} value="a" onChange={() => {}} />;
+  render(
+    <>
+      <SegmentedBar mode="multiple" variant={variant} aria-label="Outer" items={[{ value: 'x', label: 'X', after: inner('Inner') }]} value={[]} onChange={() => {}} />
+      {inner('Alone')}
+    </>,
+  );
+  const nested = screen.getByRole('radiogroup', { name: 'Inner' }).querySelectorAll('[role="radio"]');
+  const alone = screen.getByRole('radiogroup', { name: 'Alone' }).querySelectorAll('[role="radio"]');
+  nested.forEach((seg, i) => expect(look(seg), ABC[i]!.value).toBe(look(alone[i]!)));
+});
