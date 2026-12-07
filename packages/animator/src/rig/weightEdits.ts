@@ -7,26 +7,33 @@ import { peakWeights, type Skin } from './skin';
  * weight, clamped to 0..1, with NaN taken as 0. An index that is no whole point below `count` is
  * left out. On each of those points the other joints are scaled to share what
  * is left, so the point still sums to 1; a point no other joint weighs goes wholly to `joint`,
- * as it would when the skin is applied. Every array comes back `count` long, and a joint left
- * weighing nothing is dropped.
+ * as it would when the skin is applied, unless `opts.heir` names a joint to take what is left,
+ * as a remove brush hands a point to the brushed joint's parent. Every array comes back `count`
+ * long, and a joint left weighing nothing is dropped.
  */
 export function setJointWeights(
   skin: Skin,
   count: number,
   joint: string,
   weights: ReadonlyMap<number, number>,
+  opts?: { readonly heir?: string },
 ): Skin {
   const next: Record<string, number[]> = {};
   for (const [name, had] of Object.entries(skin)) setOwn(next, name, Array.from({ length: count }, (_, i) => had[i] ?? 0));
   if (!Object.hasOwn(next, joint)) setOwn(next, joint, new Array<number>(count).fill(0));
   const own = getOwn(next, joint)!;
+  const heir = opts?.heir !== undefined && opts.heir !== joint ? opts.heir : undefined;
+  if (heir !== undefined && !Object.hasOwn(next, heir)) setOwn(next, heir, new Array<number>(count).fill(0));
   const others = Object.entries(next).filter(([name]) => name !== joint).map(([, arr]) => arr);
   for (const [i, raw] of weights) {
     if (!Number.isInteger(i) || i < 0 || i >= count) continue;
     // `> 0` rather than `Math.max`, which passes NaN through.
     const w = raw > 0 ? Math.min(1, raw) : 0;
-    const rest = shareOut(others, i, 1 - w);
-    own[i] = rest ? w : w > 0 ? 1 : 0;
+    if (shareOut(others, i, 1 - w)) own[i] = w;
+    else if (heir !== undefined) {
+      own[i] = w;
+      getOwn(next, heir)![i] = 1 - w;
+    } else own[i] = w > 0 ? 1 : 0;
   }
   for (const [name, arr] of Object.entries(next)) if (!arr.some((v) => v > 0)) delete next[name];
   return next;

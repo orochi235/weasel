@@ -91,6 +91,8 @@ function dab(
   // Brushed in screen units, so the reach matches the ring drawn under a view scaled unevenly.
   const scale = viewScaleFor(deps);
   const sweptFrom = from && { x: from.x * scale.x, y: from.y * scale.y };
+  // Lowering a point's only joint hands it to that joint's parent, so it follows the parent as the weight falls off.
+  const heir = mode === 'remove' ? rig.skeleton.joints.find((j) => j.name === joint)?.parent ?? undefined : undefined;
   let next: Map<NodeId, Skin> | null = null;
   for (const { id, path, skin } of weighedPaths({ scene: env.scene, painted: env.painted, placed: () => rig })) {
     const count = path.coords.length >> 1;
@@ -98,7 +100,7 @@ function dab(
     const hits = brushWeights(onScreen, x * scale.x, y * scale.y, radiusPx, jointShares(skin, joint, count), mode, sweptFrom);
     if (hits.size === 0) continue;
     next ??= new Map(env.painted());
-    next.set(id, setJointWeights(skin, count, joint, hits));
+    next.set(id, setJointWeights(skin, count, joint, hits, { heir }));
   }
   return next;
 }

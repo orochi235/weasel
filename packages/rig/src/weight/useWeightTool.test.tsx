@@ -118,18 +118,26 @@ describe('useWeightTool', () => {
     expect(t.skin()).toEqual({ a: [1, 0, 0, 0] });
   });
 
-  it('lowers the active joint with Alt held', () => {
+  it('lowers the active joint with Alt held, handing a point it alone weighs to its parent', () => {
     const t = setup();
     t.state.setActive('a');
     t.stroke([[110, 120]]);
     t.state.setActive('b');
     t.stroke([[110, 120]]);
     t.stroke([[122, 120]], { alt: true });
-    expect(t.skin()).toEqual({ b: [1, 0, 0, 0] });
+    expect(t.skin()).toEqual({ a: [0.5, 0, 0, 0], b: [0.5, 0, 0, 0] });
     t.state.setActive('a');
     t.stroke([[122, 120]]);
     t.state.setActive('b');
     t.stroke([[110, 120]], { alt: true });
+    expect(t.skin()).toEqual({ a: [1, 0, 0, 0] });
+  });
+
+  it('leaves a point a root joint alone weighs to it under Alt', () => {
+    const t = setup();
+    t.state.setActive('a');
+    t.stroke([[110, 120]]);
+    t.stroke([[122, 120]], { alt: true });
     expect(t.skin()).toEqual({ a: [1, 0, 0, 0] });
   });
 

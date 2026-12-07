@@ -117,3 +117,15 @@ describe('setJointWeights: point indexes', () => {
     expect(Object.keys(next.a!)).toEqual(['0', '1']);
   });
 });
+
+describe('setJointWeights: an heir', () => {
+  it('hands what a point\'s only joint gives up to the heir', () => {
+    expect(round(setJointWeights({ arm: [1, 1] }, 2, 'arm', new Map([[0, 0.3], [1, 0]]), { heir: 'shoulder' })))
+      .toEqual({ arm: [0.3, 0], shoulder: [0.7, 1] });
+  });
+
+  it('shares a point other joints weigh among them, as without one', () => {
+    expect(round(setJointWeights({ arm: [0.5], hand: [0.5] }, 1, 'arm', new Map([[0, 0.2]]), { heir: 'shoulder' })))
+      .toEqual({ arm: [0.2], hand: [0.8] });
+  });
+});
