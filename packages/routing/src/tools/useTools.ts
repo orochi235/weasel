@@ -1,11 +1,11 @@
 // src/tools/useTools.ts
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ModeRegistry } from '@weasel-js/modes';
 import { setOwn } from '@weasel-js/registry';
 import { dlog } from '../dlog';
 import type { AnyTool, Tool } from './types';
 import type { HotkeyTrigger } from '../contributions/types';
-import { useActiveToolContext } from '../interactions/actions/activeToolContext';
+import { ActiveToolNodeContext, useActiveToolContext } from '../interactions/actions/activeToolContext';
 import { useContributions } from '../contributions/useContributions';
 import type { Contribution, Eligibility, OverlayPosition } from '../contributions/types';
 import type { KernelOverlay } from '../index';
@@ -192,6 +192,7 @@ export function useTools<TOverlay = KernelOverlay>(
   });
 
   const ctx = useActiveToolContext();
+  const toolNode = useContext(ActiveToolNodeContext);
 
   // Rebuilt when the tools themselves change, not the objects holding them:
   // callers commonly pass `opts.registry` / `opts.ambient` as literals made
@@ -266,7 +267,8 @@ export function useTools<TOverlay = KernelOverlay>(
 
   // Only a registry tool can be made active; an ambient one is always on.
   const activatable = useCallback((id: string): boolean => Object.hasOwn(slotted.registry, id), [slotted]);
-  useModeDefaultTool(opts.modes, { active: contributions.focused, initial: initialActive, setActive, has: activatable });
+  const current = useCallback(() => (toolNode ? toolNode.snapshot().active : activeRef.current), [toolNode, activeRef]);
+  useModeDefaultTool(opts.modes, { current, initial: initialActive, setActive, has: activatable });
   const shortcuts = useToolShortcuts(useActionsRegistry(), slotted.registry);
 
   // Memoized: a consumer using `tools` as an effect dep loops infinitely on

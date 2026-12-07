@@ -4,8 +4,10 @@ import { useLatest } from '@weasel-js/react';
 
 /** What {@link useModeDefaultTool} reads and writes of the tools. */
 export interface ModeDefaultToolTarget {
-  active: string | null;
-  /** The tool the canvas starts on, which `active` may not show yet on the render that mounts it. */
+  /** The tool holding the active slot now, read live: a mode entered and left in one event moves the slot twice
+   *  before React renders either. */
+  current(): string | null;
+  /** The tool the canvas starts on, which `current` may not show yet on the render that mounts it. */
   initial: string | null;
   setActive(id: string | null): void;
   /** Whether `setActive` takes `id`. */
@@ -33,7 +35,7 @@ export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeD
       const target = defaultToolOf(next, toolsRef.current.has);
       entered.current = { mode: next, restore: target === null ? undefined : from };
       const want = target ?? from;
-      if (want !== toolsRef.current.active) toolsRef.current.setActive(want);
+      if (want !== toolsRef.current.current()) toolsRef.current.setActive(want);
     };
     const follow = (): void => {
       const next = modes.current();
@@ -41,9 +43,9 @@ export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeD
       if (prior?.mode === next) return;
       const restore = prior?.restore;
       const back = restore !== undefined && (restore === null || toolsRef.current.has(restore));
-      enter(next, back ? restore : toolsRef.current.active);
+      enter(next, back ? restore : toolsRef.current.current());
     };
-    if (entered.current === null) enter(modes.current(), toolsRef.current.active ?? toolsRef.current.initial);
+    if (entered.current === null) enter(modes.current(), toolsRef.current.current() ?? toolsRef.current.initial);
     follow();
     return modes.subscribe(follow);
   }, [modes, toolsRef]);

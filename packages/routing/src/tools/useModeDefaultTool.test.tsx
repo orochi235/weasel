@@ -24,7 +24,7 @@ function setup(initial = 'normal') {
   // StrictMode runs every effect twice, as a re-run would; a StrictMode inside an arrow wrapper does not.
   const { result, rerender } = renderHook(() => useTools({ active: 'select', registry, ambient: [tool('laser')], modes }), { wrapper, reactStrictMode: true });
   const enter = (id: string) => act(() => modes.setMode(id));
-  return { result, rerender, enter };
+  return { result, rerender, enter, modes };
 }
 
 describe('a mode with a default tool', () => {
@@ -78,5 +78,11 @@ describe('a mode with a default tool', () => {
     } finally {
       errors.mockRestore();
     }
+  });
+
+  it('restores the prior tool when the mode is entered and left in one event', () => {
+    const { result, modes } = setup();
+    act(() => { modes.setMode('edit'); modes.setMode('normal'); });
+    expect(result.current.active).toBe('select');
   });
 });
