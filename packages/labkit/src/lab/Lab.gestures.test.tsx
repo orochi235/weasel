@@ -30,7 +30,7 @@ async function touchOf(instrument: Instrument, gestures?: CameraGestures) {
     <Lab instruments={[instrument]} {...(gestures ? { gestures } : {})} />,
     { wrapper: withIcons },
   );
-  const host = container.querySelector<HTMLElement>('.lk-canvas-stack, .lk-stage');
+  const host = container.querySelector<HTMLElement>('.lk-canvas-stack__layers, .lk-stage__underlay');
   return host?.dataset.lkTouch;
 }
 
