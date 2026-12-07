@@ -3,7 +3,8 @@ import { isEmptyOngoingHandle } from './inFlightGestures';
 
 /**
  * The handle for a drag whose action starts only once the pointer has traveled `thresholdPx` client
- * pixels from `from`, the press's client point (`InvocationCtx.screen`), however the surface is scaled. Until then it holds the gesture and answers nothing else; past it, `start`
+ * pixels from `from`, the press's client point (`InvocationCtx.screen`), however the surface is scaled; a drag
+ * with no client point to measure starts at its first move. Until then it holds the gesture and answers nothing else; past it, `start`
  * runs and every read goes to the handle it returns, beginning with the move that crossed. A `start`
  * that declines, with an empty handle, passes the drag on, as it would have fallen through at the
  * press. A release short of the threshold ends a gesture that never started. A `start` that throws is
@@ -17,6 +18,10 @@ export function deferredStart(
   let inner: OngoingHandle | null = null;
   let failed = false;
   let ended: InvocationCtx | null = null;
+  const at = (ctx: InvocationCtx): number | undefined =>
+    (from && ctx.screen ? Math.hypot(ctx.screen.x - from.x, ctx.screen.y - from.y) : undefined);
+  // A drag with no client point to measure (a programmatic one) cannot be held, and starts at its first move.
+  const shortOf = (ctx: InvocationCtx): boolean => (at(ctx) ?? thresholdPx) < thresholdPx;
   const listeners = new Map<() => void, (() => void) | undefined>();
   // A listener the subscription tells at once may unsubscribe there, before its unsubscribe is recorded.
   const hear = (handle: OngoingHandle): void => {
@@ -28,8 +33,7 @@ export function deferredStart(
   };
   const onMove = (ctx: InvocationCtx): void | 'pass' => {
     if (!inner) {
-      const at = ctx.screen;
-      if (failed || !from || !at || Math.hypot(at.x - from.x, at.y - from.y) < thresholdPx) return;
+      if (failed || shortOf(ctx)) return;
       try {
         inner = start();
       } catch (err) {

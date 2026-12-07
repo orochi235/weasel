@@ -150,4 +150,17 @@ describe("an action's drag threshold", () => {
     dispatcher.handleInput(at('pointermove', 121), ctx);
     expect(start).toHaveBeenCalledOnce();
   });
+
+  it('starts at the first move of a drag that carries no client point to measure', () => {
+    const { handle, start, send } = setup(8);
+    const bare = (kind: 'pointerdown' | 'pointermove' | 'pointerup', x: number): InputEvent =>
+      ({ kind, x, y: 0, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false } as InputEvent);
+    send(bare('pointerdown', 100));
+    expect(start).not.toHaveBeenCalled();
+    send(bare('pointermove', 101));
+    expect(start).toHaveBeenCalledOnce();
+    expect(handle.onMove).toHaveBeenCalledOnce();
+    send(bare('pointerup', 101));
+    expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
+  });
 });
