@@ -1,14 +1,14 @@
 import { useEffect, useReducer } from 'react';
 import { useVisibleRaf } from '@weasel-js/react';
 import type { TimelineHandle } from '@weasel-js/animator';
-import { loopsAgain, type TransportProps } from './Transport';
+import type { TransportProps } from './Transport';
 
-/** Whether the playhead will move on its own. A timeline that ran to the end it
- *  plays toward without looping still reports itself unpaused. */
-function isAdvancing(handle: TimelineHandle): boolean {
-  if (handle.isPaused() || handle.isCanceled()) return false;
-  if (handle.timeScale() < 0) return handle.time() > 0;
-  return loopsAgain(handle.loop()) || handle.time() < handle.duration();
+/** Seeks a timeline standing at the end it plays toward back to where that pass starts: `rearm`
+ *  declines to revive one there, so resume alone would do nothing. */
+function rewind(handle: TimelineHandle): void {
+  if (handle.timeScale() < 0) {
+    if (handle.time() <= 0) handle.seek(handle.duration());
+  } else if (handle.time() >= handle.duration()) handle.seek(0);
 }
 
 /** A live handle read as `<Transport>`'s props, rendering each frame the playhead moves. */
@@ -24,18 +24,18 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
   // the playhead the animator already advanced.
   const raf = useVisibleRaf((_time, raf) => {
     bump();
-    if (isAdvancing(handle)) raf.request();
+    if (handle.advancing()) raf.request();
   });
   // Every render, not only mount: an edit can lengthen a finished timeline and
   // set it running again, and `request` does nothing while a frame is pending.
   useEffect(() => {
-    if (isAdvancing(handle)) raf.request();
+    if (handle.advancing()) raf.request();
   });
   useEffect(() => () => raf.cancel(), [handle, raf]);
 
   const duration = handle.duration();
   return {
-    playing: isAdvancing(handle),
+    playing: handle.advancing(),
     loop: handle.loop(),
     rate: Math.abs(handle.timeScale()),
     reverse: handle.timeScale() < 0,
@@ -46,12 +46,8 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
         handle.pause();
         return;
       }
-      // `rearm` declines to revive a timeline at the end it plays toward, so
-      // resume alone would do nothing. Play-at-end rewinds first.
-      if (handle.timeScale() < 0) {
-        if (handle.time() <= 0) handle.seek(handle.duration());
-      } else if (handle.time() >= handle.duration()) handle.seek(0);
       handle.resume();
+      if (!handle.advancing()) rewind(handle);
       raf.request();
     },
     onLoopChange: (next) => { handle.setLoop(next); },

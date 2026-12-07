@@ -17,7 +17,7 @@ export function fakeHandle(over: Partial<TimelineHandle> = {}): TimelineHandle &
   const subscribers = new Set<() => void>();
   const playback = new Set<() => void>();
   const changed = (): void => { for (const cb of playback) cb(); };
-  return {
+  const handle = {
     live,
     id: 1,
     cancel: vi.fn(() => { canceled = true; changed(); }), pause: vi.fn(() => { paused = true; changed(); }), resume: vi.fn(() => { paused = false; changed(); }),
@@ -34,6 +34,9 @@ export function fakeHandle(over: Partial<TimelineHandle> = {}): TimelineHandle &
     subscribePlayback: (cb: () => void) => { playback.add(cb); return () => { playback.delete(cb); }; },
     setLoop: vi.fn((next: boolean | number) => { loop = next; changed(); }),
     loop: () => loop,
+    // Loops aside: a looping fake reads as stopped at its end, as a real one does on its last pass.
+    advancing: () => !paused && !canceled && scale !== 0 && (scale < 0 ? handle.time() > 0 : handle.time() < handle.duration()),
     ...over,
   } as TimelineHandle & { live: Track[] };
+  return handle;
 }

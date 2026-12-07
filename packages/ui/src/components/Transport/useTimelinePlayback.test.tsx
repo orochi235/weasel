@@ -58,4 +58,23 @@ describe('useTimelinePlayback', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Reverse' }));
     expect(h.setTimeScale).toHaveBeenLastCalledWith(2);
   });
+
+  it('shows Play for an unpaused handle that is not advancing', () => {
+    // A zero rate, or a loop turned on after the last pass ended: the handle says it is not moving.
+    const h = fakeHandle({ advancing: () => false, loop: () => true });
+    h.resume();
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
+
+  it('plays backward from 0 without rewinding when the handle goes on into an earlier lap', () => {
+    const h = fakeHandle();
+    h.advancing = () => !h.isPaused();
+    h.setTimeScale(-1);
+    h.pause();
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.seek).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
 });

@@ -144,6 +144,11 @@ export function createTimeline(
     timeScale: entry.timeScale,
     isPaused: entry.isPaused,
     isCanceled: () => canceled,
+    advancing() {
+      if (canceled || !entry.live() || entry.isPaused()) return false;
+      const rate = entry.timeScale() * direction();
+      return rate !== 0 && !pos.atEnd(rate < 0);
+    },
     seek(to) {
       const landed = landing(to, pos.duration(), pos.lapsLeft());
       crossings.retract();
