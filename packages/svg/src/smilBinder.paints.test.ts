@@ -23,7 +23,14 @@ function play(body: string) {
     const id = drafts.find((d) => d.source === source)!.id as NodeId;
     return nodeAsShown(scene.overrides, scene.get(id)!).data as Shown;
   };
-  return { dataAt };
+  /** The fill color every mark shows at `ms`. */
+  const fillsAt = (ms: number): (string | undefined)[] => {
+    timeline.seek(ms);
+    clock += 16;
+    hosted.tick(clock);
+    return drafts.filter((d) => d.kind === 'mark').map((d) => (nodeAsShown(scene.overrides, scene.get(d.id as NodeId)!).data as Shown).fill?.paint?.color);
+  };
+  return { dataAt, fillsAt };
 }
 
 describe('svgClipBinder on paints', () => {
@@ -96,5 +103,21 @@ describe('svgClipBinder on paints', () => {
     const { dataAt } = play('<path id="p" d="M0 0L10 0" stroke="black"><animate attributeName="stroke-dasharray" from="4 4" to="8 8" dur="1s"/></path>');
     expect(dataAt('p', 500).stroke?.dash).toEqual([6, 6]);
     expect(dashPattern(dataAt('p', 1500).stroke?.dash)).toBe('solid');
+  });
+});
+
+describe('svgClipBinder on paints a <use> copy inherits', () => {
+  const LATER = '<rect width="1" height="1" fill="#00ff00"><animate attributeName="x" from="0" to="1" dur="3s"/></rect>';
+
+  it('moves every leaf of a used group with the paint its <use> inherits', () => {
+    const { fillsAt } = play('<defs><g id="pair"><rect width="5" height="5"/><rect x="6" width="5" height="5"/></g></defs>'
+      + '<g fill="red"><animate attributeName="fill" from="red" to="blue" dur="1s" fill="freeze"/><use href="#pair"/></g>' + LATER);
+    expect(fillsAt(1500).slice(0, 2)).toEqual(['#0000ff', '#0000ff']);
+  });
+
+  it('leaves a used shape\'s own paint alone as the paint around its <use> moves', () => {
+    const { fillsAt } = play('<defs><rect id="own" width="5" height="5" fill="red"/></defs>'
+      + '<g fill="green"><animate attributeName="fill" from="green" to="blue" dur="1s" fill="freeze"/><use href="#own"/></g>' + LATER);
+    expect(fillsAt(1500)[0]).toBe('#ff0000');
   });
 });

@@ -206,10 +206,11 @@ function readChild(
   if (!node) return [];
   const parsed = Array.isArray(node) ? node : [node];
   if (hidden) for (const n of parsed) n.hidden = true;
-  if (insideUse()) return parsed;
   // What animates the element (its geometry, its paint) reaches the shape, not the group its clip makes.
   const own = parsed.length === 1 ? shapeOf(parsed[0]) : undefined;
-  if (el.id && own) own.id = el.id;
+  if (el.id && own && !insideUse()) own.id = el.id;
+  // A `<use>`'s copy took its paint's provenance as it was read, through the `<use>` as its parent.
+  if (tagOf(el) === 'use') return parsed;
   const animatedFrom = animatedFromOf(el);
   if (animatedFrom) for (const n of own ? [own] : parsed) n.animatedFrom = animatedFrom;
   return parsed;

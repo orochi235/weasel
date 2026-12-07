@@ -11,7 +11,7 @@ import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { underlyingValueOf } from './underlyingValue';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
-import { insideUse } from './use';
+import { insideUse, instanceParentOf } from './use';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -95,13 +95,14 @@ const PAINTS: readonly SvgAnimatedPaint[] = ['fill', 'stroke', 'fill-opacity', '
 const LENGTHS: ReadonlySet<SvgAnimatedPaint> = new Set(['stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset']);
 
 /** For each paint property, the animated element `el` takes it from: itself, or the nearest
- *  element above it that sets it, where that one's is animated. Undefined where none is. */
+ *  element above it that sets it, where that one's is animated. Undefined where none is. A copy a `<use>` draws
+ *  takes it as the copy inherits: through the elements down to the one referenced, then the `<use>` and up. */
 export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
   const watch = watches.get(el.ownerDocument);
   if (!watch) return undefined;
   let out: SvgAnimatedFrom | undefined;
   for (const prop of PAINTS) {
-    for (let at: Element | null = el; at; at = at.parentElement) {
+    for (let at: Element | null = el; at; at = instanceParentOf(at)) {
       const animated = watch.elements.get(at)?.has(prop) === true;
       if (!animated && !setsOwn(at, prop)) continue;
       if (animated && at.id) {
