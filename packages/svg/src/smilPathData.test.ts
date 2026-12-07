@@ -21,6 +21,11 @@ describe('lerpPathData', () => {
     expect(lerpPathData('M0 0 10 0', 'M0 0 L20 0', 0.5)).toBe('M0 0 15 0');
   });
 
+  it('writes an arc flag partway between 0 and 1 as 1, never a fraction', () => {
+    expect(lerpPathData('M0 0 A10 10 0 0 0 20 0', 'M0 0 A10 10 0 1 0 20 0', 0.5)).toBe('M0 0 A10 10 0 1 0 20 0');
+    expect(lerpPathData('M0 0 A10 10 0 1 0 20 0', 'M0 0 A10 10 0 0 0 20 0', 1)).toBe('M0 0 A10 10 0 0 0 20 0');
+  });
+
   it('steps at halfway between different commands', () => {
     expect(lerpPathData('M0 0L1 1', 'M0 0Q1 1', 0.4)).toBe('M0 0L1 1');
     expect(lerpPathData('M0 0L1 1', 'M0 0Q1 1', 0.6)).toBe('M0 0Q1 1');
@@ -31,5 +36,11 @@ describe('pathDataAxes', () => {
   it('writes compact coordinates back apart', () => {
     const axes = pathDataAxes('M1.0.2L3.0.4');
     expect(axes.from(axes.to('M3.0.4L5.0.6'))).toBe('M3 0.4L5 0.6');
+  });
+
+  it('writes an arc flag sampled between 0 and 1 as 1', () => {
+    const axes = pathDataAxes('M0 0 A10 10 0 0 0 20 0');
+    const [a, b] = [axes.to('M0 0 A10 10 0 0 0 20 0'), axes.to('M0 0 A10 10 0 1 0 20 0')];
+    expect(axes.from(a.map((v, i) => (v + b[i]) / 2))).toBe('M0 0 A10 10 0 1 0 20 0');
   });
 });

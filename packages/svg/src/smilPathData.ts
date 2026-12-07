@@ -14,6 +14,8 @@ export interface PathParts {
   readonly gaps: string[];
   /** Each segment's command, a repeat the path leaves implicit written out: `M0 0 1 1 2 2` is `MLL`. */
   readonly commands: string;
+  /** Which of `numbers` are arc flags. */
+  readonly flags: ReadonlySet<number>;
 }
 
 const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/iy;
@@ -30,6 +32,7 @@ export function pathPartsOf(d: string): PathParts {
   let command = '';
   let commands = '';
   let arg = 0;
+  const flags = new Set<number>();
   for (let i = 0; i < d.length;) {
     const c = d[i];
     if (COMMAND.test(c)) {
@@ -56,6 +59,7 @@ export function pathPartsOf(d: string): PathParts {
       if (command.toLowerCase() === 'm') command = command === 'm' ? 'l' : 'L';
       commands += command;
     }
+    if (command.toLowerCase() === 'a' && (at === 3 || at === 4)) flags.add(numbers.length);
     numbers.push(Number(text));
     gaps.push(gap);
     gap = '';
@@ -63,7 +67,7 @@ export function pathPartsOf(d: string): PathParts {
     i += text.length;
   }
   gaps.push(gap);
-  return { numbers, gaps, commands };
+  return { numbers, gaps, commands, flags };
 }
 
 /** Whether two paths have the same commands, however each spells them: repeated or implicit, and separators aside. */
@@ -71,10 +75,17 @@ export function sameCommands(a: PathParts, b: PathParts): boolean {
   return a.numbers.length === b.numbers.length && a.commands === b.commands;
 }
 
-/** `gaps` with `numbers` put back between them; a space parts two numbers the template wrote with nothing between. */
-export function writePathData(gaps: readonly string[], numbers: readonly number[]): string {
+/**
+ * `numbers` put back into `parts`' syntax; a space parts two numbers it wrote with nothing between. An arc flag
+ * between 0 and 1 is written 1, as a browser blends one: any part of the way from either flag set sets it.
+ */
+export function writePathData(parts: PathParts, numbers: readonly number[]): string {
+  const { gaps, flags } = parts;
   let out = '';
-  for (let i = 0; i < numbers.length; i++) out += `${gaps[i] === '' && i > 0 ? ' ' : gaps[i]}${+numbers[i].toFixed(6)}`;
+  for (let i = 0; i < numbers.length; i++) {
+    const n = flags.has(i) ? (numbers[i] === 0 ? 0 : 1) : +numbers[i].toFixed(6);
+    out += `${gaps[i] === '' && i > 0 ? ' ' : gaps[i]}${n}`;
+  }
   return out + gaps[numbers.length];
 }
 
@@ -83,5 +94,5 @@ export function lerpPathData(from: string, to: string, t: number): string {
   const a = pathPartsOf(from);
   const b = pathPartsOf(to);
   if (!sameCommands(a, b)) return t < 0.5 ? from : to;
-  return writePathData(a.gaps, a.numbers.map((n, i) => lerp(n, b.numbers[i], t)));
+  return writePathData(a, a.numbers.map((n, i) => lerp(n, b.numbers[i], t)));
 }

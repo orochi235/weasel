@@ -49,7 +49,7 @@ export function pathDataAxes(template: string): TargetAxes<string> {
       if (!others.includes(d)) others.push(d);
       return [...new Array<number>(n).fill(0), others.indexOf(d) + 1];
     },
-    from: (a) => others[Math.round(a[n]) - 1] ?? writePathData(parts.gaps, Array.from(a).slice(0, n)),
+    from: (a) => others[Math.round(a[n]) - 1] ?? writePathData(parts, Array.from(a).slice(0, n)),
   };
 }
 
