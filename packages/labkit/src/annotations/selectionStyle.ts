@@ -1,7 +1,7 @@
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { MARK_COLOR_LEAF, MARK_SIZE_LEAF, MARK_WIDTH_LEAF } from './options';
 import { MARK_COLOR, MARK_TEXT_SIZE, MARK_WIDTH } from './paint';
-import type { Annotation, AnnotationKind } from './types';
+import type { Annotation, AnnotationKind, AnnotationMeaning } from './types';
 
 /** A style field the palette edits on a selection. */
 export type MarkStyleField = 'width' | 'color' | 'fontSize';
@@ -27,7 +27,19 @@ export function markHasField(kind: AnnotationKind, field: MarkStyleField): boole
   return FIELDS.find((f) => f.field === field)?.on(kind) ?? false;
 }
 
-/** What the palette draws for a selection: the fields any selected mark has, each one's value where every mark that
+/** Whether restyling `field` on `mark` changes how it paints. Its status's color wins over its own, so a mark whose
+ *  status carries one takes no color. */
+export function markTakes(
+  mark: Pick<Annotation, 'kind' | 'status'>,
+  field: MarkStyleField,
+  meaning?: AnnotationMeaning,
+): boolean {
+  if (!markHasField(mark.kind, field)) return false;
+  if (field !== 'color' || mark.status === undefined) return true;
+  return meaning?.statuses?.find((s) => s.id === mark.status)?.color === undefined;
+}
+
+/** What the palette draws for a selection: the fields any selected mark takes, each one's value where every mark that
  *  has it agrees, and the fields where they do not. Null for no marks. */
 export interface SelectionStyle {
   schema: PrefGroup;
@@ -35,13 +47,16 @@ export interface SelectionStyle {
   mixed: ReadonlySet<string>;
 }
 
-export function selectionStyle(marks: readonly Annotation[]): SelectionStyle | null {
+export function selectionStyle(
+  marks: readonly Annotation[],
+  meaning?: AnnotationMeaning,
+): SelectionStyle | null {
   if (marks.length === 0) return null;
   const children: Record<string, PrefLeaf> = {};
   const values: Record<string, unknown> = {};
   const mixed = new Set<string>();
   for (const f of FIELDS) {
-    const having = marks.filter((m) => f.on(m.kind));
+    const having = marks.filter((m) => markTakes(m, f.field, meaning));
     if (having.length === 0) continue;
     children[f.field] = f.leaf;
     const seen = new Set(having.map((m) => m[f.field] ?? f.fallback));

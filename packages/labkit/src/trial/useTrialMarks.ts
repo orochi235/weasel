@@ -1,7 +1,7 @@
 import { useLatest } from '@weasel-js/core';
 import { createEmitter, deepEqual } from '@weasel-js/registry';
 import { onLeave } from '@weasel-js/storage';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { withoutMarkHistory } from '../annotations/history';
 import { useRegisterTrialMarks } from '../annotations/labMarkStores';
 import { loadAnnotations } from '../annotations/store';
@@ -158,7 +158,8 @@ export function useTrialMarks({
     return annotations.subscribe(read);
   }, [annotations, annotationsCap]);
 
-  useRegisterTrialMarks(record.id, annotationsCap ? provided : null);
+  const meaning = useCallback(() => capRef.current?.meaning, [capRef]);
+  useRegisterTrialMarks(record.id, annotationsCap ? provided : null, meaning);
   return { annotations, provided, moves: markMoves };
 }
 
