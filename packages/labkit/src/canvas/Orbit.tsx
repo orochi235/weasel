@@ -34,6 +34,7 @@ import { useCameraWheelSlot } from './CameraWheelContext';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { usePublishCamera } from './cameraRegistry';
+import { useTouchClaims } from './cameraTouchClaims';
 import { clientSize } from './hostBox';
 import { orbitZoomView } from './orbitZoom';
 import { TransformChangesContext } from './transformChanges';
@@ -299,6 +300,7 @@ function OrbitDispatch({
     ),
   });
 
+  useTouchClaims(hostRef, { scrolls: !drag, pinch: touchPinch });
   usePublishCamera(zoomView);
   useCameraWheelSlot(hostRef, registry);
   return null;

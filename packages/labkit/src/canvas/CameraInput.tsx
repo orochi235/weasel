@@ -27,6 +27,7 @@ import { useCameraActions } from './cameraActions';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures } from './cameraGestures';
 import { usePublishCamera } from './cameraRegistry';
+import { useTouchClaims } from './cameraTouchClaims';
 import { clampZoomAbout, frameLocalToWorld, fromCameraView, toCameraView } from './cameraView';
 import { clientToHost, hostBox, hostToClient } from './hostBox';
 import type { ViewportSize, WorldFrame } from './worldSpec';
@@ -246,6 +247,7 @@ function CameraDispatch({
     channels,
   });
 
+  useTouchClaims(hostRef, { scrolls: !drag, pinch: touchPinch });
   usePublishPointer(hostRef, clientToWorld, frame, viewId);
   usePublishCamera(camera);
 
