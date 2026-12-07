@@ -7,7 +7,7 @@ import { faceMetricsOf, glyphGeneration } from '@weasel-js/font';
 import { joinPaths, type PolygonPath } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
 import { assertLinesOutlinable, paintsOf, placedGlyphOutline } from './glyphOutlines';
-import { lineDecorations, type DecorationKind } from './layout/decorationMetrics';
+import { lineDecorations, type DecorationKind, type DecorationRule } from './layout/decorationMetrics';
 import { layoutRuns, type PlacedGlyph } from './layout/layoutRuns';
 import { textEngineGeneration } from './layout/engineGeneration';
 import { rulePaintOf, runFaces } from './layout/paintRuns';
@@ -70,7 +70,8 @@ const MIDDLE_FALLBACK = 0.25;
  * since its outline is one glyph. The slots tile the
  * line: each cluster's `advance` runs to the next one's `x`, so the kerning
  * between two clusters belongs to the left one. A decoration rule is cut into
- * the slots it crosses (`rules`).
+ * the slots it crosses (`rules`), each stretch of it in one slot only, the
+ * first to reach it, where tracking sets a slot back over the one before.
  *
  * Throws `TextOutlinesError` as `textToPath` does for the runs on the first
  * line, and only those, except that a color
@@ -101,6 +102,35 @@ export function textClusters(data: TextOutlineSource, opts: TextClustersOptions 
 const remembered = new WeakMap<TextOutlineSource, {
   width: number; height: number; scale: number; generation: number; engines: number; clusters: TextCluster[];
 }>();
+
+/**
+ * Cuts `rules` into the slots it is handed in visual order, as `[left, right]`: each slot's piece of a rule starts
+ * where the slots before it handed that rule out, so the pieces tile each rule once even where tracking sets a slot
+ * back over the one before. Pieces come in `rules` order. Each slot visits only the rules it can meet.
+ */
+function ruleCutter(rules: readonly DecorationRule[]): (left: number, right: number) => RulePiece[] {
+  const byStart = rules.map((_, i) => i).sort((a, b) => rules[a]!.x0 - rules[b]!.x0);
+  let next = 0;
+  let active: number[] = [];
+  let handedOut = -Infinity;
+  return (left, right) => {
+    const from = Math.max(left, handedOut);
+    handedOut = Math.max(handedOut, right);
+    if (!(right > from)) return [];
+    while (next < byStart.length && rules[byStart[next]!]!.x0 < right) active.push(byStart[next++]!);
+    active = active.filter((i) => rules[i]!.x1 > from);
+    const pieces: RulePiece[] = [];
+    for (const i of [...active].sort((a, b) => a - b)) {
+      const rule = rules[i]!;
+      const x0 = Math.max(rule.x0, from);
+      const x1 = Math.min(rule.x1, right);
+      if (x1 > x0) pieces.push({ rule, x0, x1 });
+    }
+    return pieces;
+  };
+}
+
+interface RulePiece { rule: DecorationRule; x0: number; x1: number }
 
 /** The item of `items`, which has one, that `key` puts first. */
 function minBy<T>(items: readonly T[], key: (item: T) => number): T {
@@ -146,6 +176,7 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
     .sort((a, b) => a.at - b.at);
   // The first slot opens the line even where tracking sets a pen before the line's start.
   if (slots.length > 0) slots[0]!.left = line.x0;
+  const cut = ruleCutter(lineRules);
   return slots.map(({ glyphs, left }, i): TextCluster => {
     const right = i + 1 < slots.length ? slots[i + 1]!.left : line.x1;
     const parts: PolygonPath[][] = paints.map(() => []);
@@ -156,16 +187,10 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
     }
     const paths: TextPaintPath[] = [];
     parts.forEach((p, k) => { if (p.length > 0) paths.push({ ...paints[k]!, path: joinPaths(p) }); });
-    const rules: TextClusterRule[] = [];
-    for (const r of lineRules) {
-      const x0 = Math.max(r.x0, left);
-      const x1 = Math.min(r.x1, right);
-      if (!(x1 > x0)) continue;
-      rules.push({
-        kind: r.kind, x0: x0 - left, x1: x1 - left, y0: r.y0 - line.baselineY, y1: r.y1 - line.baselineY,
-        fill: runs[r.run]!.fill,
-      });
-    }
+    const rules = cut(left, right).map(({ rule: r, x0, x1 }): TextClusterRule => ({
+      kind: r.kind, x0: x0 - left, x1: x1 - left, y0: r.y0 - line.baselineY, y1: r.y1 - line.baselineY,
+      fill: runs[r.run]!.fill,
+    }));
     const first = glyphs[0]!;
     const xHeight = faceMetricsOf(first.resolved)?.xHeight;
     return {

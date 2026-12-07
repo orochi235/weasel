@@ -319,6 +319,20 @@ describe('textClusters', () => {
       .toEqual([expect.closeTo(rule.y - baseline, 3), expect.closeTo(rule.y + rule.height - baseline, 3)]);
   });
 
+  it('cuts a rule once across slots that tracking sets back over each other', async () => {
+    registerFontOutlines('steps', {}, new ArrayBuffer(4), {
+      parser: () => ({ ...ALL, advanceOf: (cp: number) => (cp === 97 ? 0.1 : cp === 98 ? 0.02 : 0.12) }),
+    });
+    await loadFontOutlines('steps');
+    // Advances 10, 2, and 12 at tracking -5: slots 0→5, 5→2, and 2→9 under one 0→9 underline.
+    const cs = textClusters({
+      text: 'abc', style: { fontFamily: 'steps', fontSize: 100, letterSpacing: -5, underline: true }, fill: INK,
+    });
+    const pieces = cs.flatMap((c) => c.rules.map((r) => [c.x + r.x0, c.x + r.x1] as const)).sort((p, q) => p[0] - q[0]);
+    for (let i = 1; i < pieces.length; i++) expect(pieces[i]![0]).toBeGreaterThanOrEqual(pieces[i - 1]![1] - 1e-9);
+    expect(pieces.reduce((sum, [a, b]) => sum + b - a, 0)).toBeCloseTo(9, 6);
+  });
+
   it('fills a rule alone, and draws none for an unfilled run', () => {
     const stroke = { width: 2, paint: BLUE };
     const style = { fontFamily: 'outline-inter', fontSize: 100, underline: true };
