@@ -205,4 +205,9 @@ describe('latticePoints, past the index search', () => {
     expect(latticePoints(square({ extent: flipped }))).toEqual(latticePoints(square({ extent: box })));
     expect(latticePoints(square({ extent: box })).length).toBeGreaterThan(1);
   });
+
+  it('measures each side of the extent against its own size, so a wide one admits no row past its thin edge', () => {
+    const thin = square({ spacing: 1000, rowSpacing: 0.0005, extent: { x: 0, y: 0.0002, width: 1_000_000, height: 0.0001 } });
+    expect(latticePoints(thin)).toEqual([]);
+  });
 });

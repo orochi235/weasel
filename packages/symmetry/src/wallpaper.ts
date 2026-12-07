@@ -74,13 +74,15 @@ export function latticePoints(spec: SymmetrySpec, limit = MAX_WALLPAPER_COPIES +
   if (!is || !js) return [];
   const [i0, i1] = is;
   const [j0, j1] = js;
-  const eps = 1e-9 * Math.max(1, width, height);
+  // Each axis's rounding is measured against its own coordinates, so a wide extent does not widen a thin one.
+  const ex = 1e-9 * Math.max(1, Math.abs(x), Math.abs(x + width));
+  const ey = 1e-9 * Math.max(1, Math.abs(y), Math.abs(y + height));
   const out: LatticePoint[] = [];
   for (let j = j0; j <= j1; j++) {
     for (let i = i0; i <= i1; i++) {
       const px = i * ax + j * bx;
       const py = i * ay + j * by;
-      if (px < x - eps || px > x + width + eps || py < y - eps || py > y + height + eps) continue;
+      if (px < x - ex || px > x + width + ex || py < y - ey || py > y + height + ey) continue;
       out.push({ i, j, x: px, y: py });
     }
   }
