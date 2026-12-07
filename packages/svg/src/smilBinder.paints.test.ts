@@ -58,6 +58,13 @@ describe('svgClipBinder on paints', () => {
     expect(dataAt('p', 500).stroke).toMatchObject({ dash: [3, 3], dashOffset: 1 });
   });
 
+  it('scales a group\'s stroke width on an unanimated child by the transform its parse baked into it', () => {
+    const { dataAt } = play('<g id="g" transform="scale(2)" stroke="black" stroke-width="1"><animate attributeName="stroke-width" from="1" to="3" dur="1s"/>'
+      + '<rect id="r" width="5" height="5"/></g>');
+    expect(dataAt('r', 0).stroke?.width).toBeCloseTo(2, 5);
+    expect(dataAt('r', 500).stroke?.width).toBeCloseTo(4, 5);
+  });
+
   it('moves a group\'s stroke lengths on each child taking them, a translucent one included', () => {
     const { dataAt } = play('<g id="g" stroke="black" stroke-width="2" stroke-dasharray="2 2">'
       + '<animate attributeName="stroke-width" from="2" to="10" dur="1s"/><animate attributeName="stroke-dasharray" from="2 2" to="4 4" dur="1s"/>'
