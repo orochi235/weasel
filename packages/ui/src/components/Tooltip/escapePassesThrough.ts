@@ -35,7 +35,7 @@ export function useEscapePassesThrough(open: boolean, tooltipId: RefObject<strin
     const before = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || focusOnTrigger(tooltipId.current)) return;
       const own = Object.getOwnPropertyDescriptor(e, 'stopPropagation');
-      const escape: HeldEscape = {
+      const pending: HeldEscape = {
         stops: 0,
         stop: e.stopPropagation.bind(e),
         restore: () => {
@@ -43,8 +43,8 @@ export function useEscapePassesThrough(open: boolean, tooltipId: RefObject<strin
           else delete (e as { stopPropagation?: unknown }).stopPropagation;
         },
       };
-      e.stopPropagation = () => { escape.stops += 1; };
-      held.current = escape;
+      e.stopPropagation = () => { pending.stops += 1; };
+      held.current = pending;
     };
     document.addEventListener('keydown', before, true);
     return () => document.removeEventListener('keydown', before, true);
@@ -52,11 +52,11 @@ export function useEscapePassesThrough(open: boolean, tooltipId: RefObject<strin
   useEffect(() => {
     if (!open) return;
     const after = () => {
-      const escape = held.current;
-      if (!escape) return;
+      const pending = held.current;
+      if (!pending) return;
       held.current = null;
-      escape.restore();
-      if (escape.stops > 0) escape.stop();
+      pending.restore();
+      if (pending.stops > 0) pending.stop();
     };
     document.addEventListener('keydown', after, true);
     return () => document.removeEventListener('keydown', after, true);
