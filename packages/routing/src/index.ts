@@ -131,7 +131,7 @@ export type {
 export { actionItems, actionItemTitle } from './interactions/actions/actionItems';
 export { actionSettingsParams, readActionSettings } from './interactions/actions/actionSettings';
 export type { ActionSettings, ActionSettingsState } from './interactions/actions/actionSettings';
-export type { LastOperation, LastOperationStore, SelectionSnapshotDep } from './interactions/actions/lastOperation';
+export type { GestureWhere, LastOperation, LastOperationStore, SelectionSnapshotDep } from './interactions/actions/lastOperation';
 export type { ActionItem } from './interactions/actions/actionItems';
 export { actionItemShortcuts, actionShortcuts, keySpecShortcut } from './interactions/actions/actionShortcuts';
 export type { ActionShortcut } from './interactions/actions/actionShortcuts';
