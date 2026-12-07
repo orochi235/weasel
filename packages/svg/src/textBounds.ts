@@ -25,7 +25,8 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): Box {
       b.maxY = Math.max(b.maxY, layout.y + line.y1);
     }
   }
-  const reach = Math.max(strokeReach(node.stroke), ...(node.runs ?? []).map((r) => strokeReach(r.stroke)));
+  let reach = strokeReach(node.stroke);
+  for (const run of node.runs ?? []) reach = Math.max(reach, strokeReach(run.stroke));
   return { minX: b.minX - reach, minY: b.minY - reach, maxX: b.maxX + reach, maxY: b.maxY + reach };
 }
 

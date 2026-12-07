@@ -101,3 +101,11 @@ describe('svgBoundsOf under a group', () => {
     expect(b.height).toBeCloseTo(10, 6);
   });
 });
+
+describe('svgBoundsOf over a text of many runs', () => {
+  it('boxes 200,000 unstroked runs without overflowing the call stack', () => {
+    const runs = Array.from({ length: 200_000 }, () => ({ text: 'a' }));
+    const node: SvgTextNode = { kind: 'text', x: 0, y: 0, width: 50, height: 20, text: 'a'.repeat(200_000), runs };
+    expect(svgBoundsOf([node], () => null)).toEqual({ x: 0, y: 0, width: 50, height: 20 });
+  });
+});
