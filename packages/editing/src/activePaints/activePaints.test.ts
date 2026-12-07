@@ -121,4 +121,14 @@ describe('createActivePaints', () => {
     p.toggleFocusedNone();
     expect(p.get().fill).toEqual({ color: '#ff0000' });
   });
+
+  it('tells a subscriber of a swap once, with both paints already exchanged', () => {
+    const p = createActivePaints();
+    p.setFillColor('#ff0000');
+    p.setStrokeColor('#0000ff');
+    const seen: unknown[] = [];
+    p.subscribe(() => seen.push({ fill: p.get().fill, stroke: p.get().stroke }));
+    p.swap();
+    expect(seen).toEqual([{ fill: { color: '#0000ff' }, stroke: { color: '#ff0000' } }]);
+  });
 });

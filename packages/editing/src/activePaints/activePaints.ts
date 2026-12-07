@@ -102,10 +102,21 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
     const held = values.get(SHARED_TOOL_OPTIONS);
     return { fill: heldOr(held.fill, start.fill), stroke: heldOr(held.stroke, start.stroke) };
   };
+  // A write of both paints is two sets on `values`; a subscriber here hears it once, after the second.
+  let writing = false;
+  const held = new Set<() => void>();
   const write = (next: ActivePaintPair): ActivePaintPair => {
     const cur = paints();
-    if (next.fill !== cur.fill) values.set(SHARED_TOOL_OPTIONS, 'fill', next.fill);
-    if (next.stroke !== cur.stroke) values.set(SHARED_TOOL_OPTIONS, 'stroke', next.stroke);
+    writing = true;
+    try {
+      if (next.fill !== cur.fill) values.set(SHARED_TOOL_OPTIONS, 'fill', next.fill);
+      if (next.stroke !== cur.stroke) values.set(SHARED_TOOL_OPTIONS, 'stroke', next.stroke);
+    } finally {
+      writing = false;
+    }
+    const due = [...held];
+    held.clear();
+    for (const listener of due) listener();
     return next;
   };
   const setSlot = (slot: PaintSlot, paint: ActivePaint): ActivePaint => {
@@ -144,9 +155,9 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   return {
     get,
     subscribe(listener) {
-      const offValues = values.subscribe(listener);
+      const offValues = values.subscribe(() => { if (writing) held.add(listener); else listener(); });
       const offFocus = focusChanged.subscribe(listener);
-      return () => { offValues(); offFocus(); };
+      return () => { offValues(); offFocus(); held.delete(listener); };
     },
     setFill: (paint) => { setSlot('fill', spelled(paint)); },
     setStroke: (paint) => { setSlot('stroke', spelled(paint)); },
