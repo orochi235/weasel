@@ -3,7 +3,7 @@ import { useKitSetting } from '@weasel-js/react';
 import { movedIndex, nudgeOf } from '@weasel-js/ui-input';
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import type { Key } from 'react-aria-components';
-import { useReorderDragList, type ReorderDragHandlers, type ReorderLine } from '../../useReorderDragList';
+import { useReorderDragList, type ReorderDragHandlers, type ReorderDragState, type ReorderLine } from '../../useReorderDragList';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useControlHold, type ButtonHoldAttrs, type ControlHold } from '../Disabled/controlHold';
 import { DragGhost } from '../DragGhost';
@@ -17,6 +17,8 @@ const isActivation = (e: KeyboardEvent): boolean =>
   (e.key === 'Enter' || e.key === ' ') && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
 
 export const NONE = '\u0000none';
+
+const IDLE_DRAG: ReorderDragState = { draggedIds: null, targetIndex: null, ghost: null };
 
 /** What a page strip draws from, straight or along a run. */
 export interface PageTabsParts {
@@ -71,7 +73,9 @@ export function usePageTabs<P extends PageTabItem>(props: PageTabsProps<P>, line
   }, [onRename, onSelect, doubleMs, doublePx]);
 
   const items = pages.map((p, i) => ({ id: p.id, label: labelOf(p, i) }));
-  const drag = useReorderDragList({
+  // A drag a hold cut into is spent: lifting the hold before the release must not resume it.
+  const [heldDrag, setHeldDrag] = useState(false);
+  const live = useReorderDragList({
     items,
     selectedIds: [],
     axis: 'x',
@@ -80,12 +84,17 @@ export function usePageTabs<P extends PageTabItem>(props: PageTabsProps<P>, line
     // A strip without onMove still runs the drag session, for its presses, but nothing crosses this threshold.
     ...(onMove ? {} : { threshold: Number.POSITIVE_INFINITY }),
     onReorder: (ids, target) => {
+      if (heldDrag) return;
       const id = ids[0]!;
       const from = items.findIndex((it) => it.id === id);
       onMove?.(id, movedIndex([from], target, items.length));
     },
     onPress,
   });
+  const dragging = live.state.draggedIds !== null;
+  if (dragging && !onMove && !heldDrag) setHeldDrag(true);
+  if (!dragging && heldDrag) setHeldDrag(false);
+  const drag = heldDrag ? { ...live, state: IDLE_DRAG } : live;
   const bindContainer = drag.containerProps.ref;
   const bindList = useCallback((el: HTMLDivElement | null) => {
     listRef.current = el;
