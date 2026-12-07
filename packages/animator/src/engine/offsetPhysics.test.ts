@@ -82,3 +82,15 @@ describe('a target coast that has settled by its first frame', () => {
     expect(seen.at(-1)).toBeCloseTo(b.value(), 6);
   });
 });
+
+describe("a target spring's rest threshold", () => {
+  it('bounds the whole offset, not each of its voices', () => {
+    const { animator, tick } = hosted();
+    const b = box();
+    const seen: number[] = [];
+    animator.spring({ target: b.target, from: -0.09, to: 0.09, restThreshold: 0.1, onTick: (v) => seen.push(v) });
+    tick(0);
+    tick(1);
+    expect(Math.abs(seen[0]! - 0.09)).toBeGreaterThan(0.1);
+  });
+});
