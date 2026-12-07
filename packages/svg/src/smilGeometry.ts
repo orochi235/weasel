@@ -53,6 +53,16 @@ export function pathDataAxes(template: string): TargetAxes<string> {
   };
 }
 
+/** A list of numbers as `count` axes and one more for its length, so a list steps to one of another length, as a
+ *  `points` animation's values may. */
+function listAxes(count: number): TargetAxes<number[]> {
+  return {
+    count: count + 1,
+    to: (v) => [...v.slice(0, count), ...new Array<number>(Math.max(0, count - v.length)).fill(0), Math.min(v.length, count)],
+    from: (a) => Array.from(a).slice(0, Math.round(a[count])),
+  };
+}
+
 /** How much `to` is `from` scaled, alike on both axes; null where `from` has no size. */
 export function scaleBetween(from: { width: number; height: number }, to: { width: number; height: number }): number | null {
   return from.width > 0 ? to.width / from.width : from.height > 0 ? to.height / from.height : null;
@@ -75,9 +85,11 @@ const EMPTY: Path = { kind: 'polygon', commands: new Uint8Array(0), coords: new 
  * A maker of geometry targets for the shapes of one import: `target(nodeId, shape, attribute)`
  * is the target of one attribute of the shape drafted as node `nodeId`, the same one each call.
  * Undefined where the node is gone or the shape does not take the attribute. `scale` is how much the import
- * scaled its boxes, for a shape of no size.
+ * scaled its boxes, for a shape of no size. `longest` is the most numbers a `points` value of the clip holds.
  */
-export function createGeometryTargets(scene: SvgClipScene, scale: () => number): (id: string, shape: AnimatedShape, attribute: string) => Target<Value> | undefined {
+export function createGeometryTargets(
+  scene: SvgClipScene, scale: () => number,
+): (id: string, shape: AnimatedShape, attribute: string, longest?: number) => Target<Value> | undefined {
   const shapes = new Map<string, Shape>();
   const targets = new Map<string, Target<Value>>();
 
@@ -105,7 +117,7 @@ export function createGeometryTargets(scene: SvgClipScene, scale: () => number):
     if (!scene.overrides.has(id, s.ply)) scene.overrides.set(id, s.ply);
   };
 
-  return (id, shape, attribute) => {
+  return (id, shape, attribute, longest = 0) => {
     const nid = id as NodeId;
     const key = `${id}\u0000${attribute}`;
     const held = targets.get(key);
@@ -130,7 +142,8 @@ export function createGeometryTargets(scene: SvgClipScene, scale: () => number):
           scene.setPose(nid, { ...n.pose, x: box.x, y: box.y, width: box.width, height: box.height });
         });
       },
-      axes: (typeof start === 'string' && attribute === 'd' ? pathDataAxes(start) : undefined) as TargetAxes<Value> | undefined,
+      axes: (attribute === 'd' && typeof start === 'string' ? pathDataAxes(start)
+        : attribute === 'points' ? listAxes(Math.max(longest, (asValue(start) as number[]).length)) : undefined) as TargetAxes<Value> | undefined,
       show(value) {
         if (target.active) state.shown.set(attribute, value);
         else state.shown.delete(attribute);

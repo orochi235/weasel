@@ -172,7 +172,10 @@ export function svgClipBinder(
     const draft = tree.bySource(id);
     if (!draft || !scene.get(draft.id as NodeId)) return undefined;
     const shape = getOwn(shapes, id);
-    if (shape && Object.hasOwn(shape.geometry, attribute)) return geometry(draft.id, shape, attribute) as Target<unknown> | undefined;
+    if (shape && Object.hasOwn(shape.geometry, attribute)) {
+      const longest = attribute === 'points' ? longestKeyIn(parsed.clip?.tracks ?? [], name) : 0;
+      return geometry(draft.id, shape, attribute, longest) as Target<unknown> | undefined;
+    }
     return STROKE_LENGTHS.has(attribute) ? spreadOf(name, id, attribute as SvgAnimatedPaint) : undefined;
   };
 
