@@ -121,25 +121,32 @@ function widenedNumber(held: PrefNumber, next: PrefNumber): PrefNumber {
 const isGroup = (node: PrefLeaf | PrefGroup | undefined): node is PrefGroup => !!node && !('kind' in node);
 
 /** Lay `group` into `children` at `toolId`, a group per segment of a dotted id, as a prefs store nests the names it
- *  keeps. Throws where one tool's option and another's group would sit in one place. */
-function placeToolGroup(children: Record<string, PrefLeaf | PrefGroup>, toolId: string, group: PrefGroup): void {
+ *  keeps. `places` holds every group a tool or a segment made, telling them from a tool's own option groups. Throws
+ *  where one tool's option and another's group would sit in one place, whichever tool comes first. */
+function placeToolGroup(children: Record<string, PrefLeaf | PrefGroup>, toolId: string, group: PrefGroup, places: WeakSet<object>): void {
   const parts = toolId.split('.');
+  const optionAt = (part: string) => new Error(`toolOptionsPrefs: tool "${toolId}" would keep its options inside an option at "${part}"`);
   let at = children;
   for (const part of parts.slice(0, -1)) {
     const node = getOwn(at, part);
-    if (node && !isGroup(node)) throw new Error(`toolOptionsPrefs: tool "${toolId}" would keep its options inside an option at "${part}"`);
+    if (node && !places.has(node)) throw optionAt(part);
     const next = node ?? { name: part, children: {} };
-    if (!node) setOwn(at, part, next);
+    if (!node) {
+      setOwn(at, part, next);
+      places.add(next);
+    }
     at = (next as PrefGroup).children as Record<string, PrefLeaf | PrefGroup>;
   }
   const last = parts.at(-1)!;
   const held = getOwn(at, last);
-  if (held && !isGroup(held)) throw new Error(`toolOptionsPrefs: tool "${toolId}" would keep its options inside an option at "${last}"`);
+  if (held && !(isGroup(held) && places.has(held))) throw optionAt(last);
   const below = held ? held.children : {};
   for (const key of Object.keys(group.children)) {
     if (Object.hasOwn(below, key)) throw new Error(`toolOptionsPrefs: tool "${toolId}"'s option "${key}" and the tool "${toolId}.${key}" would share one place`);
   }
-  setOwn(at, last, { ...group, children: { ...below, ...group.children } });
+  const placed = { ...group, children: { ...below, ...group.children } };
+  places.add(placed);
+  setOwn(at, last, placed);
 }
 
 /**
@@ -161,6 +168,7 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
   const children: Record<string, PrefLeaf | PrefGroup> = {};
   const shared: Record<string, PrefLeaf | PrefGroup> = {};
   const seen = new Map<string, ToolOptionsSpec>();
+  const places = new WeakSet<object>();
   for (const tool of tools) {
     const options = tool.options;
     if (!options) continue;
@@ -178,7 +186,7 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
       if (slot.owner === tool.id) setOwn(own, key, leaf);
       else setOwn(shared, slot.key, Object.hasOwn(shared, slot.key) ? widened(slot.key, getOwn(shared, slot.key)!, leaf) : leaf);
     }
-    if (Object.keys(own).length > 0) placeToolGroup(children, tool.id, { ...options.prefs, children: own });
+    if (Object.keys(own).length > 0) placeToolGroup(children, tool.id, { ...options.prefs, children: own }, places);
   }
   for (const [key, value] of Object.entries(spec.shared ?? {})) {
     const leaf = getOwn(shared, key);

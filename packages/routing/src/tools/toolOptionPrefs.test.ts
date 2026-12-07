@@ -204,6 +204,18 @@ describe('tool options of a dotted tool id in a prefs store', () => {
     expect(() => toolOptionsPrefs([sized('path.brush'), sized('path', 'brush')])).toThrow(/share one place/);
   });
 
+  it('refuses a tool whose options would sit inside another tool’s option group, in either order', () => {
+    const ink = {
+      id: 'ink',
+      options: {
+        actionId: 'paint',
+        prefs: { name: 'Ink', children: { brush: { name: 'Brush', children: { radius: { kind: 'number', name: 'Radius', description: '', default: 2 } } } } },
+      } as ToolOptionsSpec,
+    };
+    expect(() => toolOptionsPrefs([ink, sized('ink.brush', 'strength')])).toThrow(/inside an option at "brush"/);
+    expect(() => toolOptionsPrefs([sized('ink.brush', 'strength'), ink])).toThrow(/share one place/);
+  });
+
   it('nests a dotted id’s group where the store keeps it, beside the options of the tool it sits in', () => {
     const schema = toolOptionsPrefs([sized('path.brush'), sized('path', 'pen')]);
     expect([...prefLeaves(schema).keys()]).toEqual(['path.brush.size', 'path.pen']);
