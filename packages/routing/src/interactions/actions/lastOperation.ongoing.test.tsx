@@ -190,6 +190,57 @@ describe('a gesture as the last operation', () => {
     expect(store.get()?.values).toEqual({ factor: 6 });
   });
 
+  it("holds a UI-driven edit at what its last update resolved to, not the params it began with", () => {
+    const { registry, store } = setup({ replays: true });
+    act(() => { registry.tune('stretch', { under: true, params: { factor: 5 } }); });
+    const invoker = registry.list().find((a) => a.id === 'stretch')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start({ ...ctxAt(0), params: { factor: 2 } }, { params: { factor: 2 } });
+      handle.onMove?.({ ...ctxAt(4), params: {} });
+      handle.onEnd?.(ctxAt(4), 'commit');
+    });
+    expect(store.get()?.values).toEqual({ factor: 5 });
+  });
+
+  it('keeps a UI-driven edit when the active tool changes', () => {
+    const { registry, store } = setup({ replays: true });
+    const invoker = registry.list().find((a) => a.id === 'stretch')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start({ ...ctxAt(0), params: { factor: 2 } }, { params: { factor: 2 } });
+      handle.onMove?.({ ...ctxAt(4), params: { factor: 3 } });
+      handle.onEnd?.(ctxAt(4), 'commit');
+    });
+    act(() => { actionsNodeOf(registry)!.lastOperation.toolLeft(); });
+    expect(store.get()?.values).toEqual({ factor: 3 });
+  });
+
+  it("lays a nested param the handle reports over the binding's group by its leaves", () => {
+    const { doc, history, registry, store } = setup({ replays: true });
+    const form = pref.group('Brush', { tip: pref.group('Tip', { size: pref.number('Size', 1), hardness: pref.number('Hardness', 1) }) });
+    act(() => {
+      registry.register({
+        id: 'brush', label: 'Brush', params: form,
+        invoker: {
+          timing: 'ongoing',
+          start: () => ({
+            onEnd: () => { push(history, [setWidth(doc, doc.width + 1)]); },
+            replay: () => {},
+            params: () => ({ tip: { hardness: 9 } }),
+          }),
+        },
+      });
+    });
+    const invoker = registry.list().find((a) => a.id === 'brush')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start(ctxAt(0), { params: { tip: { size: 4, hardness: 2 } } });
+      handle.onEnd?.(ctxAt(0), 'commit');
+    });
+    expect(store.get()?.values).toEqual({ 'tip.size': 4, 'tip.hardness': 9 });
+  });
+
   it.each([
     ['unregistered', (r: ActionsRegistry) => { r.unregister('stretch'); }],
     ['muted', (r: ActionsRegistry) => { r.mute('stretch'); }],
@@ -205,6 +256,25 @@ describe('a gesture as the last operation', () => {
     act(() => { expect(store.adjust({ factor: 3 })).toBe(false); });
     expect(doc.width).toBe(18);
     expect(history.undoDepth()).toBe(1);
+  });
+
+  it('adjusts a drag its action admits only where it was pressed, asking at that point and view', () => {
+    const { doc, registry, store } = setup({ replays: true });
+    const a = registry.list().find((x) => x.id === 'stretch')!;
+    act(() => {
+      registry.unregister('stretch');
+      registry.register({ ...a, enabled: (_d, at, _c, _p, viewId) => (at?.x === 1 && viewId === 'main' ? true : 'refused') });
+    });
+    const invoker = registry.list().find((x) => x.id === 'stretch')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start({ ...ctxAt(1), viewId: 'main' }, { params: { factor: 2 } });
+      handle.onMove?.(ctxAt(5));
+      handle.onEnd?.(ctxAt(5), 'commit');
+    });
+    expect(doc.width).toBe(18);
+    act(() => { expect(store.adjust({ factor: 3 })).toBe(true); });
+    expect(doc.width).toBe(22);
   });
 
   it('ends when the active tool changes, leaving what the drag did', () => {
@@ -235,6 +305,26 @@ describe('a gesture as the last operation', () => {
   it('holds nothing for a drag whose handle cannot replay', () => {
     const { store, drag } = setup({ replays: false });
     drag(4);
+    expect(store.get()).toBeNull();
+  });
+
+  it('holds nothing for a drag that edits nothing itself while a command pushes an entry mid-drag', () => {
+    const { doc, history, registry, store } = setup({ replays: true });
+    act(() => {
+      registry.register({
+        id: 'idle', label: 'Idle', params: STRETCH_PARAMS,
+        invoker: { timing: 'ongoing', start: () => ({ onMove: () => {}, onEnd: () => {}, replay: () => {} }) },
+      });
+    });
+    const invoker = registry.list().find((a) => a.id === 'idle')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start(ctxAt(0));
+      handle.onMove?.(ctxAt(2));
+      history.applyOps([setWidth(doc, 99)], 'Resize');
+      handle.onEnd?.(ctxAt(2), 'commit');
+    });
+    expect(history.undoDepth()).toBe(1);
     expect(store.get()).toBeNull();
   });
 
@@ -287,8 +377,8 @@ describe('the last operation inside a journal', () => {
     const journal = history.beginJournal({ label: 'Edit' });
     drag(4);
     act(() => { journal.suspend(); });
-    expect(store.adjust({ factor: 3 })).toBe(false);
     expect(store.get()).toBeNull();
+    expect(store.adjust({ factor: 3 })).toBe(false);
   });
 });
 

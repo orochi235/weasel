@@ -82,9 +82,9 @@ export class ScopeNode<N extends ScopeNode<N>> {
     return null;
   }
 
-  /** A yoke with no canvas under it. */
+  /** A yoke with no canvas anywhere under it: each of its children an empty yoke, if it has any. */
   private empty(): boolean {
-    return this.descends && this.children.length === 0;
+    return this.descends && this.children.every((c) => c.empty());
   }
 
   /** Where a read made through this node starts. */

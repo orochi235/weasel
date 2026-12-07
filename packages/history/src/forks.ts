@@ -147,6 +147,19 @@ export function createForks(env: ForksEnv) {
       evictBranchesPast(forks, branchLimit, evict);
       return chosen;
     },
+    /** Take the kept branch whose first entry is `id` out, wherever it forks from, evicting it with every branch
+     *  forking from it, and return it; `undefined` when no kept branch starts there. */
+    discard(id: number): Entry[] | undefined {
+      for (const [at, kept] of forks) {
+        const i = kept.findIndex((b) => b[0]!.id === id);
+        if (i < 0) continue;
+        const [branch] = kept.splice(i, 1);
+        if (kept.length === 0) forks.delete(at);
+        evict(branch!);
+        return branch;
+      }
+      return undefined;
+    },
     /** Drop every branch and lower the floor to the start; returns whether any branch was kept. */
     reset(): boolean {
       const had = forks.size > 0;

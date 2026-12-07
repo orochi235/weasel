@@ -171,6 +171,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     recordEntry: stackOnly<Parameters<History['recordEntry']>>((ops, label, opts) => (journals.target() ?? engine).recordEntry(ops, label, opts)),
     prune: stackOnly<[number]>((t) => engine.prune(t)),
     switchBranch: stackOnly<[number]>((id) => engine.switchBranch(id)),
+    dropBranch: stackOnly<[number]>((id) => engine.dropBranch?.(id)),
     dropRedo: stackOnly(() => engine.dropRedo()),
     restore: methods.restoreHistory,
     // Reads forward to the engine, `version` included: it counts history

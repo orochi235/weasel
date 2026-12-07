@@ -57,7 +57,6 @@ export const ACTION_LITERALS: Readonly<Record<string, Readonly<Record<string, st
   'packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts': { '1e-9': 'a floor that keeps a zero scale from dividing' },
   'packages/path-tools/src/spiro/useSpiroTool.ts': { 3: 'count: the fewest points a closed spiro has' },
   'packages/rig/src/weight/weightActions.ts': { 1.25: 'the brush size keys\' step, a tool option step' },
-  'packages/routing/src/interactions/actions/tuning.ts': { 3: 'the position of `enabled`\'s params argument' },
   'packages/routing/src/interactions/sweep/sweep.ts': {
     4: 'sample: the screen px a sweep steps between the controls it passes',
     4096: 'sample: the most steps one sweep move takes',

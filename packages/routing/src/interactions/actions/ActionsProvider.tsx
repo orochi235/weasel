@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Action } from './action';
-import { checkEnabled } from './actionEnabled';
+import { checkEnabled, checkEnabledCarrying } from './actionEnabled';
 import { isDev, useLatest } from '@weasel-js/react';
 import { createReflectable } from '@weasel-js/registry';
 import {
@@ -122,11 +122,13 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       history: () => (this.deps()?.get('history' as DepName) as History | undefined) ?? null,
       takeSelection: () => this.deps()?.get('selectionSnapshot')?.take() ?? null,
       paramsOf: (id, given) => tunedParams(this.tuningsOf(id), given),
-      admits: (id, params) => {
+      admits: (id, params, where) => {
         const a = this.resolve(id);
         if (!a?.invoker) return false;
         const r = this.deps();
-        return eligibleNow(a, r?.get('ruleCtx')) && checkEnabled(a, depsFor(a, r), pointOf(params), params).enabled;
+        const at = where ? where.at : pointOf(params);
+        return eligibleNow(a, r?.get('ruleCtx'))
+          && checkEnabledCarrying(a, depsFor(a, r), at, where?.carried, params, where?.viewId).enabled;
       },
       rerun: (id, params) => {
         const a = this.resolve(id);

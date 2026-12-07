@@ -59,8 +59,9 @@ export interface ActionTuning<P = Record<string, unknown>> {
 
 type Params = BindingOptions['params'];
 
-/** Each wrapped invoker's inner one, and the params a tuning wrapped it with: none for a wrapper that adds none. */
-const WRAPS = new WeakMap<Invoker, { inner: Invoker; params?: ActionParams }>();
+/** Each wrapped invoker's inner one, and the params of every tuning it applies, in order: none for a wrapper that
+ *  adds none. A tuning wrapper's inner invoker is never another tuning wrapper. */
+const WRAPS = new WeakMap<Invoker, { inner: Invoker; params?: readonly ActionParams[] }>();
 
 /** Record that `outer` runs `inner` and adds no params, so {@link invokedParams} reads through it to the tunings
  *  `inner` carries. */
@@ -69,16 +70,31 @@ export function runsInvoker(outer: Invoker, inner: Invoker): Invoker {
   return outer;
 }
 
-function layered(under: ActionParams, over: Params): Params {
-  if (typeof under !== 'function' && typeof over !== 'function') return tunedParams([{ params: under }], over);
-  return () => tunedParams([{ params: under }], resolveParams(over));
+const asTunings = (list: readonly ActionParams[]): ActionTuning[] => list.map((params) => ({ params }));
+
+function layered(under: readonly ActionParams[], over: Params): Params {
+  const tunings = asTunings(under);
+  if (!under.some((p) => typeof p === 'function') && typeof over !== 'function') return tunedParams(tunings, over);
+  return () => tunedParams(tunings, resolveParams(over));
 }
 
-function wrapInvoker(invoker: Invoker, params: ActionParams): Invoker {
-  for (let w: Invoker | undefined = invoker; w; w = WRAPS.get(w)?.inner) {
-    if (WRAPS.get(w)?.params === params) return invoker;
-  }
-  const base = (given: Record<string, unknown> | undefined) => tunedParams([{ params }], given);
+/** What a tuning wrapper with `params` laid over `wrapped`'s should wrap and apply, folding one tuning wrapper
+ *  into the next so the params resolve in one pass, as {@link tunedParams} folds them; `null` when `params` is
+ *  already the latest `wrapped` applies. */
+function layersOver<T extends object>(wrapped: T, params: ActionParams, recordOf: (w: T) => { inner: T; params?: readonly ActionParams[] } | undefined): { inner: T; list: ActionParams[] } | null {
+  const rec = recordOf(wrapped);
+  const tuned = rec?.params;
+  if (!rec || !tuned) return { inner: wrapped, list: [params] };
+  if (tuned.at(-1) === params) return null;
+  return { inner: rec.inner, list: [...tuned, params] };
+}
+
+function wrapInvoker(outer: Invoker, params: ActionParams): Invoker {
+  const layers = layersOver(outer, params, (w) => WRAPS.get(w));
+  if (!layers) return outer;
+  const { inner: invoker, list } = layers;
+  const tunings = asTunings(list);
+  const base = (given: Record<string, unknown> | undefined) => tunedParams(tunings, given);
   const wrapped: Invoker = invoker.timing === 'immediate'
     ? { timing: 'immediate', run: (deps, given) => invoker.run(deps, base(given)) }
     : {
@@ -86,7 +102,7 @@ function wrapInvoker(invoker: Invoker, params: ActionParams): Invoker {
         start: (ctx, opts) => {
           // Only a UI-driven start carries `ctx.params`, and then each of its updates takes the tuning too.
           const driven = ctx.params !== undefined;
-          const handle = invoker.start(driven ? { ...ctx, params: base(ctx.params) } : ctx, { ...opts, params: layered(params, opts?.params) });
+          const handle = invoker.start(driven ? { ...ctx, params: base(ctx.params) } : ctx, { ...opts, params: layered(list, opts?.params) });
           const { onMove } = handle;
           if (!onMove || !driven) return handle;
           return handleWith(handle, {
@@ -94,7 +110,7 @@ function wrapInvoker(invoker: Invoker, params: ActionParams): Invoker {
           });
         },
       };
-  WRAPS.set(wrapped, { inner: invoker, params });
+  WRAPS.set(wrapped, { inner: invoker, params: list });
   return wrapped;
 }
 
@@ -103,7 +119,7 @@ function wrapInvoker(invoker: Invoker, params: ActionParams): Invoker {
 export function invokedParams(action: Pick<Action, 'invoker'>, given?: Record<string, unknown>): Record<string, unknown> {
   const tunings: ActionTuning[] = [];
   for (let w = action.invoker, rec = w && WRAPS.get(w); rec; w = rec.inner, rec = WRAPS.get(w)) {
-    if (rec.params) tunings.unshift({ params: rec.params });
+    if (rec.params) tunings.unshift(...asTunings(rec.params));
   }
   return tunedParams(tunings, given);
 }
@@ -116,21 +132,23 @@ function withBindings(
   return [...base, ...(added as readonly BoundGesture[]).filter((b) => !base.includes(b))];
 }
 
-const FN_WRAPS = new WeakMap<object, { inner: unknown; params: ActionParams }>();
+const FN_WRAPS = new WeakMap<object, { inner: unknown; params: readonly ActionParams[] }>();
 
-/** `fn` handed the tuning's params under the ones it is called with, in argument `at`, as `run` is. Wrapping a
- *  function already wrapped with these params returns it as it is. */
+/** `fn` handed the tuning's params under the ones it is called with, in argument `at`, as `run` is, a tuning wrapper
+ *  folded into the next as {@link wrapInvoker} folds them. Wrapping a function whose latest tuning has these params
+ *  returns it as it is. */
 function wrapParams<F extends (...args: never[]) => unknown>(fn: F | undefined, params: ActionParams, at: number): F | undefined {
   if (typeof fn !== 'function') return fn;
-  for (let w: unknown = fn; typeof w === 'function'; w = FN_WRAPS.get(w)?.inner) {
-    if (FN_WRAPS.get(w)?.params === params) return fn;
-  }
+  const layers = layersOver<object>(fn, params, (w) => FN_WRAPS.get(w) as { inner: object; params: readonly ActionParams[] } | undefined);
+  if (!layers) return fn;
+  const inner = layers.inner as (...a: unknown[]) => unknown;
+  const tunings = asTunings(layers.list);
   const wrapped = ((...args: unknown[]) => {
     const given = [...args];
-    given[at] = tunedParams([{ params }], given[at] as Record<string, unknown> | undefined);
-    return (fn as unknown as (...a: unknown[]) => unknown)(...given);
+    given[at] = tunedParams(tunings, given[at] as Record<string, unknown> | undefined);
+    return inner(...given);
   }) as unknown as F;
-  FN_WRAPS.set(wrapped, { inner: fn, params });
+  FN_WRAPS.set(wrapped, { inner, params: layers.list });
   return wrapped;
 }
 

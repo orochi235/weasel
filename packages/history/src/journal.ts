@@ -99,6 +99,8 @@ export interface Journal {
   recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void;
   undo(): void;
   redo(): void;
+  /** As `History.dropRedo`, for the journal's own entries: the redo stack's entries are evicted. */
+  dropRedo(): void;
   canUndo(): boolean;
   canRedo(): boolean;
   entries(): { undo: readonly HistoryEntry[]; redo: readonly HistoryEntry[] };
@@ -239,6 +241,10 @@ export function createJournalInternal(
     redo(): void {
       if (state !== 'active') throw new Error('Journal is not active');
       inner.redo();
+    },
+    dropRedo(): void {
+      if (state !== 'active') throw new Error('Journal is not active');
+      inner.dropRedo();
     },
     canUndo(): boolean {
       return inner.canUndo();

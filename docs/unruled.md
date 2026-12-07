@@ -20,6 +20,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - Ruled 2026-11-10: `keySpecRoute` writes a spec's phase in the route's phase slot, and gives `null` for a
   spec with a physical key `code` or more than one key, which the route grammar has no form for.
 
+- 2026-12-07 (my call, scour fix 339): `withRoleMods` reads a binding that sets `mod` as naming both Meta and Ctrl, so
+  moving a role to any of them never makes either optional there, and counts a declared `mod` role as admitted when the
+  binding admits `mod`, Meta, or Ctrl, whichever platform that is.
+- 2026-12-07 (my call, scour fix 339): a last-operation adjustment whose tuning `keep` throws logs the error and returns
+  true, as the edit has landed, rather than letting it escape to the control.
+- 2026-12-07 (my call, scour fix 339): the ruling on a last operation's superseded branch asked for an internal way to
+  drop it; it is public instead, as the optional `History.dropBranch(id)`, since the keeper drives whatever history the
+  scope supplies, the scene's facade included, which an internal hook on the engine would not reach.
 - 2026-12-06 (my call, scour fix 313): a drag held by a `dragThresholdPx` whose input carries no client point (a
   programmatic drag with world coordinates alone) starts its action at its first move, since its travel cannot be
   measured; it used to hold the whole drag and never start.

@@ -38,6 +38,10 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       replay(() => raw.redo());
       notify();
     },
+    dropRedo() {
+      raw.dropRedo();
+      notify();
+    },
     canUndo: () => raw.canUndo(),
     canRedo: () => raw.canRedo(),
     entries: () => raw.entries(),

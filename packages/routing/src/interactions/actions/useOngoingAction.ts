@@ -42,7 +42,7 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
   const reg = useActionsRegistry();
   const regRef = useLatest<ActionsRegistry | null>(reg);
   const idRef = useLatest(actionId);
-  const ctrlRef = useRef<{ id: string; ctrl: UiOngoingControl<InvokeParams<Id>> } | null>(null);
+  const ctrlRef = useRef<{ id: string; reg: ActionsRegistry; ctrl: UiOngoingControl<InvokeParams<Id>> } | null>(null);
 
   const { edit, endFor } = useMemo(() => {
     /** End the open edit, if it was opened on `id` (on any action when `id` is omitted). */
@@ -54,17 +54,18 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
     };
     /** Move the open edit to `params`, or open one there: the dispatcher may
      *  have ended the one this control held, and one opened on an earlier id
-     *  is committed rather than handed the new action's params. */
+     *  or in an earlier registry is committed rather than handed the new action's params. */
     const drive = (params: InvokeParams<Id>): void => {
       const id = idRef.current;
+      const reg = regRef.current;
       const open = ctrlRef.current;
-      if (open?.ctrl.active && open.id === id) {
+      if (open?.ctrl.active && open.id === id && open.reg === reg) {
         open.ctrl.update(params);
         return;
       }
       if (open?.ctrl.active) endFor('commit');
-      const ctrl = regRef.current?.begin(id, params) ?? null;
-      ctrlRef.current = ctrl ? { id, ctrl } : null;
+      const ctrl = reg?.begin(id, params) ?? null;
+      ctrlRef.current = ctrl && reg ? { id, reg, ctrl } : null;
     };
     const edit: OngoingAction<InvokeParams<Id>> = {
       input: drive,
