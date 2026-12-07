@@ -1,6 +1,5 @@
 import { boundsOfPath, poseFrameOf, strokedBounds, type Path } from '@weasel-js/core';
 import { kitStroke } from './strokeOutlineSvg';
-import { corePaint } from './readPaint';
 import { type Matrix, type SvgNode, type SvgStroke, IDENTITY_MATRIX } from './types';
 import { textInkBox, type TextLayoutOf } from './textBounds';
 import { multiply } from './transform';
@@ -85,8 +84,7 @@ type Box = { minX: number; minY: number; maxX: number; maxY: number };
 function inked(path: Path, b: Box, stroke: SvgStroke | undefined): Box {
   if (!stroke) return b;
   // SVG draws markers under `stroke="none"` too; a stroke with no paint boxes only them.
-  const paint = corePaint(stroke.paint);
-  const ink = strokedBounds(path, paint ? { ...kitStroke(stroke), paint } : kitStroke(stroke), 1);
+  const ink = strokedBounds(path, kitStroke(stroke), 1);
   if (!ink) return b;
   return {
     minX: Math.min(b.minX, ink.x),

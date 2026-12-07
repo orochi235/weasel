@@ -16,6 +16,7 @@
 import { dashPattern, strokeToPath, vertexHalfWidths, type Stroke, type VertexWidth } from '@weasel-js/core';
 import { pathToD, type Path } from '@weasel-js/geom';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
+import { corePaint } from './readPaint';
 import { trimNumber } from './transform';
 import type { SvgNode, SvgStroke } from './types';
 
@@ -23,6 +24,7 @@ const VERTEX_WIDTHS = 'vertex-widths';
 const NIB = 'nib';
 const JOIN_THRESHOLD = 'varying-width-join-threshold';
 const ALIGN = 'stroke-align';
+const TRIM = 'stroke-trim';
 const WIDTH = 'stroke-width';
 const ROLE = 'role';
 const OUTLINE = 'stroke-outline';
@@ -77,7 +79,8 @@ export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly str
     `${WEASEL_NS_PREFIX}:${WIDTH}="${trimNumber(width)}"`,
   ];
   if (stroke.vertexWidths?.length) {
-    const list = stroke.vertexWidths.map(widthToken).join(' ');
+    // Array.from visits a sparse list's holes, which map skips, so each writes as unset in its place.
+    const list = Array.from(stroke.vertexWidths, (e) => (e === undefined ? UNSET : widthToken(e))).join(' ');
     out.push(`${WEASEL_NS_PREFIX}:${VERTEX_WIDTHS}="${list}"`);
   }
   if (stroke.nib) {
@@ -88,12 +91,40 @@ export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly str
     out.push(`${WEASEL_NS_PREFIX}:${JOIN_THRESHOLD}="${String(stroke.varyingWidthJoinThreshold)}"`);
   }
   if (stroke.align === 'inner' || stroke.align === 'outer') out.push(`${WEASEL_NS_PREFIX}:${ALIGN}="${stroke.align}"`);
+  if (stroke.trim) out.push(`${WEASEL_NS_PREFIX}:${TRIM}="${trimText(stroke.trim)}"`);
   return out;
 }
 
-/** `stroke`'s geometry as the kit's `Stroke`, without its paint. */
+type Trim = NonNullable<SvgStroke['trim']>;
+type TrimAt = NonNullable<Trim['start']>;
+
+/** A trim as its edges' tokens and its pace where that is anchors: a bare fraction, or `l`, `a`, or `s` before a
+ *  length, an anchor, or a subpath. */
+function trimText(trim: Trim): string {
+  const at = (edge: TrimAt): string => (typeof edge === 'number' ? String(edge)
+    : 'length' in edge ? `l${String(edge.length)}` : 'anchor' in edge ? `a${String(edge.anchor)}` : `s${String(edge.subpath)}`);
+  return `${at(trim.start ?? 0)} ${at(trim.end ?? 1)}${trim.pace === 'anchor' ? ' anchor' : ''}`;
+}
+
+/** The trim {@link trimText} wrote, or undefined where `text` is not one. */
+function trimOfText(text: string): Trim | undefined {
+  const [start, end, pace, ...rest] = text.trim().split(/\s+/);
+  const at = (token: string | undefined): TrimAt | undefined => {
+    const m = /^([las]?)(.+)$/.exec(token ?? '');
+    const n = m ? Number(m[2]) : NaN;
+    if (!m || !Number.isFinite(n)) return undefined;
+    return m[1] === 'l' ? { length: n } : m[1] === 'a' ? { anchor: n } : m[1] === 's' ? { subpath: n } : n;
+  };
+  const [from, to] = [at(start), at(end)];
+  if (from === undefined || to === undefined || rest.length > 0 || (pace !== undefined && pace !== 'anchor')) return undefined;
+  return { start: from, end: to, ...(pace ? { pace } : {}) };
+}
+
+/** `stroke` as the kit's `Stroke`: its geometry, and its paint where it has one, which a marker's callback may read. */
 export function kitStroke(stroke: SvgStroke): Stroke {
+  const paint = corePaint(stroke.paint);
   return {
+    ...(paint ? { paint } : {}),
     width: stroke.width,
     ...(stroke.vertexWidths ? { vertexWidths: stroke.vertexWidths } : {}),
     ...(stroke.nib ? { nib: stroke.nib } : {}),
@@ -175,6 +206,8 @@ export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): 
   if (Number.isFinite(threshold)) out.varyingWidthJoinThreshold = threshold;
   const align = attrOf(el, ALIGN);
   if (align === 'inner' || align === 'outer') out.align = align;
+  const trim = trimOfText(attrOf(el, TRIM) ?? '');
+  if (trim) out.trim = trim;
   return withPrivateMarkers(el, out);
 }
 
