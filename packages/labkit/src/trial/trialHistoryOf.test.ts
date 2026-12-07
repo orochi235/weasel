@@ -70,4 +70,14 @@ describe('trialHistoryOf', () => {
     second.undo();
     expect(after.x).toBe(0);
   });
+
+  it('keeps stamping for the other subscriber when one release runs twice', () => {
+    const source = trialHistoryOf(createHistory(null));
+    const off = source.subscribe(() => {});
+    source.subscribe(() => {});
+    off();
+    off();
+    source.record(setCell({ x: 0 }, 0, 1), 'one');
+    expect(source.undoStamp?.()).toBe(lastEditStamp());
+  });
 });

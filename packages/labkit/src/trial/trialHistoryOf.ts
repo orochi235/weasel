@@ -28,7 +28,10 @@ export function trialHistoryOf(history: History): TrialHistorySource {
     subscribe: (listener) => {
       const off = history.subscribe(listener);
       if (subscribers++ === 0) stopStamping = stampEdits(history, stamps);
+      let live = true;
       return () => {
+        if (!live) return;
+        live = false;
         off();
         if (--subscribers === 0) {
           stopStamping?.();
