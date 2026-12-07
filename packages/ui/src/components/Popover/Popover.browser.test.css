@@ -82,3 +82,14 @@
   width: 300px;
   height: 200px;
 }
+
+/* A box that is not positioned, drawn at twice its size by `zoom`. */
+.wzl-popover-test-zoomed {
+  zoom: 2;
+  width: 300px;
+  height: 200px;
+}
+
+.wzl-popover-test-zoomed > button {
+  margin: 30px 0 0 100px;
+}

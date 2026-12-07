@@ -77,9 +77,16 @@ export function containingBlock(el: HTMLElement): Element {
 /** `el`'s client rect as the browser lays it out, past any `getBoundingClientRect` of its own (an overlay frame's). */
 export const realRect = (el: Element): DOMRect => Element.prototype.getBoundingClientRect.call(el);
 
-/** How `block`'s own px map to client px. The root element, standing for the viewport, maps one to one. */
-export function blockFrame(block: Element): BlockFrame {
-  if (block === block.ownerDocument.documentElement || !isHtmlElement(block)) return UNSCALED;
+/**
+ * How `block`'s own px map to client px. The root element, standing for the viewport, maps one to one, unless
+ * `zoomed`, a positioned element in it, is drawn larger by a `zoom` on it or above it: its offsets are zoomed too.
+ */
+export function blockFrame(block: Element, zoomed?: Element): BlockFrame {
+  if (block === block.ownerDocument.documentElement) {
+    const zoom = zoomed ? zoomOf(zoomed) : 1;
+    return zoom === 1 ? UNSCALED : { ...UNSCALED, scaleX: zoom, scaleY: zoom };
+  }
+  if (!isHtmlElement(block)) return UNSCALED;
   const rect = realRect(block);
   return {
     left: rect.left,
@@ -95,6 +102,16 @@ export function blockFrame(block: Element): BlockFrame {
 // size (a `scale(0)` an animation starts from) has no mapping to invert, and is read as unscaled until it has one.
 function scaleOf(drawn: number, own: number): number {
   return own > 0 && drawn > 0 && Math.abs(drawn - own) >= 1 ? drawn / own : 1;
+}
+
+/**
+ * The `zoom` `el` is drawn at, its own and its ancestors' together: 1 without one. Where the browser does not report
+ * it, `el`'s drawn size over its own stands in, which is the zoom alone where no transform lies above `el`.
+ */
+export function zoomOf(el: Element): number {
+  const reported = 'currentCSSZoom' in el ? el.currentCSSZoom : undefined;
+  if (typeof reported === 'number') return reported > 0 ? reported : 1;
+  return isHtmlElement(el) ? scaleOf(realRect(el).width, el.offsetWidth) : 1;
 }
 
 export const isScaled = (frame: BlockFrame): boolean => frame.scaleX !== 1 || frame.scaleY !== 1;
@@ -128,5 +145,5 @@ export function inBlockUnits(rect: DOMRectReadOnly, frame: BlockFrame): DOMRect 
  * returned as given.
  */
 export function targetInBlockUnits(rect: DOMRectReadOnly, overlay: HTMLElement | null): DOMRect {
-  return overlay ? inBlockUnits(rect, blockFrame(containingBlock(overlay))) : DOMRect.fromRect(rect);
+  return overlay ? inBlockUnits(rect, blockFrame(containingBlock(overlay), overlay)) : DOMRect.fromRect(rect);
 }

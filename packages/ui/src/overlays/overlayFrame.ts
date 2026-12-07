@@ -1,7 +1,7 @@
 import { createPart } from '@weasel-js/registry';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
-import { blockFrame, clientToBlock, containingBlock, holdsPositioned, isScaled, realRect } from './blockFrame';
+import { blockFrame, clientToBlock, containingBlock, holdsPositioned, isScaled, realRect, zoomOf } from './blockFrame';
 import s from './overlayFrame.module.css';
 
 /*
@@ -129,8 +129,9 @@ export function frameBoundary(frame: HTMLElement): HTMLElement {
 export function mountOverlayFrame(container: Element | null | undefined): HTMLElement | null {
   if (!container || typeof document === 'undefined') return null;
   if (isFrame(container)) return container;
-  // A positioned body is a containing block like any other, whose offset React Aria reads as the viewport's.
-  if (blockForChildOf(container) === container.ownerDocument.documentElement) return null;
+  // A positioned body is a containing block like any other, whose offset React Aria reads as the viewport's; and a
+  // zoom above an overlay laid out against the viewport still zooms its offsets.
+  if (blockForChildOf(container) === container.ownerDocument.documentElement && zoomOf(container) === 1) return null;
   const frame = FRAMES(container);
   if (frame.parentElement !== container) container.appendChild(frame);
   return frame;
@@ -146,7 +147,7 @@ export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTM
   const container = frame.parentElement;
   frame.classList.toggle(s.fixed, !container || !isScaled(blockFrame(blockForChildOf(container))));
   const blockEl = containingBlock(frame);
-  const block = blockFrame(blockEl);
+  const block = blockFrame(blockEl, frame);
   const doc = frame.ownerDocument;
   const root = doc.documentElement;
   const seen = visibleRegion(blockEl);
