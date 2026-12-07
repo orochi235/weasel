@@ -16,7 +16,7 @@ import { sceneToAdapter, useScene } from '@weasel-js/core';
 import type { UseSceneOptions } from '@weasel-js/core/engine';
 import { asNodeId } from '@weasel-js/core/engine';
 import { useSelectTool } from './useSelectTool';
-import { rectPath } from '@weasel-js/geom';
+import { polygonFromPoints, rectPath } from '@weasel-js/geom';
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { useSelection } from '../../selection/useSelection';
 
@@ -158,5 +158,37 @@ describe('useSelectTool default pickEvery — clip-aware', () => {
     h.press(25, 25);
     expect(h.selection()).toContain(asNodeId('A'));
     expect(h.selection()).not.toContain(asNodeId('B'));
+  });
+});
+
+describe('useSelectTool default range — clip-aware', () => {
+  it('leaves out a sibling its group clips away whole, though its center is in the range', () => {
+    // An L of a clip: the top strip and the right column. `hidden` sits in the notch between them.
+    const clip = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 80, y: 100 }, { x: 80, y: 20 }, { x: 0, y: 20 }]);
+    const leaf = (id: string, x: number, y: number) => ({
+      id: asNodeId(id), parent: asNodeId('g'), kind: 'mark' as const, layer: 'default' as const,
+      pose: { x, y, width: 10, height: 10 }, data: { label: id },
+    });
+    const { result } = renderHook(() => {
+      const scene = useScene<Item, 'default', Pose>({
+        systemLayers: [{ id: 'default' }],
+        initial: [
+          { id: asNodeId('g'), kind: 'group', layer: 'default', pose: { x: 0, y: 0, width: 100, height: 100 }, data: { label: 'g' }, clipFromPose: () => clip },
+          leaf('a', 0, 0), leaf('hidden', 30, 50), leaf('b', 85, 85),
+        ],
+      });
+      const sel = useSelection({ mode: 'multiple' });
+      return { tool: useSelectTool(sceneToAdapter(scene, { selection: sel }) as never, {}), sel };
+    });
+    const invoker = (result.current.tool as { actions?: readonly Action[] }).actions?.find((a) => a.id === 'select.pick')?.invoker;
+    if (invoker?.timing !== 'immediate') throw new Error('select.pick missing');
+    const press = (x: number, y: number, shift: boolean) => act(() => {
+      invoker.run({ selection: result.current.sel, enteredGroup: { get: () => 'g' } } as unknown as ActionDeps, {
+        world: { x, y }, mods: { alt: false, ctrl: false, meta: false, shift },
+      });
+    });
+    press(5, 5, false);
+    press(90, 90, true);
+    expect([...result.current.sel.current].sort()).toEqual(['a', 'b']);
   });
 });
