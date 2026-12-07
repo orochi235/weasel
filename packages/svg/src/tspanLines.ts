@@ -132,7 +132,7 @@ export class LineTracker {
   get firstBaseline(): number | undefined { return this.keepsTop ? undefined : this.first; }
 
   /** How many lines down `tspan` opens a new line, or 0 when it stays on the
-   *  current one. A tspan opens one when it has its own `x` and puts the pen
+   *  current one. A tspan opens one when it has its own `x` and moves the pen
    *  off the line's baseline, or states how many lines it steps, which a
    *  pitch written as 0 does not show; without an `x` it only moves its glyphs off the
    *  line. `inherited` is the enclosing `<text>`'s `y` and `dy` for the
@@ -150,7 +150,8 @@ export class LineTracker {
     if (!afterText && this.first === undefined && statesLines(tspan)) this.keepsTop = true;
     // `0` is a line a layout wrapped onto: it moves down and breaks nothing.
     const stated = Number(tspan.getAttribute(LINES_ATTR) ?? NaN);
-    const moved = Math.abs(this.at - from) >= 1e-9;
+    // Only a vertical move of its own steps down: an `x` alone keeps a pen raised by earlier glyphs where it is.
+    const moved = (y !== undefined || dy !== 0) && Math.abs(this.at - from) >= 1e-9;
     if (!tspan.hasAttribute('x') || !(moved || stated > 0)) return 0;
     this.lineY = this.at;
     const fits = !(stated > MAX_STATED_LINES);

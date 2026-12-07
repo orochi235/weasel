@@ -178,3 +178,10 @@ describe('an empty tspan that states no line count', () => {
     expect(node.text).toBe('AB');
   });
 });
+
+describe('a tspan that only resets x after a raised one', () => {
+  it('stays on the raised baseline rather than opening a line', () => {
+    const { node } = text('<text>A<tspan dy="-5">B</tspan><tspan x="30">C</tspan></text>');
+    expect(node.text).toBe('ABC');
+  });
+});
