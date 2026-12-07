@@ -16,7 +16,8 @@ const COLOR_TOKEN_GROUPS: { title: string; tokens: string[] }[] = (() => {
   return [...groups].map(([title, tokens]) => ({ title, tokens }));
 })();
 
-/** Counts theme changes: `applyTheme` restamps its element's `data-wzl-*` attributes on every application. */
+/** Counts theme changes: `applyTheme` restamps its element's `data-wzl-*` attributes on every application, and a
+ *  stylesheet's text changes in `<head>`, where forge writes a CSS variable's override. */
 function useThemeEdits(): number {
   const [edits, setEdits] = useState(0);
   useEffect(() => {
@@ -25,6 +26,7 @@ function useThemeEdits(): number {
       subtree: true,
       attributeFilter: ['data-wzl-theme', 'data-wzl-variant', 'data-wzl-mode', 'data-wzl-density', 'style', 'class'],
     });
+    watch.observe(document.head, { subtree: true, childList: true, characterData: true });
     return () => watch.disconnect();
   }, []);
   return edits;

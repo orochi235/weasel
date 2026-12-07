@@ -36,4 +36,16 @@ describe('Foundations Colors story', () => {
     });
     expect(screen.getAllByText('#222222').length).toBeGreaterThan(0);
   });
+
+  it('reads its values again when a stylesheet in the head is rewritten', async () => {
+    paint('#333333');
+    document.documentElement.setAttribute('data-wzl-theme', 't');
+    render(<>{Colors.render!({} as never, {} as never)}</>);
+    expect(screen.getAllByText('#333333').length).toBeGreaterThan(0);
+    await act(async () => {
+      paint('#444444');
+      await Promise.resolve();
+    });
+    expect(screen.getAllByText('#444444').length).toBeGreaterThan(0);
+  });
 });
