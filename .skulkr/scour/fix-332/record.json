@@ -1,0 +1,345 @@
+{
+ "run": 332,
+ "area": "ui.components.transport",
+ "commit": "b3da5ef221cb9da73e72af4cab0933b8cd981506",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 23,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T06:57:47.015Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b3da5ef221cb9da73e72af4cab0933b8cd981506",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/types.ts",
+      "packages/animator/src/timeline/createTimeline.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/timeline/types.ts",
+      "packages/animator/src/timeline/createTimeline.ts",
+      "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/Transport.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/Transport.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/Transport.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/Transport.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/Tooltip.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/Tooltip.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/heldItem.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/overlays/rectAnchor.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/overlays/overlayFrame.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/AnimatedTransport.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/timeText.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Transport/Transport.stories.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ZoomControl/ZoomControl.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed bca0aa5796 (guided)",
+     "sha": "bca0aa5796"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c78c5b4a13 (guided)",
+     "sha": "c78c5b4a13"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed aa2e60db87 (guided)",
+     "sha": "aa2e60db87"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed ec021c8217 (guided)",
+     "sha": "ec021c8217"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed b4efd052f0 (guided)",
+     "sha": "b4efd052f0"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed bb7d8495e9 (guided)",
+     "sha": "bb7d8495e9"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed dbc764132d (guided)",
+     "sha": "dbc764132d"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed f4a6c728c6 (guided)",
+     "sha": "f4a6c728c6"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed a45d7eb555 (guided)",
+     "sha": "a45d7eb555"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 5779d01b09 (guided)",
+     "sha": "5779d01b09"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 008ad6c5dc (guided)",
+     "sha": "008ad6c5dc"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7d3a7bf6eb (guided)",
+     "sha": "7d3a7bf6eb"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 12a8bd2a98 (guided)",
+     "sha": "12a8bd2a98"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed d91667ef05 (guided)",
+     "sha": "d91667ef05"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1c64418711 (guided)",
+     "sha": "1c64418711"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 963d4bddf2 (guided)",
+     "sha": "963d4bddf2"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d13346bf22 (guided)",
+     "sha": "d13346bf22"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 12a8bd2a98 (guided)",
+     "sha": "12a8bd2a98"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8998d27f0a (guided)",
+     "sha": "8998d27f0a"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 264ab7286e (guided)",
+     "sha": "264ab7286e"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 24a3fc7e62 (guided)",
+     "sha": "24a3fc7e62"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed a870030cb7 (guided)",
+     "sha": "a870030cb7"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed a7aceb1f84 (guided)",
+     "sha": "a7aceb1f84"
+    }
+   ],
+   "commits": 156,
+   "branch": "scour332-ui.components.transport-b1",
+   "verify": {
+    "ok": true,
+    "files": 55,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3690,
+     "total": 3690
+    },
+    "gui": true,
+    "tip": "6272b4f4d4d0b726aa4dad56055122a9514fc587",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 12.214319600000003,
+   "minutes": 108.496,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T08:45:23.384Z",
+ "relanded": "2026-12-07T08:46:21.685Z"
+}

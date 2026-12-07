@@ -1,0 +1,612 @@
+{
+ "area": "ui.components.transport",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/Tooltip/Tooltip.tsx",
+  "packages/ui/src/components/Tooltip/buttonTooltip.tsx",
+  "packages/ui/src/components/Tooltip/index.ts",
+  "packages/ui/src/components/Transport/AnimatedTransport.tsx",
+  "packages/ui/src/components/Transport/Transport.module.css",
+  "packages/ui/src/components/Transport/Transport.stories.module.css",
+  "packages/ui/src/components/Transport/Transport.stories.tsx",
+  "packages/ui/src/components/Transport/Transport.tsx",
+  "packages/ui/src/components/Transport/index.ts",
+  "packages/ui/src/components/Transport/timeText.ts",
+  "packages/ui/src/components/Transport/timelineHandle.fixtures.ts",
+  "packages/ui/src/components/Transport/useTimelinePlayback.ts",
+  "packages/ui/src/components/ZoomControl/ZoomControl.module.css",
+  "packages/ui/src/components/ZoomControl/ZoomControl.stories.tsx",
+  "packages/ui/src/components/ZoomControl/ZoomControl.tsx",
+  "packages/ui/src/components/ZoomControl/index.ts",
+  "packages/ui/src/components/appearance.ts",
+  "packages/ui/src/components/appearanceIcons.ts",
+  "packages/ui/src/components/checker.module.css",
+  "packages/ui/src/components/heldItem.ts",
+  "packages/ui/src/components/listOption.ts",
+  "packages/ui/src/components/toggleLabel.module.css",
+  "packages/ui/src/components/toggleModifiers.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008680799999999999,
+   "minutes": 0.14171666666666666,
+   "at": "2026-12-05T18:20:11.041Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.33808879999999997,
+   "minutes": 2.6301833333333335,
+   "at": "2026-12-05T18:22:51.762Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.28777600000000003,
+   "minutes": 2.365666666666667,
+   "at": "2026-12-05T18:25:15.439Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.274422,
+   "minutes": 1.73935,
+   "at": "2026-12-05T18:27:00.492Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.388326,
+   "minutes": 2.3933666666666666,
+   "at": "2026-12-05T18:29:25.009Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The hook marks zero-rate playback as playing and repeatedly requests animation frames while the playhead stays fixed.",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:8",
+   "severity": "medium",
+   "scenario": "An unpaused playback handle has a zero rate and is below its end. The transport shows as playing and requests another frame on every callback at lines 25–28 while the playhead stays fixed.",
+   "cause": "The advancing check treats an unpaused zero-rate handle below its end as advancing.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "An unrelated tooltip turns off document-level Escape propagation stops.",
+   "where": "packages/ui/src/components/Tooltip/Tooltip.tsx:78 (useEscapePassesThrough)",
+   "severity": "medium",
+   "scenario": "Hover a toolbar button until its tooltip opens while focus remains in an editor whose document-capture Escape handler closes a transient mode and stops propagation. The tooltip rewrites the event so the editor's document handler can no longer prevent that Escape from reaching downstream handlers. The same rewrite also defeats a concurrently open help tooltip's keepEscape behavior.",
+   "size": "design",
+   "cause": "global event rewrite cannot identify the handler making the stop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Tooltip/Tooltip.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Held buttons still execute capture-phase press handlers.",
+   "where": "packages/ui/src/components/Tooltip/buttonTooltip.tsx:43 (stillReachable)",
+   "severity": "medium",
+   "scenario": "Give a button a disabled reason and an onClickCapture that runs its action. Pointer and keyboard clicks still run the capture handler before onClick can prevent the default, despite the held button's promise to ignore presses.",
+   "size": "function",
+   "cause": "press handler removal covers only bubbling handlers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Enabling Loop after playback finishes leaves the transport stuck on Pause.",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:11 (isAdvancing)",
+   "severity": "medium",
+   "scenario": "Let an unpaused timeline finish its only pass, then turn on Loop. TimelineHandle.setLoop changes policy without restarting the retired entry. The transport treats the loop policy as proof of movement, shows Pause and requests frames indefinitely despite the stationary playhead. It should still offer Play so the user can restart.",
+   "fix": [
+    "packages/animator/src/timeline/types.ts",
+    "packages/animator/src/timeline/createTimeline.ts",
+    "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+   ],
+   "size": "design",
+   "cause": "loop policy substitutes for actual playback status",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The transport mistakes the start of a later lap for the end of reverse playback.",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:10 (isAdvancing)",
+   "severity": "medium",
+   "scenario": "On a looping timeline, seek past the first lap, seek to zero within the current lap, then reverse. The animator can continue back into the preceding lap because its lap index is above zero. The transport briefly shows Play and can stop refreshing if its pending frame samples that boundary. A Play action at that position also seeks to the end of the current lap unnecessarily.",
+   "fix": [
+    "packages/animator/src/timeline/types.ts",
+    "packages/animator/src/timeline/createTimeline.ts"
+   ],
+   "size": "design",
+   "cause": "local time loses the lap index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Zoom edits throw when the optional commit callback is absent.",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:56 (ZoomControl)",
+   "severity": "medium",
+   "scenario": "Render ZoomControl with zoom and onZoomInput only, as the props and edit protocol permit. Releasing a slider edit calls undefined. Committing a finite percentage in the number field reaches the same error at line 74.",
+   "size": "function",
+   "cause": "optional callback invoked unconditionally on both commit paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A custom time format can make the transport resize as it plays.",
+   "where": "packages/ui/src/components/Transport/Transport.tsx:96 (PlayheadReadout)",
+   "severity": "low",
+   "scenario": "Use formatTime to show “Start”, “End”, and a longer string such as “Playing 5.00 of 12.00 seconds” between the endpoints. In a content-sized transport the hidden sizer only reserves room for the short endpoint strings, so the row changes width on leaving the start and on reaching the end.",
+   "size": "design",
+   "cause": "endpoint samples cannot bound a custom formatter's width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The Zoom slider announces log coordinates instead of the current percentage.",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:54 (ZoomControl)",
+   "severity": "medium",
+   "scenario": "At actual size the number field shows 100%, but a screen reader focusing the slider gets “Zoom” with a numeric value of 0. At 50% it gets -1. Providing a localized percentage as value text would communicate the same zoom as the field.",
+   "size": "function",
+   "cause": "track coordinate is exposed as the accessible value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The Zoom slider's arrows can move it opposite the direction pressed.",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:53 (ZoomControl)",
+   "severity": "medium",
+   "scenario": "With the default range, type 600% and then press Right on the slider. The last octave detent is 400%, so the slider's stop-stepping code returns 400% when it finds no higher stop. Right should move toward 800% or leave the value alone. Left below the lowest octave has the mirror failure.",
+   "size": "function",
+   "cause": "octave stops exclude the selectable endpoints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A held ref removes an accessible description it never installed.",
+   "where": "packages/ui/src/components/heldItem.ts:37 (useHeldAriaRef)",
+   "severity": "low",
+   "scenario": "Attach the hook with held=true and no reason to a row with an existing aria-description, then toggle held to false while keeping that description prop unchanged. Teardown unconditionally deletes the description, and React sees no prop change to restore it.",
+   "size": "function",
+   "cause": "attribute cleanup ignores ownership and prior values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Transport story controls cannot update playback state.",
+   "where": "packages/ui/src/components/Transport/Transport.stories.tsx:22 (Harness)",
+   "severity": "low",
+   "scenario": "Open Full in Forge and change the playing control from false to true, or enter a different playhead. The updated args reach Harness, but useState uses those args only on mount and the saved values overwrite the incoming props. The preview keeps the previous button and playhead state.",
+   "size": "function",
+   "cause": "interactive story state shadows live args",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The Zoom story ignores edits to its zoom control.",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.stories.tsx:17 (Default.render)",
+   "severity": "low",
+   "scenario": "In Forge, change the Default story's zoom arg from 1 to 2. The story keeps rendering the old slider position and percentage because the zoom prop always comes from local state seeded at mount. WideRange reuses the same render and has the same failure.",
+   "size": "function",
+   "cause": "interactive story state shadows the live zoom arg",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A tooltip mutates the portal container during render.",
+   "where": "packages/ui/src/components/Tooltip/Tooltip.tsx:179 (TooltipOverlay)",
+   "severity": "low",
+   "scenario": "Render a closed tooltip with a positioned portal container in a concurrent update that is abandoned → the container still gains a frame because the memo appends it before the open check and before React commits. Abandoned renders should leave the DOM alone.",
+   "fix": [
+    "packages/ui/src/overlays/overlayFrame.ts"
+   ],
+   "size": "function",
+   "cause": "DOM append in render-phase memo",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An active scrub continues seeking after its playback handle is replaced.",
+   "where": "packages/ui/src/components/Transport/AnimatedTransport.tsx:17 (AnimatedTransport)",
+   "severity": "medium",
+   "scenario": "Start dragging the scrubber on timeline A, replace the handle prop with timeline B, then move or cancel the drag → Slider retains A's captured drag bounds and starting value but calls the latest onSeek, changing B using A's gesture. Changing handles should end the old scrub without applying it to B.",
+   "size": "function",
+   "cause": "in-flight slider session survives a handle swap",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A paused transport can miss a handle update that occurs before its subscriptions attach.",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:20 (useTimelinePlayback)",
+   "severity": "medium",
+   "scenario": "Mount with a paused handle at zero while a parent layout effect seeks it to 500 ms → the seek occurs before the playback subscription exists. The passive frame effect sees a paused handle and requests nothing, leaving the initial position displayed until another event or render.",
+   "size": "function",
+   "cause": "passive subscriptions do not reconcile the initial snapshot",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Play remains actionable after its playback handle has been canceled.",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:44 (useTimelinePlayback)",
+   "severity": "medium",
+   "scenario": "Cancel the displayed handle at its end and press Play → the callback seeks to zero and requests a frame even though the canceled handle cannot be revived. The playhead jumps without playing, and subsequent Play presses still cannot start it. Play should be unavailable once the handle is canceled.",
+   "fix": [
+    "packages/ui/src/components/Transport/Transport.tsx"
+   ],
+   "size": "design",
+   "cause": "play action ignores irreversible cancellation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Canceling a rate slider drag can restore the wrong playback speed.",
+   "where": "packages/ui/src/components/Transport/Transport.tsx:132 (Transport)",
+   "severity": "medium",
+   "scenario": "Mount a controlled transport at 1.5x with the default rates. Drag to 2x and let the caller render that preview, then cancel. The 1.5x detent has disappeared, so the saved starting index now decodes as 2x through the latest onInput handler. Cancellation should restore 1.5x.",
+   "fix": [
+    "packages/ui/src/components/Transport/Transport.tsx"
+   ],
+   "size": "function",
+   "cause": "detent indices remapped during an edit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Playing an endless timeline backward from zero throws.",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:52 (useTimelinePlayback)",
+   "severity": "low",
+   "scenario": "Supply an animator timeline with duration Infinity, hide the scrub bar, and turn Reverse on at time zero. Clicking Play calls seek(Infinity), which the timeline rejects with a RangeError. With no finite backward restart point, the transport should leave the control unavailable or handle the boundary without seeking.",
+   "fix": [
+    "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+   ],
+   "size": "function",
+   "cause": "restart assumes a finite end time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The zoom field and slider show different values after the zoom range narrows.",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:65 (ZoomControl)",
+   "severity": "low",
+   "scenario": "Render at 400% and lower max to 2 while the parent still supplies zoom=4. The slider parks at its 200% end, while the controlled field receives 4 and still reads 400%. Both parts should show the same current zoom and apply the bounds consistently.",
+   "fix": [
+    "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+   ],
+   "size": "line",
+   "cause": "only the slider clamps the displayed value",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A rect-anchored tooltip throws during server rendering",
+   "where": "packages/ui/src/components/Tooltip/Tooltip.tsx:120 (Tooltip)",
+   "severity": "medium",
+   "scenario": "Server-render a tooltip with a known anchor rectangle and open={false} → Tooltip still renders RectAnchor, which reads document.body and creates a portal during render. The server should be able to render the closed tooltip and leave anchor mounting to the client.",
+   "fix": [
+    "packages/ui/src/overlays/rectAnchor.tsx"
+   ],
+   "size": "function",
+   "cause": "unconditional render of a browser-only portal",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An unrelated tooltip description prevents Escape from reaching the focused control",
+   "where": "packages/ui/src/components/Tooltip/Tooltip.tsx:62 (focusOnTrigger)",
+   "severity": "low",
+   "scenario": "Focus an editor with aria-describedby pointing to its own persistent role=\"tooltip\" help, hover a different kit tooltip, then press Escape → the unrelated description is taken as evidence that the editor triggered the open tooltip. React Aria's document-level stop remains in effect so the editor misses Escape.",
+   "size": "function",
+   "cause": "described element is checked without matching the active tooltip",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Dragging away from an off-list playback rate changes which rates the slider's detent indices represent mid-drag",
+   "where": "packages/ui/src/components/Transport/Transport.tsx:132 (Transport)",
+   "severity": "medium",
+   "scenario": "Render a controlled transport with rates [0.5, 1, 2] and current rate 0.75. Drag toward 1, accepting the live callback → once the rate reaches 1, the 0.75 detent disappears. The active drag still generates indices in the original four-stop range while the latest callback reads the three-stop array. Index 2 can select 2 instead of 1, and index 3 can throw on items[3].value.",
+   "size": "function",
+   "cause": "detent list rebuilt during a live drag",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The scrubber's spoken time mixes localized numbers with English units",
+   "where": "packages/ui/src/components/Transport/timeText.ts:11 (secondsText)",
+   "severity": "low",
+   "scenario": "Use Transport in a French field locale and focus the scrubber at 1500 ms → its accessible value is \"1,50 seconds\". The unit should be formatted for the same locale as the number.",
+   "size": "function",
+   "cause": "hard-coded spoken unit",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part10",
+ "lines": 1249,
+ "firstArea": "ui.components.part10_2"
+}
