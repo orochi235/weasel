@@ -1,0 +1,628 @@
+{
+ "area": "ui.overlays",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/icons.table.ts",
+  "packages/ui/src/index.ts",
+  "packages/ui/src/isRendered.ts",
+  "packages/ui/src/kitSettings.ts",
+  "packages/ui/src/measureContext.ts",
+  "packages/ui/src/nativeProps.ts",
+  "packages/ui/src/nodeText.ts",
+  "packages/ui/src/optionKey.ts",
+  "packages/ui/src/overlays/blockFrame.ts",
+  "packages/ui/src/overlays/overlayAnimation.ts",
+  "packages/ui/src/overlays/overlayFrame.module.css",
+  "packages/ui/src/overlays/overlayFrame.ts",
+  "packages/ui/src/overlays/portalHost.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.014249600000000001,
+   "minutes": 0.13853333333333334,
+   "at": "2026-12-05T18:25:23.812Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2604336,
+   "minutes": 2.25695,
+   "at": "2026-12-05T18:27:41.358Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.205338,
+   "minutes": 1.8302166666666666,
+   "at": "2026-12-05T18:29:31.802Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.21694040000000003,
+   "minutes": 2.1938,
+   "at": "2026-12-05T18:31:44.146Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2551988,
+   "minutes": 2.451333333333333,
+   "at": "2026-12-05T18:34:11.655Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An infinite animation on an overlay can keep it mounted after close.",
+   "where": "packages/ui/src/overlays/overlayAnimation.ts:40",
+   "severity": "medium",
+   "scenario": "If the overlay has a consumer animation with infinite iterations when it closes, the animation's finished promise never resolves and the exit callback at line 47 never runs.",
+   "cause": "The exit logic waits for every animation returned by the element.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Toast duration settings accept zero and then ignore it",
+   "where": "packages/ui/src/kitSettings.ts:68 (uiKitSettingsSchema)",
+   "severity": "medium",
+   "scenario": "Set the Toasts Duration preference to its allowed minimum of 0 ms and show a toast with no explicit timeout. It stays for the 8-second default and logs a development warning. Every value offered as a duration should have a defined effect.",
+   "size": "line",
+   "cause": "shared zero-inclusive range conflicts with toast validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "will-change: transform-origin falsely captures a fixed overlay",
+   "where": "packages/ui/src/overlays/blockFrame.ts:35 (holdsPositioned)",
+   "severity": "medium",
+   "scenario": "Place a positioned portal host 150 px below the viewport top with will-change: transform-origin. The browser still positions the fixed overlay frame against the viewport, but containingBlock returns the host and targetInFrame writes its host-relative top of -150 px into viewport coordinates. The overlay then collides against an incorrectly positioned frame.",
+   "size": "line",
+   "cause": "substring matching on CSS property names",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A preserve-3d host is missed when locating a fixed frame's containing block",
+   "where": "packages/ui/src/overlays/blockFrame.ts:24 (holdsPositioned)",
+   "severity": "low",
+   "scenario": "Open a popover in a positioned theme host with transform-style: preserve-3d and a nonzero client origin in a browser where fixed offsetParent is null. The fixed frame is laid out relative to the host, but containingBlock returns the viewport, so targetInFrame writes viewport offsets into host coordinates and uses the wrong visible bounds.",
+   "size": "line",
+   "cause": "missing transform-style containing-block trigger",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A nested overlay provider loses to an outer React Aria portal target",
+   "where": "packages/ui/src/overlays/portalHost.tsx:92 (useOverlayTarget)",
+   "severity": "medium",
+   "scenario": "Inside an overlay rendered through useOverlayPortal().provide, mount a second OverlayPortalProvider for another themed container and render a bare Popover. The Popover uses the outer React Aria container before consulting the inner assignment, while overlays using useOverlayPortal directly use the inner container.",
+   "size": "function",
+   "cause": "precedence ignores the inner Weasel provider",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Theme host lookup stays stale when the same ancestor changes its host attributes",
+   "where": "packages/ui/src/overlays/portalHost.tsx:126 (useOverlayPortal)",
+   "severity": "medium",
+   "scenario": "Mount a closed tooltip with its anchor under an ordinary element, apply a scoped theme to that same element after mount, and then open the tooltip. The anchor and choosing flag are stable, so the tooltip retains the old portal target and inherits the wrong theme.",
+   "size": "function",
+   "cause": "memo keys omit changes to DOM ancestry and host attributes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Measuring a button label consumes single-use iterable children",
+   "where": "packages/ui/src/nodeText.ts:8 (nodeText)",
+   "severity": "low",
+   "scenario": "Pass a generator yielding 'Save' as a Button's children. Button calls buttonFaceOf before rendering its label, which exhausts the generator through Array.from. The button then hands the exhausted generator to React and its label is empty.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.tsx"
+   ],
+   "size": "design",
+   "cause": "measurement iterates the same single-use children later passed to React",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A closed popover can leave a scrollport wider than its content",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:133 (mountOverlayFrame)",
+   "severity": "medium",
+   "scenario": "Open and close a popover inside an overflow-auto panel drawn with transform: scale(1.5), then shrink the panel from 400 to 200 CSS px. The absolutely positioned frame created for the popover keeps its old 400 px width in the DOM and creates horizontal overflow after the popover has gone.",
+   "fix": [
+    "packages/ui/src/components/Popover/Popover.tsx",
+    "packages/ui/src/components/Tooltip/Tooltip.tsx"
+   ],
+   "size": "design",
+   "cause": "cached frame stays mounted with stale geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A static zoomed portal host skips coordinate conversion",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:133 (mountOverlayFrame)",
+   "severity": "medium",
+   "scenario": "Put a Popover in a static themed host with zoom: 2 and no positioned ancestors. The frame is skipped because the containing block is the root, and targetInBlockUnits also returns the original client coordinates because the root frame has scale 1. The popover's CSS offsets are still zoomed, placing it too far from the viewport origin.",
+   "fix": [
+    "packages/ui/src/overlays/blockFrame.ts"
+   ],
+   "size": "design",
+   "cause": "scale is inferred only from the containing block",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Overlay measurements drop scaling in a same-origin iframe",
+   "where": "packages/ui/src/overlays/blockFrame.ts:67 (blockFrame)",
+   "severity": "medium",
+   "scenario": "From the parent window, portal a popover into a transformed host in a same-origin iframe. Its host is an HTMLElement of the iframe's realm, so blockFrame returns the unscaled viewport sentinel. The popover frame is sized and positioned in the wrong units.",
+   "fix": [
+    "packages/ui/src/overlays/overlayFrame.ts"
+   ],
+   "size": "function",
+   "cause": "HTMLElement checks use the caller's realm",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A toolbar mounted under a hidden ancestor loses its keyboard entry point",
+   "where": "packages/ui/src/isRendered.ts:5 (isRendered)",
+   "severity": "medium",
+   "scenario": "In a browser with checkVisibility, mount a roving toolbar inside an ancestor that has display: none. All items receive tabIndex -1, because checkVisibility looks above the supplied toolbar boundary. Reveal the ancestor by changing its class without rerendering the toolbar. Its observer only watches inside the toolbar, so the toolbar remains absent from Tab order. The fallback deliberately keeps a stop across this sequence.",
+   "size": "function",
+   "cause": "native visibility check ignores the within boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Text measurement omits labels rendered by child components.",
+   "where": "packages/ui/src/nodeText.ts:7 (nodeText)",
+   "severity": "medium",
+   "scenario": "A caller uses a text-only translation component such as <FormattedMessage id=\"save\" /> as a Button label in a measured bar. The element has no children prop, so nodeText returns an empty string even though React renders the translation. The bar measures the button without its label width.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.tsx",
+    "packages/ui/src/components/ItemList/domItemList.tsx"
+   ],
+   "size": "design",
+   "cause": "element children are used as rendered text",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Positioned body hosts bypass the viewport placement correction.",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:131 (mountOverlayFrame)",
+   "severity": "medium",
+   "scenario": "A page sets body { position: relative; margin: 24px } and uses portalContainer={null} for a popover. Body is the browser's containing block for the absolute overlay, yet the frame code skips it and the unscaled target fallback leaves its rect unchanged. React Aria still gets the positioned-container geometry that the frame exists to correct.",
+   "size": "function",
+   "cause": "unconditional body exemption",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The visibility fallback includes controls hidden by content-visibility.",
+   "where": "packages/ui/src/isRendered.ts:10 (isRendered)",
+   "severity": "low",
+   "scenario": "In a browser without checkVisibility, set content-visibility: hidden on a section containing buttons. The section remains laid out, but the browser skips its contents. The fallback sees ordinary display values and includes the buttons in createDomFocusScope's tab order.",
+   "size": "line",
+   "cause": "ancestor fallback checks display alone",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Containing-block lookup misses a fixed containing block across a shadow boundary.",
+   "where": "packages/ui/src/overlays/blockFrame.ts:56 (containingBlock)",
+   "severity": "low",
+   "scenario": "Open a Popover into a positioned div inside a shadow root whose host has a translated transform. The fixed frame is positioned by the browser against the transformed shadow host. The parentElement walk stops at the shadow root, so frame layout uses viewport coordinates and positions its collision boundary at the wrong screen origin.",
+   "fix": [
+    "packages/ui/src/overlays/overlayFrame.ts"
+   ],
+   "size": "design",
+   "cause": "ancestor walks stop at a shadow root",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A zero-scale host produces invalid overlay frame coordinates.",
+   "where": "packages/ui/src/overlays/blockFrame.ts:81 (scaleOf)",
+   "severity": "low",
+   "scenario": "A popup opens while its containing panel starts a scale-in animation at `scale(0)`. Its offset size is positive and its client size is zero, so frame layout divides by zero and writes coordinates such as `NaNpx`. The placement needs usable coordinates or must wait for a measurable frame.",
+   "fix": [
+    "packages/ui/src/overlays/overlayFrame.ts"
+   ],
+   "size": "function",
+   "cause": "degenerate scale accepted as an invertible mapping",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Overlay frames remain in the portal host after teardown.",
+   "where": "packages/ui/src/overlays/overlayFrame.ts:135 (mountOverlayFrame)",
+   "severity": "medium",
+   "scenario": "Mount a Tooltip in a positioned host and unmount the Tooltip while the host stays mounted. Frame creation appends a div and its boundary during render, and the callers never release them. The orphan stays in the host's DOM and can keep changing selectors such as `:last-child` after all overlay users are gone.",
+   "fix": [
+    "packages/ui/src/components/Popover/Popover.tsx",
+    "packages/ui/src/components/Tooltip/Tooltip.tsx"
+   ],
+   "size": "design",
+   "cause": "render-time DOM insertion without lifecycle ownership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Zoomed popover frames lose the popover stacking level.",
+   "where": "packages/ui/src/overlays/overlayFrame.module.css:13 (.fixed)",
+   "severity": "medium",
+   "scenario": "Place a default Popover in a positioned host with `zoom: 0.8` next to a positioned toolbar with z-index 1 in the same stacking context. The absolute frame has auto z-index and the popover can appear beneath the toolbar. At unit zoom the fixed frame supplies the popover stacking level.",
+   "size": "design",
+   "cause": "stacking level scoped to fixed positioning",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/overlays/overlayFrame.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Entry setup cancels the transition started by the entry styles.",
+   "where": "packages/ui/src/overlays/overlayAnimation.ts:18 (useEnterAnimation)",
+   "severity": "medium",
+   "scenario": "Style a tooltip to transition opacity when `data-entering` appears after placement becomes ready. The layout effect runs after React sets the attribute and cancels every CSS transition on the element, including the new opacity transition it should wait for.",
+   "size": "function",
+   "cause": "pre-placement transitions and entry transitions are canceled together",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The visibility check misses hidden controls in browsers that use the original visibility option name.",
+   "where": "packages/ui/src/isRendered.ts:5 (isRendered)",
+   "severity": "low",
+   "scenario": "Use a roving toolbar in a Chromium-based WebView that supports checkVisibility and its original `checkVisibilityCSS` option. A button with `visibility: hidden` still has a layout box, and the WebView ignores the newer `visibilityProperty` option. Arrow navigation can select a hidden button and fail to move focus.",
+   "size": "line",
+   "cause": "native fast path passes only the newer visibility option",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Explicit body portals can mount outside the trigger's iframe.",
+   "where": "packages/ui/src/overlays/portalHost.tsx:101 (theBody)",
+   "severity": "medium",
+   "scenario": "Mount a Tooltip through a React portal into a same-origin iframe and give it `portalContainer={null}`. The provider targets the outer document's body. The tooltip is therefore absent from the iframe and its placement uses a trigger rect measured in a different viewport.",
+   "size": "function",
+   "cause": "body fallback uses the ambient document instead of the anchor's owner document",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The visibility fallback treats detached elements as rendered.",
+   "where": "packages/ui/src/isRendered.ts:6 (isRendered)",
+   "severity": "low",
+   "scenario": "In a browser without checkVisibility, create a visible button in a staging div that has not been attached to the document. The fallback can return true from its computed styles, while the button has no rendered box and cannot take focus.",
+   "size": "line",
+   "cause": "missing connection check in fallback",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A static motion-path host is skipped when locating a fixed overlay's containing block.",
+   "where": "packages/ui/src/overlays/blockFrame.ts:27 (holdsPositioned)",
+   "severity": "low",
+   "scenario": "Put a bare Popover in a static themed host with transform-style: preserve-3d or offset-path set. The browser positions the popover in that host, but the frame's search skips it and can conclude that React Aria is placing against the viewport. The popover then uses the wrong placement boundary and can be shifted by the host's offset.",
+   "size": "line",
+   "cause": "missing containing-block properties",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The legacy visibility walk stops at shadow boundaries and misses hidden ancestors beyond them.",
+   "where": "packages/ui/src/isRendered.ts:10 (isRendered)",
+   "severity": "low",
+   "scenario": "In a browser without checkVisibility, a button with visibility: visible inside a shadow root can be reported drawn after the shadow host is set to display: none. The walk reaches the shadow root's top-level element and stops before checking the host that hides the button.",
+   "size": "function",
+   "cause": "parentElement traversal ignores the composed tree",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.part1",
+ "lines": 850,
+ "firstArea": "ui.part1_3"
+}
