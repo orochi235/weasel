@@ -4,6 +4,7 @@ import { textOf } from './kind';
 import { decimal } from './kinds/plain';
 import { fraction, percent } from './kinds/proportion';
 import { duration, unit } from './kinds/measure';
+import { scientific } from './kinds/scientific';
 import { registerDisplayKind } from './present';
 import { tag } from './quantity';
 
@@ -53,6 +54,12 @@ describe('presentRange', () => {
         '<span data-part="separator">–</span>' +
         '<data value="2"><span data-part="number">2</span></data></span>',
     );
+  });
+
+  it('reads a negative exponent after localized digits as no minus sign on the end', () => {
+    const range = presentRange(0.01, 0.02, scientific({ form: 'e' }), { locale: 'ar-EG' });
+    expect(range.text).not.toContain(' – ');
+    expect(presentRange(-0.01, 0.02, scientific({ form: 'e' }), { locale: 'ar-EG' }).text).toContain(' – ');
   });
 
   it('keeps both units where the same glyph means different measures', () => {

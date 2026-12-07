@@ -51,7 +51,7 @@ function rangeEnds(from: Quantity, to: Quantity, fallback?: Display, options?: P
 }
 
 /** Whether an end shows a minus sign: a negative that rounds to 0 shows none. */
-const showsNegative = (parts: readonly Part[]) => /^\D*[-\u2212]/.test(textOf(parts));
+const showsNegative = (parts: readonly Part[]) => /^\P{Nd}*[-\u2212]/u.test(textOf(parts));
 
 function rangeSeparator(a: readonly Part[], b: readonly Part[], options?: RangeOptions): string {
   return options?.separator ?? (showsNegative(a) || showsNegative(b) ? ' – ' : '–');
