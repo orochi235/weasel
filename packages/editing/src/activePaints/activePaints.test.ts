@@ -102,4 +102,33 @@ describe('createActivePaints', () => {
     p.setFocusedColor('#ff0000');
     expect(p.get().fill).toEqual({ color: '#ff0000', opacity: 128 / 255 });
   });
+
+  it('stores a paint set whole in the same spelling as one set by color', () => {
+    const p = createActivePaints();
+    p.setFill({ kind: 'solid', color: '#ff000080' });
+    p.setStroke({ kind: 'solid', color: '#FF0000' });
+    expect(p.get().fill).toEqual({ color: '#ff0000', opacity: 128 / 255 });
+    expect(p.get().stroke).toEqual({ color: '#ff0000' });
+    p.setFocused({ kind: 'solid', color: '#00ff0080' });
+    expect(p.get().fill).toEqual({ color: '#00ff00', opacity: 128 / 255 });
+  });
+
+  it('toggles a paint back to what it was before none, not to its default', () => {
+    const p = createActivePaints();
+    p.setFillColor('#ff0000');
+    p.toggleFocusedNone();
+    expect(p.get().fill).toBeNull();
+    p.toggleFocusedNone();
+    expect(p.get().fill).toEqual({ color: '#ff0000' });
+  });
+
+  it('tells a subscriber of a swap once, with both paints already exchanged', () => {
+    const p = createActivePaints();
+    p.setFillColor('#ff0000');
+    p.setStrokeColor('#0000ff');
+    const seen: unknown[] = [];
+    p.subscribe(() => seen.push({ fill: p.get().fill, stroke: p.get().stroke }));
+    p.swap();
+    expect(seen).toEqual([{ fill: { color: '#0000ff' }, stroke: { color: '#ff0000' } }]);
+  });
 });

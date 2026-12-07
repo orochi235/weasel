@@ -4,7 +4,7 @@ import { asNodeId, createScene, type PathEffect } from '@weasel-js/core';
 import { createMeasurements } from '@weasel-js/measure';
 import { useState } from 'react';
 import { ANNOTATION_LAYER, DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
-import { SelectionProperties } from './sidebarPanels';
+import { backgroundHex, SelectionProperties } from './sidebarPanels';
 import { SurfaceHostContext } from './surfaces/hostContext';
 import type { SidebarHost } from './surfaces/types';
 import { renderWithIcons } from './testIcons';
@@ -47,5 +47,18 @@ describe('SelectionProperties on a path-effect node', () => {
     renderWithIcons(<Host kind={kind} />);
     expect(screen.getByText(title)).toBeTruthy();
     expect(screen.queryByText('Unknown')).toBeNull();
+  });
+});
+
+describe('backgroundHex', () => {
+  it('converts a CSS color to the #rrggbbaa the background field holds, rather than showing black', () => {
+    expect(backgroundHex('white')).toBe('#ffffffff');
+    expect(backgroundHex('rgb(255, 0, 0)')).toBe('#ff0000ff');
+    expect(backgroundHex('transparent')).toBe('#00000000');
+    expect(backgroundHex('#abc')).toBe('#aabbccff');
+  });
+
+  it('shows a color it cannot read as the default white', () => {
+    expect(backgroundHex('not a color')).toBe('#ffffffff');
   });
 });

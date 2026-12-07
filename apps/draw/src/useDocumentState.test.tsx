@@ -63,6 +63,15 @@ describe('useDocumentState', () => {
     expect(pages.goTo).toHaveBeenCalledWith('page-2');
   });
 
+  it('keeps a landscape page landscape when its paper size changes, and reads its size either way up', () => {
+    const placed = layoutPages([{ id: 'page-1', width: 1056, height: 816 }]);
+    const pages = { ...pagesShowing(0), placed, shown: placed[0]! };
+    const { result } = renderHook(() => useDocumentState(drawScene(), pages, false));
+    expect(result.current.paperSize).toBe('letter');
+    act(() => result.current.setPaperSize('legal'));
+    expect(pages.resize).toHaveBeenCalledWith('page-1', { width: 1344, height: 816 });
+  });
+
   it('changes nothing with no page shown', () => {
     const pages = pagesShowing(null);
     const { result } = renderHook(() => useDocumentState(drawScene(), pages, false));

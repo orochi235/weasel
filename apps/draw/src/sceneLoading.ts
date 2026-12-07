@@ -42,10 +42,18 @@ export function loadInitial(): DrawSpec[] {
  *  background saved beside the scene, as one was before it was the scene's, is taken in where the scene
  *  names none. */
 export function loadInitialDoc(): SerializedDoc | undefined {
-  const saved = readStored(LS_KEY, (value) => docFromSnapshot(savedScene(value)), () => undefined, sessionRecords());
+  const saved = readStored(LS_KEY, docOf, () => undefined, sessionRecords());
   const legacy = loadDoc().backgroundColor;
   if (saved?.[BACKGROUND_KEY] !== undefined || isDefaultBackground(legacy)) return saved;
   return { ...saved, [BACKGROUND_KEY]: legacy };
+}
+
+/** A saved drawing's document values, read only where {@link loadInitial} reads its nodes, so a drawing it
+ *  rejects for them dresses the starter scene in none of its values. */
+function docOf(value: unknown): SerializedDoc | undefined {
+  const json = savedScene(value);
+  specsOf(json);
+  return docFromSnapshot(json);
 }
 
 /** The pages a drawing saved before draw had pages gets: one of the paper size its document settings kept. */

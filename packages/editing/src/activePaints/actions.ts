@@ -46,7 +46,7 @@ export const COLOR_RESET_PARAMS: PrefGroup = pref.group('Reset colors', {
 export const COLOR_TOGGLE_NONE_PARAMS: PrefGroup = pref.group('Toggle none', {
   slot: pref.enum('Paint', 'focused', [
     { value: 'focused', label: 'Focused' }, { value: 'fill', label: 'Fill' }, { value: 'stroke', label: 'Stroke' },
-  ], { description: 'Which paint it toggles between none and its default.' }),
+  ], { description: 'Which paint it toggles between none and the paint it had.' }),
 });
 
 /** `color.focus`'s params as a form. */
@@ -114,7 +114,7 @@ export const colorSwapFocusAction: Action = {
   },
 };
 
-/** Toggles a paint, the focused one by default, between none and its default (/). */
+/** Toggles a paint, the focused one by default, between none and the paint it had, or its default (/). */
 export const colorToggleNoneAction: Action = {
   id: 'color.toggleNone',
   label: 'Toggle none',

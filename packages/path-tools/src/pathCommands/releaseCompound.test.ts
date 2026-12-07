@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '@weasel-js/history';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import { ActionDisabledReason, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
 import { asNodeId, createScene, defaultCommitAdapter, pathFromD, type NodeId, type Op } from '@weasel-js/core';
+import { PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
 import { releaseCompoundAction } from './releaseCompound';
 
 type Data = { path?: unknown; label?: string; stroke?: unknown; constraints?: unknown; warp?: unknown };
@@ -104,5 +105,40 @@ describe('releaseCompoundAction', () => {
     expect(enabled('below', 'compound')).toBe(true);
     expect(enabled('below', 'top')).not.toBe(true);
     expect(enabled()).not.toBe(true);
+  });
+
+  it('is enabled for a subpath that opens after a close without its own move', () => {
+    const { scene, enabled, release } = setup();
+    const id = asNodeId('compound');
+    const node = scene.get(id)!;
+    const path = {
+      ...pathFromD('M20 0 L30 0 L30 10 Z'),
+      commands: Uint8Array.of(PATH_M, PATH_L, PATH_L, PATH_Z, PATH_L, PATH_L, PATH_Z),
+      coords: Float32Array.of(20, 0, 30, 0, 30, 10, 40, 0, 40, 10),
+    };
+    scene.update(id, { data: { ...node.data, path, stroke: { width: 1, vertexWidths: [1, 2, 3, 4, 5] } } });
+    expect(enabled('compound')).toBe(true);
+    const [a, b] = release('compound').map((piece) => (scene.get(piece)!.data.stroke as { vertexWidths: number[] }).vertexWidths);
+    expect(a).toEqual([1, 2, 3]);
+    expect(b).toEqual([Number.NaN, 4, 5]);
+  });
+
+  it("keeps the compound path's children, lifted out beside its pieces", () => {
+    const { scene, g, release } = setup();
+    const kid = scene.add({ kind: 'mark', layer: 'default', parent: asNodeId('compound'), pose: box(25), data: { path: square(25) } });
+    const out = release('compound');
+    expect(scene.get(kid)).toBeDefined();
+    // Placed at 25 inside the compound path at 20, it stays drawn at 45, now inside the group at 0.
+    expect(scene.get(kid)!.pose).toEqual(box(45));
+    expect(scene.childrenOf(g)).toEqual([asNodeId('below'), ...out, kid, asNodeId('above')]);
+  });
+
+  it('is disabled, rather than throwing, when the release would remove a locked node', () => {
+    const { scene, enabled, release } = setup();
+    const kid = scene.add({ kind: 'mark', layer: 'default', parent: asNodeId('compound'), pose: box(25), data: { path: square(25) } });
+    scene.setLocked(kid, true);
+    expect(enabled('compound')).toBe(ActionDisabledReason.Locked);
+    expect(() => release('compound')).not.toThrow();
+    expect(scene.get(asNodeId('compound'))).toBeDefined();
   });
 });

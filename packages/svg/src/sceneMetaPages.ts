@@ -1,6 +1,6 @@
 /**
  * A document's pages and background in the scene vocabulary. The root holds one `<wzs:page id name width
- * height>` element per page, in page order. A page's background is a leading `<path>` filling the page,
+ * height meta>` element per page, in page order, `meta` the page's own meta as JSON. A page's background is a leading `<path>` filling the page,
  * marked `wzs:role="background"`, so a reader draws it and weasel reads it back as the document's color
  * rather than as a shape.
  */
@@ -13,7 +13,13 @@ import type { NamespacedElement, NamespaceMeta, ParseResult, SvgNode, SvgPathNod
 /** The `wzs:page` elements listing `pages`. */
 export function pageElements(pages: readonly Page[]): NamespacedElement[] {
   return pages.map((p) => ({
-    attrs: { id: p.id, ...(p.name !== undefined ? { name: p.name } : {}), width: String(p.width), height: String(p.height) },
+    attrs: {
+      id: p.id,
+      ...(p.name !== undefined ? { name: p.name } : {}),
+      width: String(p.width),
+      height: String(p.height),
+      ...(p.meta && Object.keys(p.meta).length > 0 ? { meta: JSON.stringify(p.meta) } : {}),
+    },
   }));
 }
 
@@ -38,9 +44,21 @@ export function svgDocumentPages(parsed: Pick<ParseResult, 'documentMeta'>): Pag
     const id = attrs.id;
     if (!id || seen.has(id) || !isPageSide(width) || !isPageSide(height)) return undefined;
     seen.add(id);
-    pages.push({ id, ...(attrs.name !== undefined ? { name: attrs.name } : {}), width, height });
+    const meta = pageMetaOf(attrs.meta);
+    pages.push({ id, ...(attrs.name !== undefined ? { name: attrs.name } : {}), width, height, ...(meta ? { meta } : {}) });
   }
   return pages;
+}
+
+/** The page meta a `meta` attribute holds, or `undefined` where it holds none or none that reads as an object. */
+function pageMetaOf(text: string | undefined): Record<string, unknown> | undefined {
+  if (text === undefined) return undefined;
+  try {
+    const meta: unknown = JSON.parse(text);
+    return meta !== null && typeof meta === 'object' && !Array.isArray(meta) ? (meta as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** A page's background as the node written first for it. */

@@ -3,11 +3,12 @@ import { AnchorFields } from '@weasel-js/ui-canvas/components/inspector/AnchorFi
 import { HistoryList } from '@weasel-js/ui/components/HistoryList';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import { SwatchStrip } from '@weasel-js/ui/components/SwatchStrip';
-import { solidColorOf, toHex8 } from '@weasel-js/paint';
+import { byteHex, parseColorBytes, solidColorOf } from '@weasel-js/paint';
 import { type ReactElement, useCallback, useSyncExternalStore } from 'react';
 import { CSS_LENGTH_UNITS } from '@weasel-js/quantity';
 import { LayersContent } from './LayersPanel';
 import { DRAW_NODE_ROUTING, drawKindLabel } from './nodeKinds';
+import { DEFAULT_BG_COLOR } from './docPersistence';
 import { DRAW_FEATURES } from './drawFeatures';
 import { WD_RENDERERS } from './paintRenderers';
 import { useSurfaceHost } from './surfaces/hostContext';
@@ -89,8 +90,12 @@ export function DocumentLayers(): ReactElement {
   );
 }
 
-/** The document background as the `#rrggbbaa` an alpha color leaf holds. */
+/** The document background as the `#rrggbbaa` an alpha color leaf holds: a CSS color converted, one that cannot be
+ *  read shown as the default white. */
 export const backgroundHex = (color: string): string => {
-  const hex8 = toHex8(color);
-  return hex8.startsWith('#') && hex8.length >= 7 ? hex8 : '#000000ff';
+  try {
+    return `#${parseColorBytes(color).map(byteHex).join('')}`;
+  } catch {
+    return backgroundHex(DEFAULT_BG_COLOR);
+  }
 };

@@ -8,6 +8,6 @@ export const DRAW_ICONS = [drawIcons, pathToolsIcons];
 /** A `render` wrapper with every table WeaselDraw draws from registered. */
 export const withIcons = iconsWrapper(DRAW_ICONS);
 
-/** `render` inside {@link withIcons}. */
+/** `render` inside {@link withIcons}, with any `icons` the options give registered beside WeaselDraw's. */
 export const renderWithIcons: typeof renderWithKitIcons = (ui, options = {}) =>
-  renderWithKitIcons(ui, { icons: DRAW_ICONS, ...options });
+  renderWithKitIcons(ui, { ...options, icons: [...DRAW_ICONS, ...(options.icons ?? [])] });

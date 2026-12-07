@@ -51,4 +51,18 @@ describe('useMachineFontOutlines', () => {
     await act(async () => { for (const p of fonts.pending) p.refuse(); });
     expect(onRefused).toHaveBeenCalledTimes(1);
   });
+
+  it('leaves the switch on when only a request a later switch-on replaced is refused', async () => {
+    const onRefused = vi.fn();
+    const { rerender } = mount(onRefused);
+    rerender({ enabled: true });
+    rerender({ enabled: false });
+    rerender({ enabled: true });
+    await act(async () => {
+      fonts.pending[0]!.refuse();
+      fonts.pending[1]!.finish();
+    });
+    expect(onRefused).not.toHaveBeenCalled();
+    expect(fonts.enabled).toBe(true);
+  });
 });

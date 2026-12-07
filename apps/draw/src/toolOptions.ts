@@ -1,10 +1,14 @@
 import { prefsToolOptionValues, type ToolOptionPrefsStore, type ToolOptionValues } from '@weasel-js/core';
 import { drawPrefs } from './prefs';
 
-let held: { store: unknown; values: ToolOptionValues } | null = null;
+const held = new WeakMap<object, ToolOptionValues>();
 
-/** Draw's tool option values: each a pref under `tools.<owner>`, so they persist. One store per prefs store. */
+/** Draw's tool option values: each a pref under `tools.<owner>`, so they persist. The same one for each prefs store. */
 export function drawToolOptionValues(prefs = drawPrefs()): ToolOptionValues {
-  if (held?.store !== prefs) held = { store: prefs, values: prefsToolOptionValues(prefs as ToolOptionPrefsStore, 'tools') };
-  return held.values;
+  let values = held.get(prefs);
+  if (!values) {
+    values = prefsToolOptionValues(prefs as ToolOptionPrefsStore, 'tools');
+    held.set(prefs, values);
+  }
+  return values;
 }
