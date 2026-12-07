@@ -289,6 +289,26 @@ describe('a gesture as the last operation', () => {
     expect(store.get()).toBeNull();
   });
 
+  it('holds nothing for a drag that edits nothing itself while a command pushes an entry mid-drag', () => {
+    const { doc, history, registry, store } = setup({ replays: true });
+    act(() => {
+      registry.register({
+        id: 'idle', label: 'Idle', params: STRETCH_PARAMS,
+        invoker: { timing: 'ongoing', start: () => ({ onMove: () => {}, onEnd: () => {}, replay: () => {} }) },
+      });
+    });
+    const invoker = registry.list().find((a) => a.id === 'idle')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start(ctxAt(0));
+      handle.onMove?.(ctxAt(2));
+      history.applyOps([setWidth(doc, 99)], 'Resize');
+      handle.onEnd?.(ctxAt(2), 'commit');
+    });
+    expect(history.undoDepth()).toBe(1);
+    expect(store.get()).toBeNull();
+  });
+
   it('holds nothing for a cancelled drag', () => {
     const { registry, store } = setup({ replays: true });
     const invoker = registry.list().find((a) => a.id === 'stretch')!.invoker;

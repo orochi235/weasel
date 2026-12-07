@@ -223,11 +223,21 @@ export class LastOperationKeeper implements LastOperationStore {
       const restore = history ? host.takeSelection() : null;
       // Read before `start`, which may open a journal of its own that lands on this stack as one entry.
       const stack = history ? editStackOf(history) : null;
+      // Only an edit made inside the gesture's own start, onMove, or onEnd is its own: a command run mid-drag is not.
+      let inside = 0;
+      const within = <T>(run: () => T): T => {
+        inside++;
+        try {
+          return run();
+        } finally {
+          inside--;
+        }
+      };
       // Sealed before `start`, as a command is before its run, so an edit `start` makes is the gesture's own entry.
-      const watch = stack ? watchEntry(stack) : null;
+      const watch = stack ? watchEntry(stack, () => inside > 0) : null;
       let handle: OngoingHandle;
       try {
-        handle = invoker.start(ctx, opts);
+        handle = within(() => invoker.start(ctx, opts));
       } catch (err) {
         watch?.stop();
         throw err;
@@ -242,12 +252,12 @@ export class LastOperationKeeper implements LastOperationStore {
       let driven = ctx.params;
       const moved: OngoingHandle['onMove'] = (moveCtx) => {
         if (moveCtx.params) driven = moveCtx.params;
-        return onMove?.call(handle, moveCtx);
+        return within(() => onMove?.call(handle, moveCtx));
       };
       const ended: OngoingHandle['onEnd'] = (endCtx, reason) => {
         let entry: number | null = null;
         try {
-          onEnd.call(handle, endCtx, reason);
+          within(() => onEnd.call(handle, endCtx, reason));
         } finally {
           entry = watch.stop().entry;
         }

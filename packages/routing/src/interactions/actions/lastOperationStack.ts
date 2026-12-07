@@ -16,13 +16,14 @@ export function editStackOf(history: History): EditStack {
 export interface Watched { entry: number | null; clean: boolean }
 
 /** Watch `stack` from now until `stop`. Seals first, so the entry stands alone rather than coalescing into the
- *  one before it. */
-export function watchEntry(stack: EditStack): { stop(): Watched } {
+ *  one before it. A change made while `owns` says no is someone else's, and leaves the watch unclean. */
+export function watchEntry(stack: EditStack, owns: () => boolean = () => true): { stop(): Watched } {
   stack.seal();
   let entry: number | null = null;
   let clean = true;
   const off = stack.observe((step) => {
-    if (step.kind === 'push' && entry === null && step.entries.length === 1) entry = step.entries[0]!.id;
+    if (!owns()) clean = false;
+    else if (step.kind === 'push' && entry === null && step.entries.length === 1) entry = step.entries[0]!.id;
     else if (!(step.kind === 'coalesce' && step.entries[0]?.id === entry && entry !== null)) clean = false;
   });
   return {
