@@ -110,8 +110,8 @@ export function startOffsetPhysics<T>(
 
   const id = interrupted?.id ?? ctx.nextId();
   const waits = restWaits(ctx, id, !o.onTick, () => voices, () => {
-    finish();
-    ctx.finish(id);
+    // An `onDone` that throws still takes it off the table, as it does from a tick.
+    try { finish(); } finally { ctx.finish(id); }
   });
   const interrupts = o.interrupt !== false;
   const seed = {
