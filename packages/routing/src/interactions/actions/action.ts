@@ -180,7 +180,8 @@ export interface ActionDispatch extends BindingSource {
    *
    * `viewId` is the view the event landed in, as `InvocationCtx.viewId` names
    * it, and `at` is in that view's world: an action that picks at `at` picks
-   * through that view. `deps` are already the ones routed to it.
+   * through that view. `deps` are already the ones routed to it. `trigger`,
+   * `preview` and `begin` pass the `viewId` their params carry.
    */
   enabled?: (
     deps?: ActionDeps,

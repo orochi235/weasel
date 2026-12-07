@@ -126,7 +126,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
         const a = this.resolve(id);
         if (!a?.invoker) return false;
         const r = this.deps();
-        return eligibleNow(a, r?.get('ruleCtx')) && checkEnabled(a, depsFor(a, r), pointOf(params), params).enabled;
+        return eligibleNow(a, r?.get('ruleCtx')) && enabledFor(a, depsFor(a, r), params);
       },
       rerun: (id, params) => {
         const a = this.resolve(id);
@@ -298,7 +298,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const a = leaf.resolve(id);
       if (!a?.invoker || a.invoker.timing !== 'immediate' || !leaf.eligibleNow(a)) return false;
       const deps = leaf.depsOf(a);
-      if (!checkEnabled(a, deps, pointOf(params), params).enabled) return false;
+      if (!enabledFor(a, deps, params)) return false;
       try {
         if (a.invoker.run(deps, params) === 'pass') return false;
       } catch (err) {
@@ -311,7 +311,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
       const a = leaf.resolve(id);
-      return showPreview(a && leaf.eligibleNow(a) ? a : undefined, (it) => leaf.depsOf(it), params, pointOf(params));
+      return showPreview(a && leaf.eligibleNow(a) ? a : undefined, (it) => leaf.depsOf(it), params, pointOf(params), viewOf(params));
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => pushOwner(this.dispatchers, d),
@@ -322,7 +322,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       if (!a || !disp || !leaf.eligibleNow(a)) return null;
       const given = params as Record<string, unknown> | undefined;
       const deps = leaf.depsOf(a);
-      if (!checkEnabled(a, deps, pointOf(given), given).enabled) return null;
+      if (!enabledFor(a, deps, given)) return null;
       return disp.beginUiOngoing(id, deps, given, a) as UiOngoingControl<InvokeParams<Id>> | null;
     },
     activate: (opts?: { keys?: boolean }) => this.activate(opts),
@@ -337,6 +337,16 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
 /** The world point a trigger's params carry, if any. */
 function pointOf(params: Record<string, unknown> | undefined): WorldPoint | undefined {
   return (params as ImmediateParams | undefined)?.world;
+}
+
+/** The view a trigger's params name, if any. */
+function viewOf(params: Record<string, unknown> | undefined): string | null | undefined {
+  return (params as ImmediateParams | undefined)?.viewId;
+}
+
+/** Whether `a`'s `enabled` allows a run with `params`, at the point and in the view they carry, as the dispatcher asks it. */
+function enabledFor(a: Action, deps: ActionDeps, params: Record<string, unknown> | undefined): boolean {
+  return checkEnabled(a, deps, pointOf(params), params, viewOf(params)).enabled;
 }
 
 const NODES = new WeakMap<ActionsRegistry, ActionsNode>();

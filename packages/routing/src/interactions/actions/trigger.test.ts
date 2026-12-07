@@ -26,6 +26,27 @@ describe('ActionsRegistry.trigger', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it('asks enabled, and preview and begin ask it too, in the view its params name', () => {
+    const run = vi.fn();
+    const preview = vi.fn();
+    const detailOnly: Action = {
+      id: 'test.detail-only',
+      label: 'Detail only',
+      enabled: (_deps, _at, _carry, _params, viewId) => (viewId === 'detail' ? true : ActionDisabledReason.NotApplicable),
+      invoker: { timing: 'immediate', run },
+      preview,
+    };
+    const { registry } = new ActionsNode(null, true, () => null);
+    registry.register(detailOnly);
+    const id = dynamicActionId('test.detail-only');
+    expect(registry.trigger(id, { world: { x: 1, y: 2 }, viewId: 'detail' })).toBe(true);
+    expect(registry.trigger(id, { world: { x: 1, y: 2 }, viewId: 'overview' })).toBe(false);
+    registry.preview(id, { viewId: 'detail' });
+    registry.preview(id, { viewId: 'overview' });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(preview).toHaveBeenCalledTimes(1);
+  });
+
   it('answers false when run throws', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { registry } = new ActionsNode(null, true, () => null);
