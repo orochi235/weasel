@@ -1,0 +1,300 @@
+{
+ "run": 349,
+ "area": "plot.gitgraph",
+ "commit": "1c86908061d11fe7da23084c57168476d5dfffbc",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 20,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T18:16:03.855Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1c86908061d11fe7da23084c57168476d5dfffbc",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/compile.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/compile.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/compile.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/compile.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/journey/compile.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/journey/compile.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/journey/compile.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/journey/compile.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/schema.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/schema.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/schema.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/structure.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/structure.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/structure.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/edit.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/edit.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/plot/src/gitgraph/replay.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/replay.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/gitgraph/editor.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/journey/editor.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed b3fd2a4551 (guided)",
+     "sha": "b3fd2a4551"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 6bcea787e1 (guided)",
+     "sha": "6bcea787e1"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 4ebec1d0dd (guided)",
+     "sha": "4ebec1d0dd"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 3c246ec18c (guided)",
+     "sha": "3c246ec18c"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 3e53d073db (guided)",
+     "sha": "3e53d073db"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 497eaad5e9 (guided)",
+     "sha": "497eaad5e9"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d4a783ab26 (guided)",
+     "sha": "d4a783ab26"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 01ff5d7216 (guided)",
+     "sha": "01ff5d7216"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 5e0e5757a7 (guided)",
+     "sha": "5e0e5757a7"
+    },
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 55dc80fa4e (guided)",
+     "sha": "55dc80fa4e"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c6c49fe3bd (guided)",
+     "sha": "c6c49fe3bd"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 53a6b10de4 (guided)",
+     "sha": "53a6b10de4"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 53a6b10de4 (guided)",
+     "sha": "53a6b10de4"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 5c2ed9549e (guided)",
+     "sha": "5c2ed9549e"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2bf104d669 (guided)",
+     "sha": "2bf104d669"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed fff90ad8d3 (guided)",
+     "sha": "fff90ad8d3"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 6b8b54b50a (guided)",
+     "sha": "6b8b54b50a"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed a2eb1985e9 (guided)",
+     "sha": "a2eb1985e9"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed e4f8da0413 (guided)",
+     "sha": "e4f8da0413"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour349-plot.gitgraph-b1",
+   "verify": {
+    "ok": true,
+    "files": 41,
+    "testFiles": {
+     "failed": 0,
+     "passed": 206,
+     "total": 206
+    },
+    "gui": true,
+    "tip": "1a03035f206cd151befc7ccb056786c023bd8ae1"
+   },
+   "repairs": 0,
+   "costUsd": 6.6400264,
+   "minutes": 18.1166,
+   "guided": true
+  }
+ ]
+}

@@ -1,0 +1,556 @@
+{
+ "area": "plot.gitgraph",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/plot/src/gitgraph/compile.ts",
+  "packages/plot/src/gitgraph/edit.ts",
+  "packages/plot/src/gitgraph/editor.ts",
+  "packages/plot/src/gitgraph/replay.ts",
+  "packages/plot/src/gitgraph/schema.ts",
+  "packages/plot/src/gitgraph/structure.ts",
+  "packages/plot/src/gitgraph/types.ts",
+  "packages/plot/src/index.ts",
+  "packages/plot/src/journey/compile.ts",
+  "packages/plot/src/journey/edit.ts",
+  "packages/plot/src/journey/editor.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0141916,
+   "minutes": 0.19248333333333334,
+   "at": "2026-12-05T23:01:45.429Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2648452,
+   "minutes": 2.1822333333333335,
+   "at": "2026-12-05T23:03:57.497Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2228288,
+   "minutes": 1.1767666666666665,
+   "at": "2026-12-05T23:05:08.393Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2534272,
+   "minutes": 1.8193666666666666,
+   "at": "2026-12-05T23:06:57.840Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.23935479999999998,
+   "minutes": 1.9775333333333334,
+   "at": "2026-12-05T23:08:56.792Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Inserting a GitGraph commit can silently retarget a later cherry-pick.",
+   "where": "packages/plot/src/gitgraph/structure.ts:30; packages/plot/src/gitgraph/replay.ts:55",
+   "severity": "medium",
+   "scenario": "After insertion, a different commit on an eligible branch reuses the original commit ID. The cherry-pick succeeds and the diagram shows it coming from the wrong commit.",
+   "cause": "Unnamed commit IDs depend on replay position, and insertion leaves existing references unchanged.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The default GitGraph merge can select a branch with the same head as the current branch.",
+   "where": "packages/plot/src/gitgraph/structure.ts:81",
+   "severity": "medium",
+   "scenario": "Converting a command to Merge can select a recently created branch that replay rejects, even when an older branch with a distinct head could merge.",
+   "cause": "Default branch selection checks for a fork point without comparing branch heads.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/plot/src/gitgraph/replay.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Renaming a commit ID can redirect cherry-pick references from an anonymous commit to the renamed commit.",
+   "where": "packages/plot/src/gitgraph/structure.ts:113 (setGitCommandField)",
+   "severity": "medium",
+   "scenario": "Commit A on main, branch dev, make an anonymous commit, check out main, and cherry-pick #1. Rename A to #1. The duplicate check accepts it, the dev commit shifts to #2, and the existing pick now targets main's own commit and stops replay. The edit should refuse an ID already held by another commit, as documented.",
+   "size": "design",
+   "cause": "duplicate check only inspects explicitly supplied IDs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An overlong branch label collapses the commit run outside the chart.",
+   "where": "packages/plot/src/gitgraph/compile.ts:33 (place)",
+   "severity": "medium",
+   "scenario": "In a 300px-wide LR chart, give the main branch a display width over 300px and add two commits. Label room exceeds the plot width, so both commits share a zero-step x coordinate beyond the chart edge. The label needs a bounded allocation so the commits can stay in the box and retain their sequence.",
+   "size": "function",
+   "cause": "unbounded branch-label reservation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Vertical GitGraphs place ordinary tags beyond the chart's left edge.",
+   "where": "packages/plot/src/gitgraph/compile.ts:107 (commitLabels)",
+   "severity": "medium",
+   "scenario": "In TB or BT orientation in a wide chart with one branch, its center is x=42. A tag measuring 49px such as a seven-character release tag is right-aligned at x=33 and extends to x=-16. The layout reserves no left room for tags even when the chart has ample width.",
+   "size": "function",
+   "cause": "vertical lane placement ignores tag widths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Cherry-pick connectors run through unrelated commits.",
+   "where": "packages/plot/src/gitgraph/compile.ts:69 (lines)",
+   "severity": "medium",
+   "scenario": "Commit A on main, branch dev, commit B and C, return to main, and cherry-pick B. The dashed B-to-pick link first travels along the dev lane, passing directly through C and overlaying the branch line. The connector should distinguish the link from the branch's own history.",
+   "size": "function",
+   "cause": "link follows the source lane until the destination column",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The Order column silently drops fractional branch order edits.",
+   "where": "packages/plot/src/gitgraph/schema.ts:32 (column)",
+   "severity": "medium",
+   "scenario": "A branch imported with order 1.5 can be displayed and replay uses that rank. Setting its Order cell to 2.5 through the schema silently keeps 1.5 even though the structural setter and Mermaid format accept fractional ranks.",
+   "size": "function",
+   "cause": "order uses integer-only input validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Clearing a commit ID can stop replay at a later explicit ID.",
+   "where": "packages/plot/src/gitgraph/structure.ts:126 (setGitCommandField)",
+   "severity": "medium",
+   "scenario": "Start with two commits explicitly named A and #0. Clear A through the optional ID cell. Replay now assigns #0 to the first commit and rejects the second, which used to be valid. Clearing an optional ID should preserve the later explicit commit or reject the edit before invalidating the graph.",
+   "fix": [
+    "packages/plot/src/gitgraph/replay.ts"
+   ],
+   "size": "function",
+   "cause": "auto-ID allocation only considers IDs encountered so far",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Clearing an explicitly empty tag leaves it on the command.",
+   "where": "packages/plot/src/gitgraph/edit.ts:10 (setGitTag)",
+   "severity": "low",
+   "scenario": "Load a commit with tag set to the empty string and call setGitTag with empty or whitespace-only text. It returns the original command with a tag property, so compile still emits an empty tag mark where the documented edit removes the tag.",
+   "size": "line",
+   "cause": "equality check conflates an empty tag with an absent tag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A tall journey legend extends outside the chart.",
+   "where": "packages/plot/src/journey/compile.ts:110 (legendMarks)",
+   "severity": "medium",
+   "scenario": "Compile a 180px-tall chart with 12 actors and 14px-high text. The legend needs 234px in one column, and centering it on the plot puts rows above and below the chart. Even a wide chart leaves the remaining rows outside instead of using the available horizontal space.",
+   "size": "design",
+   "cause": "legend layout budgets width only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Actor dots from neighboring journey steps overlap.",
+   "where": "packages/plot/src/journey/compile.ts:97 (stepMarks)",
+   "severity": "medium",
+   "scenario": "In a plot area 300px wide with ten steps, adjacent centers are 30px apart. Give two adjacent steps four actors each. Each dot group is 33px wide at the fixed spacing, so neighboring actor dots overlap and obscure which step they belong to.",
+   "size": "function",
+   "cause": "actor-dot spacing ignores the step band width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The journey drag API accepts marks with no score handle.",
+   "where": "packages/plot/src/journey/editor.ts:21 (journeyEditor.drag)",
+   "severity": "low",
+   "scenario": "A host using the exported plotEditorOf API passes a compiled step's name or stem trait to drag. The handle method returns null for that trait, but drag returns a callback that changes the score because the mark carries the same section and task datum as the score dot.",
+   "size": "line",
+   "cause": "drag eligibility omits the mark-kind check used by handle",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The plot compiler entry point makes players install authoring dependencies.",
+   "where": "packages/plot/src/index.ts:76 (PlotView export)",
+   "severity": "medium",
+   "scenario": "A player that only needs compilePlot or plotSpecs must import the package's sole public code entry point. That barrel also exports PlotView and editing integrations, and installation brings in the editing dependency and text-tools peer. The repository's player/authoring policy calls for a runtime import boundary that can ship independently of those tools.",
+   "fix": [
+    "packages/plot/package.json",
+    "packages/plot/tsup.config.ts"
+   ],
+   "size": "design",
+   "cause": "compilers and authoring integrations share a single package entry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "GitGraph table setters throw when an edit duplicates a name or ID.",
+   "where": "packages/plot/src/gitgraph/schema.ts:35 (column)",
+   "severity": "medium",
+   "scenario": "Through the Commands table, change a branch target from \"dev\" to the name of an existing branch. The column setter throws out of the data edit. The main-branch field handles the same name conflict by returning the original data, consistent with the schema setter contract for rejected input.",
+   "size": "function",
+   "cause": "table column forwards validation exceptions from the structural editor",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Branch labels overlap at normal chart widths in vertical GitGraphs.",
+   "where": "packages/plot/src/gitgraph/compile.ts:35 (place)",
+   "severity": "medium",
+   "scenario": "Compile an 800px-wide top-to-bottom graph with adjacent branches named “release-candidate” and “integration-tests.” At 7px per character their centered names are more than 110px wide, but their centers are only 60px apart. The available width could fit the names without overlap.",
+   "size": "function",
+   "cause": "lane spacing is capped independently of measured label width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Renaming the main branch to an existing branch name fails silently.",
+   "where": "packages/plot/src/gitgraph/schema.ts:54 (gitgraphSchema mainBranch setter)",
+   "severity": "medium",
+   "scenario": "In PlotDataPanel, create dev and then enter dev in the Main branch field. The schema catches the duplicate-name exception and returns the original data, so the panel treats the attempt as a successful no-op and shows no error. Renaming a branch row to a duplicate reaches the panel's error handler. Both duplicate-name edits should report the error.",
+   "size": "line",
+   "cause": "the main-branch field swallows the validation exception",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The tag text editor throws when a stale command datum no longer identifies a commit.",
+   "where": "packages/plot/src/gitgraph/editor.ts:13 (gitgraphEditor.text)",
+   "severity": "low",
+   "scenario": "A host using the exported plotEditorOf keeps the datum of a tag while editing its text, then deletes its last command or converts that command to a checkout before submitting. Passing the original datum with the latest graph throws from setGitTag. The text editor should return the latest graph unchanged for a missing or inapplicable target.",
+   "size": "function",
+   "cause": "the text callback validates only the datum's numeric type",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Journey task names overlap neighboring task names.",
+   "where": "packages/plot/src/journey/compile.ts:93 (stepMarks)",
+   "severity": "medium",
+   "scenario": "Compile six steps in a 400px-wide chart with names such as “Confirm shipping address” and “Review payment details.” At 7px per character each label is over 150px wide, yet neighboring centers are less than 67px apart. Both full labels are drawn on the same baseline and overwrite each other. The label layout should keep each name readable within the available space.",
+   "size": "function",
+   "cause": "text width is ignored when placing task labels into equal bands",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Setting a commit ID can collide with an earlier generated ID.",
+   "where": "packages/plot/src/gitgraph/structure.ts:113 (setGitCommandField)",
+   "severity": "medium",
+   "scenario": "Start with two anonymous commits and set the second commit's ID to #0 → the edit is accepted, but replay stops at the second command because the first commit already has #0. The edit should reject the duplicate.",
+   "size": "function",
+   "cause": "uniqueness check sees explicit IDs only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Tag edits succeed on commands that replay never turns into commits.",
+   "where": "packages/plot/src/gitgraph/edit.ts:8 (setGitTag)",
+   "severity": "low",
+   "scenario": "Call setGitTag on a merge targeting a nonexistent branch, or on a commit after a failed checkout → the function stores the tag even though replay produces no corresponding commit. Its documented contract says it throws on a command that makes no commit.",
+   "size": "function",
+   "cause": "checks command kind without checking replay outcome",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Compact journeys draw the lowest score's rule below the baseline.",
+   "where": "packages/plot/src/journey/compile.ts:89 (stepMarks)",
+   "severity": "low",
+   "scenario": "Compile a 100px-high untitled journey with a score-1 step and 14px measured text → the plot is 12px high, placing the point 1.2px above the baseline. The rule starts 8px below the point, so it projects 6.8px below the baseline and reaches the label row instead of descending to the baseline from above.",
+   "size": "line",
+   "cause": "fixed point-radius offset can cross the baseline",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "plot.part1",
+ "carried": {
+  "area": "plot.part1",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17331839999999998,
+    "minutes": 0.20718333333333333,
+    "at": "2026-11-26T05:17:46.797Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 887,
+ "firstArea": "plot.part1_3"
+}
