@@ -82,11 +82,21 @@ describe('EditorShell', () => {
   });
 
   it('falls back to a publisher still mounted when another stops publishing', () => {
-    function Workspace({ label }: { label: string }) {
-      const [tools, setTools] = useState<ToolsApi | null>(null);
+    // Every workspace publishes one canvas's tools: a canvas apiece costs seconds and tests nothing more here.
+    function Workspace({ label, tools }: { label: string; tools: ToolsApi | null }) {
       const [sets] = useState(() => [{ ...SHAPE_TOOLS, label }]);
       usePublishEditorTools(tools, sets);
-      return <SceneCanvas features={[presets.draw]} scene={scene()} layers={{}} width={64} height={64} defaultTools={[SHAPE_TOOLS]} onToolsCreated={setTools} />;
+      return null;
+    }
+    function Shell({ labels }: { labels: string[] }) {
+      const [tools, setTools] = useState<ToolsApi | null>(null);
+      return (
+        <EditorShell>
+          <Probe />
+          <SceneCanvas features={[presets.draw]} scene={scene()} layers={{}} width={64} height={64} defaultTools={[SHAPE_TOOLS]} onToolsCreated={setTools} />
+          {labels.map((l) => <Workspace key={l} label={l} tools={tools} />)}
+        </EditorShell>
+      );
     }
     const shown = () => {
       key({ key: '?', code: 'Slash', shiftKey: true });
@@ -95,9 +105,7 @@ describe('EditorShell', () => {
       fireEvent.keyDown(sheet, { key: 'Escape' });
       return names;
     };
-    const shell = (...labels: string[]) => (
-      <EditorShell><Probe />{labels.map((l) => <Workspace key={l} label={l} />)}</EditorShell>
-    );
+    const shell = (...labels: string[]) => <Shell labels={labels} />;
     const { rerender } = render(shell('A', 'B'));
     expect(shown()).toEqual(['B']);
     // The newest leaving gives the sheet back to the one before it.
