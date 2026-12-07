@@ -1,5 +1,5 @@
-import { useState, type PointerEvent, type ReactNode } from 'react';
-import { startCarry, swallowNextClick, type CarryPayload, type Tool } from '@weasel-js/routing';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { startCarry, swallowNextClick, type Carry, type CarryPayload, type Tool } from '@weasel-js/routing';
 import { useKitSetting } from '@weasel-js/react';
 import { DragGhost } from '../DragGhost';
 import { isPrimaryPress, pastDragThreshold } from '@weasel-js/gestures';
@@ -25,13 +25,19 @@ export function useToolCarry(
 ): ToolCarry {
   const [ghost, setGhost] = useState<GhostState | null>(null);
   const dragPx = useKitSetting('gestures.dragPx');
+  // A carry outliving the palette would still drop its tool, so unmounting cancels every one still open.
+  const live = useRef(new Set<Carry>());
+  useEffect(() => {
+    const open = live.current;
+    return () => { for (const carry of [...open]) carry.cancel(); };
+  }, []);
   const press = (tool: Tool, e: PointerEvent<HTMLButtonElement>) => {
     const payload = isPrimaryPress(e) ? carryTool?.(tool) ?? null : null;
     if (payload === null) return;
     const origin = { clientX: e.clientX, clientY: e.clientY };
     const from = e.currentTarget;
     let moved = false;
-    startCarry(from, e, payload, {
+    const carry: Carry = startCarry(from, e, payload, {
       onMove: (m) => {
         moved ||= pastDragThreshold(origin, m, dragPx);
         if (!moved || !carryGhost) return;
@@ -39,13 +45,18 @@ export function useToolCarry(
         setGhost((g) => (g ? { ...g, at } : { node: carryGhost(tool), from, at }));
       },
       onEnd: ({ event }) => {
+        live.current.delete(carry);
         moved ||= pastDragThreshold(origin, event, dragPx);
         setGhost(null);
         // The release's click would pick whatever button it lands on (a lone tool, or a stack that opens its menu).
         if (moved) swallowNextClick(from.ownerDocument.defaultView ?? window);
       },
-      onCancel: () => { setGhost(null); },
+      onCancel: () => {
+        live.current.delete(carry);
+        setGhost(null);
+      },
     }, { slop: dragPx });
+    live.current.add(carry);
   };
   return {
     press,

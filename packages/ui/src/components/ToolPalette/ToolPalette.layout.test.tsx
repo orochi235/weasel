@@ -1,10 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import { declaredToolShortcuts } from '@weasel-js/routing';
+import { declaredToolShortcuts, type Carry } from '@weasel-js/routing';
 import { type Tool, type ToolsApi } from '@weasel-js/core';
 import { KitSettingsProvider } from '@weasel-js/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { ToolPalette } from './ToolPalette';
+
+const carries = vi.hoisted((): Carry[] => []);
+vi.mock('@weasel-js/routing', async (importOriginal) => {
+  const routing = await importOriginal<typeof import('@weasel-js/routing')>();
+  return {
+    ...routing,
+    startCarry: (...args: Parameters<typeof routing.startCarry>) => {
+      const carry = routing.startCarry(...args);
+      carries.push(carry);
+      return carry;
+    },
+  };
+});
 
 const tool = (id: string, group?: string): Tool => ({ id, presentation: { label: id, group } }) as Tool;
 
@@ -117,6 +130,18 @@ describe('ToolPalette carryTool', () => {
     expect(tools.setActive).not.toHaveBeenCalled();
     unmount();
     frame.remove();
+  });
+
+  it('ends a carry still open when the palette unmounts', () => {
+    const tools = fakeTools([tool('a')]);
+    const { unmount } = renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    fireEvent.pointerDown(a, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 60, clientY: 40 });
+    const carry = carries.at(-1)!;
+    expect(carry.active).toBe(true);
+    unmount();
+    expect(carry.active).toBe(false);
   });
 
   it('takes its ghost down when the carry is canceled', () => {
