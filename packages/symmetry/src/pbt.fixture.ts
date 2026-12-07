@@ -52,7 +52,7 @@ export function maxDiff(a: ArrayLike<number>, b: ArrayLike<number>): number {
 /** Whether `a` and `b` agree to `tol`, relative to the size of their translations. */
 export function near(a: Affine, b: Affine, tol = 1e-7): boolean {
   const scale = Math.max(1, Math.abs(a[4]), Math.abs(a[5]), Math.abs(b[4]), Math.abs(b[5]));
-  for (let i = 0; i < 4; i++) if (Math.abs(a[i]! - b[i]!) > tol) return false;
+  for (let i = 0; i < 4; i++) if (!(Math.abs(a[i]! - b[i]!) <= tol)) return false;
   return Math.abs(a[4] - b[4]) <= tol * scale && Math.abs(a[5] - b[5]) <= tol * scale;
 }
 
