@@ -43,9 +43,11 @@ interface ReplayState {
 }
 
 /** A branch's latest commit, else the one it forked from. */
+export const gitBranchHead = (b: GitBranch): string | undefined => b.commits.at(-1) ?? b.fork;
+
 const headOf = (s: ReplayState, branch: string): string | undefined => {
   const b = s.branches.get(branch);
-  return b?.commits.at(-1) ?? b?.fork;
+  return b === undefined ? undefined : gitBranchHead(b);
 };
 
 /** Adds a commit to the current branch. Returns why it cannot, or `null`. */

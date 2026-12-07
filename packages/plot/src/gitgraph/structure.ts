@@ -1,7 +1,7 @@
 /** Edits to a gitgraph's commands as a collection, each command's fields, and the graph's options, as plain data in and
  *  out. */
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
-import { gitCommitAt, replayGitGraph } from './replay';
+import { gitBranchHead, gitCommitAt, replayGitGraph } from './replay';
 import type { GitCommand, GitCommitType, GitGraphData } from './types';
 
 /** The kinds of command a graph runs. */
@@ -72,13 +72,17 @@ function replayedBefore(data: GitGraphData, at: number) {
   return { history, current };
 }
 
-/** The latest branch made before `at` that a merge there can take in: not the one checked out, and holding a commit. */
+/** The latest branch made before `at` that a merge there can take in: not the one checked out, and with a head of its
+ *  own that is not the checked-out branch's. */
 function mergeable(data: GitGraphData, at: number): string {
   const { history, current } = replayedBefore(data, at);
+  const own = history.branches.find((b) => b.name === current);
+  const ours = own === undefined ? undefined : gitBranchHead(own);
   const others = history.branches.filter((b) => b.name !== current);
   const order = data.commands.slice(0, at).flatMap((c) => (c.kind === 'branch' ? [c.name] : []));
   others.sort((a, b) => order.lastIndexOf(b.name) - order.lastIndexOf(a.name));
-  return (others.find((b) => b.commits.length > 0 || b.fork !== undefined) ?? others[0])?.name ?? mainOf(data);
+  const merges = (b: (typeof others)[number]) => { const head = gitBranchHead(b); return head !== undefined && head !== ours; };
+  return (others.find(merges) ?? others[0])?.name ?? mainOf(data);
 }
 
 /** The latest commit before `at`, named by an id of its own, that a cherry-pick there can take: not a merge, and on

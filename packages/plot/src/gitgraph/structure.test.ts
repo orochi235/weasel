@@ -94,4 +94,14 @@ describe('gitgraph structure', () => {
       expect(replayGitGraph(setGitCommandKind(d, at, kind)).error).toBeUndefined();
     }
   });
+
+  it('fills a new merge with an older branch over a newer one whose head is the checked-out branch\'s', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit' }, { kind: 'branch', name: 'old' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' }, { kind: 'commit' },
+      { kind: 'branch', name: 'fresh' }, { kind: 'checkout', name: 'main' }, { kind: 'commit' },
+    ] };
+    const merged = setGitCommandKind(d, 7, 'merge');
+    expect(merged.commands[7]).toEqual({ kind: 'merge', branch: 'old' });
+    expect(replayGitGraph(merged).error).toBeUndefined();
+  });
 });
