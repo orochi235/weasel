@@ -59,26 +59,19 @@ function warnUnknownPath(record: TrialRecord, schema: ResolvedConfig, path: stri
   }
 }
 
-/** A trial's recorded config writes: what `TrialWrites` documents as `setConfig` and `draftConfig`. */
-export function useConfigWrites({
-  store,
-  trialId,
-  instrument,
+/** A write to a path the config is drawn over: the lab's `over` takes it, and the handlers hear it as the trial's
+ *  own writes are heard, with the shared value at its path on both sides. */
+function useOverWrite({
   schema,
   stored,
   changes,
   ownHistory,
-  lastWriteRef,
-  gestures,
   over,
-}: ConfigWritesOptions): { setConfig: ConfigWrite; draftConfig: ConfigWrite } {
-  const { version, continuing, keyFor, recordWrite, takeBackIfUnchanged } = gestures;
-  const updateTrialState = useStore(store, (s) => s.updateTrialState);
-  const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
-
-  // A write to a path the config is drawn over: the lab's `over` takes it, and the handlers hear it as the
-  // trial's own writes are heard, with the shared value at its path on both sides.
-  const applyOver = useCallback(
+  gestures: { continuing, keyFor, recordWrite },
+}: Pick<ConfigWritesOptions, 'schema' | 'stored' | 'changes' | 'ownHistory' | 'over'> & {
+  gestures: Pick<ConfigWritesOptions['gestures'], 'continuing' | 'keyFor' | 'recordWrite'>;
+}): (path: string, value: unknown, draft: boolean) => void {
+  return useCallback(
     (path: string, value: unknown, draft: boolean): void => {
       if (!over.lab()) return;
       const read = () => over.read(path);
@@ -104,6 +97,33 @@ export function useConfigWrites({
     },
     [over, continuing, keyFor, recordWrite, stored, changes, schema, ownHistory],
   );
+}
+
+/** A trial's recorded config writes: what `TrialWrites` documents as `setConfig` and `draftConfig`. */
+export function useConfigWrites({
+  store,
+  trialId,
+  instrument,
+  schema,
+  stored,
+  changes,
+  ownHistory,
+  lastWriteRef,
+  gestures,
+  over,
+}: ConfigWritesOptions): { setConfig: ConfigWrite; draftConfig: ConfigWrite } {
+  const { version, continuing, keyFor, recordWrite, takeBackIfUnchanged } = gestures;
+  const updateTrialState = useStore(store, (s) => s.updateTrialState);
+  const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
+
+  const applyOver = useOverWrite({
+    schema,
+    stored,
+    changes,
+    ownHistory,
+    over,
+    gestures: { continuing, keyFor, recordWrite },
+  });
 
   const apply = useCallback(
     (path: string, value: unknown, draft: boolean): void => {
