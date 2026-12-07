@@ -37,7 +37,7 @@ function useAnimationEnd(ref: RefObject<HTMLElement | null>, active: boolean, on
     const el = ref.current;
     if (!active || !el) return;
     // jsdom's elements have no `getAnimations`.
-    const animations = 'getAnimations' in el ? el.getAnimations() : [];
+    const animations = 'getAnimations' in el ? el.getAnimations().filter(ends) : [];
     if (animations.length === 0) {
       onEnd();
       return;
@@ -51,3 +51,7 @@ function useAnimationEnd(ref: RefObject<HTMLElement | null>, active: boolean, on
     };
   }, [ref, active, onEnd]);
 }
+
+/** Whether `animation` will finish by itself: running, and not repeating forever, as a spinner's does. */
+const ends = (animation: Animation): boolean =>
+  animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime ?? 0));
