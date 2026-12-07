@@ -18,6 +18,6 @@ describe('PlayheadReadout sizing', () => {
   it('keeps the readings it sized for while mounted', () => {
     const { rerender } = render(<PlayheadReadout playhead={0} duration={100000} />);
     rerender(<PlayheadReadout playhead={0} duration={2000} />);
-    expect(sized()).toContain('100.00s');
+    expect(sized()).toContain('100.00s / 100.00s');
   });
 });
