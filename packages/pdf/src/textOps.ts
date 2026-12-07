@@ -1,6 +1,6 @@
 import type { CommandFill } from '@weasel-js/paint';
 import { fillHasInk, strokeHasInk } from '@weasel-js/paint';
-import type { PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import {
   cachedLayoutRuns,
   cachedPaintRuns,
@@ -100,7 +100,7 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
   const dx = cmd.x;
   const dy = cmd.y + verticalAlignOffset(cmd.verticalAlign, cmd.height, laid.bounds.height);
 
-  const items: (TextSegment | PathDrawCommand)[] = [];
+  const items: (TextSegment | DrawCommand)[] = [];
   let seg: TextSegment | undefined;
   for (const [line, box] of laid.lines.entries()) {
     for (const g of box.glyphs) {

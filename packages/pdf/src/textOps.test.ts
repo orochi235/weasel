@@ -279,6 +279,23 @@ describe('writeText', () => {
     expect(content).toMatch(new RegExp(`\n${num(x)} ${num(y)} [ml]\n`));
   });
 
+  it('strokes an outline-drawn synthetic italic glyph upright, then shears glyph and stroke together', async () => {
+    await registerAtlas('faux');
+    const stroke = { paint: { color: '#ff0000' }, width: 2 };
+    const runs = [run('H', { fontFamily: 'faux', fontStyle: 'italic', stroke })];
+    const style = { fontFamily: 'faux', fontSize: SIZE };
+    const { content } = await render(textCmd(runs, { style }), { ...registryFontSource, embedding: async () => null });
+    const g = layoutRuns(runs, layoutOpts).lines[0].glyphs[0];
+    const tan = Math.tan(SYNTHETIC_ITALIC_RADIANS);
+    expect(content).toContain(`\n1 0 ${num(-tan)} 1 ${num(tan * (30 + g.baselineY))} 0 cm\n`);
+    const em = pathFromD(registryFontSource.outline('faux', 400, 'normal', 0x48)!);
+    if (em.kind !== 'polygon') throw new Error('expected a polygon');
+    let k = 0;
+    while (!(em.coords[k + 1] < 0)) k += 2;
+    const [ex, ey] = [em.coords[k], em.coords[k + 1]];
+    expect(content).toMatch(new RegExp(`\n${num(10 + g.x + ex * SIZE)} ${num(30 + g.baselineY + ey * SIZE)} [ml]\n`));
+  });
+
   it('writes a space as its glyph, so a reader copies the word break', async () => {
     const { content, skipped } = await render(textCmd([run('Hello World')]));
     expect(skipped).toEqual([]);
