@@ -1,5 +1,5 @@
 import type { Part } from './kind';
-import { MINUS_SIGN } from './number';
+import { MINUS_SIGN, withoutBidiMarks } from './number';
 import type { Display } from './quantity';
 
 interface Word {
@@ -50,7 +50,7 @@ export function readInfinity(text: string, display: Display | undefined, locale:
   const word = wordMatch(trimmed, display, locale);
   if (word !== undefined) return word;
   // The built-in spellings are English, so `INF` in `tr-TR` lowers to `inf` and not to `ınf`.
-  const m = /^([+\-−]?)\s*(.*)$/s.exec(trimmed.toLowerCase())!;
+  const m = /^([+\-−]?)\s*(.*)$/s.exec(withoutBidiMarks(trimmed).toLowerCase())!;
   if (!SPELLINGS.includes(m[2]!)) return undefined;
   return m[1] === '-' || m[1] === MINUS_SIGN ? -Infinity : Infinity;
 }

@@ -173,11 +173,14 @@ function delocalized(text: string, locale: string): string {
  */
 export function latinDigits(text: string, locale: string): string {
   const { digits } = shapeOf(locale);
-  const t = text.replace(BIDI_MARKS, '');
+  const t = withoutBidiMarks(text);
   return digits ? t.replace(digits.pattern, (c) => digits.latin.get(c)!) : t;
 }
 
 const BIDI_MARKS = /[\u061c\u200e\u200f]/g;
+
+/** `text` without the bidi marks `Intl` puts around a sign (`؜-` in `ar-EG`). */
+export const withoutBidiMarks = (text: string): string => text.replace(BIDI_MARKS, '');
 
 /**
  * The number inside text that wraps one in symbols, such as a currency sign

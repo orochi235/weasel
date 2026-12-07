@@ -9,6 +9,11 @@ describe('reading an infinity word back', () => {
     expect(parseAs(present(Infinity, d).text, d)).toBe(Infinity);
   });
 
+  it('reads a minus infinity Intl writes with a bidi mark before its sign', () => {
+    expect(parseAs((-Infinity).toLocaleString('ar-EG'), decimal(), { locale: 'ar-EG' })).toBe(-Infinity);
+    expect(parseAs('‏-inf', decimal())).toBe(-Infinity);
+  });
+
   it('reads each sign\'s word by the locale\'s own case before English case', () => {
     const d = withInfinity(decimal(), { text: 'ISI', negative: 'isi' });
     expect(parseAs('isi', d, { locale: 'tr-TR' })).toBe(-Infinity);
