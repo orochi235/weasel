@@ -12,6 +12,10 @@ describe('lerpPathData', () => {
     expect(lerpPathData('M0-1L2-3', 'M2-3L4-5', 0.5)).toBe('M1 -2L3 -4');
   });
 
+  it('reads compact arc flags as one digit each', () => {
+    expect(lerpPathData('M0 0A10 10 0 0120 0', 'M0 0A10 10 0 0 1 30 0', 0.5)).toBe('M0 0A10 10 0 0 1 25 0');
+  });
+
   it('steps at halfway between different commands', () => {
     expect(lerpPathData('M0 0L1 1', 'M0 0Q1 1', 0.4)).toBe('M0 0L1 1');
     expect(lerpPathData('M0 0L1 1', 'M0 0Q1 1', 0.6)).toBe('M0 0Q1 1');
