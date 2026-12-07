@@ -101,3 +101,15 @@ describe('a trial clock redeclared from config', () => {
     expect(clockOf().rate).toBe(0);
   });
 });
+
+describe('a trial clock reopened from a stored position', () => {
+  it('opens fresh and usable from a position its declaration refuses', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await mount(() => ({ duration: 1000 }));
+    await reopenAt({ rate: 0 } as unknown as ClockPosition);
+    expect(clockOf().elapsed).toBe(0);
+    act(() => clockOf().seek(500));
+    expect(clockOf().elapsed).toBe(500);
+    warn.mockRestore();
+  });
+});

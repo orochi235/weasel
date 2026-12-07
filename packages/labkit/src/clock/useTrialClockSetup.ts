@@ -35,12 +35,7 @@ interface Held {
 }
 
 function open(spec: ClockCapability, at: ClockPosition | undefined): Held {
-  const handle = reopenTrialClock(spec, at);
-  return {
-    handle,
-    reopenAt: at && handle.clock.elapsed !== at.elapsed ? at : null,
-    declared: spec,
-  };
+  return { ...reopenTrialClock(spec, at), declared: spec };
 }
 
 /** `held`'s clock, last declared `from`, opened again from `spec` where it stands; paused, if it ran backward and

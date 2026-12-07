@@ -30,18 +30,23 @@ export const openingShape = (s: ClockSpec): string =>
   `${s.seekable ?? true}|${s.step}|${s.start ?? 0}|${String(s.speeds ?? '')}|${s.keep}|${s.mix !== undefined}`;
 
 /** A trial's clock reopened at `at`, a stored position, or opened fresh where the declaration refuses it: a stored
- *  backward rate on a clock now declared not seekable, or a record edited by hand. */
-export function reopenTrialClock(spec: ClockSpec, at: ClockPosition | undefined): ClockHandle {
-  if (!at) return createClock(spec);
+ *  backward rate on a clock now declared not seekable, or a record edited by hand. `reopenAt` is `at` when the clock
+ *  took it but its span does not reach it yet, else null. */
+export function reopenTrialClock(
+  spec: ClockSpec,
+  at: ClockPosition | undefined,
+): { handle: ClockHandle; reopenAt: ClockPosition | null } {
+  if (!at) return { handle: createClock(spec), reopenAt: null };
   try {
-    return createClock(spec, at);
+    const handle = createClock(spec, at);
+    return { handle, reopenAt: handle.clock.elapsed !== at.elapsed ? at : null };
   } catch (error) {
     const fresh = createClock(spec);
     if (isDev())
       console.warn(
         `[labkit] a stored clock position its declaration refuses opens fresh: ${error}`,
       );
-    return fresh;
+    return { handle: fresh, reopenAt: null };
   }
 }
 

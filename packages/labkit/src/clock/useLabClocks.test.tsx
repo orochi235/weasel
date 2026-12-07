@@ -51,6 +51,18 @@ describe('useLabClocks', () => {
     warn.mockRestore();
   });
 
+  it('stays usable after a stored position it refuses for a missing elapsed', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const records = memoryRecords();
+    records.values.set(valueRecord(null, 'lk-lab-clock'), { rate: 0 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000 }, records));
+    const clock = result.current.shared?.clock;
+    expect(clock?.elapsed).toBe(0);
+    act(() => clock?.seek(500));
+    expect(clock?.elapsed).toBe(500);
+    warn.mockRestore();
+  });
+
   it('records where a playing clock stands as the page goes', () => {
     const records = memoryRecords();
     const { result } = renderHook(() => useLabClocks({ duration: 10_000 }, records));

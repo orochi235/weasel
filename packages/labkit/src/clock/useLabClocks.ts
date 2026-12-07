@@ -24,9 +24,9 @@ export function useLabClocks(
     const at = records.get(LAB_CLOCK_RECORD) as ClockPosition | undefined;
     const lab = spec ? reopenTrialClock(spec, at) : null;
     return {
-      clocks: createClockRegistry(lab),
+      clocks: createClockRegistry(lab?.handle ?? null),
       opened: spec,
-      reopenAt: lab && at && lab.clock.elapsed !== at.elapsed ? at : null,
+      reopenAt: lab?.reopenAt ?? null,
     };
   });
   useEffect(() => {
