@@ -123,6 +123,7 @@ export function Lane(props: LaneProps): ReactElement {
             window={win}
             offset={row.offset}
             limit={limit}
+            played={{ from: row.start, to: row.end }}
             snapTimes={snapTimes}
             selection={selection}
             selectedSegment={selectedSegment}

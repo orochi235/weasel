@@ -30,6 +30,9 @@ export interface LaneGraphProps {
   offset: number;
   /** The ruler time no key moves past. Default `Infinity`. */
   limit?: number;
+  /** The ruler times the timelines around this track play it between: a key outside them is drawn past, as in the
+   *  dope sheet. Default: every key plays. */
+  played?: TimeWindow;
   /** Ruler times a dragged key snaps to. */
   snapTimes: readonly number[];
   selection: number | null;
@@ -73,7 +76,7 @@ function refuseSteps(e: ReactKeyboardEvent<HTMLDivElement>): void {
  *  lane and windowed to the ruler. */
 export function LaneGraph(props: LaneGraphProps): ReactElement {
   const {
-    keys, label, window: win, offset, limit = Infinity, snapTimes, selection, selectedSegment,
+    keys, label, window: win, offset, limit = Infinity, played, snapTimes, selection, selectedSegment,
     onSelect, onSelectSegment, onKeysInput, onKeysChange, onCancel, edits = true, mark, putsBack,
   } = props;
 
@@ -88,6 +91,9 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
     .map((t) => keys.find((k) => k.t + offset === t)?.t ?? t - offset), [snapTimes, offset, limit, keys]);
   // Marks are named by the ruler time they sit at.
   const xClamp = useMemo(() => [0, Math.max(0, limit - offset)] as const, [limit, offset]);
+  const playedFrom = played ? played.from - offset : -Infinity;
+  const playedTo = played ? played.to - offset : Infinity;
+  const playedX = useMemo(() => [playedFrom, playedTo] as const, [playedFrom, playedTo]);
   const locale = useFieldLocale();
   const formatX = useMemo(() => (x: number) => markTimeText(x + offset, locale), [offset, locale]);
   // By value: a lane builds its hold afresh each render, and a new one rebuilds the layer.
@@ -198,6 +204,7 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
             xClamp={xClamp}
             step={KEY_STEP}
             markHold={markHold}
+            played={playedX}
             state={state}
             onInput={onLayerChange}
             onChange={onLayerCommit}

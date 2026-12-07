@@ -119,6 +119,7 @@
 /* The committed key holds while its ghost tracks the pointer, so a drag
    reads as a move from somewhere to somewhere. */
 .keyframe[data-dragging='true'] { opacity: 0.4; }
+.keyframe[data-past='true'] { opacity: 0.4; }
 
 .keyframeGhost {
   fill: var(--curve-selected-soft, var(--wzl-accent-soft));

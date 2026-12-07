@@ -46,6 +46,9 @@ export interface KeyframeLayerOptions {
   /** Carried by every key, segment, and handle: a hold's tab index and focus attributes. Default: in the tab order,
    *  nothing held. */
   markHold?: MarkHold;
+  /** The span of time the curve plays, as a nested timeline cut short plays its keys: a key outside it is drawn
+   *  dimmed and marked `data-past`. Default: every key plays. */
+  played?: readonly [number, number];
 }
 
 const FREE_MARK: MarkHold = { tabIndex: 0 };
@@ -80,7 +83,7 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
   const snapRadiusPx = (ctx: LayerCtx): number => cfg.snapRadiusPx ?? kitSnapRadiusPx(ctx.kitSettings);
 
   function render(state: KeyframeLayerState, ctx: LayerRenderCtx): ReactNode {
-    return keyframeMarks(state, ctx, names, mark);
+    return keyframeMarks(state, ctx, names, mark, cfg.played);
   }
 
   function keyGesture(index: number): LayerGesture<KeyframeLayerState> {

@@ -258,3 +258,15 @@ describe('Timeline graph drags torn down by an unmount', () => {
     expect(calls.onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Timeline graph keys its timelines never play', () => {
+  it('marks a nested key past its timeline\'s end as past, as the dope sheet does', () => {
+    const nested = [{
+      kind: 'timeline', label: 'n', at: 0,
+      timeline: { duration: 500, tracks: [sampled([{ t: 100, value: 0 }, { t: 700, value: 1 }])] },
+    }] as unknown as Track[];
+    renderWithIcons(<Timeline duration={1000} playhead={0} onSeek={() => {}} onChange={() => {}} mode="graph" tracks={nested} />);
+    fireEvent.click(screen.getByTestId('timeline-disclosure'));
+    expect(graphKeys().map((k) => k.getAttribute('data-past'))).toEqual([null, 'true']);
+  });
+});

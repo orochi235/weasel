@@ -77,8 +77,10 @@ function bezierHandles(state: KeyframeLayerState, bezier: Bezier, ctx: LayerRend
   );
 }
 
-/** One focusable diamond per committed key, the one being dragged marked so. */
-function keyMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, names: KeyframeNames, mark: MarkHold): ReactNode[] {
+/** One focusable diamond per committed key, the one being dragged marked so, and one outside `played` marked past. */
+function keyMarks(
+  state: KeyframeLayerState, ctx: LayerRenderCtx, names: KeyframeNames, mark: MarkHold, played: readonly [number, number] | undefined,
+): ReactNode[] {
   const dragIndex = state.drag?.kind === 'key' ? state.drag.index : null;
   return state.keys.map((k, i) => (
     <Diamond
@@ -93,6 +95,7 @@ function keyMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, names: Keyfram
       aria-current={state.selectedKey === i ? 'true' : undefined}
       data-keyframe-index={i}
       data-dragging={dragIndex === i ? 'true' : undefined}
+      data-past={played && (k.t < played[0] || k.t > played[1]) ? 'true' : undefined}
     />
   ));
 }
@@ -112,9 +115,12 @@ function keyGhost(drag: { t: number; value: number }, ctx: LayerRenderCtx): Reac
 
 /**
  * Everything a keyframe layer draws: the curve through the keys as a key drag would leave them, the selected
- * segment's band and handles, a target per segment, a diamond per key, and the ghost of a key in flight.
+ * segment's band and handles, a target per segment, a diamond per key, and the ghost of a key in flight. A key
+ * outside `played`, the span of x the curve plays, is marked past.
  */
-export function keyframeMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, names: KeyframeNames, mark: MarkHold): ReactNode {
+export function keyframeMarks(
+  state: KeyframeLayerState, ctx: LayerRenderCtx, names: KeyframeNames, mark: MarkHold, played?: readonly [number, number],
+): ReactNode {
   const preview = state.drag?.kind === 'key' ? { ...state, ...applyKeyframeDrag(state) } : state;
   const shown = preview.keys;
   const segments = keyframeSegments(state.drag, shown, ctx);
@@ -127,7 +133,7 @@ export function keyframeMarks(state: KeyframeLayerState, ctx: LayerRenderCtx, na
       {curve.length > 1 ? <path data-curve-element="curve" className={s.curve} d={pathThrough(curve)} /> : null}
       {segmentTargets(segments, shown, seg, names, mark)}
       {bezier ? bezierHandles(preview, bezier, ctx, names, mark) : null}
-      {keyMarks(state, ctx, names, mark)}
+      {keyMarks(state, ctx, names, mark, played)}
       {state.drag?.kind === 'key' ? keyGhost(state.drag, ctx) : null}
     </>
   );
