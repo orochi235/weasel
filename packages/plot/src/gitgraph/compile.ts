@@ -24,19 +24,31 @@ const GAP = 6;
 const MAX_STEP = 50;
 const MAX_LANE = 60;
 
-/** The lanes and commit points of `history` in `box`, commits in sequence along the run, lanes across it. */
-function place(
-  data: GitGraphData, history: GitHistory, box: Rect, name: { width: number; height: number },
-): GitGraphLayout {
+/** The room a gitgraph's text takes: its branch names' widest (`width`) and tallest (`height`), and running down, how
+ *  far its tags reach left of a commit and its ids right of one. */
+interface GitRooms {
+  name: { width: number; height: number };
+  tag: number;
+  id: number;
+}
+
+/** The lanes and commit points of `history` in `box`, commits in sequence along the run after the branch names, lanes
+ *  across it. */
+function place(data: GitGraphData, history: GitHistory, box: Rect, rooms: GitRooms): GitGraphLayout {
   const dir = data.orientation ?? 'LR';
   const lr = dir === 'LR';
   // At most a third of the run goes to branch names, so a long one cannot push the commits out of the box.
-  const labelRoom = Math.min(GAP + (lr ? name.width : name.height), (lr ? box.width : box.height) / 3);
+  const labelRoom = Math.min(GAP + (lr ? rooms.name.width : rooms.name.height), (lr ? box.width : box.height) / 3);
   const along = lr ? { start: box.x + labelRoom, size: box.width - labelRoom } : { start: box.y + (dir === 'TB' ? labelRoom : 0), size: box.height - labelRoom };
   const across = lr ? { start: box.y, size: box.height } : { start: box.x, size: box.width };
+  const n = Math.max(1, history.branches.length);
   // Running down, the names sit centered on their lanes, so lanes are spaced to fit them where the width allows.
-  const laneGap = Math.min(lr ? MAX_LANE : Math.max(MAX_LANE, name.width + GAP), across.size / Math.max(1, history.branches.length));
-  const lanes = history.branches.map((_, i) => across.start + (i + 0.5) * laneGap);
+  const most = lr ? MAX_LANE : Math.max(MAX_LANE, rooms.name.width + GAP);
+  const first = Math.min(most, across.size / n);
+  const lead = lr ? 0 : Math.min(Math.max(0, rooms.tag - first / 2), across.size / 4);
+  const trail = lr ? 0 : Math.min(Math.max(0, rooms.id - first / 2), across.size / 4);
+  const laneGap = Math.min(most, Math.max(0, across.size - lead - trail) / n);
+  const lanes = history.branches.map((_, i) => across.start + lead + (i + 0.5) * laneGap);
   const step = Math.min(MAX_STEP, Math.max(0, along.size) / Math.max(1, history.commits.length));
   const laneOf = new Map(history.branches.map((b, i) => [b.name, lanes[i]!]));
   const points = history.commits.map((c) => {
@@ -91,11 +103,30 @@ function commitMarks(c: GitCommit, p: PlotPoint, color: string, theme: PlotTheme
   ];
 }
 
+/** The font a commit's id is written in. */
+const idFont = (theme: PlotTheme) => ({ ...theme.font, fontSize: Math.round(theme.font.fontSize * 0.85) });
+
+/** How far a commit's id or tag stands from its center. */
+const LABEL_OFF = RADIUS + 3;
+
+/** How far past a commit its tags and ids reach, running down: tags to the left, ids to the right. */
+function labelReach(data: GitGraphData, history: GitHistory, theme: PlotTheme, measure: PlotMeasure): { tag: number; id: number } {
+  let tag = 0;
+  let id = 0;
+  for (const c of history.commits) {
+    const cmd = data.commands[c.command]!;
+    if (cmd.kind === 'branch' || cmd.kind === 'checkout') continue;
+    if (cmd.tag !== undefined) tag = Math.max(tag, LABEL_OFF + measure(cmd.tag, boldFont(theme.font)).width);
+    if (cmd.kind !== 'cherry-pick' && cmd.id !== undefined) id = Math.max(id, LABEL_OFF + measure(cmd.id, idFont(theme)).width);
+  }
+  return { tag, id };
+}
+
 /** A commit's id where its command gave one, and its tag: below and above it running across, right and left running down. */
 function commitLabels(data: GitGraphData, c: GitCommit, p: PlotPoint, lr: boolean, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
   const cmd = data.commands[c.command]!;
-  const small = { ...theme.font, fontSize: Math.round(theme.font.fontSize * 0.85) };
-  const off = RADIUS + 3;
+  const small = idFont(theme);
+  const off = LABEL_OFF;
   const marks: PlotMark[] = [];
   if ((cmd.kind === 'commit' || cmd.kind === 'merge') && cmd.id !== undefined) {
     marks.push(textMark({
@@ -123,7 +154,7 @@ export function compileGitGraph(
   const names = history.branches.map((b) => measure(b.name, boldFont(theme.font)));
   const name = { width: Math.max(0, maxOf(names, (s) => s.width)), height: Math.max(0, maxOf(names, (s) => s.height)) };
   const box = { x: PAD, y: top, width: Math.max(1, size.width - 2 * PAD), height: Math.max(1, size.height - PAD - top) };
-  const layout = place(data, history, box, name);
+  const layout = place(data, history, box, { name, ...labelReach(data, history, theme, measure) });
   marks.push(...lines(layout, lr, theme));
   history.commits.forEach((c, i) => {
     const lane = history.branches.findIndex((b) => b.name === c.branch);

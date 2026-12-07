@@ -24,4 +24,14 @@ describe('compileGitGraph layout', () => {
     const [, a, b] = [0, 1, 2].map((i) => marks.find((m) => m.key === `branch:${i}:label`)!.pose);
     expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
   });
+
+  it('keeps tags and ids inside the chart when running down', () => {
+    for (const orientation of ['TB', 'BT'] as const) {
+      const { marks } = compile(graph([{ kind: 'commit', id: 'a-long-commit-id', tag: 'v1.2.30' }], { orientation }), { width: 800, height: 300 });
+      const tag = marks.find((m) => m.key === 'commit:0:tag')!.pose;
+      const id = marks.find((m) => m.key === 'commit:0:id')!.pose;
+      expect(tag.x).toBeGreaterThanOrEqual(0);
+      expect(id.x + id.width).toBeLessThanOrEqual(800);
+    }
+  });
 });
