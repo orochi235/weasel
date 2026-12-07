@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { Along } from '@weasel-js/ui/components/Along';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
+import seg from './segmentedControl.module.css';
 
 afterEach(cleanup);
 
@@ -68,4 +69,38 @@ test('an icon segment keeps its compact padding once a slot makes the row cells'
 test('a minimal bar takes its height prop', () => {
   render(<SegmentedBar variant="minimal" aria-label="Bar" height={32} items={ABC} value="a" onChange={() => {}} />);
   expect(screen.getByRole('radiogroup').getBoundingClientRect().height).toBe(32);
+});
+
+/** This file's forced-colors rules, applied as if forced colors were on. */
+function forceColors(): () => void {
+  const rules: string[] = [];
+  for (const sheet of document.styleSheets) {
+    for (const rule of sheet.cssRules) {
+      if (rule instanceof CSSMediaRule && rule.conditionText.includes('forced-colors') && rule.cssText.includes(seg.segmentSelected!)) {
+        for (const inner of rule.cssRules) rules.push(inner.cssText);
+      }
+    }
+  }
+  const style = document.createElement('style');
+  style.textContent = rules.join('\n');
+  document.head.append(style);
+  return () => style.remove();
+}
+
+test.each(['default', 'minimal', 'flat'] as const)('a selected segment of a %s bar is Highlight under forced colors', (variant) => {
+  const unforce = forceColors();
+  try {
+    render(
+      <>
+        <SegmentedBar variant={variant} aria-label="Bar" items={ABC} value="a" onChange={() => {}} />
+        <span data-testid="probe" style={{ background: 'Highlight', color: 'HighlightText' }} />
+      </>,
+    );
+    const probe = getComputedStyle(screen.getByTestId('probe'));
+    const on = getComputedStyle(screen.getByRole('radio', { checked: true }));
+    expect(on.backgroundColor).toBe(probe.backgroundColor);
+    expect(on.color).toBe(probe.color);
+  } finally {
+    unforce();
+  }
 });

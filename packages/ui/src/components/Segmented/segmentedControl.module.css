@@ -459,9 +459,10 @@
   cursor: auto;
 }
 
-/* Forced colors drop the selected segment's gradient and shadow, so no segment would read as on. */
+/* Forced colors drop the selected segment's gradient and shadow, so no segment would read as on. `.segment` lifts the
+   rule over each variant's own selected rule. */
 @media (forced-colors: active) {
-  .segmentSelected {
+  .segment.segmentSelected {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
