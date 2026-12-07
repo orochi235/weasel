@@ -2,6 +2,6 @@
 "@weasel-js/plot": patch
 ---
 
-A top-to-bottom or bottom-to-top gitgraph leaves room for its tags left of the first lane and its ids right of the last, so neither runs off the chart.
+A vertical gitgraph leaves room for tags left of its first lane and ids right of its last, so neither leaves the chart.
 
 <!-- entry: fix visual -->
