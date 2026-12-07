@@ -177,4 +177,21 @@ describe('a disabled Tab', () => {
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
+
+  it('opens past a tab disabledKeys names, as past one disabled by its own prop', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <Tabs disabledKeys={['a']} onSelectionChange={onSelectionChange}>
+        <TabList aria-label="Sections">
+          <Tab id="a">A</Tab>
+          <Tab id="b">B</Tab>
+        </TabList>
+        <TabPanel id="a">panel-a</TabPanel>
+        <TabPanel id="b">panel-b</TabPanel>
+      </Tabs>,
+    );
+    expect(screen.getByText('panel-b')).toBeTruthy();
+    expect(screen.queryByText('panel-a')).toBeNull();
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
 });

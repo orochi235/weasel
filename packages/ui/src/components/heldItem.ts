@@ -56,11 +56,11 @@ export function isHeldKey(collection: Walkable, key: Key): boolean {
   return props?.isDisabled === true || props?.['aria-disabled'] === true;
 }
 
-/** The first row from `key` on, `dir` 1 forward and -1 back, that is not held disabled, or null. */
-export function freeKeyFrom(collection: Walkable, key: Key | null, dir: 1 | -1): Key | null {
+/** The first row from `key` on, `dir` 1 forward and -1 back, that is not held disabled nor in `skip`, or null. */
+export function freeKeyFrom(collection: Walkable, key: Key | null, dir: 1 | -1, skip?: ReadonlySet<Key>): Key | null {
   for (let at = key; at !== null; at = dir === 1 ? collection.getKeyAfter(at) : collection.getKeyBefore(at)) {
     const item = collection.getItem(at);
-    if (item?.type === 'item' && !isHeldKey(collection, at)) return at;
+    if (item?.type === 'item' && !isHeldKey(collection, at) && !skip?.has(at)) return at;
   }
   return null;
 }
