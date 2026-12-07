@@ -120,4 +120,47 @@ describe('AnnotationTargets', () => {
     scroller.dispatchEvent(new Event('scroll', { bubbles: false }));
     expect(asked.mock.calls.length).toBe(before + 1);
   });
+
+  it('asks for its targets again when a scroller inside a target\'s shadow root scrolls', () => {
+    stubObserver();
+    const asked = vi.fn();
+    const store = createMarkStore({ targets: () => [] });
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    const scroller = document.createElement('div');
+    shadow.append(scroller);
+    function Host() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      const capability: AnnotationsCapability = {
+        targets: () => {
+          asked();
+          return [{ id: 'box', ref, content: { width: 10, height: 10 } }];
+        },
+      };
+      return (
+        <>
+          <div
+            ref={(el) => {
+              ref.current = el;
+              el?.append(host);
+            }}
+          />
+          <AnnotationTargets
+            capability={capability}
+            state={null}
+            config={null}
+            trial={{ id: 't', view: null }}
+            annotations={store}
+            activeToolId={null}
+          />
+        </>
+      );
+    }
+    render(<Host />);
+    const before = asked.mock.calls.length;
+    act(() => {
+      scroller.dispatchEvent(new Event('scroll', { bubbles: false, composed: false }));
+    });
+    expect(asked.mock.calls.length).toBe(before + 1);
+  });
 });
