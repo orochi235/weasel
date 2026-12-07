@@ -214,16 +214,20 @@ function textObject(ctx: PageCtx, seg: TextSegment, mode: number, dx: number, dy
 }
 
 /**
- * The longest glyph outline in the segment, for `dashPattern`'s cap. The renderer strokes each
- * glyph on its own, so this goes solid when its longest glyph would.
+ * The outline length `dashPattern`'s cap goes by for every glyph of the segment: its longest. The
+ * renderer caps each glyph on its own, so this is null when the cap turns some glyphs solid and
+ * leaves others dashed, which one text object cannot draw.
  */
-function longestOutline(ctx: PageCtx, seg: TextSegment, dx: number, dy: number): number {
-  let length = 0;
+function dashLength(ctx: PageCtx, seg: TextSegment, dx: number, dy: number, dash: readonly number[]): number | null {
+  let [shortest, longest] = [Infinity, 0];
   for (const { g } of seg.glyphs) {
     const outline = isSpace(g.cp) ? null : placedOutline(ctx, g, dx, dy);
-    if (outline && hasOutline(outline)) length = Math.max(length, dashRunLength(outline));
+    if (!outline || !hasOutline(outline)) continue;
+    const length = dashRunLength(outline);
+    [shortest, longest] = [Math.min(shortest, length), Math.max(longest, length)];
   }
-  return length;
+  if (longest === 0) return 0;
+  return (dashPattern(dash, longest) === 'solid') === (dashPattern(dash, shortest) === 'solid') ? longest : null;
 }
 
 /** Paints the segment's glyphs from their outlines: all of the run's paint, or only its stroke. */
@@ -269,8 +273,10 @@ export async function writeSegment(
   const rawStroke = strokeHasInk(run.stroke) && dashPattern(run.stroke.dash) !== 'non-finite'
     ? (run.stroke as CommandStroke & { paint: CommandPaint }) : undefined;
   const stroke = rawStroke && resolveStroke(box, rawStroke, state);
+  const length = stroke?.stroke.dash ? dashLength(ctx, seg, dx, dy, stroke.stroke.dash) : undefined;
   // A text render mode strokes every glyph whole; a trim's window is cut from the outlines.
-  const nativeStroke = stroke && isNative(stroke.stroke) && isSolidPaint(stroke.stroke.paint) && stroke.stroke.trim === undefined;
+  const nativeStroke = stroke && isNative(stroke.stroke) && isSolidPaint(stroke.stroke.paint) && stroke.stroke.trim === undefined
+    && length !== null;
   const solidFill = !fill || isSolidPaint(fill);
   const bold = syntheticBoldOffset(first.resolved);
   const fillColor = fill && isSolidPaint(fill) ? solidColor(fill, state) : undefined;
@@ -296,8 +302,7 @@ export async function writeSegment(
   if (paintsFill) out.op('rg', ...fillColor.rgb);
   if (stroke && strokeColor) {
     out.op('RG', ...strokeColor.rgb);
-    const length = stroke.stroke.dash ? longestOutline(ctx, seg, dx, dy) : undefined;
-    strokeStyleOps(ctx, stroke.stroke, stroke.width, length);
+    strokeStyleOps(ctx, stroke.stroke, stroke.width, length ?? undefined);
   } else if (bold && fillColor) {
     out.op('RG', ...fillColor.rgb);
     // The growth is per side and a stroke straddles the outline, so the line is twice it.

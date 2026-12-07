@@ -347,6 +347,18 @@ describe('writeText', () => {
     expect((await render(textCmd([run('HHHH', { stroke })]))).content).toMatch(/\] 0 d\n/);
   });
 
+  it('strokes each glyph from its outline when the dash cap turns only the longer ones solid', async () => {
+    const d = registryFontSource.outline('sans-serif', 400, 'normal', 'H'.charCodeAt(0))!;
+    const length = dashRunLength(transformPath(pathFromD(d), [SIZE, 0, 0, SIZE, 0, 0]));
+    // 150% of the cap on an H, and under it on a period, which is far shorter.
+    const v = length / (1.5 * MAX_DASH_RUNS);
+    const stroke = { paint: { color: '#ff0000' }, width: 2, dash: [v, v] };
+    const { content } = await render(textCmd([run('H.', { stroke })]));
+    expect(content).not.toContain('\n2 Tr\n');
+    expect(content).toContain('\n3 Tr\n');
+    expect(content).toMatch(/\] [\d.]+ d\n/);
+  });
+
   it('fakes bold with render mode 2 at the offset syntheticBoldOffset gives, and italic with a skewed Tm', async () => {
     await registerAtlas('faux');
     const style = { fontFamily: 'faux', fontSize: SIZE };
