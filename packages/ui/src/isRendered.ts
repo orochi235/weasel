@@ -24,12 +24,21 @@ function drawnBelow(el: HTMLElement, within: Element | null | undefined): boolea
   if (!view) return true;
   const own = view.getComputedStyle(el);
   if (own.visibility !== 'visible' || own.display === 'none') return false;
-  for (let at = el.parentElement; at && at !== within; at = at.parentElement) {
+  for (let at = drawnParentOf(el); at && at !== within; at = drawnParentOf(at)) {
     const style = view.getComputedStyle(at);
     // `content-visibility: hidden` lays the ancestor out but skips drawing what it holds.
     if (style.display === 'none' || style.getPropertyValue('content-visibility') === 'hidden') return false;
   }
   return true;
+}
+
+/** The element `el` is drawn inside: the slot it is assigned to, else its parent, and a shadow root's host above
+ *  the root's own children. */
+function drawnParentOf(el: Element): Element | null {
+  if (el.assignedSlot) return el.assignedSlot;
+  const parent = el.parentNode;
+  if (parent?.nodeType === Node.DOCUMENT_FRAGMENT_NODE) return (parent as ShadowRoot).host ?? null;
+  return el.parentElement;
 }
 
 /** The image whose `usemap` names the `<map>` holding `area`, or null where none does. */

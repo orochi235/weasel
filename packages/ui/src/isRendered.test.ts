@@ -63,3 +63,20 @@ describe('isRendered without checkVisibility, by content-visibility', () => {
     expect(isRendered(section.querySelector('section')!)).toBe(true);
   });
 });
+
+describe('isRendered without checkVisibility, across a shadow root', () => {
+  it('reads a hidden shadow host as hiding what its shadow root holds', () => {
+    const host = mount('');
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<div><button style="visibility: visible">b</button></div>';
+    host.style.display = 'none';
+    expect(isRendered(root.querySelector('button')!)).toBe(false);
+  });
+
+  it('reads a slotted element through the slot it is drawn in', () => {
+    const host = mount('<button>b</button>');
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<div style="display: none"><slot></slot></div>';
+    expect(isRendered(host.querySelector('button')!)).toBe(false);
+  });
+});
