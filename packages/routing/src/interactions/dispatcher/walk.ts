@@ -158,13 +158,22 @@ function variantsJudged<T>() {
   };
 }
 
+/** The variants a walk has asked, shared by every pass one input is walked in, so none is asked twice. */
+export type WalkMemo = ReturnType<typeof variantsJudged<true>>;
+
+/** A {@link WalkMemo} with nothing asked yet: one per input. */
+export function createWalkMemo(): WalkMemo {
+  return variantsJudged<true>();
+}
+
 const paramsOfMatch = (match: MatchResult): Record<string, unknown> | undefined =>
   resolveParams(bindingOptionsOf(match.binding)?.params);
 
 /**
  * Walk the ranked survivors, asking each action's `enabled()` in turn. With
  * `attempt`, the first that passes is run and the walk ends unless it bails;
- * without, it is the predicted winner. Each variant of an action, by its binding's params, is asked at most once.
+ * without, it is the predicted winner. Each variant of an action, by its binding's params, is asked at most once,
+ * across every walk handed the same `tried`.
  */
 export function walk(
   r: Ranking,
@@ -172,9 +181,9 @@ export function walk(
   ctx: DispatcherContext,
   attempt: Attempt | null,
   evaluateShadowed: boolean,
+  tried: WalkMemo = createWalkMemo(),
 ): Walked {
   const steps: Walked['steps'] = [];
-  const tried = variantsJudged<true>();
   let stop: Walked['stop'] = 'exhausted';
   let winner: Walked['winner'] = null;
   for (const match of r.ordered) {

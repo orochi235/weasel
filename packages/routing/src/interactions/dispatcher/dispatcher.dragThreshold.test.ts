@@ -174,4 +174,64 @@ describe("an action's drag threshold", () => {
     expect(handle.onMove.mock.calls[0]![0].world).toEqual({ x: 112, y: 0 });
     expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
   });
+
+  it("puts the point of a release that first crosses it on the trail the action's move and end hear", () => {
+    const { handle, send } = setup(10);
+    send(at('pointerdown', 100));
+    send(at('pointermove', 108));
+    send(at('pointerup', 112));
+    const xs = (ctx: InvocationCtx) => ctx.drag?.points?.map((p) => p.x);
+    expect(xs(handle.onMove.mock.calls[0]![0])).toEqual([100, 108, 112]);
+    expect(xs(handle.onEnd.mock.calls[0]![0])).toEqual([100, 108, 112]);
+  });
+
+  it('ends the action a release first crossing it started even when its move throws', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { handle, send } = setup(10);
+    handle.onMove.mockImplementation(() => { throw new Error('preview failed'); });
+    send(at('pointerdown', 100));
+    send(at('pointerup', 112));
+    expect(handle.onEnd).toHaveBeenCalledOnce();
+    expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'commit');
+    error.mockRestore();
+  });
+
+  it('starts the action once when its start dispatches another move past it', () => {
+    const { handle, start, send, dispatcher } = setup(8);
+    start.mockImplementationOnce(() => { send(at('pointermove', 130)); return handle; });
+    send(at('pointerdown', 100));
+    send(at('pointermove', 120));
+    expect(start).toHaveBeenCalledOnce();
+    send(at('pointerup', 130));
+    expect(handle.onEnd).toHaveBeenCalledOnce();
+    expect(dispatcher.inFlight().size).toBe(0);
+  });
+
+  it('ends the drag, as without a threshold, when the started handle throws on subscribe', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { handle, send, dispatcher } = setup(8);
+    Object.assign(handle, { subscribe: () => { throw new Error('subscribe failed'); } });
+    send(at('pointerdown', 100));
+    send(at('pointermove', 120));
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('"probe" threw on subscribe'), expect.any(Error));
+    expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
+    expect(dispatcher.inFlight().size).toBe(0);
+    send(at('pointermove', 130));
+    expect(handle.onMove).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('feeds no move to a started handle a listener canceled while it subscribed', () => {
+    const { handle, send, dispatcher } = setup(8);
+    Object.assign(handle, { subscribe: (changed: () => void) => { changed(); return () => {}; } });
+    send(at('pointerdown', 100));
+    const unsubscribe = dispatcher.subscribe(() => {
+      unsubscribe();
+      dispatcher.cancelAll('cancel');
+    });
+    send(at('pointermove', 120));
+    expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
+    expect(handle.onMove).not.toHaveBeenCalled();
+  });
 });
+

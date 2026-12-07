@@ -12,6 +12,7 @@ import type { DepRegistry } from '../actions/depRegistry';
 import type { Tool } from '../../tools/types';
 import type { InputEvent } from './matcher';
 import { hitPredicate } from '@weasel-js/gestures';
+import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
 
 const MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
 
@@ -118,5 +119,31 @@ describe('a handle whose onEnd throws', () => {
     d.handleInput(pointer('pointerup', 1), ctx);
 
     expect(seen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a release whose host mapping throws', () => {
+  it('still takes the drag out of flight and ends it, with no screenDelta', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const handle = { kind: 'probe', onMove: vi.fn(), onEnd: vi.fn() };
+    const dispatcher = createDispatcher();
+    const actions = makeRegistry([ongoingAction('probe', { kind: 'drag' }, vi.fn(() => handle))]);
+    let gone = false;
+    const ctx = makeCtx({
+      actions,
+      toLocal: (x, y) => { if (gone) throw new Error('camera gone'); return { x, y }; },
+    });
+    const at = (kind: 'pointerdown' | 'pointerup', x: number) =>
+      ({ kind, x, y: 0, clientX: x, clientY: 0, ...MODS }) as InputEvent;
+    dispatcher.handleInput(at('pointerdown', 10), ctx);
+    gone = true;
+    dispatcher.handleInput(at('pointerup', 30), ctx);
+    expect(dispatcher.inFlight().size).toBe(0);
+    expect(handle.onEnd).toHaveBeenCalledOnce();
+    const [endCtx, reason] = handle.onEnd.mock.calls[0]!;
+    expect(reason).toBe('commit');
+    expect(endCtx.drag.current).toEqual({ x: 30, y: 0 });
+    expect(endCtx.drag.screenDelta).toBeUndefined();
+    error.mockRestore();
   });
 });

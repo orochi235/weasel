@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createEmitter } from '@weasel-js/registry';
 import { dispatcherWatch } from './dispatcherWatch';
 import type { Dispatcher } from './dispatcherApi';
 
@@ -62,5 +63,18 @@ describe('dispatcherWatch', () => {
     watch.sync([a.dispatcher, a.dispatcher]);
     expect(b.listeners.size).toBe(0);
     expect(a.listeners.size).toBe(1);
+  });
+
+  it('keeps one watch hearing after another using the same callback stops', () => {
+    const emitter = createEmitter();
+    const dispatcher = { subscribe: emitter.subscribe } as unknown as Dispatcher;
+    const onChange = vi.fn();
+    const first = dispatcherWatch(onChange);
+    const second = dispatcherWatch(onChange);
+    first.sync([dispatcher]);
+    second.sync([dispatcher]);
+    first.stop();
+    emitter.emit();
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });

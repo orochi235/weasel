@@ -258,4 +258,20 @@ describe('createDispatcher', () => {
       expect(dispatcher.inFlight().size).toBe(0);
     });
   });
+
+  it('offers the press to no later candidate once a start that canceled every gesture returns an empty handle', () => {
+    const dispatcher = createDispatcher();
+    const first = vi.fn(() => { dispatcher.cancelAll('cancel'); return {}; });
+    const second = vi.fn(() => ({ onMove: vi.fn(), onEnd: vi.fn() }));
+    const registry = makeRegistry([
+      ongoingAction('closes', { kind: 'drag' }, first),
+      ongoingAction('next', { kind: 'drag' }, second),
+    ]);
+    const press: InputEvent = { kind: 'pointerdown', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+    expect(dispatcher.handleInput(press, makeCtx({ actions: registry }))).toBe('handled');
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).not.toHaveBeenCalled();
+    expect(dispatcher.inFlight().size).toBe(0);
+  });
 });
+

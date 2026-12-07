@@ -35,6 +35,16 @@ describe('createTraceRing', () => {
     ring.push(2);
     expect(heard).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps, records, and announces nothing at a limit of zero', () => {
+    const ring = createTraceRing<number>(0, true);
+    const heard = vi.fn();
+    ring.subscribe(heard);
+    expect(ring.recording()).toBe(false);
+    ring.push(1);
+    expect(heard).not.toHaveBeenCalled();
+    expect(ring.since(0)).toEqual({ entries: [], cursor: 0 });
+  });
 });
 
 describe('createDispatchTrace', () => {

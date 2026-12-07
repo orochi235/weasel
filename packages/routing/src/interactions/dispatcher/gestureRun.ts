@@ -73,11 +73,26 @@ function feed<R>(gestureId: string, key: 'onMove' | 'onWheel', call: () => R): R
   }
 }
 
+/** The context a gesture's `onEnd` is handed for `event`. A host mapping that throws is logged, and the context is
+ *  built without it, so carries no `screenDelta`: the gesture still ends. */
+function endCtxFor(run: GestureRun, event: InputEvent, gestureId: string): InvocationCtx {
+  const facts = run.facts.of(gestureId);
+  try {
+    return endingCtx(buildInvocationCtx(event, {}, run.viewId(), facts, run.toLocal()));
+  } catch (err) {
+    console.error(`weasel dispatcher: gesture "${gestureId}" could not map its end to the surface`, err);
+    const ctx = endingCtx(buildInvocationCtx(event, {}, run.viewId(), facts));
+    if (ctx.drag === undefined) return ctx;
+    const { screenDelta: _unmapped, ...drag } = ctx.drag;
+    return { ...ctx, drag };
+  }
+}
+
 /** End one in-flight gesture. It is out of flight before its `onEnd` runs,
  *  so an `onEnd` that throws, or that reads the dispatcher, sees it gone. */
 function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
   if (!run.inFlight.handles.has(gestureId)) return false;
-  const endCtx = endingCtx(ctxFor(run, event, {}, gestureId));
+  const endCtx = endCtxFor(run, event, gestureId);
   const handle = run.inFlight.take(gestureId)!;
   run.facts.drop(gestureId);
   run.opened.delete(gestureId);
@@ -133,6 +148,11 @@ export function endAllGestures(run: GestureRun, reason: Reason, keep?: (gestureI
   for (const [gestureId, handle] of ending) runOnEnd(gestureId, handle, stubCtx, reason);
 }
 
+/** Whether `event` presses a key already held in flight, which a dispatch takes and runs no action for. */
+export function isHeldAgain(run: GestureRun, event: InputEvent): boolean {
+  return event.kind === 'keyHeld' && event.phase === 'down' && run.inFlight.handles.has(gestureIdFor(event));
+}
+
 /**
  * Feed `event` to the gesture it continues. `undefined` when it continues
  * none and may start one. A key's release that carries `reach` ends only a
@@ -151,9 +171,7 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
   // A key-held DOWN for an already-engaged key is a no-op. Autorepeat
   // keydowns would otherwise fire `start()` again — each start pushes an
   // offhand hotkey, only one keyup ever fires onEnd, so the stack would leak.
-  if (event.kind === 'keyHeld' && event.phase === 'down') {
-    return inFlight.handles.has(gestureIdFor(event)) ? 'handled' : undefined;
-  }
+  if (event.kind === 'keyHeld' && event.phase === 'down') return isHeldAgain(run, event) ? 'handled' : undefined;
 
   if (event.kind === 'pointermove') {
     const gestureId = gestureIdFor(event);
@@ -274,16 +292,16 @@ export function invokeAction(
     const begin = () => invoker.start(pressCtx, bindingOptionsOf(match.binding));
     const threshold = match.binding.opts?.dragThresholdPx ?? invoker.dragThresholdPx;
     // As an immediate action's throw: the press is spent, and nothing is left in flight.
-    const threw = (err: unknown): void => {
-      console.error(`weasel dispatcher: action "${action.id}" threw on start`, err);
+    const threw = (err: unknown, on: 'start' | 'subscribe' = 'start'): void => {
+      console.error(`weasel dispatcher: action "${action.id}" threw on ${on}`, err);
     };
     const endings = run.endings;
     let handle: OngoingHandle;
     let started: (() => boolean) | undefined;
     try {
       if (event.kind === 'pointerdown' && threshold !== undefined && threshold > 0) {
-        ({ handle, started } = deferredStart(begin, threshold, (err) => {
-          threw(err);
+        ({ handle, started } = deferredStart(begin, threshold, (err, on) => {
+          threw(err, on);
           // Only its own: a `start` that canceled may have opened a fresh drag in this slot before it threw.
           if (run.inFlight.handles.get(gestureId) === handle) endGesture(run, gestureId, event, 'cancel');
         }, pressCtx.screen));
@@ -303,7 +321,8 @@ export function invokeAction(
     // A dispatch from inside `start` opened another gesture in this slot, which keeps it.
     const displaced = run.inFlight.handles.has(gestureId);
     if (isEmptyOngoingHandle(handle)) {
-      if (displaced) return 'fired';
+      // A `start` that tore the dispatcher down or gave the slot away spent the input, though it returned nothing.
+      if (displaced || run.endings !== endings) return 'fired';
       // A later match, still on the same event, starts from a fresh slate.
       run.facts.drop(gestureId);
       return 'empty-handle';
@@ -324,7 +343,7 @@ export function invokeAction(
     } catch (err) {
       // As a throw from `start`: the press is spent, and nothing is left in flight.
       console.error(`weasel dispatcher: action "${action.id}" threw on subscribe`, err);
-      const endCtx = endingCtx(ctxFor(run, event, {}, gestureId));
+      const endCtx = endCtxFor(run, event, gestureId);
       run.facts.drop(gestureId);
       runOnEnd(gestureId, handle, endCtx, 'cancel');
       return 'fired';

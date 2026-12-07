@@ -28,12 +28,12 @@ import type { Action } from '../actions/action';
 import { reportDeadClaim, type InputEvent } from './matcher';
 import { buildDispatchRecord } from './buildDispatchRecord';
 import { createGestureFacts } from './gestureFacts';
-import { endAllGestures, invokeAction, pumpGesture, type GestureRun } from './gestureRun';
+import { endAllGestures, invokeAction, isHeldAgain, pumpGesture, type GestureRun } from './gestureRun';
 import { handOff } from './handOff';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
-import { bindsInKeymap, explain, resolveAll, resolveOnly } from './predict';
-import { rank, walk, type Attempt } from './walk';
+import { bindsInKeymap, explain, keymapSettledRecord, resolveAll, resolveOnly, unwalkedRecord } from './predict';
+import { createWalkMemo, rank, walk, type Attempt } from './walk';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
 import type { Refusal } from '../actions/refusal';
@@ -144,9 +144,11 @@ export function createDispatcher(opts?: {
   function route(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
     const trace = ctx.trace?.recording() ? ctx.trace : null;
     const passes: Pass[] = [];
+    // A keymap's pass and the passes after it are one input: an action one of them asked, the rest do not ask again.
+    const tried = createWalkMemo();
     const walkPass = (passCtx: DispatcherContext): 'handled' | 'unhandled' => {
       const r = rank(event, passCtx, inFlight.engagedOwners(), trace !== null);
-      const walked = walk(r, event, passCtx, invoking(event, keymapRoutedOf(passCtx)), false);
+      const walked = walk(r, event, passCtx, invoking(event, keymapRoutedOf(passCtx)), false, tried);
       passes.push({ r, walked, ctx: passCtx });
       return walked.stop === 'fired' ? 'handled' : 'unhandled';
     };
@@ -156,7 +158,9 @@ export function createDispatcher(opts?: {
       engaged: () => inFlight.handles.size > 0,
     }) ?? walkPass(ctx);
     const last = passes.at(-1);
-    if (last) trace?.push(buildDispatchRecord(last.r, last.walked, event, last.ctx, false, outcome));
+    trace?.push(last
+      ? buildDispatchRecord(last.r, last.walked, event, last.ctx, false, outcome)
+      : keymapSettledRecord(event, ctx, inFlight.engagedOwners(), false, outcome));
     if (outcome === 'unhandled') tellUnhandled(passes, event);
     return outcome;
   }
@@ -202,11 +206,15 @@ export function createDispatcher(opts?: {
 
   return {
     handleInput: handleInputWithNotify,
-    resolveOnly: (event, ctx) => resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0),
-    resolveAll: (event, ctx, resolveOpts) =>
-      resolveAll(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, resolveOpts),
-    explain: (event, ctx, explainOpts) =>
-      explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts),
+    // A press of a key already held is taken with no action run, before any keymap or walk.
+    resolveOnly: (event, ctx) =>
+      (isHeldAgain(run, event) ? null : resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0)),
+    resolveAll: (event, ctx, resolveOpts) => (isHeldAgain(run, event)
+      ? []
+      : resolveAll(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, resolveOpts)),
+    explain: (event, ctx, explainOpts) => (isHeldAgain(run, event)
+      ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, 'handled')
+      : explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts)),
     cancelAll: cancelAllWithNotify,
     inFlight: () => inFlight.handles,
     inFlightCursor: inFlight.cursor,

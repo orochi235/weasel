@@ -47,7 +47,8 @@ export function createTraceRing<T>(limit = 200, dev = isDev()): TraceRing<T> {
   const pushed = createEmitter();
   let total = 0;
   let watchers = 0;
-  const recording = () => dev || watchers > 0;
+  // A ring that keeps nothing records nothing, so a caller builds no entry for it and no listener hears one.
+  const recording = () => limit > 0 && (dev || watchers > 0);
   return {
     recording,
     push(entry) {

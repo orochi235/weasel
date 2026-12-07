@@ -1,5 +1,6 @@
 import type { InvocationCtx, OngoingHandle, Point2 } from '../actions/invoker';
 import { isEmptyOngoingHandle } from './inFlightGestures';
+import { withReleaseSampled } from './invocationCtx';
 
 /**
  * The handle for a drag whose action starts only once the pointer has traveled `thresholdPx` client
@@ -9,15 +10,18 @@ import { isEmptyOngoingHandle } from './inFlightGestures';
  * that declines, with an empty handle, passes the drag on, as it would have fallen through at the
  * press. A release short of the threshold ends a gesture that never started; one past it starts the action,
  * which hears the release as a move and then its end. A `start` that throws is
- * handed to `threw`, which ends the drag, and is never called again. A `start` that ends the drag
- * itself (a `cancelAll` from inside it) has the handle it returns canceled at once. `started` says
+ * handed to `threw`, which ends the drag, and is never called again; so is a throw from the started handle's
+ * `subscribe`. A `start` that ends the drag itself (a `cancelAll` from inside it) has the handle it returns canceled
+ * at once, and one ended while its subscription is set up hears no move after. `started` says
  * whether `start` has returned a handle that engages.
  */
 export function deferredStart(
-  start: () => OngoingHandle, thresholdPx: number, threw: (err: unknown) => void, from: Point2 | undefined,
+  start: () => OngoingHandle, thresholdPx: number, threw: (err: unknown, on: 'start' | 'subscribe') => void,
+  from: Point2 | undefined,
 ): { handle: OngoingHandle; started: () => boolean } {
   let inner: OngoingHandle | null = null;
   let failed = false;
+  let starting = false;
   let ended: InvocationCtx | null = null;
   const at = (ctx: InvocationCtx): number | undefined =>
     (from && ctx.screen ? Math.hypot(ctx.screen.x - from.x, ctx.screen.y - from.y) : undefined);
@@ -32,19 +36,28 @@ export function deferredStart(
       else off?.();
     }
   };
-  /** Run `start`, handing a throw to `threw`: the handle it returned, or `null` when it threw. */
+  /** Run `start`, handing a throw to `threw`: the handle it returned, or `null` when it threw. A move or release that
+   *  `start` dispatches itself finds it starting, and starts nothing again. */
   const begin = (): OngoingHandle | null => {
+    starting = true;
+    let thrown: { err: unknown } | null = null;
     try {
       inner = start();
     } catch (err) {
+      thrown = { err };
+    } finally {
+      starting = false;
+    }
+    if (thrown) {
       failed = true;
-      threw(err);
+      threw(thrown.err, 'start');
     }
     return inner;
   };
   const onMove = (ctx: InvocationCtx): void | 'pass' => {
+    if (ended) return;
     if (!inner) {
-      if (failed || shortOf(ctx)) return;
+      if (failed || starting || shortOf(ctx)) return;
       const started = begin();
       if (!started) return;
       if (isEmptyOngoingHandle(started)) return 'pass';
@@ -52,18 +65,31 @@ export function deferredStart(
         started.onEnd?.(ended, 'cancel');
         return;
       }
-      hear(started);
+      try {
+        hear(started);
+      } catch (err) {
+        threw(err, 'subscribe');
+        return;
+      }
+      // A listener the subscription told at once may have ended the drag.
+      if (ended) return;
     }
     return inner?.onMove?.(ctx);
   };
-  // A release that first crosses the threshold starts the action too; one that declines simply ends, since a release
-  // cannot be passed on.
+  // A release that first crosses the threshold starts the action too, which hears it as a move, its point on the
+  // trail, and then ends even if that move throws; one that declines simply ends, since a release cannot be passed on.
   const onEnd = (ctx: InvocationCtx, reason: 'commit' | 'cancel'): void => {
     ended = ctx;
-    if (!inner && !failed && reason === 'commit' && (at(ctx) ?? 0) >= thresholdPx) {
+    if (!inner && !failed && !starting && reason === 'commit' && (at(ctx) ?? 0) >= thresholdPx) {
       const started = begin();
       if (!started || isEmptyOngoingHandle(started)) return;
-      started.onMove?.(ctx);
+      const released = withReleaseSampled(ctx);
+      try {
+        started.onMove?.(released);
+      } finally {
+        started.onEnd?.(released, reason);
+      }
+      return;
     }
     inner?.onEnd?.(ctx, reason);
   };

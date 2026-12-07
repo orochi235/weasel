@@ -11,7 +11,7 @@ import type { DispatchRecord } from './dispatchRecord';
 import type { InputEvent } from './matcher';
 import { routeThroughKeymap } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
-import { rank, verdictsOf, walk } from './walk';
+import { createWalkMemo, rank, verdictsOf, walk } from './walk';
 
 /** Whether a binding of the innermost open keymap matches `event` that its walk would ask: one whose action is
  *  registered and eligible. */
@@ -44,9 +44,10 @@ function routed(
   event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>, busy: boolean,
   collectBarred: boolean, evaluateShadowed: boolean,
 ): Route {
+  const tried = createWalkMemo();
   const walkPass = (passCtx: DispatcherContext): Pass => {
     const r = rank(event, passCtx, engaged, collectBarred);
-    return { ctx: passCtx, r, walked: walk(r, event, passCtx, null, evaluateShadowed) };
+    return { ctx: passCtx, r, walked: walk(r, event, passCtx, null, evaluateShadowed, tried) };
   };
   let last: Pass | null = null;
   const outcome = routeThroughKeymap(event, ctx, {
@@ -114,8 +115,23 @@ export function explain(
 ): DispatchRecord {
   const { last, outcome } = routed(event, ctx, engaged, busy, true, opts?.evaluateShadowed ?? false);
   if (last) return buildDispatchRecord(last.r, last.walked, event, last.ctx, true, outcome);
-  // The keymap settled it without walking any binding (Escape closing it, a taken keystroke): none is shown firing.
-  const only = { ...ctx, keymapPass: 'only' as const };
+  return keymapSettledRecord(event, ctx, engaged, true, outcome);
+}
+
+/** The record of an input an open keymap settled without walking any binding (Escape closing it, a taken
+ *  keystroke): the keymap's candidates, none of them shown firing. */
+export function keymapSettledRecord(
+  event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>, predicted: boolean,
+  outcome: 'handled' | 'unhandled',
+): DispatchRecord {
+  return unwalkedRecord(event, { ...ctx, keymapPass: 'only' }, engaged, predicted, outcome);
+}
+
+/** The record of an input settled without walking any of `ctx`'s candidates: none of them is shown firing. */
+export function unwalkedRecord(
+  event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>, predicted: boolean,
+  outcome: 'handled' | 'unhandled',
+): DispatchRecord {
   const none: Walked = { steps: [], stop: 'exhausted', winner: null };
-  return buildDispatchRecord(rank(event, only, engaged, true), none, event, only, true, outcome);
+  return buildDispatchRecord(rank(event, ctx, engaged, true), none, event, ctx, predicted, outcome);
 }
