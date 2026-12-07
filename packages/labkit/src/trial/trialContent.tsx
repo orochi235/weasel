@@ -22,10 +22,35 @@ export interface TrialContentSources {
   rulers: TrialRulersPart | null;
 }
 
+const renderKeys = new WeakMap<Instrument['render'], string>();
+let nextRenderKey = 0;
+
+/** The key an instrument's output mounts under: one per `render` function, so an instrument replaced with
+ *  another `render` mounts its output afresh rather than handing its hooks a list that no longer matches. */
+function renderKeyOf(render: Instrument['render']): string {
+  let key = renderKeys.get(render);
+  if (key === undefined) {
+    key = `render-${nextRenderKey++}`;
+    renderKeys.set(render, key);
+  }
+  return key;
+}
+
+/** The instrument's `render`, called in a component of its own: the hooks it uses are this component's, under the
+ *  trial's providers, rather than the trial's. */
+function InstrumentOutput({
+  instrument,
+  ctx,
+}: {
+  instrument: Instrument;
+  ctx: RenderContext<unknown, unknown>;
+}): ReactNode {
+  return instrument.render(ctx);
+}
+
 /**
  * The instrument's output inside whichever camera it declares: a canvas stack with its drop target and drag
- * overlay, another camera's own body, or the bare output. A call, not a component: the instrument's `render` may use
- * hooks, which belong to the trial that calls this.
+ * overlay, another camera's own body, or the bare output.
  */
 export function renderTrialContent({
   instrument,
@@ -39,6 +64,9 @@ export function renderTrialContent({
   rulers,
 }: TrialContentSources): ReactNode {
   const { camera, view2d } = cam;
+  const output = (
+    <InstrumentOutput key={renderKeyOf(instrument.render)} instrument={instrument} ctx={ctx} />
+  );
   if (camera?.kind === 'canvas') {
     const canvas = camera.capability;
     return (
@@ -56,7 +84,7 @@ export function renderTrialContent({
           onHome={cam.home}
           contributions={rulers?.contributions}
         >
-          {instrument.render(ctx)}
+          {output}
           {instrument.dragDrop ? dragDrop.target : null}
           {rulers?.chrome}
         </CanvasStack>
@@ -64,6 +92,6 @@ export function renderTrialContent({
       </div>
     );
   }
-  if (camera) return cam.body(instrument.render(ctx), ctx, rulers);
-  return instrument.render(ctx);
+  if (camera) return cam.body(output, ctx, rulers);
+  return output;
 }
