@@ -1,4 +1,5 @@
 import type { History, SerializedHistory } from '@weasel-js/core';
+import { withoutSessionSteps } from '../state/savedUndo';
 import { restoreStamps, stampEdits, stampOf } from '../undo/historyStamps';
 import type { TrialHistorySource } from './trialHistory';
 
@@ -36,11 +37,17 @@ export function trialHistoryOf(history: History): TrialHistorySource {
       };
     },
     record: (op, label) => history.recordEntry([op], label),
-    serialize: (): SavedTrialHistory => ({ history: history.serialize(), stamps: [...stamps] }),
+    serialize: (): SavedTrialHistory => ({
+      history: withoutSessionSteps(history.serialize()),
+      stamps: [...stamps],
+    }),
     restore: (data, rebuild) => {
       const saved = data as Partial<SavedTrialHistory> | null;
       if (!saved?.history) return;
-      history.restore(saved.history, { rebuildOp: (name, args) => rebuild(name, args) });
+      // A history saved before session steps were left out may still hold one, which nothing rebuilds.
+      history.restore(withoutSessionSteps(saved.history), {
+        rebuildOp: (name, args) => rebuild(name, args),
+      });
       restoreStamps(stamps, saved.stamps, saved.history);
     },
   };

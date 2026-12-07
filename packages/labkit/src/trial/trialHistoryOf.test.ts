@@ -1,6 +1,7 @@
 import { createHistory, type Op } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import { lastEditStamp } from '../undo/editStamp';
+import { TRIAL_GUIDES_OP } from './trialEditOp';
 import { trialHistoryOf } from './trialHistoryOf';
 
 function setCell(cell: { x: number }, from: number, to: number): Op {
@@ -45,5 +46,28 @@ describe('trialHistoryOf', () => {
     off();
     expect(two).toBe(lastEditStamp());
     expect(two).toBeGreaterThan(one ?? Number.POSITIVE_INFINITY);
+  });
+
+  it('leaves a session-only guide step out, so the history it saved restores', () => {
+    const first = trialHistoryOf(createHistory(null));
+    const cell = { x: 0 };
+    first.record(setCell(cell, 0, 1), 'config.change');
+    const guide: Op = {
+      name: TRIAL_GUIDES_OP,
+      args: { guides: [] },
+      apply: () => {},
+      invert: () => guide,
+    };
+    first.record(guide, 'guides.change');
+    const saved = JSON.parse(JSON.stringify(first.serialize?.()));
+
+    const after = { x: 1 };
+    const second = trialHistoryOf(createHistory(null));
+    second.restore?.(saved, (name, args) => {
+      const { from, to } = args as { from: number; to: number };
+      return name === 'test:trialEntry' ? setCell(after, from, to) : null;
+    });
+    second.undo();
+    expect(after.x).toBe(0);
   });
 });
