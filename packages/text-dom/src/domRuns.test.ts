@@ -68,11 +68,11 @@ describe('runsToDom', () => {
     expect(domToRuns(parent)[0].fill).toEqual({ paint: { kind: 'solid', color: 'rgb(0, 128, 0)' } });
   });
 
-  it('keeps a solid fill\'s opacity through the overlay and back, still drawing its color', () => {
+  it('keeps a solid fill\'s opacity through the overlay and back, drawing its color at that opacity', () => {
     const fill = { paint: { kind: 'solid' as const, color: '#ff0000', opacity: 0.5 } };
     runsToDom([{ text: 'a', fill }, { text: 'b' }], parent);
     const span = parent.querySelector('span[data-run]') as HTMLSpanElement;
-    expect(span.style.color).toBe('rgb(255, 0, 0)');
+    expect(span.style.color).toBe('rgba(255, 0, 0, 0.5)');
     expect(domToRuns(parent)).toEqual([{ text: 'a', fill }, { text: 'b' }]);
   });
 
@@ -456,13 +456,6 @@ describe('domRuns round-trip — decoration and tracking', () => {
       { text: ' raw', baselineShift: -0.25, fontScale: 0.5 },
     ];
     runsToDom(runs, parent);
-    expect(domToRuns(parent)).toEqual(runs);
-  });
-
-  it('shows a solid fill at its opacity, and reads the fill back whole', () => {
-    const runs: StyledRun[] = [{ text: 'a', fill: { paint: { kind: 'solid', color: '#ff0000', opacity: 0.25 } } }];
-    runsToDom(runs, parent);
-    expect((parent.firstElementChild as HTMLElement).style.color).toBe('rgba(255, 0, 0, 0.25)');
     expect(domToRuns(parent)).toEqual(runs);
   });
 
