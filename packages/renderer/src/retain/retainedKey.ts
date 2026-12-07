@@ -41,7 +41,8 @@ export function keepKey(key: RetainedKey): RetainedKey {
     screenMatrix: key.screenMatrix?.slice(),
     clips: key.clips.map((c) => ({ path: c.path, transform: c.transform.slice() })),
     window: key.window && { ...key.window },
-    effects: key.effects?.map((e) => (e.uniforms ? { ...e, uniforms: keepUniforms(e.uniforms) } : e)),
+    // Copied whole, uniforms or none: a caller may swap the program on the Effect it keeps passing.
+    effects: key.effects?.map((e) => (e.uniforms ? { ...e, uniforms: keepUniforms(e.uniforms) } : { ...e })),
   };
 }
 

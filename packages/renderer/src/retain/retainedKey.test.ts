@@ -18,3 +18,17 @@ describe('keepKey', () => {
     expect(sameKey(kept, key())).toBe(false);
   });
 });
+
+describe('keepKey, an effect without uniforms', () => {
+  it('keeps the program the effect ran, so swapping it on the same Effect differs', () => {
+    const effect = { program: { id: 'a' } as ShaderProgramHandle, reach: 0 };
+    const children: RetainedKey['children'] = [];
+    const key = (): RetainedKey => ({
+      children, transform: mat3.identity(), alpha: 1, colorMatrix: new Float32Array(20), viewMatrix: undefined, clips: [],
+      effects: [effect],
+    });
+    const kept = keepKey(key());
+    effect.program = { id: 'b' } as ShaderProgramHandle;
+    expect(sameKey(kept, key())).toBe(false);
+  });
+});
