@@ -6,17 +6,18 @@ import { measureContextIn } from './measureContext';
 /**
  * A DOM {@link MeasureEnv}: tokens as `element` computes them, so a theme or a per-instance override in scope there
  * is read, and text measured by the browser's own fonts on a canvas. Measure from any element inside the themed
- * root, mounted or not yet laid out.
+ * root, mounted or not yet laid out. In a document with no window (one `createHTMLDocument` made) no token or family
+ * is set.
  */
 export function createDomMeasureEnv(element: Element): MeasureEnv {
-  const style = element.ownerDocument.defaultView!.getComputedStyle(element);
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
   return {
     token(name) {
-      const v = style.getPropertyValue(name).trim();
+      const v = style?.getPropertyValue(name).trim() ?? '';
       return v === '' ? undefined : v;
     },
     family() {
-      return style.fontFamily || undefined;
+      return style?.fontFamily || undefined;
     },
     text(text, font) {
       const context = measureContextIn(element.ownerDocument);

@@ -16,6 +16,13 @@ describe('createDomMeasureEnv', () => {
     env.text('a', { family: 'Inter', size: 12 });
     expect(fonts).toEqual(['italic 600 12px "Inter"', 'normal 400 12px "Inter"']);
   });
+
+  it('reads no tokens or family in a document with no window, rather than throwing', () => {
+    const doc = document.implementation.createHTMLDocument('');
+    const env = createDomMeasureEnv(doc.body.appendChild(doc.createElement('div')));
+    expect(env.token('--wzl-font-ui')).toBeUndefined();
+    expect(env.family?.()).toBeUndefined();
+  });
 });
 
 it('measures in each document on a canvas of that document, whose fonts it has', () => {
