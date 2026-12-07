@@ -16,9 +16,10 @@ import type {} from '@weasel-js/core';
 /** Options for `useSelectTool`: how a point resolves to nodes, how a click
  *  chooses among them, and the appearance of the marquee. */
 export interface UseSelectToolOptions<TPose> {
-  /** Return ids of all objects whose painted body covers `world`.
-   *  Order doesn't matter — the tool collapses parent/child overlap via
-   *  `topmostOf`. When omitted, defaults to an AABB-vs-point walk of
+  /** Return ids of all objects whose painted body covers `world`, bottom
+   *  first. The tool collapses parent/child overlap via `topmostOf`, which
+   *  ranks the rest by the adapter's `compareZ` or `getZIndex`; an adapter
+   *  with neither takes the last id as topmost. When omitted, defaults to an AABB-vs-point walk of
    *  the adapter's tree using the pose descriptor. Override for tighter
    *  shapes (path / polygon hit-tests). `viewId` is the view the press
    *  landed in, where the host routes views. */
