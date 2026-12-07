@@ -1,0 +1,625 @@
+{
+ "area": "ui.components.Segmented",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/Segmented/SegmentedBar.stories.tsx",
+  "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+  "packages/ui/src/components/Segmented/index.ts",
+  "packages/ui/src/components/Segmented/lab/SegmentsArc.stories.module.css",
+  "packages/ui/src/components/Segmented/lab/SegmentsArc.stories.tsx",
+  "packages/ui/src/components/Segmented/lab/SegmentsArcView.tsx",
+  "packages/ui/src/components/Segmented/segmentCell.tsx",
+  "packages/ui/src/components/Segmented/segmentSweep.tsx",
+  "packages/ui/src/components/Segmented/segmentedControl.module.css",
+  "packages/ui/src/components/Segmented/segmentedRow.tsx",
+  "packages/ui/src/components/Segmented/segmentedVariant.ts",
+  "packages/ui/src/components/Segmented/segmentsAlong.module.css",
+  "packages/ui/src/components/Segmented/segmentsAlong.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085388,
+   "minutes": 0.1872,
+   "at": "2026-12-06T03:18:59.924Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3626656,
+   "minutes": 2.1563,
+   "at": "2026-12-06T03:21:11.815Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.31386600000000003,
+   "minutes": 2.1729,
+   "at": "2026-12-06T03:23:22.921Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.340732,
+   "minutes": 2.8209500000000003,
+   "at": "2026-12-06T03:26:14.567Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.35948199999999997,
+   "minutes": 2.42795,
+   "at": "2026-12-06T03:28:40.723Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Escape can revert the wrong segment and leave the original sweep change applied.",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:93",
+   "severity": "medium",
+   "scenario": "If the owner inserts or reorders segments during an active sweep, pressing Escape can change an untouched segment and leave the swept segment changed.",
+   "cause": "Sweep state tracks numeric indices that cancellation resolves against the current segment order.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+    "packages/ui-input/src/createLiveSelectionModel.ts",
+    "packages/ui-input/src/selection.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Numeric and string values can collide as segment keys",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.tsx:225 (SegmentedBar)",
+   "severity": "medium",
+   "scenario": "Supply distinct values 1 and \"1\" in the same bar → both become the same React key and curved measurement key, so a curved bar cannot track the two labels' distinct widths and updates can reuse the wrong segment identity. Both values should retain their own identity.",
+   "size": "line",
+   "cause": "string coercion discards value type",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A changing item list can make Alt-sweep toggle the wrong value or throw",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:109 (Dispatch)",
+   "severity": "medium",
+   "scenario": "Start an Alt-sweep on the first of three enabled each-mode items. While the pointer is down, remove the third item, then sweep onto the second. The press-time solo targets still include index 2, but the live selection edit uses the new two-item list and can call onChange on an undefined item. Reordering similarly redirects stored targets to different values. The sweep should keep targets tied to the original values or cancel safely when they change.",
+   "size": "design",
+   "cause": "press-time indices applied to a changing live list",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui-input/src/selection.ts",
+    "packages/ui-input/src/createLiveSelectionModel.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "An outer bar's variant also styles segments inside its slot",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:227 (minimal segment rules)",
+   "severity": "medium",
+   "scenario": "Put a default nested bar in the after slot of a minimal bar, as in the AfterSlot story. The outer variant's descendant selectors match the inner segments and remove their selected background, shadow and gloss. A flat outer bar likewise applies flat borders and fills to the inner default segments. Each bar should apply its variant to its own segments.",
+   "size": "design",
+   "cause": "variant selectors cross nested bar boundaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Adding a slot changes icon-only segment padding throughout the row",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:72 (icon segment padding)",
+   "severity": "low",
+   "scenario": "Add an after badge to one item in an icon-only alignment bar. Every segment becomes a cell and the SVG becomes a child of cellButton, so neither icon padding selector matches any segment. Even items without a slot gain text-label padding and make the whole bar wider. Icon labels should keep the compact padding in cell mode.",
+   "size": "line",
+   "cause": "icon selector assumes a direct SVG child",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Disabling a slotted bar leaves its segment cells looking enabled",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.tsx:245 (SegmentedBar)",
+   "severity": "medium",
+   "scenario": "Disable a whole bar with an after slot, using its disabled prop or a Disabled scope. ButtonTooltip disables or marks each inner button, but SegmentCell receives only the item-level disabled flag. The outer cell carries the visual state, so it keeps its enabled opacity, pointer cursor and hover styles. The cells should show the effective disabled state.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentedControl.module.css",
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+    "packages/ui/src/components/Segmented/segmentCell.tsx"
+   ],
+   "size": "function",
+   "cause": "cell receives local disabled state only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Forced colors hide selection in minimal bars",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:454 (forced-colors selected rule)",
+   "severity": "medium",
+   "scenario": "With forced colors active, select an item in a minimal bar. The more specific minimal rule keeps the background at none and the color at accent-fg, while the generic forced-color-adjust override still takes effect. The selected item misses the promised Highlight and HighlightText treatment.",
+   "size": "line",
+   "cause": "forced-colors rule loses to variant specificity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The arc lab brings back a mixed state after the user resolves it",
+   "where": "packages/ui/src/components/Segmented/lab/SegmentsArcView.tsx:48 (SegmentsArcView)",
+   "severity": "low",
+   "scenario": "Click the mixed Italic segment to turn it on, then click it again to turn it off. Because the story always passes Italic in mixedValues, it goes back to mixed. After the user resolves Italic to on and then off, the lab should show off.",
+   "size": "function",
+   "cause": "mixed values hard-coded across edits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Unmounting an active sweep can leave its document listeners behind",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:52 (useSweepGuard)",
+   "severity": "medium",
+   "scenario": "Remove the whole bar while a sweep is active. React runs the parent's passive cleanup before the child's dispatcher cleanup. The child cancels its sweep and calls swept('cancel') after the guard cleanup, installing four document listeners on behalf of the removed bar. They should be removed on unmount even if the original pointer never releases in this document and there is no later input.",
+   "size": "function",
+   "cause": "child teardown registers listeners after parent cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Sweep cancellation listens in the wrong window for a portaled bar",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:129 (Dispatch)",
+   "severity": "low",
+   "scenario": "Portal a swept bar from the main React tree into a same-origin iframe and start a drag inside it. Escape in the frame never reaches the outer window's listener, and the dispatcher has keyboard handling disabled. Escape should restore the selection in the frame as it does in the main document.",
+   "size": "function",
+   "cause": "global window and document used for element-owned input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A second pointer can disarm the click guard after Escape",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:63 (useSweepGuard)",
+   "severity": "low",
+   "scenario": "Cancel a mouse sweep with Escape while still holding its button. Touch the screen with another pointer before releasing the mouse over the original segment. The document pointerdown clears the guard even though the canceled pointer is still down. If its release produces a click, that click can press the segment after cancellation instead of being consumed.",
+   "size": "function",
+   "cause": "guard does not track pointer identity",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Touch sweeps on a short curved bar can turn into page scrolling",
+   "where": "packages/ui/src/components/Segmented/segmentsAlong.module.css:3 (curved root)",
+   "severity": "medium",
+   "scenario": "Put a sweep-enabled curved bar whose items fit its track on a vertically scrollable page. Drag a finger vertically across its segments. The curved root lacks the straight bar's touch-action rule, and the run's rule only applies to overflowing rows. The browser can take the gesture for page scrolling and cancel the sweep. A sweep-enabled curved bar should reserve that drag just as a straight bar does.",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+    "packages/ui/src/components/Segmented/segmentsAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "touch-action omitted on nonoverflowing curved sweep targets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An overflowing curved bar starts scrolling from drags inside its slot",
+   "where": "packages/ui/src/components/Segmented/segmentsAlong.tsx:60 (SegmentsAlong)",
+   "severity": "medium",
+   "scenario": "Place a draggable control in after on a curved bar that overflows. Press and drag that control along the curve. The outer row's capture handler starts a scroll session from the slot press and takes pointer capture once the drag crosses its threshold. The slot control should own that drag without the outer row moving or capturing it.",
+   "size": "function",
+   "cause": "run scroll capture includes slot descendants",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A horizontal minimal bar ignores the height prop",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:216 (minimal root)",
+   "severity": "medium",
+   "scenario": "Change the Tall story to minimal, or render a straight untiled horizontal minimal bar with height 32. The row sets --tb-h but the minimal rule overrides height with auto, leaving it at its natural text height. An explicit height should still apply in this variant.",
+   "size": "line",
+   "cause": "minimal height override drops the custom property",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Flat selection styles hide the selected segment indicator in forced colors.",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:454 (forced-colors selected segment rule)",
+   "severity": "medium",
+   "scenario": "Select a segment in a minimal bar in Windows High Contrast → the more specific minimal rules keep the background transparent and the text in the theme accent while the forced-colors rule disables browser color adjustments. The more specific flat rules similarly retain theme colors. Selected segments should use the system Highlight and HighlightText colors specified by the forced-colors rule.",
+   "size": "line",
+   "cause": "variant specificity defeats forced-colors overrides",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An Alt-sweep can change a segment that becomes disabled during the drag.",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:111 (Dispatch)",
+   "severity": "medium",
+   "scenario": "Begin with only A on and all three segments enabled. Alt-drag from A → the first sweep step toggles all on. Have the consumer disable C when that update arrives, then drag over B. The next solo step turns C off using its press-time eligibility even though C is now disabled. Forward sweep changes should leave currently disabled options alone.",
+   "fix": [
+    "packages/ui-input/src/selection.ts"
+   ],
+   "size": "function",
+   "cause": "solo writes reuse press-time eligibility",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A vertical momentary bar is announced as a horizontal toolbar.",
+   "where": "packages/ui/src/components/Segmented/segmentedRow.tsx:115 (SegmentedRow)",
+   "severity": "low",
+   "scenario": "Render a momentary bar with vertical orientation, or put it in a vertical run → it stacks vertically via `data-orientation` but its toolbar role has the implicit horizontal orientation because the root omits `aria-orientation`. Assistive technology should receive the vertical orientation.",
+   "size": "line",
+   "cause": "resolved orientation only reaches CSS",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A non-sweeping bar blocks touch scrolling.",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:32 (.root)",
+   "severity": "medium",
+   "scenario": "Start a vertical touch scroll on an ordinary single or momentary bar inside a scrollable panel → the root unconditionally sets touch-action: none, so the browser cannot pan even though those bars have no sweep gesture.",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+    "packages/ui/src/components/Segmented/segmentedRow.tsx"
+   ],
+   "size": "function",
+   "cause": "sweep touch policy applied to every straight bar",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Disabled curved segments remain visible past a scrolled end.",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:107 (.segment disabled styling)",
+   "severity": "low",
+   "scenario": "Scroll a curved bar until a disabled segment is fully past an end → Along sets opacity to zero for the past item, but the later disabled rule has equal specificity and sets opacity back to 0.5 when its stylesheet wins. The item can stay visible at the endpoint on top of the visible segments instead of disappearing.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentsAlong.module.css"
+   ],
+   "size": "line",
+   "cause": "disabled opacity overwrites run clipping",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A mixed radio is announced as unchecked.",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.tsx:163 (behaviorOf)",
+   "severity": "medium",
+   "scenario": "Render the default single mode with value=null and mixedValues=['left']. Left is styled as mixed, but its radio is announced like every off option because aria-checked is false. The mixed state needs an accessible description or semantics that expose it.",
+   "size": "function",
+   "cause": "mixed selection collapsed into unchecked radio state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Pointer cancellation can leave the bar blocking clicks until unrelated input arrives.",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:60 (useSweepGuard)",
+   "severity": "low",
+   "scenario": "Cancel an active sweep with pointercancel. The guard installs a document capture listener for pointercancel while handling that very event, so the listener misses it. The pointer is already gone, yet the guard stays set and a subsequent button.click() is ignored until another pointer press or eligible key arrives.",
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation with a released pointer is treated like Escape with a held pointer",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Dragging a segment on an overflowing arc can scroll the bar and sweep segments in the same gesture.",
+   "where": "packages/ui/src/components/Segmented/segmentsAlong.tsx:43 (SegmentsAlong)",
+   "severity": "medium",
+   "scenario": "Put a sweep-enabled multiple bar on an arc too short for its labels. Start on an enabled segment and drag tangentially. The curved row starts a scroll pointer session on press, and the segmented dispatcher also opens its sweep for that press. Scrolling moves the items under the sweep hit tests, so one drag can move the row and change its selection.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx",
+    "packages/ui/src/components/Along/useRunScroll.ts",
+    "packages/ui/src/components/Along/useRunRow.tsx"
+   ],
+   "size": "design",
+   "cause": "curved scrolling opens a pointer session outside sweep arbitration",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An explicit outer bar height overrides the smaller slot bar's default height.",
+   "where": "packages/ui/src/components/Segmented/segmentedRow.tsx:105 (SegmentedRow)",
+   "severity": "medium",
+   "scenario": "Give a default md parent height={40} and put a bar with no height in its after slot. The inner resolves to sm, but inherits --tb-h: 40px, which wins over the sm height formula. It draws 40px tall inside the padded 40px outer track and can be clipped.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentedControl.module.css",
+    "packages/ui/src/components/Segmented/segmentsAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "per-instance height override inherits into nested controls",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "lines": 1741
+}

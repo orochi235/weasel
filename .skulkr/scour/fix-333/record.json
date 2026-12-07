@@ -1,0 +1,351 @@
+{
+ "run": 333,
+ "area": "ui.components.Segmented",
+ "commit": "63ad47a658ddf366b0e9126d2e4fc274d63bcd4d",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 23,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T07:07:48.893Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "63ad47a658ddf366b0e9126d2e4fc274d63bcd4d",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentedControl.module.css",
+      "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+      "packages/ui/src/components/Segmented/segmentCell.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+      "packages/ui/src/components/Segmented/segmentedRow.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentedControl.module.css"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentedControl.module.css"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentedControl.module.css"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentedControl.module.css"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentedControl.module.css"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentSweep.tsx",
+      "packages/ui/src/components/Along/useRunScroll.ts",
+      "packages/ui/src/components/Along/useRunRow.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentSweep.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/lab/SegmentsArcView.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentsAlong.module.css"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/sweep/sweep.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentedControl.module.css",
+      "packages/ui/src/components/Segmented/segmentsAlong.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentedRow.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+      "packages/ui/src/components/Segmented/segmentsAlong.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentsAlong.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+      "packages/ui-input/src/createLiveSelectionModel.ts",
+      "packages/ui-input/src/selection.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui-input/src/selection.ts",
+      "packages/ui-input/src/createLiveSelectionModel.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui-input/src/selection.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 76b9b85584 (guided)",
+     "sha": "76b9b85584"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f8ce530e0a (guided)",
+     "sha": "f8ce530e0a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c577f339dc (guided)",
+     "sha": "c577f339dc"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed e8f48e62a5 (guided)",
+     "sha": "e8f48e62a5"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 0f54cd6055 (guided)",
+     "sha": "0f54cd6055"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 9a2602b36e (guided)",
+     "sha": "9a2602b36e"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f6155fae69 (guided)",
+     "sha": "f6155fae69"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e88e417639 (guided)",
+     "sha": "e88e417639"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed e88e417639 (guided)",
+     "sha": "e88e417639"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 1cda877e46 (guided)",
+     "sha": "1cda877e46"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 90e8cbf290 (guided)",
+     "sha": "90e8cbf290"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 1068dd4a9a (guided)",
+     "sha": "1068dd4a9a"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 5570fa7ffe (guided)",
+     "sha": "5570fa7ffe"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 90e8cbf290 (guided)",
+     "sha": "90e8cbf290"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed a3dfbed4b6 (guided)",
+     "sha": "a3dfbed4b6"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed c43013ce6b (guided)",
+     "sha": "c43013ce6b"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed e8f48e62a5 (guided)",
+     "sha": "e8f48e62a5"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 1cda877e46 (guided)",
+     "sha": "1cda877e46"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 90e8cbf290 (guided)",
+     "sha": "90e8cbf290"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ce4abccd0e (guided)",
+     "sha": "ce4abccd0e"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed ce4abccd0e (guided)",
+     "sha": "ce4abccd0e"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed ce4abccd0e (guided)",
+     "sha": "ce4abccd0e"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 90e8cbf290 (guided)",
+     "sha": "90e8cbf290"
+    }
+   ],
+   "commits": 22,
+   "branch": "scour333-ui.components.Segmented-b1",
+   "verify": {
+    "ok": true,
+    "files": 38,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3360,
+     "total": 3360
+    },
+    "gui": true,
+    "tip": "65a1bd63d22b812bae05dc4beed1f10ec09fa667"
+   },
+   "repairs": 0,
+   "costUsd": 7.972703400000002,
+   "minutes": 66.71303333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T08:12:59.098Z",
+ "relanded": "2026-12-07T08:14:37.202Z"
+}
