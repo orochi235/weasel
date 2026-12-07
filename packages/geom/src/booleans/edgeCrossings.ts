@@ -53,25 +53,27 @@ export function crossingsOf(edges: readonly MeshEdge[]): Crossings {
   const m = edges.length;
   const byX = edges.map((_, i) => i).sort((p, q) => Math.min(edges[p]!.ax, edges[p]!.bx) - Math.min(edges[q]!.ax, edges[q]!.bx));
   const ax = new Float64Array(m), ay = new Float64Array(m), ex = new Float64Array(m), ey = new Float64Array(m);
+  const bx = new Float64Array(m), by = new Float64Array(m);
   const x0 = new Float64Array(m), x1 = new Float64Array(m), y0 = new Float64Array(m), y1 = new Float64Array(m);
   const n = new Int32Array(m), id = new Int32Array(m);
   byX.forEach((i, k) => {
     const e = edges[i]!;
-    ax[k] = e.ax; ay[k] = e.ay; ex[k] = e.bx - e.ax; ey[k] = e.by - e.ay;
+    ax[k] = e.ax; ay[k] = e.ay; ex[k] = e.bx - e.ax; ey[k] = e.by - e.ay; bx[k] = e.bx; by[k] = e.by;
     x0[k] = Math.min(e.ax, e.bx); x1[k] = Math.max(e.ax, e.bx);
     y0[k] = Math.min(e.ay, e.by); y1[k] = Math.max(e.ay, e.by);
     n[k] = e.n; id[k] = i;
   });
   const found = new Entries();
   for (let p = 0; p < m; p++) {
-    const pax = ax[p]!, pay = ay[p]!, pex = ex[p]!, pey = ey[p]!, pbx = pax + pex, pby = pay + pey;
+    // Ends are read as given: `a + (b - a)` can round far from `b` when the edge is long.
+    const pax = ax[p]!, pay = ay[p]!, pex = ex[p]!, pey = ey[p]!, pbx = bx[p]!, pby = by[p]!;
     const right = x1[p]!, low = y0[p]!, high = y1[p]!;
     for (let q = p + 1; q < m; q++) {
       if (x0[q]! > right) break;
       if (y1[q]! < low || y0[q]! > high) continue;
       const qax = ax[q]!, qay = ay[q]!, qex = ex[q]!, qey = ey[q]!;
       const d1 = pex * (qay - pay) - pey * (qax - pax);
-      const d2 = pex * (qay + qey - pay) - pey * (qax + qex - pax);
+      const d2 = pex * (by[q]! - pay) - pey * (bx[q]! - pax);
       if (!(d1 * d2 < 0)) continue;
       const d3 = qex * (pay - qay) - qey * (pax - qax);
       const d4 = qex * (pby - qay) - qey * (pbx - qax);

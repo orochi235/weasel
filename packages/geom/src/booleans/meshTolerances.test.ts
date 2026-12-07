@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { pathSignedArea } from '../paths/winding';
 import { trianglesToPath } from './trianglesToPath';
 import { bridge } from './meshOutline';
+import { crossingsOf } from './edgeCrossings';
 
 const shifted = (xs: number[], dx: number): number[] => xs.map((v, i) => (i % 2 === 0 ? v + dx : v));
 
@@ -39,5 +40,15 @@ describe('bridge', () => {
     const loop: [number, number][] = [];
     for (let i = 0; i < 1_000_000; i++) loop.push([Math.cos(i), Math.sin(i)]);
     expect(bridge([loop])).toHaveLength(1_000_001);
+  });
+});
+
+describe('crossingsOf', () => {
+  it('finds no crossing between edges whose boxes overlap but which pass apart', () => {
+    const edges = [
+      { ax: 0, ay: -0.25, bx: 2, by: 0.75, n: 1 },
+      { ax: 1, ay: 1e16, bx: 1, by: 0.5, n: 1 },
+    ];
+    expect(crossingsOf(edges).edge).toHaveLength(0);
   });
 });
