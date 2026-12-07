@@ -171,6 +171,13 @@ describe('ToolPalette carryTool', () => {
     expect(tools.setActive).not.toHaveBeenCalled();
   });
 
+  it('leaves a tool it carries not natively draggable, given onToolDragStart too', () => {
+    const tools = fakeTools([tool('a'), tool('b')]);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} onToolDragStart={() => {}} />);
+    expect(screen.getByRole('button', { name: 'a' })).not.toHaveAttribute('draggable');
+    expect(screen.getByRole('button', { name: 'b' })).toHaveAttribute('draggable', 'true');
+  });
+
   it('takes its ghost down when the carry is canceled', () => {
     const tools = fakeTools([tool('a')]);
     renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carryGhost={() => <span data-testid="ghost" />} />);

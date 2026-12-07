@@ -63,7 +63,8 @@ export interface ToolPaletteProps extends DisableableProps {
    *  then says nothing. */
   columns?: number;
   /** Makes each tool's button a drag source, so dragging one out can do what clicking it would
-   *  then do on the canvas (drop a node, say). Called as a drag starts; set the drag's data here. */
+   *  then do on the canvas (drop a node, say). Called as a drag starts; set the drag's data here.
+   *  A tool `carryTool` gives a payload is carried instead, and its button is not natively draggable. */
   onToolDragStart?: (tool: Tool, e: DragEvent<HTMLButtonElement>) => void;
   /** Makes each tool's button the source of an in-app carry (`startCarry`): a press carries what
    *  this returns for the tool over the page, to a canvas whose bindings take its `type`. A press
@@ -130,6 +131,7 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
 
   const button = (tool: Tool, group: string): ToolRailButton => {
     const enabled = allowed(tool);
+    const carries = enabled && carryTool?.(tool) != null;
     return {
       id: tool.id,
       group,
@@ -140,9 +142,10 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
       active: tools.active === tool.id,
       ...(enabled ? {} : { disabled: true, disabledReason }),
       onPress: () => { tools.setActive(tool.id); },
-      onPointerDown: carryTool && enabled ? (e) => carry.press(tool, e) : undefined,
-      onDragStart: onToolDragStart && enabled ? (e) => onToolDragStart(tool, e) : undefined,
-      className: enabled && carryTool?.(tool) != null ? s.carrySource : undefined,
+      // One drag per button: a native drag starting would cancel the carry the same press opened.
+      onPointerDown: carries ? (e) => carry.press(tool, e) : undefined,
+      onDragStart: onToolDragStart && enabled && !carries ? (e) => onToolDragStart(tool, e) : undefined,
+      className: carries ? s.carrySource : undefined,
     };
   };
   const items = groupTools(list, groupOrder, toolOrder).flatMap(({ key, tools: group }) =>
