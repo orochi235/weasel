@@ -78,6 +78,9 @@ describe('gridFits', () => {
     expect(gridFits('pixels', 8, 1)).toBe(true);
     expect(gridFits('pixels', 16, 2)).toBe(true);
     expect(gridFits('pixels', 12, 2)).toBe(false);
+    // The smaller step decides: 16 over 2 fits, 16 over 3 does not.
+    expect(gridFits('pixels', 16, { x: 2, y: 1 })).toBe(true);
+    expect(gridFits('pixels', 16, { x: 1, y: 3 })).toBe(false);
   });
 
   it('has no meaning over any other source', () => {
@@ -120,6 +123,28 @@ const verticals = (calls: Call[]) =>
     .map((l) => l[0]);
 
 describe('drawPixelGrid', () => {
+  it('steps columns and rows by their own density over pixels that are not square', () => {
+    const { ctx, calls } = recorder();
+    drawPixelGrid(
+      ctx,
+      {
+        factor: 16,
+        dpr: { x: 2, y: 1 },
+        origin: { x: 0, y: 0 },
+        columns: 4,
+        rows: 2,
+        size: { width: 32, height: 32 },
+      },
+      null,
+      COLORS,
+    );
+    expect(verticals(calls)).toEqual([0, 8, 16, 24, 32]);
+    const horizontals = lines(calls)
+      .filter((l) => l[1] === l[3])
+      .map((l) => l[1]);
+    expect(horizontals).toEqual([0, 16, 32]);
+  });
+
   it('draws one vertical line per pixel boundary across the area, from where pixel 0 begins', () => {
     const { ctx, calls } = recorder();
     drawPixelGrid(

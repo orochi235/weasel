@@ -61,6 +61,24 @@ describe('<LensRegion>', () => {
     expect(live?.sample).toBe(pixels?.sample);
   });
 
+  it('tells the Pixels source’s subscribers when a render hands it another canvas', () => {
+    const regions = createLensRegions<unknown>();
+    const a = document.createElement('canvas');
+    const b = document.createElement('canvas');
+    const shown = (canvas: HTMLCanvasElement) => (
+      <LensRegionsContext.Provider value={regions}>
+        <LensRegion source={canvas} />
+      </LensRegionsContext.Provider>
+    );
+    const { container, rerender } = render(shown(a));
+    const pixels = regionIn(regions, container)?.sources.pixels;
+    const heard = vi.fn();
+    const off = pixels?.subscribe(heard);
+    rerender(shown(b));
+    expect(heard).toHaveBeenCalledTimes(1);
+    off?.();
+  });
+
   it('declares a Live source for `sceneView`', () => {
     const regions = createLensRegions<unknown>();
     const { container } = render(

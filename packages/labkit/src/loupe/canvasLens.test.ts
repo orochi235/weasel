@@ -188,6 +188,43 @@ describe('drawCanvasLens', () => {
     expect(under.mock.invocationCallOrder[0]).toBeLessThan(over.mock.invocationCallOrder[0]);
   });
 
+  it('draws each layer on a surface of its own in vector mode, so one erasing leaves those beneath', () => {
+    const scratch = recordingContext() as CanvasRenderingContext2D & { calls: unknown[][] };
+    const scratchCanvas = document.createElement('canvas');
+    Object.assign(scratch, { canvas: scratchCanvas });
+    const spy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(scratch as never);
+    const lensCanvas = document.createElement('canvas');
+    lensCanvas.width = 400;
+    lensCanvas.height = 400;
+    const ctx = Object.assign(recordingContext(), { canvas: lensCanvas });
+    const under = vi.fn();
+    const eraser = vi.fn();
+    drawCanvasLens(ctx, {
+      ...base,
+      dpr: 2,
+      mode: 'vector',
+      layers: [
+        { id: 'under', visible: true, render: under },
+        { id: 'eraser', visible: true, render: eraser },
+      ],
+    });
+    spy.mockRestore();
+    expect(under.mock.calls[0][0]).toBe(scratch);
+    expect(eraser.mock.calls[0][0]).toBe(scratch);
+    expect(scratchCanvas.width).toBe(400);
+    // Cleared before each layer, then laid onto the lens bottom first.
+    expect(scratch.calls.filter((c) => c[0] === 'clearRect')).toEqual([
+      ['clearRect', 0, 0, 400, 400],
+      ['clearRect', 0, 0, 400, 400],
+    ]);
+    expect(ctx.calls.filter((c) => c[0] === 'drawImage')).toEqual([
+      ['drawImage', scratchCanvas, 0, 0, 200, 200],
+      ['drawImage', scratchCanvas, 0, 0, 200, 200],
+    ]);
+  });
+
   it('enlarges the presented pixels with smoothing off in pixel mode', () => {
     const canvases = new Map([['only', fakeCanvas([0, 0, 0, 255])]]);
     const layers: CanvasLayerDescriptor[] = [{ id: 'only', visible: true, render: vi.fn() }];
@@ -206,6 +243,30 @@ describe('drawCanvasLens', () => {
     drawCanvasLens(ctx, { ...base, dpr: 1, sourceDpr: 2, mode: 'pixel', layers, canvases });
     const draw = ctx.calls.find((c) => c[0] === 'drawImage');
     expect(draw?.slice(2)).toEqual([150, 50, 100, 100, 0, 0, 200, 200]);
+  });
+
+  it('copies at each canvas’s own backing scale over the stack’s size, when given it', () => {
+    // 101 CSS px at DPR 1.25 is backed by 126 px, not 126.25.
+    const canvas = {
+      width: 126,
+      height: 126,
+      getContext: () => null,
+    } as unknown as HTMLCanvasElement;
+    const layers: CanvasLayerDescriptor[] = [{ id: 'only', visible: true, render: vi.fn() }];
+    const ctx = recordingContext();
+    drawCanvasLens(ctx, {
+      ...base,
+      aim: { x: 100.05, y: 50 },
+      sourceDpr: 1.25,
+      sourceSize: { width: 101, height: 101 },
+      mode: 'pixel',
+      layers,
+      canvases: new Map([['only', canvas]]),
+    });
+    const draw = ctx.calls.find((c) => c[0] === 'drawImage') as number[] | undefined;
+    const k = 126 / 101;
+    expect(draw?.[2]).toBeCloseTo((100.05 - 25) * k, 9);
+    expect(draw?.[4]).toBeCloseTo(50 * k, 9);
   });
 
   it('does not re-run a layer draw in pixel mode', () => {

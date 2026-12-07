@@ -9,7 +9,6 @@ import {
   viewToTransform,
 } from '@weasel-js/core';
 import { loupeInnerView } from '@weasel-js/loupe';
-import { deepEqual } from '@weasel-js/registry';
 import type { LensSourceRequest } from './lensSource';
 import { createRenderSource, type RenderSource } from './renderSource';
 
@@ -35,7 +34,13 @@ export interface SceneSourceOptions<TData, TLayer extends string, TPose> {
   onFrame?: (run: () => void) => void;
 }
 
+/** Why a scene source cannot answer: its `spec` has no scene yet. */
+export const NO_SCENE = 'no scene to render';
+
 const viewOf = (view: View | (() => View)): View => (typeof view === 'function' ? view() : view);
+
+const sameView = (a: View, b: View): boolean =>
+  a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
 
 /** The zoomed camera a lens of `request` shows `outer` through, centered on the reticle's world point. */
 export function sceneLensView<C>(
@@ -77,24 +82,35 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
         paintBounds={s.paintBounds}
         width={width}
         height={height}
+        dpr={request.dpr}
         className="lk-loupe__canvas"
       />
     );
   });
-  if (!onFrame) return source;
+  // A spec that is null while the scene loads leaves a lens to fall back to another source.
+  const status = () => (spec() ? true : NO_SCENE);
+  if (!onFrame) return { ...source, status };
   let seen: View | null = null;
+  // Runs while any lens is attached, whatever the spec holds now: it can turn back into a camera thunk later.
   const follow = () => {
-    const s = spec();
-    if (source.cells().size === 0 || !s || typeof s.view !== 'function') return;
-    const now = s.view();
-    if (!seen || !deepEqual(seen, now)) {
-      seen = now;
-      source.refresh();
+    if (source.cells().size === 0) {
+      seen = null;
+      return;
     }
+    const s = spec();
+    if (s && typeof s.view === 'function') {
+      const now = s.view();
+      if (!seen || !sameView(seen, now)) {
+        // A copy: a host can move one view object in place each frame.
+        seen = { x: now.x, y: now.y, scale: { x: now.scale.x, y: now.scale.y } };
+        source.refresh();
+      }
+    } else seen = null;
     onFrame(follow);
   };
   return {
     ...source,
+    status,
     attach(slot, request) {
       const handle = source.attach(slot, request);
       onFrame(follow);

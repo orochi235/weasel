@@ -1,0 +1,34 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { attachFrameCell } from './frameCell';
+import type { LensSourceRequest } from './lensSource';
+
+const request: LensSourceRequest<null> = {
+  lensId: 'a',
+  reticle: { x: 0, y: 0 },
+  factor: 2,
+  size: { width: 40, height: 40 },
+  conditions: null,
+  dpr: 1,
+};
+
+afterEach(() => vi.restoreAllMocks());
+
+it('keeps painting a continuous cell after a paint throws', () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never);
+  const frames: (() => void)[] = [];
+  let failing = true;
+  const paint = vi.fn(() => {
+    if (failing) throw new Error('resource unavailable');
+  });
+  attachFrameCell(
+    document.createElement('div'),
+    request,
+    (r) => frames.push(r),
+    paint,
+    () => true,
+  );
+  expect(() => frames.shift()?.()).toThrow('resource unavailable');
+  failing = false;
+  frames.shift()?.();
+  expect(paint).toHaveBeenCalledTimes(2);
+});

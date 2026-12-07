@@ -90,12 +90,12 @@ describe('a stack source’s sample', () => {
   });
 
   it('tells its subscribers on every tick of a stack with timed layers, and never for a still one', () => {
-    const ticks = vi.fn(() => () => {});
+    const ticks = vi.fn((_fn: () => void) => () => {});
     const timed = (t: boolean): CanvasStackContextValue => ({
       ...stack,
       surface: { ...surface, layers: [{ ...layers[0], timed: t }], ticks },
     });
-    const fn = () => {};
+    const fn = vi.fn();
     createStackSource<null>({
       onFrame: () => {},
       stack: () => timed(false),
@@ -107,7 +107,9 @@ describe('a stack source’s sample', () => {
       stack: () => timed(true),
       mode: 'vector',
     }).subscribe(fn);
-    expect(ticks).toHaveBeenCalledWith(fn);
+    expect(ticks).toHaveBeenCalledTimes(1);
+    ticks.mock.calls[0]?.[0]();
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it('says nothing with no stack', () => {

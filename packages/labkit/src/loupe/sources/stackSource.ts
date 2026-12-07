@@ -1,10 +1,11 @@
 import { contentBoxOf } from '@weasel-js/core';
 import { createSampler, type LoupePoint } from '@weasel-js/loupe';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
-import { drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
+import { backingScaleOf, drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
-import { attachFrameCell } from './frameCell';
+import { attachFrameCell, clearCell } from './frameCell';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
+import { createRelay } from './relay';
 
 /** Options for {@link createStackSource}. */
 export interface StackSourceOptions {
@@ -35,21 +36,24 @@ async function captureStack<C>(
   const el = surface?.element.current;
   const canvases = surface?.canvases.current;
   if (!surface || !el || !canvases) return { reason: NO_STACK };
-  const dpr = surface.size.dpr;
   const aim = aimIn(el, request.reticle);
-  const rect = wholePixels(lensSourceRect(aim, request.factor, request.size, dpr));
   const images = surface.layers
     .filter((l) => l.visible)
     .map((l) => canvases.get(l.id))
     .filter((c): c is HTMLCanvasElement => !!c && c.width > 0 && c.height > 0);
+  // The layers share one backing size; its scale is what the eyedropper reads at, not the nominal DPR.
+  const k = images[0]
+    ? backingScaleOf(images[0], surface.size, surface.size.dpr)
+    : { x: surface.size.dpr, y: surface.size.dpr };
+  const rect = wholePixels(lensSourceRect(aim, request.factor, request.size, k));
   const bitmap = await captureRect(el.ownerDocument, images, rect);
   if (!bitmap) return { reason: 'the stack could not be read' };
   sides.keep(sideOf(request), bitmap);
   return {
     bitmap,
-    dpr,
-    box: { width: rect.sw / dpr, height: rect.sh / dpr },
-    at: { x: aim.x - rect.sx / dpr, y: aim.y - rect.sy / dpr },
+    dpr: k.x,
+    box: { width: rect.sw / k.x, height: rect.sh / k.y },
+    at: { x: aim.x - rect.sx / k.x, y: aim.y - rect.sy / k.y },
   };
 }
 
@@ -60,6 +64,14 @@ async function captureStack<C>(
 export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOptions): LensSource<C> {
   const vector = mode === 'vector';
   const sides = createCaptureSides();
+  // A stack's repaints change the color under a still reticle. Read from the stack there is now, which can mount,
+  // re-layer or gain a timed layer after a listener subscribed; a stack assembled by hand reports only its ticks.
+  const repaints = createRelay(() => {
+    const surface = stack()?.surface;
+    const feed =
+      surface?.paints ?? (surface?.layers.some((l) => l.timed) ? surface.ticks : undefined);
+    return feed ? { owner: feed, subscribe: feed } : null;
+  });
   const sampler = createSampler(() => {
     const surface = stack()?.surface;
     return surface ? stackSources(surface.layers, surface.canvases.current, surface.size) : [];
@@ -69,13 +81,10 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
     produces: vector ? 'dom' : 'pixels',
     label: () => (vector ? 'Live' : `Pixels ${stack()?.surface?.size.dpr ?? 1}×`),
     status: () => (stack()?.surface ? true : NO_STACK),
-    // A stack repainting timed layers changes the color under a still reticle.
-    subscribe(listener) {
-      const surface = stack()?.surface;
-      const timed = surface?.layers.some((l) => l.timed);
-      return (timed && surface?.ticks?.(listener)) || (() => {});
-    },
+    subscribe: repaints.subscribe,
+    refresh: repaints.refresh,
     sample(client) {
+      repaints.refresh();
       const el = stack()?.surface?.element.current;
       if (!el) return null;
       const got = sampler.sample(aimIn(el, client));
@@ -87,17 +96,19 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
         request,
         onFrame,
         (ctx, r) => {
+          repaints.refresh();
           const s = stack();
           const surface = s?.surface;
           const el = surface?.element.current;
           const canvases = surface?.canvases.current;
-          if (!s || !surface || !el || !canvases) return;
+          if (!s || !surface || !el || !canvases) return clearCell(ctx);
           drawCanvasLens(ctx, {
             aim: aimIn(el, r.reticle),
             factor: r.factor,
             diameter: r.size,
             dpr: r.dpr,
             sourceDpr: surface.size.dpr,
+            sourceSize: surface.size,
             mode,
             outer: s.view,
             outerFrame: s.frame,
@@ -110,6 +121,10 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
       );
     },
   };
-  if (!vector) source.capture = (request) => captureStack(stack(), request, sides);
+  if (!vector)
+    source.capture = (request) => {
+      repaints.refresh();
+      return captureStack(stack(), request, sides);
+    };
   return source;
 }

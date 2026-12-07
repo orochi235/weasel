@@ -31,6 +31,13 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+function canvasOf(width: number, height: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  return c;
+}
+
 function stackAt(left: number, top: number, dpr = 2): CanvasStackContextValue {
   const element = document.createElement('div');
   element.getBoundingClientRect = () =>
@@ -53,13 +60,42 @@ function stackAt(left: number, top: number, dpr = 2): CanvasStackContextValue {
     surface: {
       element: { current: element },
       size: { width: 200, height: 100, dpr },
-      canvases: { current: new Map([['ink', document.createElement('canvas')]]) },
+      canvases: { current: new Map([['ink', canvasOf(200 * dpr, 100 * dpr)]]) },
       layers: [{ id: 'ink', visible: true, render: () => {} }] as never,
     },
   };
 }
 
+/** A 2D context whose `clearRect` is recorded, handed to every canvas until the returned restore runs. */
+function recordingContext() {
+  const clearRect = vi.fn();
+  const ctx = new Proxy(
+    { clearRect, canvas: { width: 80, height: 40 } },
+    { get: (t, k) => (k in t ? t[k as keyof typeof t] : () => {}) },
+  );
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+  return { clearRect, restore: () => spy.mockRestore() };
+}
+
 describe('createStackSource', () => {
+  it('clears a cell once the stack is gone', () => {
+    const frames: (() => void)[] = [];
+    let stack: CanvasStackContextValue | null = stackAt(100, 50);
+    const source = createStackSource<null>({
+      onFrame: (run) => frames.push(run),
+      stack: () => stack,
+      mode: 'pixel',
+    });
+    const { clearRect, restore } = recordingContext();
+    source.attach(document.createElement('div'), request);
+    frames.shift()?.();
+    stack = null;
+    clearRect.mockClear();
+    frames.shift()?.();
+    expect(clearRect).toHaveBeenCalledWith(0, 0, 80, 40);
+    restore();
+  });
+
   it('draws the stack through lensCamera with the reticle in the stack’s own px', () => {
     const frames: (() => void)[] = [];
     const stack = stackAt(100, 50);
@@ -156,6 +192,87 @@ describe('createStackSource', () => {
     vi.unstubAllGlobals();
     const live = createStackSource<null>({ onFrame: () => {}, stack: () => stack, mode: 'vector' });
     expect(live.capture).toBeUndefined();
+  });
+
+  it('captures at the backing store’s own scale, which rounding puts off the nominal DPR', async () => {
+    const made: number[][] = [];
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async (_src: unknown, ...args: number[]) => {
+        made.push(args);
+        return { close() {} };
+      }),
+    );
+    const stack = stackAt(0, 0, 1.25);
+    const surface = stack.surface as NonNullable<typeof stack.surface>;
+    // 202×101 CSS px at DPR 1.25 is backed by 253×126 px.
+    surface.size = { width: 202, height: 101, dpr: 1.25 };
+    surface.canvases.current?.set('ink', canvasOf(253, 126));
+    const pixels = createStackSource<null>({
+      onFrame: () => {},
+      stack: () => stack,
+      mode: 'pixel',
+    });
+    const got = await pixels.capture?.({
+      ...request,
+      reticle: { x: 100, y: 50 },
+      size: { width: 8, height: 8 },
+    });
+    const kx = 253 / 202;
+    const ky = 126 / 101;
+    expect(made[0]).toEqual([
+      Math.floor(99 * kx),
+      Math.floor(49 * ky),
+      expect.any(Number),
+      expect.any(Number),
+    ]);
+    expect(got).toMatchObject({ dpr: kx });
+    vi.unstubAllGlobals();
+  });
+
+  it('tells its subscribers of every repaint of the stack there is now, mounted after they subscribed', () => {
+    let stack: CanvasStackContextValue | null = null;
+    const source = createStackSource<null>({
+      onFrame: () => {},
+      stack: () => stack,
+      mode: 'pixel',
+    });
+    const heard = vi.fn();
+    const off = source.subscribe(heard);
+    const painters = new Set<() => void>();
+    stack = stackAt(0, 0);
+    (stack.surface as NonNullable<typeof stack.surface>).paints = (fn) => {
+      painters.add(fn);
+      return () => painters.delete(fn);
+    };
+    source.refresh?.();
+    expect(heard).toHaveBeenCalledTimes(1);
+    for (const fn of painters) fn();
+    expect(heard).toHaveBeenCalledTimes(2);
+    off();
+    expect(painters.size).toBe(0);
+  });
+
+  it('hears the ticks of a timed layer added to a hand-assembled stack after it subscribed', () => {
+    const stack = stackAt(0, 0);
+    const surface = stack.surface as NonNullable<typeof stack.surface>;
+    const tickers = new Set<() => void>();
+    surface.ticks = (fn) => {
+      tickers.add(fn);
+      return () => tickers.delete(fn);
+    };
+    const source = createStackSource<null>({
+      onFrame: () => {},
+      stack: () => stack,
+      mode: 'pixel',
+    });
+    const heard = vi.fn();
+    source.subscribe(heard);
+    expect(tickers.size).toBe(0);
+    surface.layers = [{ id: 'ink', visible: true, timed: true, render: () => {} }];
+    source.refresh?.();
+    for (const fn of tickers) fn();
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 
   it('says why when there is no stack', () => {

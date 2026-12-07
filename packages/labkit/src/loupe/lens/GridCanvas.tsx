@@ -15,8 +15,9 @@ const GRID_COLORS: ThemeColorSpec<'line' | 'tint'> = {
 /** What the grid keeps of a capture: never its bitmap, which is the source's and good only until its next capture. */
 interface Read {
   at: LensCapture['at'];
-  /** The capture's own pixels per host px, which its bitmap's rows are laid out in, whatever the request asked. */
-  dpr: number;
+  /** The capture's own pixels per host px on each axis, whatever the request asked: a canvas stretched unevenly
+   *  has pixels that are not square. */
+  dpr: { x: number; y: number };
   mask: Uint8Array | null;
   /** The capture's size in its own pixels. */
   columns: number;
@@ -30,6 +31,12 @@ const answers = (read: Read, factor: number, w: number, h: number, dpr: number):
   read.asked.size.width === w &&
   read.asked.size.height === h &&
   read.asked.dpr === dpr;
+
+/** A capture's pixels per host px on each axis, from its bitmap over its box; its `dpr` where the box has no extent. */
+const densityOf = (got: LensCapture): { x: number; y: number } => ({
+  x: got.box.width > 0 ? got.bitmap.width / got.box.width : got.dpr,
+  y: got.box.height > 0 ? got.bitmap.height / got.box.height : got.dpr,
+});
 
 const maskOf = createPart((bitmap: ImageBitmap): Uint8Array | null => {
   const img = readBitmap(bitmap);
@@ -81,7 +88,7 @@ export function GridCanvas<C>({
           }
           setRead({
             at: got.at,
-            dpr: got.dpr,
+            dpr: densityOf(got),
             mask: maskOf(got.bitmap),
             columns: got.bitmap.width,
             rows: got.bitmap.height,

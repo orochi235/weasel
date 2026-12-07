@@ -7,10 +7,18 @@ import {
   sourceRegion,
 } from '@weasel-js/loupe';
 import { contentBoxOf } from '@weasel-js/routing';
-import { drawSourceLens, type LoupeSource, resolveLoupeSource, sourceBoxIn } from '../sourceLens';
+import {
+  drawSourceLens,
+  hasArea,
+  imageSizeOf,
+  type LoupeSource,
+  resolveLoupeSource,
+  sourceBoxIn,
+} from '../sourceLens';
+import { createCanvasHold } from './canvasHold';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
-import { attachFrameCell } from './frameCell';
-import type { LensCapture, LensSource } from './lensSource';
+import { attachFrameCell, clearCell } from './frameCell';
+import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
 
 /** Options for {@link createPixelSource}. */
 export interface PixelSourceOptions {
@@ -24,12 +32,12 @@ export interface PixelSourceOptions {
 
 /** Why a pixel source cannot answer: its getter has handed it no canvas yet. */
 export const NO_CANVAS = 'no canvas to read';
+/** Why a capture has no pixels: the canvas is on the page but not shown, so it has no box to read. */
+export const NOT_SHOWN = 'the canvas is not shown';
 /** Why a capture has no pixels: a captured canvas has not been drawn since the lens began reading it. */
 export const NO_FRAME = 'the canvas has no frame yet';
 
-/** How long a capture keeps a captured canvas copying its frames after it was last asked for one, with no lens
- *  attached: what Difference and the pixel grid read between their captures. */
-export const CAPTURE_HOLD_MS = 1000;
+export { CAPTURE_HOLD_MS } from './canvasHold';
 
 /** The reticle in the px `box` is measured in: `host`'s own, or client px with no host. */
 function aimIn(host: HTMLElement | null, reticle: LoupePoint): LoupePoint {
@@ -38,45 +46,55 @@ function aimIn(host: HTMLElement | null, reticle: LoupePoint): LoupePoint {
   return { x: (reticle.x - b.left) / b.scale.x, y: (reticle.y - b.top) / b.scale.y };
 }
 
-const slotDocument = (el: HTMLElement | null) => el?.ownerDocument ?? document;
-
 /** Backing px per CSS px of `src` over `box`. */
 const densityOf = (src: CanvasSource, box: Rect) =>
   box.width > 0 ? src.canvas.width / box.width : 1;
 
+/** The lens's patch of `src`'s frame, as a `LensCapture`, or why there is none. */
+async function capturePixels<C>(
+  src: CanvasSource,
+  el: HTMLElement | null,
+  request: LensSourceRequest<C>,
+  sides: ReturnType<typeof createCaptureSides>,
+): Promise<LensCapture | { reason: string }> {
+  const box = sourceBoxIn(src, el);
+  if (!hasArea(box)) return { reason: NOT_SHOWN };
+  const frame = src.frame();
+  if (!frame) return { reason: NO_FRAME };
+  const aim = aimIn(el, request.reticle);
+  // Read now: the canvas can be resized while the bitmap is made, and the crop is taken at this size.
+  const backing = imageSizeOf(frame);
+  const rect = wholePixels(sourceRegion(aim, request.factor, request.size, box, backing));
+  const { sx, sy, sw, sh } = rect;
+  const bitmap = await captureRect(el?.ownerDocument, [frame], rect);
+  if (!bitmap) return { reason: NO_FRAME };
+  sides.keep(sideOf(request), bitmap);
+  const kx = box.width > 0 ? backing.width / box.width : 1;
+  const ky = box.height > 0 ? backing.height / box.height : 1;
+  return {
+    bitmap,
+    dpr: kx,
+    box: { width: sw / kx, height: sh / ky },
+    at: { x: aim.x - box.x - sx / kx, y: aim.y - box.y - sy / ky },
+  };
+}
+
 /**
  * A Pixels source over any canvas: each lens enlarges the canvas's pixels around its reticle with smoothing off,
  * redrawn every visible frame, since the canvas moves on its own schedule. A captured canvas is held while a lens is
- * attached, and for {@link CAPTURE_HOLD_MS} after each `capture`.
+ * attached, and for {@link CAPTURE_HOLD_MS} after each `capture` or `sample`.
  */
 export function createPixelSource<C>({
   source,
   host = () => null,
   onFrame,
 }: PixelSourceOptions): LensSource<C> {
-  let cells = 0;
-  let captureHeld = false;
-  let captureTimer: ReturnType<typeof setTimeout> | null = null;
-  // Keyed on the resolved source: an inline getter is a new function every render.
-  let held: { source: CanvasSource; release: () => void } | null = null;
+  const reading = createCanvasHold(source);
   const sides = createCaptureSides();
   const sampler = createSampler(() => {
     const src = resolveLoupeSource(source);
     return src ? [canvasPixelSource(src, () => sourceBoxIn(src, host()))] : [];
   });
-
-  const holding = () => cells > 0 || captureHeld;
-  const hold = (src: CanvasSource | null) => {
-    const next = holding() ? src : null;
-    if (held?.source === next) return;
-    held?.release();
-    held = next ? { source: next, release: next.retain() } : null;
-  };
-  const resolve = () => {
-    const src = resolveLoupeSource(source);
-    hold(src);
-    return src;
-  };
   return {
     kind: 'pixels',
     produces: 'pixels',
@@ -86,24 +104,25 @@ export function createPixelSource<C>({
       return `Pixels ${Math.round(k * 100) / 100}×`;
     },
     status: () => (resolveLoupeSource(source) ? true : NO_CANVAS),
-    subscribe(listener) {
-      return resolveLoupeSource(source)?.subscribeFrame(listener) ?? (() => {});
+    subscribe: reading.subscribe,
+    refresh() {
+      reading.resolve();
     },
     sample(client) {
-      const el = host();
-      const got = sampler.sample(aimIn(el, client));
+      // An eyedropper with no lens attached is a reader too: a captured canvas has no frame unless held.
+      reading.holdAwhile();
+      const got = sampler.sample(aimIn(host(), client));
       return typeof got === 'string' ? got : null;
     },
     attach(slot, request) {
-      cells++;
-      resolve();
+      reading.count(1);
       const cell = attachFrameCell(
         slot,
         request,
         onFrame,
         (ctx, r) => {
-          const src = resolve();
-          if (!src) return;
+          const src = reading.resolve();
+          if (!src) return clearCell(ctx);
           const el = host();
           drawSourceLens(ctx, {
             aim: aimIn(el, r.reticle),
@@ -123,40 +142,14 @@ export function createPixelSource<C>({
           if (!attached) return;
           attached = false;
           cell.detach();
-          cells--;
-          resolve();
+          reading.count(-1);
         },
       };
     },
     async capture(request): Promise<LensCapture | { reason: string }> {
-      captureHeld = true;
-      if (captureTimer) clearTimeout(captureTimer);
-      captureTimer = setTimeout(() => {
-        captureHeld = false;
-        captureTimer = null;
-        resolve();
-      }, CAPTURE_HOLD_MS);
-      const src = resolve();
+      const src = reading.holdAwhile();
       if (!src) return { reason: NO_CANVAS };
-      const frame = src.frame();
-      if (!frame) return { reason: NO_FRAME };
-      const el = host();
-      const box = sourceBoxIn(src, el);
-      const aim = aimIn(el, request.reticle);
-      const backing = frame as { width: number; height: number };
-      const rect = wholePixels(sourceRegion(aim, request.factor, request.size, box, backing));
-      const { sx, sy, sw, sh } = rect;
-      const bitmap = await captureRect(slotDocument(el), [frame], rect);
-      if (!bitmap) return { reason: NO_FRAME };
-      sides.keep(sideOf(request), bitmap);
-      const kx = box.width > 0 ? backing.width / box.width : 1;
-      const ky = box.height > 0 ? backing.height / box.height : 1;
-      return {
-        bitmap,
-        dpr: kx,
-        box: { width: sw / kx, height: sh / ky },
-        at: { x: aim.x - box.x - sx / kx, y: aim.y - box.y - sy / ky },
-      };
+      return capturePixels(src, host(), request, sides);
     },
   };
 }

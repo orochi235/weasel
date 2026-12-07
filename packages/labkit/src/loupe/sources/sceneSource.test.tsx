@@ -4,13 +4,13 @@ import { loupeInnerView } from '@weasel-js/loupe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LensSourceRequest } from './lensSource';
 import { RenderSourcePortals } from './renderSource';
-import { createSceneSource, type SceneViewSource } from './sceneSource';
+import { createSceneSource, NO_SCENE, type SceneViewSource } from './sceneSource';
 
-const drawn = vi.hoisted(() => [] as { view: View; width: number; height: number }[]);
+const drawn = vi.hoisted(() => [] as { view: View; width: number; height: number; dpr?: number }[]);
 
 vi.mock('@weasel-js/core', async (original) => ({
   ...(await original<typeof import('@weasel-js/core')>()),
-  SceneViewCanvas: (props: { view: View; width: number; height: number }) => {
+  SceneViewCanvas: (props: { view: View; width: number; height: number; dpr?: number }) => {
     drawn.push(props);
     return <canvas className="lk-loupe__canvas" />;
   },
@@ -77,6 +77,34 @@ describe('createSceneSource', () => {
     expect(drawn.at(-1)?.view.scale).toEqual({ x: 8, y: 8 });
   });
 
+  it('is unavailable while its spec has no scene, so a lens falls back', () => {
+    let spec: SceneViewSource<unknown, string, unknown> | null = null;
+    for (const onFrame of [undefined, () => {}]) {
+      const source = createSceneSource<null, unknown, string, unknown>({
+        spec: () => spec,
+        host: () => null,
+        onFrame,
+      });
+      spec = null;
+      expect(source.status()).toBe(NO_SCENE);
+      spec = specOf(outer);
+      expect(source.status()).toBe(true);
+    }
+  });
+
+  it('renders at the DPR the lens asks for', () => {
+    const host = hostAt(0, 0);
+    const source = createSceneSource<null, unknown, string, unknown>({
+      spec: () => specOf(outer),
+      host: () => host,
+    });
+    render(<RenderSourcePortals source={source} />);
+    act(() => {
+      source.attach(document.createElement('div'), { ...request, dpr: 3 });
+    });
+    expect(drawn.at(-1)?.dpr).toBe(3);
+  });
+
   it('follows a camera given as a thunk while a lens is attached', () => {
     const host = hostAt(0, 0);
     let view = outer;
@@ -99,5 +127,54 @@ describe('createSceneSource', () => {
     act(() => handle.detach());
     frames.shift()?.();
     expect(frames).toHaveLength(0);
+  });
+
+  it('follows a camera thunk that moves one view object in place', () => {
+    const host = hostAt(0, 0);
+    const view: View = { x: 10, y: -5, scale: { x: 2, y: 2 } };
+    const frames: (() => void)[] = [];
+    const source = createSceneSource<null, unknown, string, unknown>({
+      spec: () => specOf(() => view),
+      host: () => host,
+      onFrame: (run) => frames.push(run),
+    });
+    render(<RenderSourcePortals source={source} />);
+    act(() => {
+      source.attach(document.createElement('div'), request);
+    });
+    act(() => frames.shift()?.());
+    const before = drawn.length;
+    view.x = 40;
+    view.scale.x = 3;
+    act(() => frames.shift()?.());
+    expect(drawn.length).toBeGreaterThan(before);
+    expect(drawn.at(-1)?.view.scale.x).toBe(12);
+  });
+
+  it('keeps following once the spec turns back into a camera thunk', () => {
+    const host = hostAt(0, 0);
+    let view = outer;
+    let spec: SceneViewSource<unknown, string, unknown> | null = specOf(() => view);
+    const frames: (() => void)[] = [];
+    const source = createSceneSource<null, unknown, string, unknown>({
+      spec: () => spec,
+      host: () => host,
+      onFrame: (run) => frames.push(run),
+    });
+    render(<RenderSourcePortals source={source} />);
+    act(() => {
+      source.attach(document.createElement('div'), request);
+    });
+    act(() => frames.shift()?.());
+    spec = null;
+    act(() => frames.shift()?.());
+    spec = specOf(outer);
+    act(() => frames.shift()?.());
+    spec = specOf(() => view);
+    act(() => frames.shift()?.());
+    view = { ...outer, x: 40 };
+    const before = drawn.length;
+    act(() => frames.shift()?.());
+    expect(drawn.length).toBeGreaterThan(before);
   });
 });

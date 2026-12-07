@@ -1,5 +1,5 @@
 import { contentBoxOf } from '@weasel-js/core';
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, createPart } from '@weasel-js/registry';
 import { type CSSProperties, type ReactNode, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { labZoomAt } from '../../canvas/camera';
@@ -26,6 +26,8 @@ export function createRenderSource<C>(
   content: (request: LensSourceRequest<C>) => ReactNode,
 ): RenderSource<C> {
   const cells = new Map<HTMLElement, LensSourceRequest<C>>();
+  // The attachment holding each slot: a handle detached, or replaced by a later attach, no longer writes it.
+  const owners = new Map<HTMLElement, object>();
   const changes = createEmitter();
   let version = 0;
   const bump = () => {
@@ -39,14 +41,19 @@ export function createRenderSource<C>(
     status: () => true,
     subscribe: (fn) => changes.subscribe(fn),
     attach(slot, request) {
+      const mine = {};
+      owners.set(slot, mine);
       cells.set(slot, request);
       bump();
       return {
         update: (next) => {
+          if (owners.get(slot) !== mine) return;
           cells.set(slot, next);
           bump();
         },
         detach: () => {
+          if (owners.get(slot) !== mine) return;
+          owners.delete(slot);
           cells.delete(slot);
           bump();
         },
@@ -59,12 +66,21 @@ export function createRenderSource<C>(
   };
 }
 
+let nextSlotKey = 0;
+
+/** A key of `slot`'s own for its portal, the same for as long as it lives: a Split lens's two slots share a lens id. */
+const slotKeyOf = createPart((_slot: HTMLElement): string => `slot-${nextSlotKey++}`);
+
 /** Mounted once by whatever owns a render source, inside the tree whose contexts its content needs: portals each
  *  attached slot's content into that slot. */
 export function RenderSourcePortals<C>({ source }: { source: RenderSource<C> }) {
   useSyncExternalStore(source.subscribe, source.version, source.version);
   return (
-    <>{[...source.cells()].map(([slot, r]) => createPortal(source.content(r), slot, r.lensId))}</>
+    <>
+      {[...source.cells()].map(([slot, r]) =>
+        createPortal(source.content(r), slot, slotKeyOf(slot)),
+      )}
+    </>
   );
 }
 

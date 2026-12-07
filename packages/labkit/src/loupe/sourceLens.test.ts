@@ -63,6 +63,42 @@ describe('sourceBoxIn', () => {
     host.remove();
   });
 
+  it('gives a canvas on the page but not shown no area, rather than the whole host', () => {
+    const host = document.createElement('div');
+    const c = canvas();
+    host.append(c);
+    document.body.append(host);
+    host.getBoundingClientRect = () => ({ left: 100, top: 50, width: 300, height: 150 }) as DOMRect;
+    c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 }) as DOMRect;
+    const box = sourceBoxIn(createCanvasSource(c), host);
+    expect(box.width).toBe(0);
+    expect(box.height).toBe(0);
+    host.remove();
+  });
+
+  it('measures a laid-out canvas from another document, such as an iframe', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const doc = frame.contentDocument as Document;
+    const c = doc.createElement('canvas');
+    c.width = 200;
+    c.height = 100;
+    doc.body.append(c);
+    expect(c instanceof HTMLCanvasElement).toBe(false);
+    const host = document.createElement('div');
+    document.body.append(host);
+    host.getBoundingClientRect = () => ({ left: 100, top: 50, width: 300, height: 150 }) as DOMRect;
+    c.getBoundingClientRect = () => ({ left: 120, top: 60, width: 100, height: 50 }) as DOMRect;
+    expect(sourceBoxIn(createCanvasSource(c), host)).toEqual({
+      x: 20,
+      y: 10,
+      width: 100,
+      height: 50,
+    });
+    frame.remove();
+    host.remove();
+  });
+
   it("measures in the host's own CSS px when an ancestor transform scales it", () => {
     const host = document.createElement('div');
     const c = canvas();
@@ -116,5 +152,59 @@ describe('drawSourceLens', () => {
     });
     // 40 CSS px at 4× is 10 CSS px of the box, which the 100-px frame holds at one device px each.
     expect(drawImage).toHaveBeenCalledWith(frame, 45, 20, 10, 10, 0, 0, 40, 40);
+  });
+
+  it('crops a video frame by its intrinsic size, not its width attribute', () => {
+    const frame = { videoWidth: 640, videoHeight: 320, width: 0, height: 0 };
+    const source = {
+      canvas: { width: 0, height: 0 },
+      frame: () => frame,
+    } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
+    const drawImage = vi.fn();
+    const ctx = {
+      save() {},
+      restore() {},
+      setTransform() {},
+      clearRect() {},
+      drawImage,
+      imageSmoothingEnabled: true,
+    } as unknown as CanvasRenderingContext2D;
+    drawSourceLens(ctx, {
+      aim: { x: 160, y: 80 },
+      factor: 4,
+      diameter: 40,
+      dpr: 1,
+      source,
+      box: { x: 0, y: 0, width: 320, height: 160 },
+    });
+    // 10 CSS px around the aim, at 2 intrinsic px per CSS px.
+    expect(drawImage).toHaveBeenCalledWith(frame, 310, 150, 20, 20, 0, 0, 40, 40);
+  });
+
+  it('draws nothing from a canvas whose box has no area', () => {
+    const source = {
+      canvas: { width: 200, height: 100 },
+      frame: () => ({ width: 200, height: 100 }),
+    } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
+    const drawImage = vi.fn();
+    const clearRect = vi.fn();
+    const ctx = {
+      save() {},
+      restore() {},
+      setTransform() {},
+      clearRect,
+      drawImage,
+      imageSmoothingEnabled: true,
+    } as unknown as CanvasRenderingContext2D;
+    drawSourceLens(ctx, {
+      aim: { x: 50, y: 25 },
+      factor: 4,
+      diameter: 40,
+      dpr: 1,
+      source,
+      box: { x: 10, y: 10, width: 0, height: 0 },
+    });
+    expect(clearRect).toHaveBeenCalled();
+    expect(drawImage).not.toHaveBeenCalled();
   });
 });

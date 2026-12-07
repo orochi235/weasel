@@ -5,6 +5,7 @@ import {
   loupeExtent,
   type PixelSource,
 } from '@weasel-js/loupe';
+import { createPart } from '@weasel-js/registry';
 import { centerOn } from '../canvas/camera';
 import { labScreenToWorld } from '../canvas/canvasCoords';
 import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
@@ -48,24 +49,48 @@ export interface SourceRect {
   sh: number;
 }
 
+/** Backing px per CSS px, per axis. */
+export interface BackingScale {
+  x: number;
+  y: number;
+}
+
+/**
+ * Backing px per CSS px of `canvas` laid over `size`, per axis: a backing store sized by a DPR rounds to whole px,
+ * so its scale is not quite that DPR. `dpr` where `size` has no extent.
+ */
+export function backingScaleOf(
+  canvas: { width: number; height: number },
+  size: { width: number; height: number },
+  dpr: number,
+): BackingScale {
+  return {
+    x: size.width > 0 ? canvas.width / size.width : dpr,
+    y: size.height > 0 ? canvas.height / size.height : dpr,
+  };
+}
+
 /**
  * The region a pixel-mode lens copies out of a presented canvas: `size /
- * factor` CSS px around `aim`, in that canvas' backing-store pixels.
+ * factor` CSS px around `aim`, in that canvas' backing-store pixels, at `dpr`
+ * backing px per CSS px, one number or one per axis.
  */
 export function lensSourceRect(
   aim: LoupePoint,
   factor: number,
   size: LoupeSize,
-  dpr: number,
+  dpr: number | BackingScale,
 ): SourceRect {
   const { width, height } = loupeExtent(size);
   const spanX = width / factor;
   const spanY = height / factor;
+  const kx = typeof dpr === 'number' ? dpr : dpr.x;
+  const ky = typeof dpr === 'number' ? dpr : dpr.y;
   return {
-    sx: (aim.x - spanX / 2) * dpr,
-    sy: (aim.y - spanY / 2) * dpr,
-    sw: spanX * dpr,
-    sh: spanY * dpr,
+    sx: (aim.x - spanX / 2) * kx,
+    sy: (aim.y - spanY / 2) * ky,
+    sw: spanX * kx,
+    sh: spanY * ky,
   };
 }
 
@@ -102,6 +127,9 @@ export function drawCanvasLens(
     dpr: number;
     /** The density the stack's canvases are backed at, which a `pixel` lens copies from. Default `dpr`. */
     sourceDpr?: number;
+    /** The CSS size the stack's canvases are laid over. Given, a `pixel` lens copies at each canvas's own backing
+     *  scale over it, as the eyedropper reads it, rather than at `sourceDpr`. */
+    sourceSize?: { width: number; height: number };
     mode: 'vector' | 'pixel';
     outer: ViewTransform2D;
     outerFrame?: WorldFrame;
@@ -117,12 +145,14 @@ export function drawCanvasLens(
   ctx.clearRect(0, 0, width, height);
 
   if (mode === 'pixel') {
-    const { sx, sy, sw, sh } = lensSourceRect(aim, factor, diameter, opts.sourceDpr ?? dpr);
+    const sourceDpr = opts.sourceDpr ?? dpr;
     ctx.imageSmoothingEnabled = false;
     for (const layer of layers) {
       if (!layer.visible) continue;
       const canvas = canvases.get(layer.id);
       if (!canvas || canvas.width === 0 || canvas.height === 0) continue;
+      const k = opts.sourceSize ? backingScaleOf(canvas, opts.sourceSize, sourceDpr) : sourceDpr;
+      const { sx, sy, sw, sh } = lensSourceRect(aim, factor, diameter, k);
       ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, width, height);
     }
     ctx.restore();
@@ -137,11 +167,41 @@ export function drawCanvasLens(
     diameter,
     opts.worldSpec,
   );
+  // Each layer on a surface of its own, as `<CanvasStack>` gives it: one compositing with `destination-out` erases
+  // only its own pixels, not the layers beneath.
+  const scratch = scratchFor(ctx);
   for (const layer of layers) {
     if (!layer.visible) continue;
-    ctx.save();
-    layer.render(ctx, lens.view, lens.frame);
-    ctx.restore();
+    if (!scratch) {
+      ctx.save();
+      layer.render(ctx, lens.view, lens.frame);
+      ctx.restore();
+      continue;
+    }
+    scratch.save();
+    scratch.setTransform(1, 0, 0, 1, 0, 0);
+    scratch.clearRect(0, 0, scratch.canvas.width, scratch.canvas.height);
+    scratch.setTransform(dpr, 0, 0, dpr, 0, 0);
+    layer.render(scratch, lens.view, lens.frame);
+    scratch.restore();
+    ctx.drawImage(scratch.canvas, 0, 0, width, height);
   }
   ctx.restore();
+}
+
+/** A 2D context of a canvas of its own beside `target`, that a layer is drawn on alone; null where none can be made. */
+const scratchOf = createPart(
+  (target: HTMLCanvasElement): CanvasRenderingContext2D | null =>
+    target.ownerDocument?.createElement('canvas').getContext('2d') ?? null,
+);
+
+/** `ctx`'s scratch context, sized to its canvas; null where there is none apart from `ctx` itself. */
+function scratchFor(ctx: CanvasRenderingContext2D): CanvasRenderingContext2D | null {
+  const target = ctx.canvas as HTMLCanvasElement | undefined;
+  if (!target || typeof target !== 'object') return null;
+  const scratch = scratchOf(target);
+  if (!scratch || scratch === ctx) return null;
+  if (scratch.canvas.width !== target.width) scratch.canvas.width = target.width;
+  if (scratch.canvas.height !== target.height) scratch.canvas.height = target.height;
+  return scratch;
 }

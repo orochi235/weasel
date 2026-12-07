@@ -46,15 +46,16 @@ export function wholePixels(r: PixelRect): PixelRect {
   };
 }
 
-/** `rect` of `images` drawn one over another, bottom first, as one bitmap: a stack's layers as it presents them. */
+/** `rect` of `images` drawn one over another, bottom first, as one bitmap: a stack's layers as it presents them.
+ *  `doc` makes the canvas they are drawn together on, the global document when absent; one image needs none. */
 export async function captureRect(
-  doc: Document,
+  doc: Document | undefined,
   images: readonly CanvasImageSource[],
   rect: PixelRect,
 ): Promise<ImageBitmap | null> {
   const { sx, sy, sw, sh } = rect;
   if (images.length === 1) return createImageBitmap(images[0] as ImageBitmapSource, sx, sy, sw, sh);
-  const canvas = doc.createElement('canvas');
+  const canvas = (doc ?? document).createElement('canvas');
   canvas.width = sw;
   canvas.height = sh;
   const ctx = canvas.getContext('2d');
