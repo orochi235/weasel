@@ -66,6 +66,16 @@ describe('ToolRail', () => {
     expect(labels()).toEqual(['a', 'b']);
   });
 
+  it('keeps the rest of an ungrouped run mounted, and focused, when its first item goes', () => {
+    const slot: ToolRailItem = { id: 'readout', render: () => <span>3 trials</span> };
+    const { rerender } = renderWithIcons(<ToolRail items={[btn('g', { group: 'g' }), slot, btn('a'), btn('b')]} />);
+    const b = screen.getByRole('button', { name: 'b' });
+    act(() => b.focus());
+    rerender(<ToolRail items={[btn('g', { group: 'g' }), btn('a'), btn('b')]} />);
+    expect(screen.getByRole('button', { name: 'b' })).toBe(b);
+    expect(document.activeElement).toBe(b);
+  });
+
   it('gives a stack one button showing its active member, and presses a member from its menu', () => {
     const rect = btn('rect');
     const star = btn('star', { active: true });
