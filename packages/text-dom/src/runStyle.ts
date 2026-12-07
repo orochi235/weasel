@@ -4,7 +4,8 @@
  */
 
 import { isPaint, type Fill, type ScreenLength, type Stroke } from '@weasel-js/paint';
-import { scriptMetricsFor, type resolveRunFace, type FontVariantCaps, type StyledRun, type TextTransform } from '@weasel-js/text';
+import type { FontVariantCaps, StyledRun, TextTransform } from '@weasel-js/text';
+import { isHtmlElement } from './ownDocument';
 
 /** Holds, as JSON, a run fill its span's CSS color cannot say: a gradient, a
  *  pattern, or `null` for no fill. */
@@ -26,37 +27,19 @@ export const LETTER_SPACING_ATTR = 'data-letter-spacing';
 /** A run's `bold` beside its own `fontWeight`, which wins the CSS `font-weight` but must not lose the flag. */
 export const BOLD_ATTR = 'data-bold';
 
+/** Marks a run span's CSS family as the face its weight and style draw in, not a family the run names. */
+export const FACE_ATTR = 'data-face';
+
 /** A run's `script`, whose CSS is its preset's size and rise rather than a `vertical-align` keyword. */
 export const SCRIPT_ATTR = 'data-script';
 
-/**
- * A run's script and baseline shift as the canvas sets them: a script at its face's preset size, unless the run sizes
- * itself, and the rise, the shift or else the preset's, as a fraction of the inherited size. Beside an absolute
- * `fontSize` the rise has no CSS, so a script's keyword stands in.
- */
-export function writeRise(span: HTMLElement, run: StyledRun, face: ReturnType<typeof resolveRunFace>): void {
-  const { script } = run;
-  const preset = script == null ? undefined : scriptMetricsFor(face.fontFamily, face.fontWeight, face.fontStyle)[script];
-  if (script != null) span.setAttribute(SCRIPT_ATTR, script);
-  if (preset && run.fontSize == null && run.fontScale == null) span.style.fontSize = `${preset.size}em`;
-  const shift = run.baselineShift ?? preset?.shift;
-  if (shift === undefined) return;
-  const scale = run.fontSize != null ? undefined : run.fontScale ?? preset?.size ?? 1;
-  if (scale !== undefined && scale > 0) span.style.verticalAlign = `${shift / scale}em`;
-  else if (script != null) span.style.verticalAlign = script;
-}
-
-/** A run's `fontScale` kept whole: beside an absolute `fontSize` it has no CSS, and a percentage keeps fewer digits. */
+/** A run's `fontScale` kept whole: beside an absolute `fontSize` it has no CSS, and its CSS is not read back. */
 export const FONT_SCALE_ATTR = 'data-font-scale';
 
-/** Significant digits a run's `fontScale` keeps through its CSS percentage, which drops the float noise of
- *  scaling by 100 (`0.07 * 100` is `7.000000000000001`). */
+/** Significant digits a relative size read from CSS keeps, which drops the float noise of multiplying percentages. */
 const SCALE_DIGITS = 12;
 
 const settle = (n: number): number => Number(n.toPrecision(SCALE_DIGITS));
-
-/** A run's `fontScale` as the CSS `font-size` percentage the overlay writes. */
-export const fontScalePercent = (scale: number): string => `${settle(scale * 100)}%`;
 
 /** The `{ px }` length `attr` holds on `el`, if it holds one. */
 function pxAttr(el: Element, attr: string): { px: number } | undefined {
@@ -292,7 +275,7 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   if (isSmallCapsPiece(el)) return parent;
   const next: StyleState = { ...parent };
   readTag(el.tagName, next);
-  if (!(el instanceof HTMLElement)) return next;
+  if (!isHtmlElement(el)) return next;
   readWeight(el, next);
   const fs = el.style.fontStyle;
   // Oblique is a slant too, and italic is the run model's one spelling of it.
@@ -309,7 +292,7 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   // The attribute holds the run's family; the CSS holds the face it maps to.
   const runFamily = el.getAttribute('data-font-family');
   if (runFamily !== null) next.fontFamily = runFamily;
-  else if (el.style.fontFamily) next.fontFamily = el.style.fontFamily;
+  else if (el.style.fontFamily && !el.hasAttribute(FACE_ATTR)) next.fontFamily = el.style.fontFamily;
   readPaintAndSpacing(el, next);
   return next;
 }

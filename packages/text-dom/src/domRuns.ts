@@ -5,62 +5,52 @@
  * (`overlaySmallCaps.ts`).
  */
 
-import { isSolidPaint, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
+import { isSolidPaint, paintChipColor, tryParseColor, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
 import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, type StyledRun } from '@weasel-js/text';
 import { cssFontFamily } from '@weasel-js/font';
 import { deepEqual } from '@weasel-js/registry';
-import { BLOCK_TAGS } from './domOffsets';
 import {
-  BOLD_ATTR, EMPTY_STYLE, FILL_ATTR, FONT_SCALE_ATTR, fontScalePercent, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, ROTATE_ATTR, STROKE_ATTR, styleEquals,
-  styleStateFromElement, toRun, writeRise, type StyleState,
+  BOLD_ATTR, EMPTY_STYLE, FACE_ATTR, FILL_ATTR, FONT_SCALE_ATTR, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, ROTATE_ATTR, STROKE_ATTR, styleEquals,
+  styleStateFromElement, toRun, type StyleState,
 } from './runStyle';
+import { nodeEms, writeRise } from './runSizeCss';
 
-import { appendOverlayText, BREAK_ATTR, restoreBreak } from './overlayBreaks';
+import { appendOverlayText } from './overlayBreaks';
+import { walkOverlayNodes } from './overlayLines';
+import { docOf } from './ownDocument';
 import { SMALL_CAPS_SCALE_PROPERTY, writeSmallCaps, type OverlayRunBase } from './overlaySmallCaps';
 
 export { charOffsetToDomPosition, domPositionToCharOffset } from './domOffsets';
 export { appendOverlayText, sourceText } from './overlayBreaks';
 export { normalizeSmallCaps, SMALL_CAPS_SCALE_PROPERTY, type OverlayRunBase } from './overlaySmallCaps';
 
+/** A solid paint's color as CSS, its opacity folded into the alpha as the canvas folds it. */
 function solidColor(p: Paint | null | undefined): string | null {
-  if (!p) return null;
-  if (isSolidPaint(p)) return p.color;
-  return null;
+  if (!p || !isSolidPaint(p)) return null;
+  const opacity = p.opacity ?? 1;
+  if (opacity >= 1) return p.color;
+  const rgba = tryParseColor(p.color);
+  if (rgba === null) return paintChipColor(p) ?? null;
+  const [r, g, b] = rgba.slice(0, 3).map((c) => Math.round(c * 255));
+  return `rgba(${r}, ${g}, ${b}, ${Number((rgba[3] * Math.max(0, opacity)).toFixed(4))})`;
 }
 
 /** Walk an overlay tree and emit a coalesced `StyledRun[]`. */
 export function domToRuns(parent: HTMLElement): StyledRun[] {
   const fragments: Array<{ text: string; style: StyleState }> = [];
-
-  function visit(node: Node, style: StyleState): void {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const text = (node as Text).data;
-      if (text.length > 0) fragments.push({ text, style });
-      return;
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
-    const el = node as Element;
-    if (el.tagName === 'BR') {
-      fragments.push({ text: '\n', style });
-      return;
-    }
-    if (el.hasAttribute(BREAK_ATTR)) {
-      const restored = restoreBreak(el);
-      if (restored.length > 0) fragments.push({ text: restored, style });
-      return;
-    }
-    if (BLOCK_TAGS.has(el.tagName) && fragments.length > 0) {
-      fragments.push({ text: '\n', style });
-    }
-    const nextStyle = styleStateFromElement(el, style);
-    for (const child of Array.from(el.childNodes)) {
-      visit(child, nextStyle);
-    }
-  }
-
-  for (const child of Array.from(parent.childNodes)) {
-    visit(child, EMPTY_STYLE);
-  }
+  const styles: StyleState[] = [EMPTY_STYLE];
+  /** The style each element sits in, which a line break at its edge takes. */
+  const around = new Map<Element, StyleState>();
+  walkOverlayNodes(parent.childNodes, {
+    enter(el) {
+      const outer = styles[styles.length - 1];
+      around.set(el, outer);
+      styles.push(styleStateFromElement(el, outer));
+    },
+    leave() { styles.pop(); },
+    text(_node, source) { fragments.push({ text: source, style: styles[styles.length - 1] }); },
+    lineBreak(at) { fragments.push({ text: '\n', style: around.get('br' in at ? at.br : at.block) ?? EMPTY_STYLE }); },
+  });
 
   const runs: StyledRun[] = [];
   let i = 0;
@@ -89,7 +79,7 @@ export function runsToDom(
   let before = '';
   const all = runs.map((r) => r.text).join('');
   for (const run of runs) {
-    const span = document.createElement('span');
+    const span = docOf(parent).createElement('span');
     span.setAttribute('data-run', '');
     const next = all.charCodeAt(before.length + run.text.length);
     const face = resolveRunFace(run, base);
@@ -111,14 +101,11 @@ export function runsToDom(
       if (run.bold) span.setAttribute(BOLD_ATTR, '');
     } else if (run.bold) span.style.fontWeight = '700';
     if (run.italic != null) span.style.fontStyle = run.italic ? 'italic' : 'normal';
-    // An absolute size wins over a relative one, as it does in `resolveRuns`.
+    // An absolute size wins over a relative one, as it does in `resolveRuns`, and a relative one scales the node's.
     if (run.fontSize != null) setLength(span, 'fontSize', [FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR], run.fontSize);
-    else if (run.fontScale != null) span.style.fontSize = fontScalePercent(run.fontScale);
+    else if (run.fontScale != null) span.style.fontSize = nodeEms(run.fontScale);
     if (run.fontScale != null) span.setAttribute(FONT_SCALE_ATTR, String(run.fontScale));
-    if (run.fontFamily != null) {
-      span.style.fontFamily = cssFontFamily(run.fontFamily, face.fontWeight, face.fontStyle);
-      span.setAttribute('data-font-family', run.fontFamily);
-    }
+    writeFace(span, run, face, base);
     const color = solidColor(run.fill?.paint);
     if (color != null) span.style.color = color;
     // The CSS color carries the fill only where `domToRuns` reads it back as the very same one: it drops an
@@ -152,6 +139,24 @@ export function runsToDom(
     if (run.textTransform != null) span.style.textTransform = run.textTransform;
     parent.appendChild(span);
   }
+}
+
+/**
+ * A run's face as CSS: the family it names, or else the face the canvas draws its weight and style in where that is
+ * not the node's, as a substitute for a style the node's family lacks can be. That one is presentation only, which
+ * `FACE_ATTR` tells `domToRuns`.
+ */
+function writeFace(span: HTMLElement, run: StyledRun, face: ReturnType<typeof resolveRunFace>, base: OverlayRunBase): void {
+  if (run.fontFamily != null) {
+    span.style.fontFamily = cssFontFamily(run.fontFamily, face.fontWeight, face.fontStyle);
+    span.setAttribute('data-font-family', run.fontFamily);
+    return;
+  }
+  const css = cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle);
+  const node = resolveRunFace({ text: '' }, base);
+  if (css === cssFontFamily(node.fontFamily, node.fontWeight, node.fontStyle)) return;
+  span.style.fontFamily = css;
+  span.setAttribute(FACE_ATTR, '');
 }
 
 /** The overlay's screen pixels per world unit, which `placeOverlay` sets. */

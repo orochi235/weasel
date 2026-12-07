@@ -14,6 +14,7 @@
 import { runsToPlainText, supersededKey, type RunStylePatch, type StyledRun } from '@weasel-js/text';
 import { domPositionToCharOffset, domToRuns, normalizeSmallCaps, type OverlayRunBase } from './domRuns';
 import { inBreakStandIn } from './overlayBreaks';
+import { selectionIn } from './ownDocument';
 import { readSelectionOffsets, selectOffsets, writeRunsPreservingSelection } from './overlaySelection';
 import { withArmed } from './armedStyle';
 import { clipboardRuns } from './pasteRuns';
@@ -25,7 +26,7 @@ import { changeKind, historyInput, type OverlayHistory } from './overlayHistory'
  *  an edit, keeping the caret. Never mid-composition: rewriting the DOM
  *  under an IME ends the composition. */
 function resplitSmallCaps(overlay: HTMLElement, base: OverlayRunBase, e?: Event): void {
-  if (e instanceof InputEvent && e.isComposing) return;
+  if ((e as InputEvent | undefined)?.isComposing === true) return;
   const at = readSelectionOffsets(overlay);
   if (normalizeSmallCaps(overlay, base) && at) selectOffsets(overlay, at);
 }
@@ -127,7 +128,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     }
     host.history.before(changeKind(ie.inputType));
     if (PASTES.has(ie.inputType)) { onPaste(ie); return; }
-    const sel = window.getSelection();
+    const sel = selectionIn(overlay);
     const caret = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
     // In a break stand-in a typed line feed could not be told from the one standing in, so it goes through the runs.
     if (LINE_BREAKS.has(ie.inputType) && caret?.collapsed && inBreakStandIn(overlay, caret.startContainer)) {
@@ -153,7 +154,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const pending = armedFor(host, at);
     const armed = Object.keys(pending).length > 0;
     if (!armed && (!caret || !caret.collapsed || !overlay.contains(caret.startContainer))) return;
-    const inText = !armed && caret!.startContainer.nodeType === Node.TEXT_NODE;
+    const inText = !armed && caret!.startContainer.nodeType === 3;
     if (inText && (caret!.startOffset > 0 || at.start === 0)) return;
     ie.preventDefault();
     typeThrough(at, ie.data, pending);

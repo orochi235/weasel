@@ -3,6 +3,7 @@
  * scroll container, and this keeps its offset where the canvas would show the
  * text, and brings the caret into view after the user moves it.
  */
+import { docOf, isElement, selectionIn } from './ownDocument';
 import type { TextEditScreenPose } from './textEditTypes';
 
 /** What a reveal needs of the placed box, all pre-scale. */
@@ -14,6 +15,13 @@ export interface ScrollFrame {
   frame?: TextEditScreenPose['frame'];
   /** The height of a line, which the caret's must fit in the box. */
   lineHeight: number;
+}
+
+/** What a controller carries to the one an edit moving to another container opens: the user's scroll from where the
+ *  alignment rests, and whether the user has touched the text, which lets a reveal move it. */
+export interface ScrollState {
+  readonly offset: { readonly x: number; readonly y: number };
+  readonly armed: boolean;
 }
 
 export interface OverlayScroll {
@@ -31,6 +39,10 @@ export interface OverlayScroll {
   reveal(): void;
   /** Focus the overlay, where focusing would scroll its box to the start. */
   focus(): void;
+  /** The scroll to carry to another container's controller. */
+  state(): ScrollState;
+  /** Take up a carried scroll, applying it at once if the box is placed. */
+  seed(carried: ScrollState): void;
   dispose(): void;
 }
 
@@ -85,6 +97,15 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
       else if (at.x > width) box.scrollLeft += at.x - (width - inset.right);
       read();
     },
+    state: () => ({ offset, armed }),
+    seed(carried) {
+      offset = { ...carried.offset };
+      armed = carried.armed;
+      if (!frame) return;
+      box.scrollLeft = base.x + offset.x;
+      box.scrollTop = base.y + offset.y;
+      read();
+    },
     focus() {
       const { scrollLeft, scrollTop } = box;
       overlay.focus({ preventScroll: true });
@@ -94,12 +115,12 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
     dispose() {
       box.removeEventListener('scroll', onScroll);
       box.removeEventListener('wheel', arm);
-      document.removeEventListener('selectionchange', reveal);
+      docOf(box).removeEventListener('selectionchange', reveal);
       for (const type of ['keydown', 'pointerdown', 'beforeinput']) overlay.removeEventListener(type, arm);
     },
   };
   const reveal = () => api.reveal();
-  document.addEventListener('selectionchange', reveal);
+  docOf(box).addEventListener('selectionchange', reveal);
   return api;
 }
 
@@ -109,7 +130,7 @@ export function overlayScroll(box: HTMLElement, overlay: HTMLElement): OverlaySc
  * Taken through the centers of both rects, which a turned frame keeps.
  */
 function caretInBox(box: HTMLElement, overlay: HTMLElement, f: ScrollFrame): { x: number; y: number } | null {
-  const sel = window.getSelection();
+  const sel = selectionIn(overlay);
   const node = sel?.focusNode;
   if (!sel || !node || !overlay.contains(node)) return null;
   const r = caretRect(node, sel.focusOffset);
@@ -129,13 +150,13 @@ function caretInBox(box: HTMLElement, overlay: HTMLElement, f: ScrollFrame): { x
 /** The rect of a collapsed range at `(node, offset)`; at an empty line, where
  *  that has none, the box of the element there. */
 function caretRect(node: Node, offset: number): DOMRect | null {
-  const range = document.createRange();
+  const range = docOf(node).createRange();
   range.setStart(node, offset);
   range.collapse(true);
   const own = typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect() : null;
   if (own && (own.width > 0 || own.height > 0)) return own;
-  if (!(node instanceof Element)) return null;
+  if (!isElement(node)) return null;
   const at = node.childNodes[offset] ?? node.childNodes[offset - 1] ?? node;
-  const r = (at instanceof Element ? at : node).getBoundingClientRect();
+  const r = (isElement(at) ? at : node).getBoundingClientRect();
   return r && (r.width > 0 || r.height > 0) ? r : null;
 }

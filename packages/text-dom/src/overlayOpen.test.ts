@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveTextStyle } from '@weasel-js/text';
-import { installSelectionStyle, openingRange } from './overlayOpen';
+import { holdForFaces, installSelectionStyle, openingRange } from './overlayOpen';
 
 afterEach(() => {
   document.head.innerHTML = '';
@@ -14,7 +14,7 @@ describe('installSelectionStyle', () => {
       selectionBackground: '#ff0',
       selectionColor: 'rgb(0 0 0) } body { background: url(x)',
     });
-    const el = installSelectionStyle('edit-1', style);
+    const el = installSelectionStyle(document, 'edit-1', style);
     expect(el?.textContent).toBe('.edit-1::selection, .edit-1 *::selection { background: #ff0; }');
     expect(document.head.textContent).not.toContain('body');
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/selectionColor .* is not a CSS color/));
@@ -23,7 +23,7 @@ describe('installSelectionStyle', () => {
   it('writes nothing when no color is one', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const style = resolveTextStyle({ selectionBackground: 'red; } * { color: red', caretColor: '#000' });
-    expect(installSelectionStyle('edit-2', style)).toBeNull();
+    expect(installSelectionStyle(document, 'edit-2', style)).toBeNull();
     expect(document.head.querySelectorAll('style')).toHaveLength(0);
   });
 });
@@ -45,5 +45,31 @@ describe('openingRange', () => {
     expect(range.collapsed).toBe(true);
     expect(range.startContainer).toBe(overlay.firstChild);
     expect(range.startOffset).toBe(3);
+  });
+});
+
+describe('holdForFaces', () => {
+  it('waits on a face the page\'s CSS defines and is still loading', async () => {
+    let loaded = (): void => {};
+    const fonts = {
+      check: vi.fn(() => false),
+      load: vi.fn(() => new Promise<FontFace[]>((resolve) => { loaded = () => resolve([]); })),
+    };
+    const doc = { fonts } as unknown as Document;
+    const hold = holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc);
+    expect(hold).not.toBeNull();
+    expect(fonts.load).toHaveBeenCalledWith(expect.stringContaining('Web Font'));
+    let done = false;
+    void hold!.then(() => { done = true; });
+    await Promise.resolve();
+    expect(done).toBe(false);
+    loaded();
+    await hold;
+    expect(done).toBe(true);
+  });
+
+  it('holds for nothing when the page has the face in hand', () => {
+    const doc = { fonts: { check: () => true, load: vi.fn() } } as unknown as Document;
+    expect(holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc)).toBeNull();
   });
 });

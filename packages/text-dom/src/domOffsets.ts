@@ -1,48 +1,30 @@
 /**
  * Character offsets in the edit overlay's DOM, counted the way `domToRuns`
- * reads its text: every text node's characters, plus one newline for each
- * break element a browser or a paste can leave behind.
+ * reads its text (`overlayLines.ts`): every text node's characters, plus one
+ * newline for each `<br>` or block edge that reads as a line break.
  */
 
-/** One stretch of the overlay's text, in document order. */
-export type OverlayPiece =
-  | { text: Text }
-  /** A newline with no text node of its own: a `<br>`, or the boundary a block opens. */
-  | { br: Element }
-  | { block: Element };
+import { walkOverlayNodes, type LineBreakAt } from './overlayLines';
+import { docOf } from './ownDocument';
 
-/** Elements whose boundary reads as a newline. */
-export const BLOCK_TAGS: ReadonlySet<string> = new Set(['DIV', 'P']);
+/** One stretch of the overlay's text, in document order: a text node, or a line break with none of its own. */
+export type OverlayPiece = { text: Text } | LineBreakAt;
 
-/**
- * `parent`'s text as pieces. A block (`<div>`, `<p>`) reads as a newline
- * before its contents unless it opens the text, which is how a browser renders
- * the boundary. Both offset walkers below read through here, and `domToRuns`
- * applies the same rule from `BLOCK_TAGS` in its own styled walk.
- */
+/** `parent`'s text as pieces, read by the walk `domToRuns` reads it with. */
 export function overlayPieces(parent: Element): OverlayPiece[] {
   const out: OverlayPiece[] = [];
-  const visit = (node: Node): void => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      if ((node as Text).data.length > 0) out.push({ text: node as Text });
-      return;
-    }
-    if (!(node instanceof Element)) return;
-    if (node.tagName === 'BR') { out.push({ br: node }); return; }
-    if (BLOCK_TAGS.has(node.tagName) && out.length > 0) out.push({ block: node });
-    for (const child of node.childNodes) visit(child);
-  };
-  for (const child of parent.childNodes) visit(child);
+  walkOverlayNodes(parent.childNodes, {
+    text: (text) => { out.push({ text }); },
+    lineBreak: (at) => { out.push(at); },
+  });
   return out;
 }
 
 const indexIn = (el: Element): number => Array.prototype.indexOf.call(el.parentNode!.childNodes, el);
 
 /** The DOM position just past a break piece, where the next character goes. */
-function afterBreak(piece: { br: Element } | { block: Element }): { node: Node; offset: number } {
-  return 'br' in piece
-    ? { node: piece.br.parentNode!, offset: indexIn(piece.br) + 1 }
-    : { node: piece.block, offset: 0 };
+function afterBreak(piece: LineBreakAt): { node: Node; offset: number } {
+  return 'br' in piece ? { node: piece.br.parentNode!, offset: indexIn(piece.br) + 1 } : piece.at;
 }
 
 /**
@@ -99,7 +81,7 @@ export function domPositionToCharOffset(
 ): number {
   const pieces = overlayPieces(parent);
   let total = 0;
-  const isText = node.nodeType === Node.TEXT_NODE;
+  const isText = node.nodeType === 3;
   if (isText) {
     for (const piece of pieces) {
       if (!('text' in piece)) { total += 1; continue; }
@@ -109,7 +91,7 @@ export function domPositionToCharOffset(
     // An empty text node is no piece, so it is placed among them as an element position is.
     total = 0;
   }
-  const point = document.createRange();
+  const point = docOf(parent).createRange();
   point.setStart(node, Math.max(0, Math.min(offset, isText ? (node as Text).data.length : node.childNodes.length)));
   point.collapse(true);
   for (const piece of pieces) {

@@ -68,11 +68,11 @@ describe('runsToDom', () => {
     expect(domToRuns(parent)[0].fill).toEqual({ paint: { kind: 'solid', color: 'rgb(0, 128, 0)' } });
   });
 
-  it('keeps a solid fill\'s opacity through the overlay and back, still drawing its color', () => {
+  it('keeps a solid fill\'s opacity through the overlay and back, drawing its color at that opacity', () => {
     const fill = { paint: { kind: 'solid' as const, color: '#ff0000', opacity: 0.5 } };
     runsToDom([{ text: 'a', fill }, { text: 'b' }], parent);
     const span = parent.querySelector('span[data-run]') as HTMLSpanElement;
-    expect(span.style.color).toBe('rgb(255, 0, 0)');
+    expect(span.style.color).toBe('rgba(255, 0, 0, 0.5)');
     expect(domToRuns(parent)).toEqual([{ text: 'a', fill }, { text: 'b' }]);
   });
 
@@ -459,10 +459,10 @@ describe('domRuns round-trip — decoration and tracking', () => {
     expect(domToRuns(parent)).toEqual(runs);
   });
 
-  it('writes a fontScale\'s percentage without float noise, and reads it back exactly', () => {
+  it('writes a fontScale against the node\'s size, and reads it back exactly', () => {
     const runs: StyledRun[] = [{ text: 'a', fontScale: 0.07 }, { text: 'b', fontScale: 0.29 }, { text: 'c', fontScale: 1.13 }];
     runsToDom(runs, parent);
-    expect((parent.firstElementChild as HTMLElement).style.fontSize).toBe('7%');
+    expect((parent.firstElementChild as HTMLElement).style.fontSize).toBe('calc(var(--weasel-node-size, 1em) * 0.07)');
     expect(domToRuns(parent)).toEqual(runs);
   });
 
@@ -517,13 +517,20 @@ describe('domRuns round-trip — decoration and tracking', () => {
     const [, sup, sub] = Array.from(parent.children) as HTMLElement[];
     const preset = scriptMetricsFor(DEFAULT_TEXT_STYLE.fontFamily, 400, 'normal');
     const em = (v: string) => parseFloat(v.replace(/em$/, ''));
-    expect(em(sup.style.fontSize)).toBeCloseTo(preset.super.size, 5);
+    expect(sup.style.fontSize).toBe(`calc(var(--weasel-node-size, 1em) * ${preset.super.size})`);
     expect(em(sup.style.verticalAlign)).toBeCloseTo(preset.super.shift / preset.super.size, 5);
-    expect(sub.style.fontSize).toBe('50%');
+    expect(sub.style.fontSize).toBe('calc(var(--weasel-node-size, 1em) * 0.5)');
     expect(em(sub.style.verticalAlign)).toBeCloseTo(preset.sub.shift / 0.5, 5);
     expect(domToRuns(parent)).toEqual([
       { text: 'E' }, { text: '2', script: 'super' }, { text: 'x', script: 'sub', fontScale: 0.5 },
     ]);
+  });
+
+  it('raises a run with its own size by its baseline shift, a fraction of the node\'s size', () => {
+    runsToDom([{ text: 'a', fontSize: 32, baselineShift: 0.25 }], parent);
+    const a = parent.firstElementChild as HTMLElement;
+    expect(a.style.verticalAlign).toBe('calc(var(--weasel-node-size, 1em) * 0.25)');
+    expect(domToRuns(parent)).toEqual([{ text: 'a', fontSize: 32, baselineShift: 0.25 }]);
   });
 
   it('raises a run by its baseline shift, a fraction of the inherited size', () => {

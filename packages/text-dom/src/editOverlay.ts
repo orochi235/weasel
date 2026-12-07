@@ -6,6 +6,7 @@ import { domToRuns } from './domRuns';
 import { seedDraft, type EditDraft } from './overlayDraft';
 import { holdForFaces, installSelectionStyle, openingRange } from './overlayOpen';
 import { selectOffsets } from './overlaySelection';
+import { selectionIn } from './ownDocument';
 import { mountOverlayBoxes, placeOverlay, type OverlayBoxes } from './overlayPlace';
 import { applyOverlayStyle } from './overlayStyle';
 import type { TextEditClipRect, TextEditScreenPose, TextEditSelection } from './textEditTypes';
@@ -53,7 +54,7 @@ export function openEditOverlay(
   caret: number | 'all' | 'end' | TextEditSelection,
 ): EditOverlay {
   const { style } = node;
-  const overlay = document.createElement('div');
+  const overlay = container.ownerDocument.createElement('div');
   const overlayClass = `weasel-text-edit-${++OVERLAY_SEQ}`;
   overlay.classList.add(overlayClass);
   overlay.setAttribute('contenteditable', 'true');
@@ -61,9 +62,9 @@ export function openEditOverlay(
   const draft = node.carried ? node.carried.draft : seedDraft(overlay, node.text, node.runs, style);
   if (node.carried) overlay.append(node.carried.content);
   applyOverlayStyle(overlay, style);
-  const hold = holdFor > 0 ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? []) : null;
+  const hold = holdFor > 0 ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? [], container.ownerDocument) : null;
   if (hold) overlay.style.opacity = '0';
-  const styleEl = installSelectionStyle(overlayClass, style);
+  const styleEl = installSelectionStyle(container.ownerDocument, overlayClass, style);
   const boxes = mountOverlayBoxes(container, overlay);
 
   const place = () => {
@@ -72,21 +73,26 @@ export function openEditOverlay(
   place();
   // Measured again on release: the first `place` ran in the fallback face.
   let held = hold !== null;
+  const onLoad: { current: (() => void) | null } = { current: null };
   const release = () => {
     if (!held) return;
     held = false;
+    onLoad.current = null;
     cancelHold();
     place();
     overlay.style.opacity = '';
   };
   const cancelHold = held ? timerScheduler.set(release, holdFor) : () => {};
-  void hold?.then(release);
+  if (hold) {
+    onLoad.current = release;
+    releaseOnLoad(hold, onLoad);
+  }
 
   const range = openingRange(overlay, caret);
   // Focus first, then place the caret: focusing an editable host itself
   // moves the selection (jsdom collapses to the start; browsers vary).
   boxes.scroller.focus();
-  const sel = window.getSelection();
+  const sel = selectionIn(overlay);
   if (typeof caret === 'object' && caret.backward) selectOffsets(overlay, caret);
   else { sel?.removeAllRanges(); sel?.addRange(range); }
 
@@ -94,9 +100,16 @@ export function openEditOverlay(
     overlay, boxes, draft, place,
     remove() {
       held = false;
+      onLoad.current = null;
       cancelHold();
       boxes.remove();
       styleEl?.remove();
     },
   };
+}
+
+/** Run `onLoad`'s callback once `hold` settles. Made apart from the overlay's scope, so a load that stalls holds only
+ *  the box, which the overlay empties when its hold ends, and not the overlay. */
+function releaseOnLoad(hold: Promise<unknown>, onLoad: { readonly current: (() => void) | null }): void {
+  void hold.then(() => onLoad.current?.());
 }

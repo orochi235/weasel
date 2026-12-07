@@ -6,6 +6,7 @@
 import { numericWeight, scriptMetricsFor, verticalAlignOffset, type ResolvedTextStyle } from '@weasel-js/text';
 import type { ScreenLength } from '@weasel-js/paint';
 import { ZOOM_PROPERTY } from './domRuns';
+import { NODE_SIZE_PROPERTY } from './runSizeCss';
 import { baselineDrop } from './overlayBaseline';
 import { overlayAlignEdge } from './overlayDirection';
 import { applyOverlayTransform, overlayTop, overlayTransform } from './overlayFrame';
@@ -25,8 +26,8 @@ export interface OverlayBoxes {
 /** Put `overlay` in its parents, in `container`. Both pass pointer input
  *  through, except where a clipping node's box scrolls. */
 export function mountOverlayBoxes(container: HTMLElement, overlay: HTMLElement): OverlayBoxes {
-  const clip = bareBox();
-  const scroll = bareBox();
+  const clip = bareBox(container.ownerDocument);
+  const scroll = bareBox(container.ownerDocument);
   clip.appendChild(scroll);
   scroll.appendChild(overlay);
   container.appendChild(clip);
@@ -40,8 +41,8 @@ export function mountOverlayBoxes(container: HTMLElement, overlay: HTMLElement):
   };
 }
 
-function bareBox(): HTMLDivElement {
-  const el = document.createElement('div');
+function bareBox(doc: Document): HTMLDivElement {
+  const el = doc.createElement('div');
   el.style.position = 'absolute';
   el.style.margin = '0';
   el.style.padding = '0';
@@ -98,6 +99,7 @@ function typeset(el: HTMLDivElement, style: ResolvedTextStyle, pose: TextEditScr
     : undefined;
   const lineHeight = pose.lineHeight ?? style.lineHeight;
   el.style.fontSize = `${pose.fontSize * (script?.size ?? 1)}px`;
+  el.style.setProperty(NODE_SIZE_PROPERTY, `${pose.fontSize}px`);
   el.style.lineHeight = script ? `${pose.fontSize * lineHeight}px` : String(lineHeight);
   // `letter-spacing` is not part of the CSS `font` shorthand. Under a
   // transform the world value is the value. Without one, `pose.fontSize` is

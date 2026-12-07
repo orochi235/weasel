@@ -19,3 +19,16 @@ it('places the overlay in the style the edit holds now, not the one it opened wi
   expect(opened.overlay.style.letterSpacing).toBe('3px');
   opened.remove();
 });
+
+it('sizes a run\'s fontScale against the node\'s size, not the size a node-level script draws it at', () => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const style = resolveTextStyle({ fontSize: 20, script: 'super' });
+  const frame = { pose: () => ({ x: 0, y: 0, width: 200, height: 40, fontSize: 20 }), clip: () => null, style: () => style };
+  const opened = openEditOverlay(container, { text: 'ab', runs: [{ text: 'a' }, { text: 'b', fontScale: 0.5 }], style }, frame, 0, 'end');
+  expect(parseFloat(opened.overlay.style.fontSize)).toBeLessThan(20);
+  expect(opened.overlay.style.getPropertyValue('--weasel-node-size')).toBe('20px');
+  const run = opened.overlay.querySelectorAll<HTMLElement>('[data-run]')[1];
+  expect(run.style.fontSize).toBe('calc(var(--weasel-node-size, 1em) * 0.5)');
+  opened.remove();
+});

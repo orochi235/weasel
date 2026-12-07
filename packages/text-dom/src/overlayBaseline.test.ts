@@ -9,6 +9,7 @@ vi.mock('@weasel-js/text', async (load) => ({
 
 const LINE = 20;
 const BASELINE = 15;
+let baseline = BASELINE;
 
 /** Lay the probe out as a browser would, its baseline BASELINE down the line, and report each
  *  point through `m`, the transform on its ancestors. */
@@ -18,7 +19,7 @@ function stubLayout(m: (x: number, y: number) => [number, number]): void {
     return new DOMRect(sx, sy, 0, 0);
   };
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    if (this.style.display === 'inline-block') return point(0, BASELINE);
+    if (this.style.display === 'inline-block') return point(0, baseline);
     if (this.style.position === 'absolute') return point(parseFloat(this.style.left) || 0, parseFloat(this.style.top) || 0);
     return new DOMRect();
   });
@@ -33,7 +34,11 @@ function drop(textRendering: string): number {
   return baselineDrop(el, style, { x: 0, y: 0, width: 200, height: 40, fontSize: 16 }, LINE / 16);
 }
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+  baseline = BASELINE;
+  delete (document as { fonts?: unknown }).fonts;
+});
 
 it('reads the CSS baseline under a turned ancestor', () => {
   const turn = Math.PI / 6;
@@ -45,4 +50,18 @@ it('reads the CSS baseline under a turned ancestor', () => {
 it('reads it under a skew', () => {
   stubLayout((x, y) => [x + 0.5 * y, y]);
   expect(drop('optimizeSpeed')).toBeCloseTo(18 - BASELINE, 6);
+});
+
+it('measures afresh while fonts load and after they finish, so a replaced face is not served its old baseline', () => {
+  const fonts = Object.assign(new EventTarget(), { status: 'loaded' });
+  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+  stubLayout((x, y) => [x, y]);
+  expect(drop('auto')).toBeCloseTo(18 - BASELINE, 6);
+  baseline = 12;
+  fonts.status = 'loading';
+  expect(drop('auto')).toBeCloseTo(18 - 12, 6);
+  baseline = 11;
+  fonts.status = 'loaded';
+  fonts.dispatchEvent(new Event('loadingdone'));
+  expect(drop('auto')).toBeCloseTo(18 - 11, 6);
 });
