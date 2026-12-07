@@ -214,8 +214,9 @@ pass.draw(
   its own segment's direction on screen, so a head longer than its segment
   stays on that segment's line. A closed subpath, or a run cut from one, has no
   head.
-- **A segment with an end behind the eye is dropped**, not drawn across the
-  screen.
+- **A segment crossing the near plane is cut there**, and only its stretch in
+  front of the eye is drawn, never a line across the screen; a segment wholly
+  behind the near plane is dropped.
 
 Depth is tested against the bound buffer by default and never written; pass
 `{ depthTest: false }` to draw over everything. The pass puts back the GL state
