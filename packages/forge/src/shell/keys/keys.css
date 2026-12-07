@@ -36,7 +36,8 @@
 
 .fg-keys__chips {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--wzl-space-xs);
