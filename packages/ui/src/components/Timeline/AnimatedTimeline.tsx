@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactElement } from 'react';
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import { useNotified } from '@weasel-js/react';
 import { type TimelineHandle, type Track } from '@weasel-js/animator';
 import { Timeline, type TimelineProps } from './Timeline';
@@ -28,6 +28,9 @@ export function AnimatedTimeline(props: AnimatedTimelineProps): ReactElement {
   // edits its array in place, so every edit hands over a fresh copy.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `edits` is the signal
   const tracks = useMemo(() => handle.tracks().slice(), [handle, edits]);
+  // A new handle is another animation: the timeline starts over, so a drag begun on the old one ends unreported.
+  const [bound, setBound] = useState({ handle, n: 0 });
+  if (bound.handle !== handle) setBound({ handle, n: bound.n + 1 });
 
   const onChange = useCallback((next: Track[]) => {
     handle.edit(() => {
@@ -38,6 +41,7 @@ export function AnimatedTimeline(props: AnimatedTimelineProps): ReactElement {
 
   return (
     <Timeline
+      key={bound.n}
       {...rest}
       tracks={tracks}
       duration={duration}
