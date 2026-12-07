@@ -1,7 +1,7 @@
 import { textOf, type Part } from './kind';
 import { partsHtml, partsOf, partsToHtml, present, type PresentOptions, type Presentation } from './present';
 import { toneOf } from './tones';
-import { amount, type Display, type Quantity } from './quantity';
+import { amount, displayOf, unitOf, type Display, type Quantity } from './quantity';
 
 /** Options for presenting a range. */
 export interface RangeOptions extends PresentOptions {
@@ -36,12 +36,17 @@ function measureTail(parts: readonly Part[]): Part[] {
   return tail.some((p) => MEASURE.has(p.type)) ? tail : [];
 }
 
+/** Whether two values measure the same thing, so a unit written alike on both means the same on both. */
+function sameMeasure(from: Quantity, to: Quantity, fallback?: Display): boolean {
+  return displayOf(from, fallback)?.kind === displayOf(to, fallback)?.kind && unitOf(from) === unitOf(to);
+}
+
 /** Each end's own parts, with a measure both ends close on left off the first. */
 function rangeEnds(from: Quantity, to: Quantity, fallback?: Display, options?: PresentOptions): [Part[], Part[]] {
   const a = partsOf(from, fallback, options);
   const b = partsOf(to, fallback, options);
   const tail = measureTail(a);
-  const shared = tail.length > 0 && textOf(tail) === textOf(measureTail(b));
+  const shared = tail.length > 0 && textOf(tail) === textOf(measureTail(b)) && sameMeasure(from, to, fallback);
   return [shared ? a.slice(0, a.length - tail.length) : a, b];
 }
 

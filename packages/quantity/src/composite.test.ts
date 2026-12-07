@@ -55,6 +55,11 @@ describe('presentRange', () => {
     );
   });
 
+  it('keeps both units where the same glyph means different measures', () => {
+    const range = presentRange(tag(2, unit('m')), tag(300, duration({ style: 'units' })), undefined, { locale: 'en-US' });
+    expect(range.text).toBe('2m–5m');
+  });
+
   it('keeps a closing delimiter after a shared unit on both ends', () => {
     const release = registerDisplayKind({
       kind: 'parenthesized',
