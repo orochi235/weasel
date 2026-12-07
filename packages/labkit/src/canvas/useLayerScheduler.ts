@@ -26,6 +26,8 @@ interface SchedulerOptions {
   /** Subscribes to frames — a trial clock's — after each of which every timed
    *  layer repaints. Returns the unsubscribe. */
   ticks?: (fn: () => void) => () => void;
+  /** Called after each frame that painted at least one layer. */
+  onPaint?: () => void;
 }
 
 export function useLayerScheduler({
@@ -36,6 +38,7 @@ export function useLayerScheduler({
   size,
   host,
   ticks,
+  onPaint,
 }: SchedulerOptions): void {
   const dirty = useRef<Set<string>>(new Set());
   const lastRenderRef = useRef<Map<string, CanvasLayerDescriptor['render']>>(new Map());
@@ -67,6 +70,7 @@ export function useLayerScheduler({
         dirty.current.clear();
         return;
       }
+      let painted = false;
       for (const layer of layers) {
         if (!dirty.current.has(layer.id)) continue;
         if (!layer.visible) continue;
@@ -79,8 +83,10 @@ export function useLayerScheduler({
         ctx.clearRect(0, 0, size.width, size.height);
         layer.render(ctx, view, frame);
         ctx.restore();
+        painted = true;
       }
       dirty.current.clear();
+      if (painted) onPaint?.();
     },
     { target: host },
   );

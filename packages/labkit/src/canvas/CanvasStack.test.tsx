@@ -1,6 +1,8 @@
 import { act, fireEvent, render } from '@testing-library/react';
+import { useContext, useEffect } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { backingDensity, CanvasStack } from './CanvasStack';
+import { CanvasStackContext } from './CanvasStackContext';
 import type { CanvasLayerDescriptor } from './useLayerScheduler';
 
 beforeAll(() => {
@@ -65,6 +67,26 @@ describe('<CanvasStack>', () => {
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     expect(layers[0]?.render).toHaveBeenCalled();
     expect(layers[1]?.render).not.toHaveBeenCalled();
+  });
+
+  it('tells its paint subscribers after a frame that painted a layer, timed or not', async () => {
+    const heard = vi.fn();
+    function Listen() {
+      const paints = useContext(CanvasStackContext)?.surface?.paints;
+      useEffect(() => paints?.(heard), [paints]);
+      return null;
+    }
+    render(
+      <CanvasStack
+        layers={makeLayers(1)}
+        view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+        onViewChange={vi.fn()}
+      >
+        <Listen />
+      </CanvasStack>,
+    );
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(heard).toHaveBeenCalled();
   });
 
   it('renders overlay children', () => {

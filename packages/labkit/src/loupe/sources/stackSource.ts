@@ -5,6 +5,7 @@ import { backingScaleOf, drawCanvasLens, lensSourceRect, stackSources } from '..
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell, clearCell } from './frameCell';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
+import { createRelay } from './relay';
 
 /** Options for {@link createStackSource}. */
 export interface StackSourceOptions {
@@ -63,6 +64,14 @@ async function captureStack<C>(
 export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOptions): LensSource<C> {
   const vector = mode === 'vector';
   const sides = createCaptureSides();
+  // A stack's repaints change the color under a still reticle. Read from the stack there is now, which can mount,
+  // re-layer or gain a timed layer after a listener subscribed; a stack assembled by hand reports only its ticks.
+  const repaints = createRelay(() => {
+    const surface = stack()?.surface;
+    const feed =
+      surface?.paints ?? (surface?.layers.some((l) => l.timed) ? surface.ticks : undefined);
+    return feed ? { owner: feed, subscribe: feed } : null;
+  });
   const sampler = createSampler(() => {
     const surface = stack()?.surface;
     return surface ? stackSources(surface.layers, surface.canvases.current, surface.size) : [];
@@ -72,13 +81,10 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
     produces: vector ? 'dom' : 'pixels',
     label: () => (vector ? 'Live' : `Pixels ${stack()?.surface?.size.dpr ?? 1}×`),
     status: () => (stack()?.surface ? true : NO_STACK),
-    // A stack repainting timed layers changes the color under a still reticle.
-    subscribe(listener) {
-      const surface = stack()?.surface;
-      const timed = surface?.layers.some((l) => l.timed);
-      return (timed && surface?.ticks?.(listener)) || (() => {});
-    },
+    subscribe: repaints.subscribe,
+    refresh: repaints.refresh,
     sample(client) {
+      repaints.refresh();
       const el = stack()?.surface?.element.current;
       if (!el) return null;
       const got = sampler.sample(aimIn(el, client));
@@ -90,6 +96,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
         request,
         onFrame,
         (ctx, r) => {
+          repaints.refresh();
           const s = stack();
           const surface = s?.surface;
           const el = surface?.element.current;
@@ -114,6 +121,10 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
       );
     },
   };
-  if (!vector) source.capture = (request) => captureStack(stack(), request, sides);
+  if (!vector)
+    source.capture = (request) => {
+      repaints.refresh();
+      return captureStack(stack(), request, sides);
+    };
   return source;
 }

@@ -19,6 +19,8 @@ export interface CanvasStackSurface {
   worldSpec?: WorldSpec;
   /** The frames after each of which the stack repaints its `timed` layers, for a re-draw that keeps up with them. */
   ticks?: (fn: () => void) => () => void;
+  /** Subscribes to every frame the stack painted a layer in, timed or not; the same function for the stack's life. */
+  paints?: (fn: () => void) => () => void;
 }
 
 /** What a canvas stack publishes to its children: the view, and the resolved

@@ -230,6 +230,51 @@ describe('createStackSource', () => {
     vi.unstubAllGlobals();
   });
 
+  it('tells its subscribers of every repaint of the stack there is now, mounted after they subscribed', () => {
+    let stack: CanvasStackContextValue | null = null;
+    const source = createStackSource<null>({
+      onFrame: () => {},
+      stack: () => stack,
+      mode: 'pixel',
+    });
+    const heard = vi.fn();
+    const off = source.subscribe(heard);
+    const painters = new Set<() => void>();
+    stack = stackAt(0, 0);
+    (stack.surface as NonNullable<typeof stack.surface>).paints = (fn) => {
+      painters.add(fn);
+      return () => painters.delete(fn);
+    };
+    source.refresh?.();
+    expect(heard).toHaveBeenCalledTimes(1);
+    for (const fn of painters) fn();
+    expect(heard).toHaveBeenCalledTimes(2);
+    off();
+    expect(painters.size).toBe(0);
+  });
+
+  it('hears the ticks of a timed layer added to a hand-assembled stack after it subscribed', () => {
+    const stack = stackAt(0, 0);
+    const surface = stack.surface as NonNullable<typeof stack.surface>;
+    const tickers = new Set<() => void>();
+    surface.ticks = (fn) => {
+      tickers.add(fn);
+      return () => tickers.delete(fn);
+    };
+    const source = createStackSource<null>({
+      onFrame: () => {},
+      stack: () => stack,
+      mode: 'pixel',
+    });
+    const heard = vi.fn();
+    source.subscribe(heard);
+    expect(tickers.size).toBe(0);
+    surface.layers = [{ id: 'ink', visible: true, timed: true, render: () => {} }];
+    source.refresh?.();
+    for (const fn of tickers) fn();
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
   it('says why when there is no stack', () => {
     const source = createStackSource<null>({
       onFrame: () => {},

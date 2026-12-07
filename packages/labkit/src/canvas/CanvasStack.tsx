@@ -1,5 +1,6 @@
 import type { SurfaceContribution, Yoke } from '@weasel-js/core';
 import { useLatest } from '@weasel-js/core';
+import { createEmitter } from '@weasel-js/registry';
 import {
   type CSSProperties,
   type ReactNode,
@@ -7,6 +8,7 @@ import {
   useContext,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { useFrameSchedule } from '../loupe/lens/useFrameSchedule';
@@ -158,6 +160,7 @@ export function CanvasStack({
     () => ({ view: camera, frame, element: () => containerRef.current, viewId }),
     [camera, frame, viewId],
   );
+  const [paints] = useState(() => createEmitter());
   useLayerScheduler({
     layers,
     view,
@@ -166,15 +169,24 @@ export function CanvasStack({
     size,
     host: containerRef,
     ticks,
+    onPaint: paints.emit,
   });
 
   const ctxValue = useMemo(
     () => ({
       view,
       frame,
-      surface: { element: containerRef, size, canvases: canvasMap, layers, worldSpec: spec, ticks },
+      surface: {
+        element: containerRef,
+        size,
+        canvases: canvasMap,
+        layers,
+        worldSpec: spec,
+        ticks,
+        paints: paints.subscribe,
+      },
     }),
-    [view, frame, size, layers, spec, ticks],
+    [view, frame, size, layers, spec, ticks, paints],
   );
 
   useStackRegion(containerRef, ctxValue);
