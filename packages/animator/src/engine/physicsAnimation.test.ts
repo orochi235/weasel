@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHostedAnimator } from '../createHostedAnimator';
+import type { PhysicsHandle } from '../types';
 
 function hosted() {
   let now = 0;
@@ -38,7 +39,7 @@ describe('a spring steered from its onTick as it lands', () => {
     const seen: number[] = [];
     let done = 0;
     let steeredAt = -1;
-    const h = animator.spring({
+    const h: PhysicsHandle<number> = animator.physics({
       from: 0, to: 10,
       // Steer on the destination the landing frame hands over.
       onTick: (v) => { seen.push(v); if (v === 10 && steeredAt < 0) { steeredAt = seen.length; h.setTarget(20); } },
