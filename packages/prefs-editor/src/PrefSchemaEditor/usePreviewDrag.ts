@@ -106,7 +106,9 @@ export function usePreviewDrag({ stage, schema, place, onMove, onCopy, onAlias, 
         // The release would otherwise click the label it began on, and toggle its control.
         swallowNextClick(box);
         end();
-        if (to) ({ move: onMove, copy: onCopy, link: onAlias })[effectOf(ev)](paths, to);
+        // The host may have replaced the schema mid-drag; a node it took away has nothing left to drop.
+        if (!to || paths.some((p) => nodeAt(schema(), p) === undefined)) return;
+        ({ move: onMove, copy: onCopy, link: onAlias })[effectOf(ev)](paths, to);
       },
       onClick: () => {
         end();

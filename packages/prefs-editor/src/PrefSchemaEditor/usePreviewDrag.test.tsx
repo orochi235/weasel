@@ -21,10 +21,10 @@ const BAR: PrefGroup = {
   } } },
 };
 
-function Stage({ place, schema = SCHEMA }: { place: DropOutside; schema?: PrefGroup }) {
+function Stage({ place, schema = SCHEMA, read = () => schema, onMove = () => {} }: { place: DropOutside; schema?: PrefGroup; read?: () => PrefGroup; onMove?: () => void }) {
   const stage = useRef<HTMLDivElement | null>(null);
   const drag = usePreviewDrag({
-    stage, schema: () => schema, place, selected: () => [], onPick: () => {}, onMove: () => {}, onCopy: () => {}, onAlias: () => {},
+    stage, schema: read, place, selected: () => [], onPick: () => {}, onMove, onCopy: () => {}, onAlias: () => {},
   });
   return (
     <div ref={stage} onPointerDown={drag.onPointerDown}>
@@ -76,5 +76,20 @@ describe('usePreviewDrag', () => {
     expect(place.over).not.toHaveBeenCalled();
     dragFrom(screen.getByText('Reset'));
     expect(place.over).toHaveBeenCalled();
+  });
+
+  it('drops nothing when the host took the dragged node away before the release', () => {
+    const place: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => ({ parentPath: 'view', index: 0 })), end: vi.fn() };
+    const onMove = vi.fn();
+    // What the editor reads at the release: the host's schema now, not the one the press saw.
+    let now: PrefGroup = SCHEMA;
+    render(<Stage place={place} onMove={onMove} read={() => now} />);
+    const label = screen.getByText('Show grid');
+    fireEvent.pointerDown(label, { button: 0, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(label, { clientX: 60, clientY: 60 });
+    now = { name: 'Prefs', children: { view: { name: 'View', children: {} } } };
+    fireEvent.pointerUp(label, { clientX: 60, clientY: 60 });
+    expect(onMove).not.toHaveBeenCalled();
+    expect(place.end).toHaveBeenCalled();
   });
 });
