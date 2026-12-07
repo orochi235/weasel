@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { createMenuController, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
 import { createEmitter } from '@weasel-js/registry';
@@ -8,7 +8,7 @@ import type { MenuHost, OpenMenu } from '@weasel-js/routing';
 import { MenuPanel } from './MenuPanel';
 import { useDismiss } from './useDismiss';
 import { useMenuPortal } from './useMenuPortal';
-import { MenuDraftsContext, MenuPartsContext } from './menuParts';
+import { MENU_PART_OF, MenuDraftsContext, MenuPartsContext } from './menuParts';
 import { activeNear, byIdNear, isNode } from './menuDom';
 
 const noop = () => () => {};
@@ -29,24 +29,36 @@ export function ContextMenuHost() {
   );
 }
 
-/** Remember what had focus when a menu opens from none, and give it back when the last one closes.
- *  Reads the host as it changes, before any panel renders and takes focus. */
+/** Remember what had focus when a menu opens from none, and give it back when the last one closes or the host goes
+ *  with one open, unless focus has left the menu for something else meanwhile. Subscribes before any panel takes
+ *  focus, so a menu already open then counts as opening from what has focus. */
 function useReturnFocus(host: MenuHost | null): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!host) return;
-    let returnTo: Element | null = null;
     let wasOpen = host.current() !== null;
-    return host.subscribe(() => {
+    let returnTo: Element | null = wasOpen ? document.activeElement : null;
+    const giveBack = () => {
+      const el = returnTo as HTMLElement | null;
+      returnTo = null;
+      if (el?.isConnected && menuHasFocus(el.ownerDocument)) el.focus?.();
+    };
+    const stop = host.subscribe(() => {
       const isOpen = host.current() !== null;
       if (isOpen && !wasOpen) returnTo = document.activeElement;
-      if (!isOpen && wasOpen) {
-        const el = returnTo as HTMLElement | null;
-        returnTo = null;
-        if (el?.isConnected) el.focus?.();
-      }
+      if (!isOpen && wasOpen) giveBack();
       wasOpen = isOpen;
     });
+    return () => {
+      stop();
+      if (wasOpen) giveBack();
+    };
   }, [host]);
+}
+
+/** Whether focus in `doc` is the menu's to give back: on a menu, a part a row opens, or nowhere. */
+function menuHasFocus(doc: Document): boolean {
+  const at = doc.activeElement;
+  return at === null || at === doc.body || at.closest(`[role="menu"], [${MENU_PART_OF}]`) !== null;
 }
 
 /** One open menu's panels, with the controller that runs them. What the host draws, and a bar's menu button.
