@@ -1,3 +1,4 @@
+import { allFinite } from './axes';
 import { commitOrLeave, type AnimationContext } from './context';
 import type { HoldStore } from './holdStore';
 import type { Reader } from './lanes';
@@ -9,7 +10,7 @@ import { readTarget, type Behind, type RowTable, type TargetAxes, type TargetOwn
 /** `value` as the target's axes, refused where it is not the target's shape or not finite. */
 export function axesFor<T>(axes: TargetAxes<T>, value: T, what: string): number[] {
   const a = axes.to(value);
-  if (a.length !== axes.count || !a.every((x) => Number.isFinite(x))) {
+  if (a.length !== axes.count || !allFinite(a)) {
     throw new Error(`animator: \`${what}\` is not the target's shape, in finite numbers`);
   }
   // A velocity's rotation is a rate of change, not a rotation, so only values are held to unit length.
