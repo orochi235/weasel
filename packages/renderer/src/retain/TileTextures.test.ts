@@ -58,3 +58,21 @@ describe('TileTextures, edge cases', () => {
     expect(deleted.filter((t) => t === first)).toHaveLength(1);
   });
 });
+
+describe('TileTextures.keep', () => {
+  it('frees the destination when resolving into it throws', () => {
+    const gpu = webglDevice(createGLRecorder().gl);
+    const tiles = new TileTextures(gpu);
+    const scratch = tiles.scratchFor(8);
+    const made: object[] = [];
+    const create = gpu.createTarget.bind(gpu);
+    gpu.createTarget = (desc) => { const t = create(desc); made.push(t); return t; };
+    const deleted: object[] = [];
+    const del = gpu.deleteTarget.bind(gpu);
+    gpu.deleteTarget = (t) => { deleted.push(t); del(t); };
+    gpu.resolve = () => { throw new Error('out of memory'); };
+    expect(() => tiles.keep(8, scratch)).toThrow('out of memory');
+    expect(made).toHaveLength(1);
+    expect(deleted).toContain(made[0]);
+  });
+});

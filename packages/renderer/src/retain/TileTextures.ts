@@ -76,7 +76,12 @@ export class TileTextures {
   /** Keep what a scratch buffer holds, the shared one by default, as a new tile. */
   keep(size: number, scratch: GpuTarget = this.scratch!): TileTexture {
     const target = this.takePooled(size) ?? this.gpu.createTarget({ width: size, height: size, filter: 'linear' });
-    this.gpu.resolve(scratch, target, size, size, 0, 0);
+    try {
+      this.gpu.resolve(scratch, target, size, size, 0, 0);
+    } catch (err) {
+      this.gpu.deleteTarget(target);
+      throw err;
+    }
     const tile: TileTexture = { kind: 'tile-texture', size };
     this.live.set(tile, target);
     return tile;
