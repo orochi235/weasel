@@ -73,7 +73,7 @@ export function plural(value: number, locale: string, singular: string, pluralFo
 
 /**
  * `Intl.NumberFormat`'s parts, with the digit runs — sign, integer, group,
- * decimal, fraction — merged into one `number` part, so a styling layer sees
+ * decimal, fraction, and a scientific exponent — merged into one `number` part, so a styling layer sees
  * the number as one thing and its unit or symbol as another.
  */
 export function intlParts(value: number, locale: string, options: Intl.NumberFormatOptions): Part[] {
@@ -90,4 +90,7 @@ export function intlParts(value: number, locale: string, options: Intl.NumberFor
   return out;
 }
 
-const DIGIT_RUNS = new Set(['minusSign', 'plusSign', 'integer', 'group', 'decimal', 'fraction']);
+const DIGIT_RUNS = new Set([
+  'minusSign', 'plusSign', 'integer', 'group', 'decimal', 'fraction',
+  'exponentSeparator', 'exponentMinusSign', 'exponentInteger',
+]);
