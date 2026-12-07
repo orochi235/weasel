@@ -12,6 +12,13 @@ describe('parseInline', () => {
     expect(parseInline('Match *.ts;*.js')).toEqual([{ type: 'text', text: 'Match *.ts;*.js' }]);
   });
 
+  it('keeps a glob whole inside emphasis', () => {
+    expect(parseInline('*Check src/*.ts before release*')).toEqual([
+      { type: 'em', children: [{ type: 'text', text: 'Check src/*.ts before release' }] },
+    ]);
+    expect(parseInline('*see src/**/*.ts*')).toEqual([{ type: 'em', children: [{ type: 'text', text: 'see src/**/*.ts' }] }]);
+  });
+
   it('still closes a mark after punctuation before a space, punctuation, or the end', () => {
     expect(parseInline('say *"this"*. Or *"that"*, then')).toEqual([
       { type: 'text', text: 'say ' },
