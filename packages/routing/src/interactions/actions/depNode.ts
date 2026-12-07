@@ -111,9 +111,15 @@ export function depNodeOf(registry: DepRegistry | null): DepNode | null {
  * and nests as `registry` does: a scope mounted under it hangs on the same node.
  */
 export function rankedDepRegistry(registry: DepRegistry, rank: number): DepRegistry {
+  // Each member delegates, rather than a spread copying `registry`'s own properties: a class instance keeps its
+  // methods on its prototype.
   const ranked: DepRegistry = {
-    ...registry,
     register: (name, source, options) => registry.register(name, source, { ...options, rank: options?.rank ?? rank }),
+    get: (name) => registry.get(name),
+    ...(registry.subscribe ? { subscribe: (listener: () => void) => registry.subscribe!(listener) } : {}),
+    ...(registry.changed ? { changed: () => registry.changed!() } : {}),
+    ...(registry.list ? { list: () => registry.list!() } : {}),
+    ...(registry.reflection ? { reflection: registry.reflection } : {}),
   };
   const node = NODES.get(registry);
   if (node) NODES.set(ranked, node);

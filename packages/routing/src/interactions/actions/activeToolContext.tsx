@@ -24,7 +24,8 @@ export interface ActiveToolContextValue {
   /** The focused tool's id, or `null` when no tool holds the active slot —
    *  a canvas can run on ambient bindings alone. */
   active: string | null;
-  hotkeyStack: string[];
+  /** The tools held by a hotkey, the newest last; frozen, since `pushHotkey` and `popHotkey` are what change it. */
+  hotkeyStack: readonly string[];
   setActive(id: string | null): void;
   /** Hold `id` on top of the stack. Returns a release removing this hold alone, wherever it then sits, so a release
    *  never takes a later hold of the same tool. */
@@ -91,7 +92,7 @@ export class ToolNode extends ScopeNode<ToolNode> {
     if (cached && cached.from === from && cached.state === state) return cached.out;
     const out: ActiveToolContextValue = {
       active: state.active,
-      hotkeyStack: state.hotkeyStack,
+      hotkeyStack: Object.freeze(state.hotkeyStack),
       setActive: (id) => this.update((s) => (s.active === id ? s : { ...s, active: id })),
       pushHotkey: (id) => {
         const hold = {};

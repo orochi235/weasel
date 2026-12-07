@@ -38,6 +38,17 @@ const SPACE = { key: ' ', code: 'Space' };
 const holdsSpace = (ev: InputEvent) => ev.kind === 'keyHeld' && ev.code === 'Space';
 
 describe('keyboardInput', () => {
+  it('hands a key pressed in a text field to only `inFields` bindings when the pointer arrives with it held', () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    const { input, calls } = channel({ held: false, over: false, takes: () => true });
+    field.addEventListener('keydown', input.onKeyDown);
+    field.dispatchEvent(keydown({ key: 'F8', code: 'F8', bubbles: true }));
+    field.remove();
+    expect(calls).toEqual([]);
+    input.arrive(new PointerEvent('pointerenter'));
+    expect(calls).toEqual([expect.objectContaining({ ev: expect.objectContaining({ kind: 'keyHeld', key: 'F8' }), reach: expect.objectContaining({ field: true }) })]);
+  });
+
   it('leaves a character AltGr typed in a text field to the field', () => {
     const field = document.body.appendChild(document.createElement('input'));
     const { input, calls } = channel({ takes: () => true });

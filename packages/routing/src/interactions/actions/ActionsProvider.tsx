@@ -12,39 +12,30 @@ import {
   type ReactNode,
 } from 'react';
 import type { Action } from './action';
-import { checkEnabled, checkEnabledCarrying } from './actionEnabled';
 import { isDev, useLatest } from '@weasel-js/react';
 import { createReflectable } from '@weasel-js/registry';
 import {
   useOptionalDepRegistry,
   type DepRegistry,
-  type DepName,
 } from './depRegistry';
-import { createActionDeps } from './buildDeps';
-import type { ActionDeps, WorldPoint } from './invoker';
+import type { ActionDeps } from './invoker';
 import { dynamicActionId, type ActionParamsOf, type InvokeParams } from './actionIds';
-import type { ImmediateParams } from '../dispatcher/inputFacts';
 import type { Dispatcher } from '../dispatcher/dispatcher';
 import { validateActionBindings, validateActionId, validateActionDefaultBinding, type ActionsRegistry, type UiOngoingControl } from './registry';
 import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../../menus/menuHost';
 import { MenuHostContext } from '../../menus/MenuHostContext';
 import { pushOwner, ScopeNode } from './scopeNode';
 import { dropKeysOf, holdsKeysNow, takeKeys } from './keyOrder';
-import { bindKeeps, keepParams, keepsParams, tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
+import { keepsParams, tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
 import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, type BindingOverrides, type ResolvedBindingOverrides } from './bindingOverrides';
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
 import { heldActionId, holdingLive } from './holdPreview';
 import { eligibleNow } from '../dispatcher/ranking';
-import type { History } from '@weasel-js/history';
+import { createScopeOperationHost, depsFor, enabledFor, pointOf, viewOf } from './scopeOperationHost';
 
 /** @internal Provided by `<ActionsProvider>`, `<InputScope>` and `<Yoke>`. */
 export const ActionsContext = createContext<ActionsRegistry | null>(null);
-
-/** The deps an action is invoked with: its declared `requires`, as the dispatcher builds them. */
-function depsFor(a: Action, r: DepRegistry | null): ActionDeps {
-  return r ? createActionDeps(a, r) : {};
-}
 
 /**
  * One node of the actions tree: the actions registered at it, over its
@@ -68,6 +59,8 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   /** The tree's last operation, kept at its root. */
   readonly lastOperation: LastOperationKeeper;
   private opHost: LastOperationHost | null = null;
+  /** The ids of the holds {@link live} is resolving, so one that holds itself through others ends. */
+  private readonly holding = new Set<string>();
 
   constructor(
     parent: ActionsNode | null,
@@ -89,12 +82,19 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return undefined;
   }
 
-  /** `a` as it runs from here: tuned, and a hold holding the action live here for its id, or none when that is gone. */
+  /** `a` as it runs from here: tuned, and a hold holding the action live here for its id, or none when that is gone
+   *  or holds, through other holds, itself. */
   private live(a: Action): Action | undefined {
     const target = heldActionId(a);
     if (target === undefined) return this.tuned(a);
-    const held = this.resolve(target);
-    return held ? this.tuned(holdingLive(a, held)) : undefined;
+    if (this.holding.has(a.id)) return cyclicHold(a);
+    this.holding.add(a.id);
+    try {
+      const held = this.resolve(target);
+      return held ? this.tuned(holdingLive(a, held)) : undefined;
+    } finally {
+      this.holding.delete(a.id);
+    }
   }
 
   /** Every tuning for `id` from the root down to here, root first. */
@@ -116,28 +116,13 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return this.lastOperation.wrap(tuned, this.opHost ??= this.lastOperationHost());
   }
 
-  /** How the last operation reads and reruns what ran in this scope. */
+  /** How the last operation reads and reruns what ran here: from the active scope, as `trigger` does. */
   private lastOperationHost(): LastOperationHost {
-    return {
-      history: () => (this.deps()?.get('history' as DepName) as History | undefined) ?? null,
-      takeSelection: () => this.deps()?.get('selectionSnapshot')?.take() ?? null,
-      paramsOf: (id, given) => tunedParams(this.tuningsOf(id), given),
-      admits: (id, params, where) => {
-        const a = this.resolve(id);
-        if (!a?.invoker) return false;
-        const r = this.deps();
-        const at = where ? where.at : pointOf(params);
-        return eligibleNow(a, r?.get('ruleCtx'))
-          && checkEnabledCarrying(a, depsFor(a, r), at, where?.carried, params, where?.viewId).enabled;
-      },
-      rerun: (id, params) => {
-        const a = this.resolve(id);
-        if (a?.invoker?.timing !== 'immediate' || !this.opHost?.admits(id, params)) return false;
-        return a.invoker.run(depsFor(a, this.deps()), params) !== 'pass';
-      },
-      keep: (id, params) => keepParams(this.tuningsOf(id), params),
-      bindKeep: (id) => bindKeeps(this.tuningsOf(id)),
-    };
+    return createScopeOperationHost({
+      deps: () => this.start().deps(),
+      resolve: (id) => this.start().resolve(id),
+      tuningsOf: (id) => this.tuningsOf(id),
+    });
   }
 
   /** Every binding override from the root down to here, read into specs. */
@@ -300,7 +285,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const a = leaf.resolve(id);
       if (!a?.invoker || a.invoker.timing !== 'immediate' || !leaf.eligibleNow(a)) return false;
       const deps = leaf.depsOf(a);
-      if (!checkEnabled(a, deps, pointOf(params), params).enabled) return false;
+      if (!enabledFor(a, deps, params)) return false;
       try {
         if (a.invoker.run(deps, params) === 'pass') return false;
       } catch (err) {
@@ -313,7 +298,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
       const a = leaf.resolve(id);
-      return showPreview(a && leaf.eligibleNow(a) ? a : undefined, (it) => leaf.depsOf(it), params, pointOf(params));
+      return showPreview(a && leaf.eligibleNow(a) ? a : undefined, (it) => leaf.depsOf(it), params, pointOf(params), viewOf(params));
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => pushOwner(this.dispatchers, d),
@@ -324,7 +309,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       if (!a || !disp || !leaf.eligibleNow(a)) return null;
       const given = params as Record<string, unknown> | undefined;
       const deps = leaf.depsOf(a);
-      if (!checkEnabled(a, deps, pointOf(given), given).enabled) return null;
+      if (!enabledFor(a, deps, given)) return null;
       return disp.beginUiOngoing(id, deps, given, a) as UiOngoingControl<InvokeParams<Id>> | null;
     },
     activate: (opts?: { keys?: boolean }) => this.activate(opts),
@@ -336,12 +321,18 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   };
 }
 
-/** The world point a trigger's params carry, if any. */
-function pointOf(params: Record<string, unknown> | undefined): WorldPoint | undefined {
-  return (params as ImmediateParams | undefined)?.world;
-}
-
 const NODES = new WeakMap<ActionsRegistry, ActionsNode>();
+
+const warnedCycles = new WeakSet<Action>();
+
+/** A hold that holds itself through other holds resolves as absent, warned of once per descriptor in dev. */
+function cyclicHold(a: Action): undefined {
+  if (IS_DEV && !warnedCycles.has(a)) {
+    warnedCycles.add(a);
+    console.warn(`weasel ActionsRegistry: the hold "${a.id}" holds itself through other holds, so it resolves as absent.`);
+  }
+  return undefined;
+}
 
 /** The tree node behind `registry`, when it is one of ours. */
 export function actionsNodeOf(registry: ActionsRegistry | null): ActionsNode | null {

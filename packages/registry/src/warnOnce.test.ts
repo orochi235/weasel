@@ -14,6 +14,13 @@ describe('createWarnOnce', () => {
     expect(warn.mock.calls).toEqual([['a'], ['a']]);
   });
 
+  it('warns its details after the message', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const err = new Error('x');
+    createWarnOnce()('a', 'k', err);
+    expect(warn.mock.calls).toEqual([['a', err]]);
+  });
+
   it('says each message once', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const once = createWarnOnce();

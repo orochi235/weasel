@@ -144,9 +144,9 @@ export interface ActionDispatch extends BindingSource {
    * command palette greys out a disabled row, skips it in keyboard nav,
    * ignores clicks, and shows the reason next to the label. The dispatcher
    * skips a disabled action too, on a key as on a pointer, and falls through
-   * to the next binding that matches. `ActionsRegistry.trigger` asks too, but
-   * with no point, so a `run` whose answer depends on `at` should still
-   * self-guard.
+   * to the next binding that matches. `ActionsRegistry.trigger` asks too, at
+   * the `world` point its params carry (see `at` below), and with no point
+   * when they carry none.
    *
    * **Contract:** must be pure (no side effects), fast (< 4ms in dev), and
    * must not throw. A throw is caught and treated as disabled with reason
@@ -180,7 +180,8 @@ export interface ActionDispatch extends BindingSource {
    *
    * `viewId` is the view the event landed in, as `InvocationCtx.viewId` names
    * it, and `at` is in that view's world: an action that picks at `at` picks
-   * through that view. `deps` are already the ones routed to it.
+   * through that view. `deps` are already the ones routed to it. `trigger`,
+   * `preview` and `begin` pass the `viewId` their params carry.
    */
   enabled?: (
     deps?: ActionDeps,

@@ -51,7 +51,7 @@ export function bindingOptionsOf(binding: GestureBinding): BindingOptions | unde
 /**
  * A single entry in `Action.defaultBinding[]`. Either a bare `GestureSpec`
  * (no per-binding opts) or an object form that pairs a spec with
- * `BindingOptions` for parametric actions (e.g. `{ params: { axis: 'x' } }`).
+ * `BindingOptions` for parametric actions (e.g. `{ spec, opts: { params: { axis: 'x' } } }`).
  * Use the object form when two bindings for the same action differ only in
  * a runtime parameter — the dispatcher extracts `opts.params` and passes
  * them to `ImmediateInvoker.run` as its second argument.

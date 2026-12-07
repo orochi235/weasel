@@ -17,6 +17,7 @@ describe('createActionDeps in dev', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const deps = createActionDeps(action, registry) as Record<string, unknown>;
     expect(() => deps.selection).toThrow(/did not declare it/);
+    expect(() => deps.selection).toThrow("Add `'selection'` to the descriptor's `requires` list");
     warn.mockRestore();
   });
 });

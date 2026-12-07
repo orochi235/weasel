@@ -3,7 +3,7 @@
  * renders from (`formatShortcut` / `formatShortcutParts` in `@weasel-js/ui`).
  */
 import { usKeycapOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { Action, ActionVariant } from './action';
 import type { ActionItem } from './actionItems';
 import { actionBindings } from './binding';
@@ -86,7 +86,7 @@ export function bindingShortcuts(
     if (shortcuts.length === 0) continue;
     if (params && !paramsMatch(boundParams(action, opts), params)) continue;
     for (const shortcut of shortcuts) {
-      const token = `${shortcut.key}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
+      const token = `${[shortcut.key].flat().join(' ').toLowerCase()}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
       if (seen.has(token)) continue;
       seen.add(token);
       out.push(shortcut);
@@ -116,8 +116,12 @@ export function boundVariant(action: Action, opts?: BindingOptions<object>): Act
   return action.variants.find((v) => paramsMatch(params, v.params));
 }
 
-/** Whether `bound` (a binding's `opts.params`) carries every value in `wanted`. */
+/** Whether `bound` (a binding's `opts.params`) carries every value in `wanted`, a group (a plain object) by its
+ *  leaves, as tunings lay params over each other. */
 export function paramsMatch(bound: unknown, wanted: Readonly<Record<string, unknown>>): boolean {
   if (typeof bound !== 'object' || bound === null) return false;
-  return Object.entries(wanted).every(([k, v]) => getOwn(bound as Record<string, unknown>, k) === v);
+  return Object.entries(wanted).every(([k, v]) => {
+    const has = getOwn(bound as Record<string, unknown>, k);
+    return isPlainObject(v) && has !== v ? paramsMatch(has, v) : has === v;
+  });
 }

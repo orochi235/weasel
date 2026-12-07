@@ -54,6 +54,14 @@ describe('actionItemTitle', () => {
     expect(titles('New', ['A4', 'Legal'])).toEqual(['New: A4', 'New: Legal']);
   });
 
+  it('tells words apart by their combining marks', () => {
+    expect(titles('का', ['की'])).toEqual(['का: की']);
+  });
+
+  it('reads a label in either Unicode normal form as the same words', () => {
+    expect(titles('Café', ['Cafe\u0301 décaféiné'])).toEqual(['Cafe\u0301 décaféiné']);
+  });
+
   it('leaves a variant that already opens with the action label, in any case', () => {
     expect(titles('Zoom', ['Zoom In', 'zoom out', 'Reset'])).toEqual(['Zoom In', 'zoom out', 'Zoom: Reset']);
     expect(titles('Zoom', ['Reset Zoom', 'Zoom'])).toEqual(['Reset Zoom', 'Zoom']);

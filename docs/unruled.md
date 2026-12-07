@@ -28,6 +28,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-07 (my call, scour fix 339): the ruling on a last operation's superseded branch asked for an internal way to
   drop it; it is public instead, as the optional `History.dropBranch(id)`, since the keeper drives whatever history the
   scope supplies, the scene's facade included, which an internal hook on the engine would not reach.
+- 2026-12-07 (my call, scour fix 342): an actions registry resolves a hold that holds itself through other holds (an
+  action replaced by a hold of its own hold) as absent, with a dev warning once per descriptor, rather than throwing.
+- 2026-12-07 (my call, scour fix 342): the active-tool context's `hotkeyStack` is frozen and typed `readonly string[]`;
+  code that reordered or edited it in place now gets a type error, and a `TypeError` at run time.
 - 2026-12-06 (my call, scour fix 313): a drag held by a `dragThresholdPx` whose input carries no client point (a
   programmatic drag with world coordinates alone) starts its action at its first move, since its travel cannot be
   measured; it used to hold the whole drag and never start.

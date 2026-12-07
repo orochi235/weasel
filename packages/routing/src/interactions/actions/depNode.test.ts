@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createDepRegistry, type DepName } from '../../index';
-import { DepNode, depNodeOf, rankedDepRegistry } from './depNode';
+import { DepNode, depNodeOf, rankedDepRegistry, type DepRegistry } from './depNode';
 
 // The stock registry, from the React-free entry, for a dispatcher driven
 // without a provider tree.
@@ -144,6 +144,21 @@ describe('ranked registrations', () => {
     expect(deps.get(name)).toBe('plain');
     low.register(name, (() => 'own') as never, { rank: 5 });
     expect(low.get(name)).toBe('own');
+  });
+
+  it('read, hear and list through a registry whose methods sit on its prototype', () => {
+    const inner = createDepRegistry();
+    class Custom {
+      register(...args: Parameters<DepRegistry['register']>) { return inner.register(...args); }
+      get(n: Parameters<DepRegistry['get']>[0]) { return inner.get(n); }
+      subscribe(listener: () => void) { return inner.subscribe!(listener); }
+    }
+    const low = rankedDepRegistry(new Custom() as DepRegistry, -1);
+    const heard = vi.fn();
+    low.subscribe!(heard);
+    low.register(name, (() => 'ranked') as never);
+    expect(low.get(name)).toBe('ranked');
+    expect(heard).toHaveBeenCalled();
   });
 
   it('keep the view\'s rank for a registration whose rank is left undefined', () => {
