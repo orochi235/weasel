@@ -44,7 +44,12 @@ function downOf(e: KeyboardEvent): DownKey {
   return down;
 }
 
-export function keyboardInput(core: DispatchCore): {
+/**
+ * `page` for a channel listening in the document's bubble phase (`keyboard: 'page'`), which lets focused handlers act
+ * first: a keystroke a peer hands on while capturing waits for this channel's own listener, and goes no further if a
+ * handler prevented it meanwhile.
+ */
+export function keyboardInput(core: DispatchCore, { page = false }: { page?: boolean } = {}): {
   onKeyDown: (e: KeyboardEvent) => void;
   /** A key came up. Heard ahead of every element, so a widget that stops the keyup still releases the key. */
   onKeyUp: (e: KeyboardEvent) => void;
@@ -66,6 +71,8 @@ export function keyboardInput(core: DispatchCore): {
   const taken = new WeakSet<Event>();
   // Keystrokes this channel's own listener already offered its `over` bindings, which a peer's offer leaves.
   const askedOver = new WeakSet<Event>();
+  // Keystrokes a peer handed on while capturing, which this page-mode channel takes when its own listener hears them.
+  const owed = new WeakSet<Event>();
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Meta') keys.cmdDown();
@@ -76,6 +83,10 @@ export function keyboardInput(core: DispatchCore): {
     // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
     if (e.defaultPrevented && !eventTaken(e)) return;
     downKeys.set(physicalKey(e), downOf(e));
+    if (owed.delete(e) && !e.defaultPrevented) {
+      take(e);
+      return;
+    }
     if (e.defaultPrevented || taken.has(e)) return;
     // Every dispatcher hears keys on window. The one holding them acts, and so
     // does the one under the pointer, for its `over` bindings alone.
@@ -87,6 +98,10 @@ export function keyboardInput(core: DispatchCore): {
   };
 
   const take: TakeKey = (e) => {
+    if (page && e.eventPhase === Event.CAPTURING_PHASE) {
+      owed.add(e);
+      return;
+    }
     taken.add(e);
     consider(e, { held: true, over: core.pointerOver() && !askedOver.has(e) });
   };

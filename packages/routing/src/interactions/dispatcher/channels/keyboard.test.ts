@@ -8,7 +8,7 @@ import { keyboardInput } from './keyboard';
 interface Call { ev: InputEvent; reach: KeyReach | undefined }
 
 /** A keyboard channel over a stand-in core whose dispatcher takes what `takes` accepts. */
-function channel(opts: { held?: boolean; over?: boolean; takes?: (ev: InputEvent) => boolean } = {}) {
+function channel(opts: { held?: boolean; over?: boolean; page?: boolean; takes?: (ev: InputEvent) => boolean } = {}) {
   const inFlight = new Map<string, unknown>();
   const on = { inFlight: () => inFlight };
   const calls: Call[] = [];
@@ -28,7 +28,7 @@ function channel(opts: { held?: boolean; over?: boolean; takes?: (ev: InputEvent
     canvas: null, batch: <T>(fn: () => T) => fn(), keymaps: () => undefined,
     routedView: () => null, setRoutedView: () => {}, routeAt: () => {},
   } as unknown as DispatchCore;
-  return { input: keyboardInput(core), calls, inFlight };
+  return { input: keyboardInput(core, { page: opts.page ?? false }), calls, inFlight };
 }
 
 const keydown = (init: KeyboardEventInit) => new KeyboardEvent('keydown', { cancelable: true, ...init });
@@ -107,5 +107,30 @@ describe('keyboardInput replaying a key as the pointer arrives', () => {
     input.onKeyDown(e);
     input.arrive(new PointerEvent('pointerenter'));
     expect(calls.map((c) => c.ev)).toContainEqual(expect.objectContaining({ kind: 'keyHeld', code: 'Space', phase: 'down' }));
+  });
+});
+
+describe('keyboardInput in page mode, handed a keystroke by a peer listening while capturing', () => {
+  /** A page-mode peer, handed each keydown by a window capture listener, as a `keyboard: 'first'` holder does. */
+  function pagePeer(widgetPrevents: boolean) {
+    const { input, calls } = channel({ held: false, page: true, takes: () => true });
+    const widget = document.body.appendChild(document.createElement('button'));
+    if (widgetPrevents) widget.addEventListener('keydown', (e) => { e.preventDefault(); });
+    const handOn = (e: KeyboardEvent) => { input.take(e); };
+    window.addEventListener('keydown', handOn, true);
+    document.addEventListener('keydown', input.onKeyDown);
+    widget.dispatchEvent(keydown({ key: 'Escape', code: 'Escape', bubbles: true }));
+    window.removeEventListener('keydown', handOn, true);
+    document.removeEventListener('keydown', input.onKeyDown);
+    widget.remove();
+    return calls;
+  }
+
+  it('leaves a keystroke the focused widget prevented', () => {
+    expect(pagePeer(true)).toEqual([]);
+  });
+
+  it('takes the keystroke once the focused widget has had it', () => {
+    expect(pagePeer(false).map((c) => c.reach?.held)).toContain(true);
   });
 });

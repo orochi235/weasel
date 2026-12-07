@@ -68,7 +68,7 @@ export function attachInput(
     uses: tracked.uses,
     disposed: () => disposed,
   });
-  const keys = keyboardInput(core);
+  const keys = keyboardInput(core, { page: channels.keyboard === 'page' });
   const pinch = webkitPinchInput(core);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
