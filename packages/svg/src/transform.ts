@@ -37,9 +37,9 @@ const ARG = /(\s*,\s*|\s*)([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)/y;
 /** One function and the comma-wsp before it, which the first function has none of. */
 const FUNCTION = /\s*(,?)\s*([A-Za-z]+)\s*\(([^)]*)\)\s*/y;
 
-/** How many arguments each function takes. */
+/** How many arguments each function takes, under its name as SVG spells it: the names are case-sensitive. */
 const ARITY: Readonly<Record<string, readonly number[]>> = {
-  matrix: [6], translate: [1, 2], scale: [1, 2], rotate: [1, 3], skewx: [1], skewy: [1],
+  matrix: [6], translate: [1, 2], scale: [1, 2], rotate: [1, 3], skewX: [1], skewY: [1],
 };
 
 /** An SVG number list (a function's arguments, a `viewBox`, a `rotate`), or `null` when it is not wholly
@@ -71,7 +71,7 @@ function functionMatrix(name: string, nums: readonly number[]): Matrix {
     }
     default: {
       const t = Math.tan(nums[0] * DEG_TO_RAD);
-      return name === 'skewx' ? [1, 0, t, 1, 0, 0] : [1, t, 0, 1, 0, 0];
+      return name === 'skewX' ? [1, 0, t, 1, 0, 0] : [1, t, 0, 1, 0, 0];
     }
   }
 }
@@ -98,16 +98,15 @@ export function parseTransform(
       onWarn?.(`transform "${attr}" is not a transform list; it is ignored`);
       return IDENTITY_MATRIX;
     }
-    const [, , fn, args] = match;
-    const name = fn.toLowerCase();
+    const [, , name, args] = match;
     const arity = getOwn(ARITY, name);
     if (arity === undefined) {
-      onWarn?.(`unsupported transform function: ${fn}; transform "${attr}" is ignored`);
+      onWarn?.(`unsupported transform function: ${name}; transform "${attr}" is ignored`);
       return IDENTITY_MATRIX;
     }
     const nums = readNumbers(args);
     if (nums === null || !arity.includes(nums.length)) {
-      onWarn?.(`transform "${attr}" has ${fn}(${args.trim()}), which takes ${arity.join(' or ')} numbers; it is ignored`);
+      onWarn?.(`transform "${attr}" has ${name}(${args.trim()}), which takes ${arity.join(' or ')} numbers; it is ignored`);
       return IDENTITY_MATRIX;
     }
     result = multiply(result, functionMatrix(name, nums));

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { parseTransform } from './transform';
+import { boundsOfPath } from '@weasel-js/core';
+import { decomposeRotation, formatMatrix, parseTransform } from './transform';
+import { parseSvg } from './parse';
+import type { SvgPathNode } from './types';
 import { IDENTITY_MATRIX } from './types';
 
 function read(attr: string): { m: readonly number[]; warnings: string[] } {
@@ -59,6 +62,17 @@ describe('parseTransform: a function named like an Object.prototype member', () 
       const r = read(`${name}(1) translate(5 0)`);
       expect(r.m).toEqual(IDENTITY_MATRIX);
       expect(r.warnings[0]).toMatch(/unsupported transform function/);
+    }
+  });
+});
+
+describe('parseTransform: function names', () => {
+  it('reads them only as SVG spells them, ignoring a miscapitalized one with a warning', () => {
+    expect(read('skewX(0) skewY(0) scale(2)').m).toEqual([2, 0, 0, 2, 0, 0]);
+    for (const bad of ['Scale(2)', 'skewx(10)', 'ROTATE(30)']) {
+      const r = read(bad);
+      expect(r.m, bad).toEqual(IDENTITY_MATRIX);
+      expect(r.warnings[0], bad).toMatch(/unsupported transform function/);
     }
   });
 });
