@@ -2,6 +2,6 @@
 '@weasel-js/text': patch
 ---
 
-`textClusters` opens each cluster's slot at the pen of its first glyph in visual order, so a right-to-left cluster with a mark under negative tracking keeps its own tracking and no longer shortens the cluster before it.
+`textClusters` keeps a right-to-left cluster's tracking in its own advance when a mark closes the cluster. It no longer shortens the cluster before it.
 
 <!-- entry: fix -->
