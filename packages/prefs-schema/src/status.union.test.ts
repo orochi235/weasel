@@ -39,6 +39,23 @@ describe('a field two variants of a union both hold', () => {
     expect(prefStatusAt(lone, 'fill.angle', holds).enabled).toBe(true);
   });
 
+  it("applies a variant's own conditions to its fields", () => {
+    const editing = { kind: 'boolean', name: 'Editing', description: '', default: false } as PrefLeaf;
+    const gated: PrefUnion = {
+      ...fill,
+      variants: {
+        linear: { ...variant({ angle: num('Angle') }), enableIf: { path: 'editing' } },
+        radial: { ...variant({ radius: num('Radius') }), showIf: { path: 'editing' } },
+      },
+    };
+    const own: PrefGroup = { name: '', children: { editing, fill: gated } };
+    const at = (type: string) => prefJudge(own, prefReader(own, { editing: false, fill: { type } }));
+    expect([...applyPrefConditions(own, at('linear')).disabled]).toEqual(['fill.angle']);
+    expect(prefStatusAt(own, 'fill.angle', at('linear')).enabled).toBe(false);
+    expect(applyPrefConditions(own, at('radial'), { keepHidden: true }).hidden.has('fill.radius')).toBe(true);
+    expect(prefStatusAt(own, 'fill.radius', at('radial')).shown).toBe(false);
+  });
+
   it('takes it from every variant where the judge names none', () => {
     const none = () => false;
     expect([...applyPrefConditions(schema, (c, f) => ('path' in c && c.path === 'fill.type' ? none() : judge({ lock: true })(c, f))).disabled].sort())

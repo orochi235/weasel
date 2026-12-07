@@ -124,7 +124,7 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     const next: PrefUnion['variants'] = {};
     for (const [key, variant] of Object.entries(variants)) {
       const sizes = marks.map((set) => set.size);
-      const children = members(variant.children, path, owner, holds);
+      const children = members(variant.children, path, prefSectionOwner(owner, variant, prefLeafPathsIn(variant.children, path), holds), holds);
       marks.forEach((set, i) => {
         const added = [...set].slice(sizes[i]);
         for (const each of added) set.delete(each);

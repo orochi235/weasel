@@ -212,7 +212,7 @@ function statusInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwn
   const held = prefHeldVariants(leaf as PrefUnion, path, holds);
   for (const [key, variant] of Object.entries((leaf as PrefUnion).variants)) {
     if (!held.includes(key)) continue;
-    const found = statusAmong(variant.children, path, rest, owner, holds, narrow);
+    const found = statusAmong(variant.children, path, rest, prefSectionOwner(owner, variant, prefLeafPathsIn(variant.children, path), holds), holds, narrow);
     if (found) return found;
   }
   return status;
