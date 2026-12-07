@@ -166,11 +166,44 @@ export function drawCanvasLens(
     diameter,
     opts.worldSpec,
   );
+  // Each layer on a surface of its own, as `<CanvasStack>` gives it: one compositing with `destination-out` erases
+  // only its own pixels, not the layers beneath.
+  const scratch = scratchFor(ctx);
   for (const layer of layers) {
     if (!layer.visible) continue;
-    ctx.save();
-    layer.render(ctx, lens.view, lens.frame);
-    ctx.restore();
+    if (!scratch) {
+      ctx.save();
+      layer.render(ctx, lens.view, lens.frame);
+      ctx.restore();
+      continue;
+    }
+    scratch.save();
+    scratch.setTransform(1, 0, 0, 1, 0, 0);
+    scratch.clearRect(0, 0, scratch.canvas.width, scratch.canvas.height);
+    scratch.setTransform(dpr, 0, 0, dpr, 0, 0);
+    layer.render(scratch, lens.view, lens.frame);
+    scratch.restore();
+    ctx.drawImage(scratch.canvas, 0, 0, width, height);
   }
   ctx.restore();
+}
+
+const scratches = new WeakMap<object, CanvasRenderingContext2D>();
+
+/** A 2D context the size of `ctx`'s canvas, one per lens canvas and reused, that a layer is drawn on alone; null
+ *  where none can be made. */
+function scratchFor(ctx: CanvasRenderingContext2D): CanvasRenderingContext2D | null {
+  const target = ctx.canvas as HTMLCanvasElement | undefined;
+  if (!target) return null;
+  let scratch = scratches.get(target);
+  if (!scratch) {
+    const canvas = target.ownerDocument?.createElement('canvas');
+    const made = canvas?.getContext('2d');
+    if (!made || made === ctx) return null;
+    scratch = made;
+    scratches.set(target, scratch);
+  }
+  if (scratch.canvas.width !== target.width) scratch.canvas.width = target.width;
+  if (scratch.canvas.height !== target.height) scratch.canvas.height = target.height;
+  return scratch;
 }

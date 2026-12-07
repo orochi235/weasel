@@ -188,6 +188,43 @@ describe('drawCanvasLens', () => {
     expect(under.mock.invocationCallOrder[0]).toBeLessThan(over.mock.invocationCallOrder[0]);
   });
 
+  it('draws each layer on a surface of its own in vector mode, so one erasing leaves those beneath', () => {
+    const scratch = recordingContext() as CanvasRenderingContext2D & { calls: unknown[][] };
+    const scratchCanvas = document.createElement('canvas');
+    Object.assign(scratch, { canvas: scratchCanvas });
+    const spy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(scratch as never);
+    const lensCanvas = document.createElement('canvas');
+    lensCanvas.width = 400;
+    lensCanvas.height = 400;
+    const ctx = Object.assign(recordingContext(), { canvas: lensCanvas });
+    const under = vi.fn();
+    const eraser = vi.fn();
+    drawCanvasLens(ctx, {
+      ...base,
+      dpr: 2,
+      mode: 'vector',
+      layers: [
+        { id: 'under', visible: true, render: under },
+        { id: 'eraser', visible: true, render: eraser },
+      ],
+    });
+    spy.mockRestore();
+    expect(under.mock.calls[0][0]).toBe(scratch);
+    expect(eraser.mock.calls[0][0]).toBe(scratch);
+    expect(scratchCanvas.width).toBe(400);
+    // Cleared before each layer, then laid onto the lens bottom first.
+    expect(scratch.calls.filter((c) => c[0] === 'clearRect')).toEqual([
+      ['clearRect', 0, 0, 400, 400],
+      ['clearRect', 0, 0, 400, 400],
+    ]);
+    expect(ctx.calls.filter((c) => c[0] === 'drawImage')).toEqual([
+      ['drawImage', scratchCanvas, 0, 0, 200, 200],
+      ['drawImage', scratchCanvas, 0, 0, 200, 200],
+    ]);
+  });
+
   it('enlarges the presented pixels with smoothing off in pixel mode', () => {
     const canvases = new Map([['only', fakeCanvas([0, 0, 0, 255])]]);
     const layers: CanvasLayerDescriptor[] = [{ id: 'only', visible: true, render: vi.fn() }];
