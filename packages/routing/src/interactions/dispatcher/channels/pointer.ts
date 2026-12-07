@@ -4,7 +4,7 @@
  */
 import {
   createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, pastDragThreshold, pointerDownEvent, pressButtonOf, pressedElementOf, stylusOf,
-  type ClickMemory, type HeldPress, type PointerButton, type PointerSample, type PressSample, type RecognizerClock,
+  type ClickMemory, type HeldPress, type LongPressStore, type PointerButton, type PointerSample, type PressSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
@@ -70,15 +70,15 @@ const sampleOf = (e: PointerEvent): PointerSample => ({
 });
 
 /** Publishes the press being held, with whether holding it to the end would
- *  fire anything: the two dispatches a long-press makes, predicted without invoking. */
-function holdPublisher(core: PointerDispatchCore, longPress: PointerInputOptions['longPress']) {
+ *  fire anything: the two dispatches a long-press makes, predicted without invoking.
+ *  The press ends in the store it was published to, though the options have named another since. */
+export function holdPublisher(core: PointerDispatchCore, longPress: PointerInputOptions['longPress']) {
+  let published: LongPressStore | null = null;
   return (pending: HeldPress | null): void => {
-    const store = longPress()?.state;
-    if (!store) return;
-    if (!pending) {
-      store.set(null);
-      return;
-    }
+    const store = longPress()?.state ?? null;
+    if (published !== null && (!pending || published !== store)) published.set(null);
+    published = pending ? store : null;
+    if (!store || !pending) return;
     const { press } = pending;
     const evs = longPressEvents(press);
     const d = core.dispatcherNow();
