@@ -1,0 +1,1071 @@
+{
+ "area": "routing.interactions.dispatcher.gestures",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/routing/src/interactions/dispatcher/deferredStart.ts",
+  "packages/routing/src/interactions/dispatcher/dispatchCore.ts",
+  "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+  "packages/routing/src/interactions/dispatcher/dispatchTrace.ts",
+  "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+  "packages/routing/src/interactions/dispatcher/dispatcherApi.ts",
+  "packages/routing/src/interactions/dispatcher/dispatcherWatch.ts",
+  "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts",
+  "packages/routing/src/interactions/dispatcher/gestureFacts.ts",
+  "packages/routing/src/interactions/dispatcher/gestureIds.ts",
+  "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+  "packages/routing/src/interactions/dispatcher/handOff.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008642799999999999,
+   "minutes": 0.14178333333333334,
+   "at": "2026-12-06T01:19:56.514Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3080992,
+   "minutes": 2.0309,
+   "at": "2026-12-06T01:21:59.560Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3874532,
+   "minutes": 2.5007333333333333,
+   "at": "2026-12-06T01:24:29.942Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3020928,
+   "minutes": 2.04155,
+   "at": "2026-12-06T01:26:32.921Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.300358,
+   "minutes": 2.0675499999999998,
+   "at": "2026-12-06T01:28:37.520Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A listener can remain subscribed after unsubscribing during deferred activation.",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:20",
+   "severity": "medium",
+   "scenario": "The inner subscription synchronously notifies a listener, which unsubscribes during the callback. The activation loop then puts the removed listener back in the map, leaving the underlying subscription active.",
+   "cause": "The activation loop records the cleanup handle after the subscription call can synchronously invoke the listener.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "A declined key binding can show a refusal even when another action passed its enabled gate",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:122 (route)",
+   "severity": "medium",
+   "scenario": "A higher-ranked shortcut is disabled and a lower-ranked action accepts the same key but returns 'pass' from run. The dispatcher displays the higher action's refusal even though the lower action reached its invoker. The callback contract requires every action reached to have refused at enabled.",
+   "size": "function",
+   "cause": "refusal chosen from one decline without checking other walk outcomes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Nested dispatch can give later candidates the inner event's view and platform",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:98 (handleInput)",
+   "severity": "medium",
+   "scenario": "Two hover actions match an event in view A. The first synchronously calls the same dispatcher for an event in view B. The second outer action then receives B's viewId even though its world point and matched binding are from A. The same overwrite can affect platform modifiers and the local coordinate mapping.",
+   "size": "function",
+   "cause": "mutable event context survives nested dispatch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A deferred drag never starts for supported synthetic input without client coordinates",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:26 (onMove)",
+   "severity": "low",
+   "scenario": "A programmatic drag supplies world coordinates but omits the optional client coordinates. With a positive dragThresholdPx the wrapper claims the press, but every move lacks screenDelta and the wrapper silently consumes the entire drag. The dispatcher needs a way to measure travel for such input or to decline the unsupported threshold path.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "threshold reserves gesture without checking delta availability",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Wheel callbacks can run on handles already ended by another wheel callback",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:168 (pumpGesture)",
+   "severity": "medium",
+   "scenario": "A drag and a held key both have wheel handlers. The newer handle calls cancelAll and returns false. The older handle has already received onEnd but is then called from the captured wheel list and can still claim the wheel or mutate the released preview.",
+   "size": "line",
+   "cause": "stale snapshot of in-flight handles",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Canceling all gestures during a hand-off can start another drag",
+   "where": "packages/routing/src/interactions/dispatcher/handOff.ts:21 (handOff)",
+   "severity": "medium",
+   "scenario": "A reorder handle passes a move. Its cancellation callback calls cancelAll, for example during a host reset. After that call returns, the hand-off still re-ranks the original press and opens the fallback move action, which survives the cancellation and receives the current move.",
+   "size": "function",
+   "cause": "hand-off does not check teardown across the ending callback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Hand-off loses the keymap that supplied the winning drag binding",
+   "where": "packages/routing/src/interactions/dispatcher/handOff.ts:20 (handOff)",
+   "severity": "medium",
+   "scenario": "In a tapped keymap, bind a drag to reorder first and move second. The reorder wins the buffered press, so inputSeen closes the tapped keymap. When reorder later passes, hand-off ranks with keymapPass 'only' against the now-empty stack. Move from the original keymap never sees the drag. If a different keymap is now open, its drag can take over instead.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "design",
+   "cause": "hand-off saves pass flag but loses keymap identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Predictions report immediate carry actions as eligible before the drop",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:170 (createDispatcher)",
+   "severity": "medium",
+   "scenario": "Bind an immediate palette-insert action to carry. On enter or move, resolveOnly reports that action and explain reports it would fire. Real dispatch rejects its timing before invoking it and may run a lower-ranked ongoing action instead. At drop with no running handle, the reverse discrepancy occurs when an ongoing action ranks first.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "function",
+   "cause": "carry stage admission happens only in actual invocation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An ongoing action bound to a click can remain in flight after the pointer releases",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:274 (invokeAction)",
+   "severity": "medium",
+   "scenario": "An ongoing action with an onEnd cleanup is bound to click. The recognizer sends pointerup before the synthesized click, then start opens an ongoing-click slot. No natural input pumps or ends that slot, so the overlay and resources persist until another matching click or external cancellation. The same gap applies to other one-shot inputs such as a wheel or a paste.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "function",
+   "cause": "ongoing invocation accepted without a continuation or termination path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A wheel routed to a shared dispatcher can use another view's camera during a drag",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:224 (createDispatchCore)",
+   "severity": "low",
+   "scenario": "A host supplies the same pre-created dispatcher for multiple views. A pointer drag starts in view A and stays pinned there. A wheel over B finds that B's dispatcher has a held pointer and routeToHeld returns early, leaving B's view id, world conversion and deps in place. The handle sees the wheel in B rather than A, and any wheel binding it leaves can act on B.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "design",
+   "cause": "checks dispatcher ownership without checking gesture view identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A release that first crosses an action's drag threshold does not start the action",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:44 (onEnd)",
+   "severity": "medium",
+   "scenario": "The recognizer has opened a drag, and its last move was 8 CSS pixels from the press. The action's threshold is 10 pixels and the pointerup comes at 12 pixels without an intervening move. The release context contains the travel needed to start, but the wrapper discards it and the drag has no effect.",
+   "size": "design",
+   "cause": "threshold checks moves only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/deferredStart.ts",
+    "packages/routing/src/interactions/dispatcher/handOff.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "An older drag's passing move can cancel its replacement.",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:161 (pumpGesture)",
+   "severity": "low",
+   "scenario": "A drag callback synchronously cancels the dispatcher and dispatches a fresh drag for the same pointer ID, then returns `'pass'`. The old move sees a press under the reused slot, so hand-off cancels the newly opened handle and replays its press with the old move. The pass belongs to the handle that received the move.",
+   "size": "line",
+   "cause": "trusts slot membership without checking handle identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A reentrant start can overwrite another ongoing handle.",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:317 (invokeAction)",
+   "severity": "low",
+   "scenario": "An ongoing action's synchronous start callback dispatches another drag on the same pointer before returning its own handle. The nested start installs a handle in the slot. The outer start then overwrites it. Only the outer handle gets the eventual release, so the nested handle's cleanup and preview rollback never run.",
+   "size": "function",
+   "cause": "slot ownership can change during start",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An outer surface can consume a wheel event meant for a surface inside a shadow root.",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:152 (landedNestedIn)",
+   "severity": "medium",
+   "scenario": "An outer dispatcher contains a custom element with an open shadow root and its own dispatcher inside. Wheel over the inner dispatcher retargets to the shadow host for the outer capture listener. Walking parent elements from that host misses the inner surface, so the outer binding can consume the wheel before it reaches the inner listener and activate the wrong scope.",
+   "size": "design",
+   "cause": "surface lookup uses the retargeted event target instead of the composed event path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Replacing the view resolver abandons existing pointer pins.",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:218 (createDispatchCore)",
+   "severity": "medium",
+   "scenario": "A multi-view host replaces its resolver when the panel layout changes, while a drag started in view A is still held. The new resolver has no entry for that pointer. A move and release now over view B route there, leaving view A's handle in flight. Release also calls end on the new resolver and leaves the pin registered on the old resolver.",
+   "size": "function",
+   "cause": "move and release consult the latest resolver instead of the resolver that pinned the pointer",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Prediction reports an ordinary wheel binding for a wheel event claimed by a running drag.",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcherApi.ts:200 (Dispatcher.resolveOnly)",
+   "severity": "low",
+   "scenario": "A live drag claims the wheel in `onWheel`, and the surface also binds wheel to zoom. The prediction shows zoom as the winner, while live dispatch consumes the wheel before it ranks candidates. The public prediction contract lists an empty start as a divergence and promises a prediction of the dispatched event.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "design",
+   "cause": "prediction only walks bindings and cannot see runtime wheel claims",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A wheel event consumed by a gesture produces no dispatch trace.",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:103 (handleInput)",
+   "severity": "low",
+   "scenario": "Watch the dispatch trace while a handle claims the wheel during a drag. The event returns handled before `route` pushes a record. Devtools therefore has no entry showing why the wheel did not pan or zoom, even though the trace promises a record per resolved input.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "design",
+   "cause": "trace emission covers binding walks only",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Input-only cancellation can cancel a UI action as it starts.",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:126 (endAllGestures)",
+   "severity": "low",
+   "scenario": "A slider starts an ongoing UI action whose start callback synchronously rewires the host's input listeners. Teardown calls `cancelAll('cancel', { keepUi: true })`. Even with no input handles to end, the shared ending counter changes, so `beginUiOngoing` cancels the returned handle and the slider cannot update it. A UI handle already registered would have survived the same teardown.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+   ],
+   "size": "design",
+   "cause": "input-only teardown invalidates in-progress UI starts through a shared counter",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A non-finite trace limit can make recording unbounded.",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchTrace.ts:52 (createTraceRing)",
+   "severity": "low",
+   "scenario": "A diagnostic host passes a trace size read from numeric configuration, such as `Number('auto')` or `Infinity`. The trace retains every record while watched, so a long session continually increases memory usage despite the rolling-buffer contract.",
+   "size": "line",
+   "cause": "limit is used without checking that it is finite",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A canceled deferred start that throws can remove its replacement drag from flight.",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:292 (invokeAction)",
+   "severity": "low",
+   "scenario": "When the threshold is crossed, the action's start cancels the dispatcher, synchronously starts a replacement drag for the same pointer, then throws. The old wrapper's error handler ends by gesture id and cancels the replacement handle. The failed start should clean up only its own handle.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+   ],
+   "size": "function",
+   "cause": "stale error handler tears down a reused slot",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Prediction reports an action for a misbound hover even though the action cannot run.",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:169 (createDispatcher)",
+   "severity": "low",
+   "scenario": "Register an ongoing action on a hover binding and ask resolveOnly about a matching hover. The query reports it as the winner while handleInput refuses it as misbound before invoking anything. A hover cursor driven by the prediction can advertise that action even though the dispatcher can already determine it will refuse it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "prediction bypasses structural timing validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A keymap cascade records a dispatch failure before a later keymap handles the same input successfully.",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:120 (route)",
+   "severity": "low",
+   "scenario": "With a cascading keymap open, press a key that has no binding in the keymap and has a working ambient binding. The trace publishes an unhandled record from the only pass and a handled record from the none pass for the same InputEvent. The trace contract promises one record per resolved input, so a watcher counting unhandled inputs sees a failure for a key that was handled.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+    "packages/routing/src/interactions/dispatcher/buildDispatchRecord.ts"
+   ],
+   "size": "design",
+   "cause": "trace emitted per routing pass",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Misbinding warning keys remain stored after their actions are removed and accumulate over time.",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:226 (reportMisbound)",
+   "severity": "low",
+   "scenario": "A long-lived editor opens and closes documents with document-scoped extension action IDs. When an extension mistakenly registers an ongoing hover action, hovering stores its ID in the module-global warning set. Repeating with fresh action IDs retains each string after registry removal and dispatcher teardown. The diagnostic cache can grow without a bound.",
+   "size": "function",
+   "cause": "process-lifetime warning deduplication by arbitrary action ID",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Deferred drag thresholds are measured in scaled surface units, so surface scaling changes how far the pointer must move to start a drag.",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:27 (deferredStart)",
+   "severity": "medium",
+   "scenario": "A canvas inside a 2× CSS scale supplies clientToLocal and sets a 20px drag threshold. A move of 20 client pixels gives a screenDelta of 10 via invocationCtx.localDelta, so the action waits for 40 client pixels despite the threshold being specified in screen pixels.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/dispatcher/invocationCtx.ts"
+   ],
+   "size": "function",
+   "cause": "threshold uses the delta mapped for surface movement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Directly dispatched keys with unspecified physical codes can collide on the same held-gesture ID.",
+   "where": "packages/routing/src/interactions/dispatcher/gestureIds.ts:60 (keyHeldGestureId)",
+   "severity": "low",
+   "scenario": "A host forwarding keyboard events as InputEvents passes code: '' for two held keys, as synthesized DOM keyboard events can report. Both map to key-held-; the second start is suppressed and releasing either can end the first. The DOM adapter omits empty codes and direct dispatch should fall back to key as well.",
+   "size": "line",
+   "cause": "nullish fallback treats an empty code as a physical identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Press-time prediction reports ongoing bindings as winners even though dispatch rejects them.",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:268 (invokeAction)",
+   "severity": "low",
+   "scenario": "Ask explain or resolveOnly about a pointerDown binding with an ongoing invoker. The query walk reports it would fire, although the real walk rejects it as misbound without attempting start. A debug display or cursor probe treats a binding that cannot run as available.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "function",
+   "cause": "structural misbinding is checked only when invoking",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "routing.interactions.dispatcher",
+ "carried": {
+  "area": "routing.interactions.dispatcher",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 2.0519906000000003,
+    "minutes": 6.20375,
+    "at": "2026-11-26T00:34:03.699Z",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.8377422,
+    "minutes": 5.041449999999999,
+    "at": "2026-11-26T00:39:06.397Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8423498,
+    "minutes": 3.5938833333333333,
+    "at": "2026-11-26T00:42:42.235Z",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.7993058,
+    "minutes": 5.5132666666666665,
+    "at": "2026-11-26T00:48:13.205Z",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.2887392000000002,
+    "minutes": 5.390766666666667,
+    "at": "2026-11-26T00:53:36.771Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.9617378,
+    "minutes": 3.8246666666666664,
+    "at": "2026-11-26T00:57:26.587Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.31763,
+    "minutes": 5.2643,
+    "at": "2026-11-26T01:02:42.623Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.3285396,
+    "minutes": 5.314116666666666,
+    "at": "2026-11-26T01:08:01.607Z",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.0347033999999997,
+    "minutes": 4.299166666666667,
+    "at": "2026-11-26T01:12:19.669Z",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.1241404000000002,
+    "minutes": 5.093016666666667,
+    "at": "2026-11-26T01:17:25.412Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.0306704,
+    "minutes": 4.18645,
+    "at": "2026-11-26T01:21:36.715Z",
+    "findings": 4
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.1177286,
+    "minutes": 4.599733333333333,
+    "at": "2026-11-26T01:26:12.825Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.3818472000000002,
+    "minutes": 3.3525,
+    "at": "2026-11-26T01:29:34.095Z",
+    "findings": 6
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.1026886,
+    "minutes": 5.0416,
+    "at": "2026-11-26T01:34:36.712Z",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.8957114,
+    "minutes": 3.88935,
+    "at": "2026-11-26T01:38:30.186Z",
+    "findings": 4
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.2064808,
+    "minutes": 4.687333333333334,
+    "at": "2026-11-26T01:43:11.596Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.0214712,
+    "minutes": 3.93435,
+    "at": "2026-11-26T01:47:07.762Z",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 1.6122322000000004,
+    "minutes": 3.859866666666667,
+    "at": "2026-11-26T01:50:59.449Z",
+    "findings": 4
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.9832934000000001,
+    "minutes": 4.0737,
+    "at": "2026-11-26T01:55:03.966Z",
+    "findings": 2
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 1.0383616,
+    "minutes": 4.60025,
+    "at": "2026-11-26T01:59:40.069Z",
+    "findings": 3
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.8490786000000001,
+    "minutes": 3.4294666666666664,
+    "at": "2026-11-26T02:03:05.927Z",
+    "findings": 4
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 1.1304816,
+    "minutes": 4.4943333333333335,
+    "at": "2026-11-26T02:07:35.678Z",
+    "findings": 3
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.8770286,
+    "minutes": 3.7895333333333334,
+    "at": "2026-11-26T02:11:23.144Z",
+    "findings": 5
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 1.2536348,
+    "minutes": 5.715716666666666,
+    "at": "2026-11-26T02:17:06.183Z",
+    "findings": 3
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.714043,
+    "minutes": 3.0111833333333333,
+    "at": "2026-11-26T02:20:07.112Z",
+    "findings": 2
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 1.1255726,
+    "minutes": 4.69915,
+    "at": "2026-11-26T02:24:49.333Z",
+    "findings": 3
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 1.0472025999999999,
+    "minutes": 4.580583333333333,
+    "at": "2026-11-26T02:29:24.362Z",
+    "findings": 5
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 1.0271058000000002,
+    "minutes": 4.8411333333333335,
+    "at": "2026-11-26T02:34:14.976Z",
+    "findings": 3
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 1.1911518,
+    "minutes": 5.1942,
+    "at": "2026-11-26T02:39:26.822Z",
+    "findings": 3
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 1.066426,
+    "minutes": 4.726383333333334,
+    "at": "2026-11-26T02:44:10.735Z",
+    "findings": 6
+   },
+   {
+    "n": 31,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/31-codex.md",
+    "costUsd": 0.3092396,
+    "minutes": 0.41441666666666666,
+    "at": "2026-11-26T23:20:12.140Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 32,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/32-claude.md",
+    "costUsd": 2.3979897999999995,
+    "minutes": 5.2290833333333335,
+    "at": "2026-11-28T00:55:28.500Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 33,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/33-claude.md",
+    "costUsd": 1.6051192,
+    "minutes": 5.68475,
+    "at": "2026-11-28T01:01:09.812Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 34,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/34-claude.md",
+    "costUsd": 1.3628048,
+    "minutes": 4.969216666666667,
+    "at": "2026-11-28T01:06:08.266Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 35,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/35-claude.md",
+    "costUsd": 1.2086810000000001,
+    "minutes": 4.478866666666667,
+    "at": "2026-11-28T01:10:37.822Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 36,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/36-claude.md",
+    "costUsd": 1.2277259999999999,
+    "minutes": 4.7378,
+    "at": "2026-11-28T01:15:22.276Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 37,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/37-claude.md",
+    "costUsd": 2.8952784000000005,
+    "minutes": 8.190533333333333,
+    "at": "2026-12-01T03:04:39.987Z",
+    "findings": 0
+   }
+  ]
+ },
+ "lines": 1997,
+ "firstArea": "routing.interactions.dispatcher_2"
+}
