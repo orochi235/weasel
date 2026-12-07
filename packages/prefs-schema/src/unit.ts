@@ -113,15 +113,26 @@ function wholeOf(n: number): [whole: bigint, places: number] {
   return places < 0 ? [whole * 10n ** BigInt(-places), 0] : [whole, places];
 }
 
+/** `fn`, a function of `unit` read as `name`, called on `unit` where it is not its own property: a method of a class the unit is. */
+function methodOf<F extends (n: number) => unknown>(unit: PrefFunctionUnit, name: string, fn: F): F {
+  return Object.hasOwn(unit, name) ? fn : (fn.bind(unit) as F);
+}
+
 /** How to convert and format with `unit`, whichever form it was written in. */
 export function resolvePrefUnit(unit: PrefNumberUnit): ResolvedPrefUnit {
   const suffix = unit.suffix === undefined ? undefined : unitSymbol(unit.suffix, { compact: unit.compact }).text;
   if (!isPrefLinearUnit(unit)) {
+    const toDisplay = methodOf(unit, 'toDisplay', unit.toDisplay);
+    const format = unit.format === undefined ? undefined : methodOf(unit, 'format', unit.format);
     return {
       ...unit,
       ...(suffix === undefined ? {} : { suffix }),
-      toDisplayExact: unit.toDisplay,
-      format: unit.format ?? ((stored) => `${unit.toDisplay(stored)}${suffix ?? ''}`),
+      ...(unit.compact === undefined ? {} : { compact: unit.compact }),
+      ...(unit.accepts === undefined ? {} : { accepts: unit.accepts }),
+      toDisplay,
+      fromDisplay: methodOf(unit, 'fromDisplay', unit.fromDisplay),
+      toDisplayExact: toDisplay,
+      format: format ?? ((stored) => `${toDisplay(stored)}${suffix ?? ''}`),
     };
   }
   const { scale, offset = 0, accepts } = unit;

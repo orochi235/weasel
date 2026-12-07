@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ANGLE_RADIANS, decimal, METRIC_MM, type UnitSystem } from '@weasel-js/quantity';
 import { prefDisplayBounds } from './helpers';
 import type { PrefNumber } from './schema';
-import { isPrefLinearUnit, prefUnit, prefUnitAccepts, resolvePrefUnit, type PrefLinearUnit, type PrefNumberUnit } from './unit';
+import { isPrefLinearUnit, prefUnit, prefUnitAccepts, resolvePrefUnit, type PrefFunctionUnit, type PrefLinearUnit, type PrefNumberUnit } from './unit';
 
 /** Temperature is the smallest system whose units disagree about zero. */
 const TEMPERATURE_K: UnitSystem = {
@@ -100,6 +100,23 @@ describe('resolvePrefUnit', () => {
     expect(resolved.format(30)).toBe('70%');
     const own = (stored: number) => `${stored} left`;
     expect(resolvePrefUnit({ ...remaining, format: own }).format).toBe(own);
+  });
+
+  it("keeps a unit class's methods, called on the instance", () => {
+    class Remaining implements PrefFunctionUnit {
+      suffix = '%';
+      readonly whole: number;
+      constructor(whole: number) { this.whole = whole; }
+      toDisplay(stored: number) { return this.whole - stored; }
+      fromDisplay(shown: number) { return this.whole - shown; }
+      format(stored: number) { return `${this.toDisplay(stored)} of ${this.whole}`; }
+    }
+    const resolved = resolvePrefUnit(new Remaining(100));
+    expect(resolved.toDisplay(30)).toBe(70);
+    expect(resolved.toDisplayExact(30)).toBe(70);
+    expect(resolved.fromDisplay(70)).toBe(30);
+    expect(resolved.format(30)).toBe('70 of 100');
+    expect(resolved.suffix).toBe('%');
   });
 
   it('tells the two forms apart', () => {
