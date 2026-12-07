@@ -41,6 +41,7 @@ packages/cursor/scripts/probe/warp
 
 # Output collected from onto jobs run on other machines
 /.onto-out/
+/.onto-fetch-cache.json
 dist-theme-editor
 dist-ui-lab
 __pycache__/

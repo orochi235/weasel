@@ -4,19 +4,16 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Merged, not pushed: four picks from the TODO queue (2026-12-05 night)
+## Pushed, calls not yet acknowledged: four picks from the TODO queue (2026-12-05 night)
 
 Mike, 2026-12-05: "push. what should we pick up next?", then, of the four offered: "do 1 and 2, two agents, and
 pick up the other two inline". The four: the three Diagram JSON round-trip entries, three quick fixes (clock
 `rates?: never`, the LabLoupe F2 test, WebGPU's straight-alpha atlas), kernel3d's missing `IconName` types, and
 GitHub CI's red `test:browser` step.
 
-All merged to local `main` through `batch/2026-12-06-picks`, whose `test:batch` passed on `889a781e6d`. Unpushed:
-`git log --oneline origin/main..main`. Pushing needs Mike's OK.
-
-- **🧨 How `main` got it:** skulkr's scour committed to `main` during the batch run, so I merged `main` into the
-  batch (no path touched by both) and fast-forwarded `main` to `4f6ac8b292` without rerunning the fleet on the
-  merge. Undo: `git reset --hard d958c5f4a1` on `main`.
+All merged to `main` through `batch/2026-12-06-picks`, whose `test:batch` passed on `889a781e6d`, and on
+`origin/main` by 2026-12-06 (skulkr's scour pushes carried `4f6ac8b292`, a merge of `main` into the batch that
+the fleet never ran).
 - **❓ Diagram JSON calls awaiting Mike:** new optional graph-page `type`; new `embeds` list (`PageEmbed`), each
   naming its container rather than sitting in `members`; format version 3 (v2 still opens, cross-page connector
   points now measured from the `from` page); a nested plot or sequence imports into a group of its own
