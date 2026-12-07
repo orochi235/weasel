@@ -114,7 +114,7 @@ export function setGitCommandField(data: GitGraphData, at: number, field: GitCom
   if (cmd.kind === 'branch' && field === 'name' && gitBranchNames(data).includes(value as string)) {
     throw new Error(`setGitCommandField: a branch is already called "${value}"`);
   }
-  if ((cmd.kind === 'commit' || cmd.kind === 'merge') && field === 'id' && value !== undefined && commitIds(data).includes(value as string)) {
+  if ((cmd.kind === 'commit' || cmd.kind === 'merge') && field === 'id' && value !== undefined && idsBesides(data, at).has(value as string)) {
     throw new Error(`setGitCommandField: a commit already has id "${value}"`);
   }
   const next = setGitCommand(data, at, withOptional(cmd as Record<string, unknown>, field, value) as GitCommand);
@@ -135,9 +135,11 @@ export function setGitCommandField(data: GitGraphData, at: number, field: GitCom
   return next;
 }
 
-/** The ids the graph's commits and merges are given. */
-const commitIds = (data: GitGraphData): string[] =>
-  data.commands.flatMap((c) => ((c.kind === 'commit' || c.kind === 'merge') && c.id !== undefined ? [c.id] : []));
+/** The ids every command but `at` holds: those given in the commands, and those the replay gives the rest. */
+const idsBesides = (data: GitGraphData, at: number): Set<string> => new Set([
+  ...data.commands.flatMap((c, k) => ((c.kind === 'commit' || c.kind === 'merge') && c.id !== undefined && k !== at ? [c.id] : [])),
+  ...replayGitGraph(data).commits.flatMap((c) => (c.command === at ? [] : [c.id])),
+]);
 
 
 /** `data` with every command after `at` run through `rename`. */

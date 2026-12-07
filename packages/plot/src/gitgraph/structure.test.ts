@@ -104,4 +104,16 @@ describe('gitgraph structure', () => {
     expect(merged.commands[7]).toEqual({ kind: 'merge', branch: 'old' });
     expect(replayGitGraph(merged).error).toBeUndefined();
   });
+
+  it('refuses a commit id the replay gives another commit', () => {
+    const anon: GitGraphData = { kind: 'gitgraph', commands: [{ kind: 'commit' }, { kind: 'commit' }] };
+    expect(() => setGitCommandField(anon, 1, 'id', '#0')).toThrow(/already has id "#0"/);
+    const picked: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit', id: 'A' }, { kind: 'branch', name: 'dev' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'cherry-pick', id: '#1' },
+    ] };
+    expect(replayGitGraph(picked).error).toBeUndefined();
+    expect(() => setGitCommandField(picked, 0, 'id', '#1')).toThrow(/already has id "#1"/);
+    expect(setGitCommandField(anon, 1, 'id', '#1').commands[1]).toEqual({ kind: 'commit', id: '#1' });
+  });
 });
