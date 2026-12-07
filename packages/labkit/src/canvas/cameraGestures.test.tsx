@@ -61,6 +61,11 @@ function pointer(el: Element, type: string, id: number, x: number, y: number, bu
   );
 }
 
+/** The touch policy the stage puts on what it draws. */
+function touchOf(host: HTMLElement): string | undefined {
+  return host.querySelector<HTMLElement>('.lk-stage__underlay')?.dataset.lkTouch;
+}
+
 function drag(host: Element) {
   act(() => {
     pointer(host, 'pointerdown', 1, 50, 50);
@@ -101,7 +106,7 @@ describe('camera gestures', () => {
     drag(host);
     pinchOut(host);
     expect(seen.length).toBeGreaterThan(2);
-    expect(host.dataset.lkTouch).toBe('none');
+    expect(touchOf(host)).toBe('none');
   });
 
   it('leaves a drag alone with `drag: false`', () => {
@@ -154,16 +159,16 @@ describe('camera gestures', () => {
   });
 
   it('hands the browser one-finger scrolling once the camera does not pan', () => {
-    expect(mountStage({ drag: false }).host.dataset.lkTouch).toBe('scroll');
-    expect(mountStage({ drag: false, pinch: false }).host.dataset.lkTouch).toBe('auto');
+    expect(touchOf(mountStage({ drag: false }).host)).toBe('scroll');
+    expect(touchOf(mountStage({ drag: false, pinch: false }).host)).toBe('auto');
   });
 
   it('splits the pinch: the trackpad zooms with no fingers taken, and fingers with no trackpad', () => {
     const pad = mountStage({ drag: false, pinch: 'trackpad' });
-    expect(pad.host.dataset.lkTouch).toBe('auto');
+    expect(touchOf(pad.host)).toBe('auto');
     expect(wheel(pad.host, { ctrlKey: true })).toBe(true);
     const touch = mountStage({ drag: false, wheel: false, pinch: 'touch' });
-    expect(touch.host.dataset.lkTouch).toBe('scroll');
+    expect(touchOf(touch.host)).toBe('scroll');
     expect(wheel(touch.host, { ctrlKey: true })).toBe(false);
   });
 
