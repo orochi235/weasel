@@ -1,0 +1,688 @@
+{
+ "area": "routing.interactions.actions.invoke",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/routing/src/interactions/actions/invoker.ts",
+  "packages/routing/src/interactions/actions/keyOrder.ts",
+  "packages/routing/src/interactions/actions/lastOperation.ts",
+  "packages/routing/src/interactions/actions/modifierRoles.ts",
+  "packages/routing/src/interactions/actions/overlay.ts",
+  "packages/routing/src/interactions/actions/refusal.ts",
+  "packages/routing/src/interactions/actions/registry.ts",
+  "packages/routing/src/interactions/actions/scopeNode.ts",
+  "packages/routing/src/interactions/actions/showPreview.ts",
+  "packages/routing/src/interactions/actions/toolOffhand.ts",
+  "packages/routing/src/interactions/actions/tunedForm.ts",
+  "packages/routing/src/interactions/actions/tuning.ts",
+  "packages/routing/src/interactions/actions/useCommand.ts",
+  "packages/routing/src/interactions/actions/useLastOperation.ts",
+  "packages/routing/src/interactions/actions/useOngoingAction.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008654799999999999,
+   "minutes": 0.12308333333333334,
+   "at": "2026-12-06T01:11:48.631Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "f5edabf4c197303c561114fba87afef86833d4ed",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3467424,
+   "minutes": 2.3206333333333333,
+   "at": "2026-12-06T01:14:09.111Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3832916,
+   "minutes": 2.4714,
+   "at": "2026-12-06T01:16:37.744Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.36372400000000005,
+   "minutes": 2.0852999999999997,
+   "at": "2026-12-06T01:18:43.279Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3016412,
+   "minutes": 2.1379333333333332,
+   "at": "2026-12-06T01:20:51.926Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An ongoing control can send input or commit to its previous actions registry after a scope change.",
+   "where": "packages/routing/src/interactions/actions/useOngoingAction.ts:61",
+   "severity": "medium",
+   "scenario": "A mounted control receives a different actions registry with the same action ID while the original handle is still active. The next input or commit goes to the old handle and can edit the previous scope.",
+   "cause": "Active handle reuse checks only the action ID.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "A gesture can claim another command's undo entry",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:292 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "Hold a replayable drag, run an independent undoable keyboard command, then release the drag where it makes no edit. The watch sees exactly the command's push and installs the drag's panel. Adjusting the drag undoes the command. Only the drag's own entry should be replaced.",
+   "size": "design",
+   "cause": "the gesture-wide watch identifies entries by time rather than action ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A handle-reported nested param can erase sibling values used by the drag",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:319 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "A binding supplies a nested options object, and the replayable handle reports one different leaf in the same group from the edited node through handle.params(). The whole group from the binding is lost, so the panel fills the other leaves from schema defaults. Adjusting one field can change another value that the gesture used.",
+   "size": "line",
+   "cause": "shallow spread of nested params",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A role can be held at press on its old key but blocked on its replacement",
+   "where": "packages/routing/src/interactions/actions/modifierRoles.ts:73 (withRoleMods)",
+   "severity": "low",
+   "scenario": "A role declares Alt or Shift and a drag binding admits Alt alone. Tune the role to Ctrl. A Ctrl-drag is rejected even though an Alt-drag could reach the action with that role held before the rebind. The same failure occurs with a declared mod role and a binding admitting only Ctrl on Windows.",
+   "size": "function",
+   "cause": "widening requires all declared keys to be admitted for an any-key role",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An empty nested yoke shadows a mounted canvas",
+   "where": "packages/routing/src/interactions/actions/scopeNode.ts:86 (ScopeNode.empty)",
+   "severity": "medium",
+   "scenario": "Mount a canvas under the root, then mount a sibling yoke containing only another yoke. Root lookups follow the newer outer yoke and stop there, so the mounted canvas's actions and deps disappear from root chrome. A yoke with no canvas anywhere beneath it should be skipped.",
+   "size": "function",
+   "cause": "emptiness checks direct child count alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An adjustment to a no-op leaves the superseded operation available to Redo",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:230 (LastOperationKeeper.adjust)",
+   "severity": "medium",
+   "scenario": "Widen a shape by 3, then adjust it to 0 in an action that skips zero edits. The panel correctly stays editable, but pressing Redo restores the width change of 3 that the user just replaced. A successful zero adjustment should remove the superseded entry from normal redo.",
+   "fix": [
+    "packages/history/src/history.ts",
+    "packages/history/src/journal.ts",
+    "packages/history/src/historyTypes.ts"
+   ],
+   "size": "design",
+   "cause": "the successful replacement creates no entry to displace the undone original",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A UI edit's old starting params can override the values used for its final update",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:319 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "Begin a UI edit with opacity 0.8 and width 2, then update with just width 3. The dispatcher hands the update as replacement ctx.params and a tuning can fill opacity with 0.5 for that update. The panel still records 0.8 because opts.params carries the original begin params, so replaying a width change also changes opacity.",
+   "size": "function",
+   "cause": "UI start binding params are merged back into replacement updates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A location-gated gesture can commit but cannot be adjusted",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:327 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "An enabled predicate allows a replayable drag on a particular view or over a node at the press point. The dispatcher runs it there. The panel undoes it and calls host.admits without the original point or view, so the predicate refuses and the panel restores the old entry and dismisses. The adjustment should test eligibility using the context in which the gesture was offered.",
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "design",
+   "cause": "the replay gate uses the imperative trigger's location context",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A nested form group loses fields added by a tuning",
+   "where": "packages/routing/src/interactions/actions/tunedForm.ts:30 (formWith)",
+   "severity": "medium",
+   "scenario": "An action's brush group declares width and a tuning's brush group declares hardness. Both forms answer, but the panel shows width alone. A same-path leaf collision should favor the action while hardness remains available to adjust.",
+   "size": "function",
+   "cause": "form children are merged only at the top level",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Reusing a defaults object in a later scope silently drops that scope's override",
+   "where": "packages/routing/src/interactions/actions/tuning.ts:72 (wrapInvoker)",
+   "severity": "medium",
+   "scenario": "A root tuning supplies a shared object with axis x, a middle scope tunes axis y, and an inner scope reuses the root defaults object to restore x. Registry paramsOf reports x. The invoker and the tuned predicates see y because the inner wrapper is skipped on finding the same object under the middle wrapper.",
+   "size": "design",
+   "cause": "wrapper deduplication conflates params identity with tuning position",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Invoker tuning can revive nested defaults that paramsOf replaced",
+   "where": "packages/routing/src/interactions/actions/tuning.ts:76 (wrapInvoker)",
+   "severity": "medium",
+   "scenario": "A root tune supplies options with color red, a child replaces options with null, and a call supplies options with width 3. paramsOf resolves options to width alone, but the action receives color red too. The child null is combined with the caller's object before the root wrapper sees either, so the action sees a different answer than the preview of its resolved values.",
+   "size": "design",
+   "cause": "wrapper layering groups deep merges in reverse of the public resolver",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Adjusting an operation after a document switch can edit both documents",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:199 (LastOperationKeeper.adjust)",
+   "severity": "high",
+   "scenario": "Keep a canvas scope mounted while replacing its scene and history. Its last operation is still held from the old scene. Adjusting an immediate action undoes the old scene's entry, then reruns with the same scope's live deps against the new scene. The adjustment should expire when the scope's history changes.",
+   "size": "function",
+   "cause": "the guard checks the edit stack of the captured history without checking the host's current history",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Rebinding to mod can override an explicitly forbidden platform modifier",
+   "where": "packages/routing/src/interactions/actions/modifierRoles.ts:75 (withRoleMods)",
+   "severity": "medium",
+   "scenario": "Bind a drag with Shift optional and mod explicitly false. Rebind its Shift role to mod. The generated optional Ctrl and Meta flags are folded with mod false by matchModifiers, so the platform modifier is now allowed despite the binding explicitly forbidding it.",
+   "size": "function",
+   "cause": "widening physical modifier fields ignores the explicit mod requirement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "The last-operation panel remains active after its journal is suspended.",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:338 (LastOperationKeeper.hold)",
+   "severity": "low",
+   "scenario": "Run a parameterized action in an open journal, then suspend the journal while the scope remains mounted. Suspension changes the journal's lifecycle but emits no history step. The panel keeps displaying an adjustable operation even though its first adjustment only dismisses it and returns false because the active edit stack changed.",
+   "size": "function",
+   "cause": "observes stack entries without observing journal lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A cyclic object in shortcut parameters crashes command registration.",
+   "where": "packages/routing/src/interactions/actions/useCommand.ts:130 (live)",
+   "severity": "low",
+   "scenario": "Bind a command to a key and pass an in-memory object with a parent-child back reference through `opts.params`. The initial render recursively copies the binding through that cycle until it raises a stack overflow. The binding should be able to forward that object to the command. The content comparator has the same unbounded recursion on later renders with cyclic values.",
+   "size": "function",
+   "cause": "recursive traversal of binding payloads without cycle detection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A tuning keeper exception after committing leaves the last-operation panel stale.",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:240 (LastOperationKeeper.adjust)",
+   "severity": "low",
+   "scenario": "A user adjusts a parameter while a tuning's `keep` callback writes to a persistence adapter that throws. The scene and undo entry have already changed and the keeper has replaced its snapshot, but the exception skips listener notification and escapes to the control. The panel can keep showing the old value after the new one has been committed.",
+   "size": "function",
+   "cause": "persistence callback runs between committed state and subscriber notification",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Adjusting the last operation creates spurious branches in branching history.",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:212 (LastOperationKeeper.adjust)",
+   "severity": "low",
+   "scenario": "Enable branching history, run a command, and scrub three successive values in its last-operation panel. Each undo followed by a new push retires the previous value as a branch, exposing superseded versions as alternate futures and consuming any configured branch retention budget. Replacing an entry in place should preserve the existing branch structure.",
+   "fix": [
+    "packages/history/src/history.ts",
+    "packages/history/src/forks.ts"
+   ],
+   "size": "design",
+   "cause": "ordinary undo and push used as a history replacement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Changing tools dismisses the last operation of a UI-driven edit.",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:331 (LastOperationKeeper.ongoing)",
+   "severity": "low",
+   "scenario": "A sidebar slider starts a replayable action with `begin` and commits it to history. Choose a different drawing tool. The keeper drops the slider's panel as if the outgoing tool supplied its binding, even though the invocation came from toolbar or inspector chrome and belongs to no tool gesture.",
+   "size": "line",
+   "cause": "all ongoing invocations marked as tool gestures",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Adding a tab or section form drops its declared presentation mode",
+   "where": "packages/routing/src/interactions/actions/tunedForm.ts:26 (formWith)",
+   "severity": "low",
+   "scenario": "A tuning contributes a schema marked as a tab or fragment to an action with no own form. The merged form removes as and takes the depth-dependent default presentation. The stated conversion applies to tool-option bars, but the code removes every presentation mode.",
+   "size": "line",
+   "cause": "unconditional removal of the as field",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "routing.interactions.actions",
+ "carried": {
+  "area": "routing.interactions.actions",
+  "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.6235182000000001,
+    "minutes": 5.13515,
+    "at": "2026-11-25T23:22:16.030Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.2169478,
+    "minutes": 2.8123,
+    "at": "2026-11-25T23:25:04.877Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.9545014000000003,
+    "minutes": 6.181983333333334,
+    "at": "2026-11-25T23:33:18.282Z",
+    "findings": 1
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.4825616,
+    "minutes": 5.325066666666666,
+    "at": "2026-11-26T16:31:15.497Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 3.1503129999999997,
+    "minutes": 7.3365833333333335,
+    "at": "2026-11-26T16:39:35.985Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.2956876,
+    "minutes": 0.4166166666666667,
+    "at": "2026-11-26T23:22:17.449Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.6282300000000003,
+    "minutes": 2.9758999999999998,
+    "at": "2026-11-26T23:26:17.601Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.990037,
+    "minutes": 4.664933333333333,
+    "at": "2026-11-26T23:30:57.696Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.9151520000000004,
+    "minutes": 4.1505833333333335,
+    "at": "2026-11-26T23:35:07.009Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.1017424,
+    "minutes": 3.7958666666666665,
+    "at": "2026-11-26T23:38:55.027Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 2.3015661999999995,
+    "minutes": 5.311566666666667,
+    "at": "2026-12-01T02:51:00.334Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.9478892,
+    "minutes": 3.3949000000000003,
+    "at": "2026-12-01T02:54:24.623Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.8811236,
+    "minutes": 3.2908,
+    "at": "2026-12-01T02:57:42.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.4338160000000002,
+    "minutes": 5.3449,
+    "at": "2026-12-01T03:03:03.572Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.1678240000000002,
+    "minutes": 4.361716666666667,
+    "at": "2026-12-01T03:07:27.797Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 2052,
+ "firstArea": "routing.interactions.actions_2"
+}
