@@ -137,6 +137,16 @@ describe('PageTabs', () => {
     expect(onRename).not.toHaveBeenCalled();
   });
 
+  it('ends a rename whose page is removed, and does not reopen it when the page returns', () => {
+    const { view, ...handlers } = setup();
+    press(tab('Page 2'));
+    press(tab('Page 2'));
+    expect(screen.getByLabelText('Page name')).toBeInTheDocument();
+    view.rerender(<PageTabs aria-label="Pages" pages={[PAGES[0]!, PAGES[2]!]} current="a" labelOf={pageName} {...handlers} />);
+    view.rerender(<PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} {...handlers} />);
+    expect(screen.queryByLabelText('Page name')).toBeNull();
+  });
+
   it('hands focus back to the tab when a rename ends from the keyboard', () => {
     setup();
     press(tab('Page 2'));
