@@ -34,7 +34,11 @@ export function RenameField({ initial, onDone }: { initial: string; onDone(name:
       onKeyUp={contain}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (!imeKey(e.nativeEvent)) finish(editEnd({ key: e.key, shift: e.shiftKey }), e.currentTarget.value, e.currentTarget);
+        if (imeKey(e.nativeEvent)) return;
+        const how = editEnd({ key: e.key, shift: e.shiftKey });
+        // Enter would otherwise submit a form the strip sits in.
+        if (how) e.preventDefault();
+        finish(how, e.currentTarget.value, e.currentTarget);
       }}
       onFocus={contain}
       onBlur={(e) => { e.stopPropagation(); finish(editEnd('blur'), e.currentTarget.value); }}

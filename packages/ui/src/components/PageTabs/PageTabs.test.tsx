@@ -88,6 +88,22 @@ describe('PageTabs', () => {
     expect(onRename).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the Enter that ends a rename from submitting a form around the strip', () => {
+    const onRename = vi.fn();
+    render(
+      <form>
+        <PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} onSelect={vi.fn()} onRename={onRename} />
+      </form>,
+    );
+    press(tab('Page 2'));
+    press(tab('Page 2'));
+    const field = screen.getByLabelText('Page name');
+    fireEvent.change(field, { target: { value: 'Body' } });
+    // A prevented keydown is what stops the browser's implicit submission, which jsdom does not run.
+    expect(fireEvent.keyDown(field, { key: 'Enter' })).toBe(false);
+    expect(onRename).toHaveBeenCalledWith('b', 'Body');
+  });
+
   it('renames nothing when the name is left as it was, so an unnamed page keeps its numbered label', () => {
     const { onRename } = setup();
     press(tab('Page 2'));
