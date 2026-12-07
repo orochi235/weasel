@@ -88,12 +88,15 @@ const leaf: fc.Arbitrary<InlineToken> = fc.oneof(
 );
 const mark: fc.Arbitrary<InlineToken> = fc.tuple(fc.constantFrom('strong', 'em', 'del' as const), fc.array(leaf, { minLength: 1, maxLength: 3 }))
   .map(([type, kids]) => ({ type, children: run(kids, true) }));
-/** `ts` with a space between two marks of one kind side by side, which the syntax cannot tell from one. */
+/** The character a mark is written with. */
+const DELIMITER: Partial<Record<InlineToken['type'], string>> = { strong: '*', em: '*', del: '~', link: '[' };
+
+/** `ts` with a space between two marks written with one character side by side, whose run the syntax cannot split. */
 function apart(ts: readonly InlineToken[]): InlineToken[] {
   const out: InlineToken[] = [];
   for (const t of ts) {
     const last = out.at(-1);
-    if (last && last.type === t.type && 'children' in t) out.push({ type: 'text', text: ' ' });
+    if (last && DELIMITER[last.type] !== undefined && DELIMITER[last.type] === DELIMITER[t.type]) out.push({ type: 'text', text: ' ' });
     out.push(t);
   }
   return out;
