@@ -96,8 +96,8 @@ export class InlineScan {
   /**
    * Where the unit of a mark's text at `i` ends, or -1 where text cannot go on: a backslash pair is one unit, and a
    * code span, a `<kbd>` span, and outside a link's label a whole link are others, so none can hold the close; a
-   * backtick that a later one would pair with but cannot, as in two side by side, ends the text. In emphasis, a star
-   * that cannot open, as in a glob, is text.
+   * backtick that a later one would pair with but cannot, as in two side by side, ends the text. In emphasis, strong
+   * text is one more, and a star that cannot open, as in a glob, is text.
    */
   private unitEnd(i: number, body: Body): number {
     const src = this.src;
@@ -116,7 +116,11 @@ export class InlineScan {
       const link = this.link(i);
       if (link !== null) return link.end;
     }
-    if (c === '*' && body === EM && !opensAt(src, i, 1, spaceOrStarRefused)) return i + 1;
+    if (c === '*' && body === EM) {
+      const strong = this.mark('strong', STRONG, i, spaceRefused);
+      if (strong !== null) return strong.end;
+      if (!opensAt(src, i, 1, spaceOrStarRefused)) return i + 1;
+    }
     if (body.stop.includes(c)) return -1;
     return i + codePointLength(src, i);
   }

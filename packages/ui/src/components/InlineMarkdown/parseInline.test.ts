@@ -12,6 +12,16 @@ describe('parseInline', () => {
     expect(parseInline('Match *.ts;*.js')).toEqual([{ type: 'text', text: 'Match *.ts;*.js' }]);
   });
 
+  it('keeps strong text whole inside emphasis', () => {
+    expect(parseInline('*use **this** carefully*')).toEqual([
+      { type: 'em', children: [
+        { type: 'text', text: 'use ' },
+        { type: 'strong', children: [{ type: 'text', text: 'this' }] },
+        { type: 'text', text: ' carefully' },
+      ] },
+    ]);
+  });
+
   it('keeps a glob whole inside emphasis', () => {
     expect(parseInline('*Check src/*.ts before release*')).toEqual([
       { type: 'em', children: [{ type: 'text', text: 'Check src/*.ts before release' }] },
