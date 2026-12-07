@@ -3,6 +3,7 @@ import { useNotified } from '@weasel-js/react';
 import { type TimelineHandle, type Track } from '@weasel-js/animator';
 import { Timeline, type TimelineProps } from './Timeline';
 import { useTimelinePlayback } from '../Transport/useTimelinePlayback';
+import { refill } from './keys';
 
 /** Props for {@link AnimatedTimeline}: `<Timeline>`'s, less what it reads off `handle`. */
 export interface AnimatedTimelineProps
@@ -31,7 +32,7 @@ export function AnimatedTimeline(props: AnimatedTimelineProps): ReactElement {
   const onChange = useCallback((next: Track[]) => {
     handle.edit(() => {
       const live = handle.tracks() as Track[];
-      live.splice(0, live.length, ...next);
+      refill(live, next);
     });
   }, [handle]);
 

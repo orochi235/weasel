@@ -202,3 +202,10 @@ export function setKeyValue(
   keys[sel.keyIndex] = { ...keys[sel.keyIndex], value };
   return replaceAtPath(tracks, sel.trackPath, withKeys(track, keys));
 }
+
+/** Replace `list`'s contents with `next`'s, in place, one element at a time: a spread into `splice` meets the engine's
+ *  limit on arguments for a long list. */
+export function refill<T>(list: T[], next: readonly T[]): void {
+  list.length = next.length;
+  for (let i = 0; i < next.length; i++) list[i] = next[i]!;
+}

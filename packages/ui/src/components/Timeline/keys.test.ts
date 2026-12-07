@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SampledTrack, TimelineTrack, Track } from '@weasel-js/animator';
-import { deleteKey, insertKey, moveKey, setKeyEasing, setKeyValue } from './keys';
+import { deleteKey, insertKey, moveKey, refill, setKeyEasing, setKeyValue } from './keys';
 
 const track = (ts: number[]): Track => ({
   kind: 'sampled',
@@ -228,5 +228,21 @@ describe('nested tracks', () => {
     const input = [nest([0, 100])];
     const r = moveKey(input, { trackPath: [0, 7], keyIndex: 0 }, 50);
     expect(nestedKeys(r.tracks).keys.map((k) => k.t)).toEqual([0, 100]);
+  });
+});
+
+describe('refill', () => {
+  it('replaces a list too long to spread into one call, in place', () => {
+    const list = [1, 2, 3];
+    const next = Array.from({ length: 500_000 }, (_, i) => i);
+    refill(list, next);
+    expect(list.length).toBe(500_000);
+    expect(list[499_999]).toBe(499_999);
+  });
+
+  it('shortens a list to a shorter one', () => {
+    const list = [1, 2, 3];
+    refill(list, [9]);
+    expect(list).toEqual([9]);
   });
 });
