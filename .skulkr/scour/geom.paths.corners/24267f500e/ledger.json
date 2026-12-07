@@ -1,0 +1,673 @@
+{
+ "area": "geom.paths.corners",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/paths/cornerShape.ts",
+  "packages/geom/src/paths/cornerSpec.ts",
+  "packages/geom/src/paths/corners.ts",
+  "packages/geom/src/paths/crossingsAmong.ts",
+  "packages/geom/src/paths/cubicContours.ts",
+  "packages/geom/src/paths/cubicMath.ts",
+  "packages/geom/src/paths/curvature.ts",
+  "packages/geom/src/paths/drape.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0109848,
+   "minutes": 0.19858333333333333,
+   "at": "2026-12-05T21:18:43.445Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.28153680000000003,
+   "minutes": 2.2403333333333335,
+   "at": "2026-12-05T21:20:58.961Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2277304,
+   "minutes": 2.2356666666666665,
+   "at": "2026-12-05T21:23:14.617Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2297512,
+   "minutes": 2.046483333333333,
+   "at": "2026-12-05T21:25:17.833Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2278752,
+   "minutes": 2.1853333333333333,
+   "at": "2026-12-05T21:27:29.252Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The drape preview fills the unaffected gap between distant selected anchors.",
+   "where": "packages/geom/src/paths/drape.ts (measureAnchorPath, drapeBand)",
+   "severity": "medium",
+   "scenario": "When both endpoints of a straight segment longer than twice the radius are selected, the preview marks the entire edge as affected even though its midpoint is outside both anchors' radii.",
+   "fix": [
+    "packages/geom/src/paths/drape.ts"
+   ],
+   "cause": "The band joins in-range endpoint samples across gaps in radius coverage.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "Superellipse sampling can return a point far from the requested start at fraction zero.",
+   "where": "packages/geom/src/paths/cornerShape.ts (cornerShapePoint)",
+   "severity": "medium",
+   "scenario": "At fraction zero with a corner parameter of 10, a unit coordinate evaluates to about 0.93 instead of zero.",
+   "fix": [
+    "packages/geom/src/paths/cornerShape.ts"
+   ],
+   "cause": "The fractional exponent amplifies the floating-point residue of cos(π/2).",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D3",
+   "claim": "Tight corner fitting tolerances turn finite superellipses into right angles.",
+   "where": "packages/geom/src/paths/cornerShape.ts:187 (cornerShapePieces)",
+   "severity": "low",
+   "scenario": "Use a unit square frame with k=12 and tolerance=0.000001. The fixed exponent cutoff returns two lines, but the true diagonal point is about 0.000169 setback units from that outline. The caller's tolerance should govern the cutoff.",
+   "size": "function",
+   "cause": "right-angle cutoff bypasses caller tolerance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An infinite corner index makes withCorner grow an array until it fails.",
+   "where": "packages/geom/src/paths/cornerSpec.ts:60 (withCorner)",
+   "severity": "low",
+   "scenario": "Pass Infinity as the flat anchor index, for example after a nearest-anchor search finds no candidate and leaves its sentinel in place. The padding loop keeps appending null until resource exhaustion or an invalid array length error. A nonexistent index should be handled before any padding.",
+   "size": "function",
+   "cause": "unbounded padding from an unchecked index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Corner frames underestimate available room when a neighboring corner is already clamped.",
+   "where": "packages/geom/src/paths/corners.ts:84 (cornerFrames)",
+   "severity": "medium",
+   "scenario": "Use the open polyline (0,0) → (0,10) → (100,10) → (100,110) and a corner setback of 80 on the second anchor. Its cut is clamped to 10 by the first edge. The third anchor reports maxTrim=20 because it reserves 80 for the neighbor. Giving the third anchor a setback of 50 actually produces a cut of about 38.46 with the neighbor still at 10.",
+   "size": "function",
+   "cause": "available room computed from requested neighbor radii",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Rounding another vertex discards the source of an explicit line back to the contour start.",
+   "where": "packages/geom/src/paths/corners.ts:244 (emitContour)",
+   "severity": "medium",
+   "scenario": "Give M0,0 L100,0 L100,100 L0,100 L0,0 Z a corner at the second anchor and distinct per-anchor colors for the initial M and final L. The decoder folds the last point onto the first, and expansion replaces the last L with Z. The last source index disappears, so remapping the colors cannot retain the explicitly drawn endpoint's color even though that anchor has no cut.",
+   "fix": [
+    "packages/geom/src/paths/cornerSegments.ts"
+   ],
+   "size": "function",
+   "cause": "explicit closing line handled as an implicit close",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Two cubic crossings within one sampling interval go undetected.",
+   "where": "packages/geom/src/paths/crossingsAmong.ts:25 (crossingsAmong)",
+   "severity": "medium",
+   "scenario": "Encode y=(x−8.5)² as a degree-elevated cubic with x running linearly from 0 to 16, and cross it with the line from (8,0.1) to (9,0.1). Both true intersections lie between samples x=8 and x=9. The sampled curve bottoms out at 0.25, so the bounding-box test discards the pair.",
+   "size": "design",
+   "cause": "fixed chord sampling can miss excursions between samples",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Intersecting chords can cause disjoint cubics to be reported as intersecting.",
+   "where": "packages/geom/src/paths/crossingsAmong.ts:86 (refine)",
+   "severity": "medium",
+   "scenario": "Use degree-elevated parabolas y=x² on x∈[0,16] and y=x²+0.1 on x∈[0.5,16.5], each with x linear in t. Their sampled chords cross as the grids alternate, but the exact curves are disjoint. Every candidate reaches the output even when Newton fails, because refine returns either the guess or a lower-residual pair without requiring an actual intersection.",
+   "size": "function",
+   "cause": "refinement never rejects a nonzero residual",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The closing anchor can draw a corner but has no retrievable corner frame.",
+   "where": "packages/geom/src/paths/corners.ts:110 (cornerFrameAt)",
+   "severity": "medium",
+   "scenario": "For M0,0 L100,0 L100,100 L0,100 L0,0 Z, a positive spec at flat index 4 draws the seam corner through the twin lookup. Querying cornerFrameAt(path, 4) returns null, so frame-based callers such as withCornerRadii cap a corner targeted at index 4 to zero even though withCorner at that index works.",
+   "fix": [
+    "packages/path-tools/src/fillet/cornerRadii.ts"
+   ],
+   "size": "function",
+   "cause": "closing-line alias is recognized only on the spec lookup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Zero-size rectangles produce cubic segments that polygon contours discard.",
+   "where": "packages/geom/src/paths/cubicContours.ts:41 (pathToCubicContours)",
+   "severity": "low",
+   "scenario": "Convert a rect of width 0 and height 30. It produces four segments, including two of zero length, while its equivalent closed polygon produces only two. A 0×0 rect produces four zero-length segments instead of no contour. Consumers that expect the documented zero-length filtering receive degenerate segments.",
+   "size": "function",
+   "cause": "rectangle fast path bypasses zero-length filtering",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Scaling a curvature source’s tangent changes the curvature comb.",
+   "where": "packages/geom/src/paths/curvature.ts:149 (toothAt)",
+   "severity": "low",
+   "scenario": "Supply a unit-circle source with curvature 1 and tangents scaled by 1e-13, such as a source that returns a finite difference using a small parameter interval. Every tooth collapses and reports curvature 0. The tangent contract says only the direction is read, so those teeth should match the same source's unit-tangent comb.",
+   "size": "function",
+   "cause": "absolute magnitude thresholds on direction-only vectors",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A comb tooth at an interior cusp reports curvature sampled at a different point.",
+   "where": "packages/geom/src/paths/curvature.ts:149 (toothAt)",
+   "severity": "medium",
+   "scenario": "Sample the cubic (u²,u³), where u=t−0.5, with three teeth. At t=0.5 cubicCurvatureAt returns 0 because there is no direction. The comb keeps the cusp position but substitutes the curvature at t=0.499, about 750, producing a spike at scale 1. The documented one-sided nudge is for endpoints.",
+   "size": "function",
+   "cause": "endpoint nudge also applied to interior samples",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An infinite curvature comb sample request loops until resources are exhausted.",
+   "where": "packages/geom/src/paths/curvature.ts:102 (sampleCount)",
+   "severity": "low",
+   "scenario": "Pass samplesPerSegment=Infinity, for example after calculating density from an interval of zero. The lower bound admits Infinity and combTeeth keeps evaluating and allocating teeth until the process fails. A nonfinite count should be rejected or replaced with a finite default.",
+   "size": "line",
+   "cause": "sample count lower bound permits Infinity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A drape band draws a newly curved segment as a straight chord.",
+   "where": "packages/geom/src/paths/drape.ts:172 (drapeBand)",
+   "severity": "medium",
+   "scenario": "Measure a straight segment from (0,0) to (100,0), then pass a current set with the same anchors and handles at (0,100) and (100,100). Select the first anchor with radius 150. The entire segment is in range on the measured path, but the returned polyline has only its endpoints and misses the current curve's midpoint (50,75).",
+   "size": "function",
+   "cause": "output tessellation inherits the measured segment's sample count",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Zero-radius drape bands include short segments outside the radius.",
+   "where": "packages/geom/src/paths/drape.ts:234 (crossing)",
+   "severity": "low",
+   "scenario": "Select the first anchor of a nonzero straight segment and request a band of radius zero. Only its endpoint is within the radius, but bisection returns a positive midpoint just beyond the endpoint, so the band emits a nonzero two-point run.",
+   "size": "line",
+   "cause": "bisection approximates a known endpoint boundary from outside",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A zero-radius corner can leave an imported closing corner rounded.",
+   "where": "packages/geom/src/paths/corners.ts:60 (contourCuts)",
+   "severity": "medium",
+   "scenario": "For M0 0 L100 0 L100 100 L0 100 L0 0 Z with a round radius of 10 stored on the final L, cornerCuts reports the cut at index 0. Setting that reported index to radius 0 makes cornerAt return null, so expansion falls back to the final L and still rounds the corner.",
+   "size": "function",
+   "cause": "explicit zero-radius spec is treated as absent before alias fallback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/fillet/filletCommands.ts",
+    "packages/path-tools/src/fillet/cornerRadii.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "An implicit subpath causes expansion to discard corner cuts on earlier valid contours.",
+   "where": "packages/geom/src/paths/corners.ts:176 (expand)",
+   "severity": "medium",
+   "scenario": "Pass a PolygonPath command stream `[M,L,L,Z,L]` with coordinates `[0,0,100,0,100,100,20,20]` and a bevel on anchor 1. The line after Z legally opens an implicit subpath under forEachSegment, but its presence makes decodeContours return null for the entire path. Expansion strips the bevel spec without drawing it on the first contour.",
+   "fix": [
+    "packages/geom/src/paths/cornerSegments.ts"
+   ],
+   "size": "function",
+   "cause": "all-or-nothing decoding rejects an implicit subpath",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Measuring an empty closed subpath throws.",
+   "where": "packages/geom/src/paths/drape.ts:74 (segmentControls)",
+   "severity": "low",
+   "scenario": "Call measureAnchorPath with anchors=[[]] and closed=[true]. Iteration enters segmentControls at i=0, treats it as a closing segment, and dereferences a.outHandle on an undefined anchor. An empty subpath has zero segments and should measure zero, as an empty open subpath does.",
+   "size": "line",
+   "cause": "closing-segment check accepts an empty subpath",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Interpolating a keyword corner to its equivalent numeric spelling jumps at the midpoint.",
+   "where": "packages/geom/src/paths/cornerSpec.ts:97 (lerpCorners)",
+   "severity": "medium",
+   "scenario": "Interpolate from a round corner of radius 10 to a numeric k = 1 corner of radius 30. At t = 0.49 the radius is 10 and at t = 0.5 it jumps to 30. Both spellings draw the same shape and the radius should interpolate to 20 at the midpoint.",
+   "size": "line",
+   "cause": "shape equality compares stored representations",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A shape-only corner spec makes a growing corner pop in.",
+   "where": "packages/geom/src/paths/cornerSpec.ts:97 (lerpCorners)",
+   "severity": "medium",
+   "scenario": "Interpolate from a stored round spec with radius zero to a bevel with radius 20. The corner stays sharp for the first half and then jumps to a full radius of 20. A zero-radius spec cuts nothing, so it should follow the documented sharp-to-cut behavior and grow the bevel from zero.",
+   "size": "function",
+   "cause": "spec presence is treated as a cut even at zero radius",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A rounded join can meet the outgoing curve with its tangent pointing backward.",
+   "where": "packages/geom/src/paths/corners.ts:280 (shapeFrame)",
+   "severity": "medium",
+   "scenario": "Use an incoming line from (-10, 0) to (0, 0), followed by a quadratic through control (0, 1) to (2, -1). Set a round setback equal to the outgoing arc length through t = 0.5. The outgoing cut ends at (0.5, 0.25) with tangent (2, -1). Its tangent meets the incoming horizontal line at (1, 0), which lies ahead of the outgoing cut. The generated round cubic arrives parallel to (-2, 1), creating a reversal where it rejoins the curve.",
+   "size": "function",
+   "cause": "tangent-line intersection is accepted without checking travel direction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Curvature combs skip a closed cubic loop with one anchor.",
+   "where": "packages/geom/src/paths/curvature.ts:139 (curvatureComb)",
+   "severity": "medium",
+   "scenario": "Convert M 0 0 C 100 0 0 100 0 0 Z with pathToAnchors. Its closing cubic folds into one anchor with both handles, and anchorsToPath can draw it again. curvatureComb attempts the closing segment, but segmentEnds rejects a closed subpath of length one, so the visible curve gets no teeth.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts"
+   ],
+   "size": "line",
+   "cause": "closing segment lookup excludes valid one-anchor loops",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An invalid drape sampling count loses all curved distance.",
+   "where": "packages/geom/src/paths/drape.ts:88 (measureAnchorPath)",
+   "severity": "low",
+   "scenario": "With samples = NaN on a curved span between distinct anchors, the lengths array is empty and the sampling loop never runs. The anchors are then measured at the same distance and receive full influence even with a tiny radius. With samples = Infinity the array allocation throws immediately. A finite sampling default or explicit rejection avoids silently returning a corrupt measure.",
+   "size": "line",
+   "cause": "nonfinite sample counts reach the typed-array allocation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "geom.paths.part1",
+ "carried": {
+  "area": "geom.paths.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1678634,
+    "minutes": 0.13768333333333332,
+    "at": "2026-11-25T21:18:50.499Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.9741027999999998,
+    "minutes": 3.6587666666666667,
+    "at": "2026-11-26T17:39:53.935Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.985687,
+    "minutes": 3.8448166666666665,
+    "at": "2026-11-26T17:43:44.843Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.0808258,
+    "minutes": 4.59345,
+    "at": "2026-11-26T17:48:20.612Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.2992912,
+    "minutes": 4.489116666666667,
+    "at": "2026-11-26T22:56:43.659Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ]
+ },
+ "lines": 1296,
+ "firstArea": "geom.paths.part1_3"
+}
