@@ -129,10 +129,8 @@ export function frameBoundary(frame: HTMLElement): HTMLElement {
 export function mountOverlayFrame(container: Element | null | undefined): HTMLElement | null {
   if (!container || typeof document === 'undefined') return null;
   if (isFrame(container)) return container;
-  const doc = container.ownerDocument;
-  if (container === doc.documentElement || container === doc.body) return null;
-  const block = blockForChildOf(container);
-  if (block === doc.documentElement || block === doc.body) return null;
+  // A positioned body is a containing block like any other, whose offset React Aria reads as the viewport's.
+  if (blockForChildOf(container) === container.ownerDocument.documentElement) return null;
   const frame = FRAMES(container);
   if (frame.parentElement !== container) container.appendChild(frame);
   return frame;
