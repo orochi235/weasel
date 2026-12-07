@@ -6,7 +6,7 @@
  */
 import { elevateQuadraticToCubic, splitCubicAt } from '../curve';
 import { forEachSegment, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
-import type { Path, PolygonPath } from '../path';
+import type { Path, PolygonPath, RectPath } from '../path';
 import { PathBuilder } from './builder';
 import { resolveCorners } from './corners';
 import { originOf, worldCoords } from './pathOrigin';
@@ -48,18 +48,7 @@ export interface CubicContoursOptions {
  * expanded first.
  */
 export function pathToCubicContours(path: Path, opts: CubicContoursOptions = {}): CubicContour[] {
-  if (path.kind === 'rect') {
-    const { x, y, width: w, height: h } = path;
-    return [{
-      closed: true,
-      segs: [
-        lineSegment(x, y, x + w, y),
-        lineSegment(x + w, y, x + w, y + h),
-        lineSegment(x + w, y + h, x, y + h),
-        lineSegment(x, y + h, x, y),
-      ],
-    }];
-  }
+  if (path.kind === 'rect') return rectContours(path, opts);
   const out: CubicContour[] = [];
   let current: CubicContour | null = null;
   let sx = 0;
@@ -124,6 +113,18 @@ export function pathToCubicContours(path: Path, opts: CubicContoursOptions = {})
     finish(false, last ? last.c[6] : sx, last ? last.c[7] : sy);
   }
   return out;
+}
+
+/** A rect's one closed contour, its sides of no length dropped as any polygon's are. */
+function rectContours({ x, y, width: w, height: h }: RectPath, opts: CubicContoursOptions): CubicContour[] {
+  const corners = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] as const;
+  const segs: CubicSegment[] = [];
+  corners.forEach(([ax, ay], i) => {
+    const [bx, by] = corners[(i + 1) % 4]!;
+    if (ax !== bx || ay !== by) segs.push(lineSegment(ax, ay, bx, by));
+  });
+  if (segs.length === 0 && opts.keepDots) segs.push(lineSegment(x, y, x, y));
+  return segs.length > 0 ? [{ closed: true, segs }] : [];
 }
 
 /** The path drawing `contours`: a straight segment as `L`, the rest as `C`. It takes `like`'s fill settings, as

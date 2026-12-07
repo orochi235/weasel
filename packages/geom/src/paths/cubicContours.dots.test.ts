@@ -46,3 +46,13 @@ describe('a dot under pucker, bloat, and roughen', () => {
     expect(pts[0]).not.toEqual([5, 5]);
   });
 });
+
+describe('pathToCubicContours on a rect of no size', () => {
+  const rect = (width: number, height: number) => ({ kind: 'rect' as const, x: 5, y: 5, width, height });
+
+  it('drops its sides of no length, as a polygon\'s are', () => {
+    expect(pathToCubicContours(rect(0, 30))[0]!.segs).toHaveLength(2);
+    expect(pathToCubicContours(rect(0, 0))).toEqual([]);
+    expect(pathToCubicContours(rect(0, 0), { keepDots: true })[0]!.segs[0]!.c).toEqual([5, 5, 5, 5, 5, 5, 5, 5]);
+  });
+});
