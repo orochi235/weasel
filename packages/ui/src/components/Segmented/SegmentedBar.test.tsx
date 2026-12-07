@@ -152,16 +152,12 @@ describe('SegmentedBar multiple mode — mixed segments', () => {
     expect(onChange).toHaveBeenCalledWith([]);
   });
 
-  // `mixedValues` belongs to the multiple-mode union member, but TypeScript's
-  // excess-property check against a union accepts any key declared on *some*
-  // member — so single mode has to reject it at runtime rather than at the
-  // type level. Single mode has nothing to be mixed about: its aggregate is
-  // one value or none.
-  it('ignores mixedValues in single mode', () => {
+  // A radio has no mixed state, so a mixed one stays unchecked and says it is mixed in its description.
+  it('describes a mixed segment of a single-mode bar as mixed', () => {
     const { container } = render(
       <SegmentedBar
         items={items}
-        value="center"
+        value={null}
         mixedValues={['left']}
         onChange={() => {}}
       />,
@@ -169,6 +165,8 @@ describe('SegmentedBar multiple mode — mixed segments', () => {
     const segs = container.querySelectorAll<HTMLElement>('[role="radio"]');
     expect(segs[0].getAttribute('aria-pressed')).toBeNull();
     expect(segs[0].getAttribute('aria-checked')).toBe('false');
+    expect(segs[0].getAttribute('aria-description')).toBe('mixed');
+    expect(segs[1].hasAttribute('aria-description')).toBe(false);
   });
 });
 

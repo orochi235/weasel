@@ -33,6 +33,8 @@ export interface RunScrollArgs {
   lengths: readonly number[];
   /** Whether a press with Cmd, or Ctrl off Apple platforms, is left to a reorder rather than scrolling the run. */
   modReorders?: boolean;
+  /** Whether a press on `target` is its own to drag, so the run does not scroll from it. Default: none is. */
+  ownsPress?: (target: Element) => boolean;
 }
 
 /** A curved run's offset along itself, and the handlers its root takes so a press, drag or focus moves it. */
@@ -51,12 +53,12 @@ export interface RunScroll {
  * over about {@link GLIDE_MS} ms, so items slide rather than jump; a drag follows the pointer, and a reader who
  * prefers reduced motion gets every move at once.
  */
-export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, lengths, modReorders = false }: RunScrollArgs): RunScroll {
+export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, lengths, modReorders = false, ownsPress }: RunScrollArgs): RunScroll {
   const max = run.length > 0 ? Math.max(0, total - run.length) : 0;
   const [shown, setShown] = useState(0);
   const offset = clamp(shown, 0, max);
   const dragPx = useKitSetting('gestures.dragPx');
-  const latest = useLatest({ max, offset, run, spots, lengths, keyOf, itemsOf, modReorders, dragPx });
+  const latest = useLatest({ max, offset, run, spots, lengths, keyOf, itemsOf, modReorders, ownsPress, dragPx });
   const still = usePrefersReducedMotion();
   // Where the handlers last sent the run, ahead of the render it asks for, so two wheel events in one frame both count.
   const moved = useRef(0);
@@ -124,6 +126,7 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   const onPointerDownCapture = (e: ReactPointerEvent): void => {
     const el = root.current;
     if (latest.current.max <= 0 || el === null || !isPrimaryPress(e) || (latest.current.modReorders && modHeld(e)) || !el.contains(e.target as Node)) return;
+    if (e.target instanceof Element && latest.current.ownsPress?.(e.target)) return;
     session.current?.cancel();
     const across = frame?.current ?? el;
     const travelOf = createTravelReader(across, latest.current.run, e);

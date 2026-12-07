@@ -40,7 +40,7 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
   const gap = useRunGap(root);
   const { pad, cap } = useWellEnds(root, segments[0]?.key);
   const sizes = segments.map((segment) => lengths.get(segment.key) ?? 0);
-  const row = useRunRow({ root, keyOf: segmentKeyOf, run, lengths: sizes, gap, align });
+  const row = useRunRow({ root, keyOf: segmentKeyOf, run, lengths: sizes, gap, align, ownsPress: props.ownsPress });
   const well = variant === 'default';
 
   const stretches: Stretch[] = segments.map((_, i) => {
@@ -57,7 +57,7 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
   const drawn = segments.map((segment, i) => <Fragment key={segment.key}>{segment.draw(place(i))}</Fragment>);
 
   return (
-    <div ref={root as RefObject<HTMLDivElement>} onKeyDown={(e) => roving.onKeyDown(e, screenDirection(run))} {...row.rootProps} className={rootCls} role={role} {...naming} style={style} data-shape={shape.kind} data-variant={variant} data-size={size}>
+    <div ref={root as RefObject<HTMLDivElement>} onKeyDown={(e) => roving.onKeyDown(e, screenDirection(run))} {...row.rootProps} className={rootCls} role={role} {...naming} style={style} data-sweeps={props.sweeps ? '' : undefined} data-shape={shape.kind} data-variant={variant} data-size={size}>
       <RunBand row={row} shape={shape} />
       {well && segments.length > 0 && <Well run={run} pad={pad} cap={cap} states={segments.map((segment) => segment.state)} stretches={stretches} />}
       <RunScope fresh>{wrap ? wrap(drawn) : drawn}</RunScope>

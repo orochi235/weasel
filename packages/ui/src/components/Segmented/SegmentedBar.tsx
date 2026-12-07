@@ -14,7 +14,7 @@ import {
 } from '@weasel-js/ui-input';
 import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard, type SegmentSweep } from './segmentSweep';
 import s from './segmentedControl.module.css';
-import { SegmentCell } from './segmentCell';
+import { SegmentCell, SLOT_ATTR } from './segmentCell';
 import { SegmentedRow, segmentClassName, segmentPlaceProps, useCurvedRun, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
 import type { SegmentedVariant } from './segmentedVariant';
 import { tilingRoving } from '../../tiling';
@@ -129,6 +129,9 @@ function useWarnCapped(capped: boolean, label: string | undefined): void {
   });
 }
 
+/** A segment's key, its value's type and text, so `1` and `'1'` stay two segments. */
+const segmentKeyOf = (value: string | number): string => `${typeof value}:${value}`;
+
 /** How a bar's mode reads in its markup and its keys. */
 interface Behavior {
   role: string;
@@ -158,9 +161,11 @@ function behaviorOf<V extends string | number>(
   const model = (props.mode === 'each' || props.mode === 'multiple') && props.refill ? refilling(plain, items.length, usable) : plain;
   const keys = selectionRoving(model, items.length, usable);
   const press = (i: number): void => model.press(i);
-  // Radios choose as the arrows move; segments that only take focus are toggle buttons.
+  // Radios choose as the arrows move; segments that only take focus are toggle buttons. A radio has no mixed state, so
+  // a mixed one says so in its description.
   if (model.mode === 'single' && model.followsFocus) {
-    return { role: 'radiogroup', aria: (state) => ({ role: 'radio', 'aria-checked': state === 'on' }), press, keys, model };
+    const aria = (state: SegmentState) => ({ role: 'radio', 'aria-checked': state === 'on', 'aria-description': state === 'mixed' ? 'mixed' : undefined });
+    return { role: 'radiogroup', aria, press, keys, model };
   }
   return { role: 'group', aria: (state) => ({ 'aria-pressed': state === 'mixed' ? 'mixed' : state === 'on' }), press, keys, model };
 }
@@ -186,17 +191,10 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const { items, capped } = itemsOf(props);
   useWarnCapped(capped, props['aria-label']);
   const holdsValue = props.mode !== 'momentary';
-  const held = useButtonAccess({ ...props, holdsValue }).state !== 'enabled';
+  const access = useButtonAccess({ ...props, holdsValue }).state;
+  const held = access !== 'enabled';
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
   const behavior = behaviorOf(props, items, usable);
-  const sweep = props.mode === 'multiple' || props.mode === 'each' ? props.sweep : undefined;
-  const guard = useSweepGuard();
-  const press = (i: number, alt: boolean): void => {
-    if (!usable(i) || guard.sweeping()) return;
-    if (alt && behavior.model) soloFrom(behavior.model, i, items.length, usable);
-    else behavior.press(i);
-  };
-
   const tiles = useSegmentedTiling(props);
   // The sweep's dispatcher attaches to the row's root once, and a row turning curved or straight draws a new one.
   const curved = useCurvedRun() !== undefined;
@@ -206,6 +204,21 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const roving = useRovingTabIndex({ itemSelector: `button.${s.segment}, .${s.cellButton}`, ...(tiles ? tilingRoving(tiles) : {}), ...behavior.keys });
   // Segment labels drawn as `FitLabel`s shorten together when the bar is squeezed or will not fit where it sits.
   const fit = useFitScope(roving.rootRef);
+
+  const sweep = props.mode === 'multiple' || props.mode === 'each' ? props.sweep : undefined;
+  const guard = useSweepGuard(roving.rootRef);
+  const sweeps = sweep !== undefined && sweep !== false;
+  // A curved row too long for its run scrolls from a drag, except one a slot's control or a sweep owns.
+  const ownsPress = (target: Element): boolean => {
+    const slot = target.closest(`[${SLOT_ATTR}]`);
+    if (slot !== null && roving.rootRef.current?.contains(slot)) return true;
+    return sweeps && target.closest(`[${SWEEP_INDEX_ATTR}]`) !== null;
+  };
+  const press = (i: number, alt: boolean): void => {
+    if (!usable(i) || guard.sweeping()) return;
+    if (alt && behavior.model) soloFrom(behavior.model, i, items.length, usable);
+    else behavior.press(i);
+  };
 
   const row = (
     <SegmentedRow
@@ -218,11 +231,13 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       size={size}
       variant={variant}
       orientation={orientation}
+      sweeps={sweeps}
+      ownsPress={ownsPress}
       wrap={(segments) => <FitScope value={fit}>{segments}</FitScope>}
       segments={items.map((item, i) => {
         const state = behavior.model?.stateOf(i) ?? 'off';
         return {
-          key: String(item.value),
+          key: segmentKeyOf(item.value),
           state,
           draw: (place) => {
             const button = (
@@ -242,7 +257,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
               </ButtonTooltip>
             );
             if (!cells) return button;
-            return <SegmentCell state={state} place={place} disabled={item.disabled} after={item.after} size={resolved}>{button}</SegmentCell>;
+            return <SegmentCell state={state} place={place} disabled={access === 'disabled' || item.disabled} after={item.after} size={resolved}>{button}</SegmentCell>;
           },
         };
       })}

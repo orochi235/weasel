@@ -52,6 +52,10 @@ export interface SegmentedRowProps {
   /** Lays the segments out as a grid in one well, rounded at the grid's outer corners whatever `orientation` says. A
    *  curved `Along` still bends the row into one line. */
   tiling?: Tiling;
+  /** A drag across the segments sweeps them, so a touch on the row must not pan the page. */
+  sweeps?: boolean;
+  /** Whether a press on `target` is its own to drag, so a curved row too long for its run does not scroll from it. */
+  ownsPress?: (target: Element) => boolean;
 }
 
 /** What a segmented bar takes to wrap its segments into a grid in one well. */
@@ -111,8 +115,10 @@ export function SegmentedRow(props: SegmentedRowProps): ReactElement {
     ? { className: '', style: {}, 'data-segment': segment.key, 'data-state': segment.state, drawsState: false, ...tiles.item(i) }
     : undefined;
   const drawn = segments.map((segment, i) => <Fragment key={segment.key}>{segment.draw(placeOf(segment, i))}</Fragment>);
+  // A toolbar is horizontal unless it says otherwise, and a group has no orientation to say.
+  const ariaOrientation = !tiles && orientation === 'vertical' && role !== 'group' ? { 'aria-orientation': 'vertical' as const } : {};
   return (
-    <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} className={rootCls} role={role} {...naming} data-orientation={tiles ? undefined : orientation} style={style}>
+    <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} className={rootCls} role={role} {...naming} {...ariaOrientation} data-orientation={tiles ? undefined : orientation} data-sweeps={props.sweeps ? '' : undefined} style={style}>
       {wrap ? wrap(drawn) : drawn}
     </div>
   );

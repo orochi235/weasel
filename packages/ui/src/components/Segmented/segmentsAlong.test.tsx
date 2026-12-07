@@ -177,4 +177,36 @@ describe('segmented controls along a curve', () => {
     expect(screen.getByRole('radio', { checked: true }).className).toContain(seg.segmentSelected);
     expect(screen.getByRole('radio', { checked: true })).not.toHaveAttribute('data-segment');
   });
+
+  describe('a row too long for its run', () => {
+    const SIX = ['a', 'b', 'c', 'd', 'e', 'f'].map((v) => ({ value: v, label: v.toUpperCase() }));
+    /** Drags from `el` along the top of the arc, and answers whether the row moved under it. */
+    const scrolled = (el: Element): boolean => {
+      // A cell, not its button, is what the row places.
+      const first = () => screen.getByRole('button', { name: 'A' }).closest('[data-segment]')!;
+      const before = at(first()).x;
+      expect(before).not.toBeNaN();
+      fireEvent.pointerDown(el, { pointerId: 1, button: 0, buttons: 1, clientX: 100, clientY: 20 });
+      fireEvent.pointerMove(document, { pointerId: 1, buttons: 1, clientX: 60, clientY: 30 });
+      fireEvent.pointerUp(document, { pointerId: 1, buttons: 0, clientX: 60, clientY: 30 });
+      return at(first()).x !== before;
+    };
+
+    test('scrolls from a drag on a segment of a bar that does not sweep', () => {
+      render(<Along shape={shape}><SegmentedBar mode="momentary" aria-label="Do" items={SIX} /></Along>);
+      expect(screen.getByRole('toolbar')).toHaveAttribute('data-scrolls');
+      expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(true);
+    });
+
+    test('leaves a drag on a segment of a sweeping bar to the sweep', () => {
+      render(<Along shape={shape}><SegmentedBar mode="multiple" sweep aria-label="Pick" items={SIX} value={[]} onChange={() => {}} /></Along>);
+      expect(scrolled(screen.getByRole('button', { name: 'C' }))).toBe(false);
+    });
+
+    test("leaves a drag inside a segment's slot to the slot", () => {
+      const items = SIX.map((item, i) => (i === 2 ? { ...item, after: <span data-testid="knob">knob</span> } : item));
+      render(<Along shape={shape}><SegmentedBar mode="momentary" aria-label="Do" items={items} /></Along>);
+      expect(scrolled(screen.getByTestId('knob'))).toBe(false);
+    });
+  });
 });

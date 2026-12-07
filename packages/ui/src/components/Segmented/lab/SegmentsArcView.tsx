@@ -29,6 +29,12 @@ export function SegmentsArcView({ config }: { config: SegmentsArcConfig }): Reac
   const shownTool = tool !== null && words.includes(tool) ? tool : (words[0] ?? null);
   const [snap, setSnap] = useState({ grid: true, guides: false });
   const [styles, setStyles] = useState<string[]>(['Bold']);
+  // A segment the user sets is no longer mixed.
+  const [mixed, setMixed] = useState<string[]>(['Italic']);
+  const setStyle = (next: string[]): void => {
+    setMixed((was) => was.filter((v) => next.includes(v) === styles.includes(v)));
+    setStyles(next);
+  };
   const [pressed, setPressed] = useState('—');
   const span = `${sweep}deg` as const;
   const common = { variant: variant === 'default' ? undefined : variant, size: size === 'md' ? undefined : size } as const;
@@ -45,8 +51,8 @@ export function SegmentsArcView({ config }: { config: SegmentsArcConfig }): Reac
             aria-label="Style"
             items={['Bold', 'Italic', 'Under'].map((w) => ({ value: w, label: w }))}
             value={styles}
-            mixedValues={['Italic']}
-            onChange={setStyles}
+            mixedValues={mixed}
+            onChange={setStyle}
             {...common}
           />
         </Along>
