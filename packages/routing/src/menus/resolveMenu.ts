@@ -131,7 +131,7 @@ function settingsOf(
     root: settings.schema,
     read: (path, from) => (from === 'item' ? undefined : values(path)),
   };
-  const entries = state ? tidy(groupRows(form, resolvePrefGroupConditions(settings.schema).children, '', ROOT)) : [];
+  const entries = state ? rootRows(form, settings.schema) : [];
   return {
     kind: 'submenu',
     key,
@@ -263,11 +263,19 @@ function drawIn(ctx: Ctx, values: (path: string) => unknown): MenuDraw {
   };
 }
 
-const ROOT: PrefOwner = { node: {}, status: ROOT_PREF_STATUS, above: ROOT_PREF_STATUS };
+/** Whether a condition holds where `ctx` reads; every one does where nothing is read. */
+const holdsIn = ({ read }: Ctx): PrefConditionJudge => (condition) => read === undefined || prefConditionHolds(condition, read);
+
+/** The rows of `schema` at the top of a menu or a settings submenu, under the schema's own conditions. */
+function rootRows(ctx: Ctx, schema: PrefGroup): MenuEntry[] {
+  const root = resolvePrefGroupConditions(schema);
+  const status = prefStatusUnder(ROOT_PREF_STATUS, root, holdsIn(ctx));
+  if (!status.shown) return [];
+  return tidy(groupRows(ctx, root.children, '', { node: root, status, above: ROOT_PREF_STATUS }));
+}
 
 function groupRows(ctx: Ctx, children: Children, prefix: string, owner: PrefOwner): MenuEntry[] {
-  const { read } = ctx;
-  const holds: PrefConditionJudge = (condition) => read === undefined || prefConditionHolds(condition, read);
+  const holds = holdsIn(ctx);
   const out: MenuEntry[] = [];
   for (const [k, node] of Object.entries(children)) {
     const key = prefix ? `${prefix}.${k}` : k;
@@ -324,7 +332,7 @@ export function resolveSchemaMenu(
     at,
     params,
   };
-  return tidy(groupRows(ctx, resolvePrefGroupConditions(schema).children, '', ROOT));
+  return rootRows(ctx, schema);
 }
 
 /** Turn a declared menu into model entries; see {@link resolveSchemaMenu}. */
