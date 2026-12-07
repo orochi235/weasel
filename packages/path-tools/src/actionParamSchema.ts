@@ -2,7 +2,7 @@
  * The params this package's actions read, merged into routing's
  * `ActionParamSchema` so `<SceneCanvas tune>` types them.
  */
-import type { CornerShape, PathConstraintKind, SegmentType, SpiroKind } from '@weasel-js/geom';
+import type { AverageAxis, CornerShape, PathConstraintKind, SegmentType, SpiroKind } from '@weasel-js/geom';
 import type { AffordanceHit, ImmediateParams } from '@weasel-js/routing';
 import type { OffsetPathOptions } from '@weasel-js/stroke';
 import type {
@@ -72,10 +72,16 @@ declare module '@weasel-js/routing' {
     'cloth.drag': WarpSettings;
     'pin.drag': WarpSettings;
     'pin.addPin': WarpSettings & Pick<ImmediateParams, 'press' | 'world'>;
+    'pin.removePin': { affordance?: AffordanceHit };
     configureWarp: ConfigureWarpParams;
     convertSegments: { to?: SegmentType };
     convertSegmentAt: { to?: SegmentType } & Pick<ImmediateParams, 'world'>;
     selectEveryNthAnchor: { n?: number };
+    averageAnchors: { axis?: AverageAxis };
+    'nudgeAnchors.up': { magnitude?: 'small' | 'big' };
+    'nudgeAnchors.down': { magnitude?: 'small' | 'big' };
+    'nudgeAnchors.left': { magnitude?: 'small' | 'big' };
+    'nudgeAnchors.right': { magnitude?: 'small' | 'big' };
     resamplePath: ResamplePathParams;
     addExtremeAnchors: AddExtremesParams;
     reachToMeet: ReachToMeetParams;
