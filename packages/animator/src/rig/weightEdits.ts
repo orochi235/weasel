@@ -99,7 +99,7 @@ export function jointShares(skin: Skin, joint: string, count: number): number[] 
       const w = weights[i]!;
       if (w > 0) total += w / peak[i]!;
     }
-    const mine = own?.[i]!;
+    const mine = own?.[i] ?? 0;
     return total > 0 && mine > 0 ? mine / peak[i]! / total : 0;
   });
 }

@@ -294,7 +294,8 @@ export function createTargetTable<S extends ShownArray = Float64Array>(opts: Tar
       index.check(row, 'target for');
       const held = targets[row];
       if (held) return held;
-      const made = (removals[row] ??= 0);
+      const made = removals[row] ?? 0;
+      removals[row] = made;
       const mine = (): void => {
         if (removals[row] !== made) throw new Error(`target table: row ${row} was removed, and this is its old target`);
       };
