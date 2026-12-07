@@ -112,6 +112,9 @@ function entryWithKey(entries: readonly MenuEntry[], key: string): MenuEntry | u
 function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>, evt: HudKeyEvent): boolean {
   if (evt.type !== 'keydown') return false;
   const mods = editMods(evt);
+  const plain = !evt.ctrlKey && !evt.metaKey && !evt.altKey;
+  // Tab leaves the edit as a field's blur does, then closes the menu as it does with nothing being typed.
+  if (evt.key === 'Tab' && plain) typing.leave();
   // A chord is read by the key's letter, so a non-Latin layout's select-all and Ctrl keys reach the edit.
   if (typing.key(mods.mod || mods.ctrl ? chordKey(evt) : evt.key, mods)) return true;
   // A key an edit lets through (copy, cut, paste) goes on to the platform, which fires the clipboard event.
@@ -120,7 +123,7 @@ function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>,
   const at = c.stack()[level];
   const row = at == null ? undefined : c.entriesAt(level)[at];
   if (evt.key === 'Enter' && row?.kind === 'text') typing.start(row);
-  else if (!evt.ctrlKey && !evt.metaKey && !evt.altKey) c.key(evt.key);
+  else if (plain) c.key(evt.key);
   // Every key belongs to the open menu, so no canvas binding fires under it.
   return true;
 }
