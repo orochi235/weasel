@@ -4,6 +4,7 @@
  * held at its first value.
  */
 import { sampleTrack, type ClipKey, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
+import { lerp } from '@weasel-js/geom';
 import type { Interval } from './smilTime';
 import type { SmilValue } from './smilValues';
 
@@ -45,8 +46,8 @@ export function bezierUpTo([x1, y1, x2, y2]: Bezier, u: number): Bezier | null {
   if (!(u > 0 && yu > 0)) return null;
   // The first half of de Casteljau's split at s, scaled back to a unit box.
   const q1 = [s * x1, s * y1];
-  const mid = [x1 + (x2 - x1) * s, y1 + (y2 - y1) * s];
-  const q2 = [q1[0] + (mid[0] - q1[0]) * s, q1[1] + (mid[1] - q1[1]) * s];
+  const mid = [lerp(x1, x2, s), lerp(y1, y2, s)];
+  const q2 = [lerp(q1[0], mid[0], s), lerp(q1[1], mid[1], s)];
   return [q1[0] / u, q1[1] / yu, q2[0] / u, q2[1] / yu];
 }
 

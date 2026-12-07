@@ -53,8 +53,8 @@ describe('CSS animation import', () => {
     );
     expect(t?.keys.map((k) => [k.t, k.value])).toEqual([[0, 2], [1000, 6], [1000, 6], [2000, 2]]);
     expect(t?.keys[1].easing).toEqual({ bezier: [0.42, 0, 1, 1] });
-    const back = (t?.keys[3].easing as { bezier: readonly number[] }).bezier;
-    [0, 0, 0.58, 1].forEach((v, i) => expect(back[i]).toBeCloseTo(v, 12));
+    const back = (t!.keys[3].easing as { bezier: readonly number[] }).bezier;
+    for (const [i, v] of [0, 0, 0.58, 1].entries()) expect(back[i]).toBeCloseTo(v, 12);
   });
 
   it('holds the element\'s own value through a delay and goes back to it at the end, without a fill', () => {
@@ -161,7 +161,9 @@ describe('CSS animation import', () => {
 
   const valuesOf = (t: ClipSampledTrack | undefined) => t?.keys.map((k) => [k.t, k.value]);
   const shown = (t: ClipSampledTrack, at: number) => cssTransformMatrix(t.target!.split('.transform.')[1], sampleTrack({ kind: 'sampled', keys: t.keys } as never, at) as number[]);
-  const near = (a: readonly number[], b: readonly number[]) => a.forEach((x, i) => expect(x).toBeCloseTo(b[i], 9));
+  const near = (a: readonly number[], b: readonly number[]) => {
+    for (const [i, x] of a.entries()) expect(x).toBeCloseTo(b[i], 9);
+  };
 
   it('moves a transform of several functions function by function where every keyframe lists the same', () => {
     const { parsed, track: t } = track(doc('@keyframes k { from { transform: translate(0, 0) rotate(0) } to { transform: translate(10px, 4px) rotate(180deg) } } '
