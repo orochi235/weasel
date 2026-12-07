@@ -1,0 +1,91 @@
+import { act } from '@testing-library/react';
+import type { ClockHandle } from '@weasel-js/clock';
+import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import { withIcons } from '@weasel-js/ui/testing/withIcons';
+import { useContext } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { f } from '../config/builder';
+import { defineInstrument } from '../instrument/defineInstrument';
+import { Lab } from '../lab/Lab';
+import { type LabContextValue, useLabContext } from '../lab/LabContext';
+import { LabStoreContext } from '../state/context';
+import type { LabStore } from '../state/store';
+import { useTrialClockHandle, useTrialMix } from './hooks';
+import type { ClockCapability, ClockPosition } from './trialClock';
+
+let lab: LabContextValue | null = null;
+let store: LabStore | null = null;
+let handle: ClockHandle | null = null;
+let mixed: unknown = null;
+let setN: (n: number) => void = () => {};
+
+function Probe() {
+  lab = useLabContext();
+  store = useContext(LabStoreContext)?.store ?? null;
+  handle = useTrialClockHandle();
+  mixed = useTrialMix();
+  return null;
+}
+
+const make = (declare: (n: number) => ClockCapability | null) =>
+  defineInstrument({
+    name: 'Reopened clock',
+    config: f.schema({ n: f.number(0).range(0, 100).step(1) }),
+    initialState: () => ({}),
+    clock: (c) => declare(c.n),
+    render: (ctx) => {
+      setN = (n) => ctx.setConfig('n', n);
+      return <Probe />;
+    },
+  });
+
+/** Mounts a lab whose one trial declares `declare(n)`, its config's `n` starting at 0. */
+const mount = (declare: (n: number) => ClockCapability | null) =>
+  renderSettled(<Lab title="T" instruments={[make(declare)]} />, { wrapper: withIcons });
+
+const config = (n: number) =>
+  act(async () => {
+    setN(n);
+  });
+
+const trialId = () => lab?.trials[0]?.id as string;
+const stored = () => store?.getState().trials[0]?.clock;
+const clockOf = () => {
+  if (!handle) throw new Error('the trial made no clock');
+  return handle.clock;
+};
+
+/** Replaces the trial with a clone of it that reopens from `at`. */
+async function reopenAt(at: ClockPosition): Promise<void> {
+  const first = trialId();
+  await act(async () => {
+    store?.getState().updateTrialClock(first, at);
+    lab?.cloneTrial(first);
+  });
+  await act(async () => {
+    lab?.closeTrial(first);
+  });
+}
+
+const fakeMix = () => vi.fn(() => ({ sync() {}, seek() {}, now: 0 }));
+
+describe('a trial clock reopened for a change of what it opens with', () => {
+  it('takes up a mix declared after it opened without one', async () => {
+    const mix = fakeMix();
+    await mount((n) => ({ duration: 1000, ...(n > 0 ? { mix } : {}) }));
+    expect(mixed).toBeNull();
+    await config(1);
+    expect(mixed).not.toBeNull();
+  });
+
+  it('opens again for a new `keep`, where it stood', async () => {
+    const mix = fakeMix();
+    await mount((n) => ({ duration: 10_000, mix, keep: n > 0 ? 5000 : 1000 }));
+    act(() => clockOf().seek(1500));
+    const was = handle;
+    await config(1);
+    expect(handle).not.toBe(was);
+    expect(clockOf().elapsed).toBe(1500);
+    expect(mix).toHaveBeenCalledTimes(2);
+  });
+});

@@ -24,9 +24,10 @@ export const createTrialClock = createClock;
 export const declaredShape = (s: ClockSpec): string =>
   `${s.duration}|${s.origin ?? 0}|${s.loop ?? false}|${declaredSpeed(s)}`;
 
-/** What a declaration sets that only a clock opened from it has; a change to any of it is a new clock. */
+/** What a declaration sets that only a clock opened from it has; a change to any of it is a new clock. A `mix`
+ *  counts by whether there is one, as one written inline is a new function each render. */
 export const openingShape = (s: ClockSpec): string =>
-  `${s.seekable ?? true}|${s.step}|${s.start ?? 0}|${String(s.speeds ?? '')}`;
+  `${s.seekable ?? true}|${s.step}|${s.start ?? 0}|${String(s.speeds ?? '')}|${s.keep}|${s.mix !== undefined}`;
 
 /** A trial's clock reopened at `at`, a stored position, or opened fresh where the declaration refuses it: a stored
  *  backward rate on a clock now declared not seekable, or a record edited by hand. */
