@@ -1,5 +1,5 @@
 import { contentBoxOf } from '@weasel-js/core';
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, createPart } from '@weasel-js/registry';
 import { type CSSProperties, type ReactNode, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { labZoomAt } from '../../canvas/camera';
@@ -66,18 +66,10 @@ export function createRenderSource<C>(
   };
 }
 
-const slotKeys = new WeakMap<HTMLElement, string>();
 let nextSlotKey = 0;
 
 /** A key of `slot`'s own for its portal, the same for as long as it lives: a Split lens's two slots share a lens id. */
-function slotKey(slot: HTMLElement): string {
-  let key = slotKeys.get(slot);
-  if (key === undefined) {
-    key = `slot-${nextSlotKey++}`;
-    slotKeys.set(slot, key);
-  }
-  return key;
-}
+const slotKeyOf = createPart((_slot: HTMLElement): string => `slot-${nextSlotKey++}`);
 
 /** Mounted once by whatever owns a render source, inside the tree whose contexts its content needs: portals each
  *  attached slot's content into that slot. */
@@ -85,7 +77,9 @@ export function RenderSourcePortals<C>({ source }: { source: RenderSource<C> }) 
   useSyncExternalStore(source.subscribe, source.version, source.version);
   return (
     <>
-      {[...source.cells()].map(([slot, r]) => createPortal(source.content(r), slot, slotKey(slot)))}
+      {[...source.cells()].map(([slot, r]) =>
+        createPortal(source.content(r), slot, slotKeyOf(slot)),
+      )}
     </>
   );
 }

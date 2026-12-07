@@ -5,6 +5,7 @@ import {
   loupeExtent,
   type PixelSource,
 } from '@weasel-js/loupe';
+import { createPart } from '@weasel-js/registry';
 import { centerOn } from '../canvas/camera';
 import { labScreenToWorld } from '../canvas/canvasCoords';
 import type { CanvasLayerDescriptor } from '../canvas/useLayerScheduler';
@@ -188,21 +189,18 @@ export function drawCanvasLens(
   ctx.restore();
 }
 
-const scratches = new WeakMap<object, CanvasRenderingContext2D>();
+/** A 2D context of a canvas of its own beside `target`, that a layer is drawn on alone; null where none can be made. */
+const scratchOf = createPart(
+  (target: HTMLCanvasElement): CanvasRenderingContext2D | null =>
+    target.ownerDocument?.createElement('canvas').getContext('2d') ?? null,
+);
 
-/** A 2D context the size of `ctx`'s canvas, one per lens canvas and reused, that a layer is drawn on alone; null
- *  where none can be made. */
+/** `ctx`'s scratch context, sized to its canvas; null where there is none apart from `ctx` itself. */
 function scratchFor(ctx: CanvasRenderingContext2D): CanvasRenderingContext2D | null {
   const target = ctx.canvas as HTMLCanvasElement | undefined;
-  if (!target) return null;
-  let scratch = scratches.get(target);
-  if (!scratch) {
-    const canvas = target.ownerDocument?.createElement('canvas');
-    const made = canvas?.getContext('2d');
-    if (!made || made === ctx) return null;
-    scratch = made;
-    scratches.set(target, scratch);
-  }
+  if (!target || typeof target !== 'object') return null;
+  const scratch = scratchOf(target);
+  if (!scratch || scratch === ctx) return null;
   if (scratch.canvas.width !== target.width) scratch.canvas.width = target.width;
   if (scratch.canvas.height !== target.height) scratch.canvas.height = target.height;
   return scratch;
