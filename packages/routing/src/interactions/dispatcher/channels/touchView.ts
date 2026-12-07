@@ -35,5 +35,12 @@ export function touchView(core: Core) {
       return result;
     },
     inFlight: (fingers: number): boolean => within(() => core.dispatcherNow().inFlight().has(multiTouchGestureId(fingers))),
+    /** A pointer went down: past an ended gesture no tap can follow, so a gesture it opens is pinned where it lands, its
+     *  opening centroid included. */
+    pressed(): void {
+      if (!ended) return;
+      view = undefined;
+      ended = false;
+    },
   };
 }

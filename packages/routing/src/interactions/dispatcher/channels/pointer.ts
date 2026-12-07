@@ -154,9 +154,9 @@ function heldMoves(
   };
 }
 
-/** The recognizer a pointer channel feeds: dispatching through `core`, timed by `clock`, its thresholds read from the kit settings at each use. */
-function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, clock: RecognizerClock) {
-  const touch = touchView(core);
+/** The recognizer a pointer channel feeds: dispatching through `core` in `touch`'s view, timed by `clock`, its thresholds
+ *  read from the kit settings at each use. */
+function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, clock: RecognizerClock, touch: ReturnType<typeof touchView>) {
   return createPointerRecognizer({
     sink: { dispatch: touch.dispatch, multiTouchInFlight: touch.inFlight },
     clock,
@@ -241,7 +241,8 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const hold = holdClock(core);
   const menus = nativeMenus();
 
-  const recognizer = createRecognizer(core, opts, hold.clock);
+  const touch = touchView(core);
+  const recognizer = createRecognizer(core, opts, hold.clock, touch);
 
   const onMove = (e: PointerEvent): void => {
     const session = sessions.get(e.pointerId);
@@ -314,6 +315,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       sessions.set(e.pointerId, session);
       lastSample.set(e.pointerId, sampleOf(e));
       if (onControl) claims.uncaptured(press);
+      touch.pressed();
       recognizer.press(press);
     },
     onHoverMove(e) {
