@@ -62,4 +62,19 @@ describe('tool sets', () => {
     expect(toolStacksOf([withoutTools(warps, 'plane', 'cloth', 'pin')])).toEqual([]);
     expect(toolStacksOf([toolSet('empty', [], { stack: true })])).toEqual([]);
   });
+
+  it('throws, naming the sets, for a set that holds itself through another', () => {
+    const a = toolSet('a', ['x']);
+    const b = toolSet('b', ['y', a]);
+    (a.members as (string | typeof a)[]).push(b);
+    expect(() => toolIdsOf([a])).toThrow('"a" → "b" → "a"');
+    expect(() => toolStacksOf([a])).toThrow('"a" → "b" → "a"');
+    expect(() => withoutTools(a, 'x')).toThrow('"a" → "b" → "a"');
+  });
+
+  it('takes a set reached twice by separate branches', () => {
+    const shared = toolSet('shared', ['x']);
+    expect(toolIdsOf([toolSet('top', [shared, toolSet('other', [shared, 'y'])])])).toEqual(['x', 'y']);
+  });
 });
+

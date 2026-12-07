@@ -39,14 +39,30 @@ export function isToolSet<TId extends string>(entry: ToolEntry<TId>): entry is T
   return typeof entry !== 'string';
 }
 
-/** Every id `entries` name, sets opened in place, each id once at its first place. */
+/** Push `set` onto `path`, the sets a walk is inside. Throws where it is already there: a set that holds itself
+ *  through others, which no walk could finish. */
+function enterSet<TId extends string>(path: ToolSet<TId>[], set: ToolSet<TId>): void {
+  const at = path.indexOf(set);
+  if (at >= 0) {
+    const cycle = [...path.slice(at), set].map((s) => `"${s.id}"`).join(' → ');
+    throw new Error(`weasel: the tool set "${set.id}" holds itself: ${cycle}`);
+  }
+  path.push(set);
+}
+
+/** Every id `entries` name, sets opened in place, each id once at its first place. Throws for a set that holds
+ *  itself, directly or through another. */
 export function toolIdsOf<TId extends string>(entries: readonly ToolEntry<TId>[]): TId[] {
   const out: TId[] = [];
   const seen = new Set<string>();
+  const path: ToolSet<TId>[] = [];
   const walk = (list: readonly ToolEntry<TId>[]): void => {
     for (const entry of list) {
-      if (isToolSet(entry)) walk(entry.members);
-      else if (!seen.has(entry)) {
+      if (isToolSet(entry)) {
+        enterSet(path, entry);
+        walk(entry.members);
+        path.pop();
+      } else if (!seen.has(entry)) {
         seen.add(entry);
         out.push(entry);
       }
@@ -62,16 +78,19 @@ export function groupTitleFor(id: string): string {
   return words.length === 0 ? id : words[0]!.toUpperCase() + words.slice(1);
 }
 
-/** `set` less every id `omit` names. Keeps `set`'s id with a `-without` suffix, its `stack`, its heading, and the sets inside
+/** `set` less every id `omit` names; throws for a set that holds itself, as {@link toolIdsOf} does. Keeps `set`'s id with a `-without` suffix, its `stack`, its heading, and the sets inside
  *  it, each less the same ids and dropped once empty, so a stack nested in `set` is still one. */
 export function withoutTools<TId extends string>(set: ToolSet<TId>, ...omit: readonly ToolEntry<TId>[]): ToolSet<TId> {
   const gone = new Set<string>(toolIdsOf(omit));
+  const path: ToolSet<TId>[] = [];
   const cut = (inner: ToolSet<TId>): ToolSet<TId> | null => {
+    enterSet(path, inner);
     const members: ToolEntry<TId>[] = [];
     for (const m of inner.members) {
       const kept = isToolSet(m) ? cut(m) : gone.has(m) ? null : m;
       if (kept !== null) members.push(kept);
     }
+    path.pop();
     if (members.length === 0) return null;
     return members.every((m, i) => m === inner.members[i]) && members.length === inner.members.length
       ? inner
@@ -86,11 +105,15 @@ export function withoutTools<TId extends string>(set: ToolSet<TId>, ...omit: rea
  *  stacks of their own. */
 export function toolStacksOf<TId extends string>(entries: readonly ToolEntry<TId>[]): TId[][] {
   const out: TId[][] = [];
+  const path: ToolSet<TId>[] = [];
   const walk = (list: readonly ToolEntry<TId>[]): void => {
     for (const entry of list) {
       if (!isToolSet(entry)) continue;
-      if (!entry.stack) walk(entry.members);
-      else {
+      if (!entry.stack) {
+        enterSet(path, entry);
+        walk(entry.members);
+        path.pop();
+      } else {
         const ids = toolIdsOf([entry]);
         if (ids.length > 0) out.push(ids);
       }
