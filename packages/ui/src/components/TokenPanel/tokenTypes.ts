@@ -65,6 +65,14 @@ export function generatedAmounts(scale: TokenScale): (number | undefined)[] {
  *  was fitted to. */
 export const roundFit = (n: number) => (Number.isFinite(n) ? Number(SHOWN.format(n)) : n);
 
+/** The factor that makes `amount` of `base`: rounded as a field shows it, unless that would regenerate the step as
+ *  another amount than it shows, or a nonzero one as zero, where the exact factor keeps the step. */
+function factorFor(amount: number, base: number): number {
+  const exact = amount / base;
+  const rounded = roundFit(exact);
+  return shownAlike(base * rounded, amount) && (rounded !== 0 || amount === 0) ? rounded : exact;
+}
+
 /**
  * The same scale under another rule, fitted to the amounts its steps have now.
  * A ratio or step counts from the first step, so switching to one moves the
@@ -78,7 +86,7 @@ export function refitScale(scale: TokenScale, kind: TokenScaleRule['kind'], amou
     case 'factors': {
       const base = scale.base > 0 ? scale.base : amounts.find((a) => a > 0);
       if (base === undefined) return { ...scale, rule: { kind, factors: amounts.map(() => 1) } };
-      return { ...scale, base, rule: { kind, factors: amounts.map((a) => roundFit(a / base)) } };
+      return { ...scale, base, rule: { kind, factors: amounts.map((a) => factorFor(a, base)) } };
     }
     case 'ratio': {
       // Steps of one sign, negative ones too, grow by a positive ratio.

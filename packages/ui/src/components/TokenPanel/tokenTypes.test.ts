@@ -117,6 +117,14 @@ describe('refitScale', () => {
     regenerated.forEach((amount, i) => expect(Math.abs(amount - amounts[i]!)).toBeLessThan(0.005));
   });
 
+  it('fits factors that keep each step, where rounding them as a field shows them would not', () => {
+    const fine = { ...scale, tokens: ['--a', '--b'], base: 100 };
+    const fitted = refitScale(fine, 'factors', [0.00001, 0.00101]).rule;
+    const regenerated = fitted.kind === 'factors' ? fitted.factors.map((f) => 100 * f) : [];
+    regenerated.forEach((amount, i) => expect(amount).toBeCloseTo([0.00001, 0.00101][i]!, 12));
+    expect(refitScale({ ...fine, base: 1000 }, 'factors', [1.23456, 2000]).rule).toEqual({ kind: 'factors', factors: [0.00123456, 2] });
+  });
+
   it('fits factors from the first positive step when the base is not positive', () => {
     const fours = { ...scale, tokens: ['--a', '--b', '--c', '--d'], base: 0, rule: { kind: 'step' as const, step: 4 } };
     expect(refitScale(fours, 'factors', [0, 4, 8, 12])).toEqual({ ...fours, base: 4, rule: { kind: 'factors', factors: [0, 1, 2, 3] } });
