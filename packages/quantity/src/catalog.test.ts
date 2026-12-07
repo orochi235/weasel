@@ -11,6 +11,10 @@ describe('unit catalog lookup', () => {
     expect(catalogUnit('°')?.name).toBe('degree');
   });
 
+  it('names the CSS unit of every absolute length CSS has', () => {
+    expect(['mm', 'cm', 'in', 'pt', 'px'].map((text) => catalogUnit(text)?.css)).toEqual(['mm', 'cm', 'in', 'pt', 'px']);
+  });
+
   it('tells case apart', () => {
     expect(catalogUnit('m')?.name).toBe('meter');
     expect(catalogUnit('M')).toBeUndefined();

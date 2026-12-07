@@ -65,12 +65,12 @@ function catalogUnitOf(def: UnitDefinition): CatalogUnit {
 const attached = (text: string, ...aliases: string[]): UnitFormDefinition => ({ text, attaches: true, aliases });
 
 const BUILTIN: readonly UnitDefinition[] = [
-  { name: 'millimeter', symbol: 'mm', intl: 'millimeter' },
-  { name: 'centimeter', symbol: 'cm', intl: 'centimeter' },
+  { name: 'millimeter', symbol: 'mm', intl: 'millimeter', css: 'mm' },
+  { name: 'centimeter', symbol: 'cm', intl: 'centimeter', css: 'cm' },
   { name: 'meter', symbol: 'm', intl: 'meter' },
   { name: 'kilometer', symbol: 'km', intl: 'kilometer' },
   // A keyboard's smart quotes turn the marks typed for feet and inches into curly ones.
-  { name: 'inch', symbol: 'in', compact: attached('″', '"', '”'), intl: 'inch' },
+  { name: 'inch', symbol: 'in', compact: attached('″', '"', '”'), intl: 'inch', css: 'in' },
   { name: 'foot', symbol: 'ft', compact: attached('′', "'", '’'), intl: 'foot' },
   { name: 'yard', symbol: 'yd', intl: 'yard' },
   { name: 'mile', symbol: 'mi', intl: 'mile' },
