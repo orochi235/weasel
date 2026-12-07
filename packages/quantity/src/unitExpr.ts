@@ -75,6 +75,7 @@ function tokenize(text: string, names: readonly string[]): Token[] {
     if (f && onto !== undefined) {
       const d = Number(f[2]);
       if (d === 0) throw new Error(`unitExpr: cannot divide by zero, in '${text}'`);
+      if (!Number.isFinite(d)) throw new Error(`unitExpr: '${f[2]}' is past the range of a number, in '${text}'`);
       at = FRACTION.lastIndex + onto.length;
       const prev = tokens.at(-1);
       // A whole number before it makes a mixed number: `5 1/2in`.

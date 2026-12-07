@@ -129,6 +129,10 @@ describe('a fraction written onto its unit', () => {
     expect(resolveUnitExpr('3/4em', { unitSystem: { base: 'em', units: { em: 1 } } })).toBe(0.75);
   });
 
+  it('throws on a denominator past the range of a number, rather than reading zero', () => {
+    expect(() => resolveUnitExpr(`1/1${'0'.repeat(309)}in`, inches)).toThrow(/past the range of a number/);
+  });
+
   it('throws on a zero denominator', () => {
     expect(() => resolveUnitExpr('3/0in', inches)).toThrow(/^unitExpr: cannot divide by zero/);
   });
