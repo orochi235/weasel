@@ -1,31 +1,90 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-// A comment, matched so an import inside one is skipped, or an import: `'x'`, `"x"`, `url(x)` or `url('x')`, then
-// its conditions.
-const IMPORT = /\/\*[\s\S]*?\*\/|@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)\s*([^;]*);\n?/g;
+/** Where the comment or string opening at `at` ends, or `at + 1` when none opens there. */
+function skip(text: string, at: number): number {
+  const c = text[at];
+  if (c === '/' && text[at + 1] === '*') {
+    const end = text.indexOf('*/', at + 2);
+    return end < 0 ? text.length : end + 2;
+  }
+  if (c !== '"' && c !== "'") return at + 1;
+  for (let i = at + 1; i < text.length; i += 1) {
+    if (text[i] === '\\') i += 1;
+    else if (text[i] === c || text[i] === '\n') return i + 1;
+  }
+  return text.length;
+}
 
 /** What the parentheses opening at `open` hold, nested ones included, and where they close. */
 function group(text: string, open: number): [inner: string, end: number] | null {
   let depth = 0;
-  for (let i = open; i < text.length; i += 1) {
+  for (let i = open; i < text.length; i = skip(text, i)) {
     if (text[i] === '(') depth += 1;
-    else if (text[i] === ')' && (depth -= 1) === 0) return [text.slice(open + 1, i), i + 1];
+    else if (text[i] === ')') {
+      depth -= 1;
+      if (depth === 0) return [text.slice(open + 1, i), i + 1];
+    }
   }
   return null;
+}
+
+/** Where the statement running from `from` ends: its first `;` outside a string, a comment, or parentheses. */
+function statementEnd(text: string, from: number): number {
+  let depth = 0;
+  for (let i = from; i < text.length; i = skip(text, i)) {
+    if (text[i] === '(') depth += 1;
+    else if (text[i] === ')') depth = Math.max(0, depth - 1);
+    else if (text[i] === ';' && depth === 0) return i;
+  }
+  return -1;
+}
+
+/** `text` with each comment outside a string turned into a space. */
+function withoutComments(text: string): string {
+  let out = '';
+  for (let i = 0; i < text.length; ) {
+    const end = skip(text, i);
+    out += text.startsWith('/*', i) ? ' ' : text.slice(i, end);
+    i = end;
+  }
+  return out;
+}
+
+/** An import's prelude, comments gone, as the sheet it names and its conditions; null when it names none. */
+function importTarget(prelude: string): [href: string, conditions: string] | null {
+  const url = /^url\(\s*/i.exec(prelude);
+  let at = url ? url[0].length : 0;
+  let href: string;
+  if (prelude[at] === '"' || prelude[at] === "'") {
+    const end = skip(prelude, at);
+    href = prelude.slice(at + 1, end - 1);
+    at = end;
+  } else if (url) {
+    const close = prelude.indexOf(')', at);
+    if (close < 0) return null;
+    href = prelude.slice(at, close).trim();
+    at = close;
+  } else return null;
+  if (url) {
+    const close = /^\s*\)/.exec(prelude.slice(at));
+    if (!close) return null;
+    at += close[0].length;
+  }
+  return [href, prelude.slice(at).trim()];
 }
 
 /** An import's conditions as the blocks a bundler wraps its sheet in: `layer(…)`, then `supports(…)`, then media. */
 function wrap(css: string, conditions: string): string {
   let rest = conditions;
   let layer: string | undefined;
-  if (/^layer(?![\w-])/.test(rest)) {
+  if (/^layer(?![\w-])/i.test(rest)) {
     const named = rest[5] === '(' ? group(rest, 5) : null;
     layer = named?.[0].trim() ?? '';
     rest = rest.slice(named?.[1] ?? 5).trimStart();
   }
   let supports: string | undefined;
-  const inner = /^supports\(/.test(rest) ? group(rest, 8) : null;
+  const inner = /^supports\(/i.test(rest) ? group(rest, 8) : null;
   if (inner) [supports, rest] = [inner[0], rest.slice(inner[1]).trimStart()];
   const media = rest.trim();
   const block = (head: string, body: string) => `${head} {\n${body.endsWith('\n') ? body : `${body}\n`}}\n`;
@@ -49,18 +108,31 @@ export function readModuleCss(file: string): string {
 /** `file` inlined under `chain`, the conditions of the imports around it, skipping what `seen` holds. */
 function assemble(file: string, importers: string[], chain: string[], seen: Map<string, Set<string>>): string {
   if (importers.includes(file)) throw new Error(`readModuleCss: ${[...importers, file].join(' → ')} imports itself`);
-  return readFileSync(file, 'utf8').replace(
-    IMPORT,
-    (match, _q1, url: string | undefined, _q2, quoted: string | undefined, conditions: string | undefined) => {
-      const rel = url ?? quoted;
-      if (!rel || !/^\.\.?\//.test(rel)) return match;
-      const target = resolve(dirname(file), rel);
-      const within = [...chain, conditions!.trim()];
-      const key = within.join(':');
-      const keys = seen.get(target) ?? seen.set(target, new Set()).get(target)!;
-      if (keys.has(key)) return '';
-      keys.add(key);
-      return wrap(assemble(target, [...importers, file], within, seen), within.at(-1)!);
-    },
-  );
+  const text = readFileSync(file, 'utf8');
+  let out = '';
+  let copied = 0;
+  for (let i = 0; i < text.length; ) {
+    if (text[i] !== '@' || !/^@import(?![\w-])/i.test(text.slice(i, i + 8))) {
+      i = skip(text, i);
+      continue;
+    }
+    const start = i;
+    const end = statementEnd(text, start + 7);
+    if (end < 0) break;
+    i = text[end + 1] === '\n' ? end + 2 : end + 1;
+    const target = importTarget(withoutComments(text.slice(start + 7, end)).trim());
+    if (!target || !/^\.\.?\//.test(target[0])) continue;
+    const [rel, conditions] = target;
+    const path = resolve(dirname(file), rel);
+    const within = [...chain, conditions];
+    const key = within.join(':');
+    const keys = seen.get(path) ?? new Set<string>();
+    seen.set(path, keys);
+    out += text.slice(copied, start);
+    copied = i;
+    if (keys.has(key)) continue;
+    keys.add(key);
+    out += wrap(assemble(path, [...importers, file], within, seen), conditions);
+  }
+  return out + text.slice(copied);
 }
