@@ -27,9 +27,9 @@ export function applyOverlayStyle(el: HTMLDivElement, style: ResolvedTextStyle):
   el.style.textRendering = isCanvasFont(style.fontFamily) ? '' : 'geometricPrecision';
   el.style.lineHeight = String(style.lineHeight);
   applyOverlayDirection(el, style);
-  // The browser's CSS `text-transform` and its spell checker read it.
-  if (style.lang) el.lang = style.lang;
-  else el.removeAttribute('lang');
+  // The browser's CSS `text-transform` and its spell checker read it. Untagged text is cased as the canvas cases it,
+  // by no language's rules, so the overlay states an unknown one rather than inheriting the host page's.
+  el.lang = style.lang ?? '';
   const decorations: string[] = [];
   if (style.underline) decorations.push('underline');
   if (style.strikethrough) decorations.push('line-through');

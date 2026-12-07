@@ -245,11 +245,13 @@ describe('useTextEdit — alignment on the overlay', () => {
     expect(getOverlay(h.container)!.getAttribute('lang')).toBe('tr');
   });
 
-  it('states no language when the style has none', () => {
+  it("states an unknown language when the style has none, so the host page's does not change the casing", () => {
+    document.documentElement.lang = 'tr';
     const h = makeTrackingHarness([{ text: 'abc' }], { fontSize: 16 });
     const { result } = renderHook(() => useTextEdit(h.opts));
     act(() => result.current.startEdit('a'));
-    expect(getOverlay(h.container)!.hasAttribute('lang')).toBe(false);
+    document.documentElement.removeAttribute('lang');
+    expect(getOverlay(h.container)!.getAttribute('lang')).toBe('');
   });
 
   it('lets each paragraph find its own direction when the style states none', () => {
