@@ -143,7 +143,7 @@ function refine(a: C, b: C, guess: Pt, reach: number): Pt | null {
     f = gap(s, t);
   }
   const end = Math.hypot(...f);
-  const best = end <= start ? end : start;
+  const best = Math.min(end, start);
   if (!(best <= reach)) return null;
   return end <= start ? [s, t] : guess;
 }

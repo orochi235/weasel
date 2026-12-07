@@ -77,7 +77,7 @@ function changeCorners(path: PolygonPath, frames: readonly CornerFrame[], change
   }));
 }
 
-function commitChange(deps: ActionDeps | undefined, label: string, change: (frames: CornerFrame[], path: PolygonPath) => CornerChange): void {
+function commitChange(deps: ActionDeps | undefined, label: string, change: (frames: CornerFrame[]) => CornerChange): void {
   const dep = openPathEditOf(deps);
   const path = dep && editedPath(dep);
   if (!dep || !path) return;
@@ -163,7 +163,7 @@ export const cycleFilletAction = defineAction({
   params: CYCLE_FILLET_PARAMS,
   invoker: {
     timing: 'immediate',
-    run: (deps, params) => commitChange(deps, CYCLE_LABEL, (frames, path) => ({
+    run: (deps, params) => commitChange(deps, CYCLE_LABEL, (frames) => ({
       shape: nextCornerShape(frames[0].spec?.shape ?? DEFAULT_FILLET_SHAPE),
       share: shareOf(params),
     })),
