@@ -25,7 +25,7 @@ const FOCUSABLE = [
   'button:not([disabled])', 'a[href]', 'area[href]', 'summary', '[tabindex]:not([disabled])',
 ].join(',');
 
-const NATIVE = new Set(['button', 'input', 'select', 'textarea', 'a', 'area', 'summary', 'img', 'svg']);
+const NATIVE = new Set(['button', 'input', 'select', 'textarea', 'a', 'area', 'summary', 'img', 'svg', 'meter', 'progress']);
 
 /** Roles react-aria counts as interactive for a trigger, `img` and the
  *  described ones included. */

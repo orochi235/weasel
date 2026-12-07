@@ -48,6 +48,20 @@ describe('Focusable', () => {
     expect(focusableWarnings(warn)).toEqual([['<Focusable> child must have an interactive ARIA role.']]);
   });
 
+  it.each([
+    ['meter', <meter key="m" tabIndex={0} value={0.5} />],
+    ['progress', <progress key="p" tabIndex={0} value={0.5} />],
+  ])('takes a native %s, whose role is implicit', (_, el) => {
+    warn = vi.spyOn(console, 'warn');
+    render(
+      <TooltipTrigger>
+        <Focusable>{el}</Focusable>
+        <Tooltip>Half full</Tooltip>
+      </TooltipTrigger>,
+    );
+    expect(focusableWarnings(warn)).toEqual([]);
+  });
+
   it('makes a button a tooltip trigger once it is shown', () => {
     warn = vi.spyOn(console, 'warn');
     const { container } = render(
