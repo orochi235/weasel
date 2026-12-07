@@ -7,7 +7,13 @@ import {
   sourceRegion,
 } from '@weasel-js/loupe';
 import { contentBoxOf } from '@weasel-js/routing';
-import { drawSourceLens, type LoupeSource, resolveLoupeSource, sourceBoxIn } from '../sourceLens';
+import {
+  drawSourceLens,
+  hasArea,
+  type LoupeSource,
+  resolveLoupeSource,
+  sourceBoxIn,
+} from '../sourceLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
 import { attachFrameCell } from './frameCell';
 import type { LensCapture, LensSource } from './lensSource';
@@ -24,6 +30,8 @@ export interface PixelSourceOptions {
 
 /** Why a pixel source cannot answer: its getter has handed it no canvas yet. */
 export const NO_CANVAS = 'no canvas to read';
+/** Why a capture has no pixels: the canvas is on the page but not shown, so it has no box to read. */
+export const NOT_SHOWN = 'the canvas is not shown';
 /** Why a capture has no pixels: a captured canvas has not been drawn since the lens began reading it. */
 export const NO_FRAME = 'the canvas has no frame yet';
 
@@ -138,10 +146,11 @@ export function createPixelSource<C>({
       }, CAPTURE_HOLD_MS);
       const src = resolve();
       if (!src) return { reason: NO_CANVAS };
-      const frame = src.frame();
-      if (!frame) return { reason: NO_FRAME };
       const el = host();
       const box = sourceBoxIn(src, el);
+      if (!hasArea(box)) return { reason: NOT_SHOWN };
+      const frame = src.frame();
+      if (!frame) return { reason: NO_FRAME };
       const aim = aimIn(el, request.reticle);
       const backing = frame as { width: number; height: number };
       const rect = wholePixels(sourceRegion(aim, request.factor, request.size, box, backing));

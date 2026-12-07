@@ -63,6 +63,19 @@ describe('sourceBoxIn', () => {
     host.remove();
   });
 
+  it('gives a canvas on the page but not shown no area, rather than the whole host', () => {
+    const host = document.createElement('div');
+    const c = canvas();
+    host.append(c);
+    document.body.append(host);
+    host.getBoundingClientRect = () => ({ left: 100, top: 50, width: 300, height: 150 }) as DOMRect;
+    c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 }) as DOMRect;
+    const box = sourceBoxIn(createCanvasSource(c), host);
+    expect(box.width).toBe(0);
+    expect(box.height).toBe(0);
+    host.remove();
+  });
+
   it('measures a laid-out canvas from another document, such as an iframe', () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
@@ -134,5 +147,32 @@ describe('drawSourceLens', () => {
     });
     // 40 CSS px at 4× is 10 CSS px of the box, which the 100-px frame holds at one device px each.
     expect(drawImage).toHaveBeenCalledWith(frame, 45, 20, 10, 10, 0, 0, 40, 40);
+  });
+
+  it('draws nothing from a canvas whose box has no area', () => {
+    const source = {
+      canvas: { width: 200, height: 100 },
+      frame: () => ({ width: 200, height: 100 }),
+    } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
+    const drawImage = vi.fn();
+    const clearRect = vi.fn();
+    const ctx = {
+      save() {},
+      restore() {},
+      setTransform() {},
+      clearRect,
+      drawImage,
+      imageSmoothingEnabled: true,
+    } as unknown as CanvasRenderingContext2D;
+    drawSourceLens(ctx, {
+      aim: { x: 50, y: 25 },
+      factor: 4,
+      diameter: 40,
+      dpr: 1,
+      source,
+      box: { x: 10, y: 10, width: 0, height: 0 },
+    });
+    expect(clearRect).toHaveBeenCalled();
+    expect(drawImage).not.toHaveBeenCalled();
   });
 });

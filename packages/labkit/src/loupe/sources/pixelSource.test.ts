@@ -2,7 +2,7 @@ import type { CanvasSource } from '@weasel-js/loupe';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { drawSourceLens } from '../sourceLens';
 import type { LensSourceRequest } from './lensSource';
-import { CAPTURE_HOLD_MS, createPixelSource, NO_CANVAS, NO_FRAME } from './pixelSource';
+import { CAPTURE_HOLD_MS, createPixelSource, NO_CANVAS, NO_FRAME, NOT_SHOWN } from './pixelSource';
 
 vi.mock('../sourceLens', async (original) => ({
   ...(await original<typeof import('../sourceLens')>()),
@@ -144,5 +144,14 @@ describe('createPixelSource', () => {
     const { source } = fakeSource(null);
     const blank = createPixelSource<null>({ source, onFrame: () => {} });
     expect(await blank.capture?.(request)).toEqual({ reason: NO_FRAME });
+  });
+
+  it('captures nothing from a canvas whose box has no area', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close() {} })));
+    const { source } = fakeSource();
+    const hidden = { ...source, box: () => ({ x: 0, y: 0, width: 0, height: 0 }) } as CanvasSource;
+    const pixels = createPixelSource<null>({ source: hidden, onFrame: () => {} });
+    expect(await pixels.capture?.(request)).toEqual({ reason: NOT_SHOWN });
+    expect(createImageBitmap).not.toHaveBeenCalled();
   });
 });

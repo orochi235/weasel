@@ -42,8 +42,8 @@ const isCanvasElement = (c: SourceCanvas): c is HTMLCanvasElement => 'getBoundin
 /**
  * Where a source canvas sits over the lens's host, in the host's CSS px: its
  * own `box` if it has one, else the canvas's content box measured against the
- * host, else — for an offscreen canvas, or one not on the page — the whole
- * host.
+ * host, which has no area while the canvas is not shown, else — for an
+ * offscreen canvas, or one not on the page — the whole host.
  */
 export function sourceBoxIn(source: CanvasSource, host: HTMLElement | null): Rect {
   const own = source.box?.();
@@ -54,21 +54,22 @@ export function sourceBoxIn(source: CanvasSource, host: HTMLElement | null): Rec
   if (isCanvasElement(c) && c.isConnected) {
     // Its content box, which its buffer is stretched across: a border or padding on the canvas draws no pixels.
     const r = contentBoxOf(c);
-    if (r.width > 0 && r.height > 0) {
-      const scale = box?.scale ?? { x: 1, y: 1 };
-      return {
-        x: (r.left - (box?.left ?? 0)) / scale.x,
-        y: (r.top - (box?.top ?? 0)) / scale.y,
-        width: (r.width * r.scale.x) / scale.x,
-        height: (r.height * r.scale.y) / scale.y,
-      };
-    }
+    const scale = box?.scale ?? { x: 1, y: 1 };
+    return {
+      x: (r.left - (box?.left ?? 0)) / scale.x,
+      y: (r.top - (box?.top ?? 0)) / scale.y,
+      width: (r.width * r.scale.x) / scale.x,
+      height: (r.height * r.scale.y) / scale.y,
+    };
   }
   return { x: 0, y: 0, width: box?.width ?? c.width, height: box?.height ?? c.height };
 }
 
+/** Whether `box` covers any area: a canvas that is not shown has none, and nothing to read. */
+export const hasArea = (box: Rect): boolean => box.width > 0 && box.height > 0;
+
 /** Enlarge the pixels of `source` around `aim` into a lens' own canvas, with
- *  smoothing off. Leaves the lens clear while the source has no frame. */
+ *  smoothing off. Leaves the lens clear while the source has no frame, or `box` no area. */
 export function drawSourceLens(
   ctx: CanvasRenderingContext2D,
   opts: {
@@ -85,7 +86,7 @@ export function drawSourceLens(
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  const frame = source.frame();
+  const frame = hasArea(box) ? source.frame() : null;
   if (frame) {
     // The frame's own size: a capture taken before the canvas was resized still covers the box.
     const { sx, sy, sw, sh } = sourceRegion(
