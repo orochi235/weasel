@@ -76,6 +76,21 @@ describe('ToolRail', () => {
     expect(document.activeElement).toBe(b);
   });
 
+  it('moves Down to the button drawn below in a grid where a slot takes a cell', () => {
+    const items: ToolRailItem[] = [
+      btn('a', { group: 'g' }), { id: 'readout', group: 'g', render: () => <span>3 trials</span> },
+      btn('b', { group: 'g' }), btn('c', { group: 'g' }),
+    ];
+    renderWithIcons(<ToolRail items={items} columns={2} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    act(() => a.focus());
+    fireEvent.keyDown(a, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'c' }));
+  });
+
   it('gives a stack one button showing its active member, and presses a member from its menu', () => {
     const rect = btn('rect');
     const star = btn('star', { active: true });

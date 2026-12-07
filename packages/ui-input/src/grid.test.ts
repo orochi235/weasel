@@ -59,6 +59,18 @@ describe('rovingGridTarget', () => {
     expect(rovingGridTarget(4, 'ArrowUp', all, rows)).toBe(1);
   });
 
+  it('keeps the column past a cell holding no item, and passes over a row where one sits under it', () => {
+    // a ·
+    // b c
+    // · d
+    const holed = [[0, -1], [1, 2], [-1, 3]];
+    const four = Array(4).fill(true) as boolean[];
+    expect(rovingGridTarget(0, 'ArrowDown', four, holed)).toBe(1);
+    expect(rovingGridTarget(2, 'ArrowUp', four, holed)).toBe(null);
+    expect(rovingGridTarget(1, 'ArrowDown', four, holed)).toBe(null);
+    expect(rovingGridTarget(3, 'ArrowUp', four, holed)).toBe(2);
+  });
+
   it('goes to the last item of a short row the column runs past', () => {
     expect(rovingGridTarget(5, 'ArrowDown', all, rows)).toBe(6);
     expect(rovingGridTarget(4, 'ArrowDown', all, rows)).toBe(6);

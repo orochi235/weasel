@@ -100,17 +100,42 @@ export function rovingTarget(
   return step.handled ? step.at : null;
 }
 
-/** `items` split into rows `across` long, as a grid lays them out, a new row starting wherever the group changes. */
+/** The children of `group` that take a cell of its grid: not hidden, and not taken out of its flow. */
+function gridCells(group: Element): Element[] {
+  const view = group.ownerDocument.defaultView;
+  return Array.from(group.children).filter((c) => {
+    if ((c as HTMLElement).hidden) return false;
+    const style = view?.getComputedStyle(c);
+    return !style || (style.display !== 'none' && style.position !== 'absolute' && style.position !== 'fixed');
+  });
+}
+
+/** `items` split into rows `across` long, as a grid lays them out, a new row starting wherever the group changes.
+ *  In a group, each item sits in the cell of the group's child holding it, so a child holding no item (a slot) keeps
+ *  its cell, as `-1`. */
 function gridRows(items: readonly HTMLElement[], across: number, groupSelector?: string): number[][] {
   const columns = wholeColumns(across);
   const rows: number[][] = [];
   let group: Element | null | undefined;
+  let cells: Element[] = [];
+  let next = 0;
+  const put = (entry: number, fresh: boolean) => {
+    const row = rows[rows.length - 1];
+    if (!row || fresh || row.length >= columns) rows.push([entry]);
+    else row.push(entry);
+  };
   for (const [i, el] of items.entries()) {
     const g = groupSelector ? el.closest(groupSelector) : null;
-    const row = rows[rows.length - 1];
-    if (!row || g !== group || row.length >= columns) rows.push([i]);
-    else row.push(i);
-    group = g;
+    let fresh = g !== group;
+    if (fresh) {
+      group = g;
+      cells = g ? gridCells(g) : [];
+      next = 0;
+    }
+    const cell = cells.findIndex((c) => c.contains(el));
+    for (; next < cell; next++, fresh = false) put(-1, fresh);
+    put(i, fresh);
+    next = Math.max(next, cell) + 1;
   }
   return rows;
 }

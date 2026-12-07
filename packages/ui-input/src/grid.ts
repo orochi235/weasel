@@ -148,7 +148,17 @@ function itemUnder(row: readonly number[], at: RowSpan, lo: number, hi: number, 
   }
   if (best >= 0) return row[best];
   const nearest = Math.round(((lo + hi) / 2 - at.offset) / at.width - 0.5);
-  return row[Math.min(row.length - 1, Math.max(0, nearest))];
+  return nearestItem(row, Math.min(row.length - 1, Math.max(0, nearest)));
+}
+
+/** The item of `row` nearest its cell `j`, passing over cells that hold none; the earlier of two as near. */
+function nearestItem(row: readonly number[], j: number): number | undefined {
+  for (let d = 0; d < row.length; d++) {
+    for (const k of [j - d, j + d]) {
+      if (k >= 0 && k < row.length && row[k]! >= 0) return row[k];
+    }
+  }
+  return undefined;
 }
 
 const isStop = (enabled: boolean): boolean => enabled;
@@ -157,7 +167,8 @@ const isStop = (enabled: boolean): boolean => enabled;
  *  it does not move it. Left and Right step through the enabled items in reading order (swapped under `'rtl'`),
  *  wrapping, and Home and End go to the first and last. Up and Down move to the item under this one in the next
  *  row, by where each row sits, or to that row's nearest end when none is under it; they pass over rows where that
- *  item is disabled, and stop at the first and last rows. */
+ *  item is disabled, and stop at the first and last rows. A `-1` in a row is a cell holding no item, such as a
+ *  slot drawn among the items: Up and Down pass over a row where one sits under this item, as over a disabled one. */
 export function rovingGridTarget(
   current: number,
   key: string,
@@ -177,7 +188,7 @@ export function rovingGridTarget(
   const lo = here.offset + rows[r]!.indexOf(current) * here.width;
   for (let rr = r + step; rr >= 0 && rr < rows.length; rr += step) {
     const i = itemUnder(rows[rr]!, at(rr), lo, lo + here.width, step > 0);
-    if (i !== undefined && enabled[i]) return i;
+    if (i !== undefined && i >= 0 && enabled[i]) return i;
   }
   return null;
 }
