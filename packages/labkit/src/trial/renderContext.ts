@@ -55,6 +55,6 @@ export function createRenderContext(src: RenderContextSources): RenderContext<un
       snap: src.snap,
     },
     emit: src.emit,
-    job,
+    ...(job ? { job } : {}),
   };
 }

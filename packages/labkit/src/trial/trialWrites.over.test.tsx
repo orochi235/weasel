@@ -9,6 +9,7 @@ import { withConfigValueAt } from '../config/path';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { unruledConfigSchema } from '../instrument/serializers';
 import { createLabStore } from '../state/store';
+import type { TrialConfigChangeHandler } from './trialConfigChange';
 import { addTrial } from './trialOps';
 import { useTrialWrites } from './useTrialWrites';
 
@@ -28,7 +29,7 @@ const instrument = defineInstrument({
 });
 
 /** The app's own `over`, which keeps what it is handed and logs every write. */
-function open(initial: Record<string, unknown>) {
+function open(initial: Record<string, unknown>, handlers: TrialConfigChangeHandler[] = []) {
   const store = createLabStore({ instruments: [instrument] });
   store.setState({ trials: addTrial([], [instrument], 'Sized') });
   const trialId = store.getState().trials[0]?.id ?? '';
@@ -45,9 +46,15 @@ function open(initial: Record<string, unknown>) {
     };
     return <LabOverContext.Provider value={{ values, set }}>{children}</LabOverContext.Provider>;
   }
-  const { result } = renderHook(() => useTrialWrites({ store, trialId, instrument, schema }), {
-    wrapper: Over,
-  });
+  const mounted = {
+    current: () => null,
+    history: null,
+    changes: { mount: () => () => {}, handlers: () => handlers },
+  };
+  const { result } = renderHook(
+    () => useTrialWrites({ store, trialId, instrument, schema, mounted }),
+    { wrapper: Over },
+  );
   const history = () => store.getState().trials[0]?.history;
   return { writes: () => result.current, sets, kept, history };
 }
@@ -72,5 +79,15 @@ describe("a trial's write to the lab's `over`", () => {
     act(() => void history()?.undo());
     expect(sets.at(-1)).toEqual(['size', 10]);
     expect(kept.values.size).toBe(10);
+  });
+
+  it("runs the trial's config-change handlers, with the shared value at its path", () => {
+    const heard: [unknown, unknown][] = [];
+    const { writes } = open({ size: 1 }, [
+      (config, prev) =>
+        heard.push([(config as { size?: unknown }).size, (prev as { size?: unknown }).size]),
+    ]);
+    act(() => writes().setConfig('size', 4));
+    expect(heard).toEqual([[4, 1]]);
   });
 });

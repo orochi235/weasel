@@ -257,7 +257,7 @@ const config = f.schema({
 });
 
 setConfig('gap', AUTO);
-addTrial('demo', { gap: AUTO });
+addTrial('demo', { config: { gap: AUTO } });
 ```
 
 A field can be auto only if it says so. `.auto()` opts it in, and an auto field

@@ -5,7 +5,7 @@ import { useStore } from 'zustand/react';
 import { isAuto } from '../config/auto';
 import { resolveAutoConfig } from '../config/autoConfig';
 import { writesOver } from '../config/over';
-import { configValueAt, hasConfigPath, schemaNodeAt } from '../config/path';
+import { configValueAt, hasConfigPath, schemaNodeAt, withConfigValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import type { Instrument } from '../instrument/types';
 import type { LabStore } from '../state/store';
@@ -59,6 +59,46 @@ function warnUnknownPath(record: TrialRecord, schema: ResolvedConfig, path: stri
   }
 }
 
+/** A write to a path the config is drawn over: the lab's `over` takes it, and the handlers hear it as the trial's
+ *  own writes are heard, with the shared value at its path on both sides. */
+function useOverWrite({
+  schema,
+  stored,
+  changes,
+  ownHistory,
+  over,
+  gestures: { continuing, keyFor, recordWrite },
+}: Pick<ConfigWritesOptions, 'schema' | 'stored' | 'changes' | 'ownHistory' | 'over'> & {
+  gestures: Pick<ConfigWritesOptions['gestures'], 'continuing' | 'keyFor' | 'recordWrite'>;
+}): (path: string, value: unknown, draft: boolean) => void {
+  return useCallback(
+    (path: string, value: unknown, draft: boolean): void => {
+      if (!over.lab()) return;
+      const read = () => over.read(path);
+      const was = read();
+      if (!isAuto(value) && deepEqual(was, value)) return;
+      const put = (v: unknown) => over.write(path, v);
+      const same = continuing(path);
+      const key = keyFor(same);
+      const run = (): void => {
+        recordWrite(path, draft, same, key, stateOp(structuredClone(was), read, put));
+        over.write(path, value);
+        const record = stored();
+        const handlers = changes();
+        if (!record || handlers.length === 0) return;
+        const config = resolveAutoConfig(schema, record.config, new Set(record.auto ?? []));
+        const now = withConfigValueAt(config, path, read());
+        const prev = withConfigValueAt(config, path, was);
+        for (const handler of handlers) handler(now, prev);
+      };
+      const own = ownHistory();
+      if (own?.batch) own.batch('config.change', run, { coalesceKey: key });
+      else run();
+    },
+    [over, continuing, keyFor, recordWrite, stored, changes, schema, ownHistory],
+  );
+}
+
 /** A trial's recorded config writes: what `TrialWrites` documents as `setConfig` and `draftConfig`. */
 export function useConfigWrites({
   store,
@@ -76,16 +116,19 @@ export function useConfigWrites({
   const updateTrialState = useStore(store, (s) => s.updateTrialState);
   const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
 
+  const applyOver = useOverWrite({
+    schema,
+    stored,
+    changes,
+    ownHistory,
+    over,
+    gestures: { continuing, keyFor, recordWrite },
+  });
+
   const apply = useCallback(
     (path: string, value: unknown, draft: boolean): void => {
       if (writesOver(schema, path)) {
-        if (!over.lab()) return;
-        const read = () => over.read(path);
-        if (!isAuto(value) && deepEqual(read(), value)) return;
-        const put = (v: unknown) => over.write(path, v);
-        const same = continuing(path);
-        recordWrite(path, draft, same, keyFor(same), stateOp(structuredClone(read()), read, put));
-        over.write(path, value);
+        applyOver(path, value, draft);
         return;
       }
       const before = stored();
@@ -126,7 +169,7 @@ export function useConfigWrites({
     [
       stored,
       schema,
-      over,
+      applyOver,
       recordWrite,
       takeBackIfUnchanged,
       updateTrialConfig,

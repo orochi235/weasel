@@ -1458,6 +1458,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-06 (my call, scour fix 321): a trial's `useTrialConfigChange` handlers run for a write to a setting its
+  config is drawn over (`over`), inside the write's step, handed the trial's config with that setting's shared value
+  at its path, after and before. The instrument's `onConfigChange` still does not run for one. Why: the hook promises
+  every settings write, and the trial's config holds no value there to compare.
+
 - 2026-12-02 (audit round 140, audio, my call): the scheduler, and so `createAudioEngine`, throws a `RangeError` on
   a pass interval not shorter than the lookahead (`lookahead: 0` included), with no override. Why: every pass then
   reaches a booked event after its time, so playback jitters late and `onLate` reports a steady stream.

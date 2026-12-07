@@ -44,3 +44,22 @@ export function restoreStamps(
   for (const [id, stamp] of saved ?? []) stamps.set(id, stamp);
   seedEditStamp(Math.max(maxOf(stamps.values()), latestStamp(history)));
 }
+
+/** Run `restore`, a history's restore from `history`, with the stamps saved beside it already in `stamps`, so a
+ *  subscriber its restore notifies reads the restored ones. A restore that throws leaves `stamps` as they were. */
+export function restoringStamps(
+  stamps: Map<number, number>,
+  saved: readonly [number, number][] | undefined,
+  history: SerializedHistory,
+  restore: () => void,
+): void {
+  const was = [...stamps];
+  restoreStamps(stamps, saved, history);
+  try {
+    restore();
+  } catch (error) {
+    stamps.clear();
+    for (const [id, stamp] of was) stamps.set(id, stamp);
+    throw error;
+  }
+}

@@ -21,18 +21,20 @@ export function readTrialEdit(record: TrialRecord): TrialEdit {
   return { ...readTrialSettings(record), state: record.state };
 }
 
-/** Write a trial's settings back, and its state too when `edit` carries one. */
+/** Write a trial's settings back, and its state too when `withState`: an `undefined` state is a state, which a
+ *  saved edit drops from its data, so whether to write one cannot be read off `edit`. */
 export function writeTrialEdit(
   store: LabStore,
   trialId: string,
   edit: TrialSettings | TrialEdit,
+  withState: boolean,
 ): void {
   store.setState((s) => ({
     trials: s.trials.map((t) => {
       if (t.id !== trialId) return t;
       const { auto: _was, ...kept } = t;
       const next: TrialRecord = { ...kept, config: edit.config };
-      if ('state' in edit) next.state = edit.state;
+      if (withState) next.state = (edit as Partial<TrialEdit>).state;
       if (edit.auto && edit.auto.length > 0) next.auto = edit.auto;
       return next;
     }),

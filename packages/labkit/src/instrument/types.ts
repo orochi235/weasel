@@ -264,12 +264,16 @@ export interface Instrument<TS = unknown, TC = unknown, TItem = unknown> {
   /** The config a new trial starts from. Default: `config`'s defaults, or `{}` where the instrument declares no
    *  `config`. Read it through `defaultConfigOf`. */
   defaultConfig?: () => TC;
+  /** The state a new or reset trial opens on, from its config as `render` reads it: auto paths resolved. */
   initialState: (config: TC) => TS;
   /** The instrument's config, declared once: values, types and controls.
    *  Without it the instrument has no settings panel. */
   config?: ConfigSchema<TC>;
   /** The instrument's DOM. With `canvas`, this renders as an overlay above the
-   *  layers rather than instead of them; return `null` for canvas only. */
+   *  layers rather than instead of them; return `null` for canvas only. It is
+   *  called in a component of its own inside the trial, so the hooks it calls see
+   *  the trial's providers (`useTrialConfigChange`, `useTrialHistory`,
+   *  `useTrialTitle`). Replacing the instrument keeps that component mounted. */
   render: (ctx: RenderContext<TS, TC>) => ReactNode;
   onConfigChange?: (config: TC, prev: TC, state: TS) => TS;
   /** Moves a stored config's values to where the current schema keeps them —
