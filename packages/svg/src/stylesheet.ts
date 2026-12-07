@@ -1,6 +1,6 @@
 /** Stylesheet text read into cascade rules: conditional at-rules, layers and source order. */
 
-import { closeOfBlock, parseDeclarations, skipString, splitTopLevel, stripComments, type Declaration } from './cssScan';
+import { closeOfBlock, parseDeclarations, skipString, splitTopLevel, stripComments, unescaped, type Declaration } from './cssScan';
 import { specificity, type Specificity } from './specificity';
 import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from './media';
 import { evaluateSupports } from './supports';
@@ -40,10 +40,10 @@ export class CascadeLayers {
   private readonly children = new Map<string, string[]>();
   private anonymous = 0;
 
-  /** Declare `name` (possibly dotted) inside `parent`, keeping any earlier position; returns its full name. */
-  declare(parent: string, name: string): string {
+  /** Declare `name` inside `parent`, dotted or as its segments, keeping any earlier position; returns its full name. */
+  declare(parent: string, name: string | readonly string[]): string {
     let full = parent;
-    for (const segment of name.split('.')) {
+    for (const segment of typeof name === 'string' ? name.split('.') : name) {
       const child = full ? `${full}.${segment}` : segment;
       const siblings = this.children.get(full) ?? [];
       if (!siblings.includes(child)) {
@@ -95,14 +95,17 @@ export function parseStylesheet(
   return rules;
 }
 
-const IDENT = '-?[a-zA-Z_\\u0080-\\uffff][\\w\\u0080-\\uffff-]*';
+const ESCAPE = '\\\\(?:[0-9a-fA-F]{1,6}(?:\\r\\n|[ \\t\\n\\r\\f])?|[^\\n\\r\\f0-9a-fA-F])';
+/** A CSS identifier: `--` or a name-start character, an optional `-` before it, then name characters, any escaped. */
+const IDENT = `(?:--|-?(?:[a-zA-Z_\\u0080-\\uffff]|${ESCAPE}))(?:[\\w\\u0080-\\uffff-]|${ESCAPE})*`;
 const LAYER_NAME = new RegExp(`^${IDENT}(?:\\.${IDENT})*$`);
+const SEGMENT = new RegExp(IDENT, 'g');
 
-/** The names in a `@layer` prelude, or null when any is malformed. */
-function layerNames(prelude: string): string[] | null {
+/** The names in a `@layer` prelude, each as its segments unescaped, or null when any is malformed. */
+function layerNames(prelude: string): string[][] | null {
   if (!prelude.trim()) return [];
   const names = splitTopLevel(prelude, ',').map((n) => n.trim());
-  return names.every((n) => LAYER_NAME.test(n)) ? names : null;
+  return names.every((n) => LAYER_NAME.test(n)) ? names.map((n) => (n.match(SEGMENT) ?? []).map(unescaped)) : null;
 }
 
 const AT_RULE = /^@([\w-]+)\s*([\s\S]*)$/;

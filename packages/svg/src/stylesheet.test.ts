@@ -21,3 +21,14 @@ describe('stylesheet scanning', () => {
     expect(fill('&lt;!-- rect { fill: #0f0 } --&gt;')).toBe('#0f0');
   });
 });
+
+describe('layer names', () => {
+  it('opens a layer whose name starts with a double hyphen', () => {
+    expect(fill('@layer --theme { rect { fill: #f00 } }')).toBe('#f00');
+  });
+
+  it('opens one layer for a name and its escaped spelling', () => {
+    expect(fill('@layer th\\65 me { rect { fill: #f00 } }')).toBe('#f00');
+    expect(fill('@layer th\\65 me; @layer other { rect { fill: #0f0 } } @layer theme { rect { fill: #f00 } }')).toBe('#0f0');
+  });
+});
