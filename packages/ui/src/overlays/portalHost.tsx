@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { UNSAFE_PortalProvider, useUNSAFE_PortalContext } from 'react-aria';
-import { nearestPortalHost } from '@weasel-js/gestures';
+import { nearestPortalHost, subscribePortalHosts } from '@weasel-js/gestures';
 
 export { nearestPortalHost };
 
@@ -129,8 +129,18 @@ export function useOverlayPortal(explicit?: Element | null): {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const assigned = useAssignedPortalContainer(explicit);
   const choosing = assigned === undefined;
-  // Once per anchor rather than per render: every Tooltip renders this hook, open or not.
-  const nearest = useMemo(() => (choosing ? nearestPortalHost(anchorEl) : null), [choosing, anchorEl]);
+  // Once per anchor rather than per render: every Tooltip renders this hook, open or not. Again when a theme or
+  // host attribute changes anywhere in the anchor's document.
+  const found = useMemo(() => (choosing ? nearestPortalHost(anchorEl) : null), [choosing, anchorEl]);
+  const [since, setSince] = useState<{ from: HTMLElement; host: HTMLElement | null } | null>(null);
+  useEffect(() => {
+    if (!choosing || !anchorEl) return undefined;
+    return subscribePortalHosts(anchorEl.ownerDocument, () => {
+      const host = nearestPortalHost(anchorEl);
+      setSince((was) => (was?.from === anchorEl && was.host === host ? was : { from: anchorEl, host }));
+    });
+  }, [choosing, anchorEl]);
+  const nearest = choosing && since?.from === anchorEl ? since.host : found;
   const container = (choosing ? nearest : assigned) ?? undefined;
   const getContainer = useCallback(() => (container as HTMLElement | undefined) ?? null, [container]);
   // The body said outright, rather than `null`, which reads below as no provider: it must beat an outer overlay's
