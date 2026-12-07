@@ -1,4 +1,4 @@
-import type { Path } from '@weasel-js/geom';
+import { boundsOfPath, type Path, type RectPath } from '@weasel-js/geom';
 import {
   type CommandPaint,
   type CommandStroke,
@@ -57,7 +57,7 @@ const BOLD_MITER_LIMIT = 4;
  * A rect over every glyph's ink, for the shading and soft mask a gradient fill needs bounds for.
  * An em past each slot on every side covers any glyph the face draws, oblique ones included.
  */
-function inkBox(seg: TextSegment, dx: number, dy: number): Path {
+function inkBox(seg: TextSegment, dx: number, dy: number): RectPath {
   const { fontSize: s, baselineY, rotate, x, advance } = seg.glyphs[0].g;
   if (rotate) {
     // A turned glyph is alone in its segment; this reaches past its ink at any angle.
@@ -71,6 +71,20 @@ function inkBox(seg: TextSegment, dx: number, dy: number): Path {
     x1 = Math.max(x1, g.x + g.advance);
   }
   return { kind: 'rect', x: x0 + dx - s, y: baselineY + dy - 1.5 * s, width: x1 - x0 + 2 * s, height: 2.5 * s };
+}
+
+/** `inkBox` grown over each glyph outline that reaches past it, as a swash can. */
+function outlinedInkBox(ctx: PageCtx, seg: TextSegment, dx: number, dy: number): RectPath {
+  const box = inkBox(seg, dx, dy);
+  let [x0, y0, x1, y1] = [box.x, box.y, box.x + box.width, box.y + box.height];
+  for (const { g } of seg.glyphs) {
+    const outline = isSpace(g.cp) ? null : placedOutline(ctx, g, dx, dy);
+    if (!outline || !hasOutline(outline)) continue;
+    const b = boundsOfPath(outline);
+    [x0, y0] = [Math.min(x0, b.x), Math.min(y0, b.y)];
+    [x1, y1] = [Math.max(x1, b.x + b.width), Math.max(y1, b.y + b.height)];
+  }
+  return { kind: 'rect', x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
 /**
@@ -267,7 +281,7 @@ export async function writeSegment(
   if (!solidFill) {
     out.op('q');
     textObject(ctx, seg, CLIP, dx, dy);
-    await writeCommands(ctx, [{ kind: 'path', path: box, fill: { paint: fill } }], state);
+    await writeCommands(ctx, [{ kind: 'path', path: outlinedInkBox(ctx, seg, dx, dy), fill: { paint: fill } }], state);
     out.op('Q');
     // A second text object would be extracted as a second copy of the text.
     if (stroke) await paintOutlines(ctx, seg, cmd, dx, dy, state, 'stroke');

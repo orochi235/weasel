@@ -219,6 +219,13 @@ describe('writeText', () => {
     }
   });
 
+  it('shades a gradient over the whole of a glyph whose outline reaches past its slot', async () => {
+    const swash: PdfFontSource = { ...registryFontSource, outline: () => 'M0 0 L4 0 L4 -0.5 Z' };
+    const { content } = await render(textCmd([run('H', { fill: { paint: GRADIENT } })]), swash);
+    const [x, , width] = content.match(/^(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) re$/m)!.slice(1).map(Number);
+    expect(x + width).toBeGreaterThanOrEqual(10 + 4 * SIZE);
+  });
+
   it('reports an outline source that throws with its error, not as a missing glyph', async () => {
     const fonts: PdfFontSource = {
       embedding: async () => null,
