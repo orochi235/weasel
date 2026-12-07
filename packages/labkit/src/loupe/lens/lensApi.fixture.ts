@@ -27,7 +27,11 @@ export function lensApiFixture(): LensActionApi<string> & {
     focus: (lensId: string | null) => {
       focused = lensId;
     },
-    current: () => focused ?? lensesOf(scene).at(-1)?.lensId ?? null,
+    // As the host api does: a focused lens since closed falls back to the latest.
+    current: () =>
+      focused !== null && settingsOf(scene, focused)
+        ? focused
+        : (lensesOf(scene).at(-1)?.lensId ?? null),
     add: (at?: LoupePoint) => {
       if (lensesOf(scene).length >= MAX_LENSES) return null;
       const lensId = `l${n++}`;
