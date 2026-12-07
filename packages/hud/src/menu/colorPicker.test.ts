@@ -25,6 +25,15 @@ describe('hexColor', () => {
 describe('withColorPickers', () => {
   const ctrl = (held?: string) => ({ colorValue: (e: MenuColorEntry) => held ?? e.value, setColor: vi.fn() });
 
+  it('offers a palette color once however it is spelled, so one radio row is checked', () => {
+    const c = ctrl('#ff0000');
+    const picker = withColorPickers([fill('#ff0000')], ['#ff0000', '#FF0000', '#f00', '#ff0000', '#00ff00'], () => c)
+      .entries[0] as MenuSubmenuEntry;
+    const rows = picker.entries.filter((e): e is MenuItemEntry => e.kind === 'item');
+    expect(rows.map((e) => e.checked)).toEqual([true, false]);
+    expect(new Set(picker.entries.map((e) => e.key)).size).toBe(picker.entries.length);
+  });
+
   it('checks no opaque swatch for a translucent color a picker without alpha holds', () => {
     const c = ctrl('#00000080');
     const picker = withColorPickers([fill('#00000080')], ['#000000', '#ffffff'], () => c).entries[0] as MenuSubmenuEntry;
