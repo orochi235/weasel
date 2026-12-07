@@ -28,4 +28,15 @@ describe('the line pass’s joins', () => {
     // Inside the outer miter, on the incoming leg's side of the bisector.
     expect(inked(px, { x: c.x + 1.2, y: c.y + 3 })).toBe(true);
   });
+
+  it('bevels a turn too sharp to miter, filling the outside of it', () => {
+    // Right along the screen, then back 160 degrees, up and to the left.
+    const joint = ahead(6, 0);
+    const turn = (160 * Math.PI) / 180;
+    const points = [ahead(6, -2), joint, ahead(6, 2 * Math.cos(turn), 2 * Math.sin(turn))];
+    const px = drawLines([{ runs: [{ points }], color: INK, width: 40, head: null }], { cam: level });
+    const j = screen(joint, level);
+    // Past the incoming leg's square end and behind the outgoing leg's, inside the bevel below the joint.
+    expect(inked(px, { x: j.x + 2, y: j.y + 1 })).toBe(true);
+  });
 });

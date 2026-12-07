@@ -88,22 +88,30 @@ describe('packLines', () => {
 
   it('gives every segment of a headed run the head’s three vertices, for the one holding its base to draw', () => {
     const vs = vertices(packLines([line([v(0), v(1), v(2)])]));
-    expect(vs).toHaveLength(2 * 9);
-    expect(vs.map(role).filter((r) => r >= ROLE_HEAD_BASE)).toEqual([
+    expect(vs).toHaveLength(2 * 9 + 3);
+    expect(vs.map(role).filter((r) => r === ROLE_HEAD_BASE || r === ROLE_TIP)).toEqual([
       ROLE_HEAD_BASE, ROLE_HEAD_BASE, ROLE_TIP, ROLE_HEAD_BASE, ROLE_HEAD_BASE, ROLE_TIP,
     ]);
     expect(vs[6].slice(0, 6)).toEqual([0, 0, 0, 1, 0, 0]);
   });
 
-  it('packs a headless line as shaft alone', () => {
+  it('packs a headless line as shaft and the bevel at each joint', () => {
     const vs = vertices(packLines([line([v(0), v(1), v(2)], { head: null })]));
-    expect(vs).toHaveLength(12);
+    expect(vs).toHaveLength(12 + 3);
     expect(vs.every((x) => x[15] === 0)).toBe(true);
+  });
+
+  it('follows each segment that meets another with a bevel from it, through the joint, to the next point', () => {
+    const vs = vertices(packLines([line([v(0), v(1), v(1, 1)], { head: null })]));
+    const join = vs.slice(6, 9);
+    expect(join.map((x) => x.slice(9, 11))).toEqual([[ROLE_JOIN, -1], [ROLE_JOIN, 0], [ROLE_JOIN, 1]]);
+    for (const x of join) expect(x.slice(0, 9)).toEqual([0, 0, 0, 1, 0, 0, 1, 1, 0]);
+    expect(join[0].slice(11, 13)).toEqual([1, 1]);
   });
 
   it('carries each vertex the neighbor past its own end, a free end itself', () => {
     const vs = vertices(packLines([line([v(0), v(1), v(2, 1), v(3, 1)], { head: null })]));
-    const adj = (seg: number, r: number) => vs.slice(seg * 6, seg * 6 + 6).find((x) => role(x) === r)!.slice(6, 9);
+    const adj = (seg: number, r: number) => vs.slice(seg * 9, seg * 9 + 6).find((x) => role(x) === r)!.slice(6, 9);
     expect(adj(1, ROLE_BACK)).toEqual([0, 0, 0]);
     expect(adj(1, ROLE_SHAFT_END)).toEqual([3, 1, 0]);
     expect(adj(0, ROLE_BACK)).toEqual([0, 0, 0]);
@@ -113,14 +121,14 @@ describe('packLines', () => {
   it('wraps a closed run’s neighbors round its closing edge', () => {
     const square = [v(0), v(1), v(1, 1), v(0, 1)];
     const vs = vertices(packLines([{ runs: [{ points: square, closed: true }], color: INK }]));
-    expect(vs).toHaveLength(4 * 6);
+    expect(vs).toHaveLength(4 * 9);
     expect(vs[0].slice(6, 9)).toEqual([0, 1, 0]);
-    expect(vs.at(-1)!.slice(0, 6)).toEqual([0, 1, 0, 0, 0, 0]);
+    expect(vs.at(-1)!.slice(0, 9)).toEqual([0, 1, 0, 0, 0, 0, 1, 0, 0]);
   });
 
   it('carries each segment’s length, its end’s distance from the run’s end, and the run’s length', () => {
     const vs = vertices(packLines([line([v(0), v(1), v(3), v(4)], { head: null })]));
-    expect([0, 6, 12].map((i) => vs[i].slice(11, 14))).toEqual([[1, 3, 4], [2, 1, 4], [1, 0, 4]]);
+    expect([0, 9, 18].map((i) => vs[i].slice(11, 14))).toEqual([[1, 3, 4], [2, 1, 4], [1, 0, 4]]);
   });
 
   it('keeps a short last segment’s length exact at the end of a very long run', () => {

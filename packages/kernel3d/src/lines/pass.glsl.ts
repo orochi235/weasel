@@ -1,6 +1,6 @@
 import { LOG_DEPTH_GLSL } from '../logDepth';
 import { HEAD_OVERDRAW } from './head';
-import { ROLE_SHAFT_END, ROLE_TIP } from './pack';
+import { ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP } from './pack';
 
 /**
  * A line is expanded in screen space after projection: its width and its head
@@ -32,7 +32,7 @@ uniform mat4 u_viewProjection;
 uniform vec2 u_halfViewport;
 out vec4 v_color;
 const float OVERDRAW = ${HEAD_OVERDRAW.toFixed(3)};
-/* How far a bisector may stretch before the corner is let go; a hairpin would run to infinity. */
+/* How far a bisector may stretch before the corner is let go for a bevel; a hairpin would run to infinity. */
 const float MITER_LIMIT = 4.0;
 const vec4 CULLED = vec4(0.0, 0.0, 2.0, 1.0);
 
@@ -129,8 +129,9 @@ vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, float segLen, float toEnd, bool a
   bool cutTo = nb < 0.0;
   float tA = cutFrom ? na / (na - nb) : 0.0;
   float tB = cutTo ? na / (na - nb) : 1.0;
-  vec4 ca = mix(ca0, cb0, tA);
-  vec4 cb = mix(ca0, cb0, tB);
+  /* An uncut end keeps its own clip position bit for bit, so the bevel at it, which reads the same point, agrees. */
+  vec4 ca = cutFrom ? mix(ca0, cb0, tA) : ca0;
+  vec4 cb = cutTo ? mix(ca0, cb0, tB) : cb0;
   if (ca.w <= 0.0 || cb.w <= 0.0) return CULLED;
   vec2 sa = screenOf(ca);
   vec2 sb = screenOf(cb);
@@ -147,7 +148,8 @@ vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, float segLen, float toEnd, bool a
   vec4 c = mix(ca0, cb0, atEnd ? fEnd : tA);
   vec2 miter = perp;
   float stretch = 1.0;
-  /* Only an end that meets its neighbor miters; a shaft cut short under the head, or at the near plane, stays square. */
+  /* Only an end that meets its neighbor miters; a shaft cut short under the head, or at the near plane, stays square,
+     as does one past the miter limit, where the joint's bevel fills the outside of the turn. */
   if (atEnd ? l.cut <= toEnd && !cutTo : !cutFrom) {
     vec4 cc = atEnd ? cb0 : ca0;
     vec4 cj = u_viewProjection * vec4(a_adj, 1.0);
@@ -176,6 +178,37 @@ vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, float segLen, float toEnd, bool a
   return c;
 }
 
+/* A bevel vertex at the joint between this segment, from a_from, and the next, to a_adj. It fills the outside of the
+   turn where the miter is let go, so it reads the corner exactly as the two shaft ends there do, and is dropped
+   wherever they miter or either stops short of the joint. */
+vec4 joinVertex(Layout l, vec4 cp, vec4 cj, float toEnd, float side) {
+  vec4 cn = u_viewProjection * vec4(a_adj, 1.0);
+  float np = cp.z + cp.w;
+  float nj = cj.z + cj.w;
+  float nn = cn.z + cn.w;
+  if (nj < 0.0 || l.cut > toEnd) return CULLED;
+  if (np < 0.0) cp = mix(cp, cj, np / (np - nj));
+  if (nn < 0.0) cn = mix(cj, cn, nj / (nj - nn));
+  if (cp.w <= 0.0 || cj.w <= 0.0 || cn.w <= 0.0) return CULLED;
+  vec2 sj = screenOf(cj);
+  vec2 dIn = sj - screenOf(cp);
+  vec2 dOut = screenOf(cn) - sj;
+  float lIn = length(dIn);
+  float lOut = length(dOut);
+  if (lIn <= 0.0 || lOut <= 0.0) return CULLED;
+  dIn = dIn / lIn;
+  dOut = dOut / lOut;
+  vec2 pIn = vec2(-dIn.y, dIn.x);
+  vec2 pOut = vec2(-dOut.y, dOut.x);
+  float bL = length(pIn + pOut);
+  if (bL > 0.0001 && 0.5 * bL > 1.0 / MITER_LIMIT) return CULLED;
+  /* The outside of a turn to the left is to the right. */
+  float outer = dIn.x * dOut.y - dIn.y * dOut.x > 0.0 ? -1.0 : 1.0;
+  vec2 off = side < -0.5 ? pIn : side > 0.5 ? pOut : vec2(0.0);
+  cj.xy += off * outer * l.shaft / u_halfViewport * cj.w;
+  return cj;
+}
+
 void main() {
   v_color = a_color;
   vec4 ca0 = u_viewProjection * vec4(a_from, 1.0);
@@ -187,7 +220,9 @@ void main() {
   float role = a_corner.x;
   float side = a_corner.y;
   Layout l = layoutOf();
-  if (role > ${(ROLE_SHAFT_END + 0.5).toFixed(1)}) {
+  if (role > ${(ROLE_JOIN - 0.5).toFixed(1)}) {
+    gl_Position = joinVertex(l, ca0, cb0, toEnd, side);
+  } else if (role > ${(ROLE_SHAFT_END + 0.5).toFixed(1)}) {
     gl_Position = headVertex(l, ca0, cb0, segLen, toEnd, role > ${(ROLE_TIP - 0.5).toFixed(1)}, side);
   } else {
     gl_Position = shaftVertex(l, ca0, cb0, segLen, toEnd, role > 0.5, side);

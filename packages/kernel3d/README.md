@@ -204,7 +204,7 @@ pass.draw(
 
 - **Widths are pixels.** Each line is widened after projection, so its shaft and
   head are the same size near the camera and far from it. Corners miter along
-  the bisector, up to a limit past which a hairpin keeps a notch.
+  the bisector, up to a limit past which they bevel, as canvas and SVG do.
 - **A trim is a `StrokeTrim`, measured in the line's own space** before `model`
   places it, through geom's length table and stroke's `resolveTrim`, as a 2D
   stroke's is. It is applied when packing, so an animated trim repacks.

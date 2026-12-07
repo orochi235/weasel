@@ -49,6 +49,8 @@ export const ROLE_BACK = 0;
 export const ROLE_SHAFT_END = 1;
 export const ROLE_HEAD_BASE = 2;
 export const ROLE_TIP = 3;
+/** A vertex of the bevel at a joint: side -1 the incoming segment's outer corner, 0 the joint, 1 the outgoing's. */
+export const ROLE_JOIN = 4;
 
 /** `[role, side]` per vertex: two triangles of shaft, then, on every segment of a headed run, the head's one. */
 const SHAFT_CORNERS = [
@@ -56,6 +58,8 @@ const SHAFT_CORNERS = [
   [ROLE_BACK, -1], [ROLE_SHAFT_END, 1], [ROLE_SHAFT_END, -1],
 ] as const;
 const HEAD_CORNERS = [[ROLE_HEAD_BASE, -1], [ROLE_HEAD_BASE, 1], [ROLE_TIP, 0]] as const;
+/** The bevel at a joint, which the pass draws only where the miter is let go. */
+const JOIN_CORNERS = [[ROLE_JOIN, -1], [ROLE_JOIN, 0], [ROLE_JOIN, 1]] as const;
 
 const flat = (points: readonly Vec3[]): number[] => points.flatMap((p) => [p.x, p.y, p.z]);
 const dist = (a: Vec3, b: Vec3): number => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
@@ -115,12 +119,13 @@ function windowRun(
 /**
  * `lines` as the line pass draws them: six vertices a segment, three more on
  * each segment of a headed run for the head, which the segment holding the
- * head's base draws, `LINE_FLOATS` floats each, laid out as
+ * head's base draws, and three after each segment that meets another for the
+ * bevel there, `LINE_FLOATS` floats each, laid out as
  *
  * | floats | holds |
  * |---|---|
  * | 0–2, 3–5 | the segment's two ends, in the world less `origin` |
- * | 6–8 | the point past this vertex's own end, so the shaft can miter |
+ * | 6–8 | the point past this vertex's own end, so the shaft can miter; for a bevel, the point after the joint |
  * | 9, 10 | role and side |
  * | 11–13 | the segment's length, its end's distance from the run's end, and the run's length, in the line's own units |
  * | 14–17 | half the shaft's width in pixels, then the head's `lenRatio`, `maxShare` and `aspect` (`lenRatio` 0: no head) |
@@ -150,7 +155,9 @@ export function packLines(lines: readonly Line3[], origin: Vec3 = { x: 0, y: 0, 
     for (const run of visibleRuns(line)) {
       const headed = run.headed ? head : null;
       const segments = run.closed ? run.points.length : run.points.length - 1;
-      vertices += segments * (SHAFT_CORNERS.length + (headed ? HEAD_CORNERS.length : 0));
+      const joints = run.closed ? segments : segments - 1;
+      vertices += segments * (SHAFT_CORNERS.length + (headed ? HEAD_CORNERS.length : 0))
+        + joints * JOIN_CORNERS.length;
       runs.push({ run, placed: run.points.map(placed), shaftHalf, head: headed, color: line.color });
     }
   }
@@ -186,25 +193,30 @@ function packRun(out: Float32Array, k: number, { run, placed, shaftHalf, head, c
   const reach = lengths[segments - 1];
   const [lenRatio, maxShare, aspect] = head ? [head.lenRatio, head.maxShare, head.aspect] : [0, 0, 0];
   const [r, g, bl, alpha] = color;
+  const put = (a: Vec3, b: Vec3, adj: Vec3, role: number, side: number, i: number) => {
+    out[k++] = a.x; out[k++] = a.y; out[k++] = a.z;
+    out[k++] = b.x; out[k++] = b.y; out[k++] = b.z;
+    out[k++] = adj.x; out[k++] = adj.y; out[k++] = adj.z;
+    out[k++] = role; out[k++] = side;
+    out[k++] = lengths[i]; out[k++] = toEnd[i]; out[k++] = total;
+    out[k++] = shaftHalf; out[k++] = lenRatio; out[k++] = maxShare; out[k++] = aspect;
+    out[k++] = apex.x; out[k++] = apex.y; out[k++] = apex.z;
+    out[k++] = apexBack.x; out[k++] = apexBack.y; out[k++] = apexBack.z; out[k++] = reach;
+    out[k++] = r; out[k++] = g; out[k++] = bl; out[k++] = alpha;
+  };
   for (let i = 0; i < segments; i++) {
     const a = at(i);
     const b = at(i + 1);
+    const meets = run.closed || i + 2 <= n - 1;
     // A free end has no neighbor; pointing at itself, it keeps its own perpendicular.
     const before = run.closed || i > 0 ? at(i - 1) : a;
-    const after = run.closed || i + 2 <= n - 1 ? at(i + 2) : b;
+    const after = meets ? at(i + 2) : b;
     const corners = head ? [...SHAFT_CORNERS, ...HEAD_CORNERS] : SHAFT_CORNERS;
     for (const [role, side] of corners) {
-      const adj = role === ROLE_BACK ? before : role === ROLE_SHAFT_END ? after : b;
-      out[k++] = a.x; out[k++] = a.y; out[k++] = a.z;
-      out[k++] = b.x; out[k++] = b.y; out[k++] = b.z;
-      out[k++] = adj.x; out[k++] = adj.y; out[k++] = adj.z;
-      out[k++] = role; out[k++] = side;
-      out[k++] = lengths[i]; out[k++] = toEnd[i]; out[k++] = total;
-      out[k++] = shaftHalf; out[k++] = lenRatio; out[k++] = maxShare; out[k++] = aspect;
-      out[k++] = apex.x; out[k++] = apex.y; out[k++] = apex.z;
-      out[k++] = apexBack.x; out[k++] = apexBack.y; out[k++] = apexBack.z; out[k++] = reach;
-      out[k++] = r; out[k++] = g; out[k++] = bl; out[k++] = alpha;
+      put(a, b, role === ROLE_BACK ? before : role === ROLE_SHAFT_END ? after : b, role, side, i);
     }
+    // The bevel at b carries the segment coming into it, so it is cut under the head where that segment's end is.
+    if (meets) for (const [role, side] of JOIN_CORNERS) put(a, b, after, role, side, i);
   }
   return k;
 }
