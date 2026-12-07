@@ -371,4 +371,17 @@ describe('worldPickIndex', () => {
     scene.overrides.clear(id!);
     expect(worldPickIndex(world).nearestOnRay(ray, null)).toBeNull();
   });
+
+  it('projects a node’s screen box with the data its override shows it with', () => {
+    const scene = createScene<TestData, TestLayer, Pose3>({ composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'solids' }],
+      initial: [{ kind: 'mark', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 4 }), data: {} }],
+    });
+    const [id] = [...scene.renderOrder()];
+    const vp: Viewport3d = { camera: createCamera({ distance: 10 }), width: WIDTH, height: HEIGHT };
+    const world: World3d<TestData, TestLayer> = { scene, viewport: () => vp, bounds: boundsOfTestNode };
+    const stored = screenBoxOf(world, id!, vp)!;
+    scene.overrides.set(id!, { data: (d: TestData) => ({ ...d, round: true }) } as never);
+    expect(screenBoxOf(world, id!, vp)!.width).toBeGreaterThan(stored.width);
+  });
 });

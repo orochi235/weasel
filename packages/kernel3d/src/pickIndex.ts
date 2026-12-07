@@ -17,7 +17,7 @@ import {
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
 import { padQuery } from './snap/boxIndex';
-import { boxAt, boxIndexable, inWorld, worldBoxes, worldPoseOf, type Node3d, type World3d } from './world';
+import { boxIndexable, inWorld, worldBoxes, type Node3d, type World3d } from './world';
 
 /** Whether the asking view draws `layer`. */
 type LayerGate = (layer: string) => boolean;
@@ -41,8 +41,7 @@ export function screenBoxOf<TData, TLayer extends string>(
   viewport: Viewport3d,
 ): ScreenRect | null {
   const node = world.scene.get(id) as Node3d<TData, TLayer> | undefined;
-  const pose = node && worldPoseOf(world.scene, id);
-  const box = node && pose && boxAt(world, node, pose);
+  const box = node && worldBoxes(world, 'shown')(node);
   const vp = inWorld(world, viewport);
   return box ? projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp)) : null;
 }

@@ -1,4 +1,4 @@
-import type { SnapProbeAt } from '@weasel-js/core/engine';
+import { nodeAsShown, type SnapProbeAt } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/routing';
 import { add, dot, scale, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { boxAt, measuredBoxAt, withDescendants, worldPoses, type Node3d, type World3d } from '../world';
@@ -19,7 +19,10 @@ export function subjectOf<TData, TLayer extends string>(
 ): Subject3d | null {
   const { scene } = world;
   const poseOf = worldPoses(scene, 'shown');
-  const nodeOf = (id: string) => scene.get(id as NodeId) as Node3d<TData, TLayer> | undefined;
+  const nodeOf = (id: string) => {
+    const node = scene.get(id as NodeId) as Node3d<TData, TLayer> | undefined;
+    return node && nodeAsShown(scene.overrides, node);
+  };
   const lead = ids.find((id) => nodeOf(id) !== undefined);
   if (lead === undefined) return null;
   const leadPose = poseOf(lead as NodeId);
