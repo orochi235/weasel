@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-`applyCamera` draws a view with an unusable zoom or pan as `labScreenToWorld` reads it, so a saved zoom of 0 no longer collapses the drawing while picking still works.
+`applyCamera` draws a view with a zoom of 0 or an unusable pan where `labScreenToWorld` picks it.
 
 <!-- entry: fix -->
