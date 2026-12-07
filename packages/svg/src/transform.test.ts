@@ -76,3 +76,25 @@ describe('parseTransform: function names', () => {
     }
   });
 });
+
+describe('parseTransform: finite arguments that compose past the finite', () => {
+  it('ignores the list with a warning', () => {
+    const r = read('scale(1e200) scale(1e200)');
+    expect(r.m).toEqual(IDENTITY_MATRIX);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toMatch(/not finite/);
+  });
+});
+
+describe('formatMatrix', () => {
+  it('keeps a small scale that fixed places would round to 0', () => {
+    const m = formatMatrix([0.0000004, 0, 0, 0.0000004, 10, 20])!;
+    const back = parseTransform(m);
+    expect(back[0]).toBeCloseTo(0.0000004, 12);
+    expect(back[3]).toBeCloseTo(0.0000004, 12);
+  });
+
+  it('writes an ordinary matrix as before', () => {
+    expect(formatMatrix([0.5, 0, 0, 2, 10.25, 20])).toBe('matrix(0.5 0 0 2 10.25 20)');
+  });
+});

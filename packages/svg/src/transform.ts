@@ -82,7 +82,8 @@ function functionMatrix(name: string, nums: readonly number[]): Matrix {
  * local coordinates. A list that does not parse whole (an unknown function, a
  * function with the wrong number of arguments, an argument that is not a
  * number, or text between functions) is ignored whole, as browsers ignore it,
- * with a warning.
+ * with a warning. So is one whose finite arguments compose into a matrix that
+ * is not finite.
  */
 export function parseTransform(
   attr: string | null | undefined,
@@ -110,6 +111,10 @@ export function parseTransform(
       return IDENTITY_MATRIX;
     }
     result = multiply(result, functionMatrix(name, nums));
+  }
+  if (!result.every(Number.isFinite)) {
+    onWarn?.(`transform "${attr}" composes to a matrix that is not finite; it is ignored`);
+    return IDENTITY_MATRIX;
   }
   return result;
 }
