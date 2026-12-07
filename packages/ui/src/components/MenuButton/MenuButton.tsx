@@ -6,7 +6,7 @@ import { Caret } from '../Caret';
 import { useMenuTrigger } from '../Menu/useMenuTrigger';
 import f from '../Field/Field.module.css';
 import s from './MenuButton.module.css';
-import { ButtonTooltip, type TooltipFields } from '../Tooltip/buttonTooltip';
+import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/buttonTooltip';
 import { useDisabled, type DisableableProps } from '../Disabled';
 import type { ListOption } from '../listOption';
 
@@ -77,7 +77,8 @@ export function MenuButton<T extends string = string>({
   ref,
 }: MenuButtonProps<T>) {
   const off = useDisabled({ disabled, disabledReason }).disabled;
-  const trigger = useMenuTrigger(portalContainer);
+  const held = useButtonAccess({ disabled, disabledReason, holdsValue: current === true }).state !== 'enabled';
+  const trigger = useMenuTrigger(portalContainer, held);
   // A row runs the `onAction` of the latest render, not the one the menu opened under.
   const latestAction = useLatest(onAction);
   const triggerButtonRef = trigger.button;

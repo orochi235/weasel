@@ -52,6 +52,19 @@ describe('a MenuButton in a read-only scope', () => {
   });
 });
 
+describe('an open MenuButton that becomes disabled', () => {
+  it('closes its menu, so no row runs', () => {
+    const onAction = vi.fn();
+    const view = render(<MenuButton label="Edit" items={ITEMS} onAction={onAction} />);
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }), { detail: 1 });
+    const row = screen.getByRole('menuitem', { name: 'Garden' });
+    view.rerender(<MenuButton label="Edit" items={ITEMS} onAction={onAction} disabled disabledReason="Locked" />);
+    fireEvent.click(row);
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+});
+
 describe('a bare MenuButton disabled for a reason', () => {
   it('is marked data-disabled, and dimmed and kept from its hover color by that mark', () => {
     render(<MenuButton bare label="Dashboard" disabled disabledReason="No pages yet" items={ITEMS} />);
