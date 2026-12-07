@@ -51,4 +51,17 @@ describe('bridgeAnchorsAction', () => {
     const ok = setup(twoLines(), [1, 2]);
     expect(bridgeAnchorsAction.enabled!(ok.deps, undefined, undefined, { tension: 1e308 })).not.toBe(true);
   });
+
+  it('is unavailable with a tension on a node drawn through a representation, which keeps no handles', () => {
+    const { deps, dep, commits } = setup(twoLines(), [1, 2]);
+    const representation = { kind: 'controls', editPath: (p: PolygonPath) => p, store: (p: PolygonPath, form: { kind: string }) => ({ path: p, form }) };
+    Object.assign(dep, {
+      extensions: [{ id: 'controls', representation }],
+      getNodeShape: () => ({ pose: twoLines(), data: { representation: { kind: 'controls' } } }),
+    });
+    expect(bridgeAnchorsAction.enabled!(deps, undefined, undefined, { tension: 0.4 })).not.toBe(true);
+    run(bridgeAnchorsAction, deps, { tension: 0.4 });
+    expect(commits).toHaveLength(0);
+    expect(bridgeAnchorsAction.enabled!(deps, undefined, undefined, { tension: 0 })).toBe(true);
+  });
 });
