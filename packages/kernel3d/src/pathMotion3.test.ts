@@ -70,6 +70,23 @@ describe('pathMotion3', () => {
     near(quatRotate(p.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 1, z: 0 });
   });
 
+  it('keeps a class descriptor’s inherited methods and their receiver', () => {
+    class Boxed implements PoseDescriptor<Pose3, string> {
+      side = 2;
+      getBounds() { return { x: 0, y: 0, width: this.side, height: this.side }; }
+      remapBounds(p: Pose3) { return p; }
+      fromBounds(_b: unknown, t: Pose3) { return t; }
+      forNode(node: string) {
+        const d = new Boxed();
+        d.side = this.getBounds().width * node.length;
+        return d;
+      }
+    }
+    const m = pathMotion3(PATH, { descriptor: new Boxed() });
+    expect(m.getBounds(POSE).width).toBe(2);
+    expect(m.forNode!('abc').getBounds(POSE).width).toBe(6);
+  });
+
   it('refuses a 2D table', () => {
     expect(() => pathMotion3({ ...PATH, dim: 2 }, { descriptor: STUB })).toThrow(/pathMotion/);
   });

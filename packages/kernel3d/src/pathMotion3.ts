@@ -1,4 +1,4 @@
-import type { PoseDescriptor } from '@weasel-js/core/engine';
+import { poseDescriptorForNode, type PoseDescriptor } from '@weasel-js/core/engine';
 import {
   cross, dot, len, lerpPoint, normalize, pointAtLength, quatFromBasis, quatMultiply, quatRotate, quatSlerp,
   scale, sub, type LengthTable, type Quat, type Vec3,
@@ -76,12 +76,27 @@ export function pathMotion3<TNode = unknown>(table: LengthTable, opts: PathMotio
     return { ...pose, rotation, position: sub(point, quatRotate(rotation, local)) };
   };
 
-  const { forNode, ...rest } = opts.descriptor;
+  const descriptor = opts.descriptor;
   return {
-    ...rest,
+    ...delegateTo(descriptor),
     table,
     at,
     lerp: (a, b, t) => at(lerp(a, b, t), t),
-    ...(forNode ? { forNode: (node: TNode) => pathMotion3(table, { ...opts, descriptor: forNode(node) }) } : {}),
+    ...(descriptor.forNode
+      ? { forNode: (node: TNode) => pathMotion3(table, { ...opts, descriptor: poseDescriptorForNode(descriptor, node) }) }
+      : {}),
   };
+}
+
+/** Every member of `descriptor`, inherited ones included, its methods bound to it so a class instance keeps working. */
+function delegateTo<T extends object>(descriptor: T): T {
+  const out: Record<PropertyKey, unknown> = {};
+  for (let o: object | null = descriptor; o && o !== Object.prototype; o = Object.getPrototypeOf(o) as object | null) {
+    for (const key of Reflect.ownKeys(o)) {
+      if (key === 'constructor' || Object.hasOwn(out, key)) continue;
+      const value: unknown = Reflect.get(descriptor, key);
+      out[key] = typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(descriptor) : value;
+    }
+  }
+  return out as T;
 }
