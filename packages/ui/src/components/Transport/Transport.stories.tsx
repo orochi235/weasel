@@ -1,5 +1,6 @@
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
+import { useArgs } from '@weasel-js/forge/preview-api';
 import { Transport, type TransportProps } from '@weasel-js/ui/components/Transport';
 import st from './Transport.stories.module.css';
 
@@ -14,29 +15,21 @@ export default meta;
 
 type Story = StoryObj<typeof Transport>;
 
-/** Every control wired to state, with nothing playing it: the scrub bar and
+/** Every control wired to the story's args, with nothing playing it: the scrub bar and
  *  reverse switch appear because their handlers are given. */
 function Harness(
   { args, scrub = true, reverse = true }: { args: TransportProps; scrub?: boolean; reverse?: boolean },
 ): ReactElement {
-  const [playing, setPlaying] = useState(args.playing);
-  const [loop, setLoop] = useState(args.loop);
-  const [rate, setRate] = useState(args.rate);
-  const [backward, setBackward] = useState(args.reverse ?? false);
-  const [playhead, setPlayhead] = useState(args.playhead);
+  const [, updateArgs] = useArgs();
   return (
     <div className={st.frame}>
       <Transport
         {...args}
-        playing={playing}
-        loop={loop}
-        rate={rate}
-        playhead={playhead}
-        onPlayingChange={setPlaying}
-        onLoopChange={setLoop}
-        onRateChange={setRate}
-        {...(scrub ? { onSeek: setPlayhead } : {})}
-        {...(reverse ? { reverse: backward, onReverseChange: setBackward } : {})}
+        onPlayingChange={(playing) => updateArgs({ playing })}
+        onLoopChange={(loop) => updateArgs({ loop })}
+        onRateChange={(rate) => updateArgs({ rate })}
+        {...(scrub ? { onSeek: (playhead: number) => updateArgs({ playhead }) } : {})}
+        {...(reverse ? { reverse: args.reverse ?? false, onReverseChange: (next: boolean) => updateArgs({ reverse: next }) } : {})}
       />
     </div>
   );
