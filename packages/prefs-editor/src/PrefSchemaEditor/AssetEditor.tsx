@@ -130,6 +130,7 @@ export function AssetEditor(
   const latest = useLatest({ assetSet, schema, paths: selection.paths });
   const { stage, drop, outside, dropping, beforeOpening } = usePreviewDropZone({
     schema: () => latest.current.schema, selected: () => latest.current.paths, maxDepth, pageless, locked: readOnly, onOpen: (paths) => select(paths),
+    keeps: () => !editorPrefs.selectDropped, restore: (paths) => selection.set(paths),
   });
   const doc = useDocument<AssetSet>({
     value: assetSet, onChange: (next) => onChange(withRoots(latest.current.assetSet, next)), base, same, codec, opened, draftKey, draftStorage, taken, onCommit: (before, after) => changedAssets.follow(before, after),

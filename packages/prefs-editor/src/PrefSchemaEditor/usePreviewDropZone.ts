@@ -21,7 +21,7 @@ export interface PreviewDropZone {
 }
 
 /** The live preview as a place to drop: the form says what is under the pointer, the schema whether it fits there. */
-export function usePreviewDropZone({ schema, selected, maxDepth, pageless = false, locked = false, onOpen }: {
+export function usePreviewDropZone({ schema, selected, maxDepth, pageless = false, locked = false, onOpen, keeps, restore }: {
   schema(): SchemaRoot;
   selected(): readonly string[];
   maxDepth?: number;
@@ -31,6 +31,10 @@ export function usePreviewDropZone({ schema, selected, maxDepth, pageless = fals
   locked?: boolean;
   /** A drag rested on a rail entry: select these, the group whose page it is, or nothing for the root's. */
   onOpen(paths: readonly string[]): void;
+  /** Whether a drop leaves the selection as it was before the drag. */
+  keeps(): boolean;
+  /** A drop that keeps the selection landed after opening a page selected its group: select `paths` again. */
+  restore(paths: readonly string[]): void;
 }): PreviewDropZone {
   const stage = useRef<HTMLDivElement | null>(null);
   const [drop, setDrop] = useState<PrefDrop | null>(null);
@@ -73,6 +77,7 @@ export function usePreviewDropZone({ schema, selected, maxDepth, pageless = fals
       if (target) {
         dropping.current = true;
         queueMicrotask(() => { dropping.current = false; });
+        if (beforeOpening.current !== null && keeps()) restore(beforeOpening.current);
       }
       return target;
     },
