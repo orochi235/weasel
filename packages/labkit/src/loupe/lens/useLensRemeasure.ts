@@ -2,6 +2,7 @@ import { watchColorScheme } from '@weasel-js/react';
 import { useEffect } from 'react';
 import { useLabContext } from '../../lab/LabContext';
 import { observeLater } from '../../surface/observeLater';
+import { watchShadowScrolls } from './shadowScrolls';
 
 /** A source whose attached lenses can be told to look again at what lies under them. */
 export interface Remeasurable {
@@ -16,8 +17,8 @@ function boxKeyOf(el: Element): string {
 
 /**
  * Has each source look again whenever what lies under a lens can change without a reticle moving: the trials, the
- * color mode, `also` (whatever else of the host's changes what a trial shows), a scroll, a resize, the system color
- * scheme, which an `auto` lab follows, and a trial's host no longer `data-pending`.
+ * color mode, `also` (whatever else of the host's changes what a trial shows), a scroll, inside an open shadow root
+ * too, a resize, the system color scheme, which an `auto` lab follows, and a trial's host no longer `data-pending`.
  */
 export function useLensRemeasure(
   sources: readonly Remeasurable[],
@@ -43,6 +44,7 @@ export function useLensRemeasure(
     };
     const view = body.ownerDocument.defaultView ?? window;
     view.addEventListener('scroll', moved, { capture: true, passive: true });
+    const unwatchShadows = watchShadowScrolls(body, moved);
     view.addEventListener('resize', moved);
     const unwatchScheme = watchColorScheme(moved);
     // A splitter or a collapsing sidebar resizes the body with no window event.
@@ -69,6 +71,7 @@ export function useLensRemeasure(
     });
     return () => {
       view.removeEventListener('scroll', moved, { capture: true });
+      unwatchShadows();
       view.removeEventListener('resize', moved);
       unwatchScheme();
       unobserve?.();
