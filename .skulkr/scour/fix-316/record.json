@@ -1,0 +1,326 @@
+{
+ "run": 316,
+ "area": "pdf.text",
+ "commit": "66d26b1bc11424d2b08d8cd108a470f734790b98",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 22,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T03:59:12.330Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "66d26b1bc11424d2b08d8cd108a470f734790b98",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/strokeOps.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/strokeOps.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/strokeOps.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/strokeOps.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textOps.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textOps.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textOps.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textOps.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textSegment.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textSegment.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textSegment.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textSegment.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/markerCommands.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/markerCommands.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeToPath.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeToPath.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textOutlines.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textOutlines.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/trim/trimmedPath.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/stroke/src/tessellate/ribbonWindow.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/drawCommands.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/writePdf.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 03ff35a359 (guided)",
+     "sha": "03ff35a359"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d24a8a7d82 (guided)",
+     "sha": "d24a8a7d82"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 63307893b9 (guided)",
+     "sha": "63307893b9"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed f5e2b00015 (guided)",
+     "sha": "f5e2b00015"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 5af8b2fc63 (guided)",
+     "sha": "5af8b2fc63"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed cdbdb7c0b4 (guided)",
+     "sha": "cdbdb7c0b4"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 997f3b8b07 (guided)",
+     "sha": "997f3b8b07"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f284b4c2c8 (guided)",
+     "sha": "f284b4c2c8"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 9cd8bdd5d3 (guided)",
+     "sha": "9cd8bdd5d3"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 3fe772a6dd (guided)",
+     "sha": "3fe772a6dd"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed bef7a27a1b (guided)",
+     "sha": "bef7a27a1b"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 4034c4c4f3 (guided)",
+     "sha": "4034c4c4f3"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 94bed61bd9 (guided)",
+     "sha": "94bed61bd9"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed b764e1708f (guided)",
+     "sha": "b764e1708f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed f5e2b00015 (guided)",
+     "sha": "f5e2b00015"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f5e2b00015 (guided)",
+     "sha": "f5e2b00015"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed e5b1e5ccd3 (guided)",
+     "sha": "e5b1e5ccd3"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 9a9c278087 (guided)",
+     "sha": "9a9c278087"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e5e466828f (guided)",
+     "sha": "e5e466828f"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8d066a1f45 (guided)",
+     "sha": "8d066a1f45"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 3f98c16c38 (guided)",
+     "sha": "3f98c16c38"
+    }
+   ],
+   "commits": 22,
+   "branch": "scour316-pdf.text-b1",
+   "verify": {
+    "ok": true,
+    "files": 38,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3254,
+     "total": 3254
+    },
+    "gui": true,
+    "tip": "a9dc1ea607c2ae6a3975a478add51cf5d951b0ab"
+   },
+   "repairs": 0,
+   "costUsd": 10.106076400000005,
+   "minutes": 21.54295,
+   "guided": true
+  }
+ ]
+}
