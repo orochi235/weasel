@@ -213,5 +213,5 @@ it("writes and speaks its times in the locale its rate follows", () => {
     </I18nProvider>,
   );
   expect(screen.getByTestId('timeline-time')).toHaveTextContent('1,50s / 2,00s');
-  expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toBe('1,50 seconds');
+  expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toBe('1,50 Sekunden');
 });
