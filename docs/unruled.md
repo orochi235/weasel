@@ -20,6 +20,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - Ruled 2026-11-10: `keySpecRoute` writes a spec's phase in the route's phase slot, and gives `null` for a
   spec with a physical key `code` or more than one key, which the route grammar has no form for.
 
+- 2026-12-07 (my call, scour fix 342): an actions registry resolves a hold that holds itself through other holds (an
+  action replaced by a hold of its own hold) as absent, with a dev warning once per descriptor, rather than throwing.
+- 2026-12-07 (my call, scour fix 342): the active-tool context's `hotkeyStack` is frozen and typed `readonly string[]`;
+  code that reordered or edited it in place now gets a type error, and a `TypeError` at run time.
 - 2026-12-06 (my call, scour fix 313): a drag held by a `dragThresholdPx` whose input carries no client point (a
   programmatic drag with world coordinates alone) starts its action at its first move, since its travel cannot be
   measured; it used to hold the whole drag and never start.
