@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asPaint, getPaintKind, registerPaintKindLoader } from '@weasel-js/paint-kinds';
 import { registerFont, type Paint } from '@weasel-js/core';
+import { registerFontOutlines } from '@weasel-js/font';
 import type { SvgNode } from './types';
 import { svgNeeds, warmSvg } from './warm';
 
@@ -64,7 +65,23 @@ describe('svgNeeds', () => {
         { text: 'n', script: 'sub', baselineShift: -0.3, fontFamily: 'metric', bold: true },
       ]),
     ];
-    expect(svgNeeds(nodes).fonts).toEqual([{ family: 'metric', weight: 700, style: 'normal' }]);
+    const fonts = svgNeeds(nodes).fonts;
+    expect(fonts).toContainEqual({ family: 'metric', weight: 700, style: 'normal' });
+    expect(fonts.map((f) => f.family)).not.toContain('plain');
+    expect(fonts.map((f) => f.family)).not.toContain('keyword');
+  });
+
+  it('lists a live text\'s own face, whose metrics place its first baseline', () => {
+    const node = { kind: 'text', x: 0, y: 0, width: 10, height: 10, text: 'a', style: { fontFamily: 'svg-needs-base', fontWeight: 'bold' } } as SvgNode;
+    expect(svgNeeds([node]).fonts).toEqual([{ family: 'svg-needs-base', weight: 700, style: 'normal' }]);
+  });
+
+  it('runs its paint pre-pass on strokes as the writer draws them, so a dash that draws nothing asks for no kind', () => {
+    const dropped = {
+      kind: 'path', path: RECT, fill: { kind: 'none' },
+      stroke: { paint: { kind: 'gradient', paint: late('test-dropped') }, width: 1, dash: [Infinity, 1] },
+    } as SvgNode;
+    expect(svgNeeds([dropped]).paintKinds).toEqual([]);
   });
 
   it('loads nothing by asking', () => {
@@ -112,6 +129,20 @@ describe('warmSvg', () => {
       await expect(warmSvg([box(late('test-used-broken'))])).rejects.toThrow(/offline/);
     } finally {
       broken.dispose();
+    }
+  });
+
+  it('reports a registered outline face that fails to load, when outlining text', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const drop = registerFontOutlines('svg-warm-broken', {}, new ArrayBuffer(4), { parser: () => { throw new Error('bad font file'); } });
+    try {
+      const report = vi.fn();
+      const node = { kind: 'text', x: 0, y: 0, width: 10, height: 10, text: 'a', style: { fontFamily: 'svg-warm-broken' } } as SvgNode;
+      await warmSvg([node], { text: 'outline' }, report);
+      expect(report).toHaveBeenCalledWith(expect.objectContaining({ kind: 'font', subject: 'svg-warm-broken' }));
+    } finally {
+      drop();
     }
   });
 

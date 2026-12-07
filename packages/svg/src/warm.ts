@@ -1,11 +1,12 @@
 import {
   isPaintKindKnown, warmFonts, warmPaintKinds, type FontRequest, type RenderDiagnostic, type RenderDiagnosticSink, type RenderNeeds,
 } from '@weasel-js/core';
-import { loadTextOutlines } from '@weasel-js/text';
+import { outlineStatus } from '@weasel-js/font';
+import { loadTextOutlines, numericWeight, resolveTextStyle } from '@weasel-js/text';
 import type { SerializeOptions } from './serializeOptions';
 import type { SvgNode, SvgTextNode } from './types';
 import { PaintServerRegistry } from './paintServers';
-import { registerPaintServers } from './serialize';
+import { registerPaintServers, strokesAsWritten } from './serialize';
 import { scriptSizeFace } from './serializeText';
 import { requestedFaces } from './textModes';
 
@@ -13,21 +14,23 @@ import { requestedFaces } from './textModes';
  * What `serializeSvg(nodes)` reads that loads on demand: the paint kind of
  * every fill and stroke it writes as a paint server, and the face of every
  * run whose script size it takes from font metrics. The kinds come from the
- * serializer's own paint pre-pass, so the two cannot disagree. Registered
- * kinds are included. Given the `textLayout` the export will run, every face
+ * serializer's own paint pre-pass, on its strokes as it writes them, so the two cannot disagree. Registered
+ * kinds are included. Every text node's own face, whose metrics place its first
+ * baseline wherever no layout does. Given the `textLayout` the export will run, every face
  * a text node is set in, which that layout measures with; so too under a
  * `text` mode other than `'live'`, which outlines or embeds those faces, and
  * for a node that shrinks to fit, which is measured to find its size.
  */
 export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions, 'textLayout' | 'text'> = {}): RenderNeeds {
   const registry = new PaintServerRegistry();
-  registerPaintServers(nodes, registry);
+  registerPaintServers(strokesAsWritten(nodes), registry);
   const fonts = new Map<string, FontRequest>();
   const add = (face: Required<FontRequest>) => fonts.set(`${face.family}|${face.weight}|${face.style}`, face);
   const walk = (list: readonly SvgNode[]) => {
     for (const n of list) {
       if (n.kind === 'group') walk(n.children);
       else if (n.kind === 'text') {
+        add(baseFaceOf(n));
         if (opts.textLayout || readsOutlines(opts) || n.fit === 'shrink') requestedFaces(n).forEach(add);
         for (const run of n.runs ?? []) {
           const face = scriptSizeFace(run, n.style);
@@ -38,6 +41,12 @@ export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions,
   };
   walk(nodes);
   return { fonts: [...fonts.values()], paintKinds: registry.paintKinds() };
+}
+
+/** The face `n`'s style names, which the writer reads the half leading off where no layout places its lines. */
+function baseFaceOf(n: SvgTextNode): Required<FontRequest> {
+  const style = resolveTextStyle(n.style);
+  return { family: style.fontFamily, weight: numericWeight(style.fontWeight), style: style.fontStyle };
 }
 
 const readsOutlines = (opts: Pick<SerializeOptions, 'textLayout' | 'text'>): boolean => (opts.text ?? 'live') !== 'live';
@@ -68,7 +77,7 @@ export function warmSvg(
   const kinds = needs.paintKinds.filter(isPaintKindKnown);
   const outlines = readsOutlines(opts) ? textNodes(nodes) : [];
   if (!report) {
-    return Promise.all([warmFonts(needs.fonts), warmPaintKinds(kinds), ...outlines.map((n) => loadTextOutlines(n))]).then(() => undefined);
+    return Promise.all([warmFonts(needs.fonts), warmPaintKinds(kinds), ...outlines.map(loadOutlinesOf)]).then(() => undefined);
   }
   const loads: { load: () => Promise<unknown>; lost: (err: unknown) => RenderDiagnostic }[] = [
     ...needs.fonts.map((f) => ({ load: () => warmFonts([f]), lost: (err: unknown) => fontLost(f.family, err) })),
@@ -76,12 +85,22 @@ export function warmSvg(
       load: () => warmPaintKinds([k]),
       lost: (err: unknown) => ({ kind: 'paint-kind' as const, subject: k, message: `the paint kind "${k}" did not load (${String(err)}); what it paints is left out` }),
     })),
-    ...outlines.map((n) => ({ load: () => loadTextOutlines(n), lost: (err: unknown) => fontLost(n.style?.fontFamily ?? 'a text face', err) })),
+    ...outlines.map((n) => ({ load: () => loadOutlinesOf(n), lost: (err: unknown) => fontLost(familyOf(err) ?? n.style?.fontFamily ?? 'a text face', err) })),
   ];
   return Promise.allSettled(loads.map((l) => l.load())).then((results) => {
     results.forEach((r, i) => { if (r.status === 'rejected') report(loads[i]!.lost(r.reason)); });
   });
 }
+
+/** Load the outlines of every face `n` is set in, rejecting where a registered face it asks for failed to load:
+ *  `loadTextOutlines` resolves either way, as the text then outlines in another face, if any. */
+async function loadOutlinesOf(n: SvgTextNode): Promise<void> {
+  await loadTextOutlines(n);
+  const failed = requestedFaces(n).find((f) => outlineStatus(f.family, f.weight, f.style) === 'failed');
+  if (failed) throw Object.assign(new Error(`the outlines of ${failed.family} failed to load`), { family: failed.family });
+}
+
+const familyOf = (err: unknown): string | undefined => (err instanceof Error && 'family' in err ? String(err.family) : undefined);
 
 const fontLost = (family: string, err: unknown): RenderDiagnostic =>
   ({ kind: 'font', subject: family, message: `the font ${family} did not load (${String(err)}); its text is written without it` });
