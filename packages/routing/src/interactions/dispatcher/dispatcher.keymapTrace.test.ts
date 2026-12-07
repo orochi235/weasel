@@ -1,0 +1,32 @@
+import { describe, expect, it, vi } from 'vitest';
+import { key } from '@weasel-js/gestures';
+import type { Action } from '../actions/action';
+import type { Contribution } from '../../contributions/types';
+import { createKeymapStack } from '../../keymaps/keymapStack';
+import { createDispatcher, createDispatchTrace } from './dispatcher';
+import type { InputEvent } from './matcher';
+import { makeCtx, makeRegistry } from './testing/dispatcherStubs';
+
+const MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+
+describe('the trace of a key routed through a cascading keymap', () => {
+  it('holds one handled record when the keymap misses the key and an ambient binding takes it', () => {
+    const run = vi.fn();
+    const outside: Action = { id: 'outside', label: 'outside', defaultBinding: key('3'), invoker: { timing: 'immediate', run } };
+    const keymap: Contribution<never> = {
+      id: 'loupe', eligibility: { keymap: { unbound: 'cascade' } }, bindings: [{ spec: key('2'), actionId: 'inside' }],
+    };
+    const stack = createKeymapStack();
+    stack.push('loupe', 'Loupe');
+    const trace = createDispatchTrace(50, true);
+    const ctx = makeCtx({
+      actions: makeRegistry([outside]), entriesById: new Map([['loupe', keymap]]), keymaps: stack, trace,
+    });
+    const keyDown: InputEvent = { kind: 'key', key: '3', ...MODS };
+    expect(createDispatcher().handleInput(keyDown, ctx)).toBe('handled');
+    expect(run).toHaveBeenCalledOnce();
+    const records = trace.since(0).entries.filter((e) => e.kind === 'dispatch');
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ outcome: 'handled' });
+  });
+});
