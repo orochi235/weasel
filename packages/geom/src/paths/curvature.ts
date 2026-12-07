@@ -30,9 +30,12 @@ function cubicSecondDerivativeAt(p0: Point, p1: Point, p2: Point, p3: Point, t: 
 export function cubicCurvatureAt(p0: Point, p1: Point, p2: Point, p3: Point, t: number): number {
   const d1 = cubicDerivativeAt(p0, p1, p2, p3, t);
   const d2 = cubicSecondDerivativeAt(p0, p1, p2, p3, t);
-  const reach = Math.hypot(p1.x - p0.x, p1.y - p0.y) + Math.hypot(p2.x - p1.x, p2.y - p1.y)
-    + Math.hypot(p3.x - p2.x, p3.y - p2.y);
-  return curvatureFromDerivatives(d1, d2, reach);
+  return curvatureFromDerivatives(d1, d2, reachOf(p0, p1, p2, p3));
+}
+
+/** The length of a cubic's control polygon. */
+function reachOf(p0: Point, p1: Point, p2: Point, p3: Point): number {
+  return Math.hypot(p1.x - p0.x, p1.y - p0.y) + Math.hypot(p2.x - p1.x, p2.y - p1.y) + Math.hypot(p3.x - p2.x, p3.y - p2.y);
 }
 
 /**
@@ -97,7 +100,8 @@ export interface CurvatureSource {
 }
 
 /** How far in from an end a tooth moves when the curve has no direction at
- *  the end itself, so it reports the curvature the end is approached with. */
+ *  the end itself, so it reports the curvature the end is approached with. A
+ *  tooth inside the curve with no direction stands nothing. */
 const END_NUDGE = 1e-3;
 
 function sampleCount(opts: CurvatureCombOptions): number {
@@ -123,7 +127,11 @@ export function combTeeth(source: CurvatureSource, opts: CurvatureCombOptions): 
 export function cubicCurvatureSource(p0: Point, p1: Point, p2: Point, p3: Point): CurvatureSource {
   return {
     pointAt: (t) => cubicPointAt(p0, p1, p2, p3, t),
-    tangentAt: (t) => cubicDerivativeAt(p0, p1, p2, p3, t),
+    tangentAt: (t) => {
+      const d = cubicDerivativeAt(p0, p1, p2, p3, t);
+      // No direction by the same measure `cubicCurvatureAt` reads, against the control polygon's length.
+      return Math.hypot(d.x, d.y) > EPS * reachOf(p0, p1, p2, p3) ? d : { x: 0, y: 0 };
+    },
     curvatureAt: (t) => cubicCurvatureAt(p0, p1, p2, p3, t),
   };
 }
@@ -154,13 +162,13 @@ function toothAt(source: CurvatureSource, t: number, scale: number): CombTooth {
   const at = source.pointAt(t);
   let d = source.tangentAt(t);
   let k = source.curvatureAt(t);
-  if (Math.hypot(d.x, d.y) < 1e-9) {
-    const inner = t < 0.5 ? t + END_NUDGE : t - END_NUDGE;
+  if (d.x === 0 && d.y === 0 && (t === 0 || t === 1)) {
+    const inner = t === 0 ? END_NUDGE : 1 - END_NUDGE;
     d = source.tangentAt(inner);
     k = source.curvatureAt(inner);
   }
   const len = Math.hypot(d.x, d.y);
-  if (len < 1e-12) return { x: at.x, y: at.y, tipX: at.x, tipY: at.y, curvature: 0 };
+  if (!(len > 0 && len < Infinity)) return { x: at.x, y: at.y, tipX: at.x, tipY: at.y, curvature: 0 };
   // The bend's center lies along the left normal times 1/k, so the tooth goes
   // the other way: outside the bend on either side of an inflection.
   const nx = -d.y / len;
