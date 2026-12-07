@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatedAmounts, inferTokenType, refitScale, shownAlike, tokenCategory, type TokenScale } from './tokenTypes';
+import { generatedAmounts, inferTokenType, refitScale, shownAlike, splitUnit, tokenCategory, type TokenScale } from './tokenTypes';
 
 describe('tokenCategory', () => {
   it('files each DTCG type under its section', () => {
@@ -53,6 +53,13 @@ describe('inferTokenType', () => {
     expect(inferTokenType('auto')).toBe('string');
     expect(inferTokenType('calc(100% - 4px)')).toBe('string');
     expect(inferTokenType('')).toBe('string');
+  });
+
+  it('reads no number in a decimal point with no digit after it, as CSS reads none', () => {
+    expect(inferTokenType('1.px')).toBe('string');
+    expect(inferTokenType('1.')).toBe('string');
+    expect(splitUnit('1.px')).toBeNull();
+    expect(inferTokenType('.5px')).toBe('dimension');
   });
 });
 
