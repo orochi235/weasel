@@ -36,9 +36,14 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
     expect(rule('.panel')).toMatchObject({ 'max-height': '100dvh', 'overflow-y': 'auto' });
   });
 
+  it('caps a panel at the viewport\'s width, a long row label ending in an ellipsis so the row\'s value stays on screen', () => {
+    expect(rule('.panel')).toMatchObject({ 'max-width': '100dvw' });
+    expect(rule('.row .label')).toMatchObject({ overflow: 'hidden', 'text-overflow': 'ellipsis' });
+  });
+
   it('sets a row a small control tall, its columns the icon, the label, and the trailing part, a --wzl-space-2 apart', () => {
     expect(rule('.row')).toMatchObject({
-      'grid-template-columns': `${MENU_ICON_SIZE}px 1fr auto`,
+      'grid-template-columns': `${MENU_ICON_SIZE}px minmax(0, 1fr) auto`,
       gap: 'var(--wzl-space-2)',
       'box-sizing': 'border-box',
       height: 'var(--wzl-control-h-sm)',
