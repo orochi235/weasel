@@ -1,0 +1,634 @@
+{
+ "area": "labkit.loupe.sources",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/loupe/sourceLens.ts",
+  "packages/labkit/src/loupe/sources/captureRect.ts",
+  "packages/labkit/src/loupe/sources/frameCell.ts",
+  "packages/labkit/src/loupe/sources/lensSource.ts",
+  "packages/labkit/src/loupe/sources/pixelSource.ts",
+  "packages/labkit/src/loupe/sources/renderSource.tsx",
+  "packages/labkit/src/loupe/sources/sampling.ts",
+  "packages/labkit/src/loupe/sources/sceneSource.tsx",
+  "packages/labkit/src/loupe/sources/stackSource.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0104488,
+   "minutes": 0.18391666666666667,
+   "at": "2026-12-05T22:27:04.741Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3784172,
+   "minutes": 2.7041833333333334,
+   "at": "2026-12-05T22:29:48.154Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 18
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2845464,
+   "minutes": 2.177766666666667,
+   "at": "2026-12-05T22:31:59.123Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.256674,
+   "minutes": 1.8445,
+   "at": "2026-12-05T22:33:50.092Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2815752,
+   "minutes": 2.2003166666666667,
+   "at": "2026-12-05T22:36:02.402Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A connected canvas from another document can be sampled using the wrong bounds.",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:47",
+   "severity": "low",
+   "scenario": "A connected, offset or CSS-scaled canvas in a same-origin iframe can fail the canvas check, causing magnification or sampling to use the host box or backing-store dimensions.",
+   "cause": "The canvas check uses the current realm's HTMLCanvasElement.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "A mounted scene lens can stop following camera changes until it reattaches.",
+   "where": "packages/labkit/src/loupe/sources/sceneSource.tsx:100",
+   "severity": "medium",
+   "scenario": "The scene spec becomes null or its view becomes a plain value, then the same source supplies a camera getter again. Camera changes outside React can leave the mounted lens showing a stale view.",
+   "cause": "Updating the attached cell does not restart the stopped frame loop.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Removing a pixel source leaves its last picture on screen",
+   "where": "packages/labkit/src/loupe/sources/pixelSource.ts:106 (createPixelSource)",
+   "severity": "medium",
+   "scenario": "A getter starts with a canvas, then returns null while the attached lens stays the same size. The paint callback exits before clearing, and no event is emitted for the getter change. The last image remains in the lens while there is no canvas to read.",
+   "size": "line",
+   "cause": "missing clear on the no-source path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A resize during bitmap creation changes the capture metadata",
+   "where": "packages/labkit/src/loupe/sources/pixelSource.ts:150 (createPixelSource capture)",
+   "severity": "medium",
+   "scenario": "Capture a 200px-wide backing store over a 100 CSS px box, then resize the backing store to 400px before createImageBitmap settles. The crop is taken at density 2 but metadata reads the live canvas again and reports density 4, halving the CSS width and shifting the reticle's location in the capture.",
+   "size": "line",
+   "cause": "mutable backing dimensions read after await",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Split renders give two sibling portals the same React key",
+   "where": "packages/labkit/src/loupe/sources/renderSource.tsx:67 (RenderSourcePortals)",
+   "severity": "medium",
+   "scenario": "Open a Split lens on a React render source. Both attached slots carry the same lensId, so React receives duplicate portal keys. If both slots turn over together, reconciliation can overwrite the first old portal in its keyed lookup, leaving stale content or effects behind. Each attached slot needs its own stable key.",
+   "size": "function",
+   "cause": "portal identity keyed by lens instead of slot",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Pixel subscriptions stay on the canvas that existed at subscription time",
+   "where": "packages/labkit/src/loupe/sources/pixelSource.ts:89 (createPixelSource subscribe)",
+   "severity": "medium",
+   "scenario": "Subscribe while the source getter returns null, or while it returns captured canvas A, then replace it with captured canvas B. The subscriber receives no notification from B even while B is retained and publishing frames. A stationary grid or Difference view can keep showing old output or never retry its missing capture.",
+   "size": "design",
+   "cause": "subscription bound to a snapshot of a live getter",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An eyedropper with no attached pixel lens cannot sample a captured WebGL source",
+   "where": "packages/labkit/src/loupe/sources/pixelSource.ts:92 (createPixelSource sample)",
+   "severity": "medium",
+   "scenario": "Supply a captured WebGL CanvasSource beside a Live render in LensRegion and pick a color while only the Live lens is attached. LensRegion forwards sample to the pixel source, but the only paths that retain the captured canvas are pixel attachment and capture. The eyedropper returns null even while the WebGL renderer calls capture after every draw.",
+   "fix": [
+    "packages/labkit/src/loupe/regions/LensRegion.tsx",
+    "packages/labkit/src/loupe/sources/lensSource.ts",
+    "packages/labkit/src/loupe/lens/useLabSwitch.ts"
+   ],
+   "size": "design",
+   "cause": "sampling has no captured-frame retention lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The grid assumes square pixels for a canvas stretched unevenly",
+   "where": "packages/labkit/src/loupe/sources/pixelSource.ts:156 (createPixelSource capture)",
+   "severity": "medium",
+   "scenario": "Put a 200×100 backing store in a 100×100 CSS box and magnify it at 16×. The lens correctly shows backing pixels that are 8 CSS px wide and 16 CSS px tall. The capture reports only the X density, which GridCanvas applies to both axes, drawing 8px rows and tinting the wrong parts of the image.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/lensSource.ts",
+    "packages/labkit/src/loupe/lens/GridCanvas.tsx",
+    "packages/labkit/src/loupe/lens/pixelGrid.ts"
+   ],
+   "size": "design",
+   "cause": "two-axis backing geometry reduced to a scalar density",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A stack disappearing leaves its last picture on screen",
+   "where": "packages/labkit/src/loupe/sources/stackSource.ts:94 (createStackSource attach)",
+   "severity": "medium",
+   "scenario": "An attached source's live stack getter becomes null, or its element ref clears during replacement. Every subsequent paint returns before clearing. A stationary, unchanged-size lens keeps showing the departed stack until a replacement happens to paint or the slot detaches.",
+   "size": "line",
+   "cause": "missing clear on the no-stack path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Adding a timed layer leaves existing subscribers disconnected from the clock",
+   "where": "packages/labkit/src/loupe/sources/stackSource.ts:73 (createStackSource subscribe)",
+   "severity": "medium",
+   "scenario": "Subscribe to a stack source while its layers are static, then add a timed layer and start playback. CanvasStack keeps the same source and updates its live stack value, but subscribe already returned a no-op. The lens image repaints while a still reticle's grid or capture consumer receives no ticks to update.",
+   "fix": [
+    "packages/labkit/src/canvas/CanvasStack.tsx",
+    "packages/labkit/src/canvas/CanvasStackContext.ts"
+   ],
+   "size": "design",
+   "cause": "clock subscription selected once from mutable layer configuration",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The Live stack merges layer-local drawing operations into one canvas",
+   "where": "packages/labkit/src/loupe/sources/stackSource.ts:95 (createStackSource attach)",
+   "severity": "medium",
+   "scenario": "Place an annotation layer over a base layer and use destination-out to erase part of the annotation. In the stack the erase reveals the base canvas. The Live lens sends both layer callbacks to one context, so the same erase removes the base pixels too. Calling save and restore only isolates context state.",
+   "fix": [
+    "packages/labkit/src/loupe/canvasLens.ts"
+   ],
+   "size": "design",
+   "cause": "layer rendering loses its separate compositing surfaces",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Detached render handles can put their slots back into the portal map",
+   "where": "packages/labkit/src/loupe/sources/renderSource.tsx:45 (createRenderSource attach)",
+   "severity": "low",
+   "scenario": "A host defers a request update, detaches a slot before that update runs, then the queued update arrives. The old handle inserts the detached element back into the map and mounts a portal into it. If the slot was reattached in the meantime, the old handle can overwrite the new request or delete its entry with a second detach.",
+   "size": "function",
+   "cause": "slot mutations lack a per-attachment ownership check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A scene camera thunk can pan in place without updating the lens",
+   "where": "packages/labkit/src/loupe/sources/sceneSource.tsx:90 (createSceneSource follow)",
+   "severity": "medium",
+   "scenario": "A host keeps one mutable View and its camera thunk returns that object each frame. After the initial paint it updates view.x or view.scale.x in place. The watcher kept the same object and deepEqual short-circuits on identity, so the stationary lens never redraws through the new camera.",
+   "size": "function",
+   "cause": "remembered view aliases the mutable current view",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An absent scene is advertised as an available Live source",
+   "where": "packages/labkit/src/loupe/sources/sceneSource.tsx:66 (createSceneSource)",
+   "severity": "medium",
+   "scenario": "Configure the source with a spec getter that returns null while the scene loads and also offer a working Pixels source. The inherited render source status is always true, so resolveSource chooses Live, whose content returns null. The lens should fall back to Pixels while the scene source cannot render.",
+   "size": "function",
+   "cause": "inherited constant availability for an optional live scene",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "One paint exception can stop unrelated cells from painting",
+   "where": "packages/labkit/src/loupe/sources/frameCell.ts:26 (attachFrameCell run)",
+   "severity": "medium",
+   "scenario": "Two continuous cells share the documented useFrameSchedule callback. One stack layer throws on a frame while a resource is unavailable. The first run exits before rescheduling itself, and the scheduler has already emptied its queue, so the second run is skipped and also never reschedules. Both lenses can freeze after the resource recovers.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/useFrameSchedule.ts"
+   ],
+   "size": "function",
+   "cause": "client paint errors escape shared frame dispatch and skip rescheduling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A custom source's video frame is cropped using its element dimensions",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:92 (drawSourceLens)",
+   "severity": "low",
+   "scenario": "A custom CanvasSource returns an HTMLVideoElement frame with an intrinsic width of 640 and no width attribute. This is a supported CanvasImageSource, but its width property is zero. The lens calculates a zero-width crop although drawImage reads the 640px intrinsic frame. The pixel capture path makes the same assumption.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/pixelSource.ts"
+   ],
+   "size": "function",
+   "cause": "intrinsic image dimensions assumed to match canvas width and height properties",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Capturing a single offscreen canvas unnecessarily requires a document",
+   "where": "packages/labkit/src/loupe/sources/pixelSource.ts:149 (createPixelSource capture)",
+   "severity": "low",
+   "scenario": "Capture an OffscreenCanvas from a worker with no host, using the capture API and no DOM slot. slotDocument evaluates the missing document global and throws before the bitmap operation, although the single-image branch of captureRect only needs createImageBitmap and the worker supplies it.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/captureRect.ts"
+   ],
+   "size": "function",
+   "cause": "eager document lookup before the DOM-free capture path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A normal stack repaint can leave the grid's edge mask stale",
+   "where": "packages/labkit/src/loupe/sources/stackSource.ts:73 (createStackSource subscribe)",
+   "severity": "medium",
+   "scenario": "With a pinned grid lens over a static stack, change a control so a layer moves an antialiased edge. useLayerScheduler repaints the stack and the attached lens shows the new edge. A stack without timed layers delivers no source update, so GridCanvas keeps tinting the previous edge until a request field changes.",
+   "fix": [
+    "packages/labkit/src/canvas/useLayerScheduler.ts",
+    "packages/labkit/src/canvas/CanvasStackContext.ts",
+    "packages/labkit/src/canvas/CanvasStack.tsx"
+   ],
+   "size": "design",
+   "cause": "subscriptions observe clock ticks but omit actual layer paints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A connected canvas with no content area is sampled as if it filled the host",
+   "where": "packages/labkit/src/loupe/sourceLens.ts:53 (sourceBoxIn)",
+   "severity": "medium",
+   "scenario": "A connected canvas with a populated backing buffer is hidden with display:none → its zero-size content box falls through to the whole host, so a lens can display it and the eyedropper can pick its pixels anywhere in the host. The canvas has no visible content to magnify or pick.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/pixelSource.ts"
+   ],
+   "size": "function",
+   "cause": "empty DOM box treated as an unplaced canvas",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The scene lens drops the requested DPR",
+   "where": "packages/labkit/src/loupe/sources/sceneSource.tsx:73 (createSceneSource)",
+   "severity": "medium",
+   "scenario": "Attach a scene source with a 160 CSS px slot and a DPR request of 1 on a DPR 2 display → SceneViewCanvas uses its device default and renders at DPR 2. A host changing the lens DPR gets the same scene raster density regardless of the request.",
+   "size": "line",
+   "cause": "request.dpr is omitted from the scene canvas props",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Stack magnification and capture can select a different pixel from the eyedropper",
+   "where": "packages/labkit/src/loupe/sources/stackSource.ts:40 (captureStack)",
+   "severity": "low",
+   "scenario": "A 101 CSS px stack at DPR 1.25 has a 126 px backing buffer. At x=100.05, magnification and capture use 125.0625 backing px, but the presented mapping and eyedropper use about 124.815. With a color boundary at backing x=125, the reticle falls on different sides of it in the lens and the eyedropper.",
+   "fix": [
+    "packages/labkit/src/loupe/canvasLens.ts"
+   ],
+   "size": "function",
+   "cause": "nominal DPR used in place of the rounded backing-store scale",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A synchronous first redraw can leak a pixel source retain.",
+   "where": "packages/labkit/src/loupe/sources/pixelSource.ts:73 (createPixelSource)",
+   "severity": "low",
+   "scenario": "Subscribe to a captured canvas through the pixel source and request a patch in the frame listener. The first lens attachment retains the canvas, whose requestRedraw immediately draws and emits a frame. The listener's capture reenters hold before the outer retain is recorded and takes its own retain. The outer assignment overwrites that release callback. After detach and capture expiry the canvas still copies frames.",
+   "size": "function",
+   "cause": "retained identity published after a reentrant callback",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "labkit.loupe",
+ "carried": {
+  "area": "labkit.loupe",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1687884,
+    "minutes": 0.17141666666666666,
+    "at": "2026-11-26T05:10:29.150Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 908,
+ "firstArea": "labkit.loupe_2"
+}
