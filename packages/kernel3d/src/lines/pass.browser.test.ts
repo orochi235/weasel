@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import { cameraEye, projectPoint, type Line3 } from '@weasel-js/kernel3d';
-import { H, W, at, camera, disposePasses, drawLines, inked, offset, painted, screen, unit, type P } from './pass.fixture';
+import { H, W, at, camera, disposePasses, drawLines, inked, offset, painted, screen, unit, type P } from './testing/drawLines';
 
 const viewport = { camera, width: W, height: H };
 afterEach(disposePasses);

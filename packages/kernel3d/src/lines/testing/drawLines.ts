@@ -4,10 +4,10 @@
  */
 import { lengthTable } from '@weasel-js/geom';
 import { pointAtLength, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraViewProjection, createCamera, type Camera3d } from '../camera';
-import { projectPoint } from '../project';
-import { packLines, type Line3 } from './pack';
-import { createLinePass, type LinePass } from './pass';
+import { cameraViewProjection, createCamera, type Camera3d } from '../../camera';
+import { projectPoint } from '../../project';
+import { packLines, type Line3 } from '../pack';
+import { createLinePass, type LinePass } from '../pass';
 
 export const W = 160;
 export const H = 120;

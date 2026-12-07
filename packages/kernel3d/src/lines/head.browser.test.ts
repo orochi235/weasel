@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { add, cross, normalize, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraEye, createCamera } from '../camera';
-import { camera, depthOf, disposePasses, drawLines, inked, lerp3, offset, screen, unit, type P } from './pass.fixture';
+import { camera, depthOf, disposePasses, drawLines, inked, lerp3, offset, screen, unit, type P } from './testing/drawLines';
 
 afterEach(disposePasses);
 
