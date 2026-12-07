@@ -7,6 +7,12 @@ describe('the document background', () => {
     expect(backgroundOf(drawScene())).toBe('#ffffff');
   });
 
+  it('is white where a saved drawing holds something other than a color for it', () => {
+    const scene = drawScene();
+    scene.doc.set(BACKGROUND_KEY, 5);
+    expect(backgroundOf(scene)).toBe('#ffffff');
+  });
+
   it('is a document value, each change one undo entry', () => {
     const scene = drawScene();
     setBackground(scene, '#336699');
