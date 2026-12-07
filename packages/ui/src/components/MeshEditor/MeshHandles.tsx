@@ -14,6 +14,7 @@ import {
   useOverlayEdit,
   type EditPhase,
   type OverlayPoint as Point,
+  type PointEdit,
 } from '../GradientEditor/handleOverlay';
 import '@weasel-js/paint-kinds/mesh';
 
@@ -65,8 +66,21 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
   const { resolved } = useTints();
 
   const emit = (handle: MeshHandle, p: Point, phase: EditPhase): void => {
-    setFrozen(phase === 'input' ? groups : null);
+    if (phase === 'input') setFrozen(groups);
     emitMesh(moveMeshHandle(value, handle, toLocal(p)), phase);
+    // Another pointer's drag still under way keeps the handles as they were settled.
+    if (phase === 'commit' && !session.active()) setFrozen(null);
+  };
+  const overlaySession = {
+    ...session,
+    end: (edit: PointEdit) => {
+      session.end(edit);
+      if (!session.active()) setFrozen(null);
+    },
+    cancel: (edit: PointEdit) => {
+      setFrozen(null);
+      session.cancel(edit);
+    },
   };
 
   // Corners last, so where a control collapses onto its corner the corner
@@ -77,7 +91,7 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
   ];
 
   return (
-    <HandleOverlay width={width} height={height} className={className} session={{ ...session, end: (edit) => { setFrozen(null); session.end(edit); }, cancel: (edit) => { setFrozen(null); session.cancel(edit); } }} hold={ownHold(props)}>
+    <HandleOverlay width={width} height={height} className={className} session={overlaySession} hold={ownHold(props)}>
       {edges.map((edge, i) => (
         // Guides have no identity beyond their place in the walk.
         <Edge key={`e${i}`} points={[toScreen(edge[0]), toScreen(edge[1]), toScreen(edge[2]), toScreen(edge[3])]} />

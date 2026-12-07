@@ -114,4 +114,26 @@ describe('MeshHandles', () => {
     expect(screen.getByLabelText(label)).toBe(moving);
     expect(moving.getAttribute('cx')).toBe(target.getAttribute('cx'));
   });
+
+  it('keeps a point dragged onto another patch\'s point its own handle while another pointer lets go', () => {
+    const one = local(seedMeshPatch('#3366ccff'));
+    const two = { ...one, patches: [...one.patches, ...one.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x + 100, y: q.y })) }))] };
+    function Live() {
+      const [value, setValue] = useState<MeshGradientPaint>(two);
+      const take = (next: Paint) => setValue(next as unknown as MeshGradientPaint);
+      return <MeshHandles value={value} toScreen={toScreen} toLocal={toLocal} onInput={take} onChange={take} width={400} height={300} />;
+    }
+    render(<Live />);
+    const moving = screen.getAllByRole('button').find((b) => /^Patch 2 edge \d control/.test(b.getAttribute('aria-label') ?? ''))!;
+    const target = screen.getByLabelText('Patch 1 edge 1 control 1');
+    const other = screen.getByLabelText('Patch 1 corner 1');
+    const label = moving.getAttribute('aria-label')!;
+    const otherAt = { clientX: Number(other.getAttribute('cx')), clientY: Number(other.getAttribute('cy')) };
+    fireEvent.pointerDown(other, { ...otherAt, pointerId: 2 });
+    fireEvent.pointerDown(moving, { clientX: Number(moving.getAttribute('cx')), clientY: Number(moving.getAttribute('cy')), pointerId: 1 });
+    fireEvent.pointerMove(moving, { clientX: Number(target.getAttribute('cx')), clientY: Number(target.getAttribute('cy')), pointerId: 1 });
+    fireEvent.pointerUp(other, { ...otherAt, pointerId: 2 });
+    expect(moving.isConnected).toBe(true);
+    expect(screen.getByLabelText(label)).toBe(moving);
+  });
 });
