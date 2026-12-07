@@ -1,4 +1,5 @@
 import { type ReactElement } from 'react';
+import { useEditDraft } from '../../useEditDraft';
 import type { MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import { asPaint } from '@weasel-js/paint-kinds';
 import { ColorField } from '../ColorField';
@@ -42,11 +43,17 @@ export interface MeshEditorProps extends HoldProps {
  * paint stores them in, so a corner's number is stable while it is dragged.
  */
 export function MeshEditor(props: MeshEditorProps): ReactElement {
-  const { value, onInput, onChange, onCancel, spaceSwitch = true, className } = props;
+  const { spaceSwitch = true, className } = props;
+  // A commit-only caller sees the corner's draft in its patch's swatch too.
+  const { shown: value, onInput, onChange, onCancel } = useEditDraft<MeshGradientPaint>(props.value, {
+    onInput: props.onInput && ((next) => props.onInput!(asPaint(next))),
+    onChange: (next) => props.onChange(asPaint(next)),
+    onCancel: props.onCancel,
+  });
   const space = value.interpolate ?? 'rgb';
   const access = useControlAccess(props);
 
-  const withCorner = (patchIndex: number, corner: number, color: string): Paint => asPaint({
+  const withCorner = (patchIndex: number, corner: number, color: string): MeshGradientPaint => ({
     ...value,
     patches: value.patches.map((patch, i) => {
       if (i !== patchIndex) return patch;
@@ -79,7 +86,7 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
                     alpha
                     aria-label={`Patch ${patchIndex + 1} corner ${corner + 1}`}
                     className={s.corner}
-                    onInput={(next) => onInput?.(withCorner(patchIndex, corner, next))}
+                    onInput={(next) => onInput(withCorner(patchIndex, corner, next))}
                     onChange={(next) => onChange(withCorner(patchIndex, corner, next))}
                     onCancel={onCancel}
                   />
@@ -94,7 +101,7 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
               value={space}
               size="sm"
               aria-label="Blend space"
-              onChange={(next) => next && onChange(asPaint({ ...value, interpolate: next }))}
+              onChange={(next) => next && onChange({ ...value, interpolate: next })}
             />
           )}
         </>,
