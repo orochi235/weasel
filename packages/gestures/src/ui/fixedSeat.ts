@@ -1,3 +1,4 @@
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 import { clientScaleOf } from './clientScale';
 
 /**
@@ -18,7 +19,7 @@ export function nearestPortalHost(from: Element | null | undefined): HTMLElement
   return (from?.closest(HOST_SELECTOR) as HTMLElement | null) ?? null;
 }
 
-const HOST_WATCHERS = new WeakMap<Document, { observer: MutationObserver; listeners: Set<() => void> }>();
+const HOST_WATCHERS = new WeakMap<Document, { observer: MutationObserver; changed: Emitter }>();
 
 /**
  * Calls `onChange` whenever an element of `doc` gains, loses, or changes an attribute that makes it a portal host,
@@ -28,19 +29,20 @@ const HOST_WATCHERS = new WeakMap<Document, { observer: MutationObserver; listen
 export function subscribePortalHosts(doc: Document, onChange: () => void): () => void {
   let watcher = HOST_WATCHERS.get(doc);
   if (!watcher) {
-    const listeners = new Set<() => void>();
-    const observer = new MutationObserver(() => {
-      for (const listener of [...listeners]) listener();
-    });
+    const changed = createEmitter();
+    const observer = new MutationObserver(() => changed.emit());
     observer.observe(doc, { subtree: true, attributes: true, attributeFilter: HOST_ATTRIBUTES });
-    watcher = { observer, listeners };
+    watcher = { observer, changed };
     HOST_WATCHERS.set(doc, watcher);
   }
-  const { observer, listeners } = watcher;
-  const listener = () => onChange();
-  listeners.add(listener);
+  const { observer, changed } = watcher;
+  const unsubscribe = changed.subscribe(() => onChange());
+  let held = true;
   return () => {
-    if (!listeners.delete(listener) || listeners.size > 0) return;
+    if (!held) return;
+    held = false;
+    unsubscribe();
+    if (changed.size > 0) return;
     observer.disconnect();
     HOST_WATCHERS.delete(doc);
   };
