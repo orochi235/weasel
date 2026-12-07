@@ -45,7 +45,7 @@ test.each(['minimal', 'flat'] as const)('a default bar in a %s bar\'s slot draws
   );
   const nested = screen.getByRole('radiogroup', { name: 'Inner' }).querySelectorAll('[role="radio"]');
   const alone = screen.getByRole('radiogroup', { name: 'Alone' }).querySelectorAll('[role="radio"]');
-  nested.forEach((seg, i) => expect(look(seg), ABC[i]!.value).toBe(look(alone[i]!)));
+  for (const [i, seg] of [...nested].entries()) expect(look(seg), ABC[i]?.value).toBe(look(alone[i]!));
 });
 
 function Glyph() {

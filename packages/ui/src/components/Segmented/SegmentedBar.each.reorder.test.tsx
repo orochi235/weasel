@@ -34,32 +34,32 @@ function setup(calls: string[]) {
       buttons[0]!.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: x, clientY: 5, altKey }));
     });
   };
-  const escape = (): void => { act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }); };
-  return { utils, fire, escape };
+  const pressEscape = (): void => { act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }); };
+  return { utils, fire, pressEscape };
 }
 
 describe('SegmentedBar each-mode sweep over items that change mid-drag', () => {
   it('puts each swept segment back by its value on Escape after a reorder', () => {
     const calls: string[] = [];
-    const { utils, fire, escape } = setup(calls);
+    const { utils, fire, pressEscape } = setup(calls);
     fire('pointerdown', 5);
     fire('pointermove', 25);
     expect(calls).toEqual(['a:true', 'c:true']);
     utils.rerender(<Bar order={['c', 'a', 'b']} calls={calls} />);
-    escape();
+    pressEscape();
     expect(calls).toEqual(['a:true', 'c:true', 'c:false', 'a:false']);
   });
 
   it('reaches nothing more once an item is removed, and puts back what it changed', () => {
     const calls: string[] = [];
-    const { utils, fire, escape } = setup(calls);
+    const { utils, fire, pressEscape } = setup(calls);
     fire('pointerdown', 5, true);
     fire('pointermove', 9, true);
     expect(calls).toEqual(['a:true', 'b:false']);
     utils.rerender(<Bar order={['a', 'b']} calls={calls} />);
     expect(() => fire('pointermove', 15, true)).not.toThrow();
     expect(calls).toEqual(['a:true', 'b:false']);
-    escape();
+    pressEscape();
     expect(calls).toEqual(['a:true', 'b:false', 'a:false', 'b:true']);
   });
 });
