@@ -95,8 +95,9 @@ export function alignedPixels(
   const ay = Math.round(aAt.y * dpr);
   const bx = Math.round(bAt.x * dpr);
   const by = Math.round(bAt.y * dpr);
-  const left = Math.max(-ax, -bx);
-  const top = Math.max(-ay, -by);
+  // Subtracted from 0, not negated, so a reticle at the edge gives 0 rather than -0.
+  const left = 0 - Math.min(ax, bx);
+  const top = 0 - Math.min(ay, by);
   const width = Math.min(a.width - ax, b.width - bx) - left;
   const height = Math.min(a.height - ay, b.height - by) - top;
   if (width <= 0 || height <= 0) return null;
