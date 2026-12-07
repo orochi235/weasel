@@ -101,9 +101,8 @@ export function SelectionContextProviderIfRoot({
 /**
  * Publishes `ids` into the surrounding `<SelectionContextProvider>` whenever
  * their content changes. On unmount, when the slot still holds what this
- * publisher wrote and no other live publisher holds the same, the slot goes to
- * the live publisher that published most recently, or is cleared when none is
- * left. No-op when there's no provider in scope.
+ * publisher wrote, the slot goes to the live publisher that published most
+ * recently, or is cleared when none is left. No-op when there's no provider in scope.
  */
 export function usePublishSelection(
   ids: readonly NodeId[],
@@ -134,10 +133,8 @@ export function usePublishSelection(
       held.delete(token);
       if (!mine || last !== mine.serialized) return;
       let heir: Held | undefined;
-      for (const h of held.values()) {
-        if (h.serialized === mine.serialized) return;
-        if (!heir || h.seq > heir.seq) heir = h;
-      }
+      for (const h of held.values()) if (!heir || h.seq > heir.seq) heir = h;
+      if (heir?.serialized === mine.serialized) return;
       if (heir) publish(heir.ids, heir.kinds);
       else publish([]);
     };

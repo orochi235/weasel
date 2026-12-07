@@ -236,6 +236,24 @@ describe('usePublishSelection — unmount', () => {
     expect(seen).toEqual(['n1']);
   });
 
+  it('hands the slot to the latest live publisher, not an older one holding the same selection', () => {
+    let seen: readonly NodeId[] = [];
+    const tree = (third: boolean) => (
+      <SelectionContextProvider>
+        <Publisher ids={[asNodeId('x')]} />
+        <Publisher ids={[asNodeId('y')]} />
+        {third ? <Publisher ids={[asNodeId('x')]} /> : null}
+        <Reader onRead={(ids) => { seen = ids; }} />
+      </SelectionContextProvider>
+    );
+    const { rerender } = render(tree(false));
+    expect(seen).toEqual(['y']);
+    rerender(tree(true));
+    expect(seen).toEqual(['x']);
+    rerender(tree(false));
+    expect(seen).toEqual(['y']);
+  });
+
   it('keeps a selection published in the commit that removes the canvas that held the slot before', () => {
     let seen: readonly NodeId[] = [];
     let hideFirst: () => void = () => {};
