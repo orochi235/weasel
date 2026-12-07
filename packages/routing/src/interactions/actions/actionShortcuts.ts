@@ -82,8 +82,10 @@ export function bindingShortcuts(
   const seen = new Set<string>();
   for (const { spec, opts } of bindings) {
     if (kind && spec.kind !== kind) continue;
+    const shortcuts = keySpecShortcuts(spec);
+    if (shortcuts.length === 0) continue;
     if (params && !paramsMatch(boundParams(action, opts), params)) continue;
-    for (const shortcut of keySpecShortcuts(spec)) {
+    for (const shortcut of shortcuts) {
       const token = `${shortcut.key}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
       if (seen.has(token)) continue;
       seen.add(token);
