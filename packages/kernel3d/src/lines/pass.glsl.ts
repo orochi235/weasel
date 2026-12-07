@@ -38,6 +38,16 @@ const vec4 CULLED = vec4(0.0, 0.0, 2.0, 1.0);
 
 vec2 screenOf(vec4 c) { return c.xy / c.w * u_halfViewport; }
 
+/* backFromTip in head.ts, repeated: how far back along the run from the tip a point d pixels back on screen lies.
+   On the last segment perspective is inverted exactly, from the clip w at its two ends; past it, at the tip's scale. */
+float backFromTip(float d, float tipPx, float reach, float wTip, float wBack) {
+  if (d <= tipPx) {
+    float s = d / tipPx;
+    return reach * s * wTip / (wBack * (1.0 - s) + s * wTip);
+  }
+  return d * reach / tipPx;
+}
+
 void main() {
   v_color = a_color;
   vec4 ca0 = u_viewProjection * vec4(a_from, 1.0);
@@ -98,7 +108,7 @@ void main() {
     headPx = max(0.0, min(wanted, a_shape.z * density * total));
     headHalf = headPx * a_shape.w;
     shaft = min(shaftHalf * (headPx / wanted), headHalf);
-    cut = headPx / density * (1.0 - OVERDRAW);
+    cut = backFromTip(headPx * (1.0 - OVERDRAW), tipPx, reach, cp.w, cq.w);
   }
 
   if (role > ${(ROLE_SHAFT_END + 0.5).toFixed(1)}) {
