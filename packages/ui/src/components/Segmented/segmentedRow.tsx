@@ -113,8 +113,10 @@ export function SegmentedRow(props: SegmentedRowProps): ReactElement {
     ? { className: '', style: {}, 'data-segment': segment.key, 'data-state': segment.state, drawsState: false, ...tiles.item(i) }
     : undefined;
   const drawn = segments.map((segment, i) => <Fragment key={segment.key}>{segment.draw(placeOf(segment, i))}</Fragment>);
+  // A toolbar is horizontal unless it says otherwise, and a group has no orientation to say.
+  const vertical = !tiles && orientation === 'vertical' && role !== 'group';
   return (
-    <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} className={rootCls} role={role} {...naming} data-orientation={tiles ? undefined : orientation} data-sweeps={props.sweeps ? '' : undefined} style={style}>
+    <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} className={rootCls} role={role} {...naming} aria-orientation={vertical ? 'vertical' : undefined} data-orientation={tiles ? undefined : orientation} data-sweeps={props.sweeps ? '' : undefined} style={style}>
       {wrap ? wrap(drawn) : drawn}
     </div>
   );
