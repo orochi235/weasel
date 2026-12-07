@@ -157,6 +157,7 @@ export type {
   PathEditMarksCtx,
   PathEditOther,
   PathEditPart,
+  PathEditCommit,
   PathEditStore,
   PathEditTarget,
   AnchorMarkerShape,

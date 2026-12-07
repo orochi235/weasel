@@ -3,8 +3,12 @@
  * selecting one, Delete removing it, and every edit finished so they hold —
  * a whole-node transform too, for the links tying the nodes it moves.
  */
-import { pathAnchorPoints, worldCoords, type PathConstraint, type PolygonPath } from '@weasel-js/geom';
-import type { EditAnchorsDep, PathEditExtension, PathEditTarget } from '@weasel-js/core';
+import {
+  pathAnchorPoints, solvePathConstraints, unsatisfiedConstraints, worldCoords, type PathConstraint, type PolygonPath,
+} from '@weasel-js/geom';
+import type {
+  EditableShape, EditAnchorsDep, FinishedPathEdit, PathEditExtension, PathEditFinishCtx, PathEditTarget,
+} from '@weasel-js/core';
 import { finishLinkedEdit, finishLinkedTransform, registerConstraintLinkShape } from './constraintLinks';
 import { constraintGlyphs, constraintMarkAt, type ConstraintGlyphStyle } from './constraintGlyphs';
 import { conflictsIn, constrainNodeEdit, constraintAxisOf, constraintsOf, solveNodeConstraints } from './pathConstraints';
@@ -24,23 +28,53 @@ export function editedPath(dep: EditAnchorsDep): PolygonPath | null {
   return p?.kind === 'polygon' ? p : null;
 }
 
+/** A list being committed in place of a node's constraints, by node id, for the extension's `finishEdit` to solve. */
+const replacing = new Map<string, readonly PathConstraint[]>();
+
+/** Run `commit`, an edit of node `id`, with `constraints` standing in for its own. */
+function committingList(id: string, constraints: readonly PathConstraint[], commit: () => void): void {
+  replacing.set(id, constraints);
+  try {
+    commit();
+  } finally {
+    replacing.delete(id);
+  }
+}
+
+/**
+ * The edit path `path` of `ctx.id`, with `constraints` as its list: moved the least that makes them hold, with the
+ * nodes links reach solved alongside. When they cannot all hold, links included, `path` stays as it is and the list
+ * is stored all the same, the conflict left for the marks to show.
+ */
+function finishedList(node: EditableShape, path: PolygonPath, constraints: readonly PathConstraint[], ctx: PathEditFinishCtx): FinishedPathEdit {
+  const data = { constraints: [...constraints] };
+  const axisAngle = constraintAxisOf(node);
+  const solved = solvePathConstraints(path, constraints, { axisAngle });
+  if (!solved.converged) return { path, data };
+  const linked = finishLinkedEdit(ctx, solved.path, undefined, constraints);
+  if (linked === undefined) return { path: solved.path, data };
+  const holds = linked && unsatisfiedConstraints(pathAnchorPoints(linked.path), constraints, { axisAngle, float32: true }).length === 0;
+  return holds ? { path: linked.path, data, others: linked.others } : { path, data };
+}
+
 /**
  * Replace the open path's constraints with `constraints` as one history
- * entry, moving it the least that makes them all hold. When they cannot all
- * hold the path stays as it is and the list is stored all the same, the
- * conflict left for the marks to show. Clears the selected mark, since the
- * list is renumbered. Answers the indices in conflict, as
- * `constraintConflictsOf` names them — empty when every one holds — or null
- * when the dep cannot store.
+ * entry, moving it the least that makes them all hold, and the nodes links
+ * tie to it with it. When they cannot all hold the path stays as it is and
+ * the list is stored all the same, the conflict left for the marks to show.
+ * Clears the selected mark, since the list is renumbered. Answers the
+ * indices in conflict, as `constraintConflictsOf` names them — empty when
+ * every one holds — or null when the dep cannot store.
  */
 export function setConstraints(dep: EditAnchorsDep, constraints: readonly PathConstraint[], label: string): number[] | null {
-  const node = dep.getNodeShape(dep.editingId);
   // The edit path, which the selected anchors number: a representation's control path, not its drawn curve.
-  const solved = node && dep.store ? solveNodeConstraints(node, constraints, editedPath(dep)) : null;
-  if (!solved) return null;
+  const path = editedPath(dep);
+  const node = dep.getNodeShape(dep.editingId);
+  if (!path || !node || !dep.store) return null;
   dep.setSelectedMark?.(null);
-  dep.store!(dep.editingId, solved.path, label, { constraints: [...constraints] });
-  return solved.conflicts;
+  committingList(dep.editingId, constraints, () => dep.applyEdit(dep.editingId, path, label));
+  const after = editedPath(dep) ?? path;
+  return conflictsIn(after, constraints, constraintAxisOf(node));
 }
 
 /** The last answer per constraint list, so a frame that repaints an unchanged path asks for none. */
@@ -84,14 +118,20 @@ export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> 
       if (constraints.length === 0) return -1;
       return constraintMarkAt(screenPoints(target, toScreen), constraints, screen, MARK_CLICK_PX);
     },
-    deleteMark(target, index, store) {
+    deleteMark(target, index, store, edit) {
       const current = constraintsOf(target.node.data);
       if (index >= current.length) return;
       const kept = current.filter((_, i) => i !== index);
+      if (edit) {
+        committingList(target.id, kept, () => edit(target.path, 'Delete constraint'));
+        return;
+      }
       const solved = solveNodeConstraints(target.node, kept, target.path);
       if (solved) store(target.id, solved.path, 'Delete constraint', { constraints: kept });
     },
     finishEdit(node, worldPath, origins, ctx) {
+      const replaced = ctx && replacing.get(ctx.id);
+      if (replaced) return finishedList(node, worldPath, replaced, ctx!);
       const linked = ctx ? finishLinkedEdit(ctx, worldPath, origins) : undefined;
       if (linked === null) return null;
       if (linked) {

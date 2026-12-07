@@ -19,6 +19,7 @@ import {
 import { constrainAnchorsAction, deleteConstraintAction, unconstrainAnchorsAction } from './anchorConstraints';
 import { createConstraintsExtension, selectedConstraintOf, setConstraints } from './constraintsExtension';
 import { constraintConflictsOf } from './pathConstraints';
+import { constraintLinkNode } from './constraintLinks';
 import { spiroExtension } from '../spiro/spiroRepresentation';
 import { spiroNodeData, spiroOf } from '../spiro/spiroShape';
 
@@ -213,6 +214,27 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(controls).toHaveLength(3);
     expect(controls[0].y).toBeCloseTo(controls[1].y, 3);
     expect(spiroOf(t.scene.get(t.id)!.data)).not.toBeNull();
+  });
+
+  it('moves a node a link ties to the constrained one along with it, in the same undo step', () => {
+    const sloped = new PathBuilder().moveTo(0, 0).lineTo(100, 50).build() as PolygonPath;
+    const t = setup([], sloped);
+    const other = t.scene.add({
+      kind: 'mark', layer: 'main', pose: new PathBuilder().moveTo(100, 50).lineTo(150, 100).build() as PolygonPath, data: {},
+    });
+    t.scene.add(constraintLinkNode<unknown>({
+      layer: 'main', nodes: [t.id, other], constraint: { kind: 'coincident', anchors: [1, 2] },
+    }) as never);
+    t.select(0, 1);
+    t.run(constrainAnchorsAction, { kind: 'horizontal' });
+    const p = t.points();
+    expect(p[0].y).toBeCloseTo(p[1].y, 3);
+    const follower = pathAnchorPoints(t.scene.get(other)!.pose)[0];
+    expect(follower.x).toBeCloseTo(p[1].x, 3);
+    expect(follower.y).toBeCloseTo(p[1].y, 3);
+    t.scene.undo();
+    expect(pathAnchorPoints(t.scene.get(other)!.pose)[0]).toEqual({ x: 100, y: 50 });
+    expect(t.constraints()).toEqual([]);
   });
 
   it('keeps a conflicting constraint unsolved and reports it, leaving the path as it was', () => {
