@@ -20,7 +20,8 @@ import {
   badPaint, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
 } from './propertyPaint';
 import {
-  badDecorationLine, badDisplay, keyword, readDecoration, readFontStyle, readFontVariant, readFontWeight, readTextTransform,
+  badDecoration, badDisplay, badFontVariant, keyword, readDecoration, readDominantBaseline, readFontStyle, readFontVariant,
+  readFontWeight, readTextTransform,
 } from './propertyText';
 
 export type { Warn } from './propertyLengths';
@@ -94,15 +95,12 @@ export const PROPERTIES = {
   'font-weight': inherited(readFontWeight, 'plain'),
   'font-style': inherited(readFontStyle, 'plain'),
   'text-anchor': inherited(keyword('start', 'middle', 'end'), 'unread'),
-  'dominant-baseline': inherited(keyword(
-    'auto', 'alphabetic', 'ideographic', 'middle', 'central', 'mathematical', 'hanging', 'text-top', 'text-bottom',
-    'use-script', 'no-change', 'reset-size', 'text-before-edge', 'text-after-edge',
-  ), 'unread'),
+  'dominant-baseline': inherited(readDominantBaseline, 'unread'),
   'letter-spacing': inherited(readLetterSpacing, 'plain'),
-  'text-decoration': inherited(readDecoration, badDecorationLine),
+  'text-decoration': inherited(readDecoration, badDecoration),
   'direction': inherited(keyword('ltr', 'rtl'), 'unread'),
   'text-transform': inherited(readTextTransform, 'unread'),
-  'font-variant': inherited(readFontVariant),
+  'font-variant': inherited(readFontVariant, badFontVariant),
   'opacity': own(readRatio, 'plain'),
   'stop-color': own(readSolidColor, unreadColor((v) => readSolidColor(v, () => {}, ''))),
   'stop-opacity': own(readRatio, 'plain'),
