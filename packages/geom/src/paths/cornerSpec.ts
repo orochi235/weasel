@@ -5,7 +5,7 @@
  */
 import { PATH_C, PATH_L, PATH_M, PATH_Q } from '../commands';
 import type { PolygonPath } from '../path';
-import type { CornerShape } from './cornerShape';
+import { cornerShapeK, type CornerShape } from './cornerShape';
 import { lerp } from '../scalar';
 
 /** The corner at one anchor: its shape, and its setback, how far along each
@@ -90,9 +90,9 @@ export function scaleCorners(path: PolygonPath, factor: number): PolygonPath {
 
 /**
  * The corners of a path `t` of the way from `a` to `b`, which share their
- * anchors. A corner whose shape both ends agree on, or that one end leaves
- * sharp, grows its radius between them; one whose shape changes takes the
- * nearer end's.
+ * anchors. A corner whose shape both ends agree on, spelled alike or not, or
+ * that one end leaves sharp (no spec, or a radius of zero), grows its radius
+ * between them; one whose shape changes takes the nearer end's.
  */
 export function lerpCorners(
   a: PolygonPath['corners'],
@@ -104,10 +104,13 @@ export function lerpCorners(
   const out: (CornerSpec | null)[] = new Array(n);
   for (let i = 0; i < n; i++) {
     const ca = a?.[i] ?? null, cb = b?.[i] ?? null;
-    const either = ca ?? cb;
-    if (!either) out[i] = null;
-    else if (ca && cb && ca.shape !== cb.shape) out[i] = t < 0.5 ? ca : cb;
-    else out[i] = { shape: either.shape, radius: lerp(ca?.radius ?? 0, cb?.radius ?? 0, t) };
+    const cutA = ca && ca.radius > 0 ? ca : null, cutB = cb && cb.radius > 0 ? cb : null;
+    if (!cutA && !cutB) out[i] = t < 0.5 ? ca ?? cb : cb ?? ca;
+    else if (cutA && cutB && cornerShapeK(cutA.shape) !== cornerShapeK(cutB.shape)) out[i] = t < 0.5 ? cutA : cutB;
+    else {
+      const shape = cutA && cutB ? (t < 0.5 ? cutA : cutB).shape : (cutA ?? cutB)!.shape;
+      out[i] = { shape, radius: lerp(cutA?.radius ?? 0, cutB?.radius ?? 0, t) };
+    }
   }
   return compactCorners(out);
 }
