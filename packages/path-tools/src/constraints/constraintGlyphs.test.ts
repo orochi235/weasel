@@ -45,6 +45,15 @@ describe('constraintGlyphs', () => {
     expect(constraintMarkAt(SQUARE, [{ kind: 'tangent', anchor: 2 }], { x: 100 - inward, y: 100 - inward }, 8)).toBe(0);
   });
 
+  it('finds a mark by a click on any of its drawn strokes, a length\'s tick tips and a pin\'s bar ends included', () => {
+    // The bottom edge's length bar sits 12 inside it, its ticks 8 to each side and 3 across.
+    expect(constraintMarkAt(SQUARE, [{ kind: 'length', segment: [0, 1], length: 100 }], { x: 58, y: 15 }, 8)).toBe(0);
+    // A pin on anchor 0 points in along the diagonal; its bar is 17 in and 7 to each side.
+    const d = Math.SQRT1_2;
+    const barEnd = { x: 17 * d - 7 * d, y: 17 * d + 7 * d };
+    expect(constraintMarkAt(SQUARE, [{ kind: 'fixed', anchor: 0 }], barEnd, 8)).toBe(0);
+  });
+
   it('draws nothing for a constraint naming an anchor the path lacks', () => {
     expect(constraintGlyphs(SQUARE, [{ kind: 'fixed', anchor: 9 }], new Set(), STYLE)).toEqual([]);
   });
