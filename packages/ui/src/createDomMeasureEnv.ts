@@ -1,4 +1,4 @@
-import { cssFamilyName } from '@weasel-js/font';
+import { cssString, fontFamilies, isGenericFamily } from '@weasel-js/font';
 import type { Ref } from 'react';
 import type { MeasureEnv } from '@weasel-js/ui-logic';
 import { measureContextIn } from './measureContext';
@@ -22,12 +22,20 @@ export function createDomMeasureEnv(element: Element): MeasureEnv {
     text(text, font) {
       const context = measureContextIn(element.ownerDocument);
       if (!context) return { width: 0, ascent: font.size * 0.8, descent: font.size * 0.2 };
-      context.font = `${font.style ?? 'normal'} ${font.weight ?? 400} ${font.size}px ${cssFamilyName(font.family ?? 'sans-serif')}`;
+      context.font = `${font.style ?? 'normal'} ${font.weight ?? 400} ${font.size}px ${cssFamilyList(font.family ?? 'sans-serif')}`;
       const m = context.measureText(text);
       const extent = { width: m.width, ascent: m.fontBoundingBoxAscent, descent: m.fontBoundingBoxDescent };
       return trimsToCaps(element) ? { ...extent, capHeight: context.measureText('H').actualBoundingBoxAscent } : extent;
     },
   };
+}
+
+/** The CSS font-family list `list` written out again with each name quoted, so an escape it holds (`\41 rial`)
+ *  reads as the name it denotes rather than as part of one. A generic keyword and a function like `var()` stay
+ *  bare. */
+function cssFamilyList(list: string): string {
+  const entries = fontFamilies(list).map((name) => (isGenericFamily(name) || /^[\w-]+\(/.test(name) ? name : cssString(name)));
+  return entries.length === 0 ? 'sans-serif' : entries.join(', ');
 }
 
 /** Whether this browser trims a label to its capitals, as theme's `capText` asks; one that cannot sets the whole line. */

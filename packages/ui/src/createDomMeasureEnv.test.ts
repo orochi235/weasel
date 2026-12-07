@@ -17,6 +17,20 @@ describe('createDomMeasureEnv', () => {
     expect(fonts).toEqual(['italic 600 12px "Inter"', 'normal 400 12px "Inter"']);
   });
 
+  it('measures in the families a CSS family list names, escapes resolved', () => {
+    const fonts: string[] = [];
+    const fake = { set font(f: string) { fonts.push(f); }, measureText: () => ({ width: 1, fontBoundingBoxAscent: 1, fontBoundingBoxDescent: 0 }) };
+    // A document of its own, since the measuring context is made once per document.
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument!;
+    vi.spyOn(doc.defaultView!.HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fake as never);
+    const env = createDomMeasureEnv(doc.body);
+    env.text('a', { family: String.raw`\41 rial`, size: 12 });
+    env.text('a', { family: `'Font 3D', Inter, sans-serif`, size: 12 });
+    frame.remove();
+    expect(fonts).toEqual(['normal 400 12px "Arial"', 'normal 400 12px "Font 3D", "Inter", sans-serif']);
+  });
+
   it('reads no tokens or family in a document with no window, rather than throwing', () => {
     const doc = document.implementation.createHTMLDocument('');
     const env = createDomMeasureEnv(doc.body.appendChild(doc.createElement('div')));
