@@ -22,8 +22,8 @@ export function modifierStateOf(e: {
   return { alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey };
 }
 
-/** The world point an event landed on: `Action.enabled`'s position argument,
- *  and the `world` an immediate invoker's params carry. Undefined for events
+/** The world point an event landed on: `Action.enabled`'s position argument
+ *  (but a double-click's, {@link gatePointOf}), and the `world` an immediate invoker's params carry. Undefined for events
  *  with no position (keys, pastes, multitouch). */
 export function worldPointOf(event: InputEvent): { x: number; y: number } | undefined {
   switch (event.kind) {
@@ -43,6 +43,15 @@ export function worldPointOf(event: InputEvent): { x: number; y: number } | unde
     default:
       return undefined;
   }
+}
+
+/** The point `Action.enabled` is asked at: where the event landed, but for a double-click its press, where its target
+ *  was classified, so a release drifting off the body the binding matched does not decline it. */
+export function gatePointOf(event: InputEvent): { x: number; y: number } | undefined {
+  if (event.kind === 'doubleclick' && event.pressX !== undefined && event.pressY !== undefined) {
+    return { x: event.pressX, y: event.pressY };
+  }
+  return worldPointOf(event);
 }
 
 /** What a drop, a paste or a carry brings, for `Action.enabled`'s `carried`

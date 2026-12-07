@@ -97,6 +97,16 @@ describe('enabled() sees where the event landed', () => {
     expect(enabled.mock.calls[0][1]).toEqual({ x: 3, y: 4 });
   });
 
+  it('hands a double-click’s press point to the gate, where its target was classified', () => {
+    const enabled = vi.fn().mockReturnValue(true);
+    const action: Action = { ...immediateAction('probe', 'x'), defaultBinding: { kind: 'doubleClick' }, enabled };
+    createDispatcher().handleInput(
+      { kind: 'doubleclick', x: 3, y: 4, pressX: 1, pressY: 2, ...noMods },
+      makeCtx({ actions: makeRegistry([action]) }),
+    );
+    expect(enabled.mock.calls[0][1]).toEqual({ x: 1, y: 2 });
+  });
+
   it('hands a press its world point', () => {
     const enabled = vi.fn().mockReturnValue(true);
     const action: Action = { ...ongoingAction('probe', { kind: 'drag' }), enabled };

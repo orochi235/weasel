@@ -15,7 +15,7 @@ import { assembleEntries, scopeBindings } from '../../contributions/assemble';
 import type { DispatcherContext, ResolvedCandidate } from './dispatcherApi';
 import type { WalkStep } from './dispatchRecord';
 import { createFirstSeen } from './firstSeen';
-import { carriedBy, worldPointOf } from './inputFacts';
+import { carriedBy, gatePointOf } from './inputFacts';
 import { invokerFit } from './invokerFit';
 import type { BindingScope, InputEvent, MatchResult, ScopedBinding } from './matcher';
 import { affordanceOwnerOf, matchSortedWithBarred, specificity } from './matcher';
@@ -206,7 +206,7 @@ export function walk(
     const deps = createActionDeps(action, ctx.depRegistry);
     const gate = action.enabled;
     const enabled = gate
-      ? gateEnabled(action, () => gate(deps, worldPointOf(event), carriedBy(event), params, ctx.viewId))
+      ? gateEnabled(action, () => gate(deps, gatePointOf(event), carriedBy(event), params, ctx.viewId))
       : true;
     if (enabled !== true) { push({ kind: 'declined', reason: String(enabled) }); continue; }
     if (stop !== 'exhausted') { push({ kind: 'outranked' }); continue; }
