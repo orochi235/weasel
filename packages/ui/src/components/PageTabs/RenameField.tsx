@@ -16,7 +16,7 @@ export function RenameField({ initial, onDone }: { initial: string; onDone(name:
     const name = value.trim();
     // A key ends the edit with focus in the field, which goes with it.
     from?.closest<HTMLElement>('[role="tab"]')?.focus();
-    onDone(how === 'commit' && name !== '' && name !== initial ? name : null);
+    onDone(how === 'commit' && name !== '' && name !== initial.trim() ? name : null);
   };
   useEffect(() => {
     ref.current?.focus();

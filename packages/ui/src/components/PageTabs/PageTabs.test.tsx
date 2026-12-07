@@ -100,6 +100,14 @@ describe('PageTabs', () => {
     expect(onRename).not.toHaveBeenCalled();
   });
 
+  it('renames nothing when a name with spaces around it is confirmed unchanged', () => {
+    const { onRename } = setup({ pages: [{ id: 'a', name: '  Draft  ' }, { id: 'b' }] });
+    press(tab('Draft'));
+    press(tab('Draft'));
+    fireEvent.keyDown(screen.getByLabelText('Page name'), { key: 'Enter' });
+    expect(onRename).not.toHaveBeenCalled();
+  });
+
   it('renames nothing when the field is cleared or left blank, so no tab loses its label', () => {
     const { onRename } = setup();
     press(tab('Cover'));
