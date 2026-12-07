@@ -100,7 +100,10 @@ function longestNice(factors: readonly number[], fit: number): number {
   let length = SHORTEST * (factors[0] ?? 1);
   factors.forEach((factor, i) => {
     const n = Math.min(niceStep(fit / factor, 'down'), LONGEST);
-    const l = Number((n * factor).toPrecision(12));
+    const exact = n * factor;
+    const rounded = Number(exact.toPrecision(12));
+    // Rounding away binary noise must not round a length that fits past `fit`.
+    const l = rounded > fit && exact <= fit ? exact : rounded;
     if (n >= (i === 0 ? SHORTEST : 1) && l > length) length = l;
   });
   return length;

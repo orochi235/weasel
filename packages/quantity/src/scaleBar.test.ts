@@ -46,6 +46,13 @@ describe('scaleBar', () => {
     expect(scaleBar({ pxPerUnit: 1, scopes: [KELVIN], lengths: [{ value: 10, unit: 'degC' }] })).toMatchObject({ length: 10 });
   });
 
+  it('keeps a default length that fits within the limit after rounding it', () => {
+    const odd: UnitScope = { system: { base: 'u', units: { u: 1, odd: 1.234567890126 } } };
+    const bar = scaleBar({ pxPerUnit: 1, maxPx: 1.234567890126, scopes: [odd] });
+    expect(bar.px).toBeLessThanOrEqual(1.234567890126);
+    expect(bar.label).toBe('1odd');
+  });
+
   it('settles for the shortest when none fits', () => {
     expect(scaleBar({ pxPerUnit: 1e6, scopes: [INCHES] })).toMatchObject({ length: 0.001 });
   });
