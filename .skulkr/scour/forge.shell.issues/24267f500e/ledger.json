@@ -1,0 +1,620 @@
+{
+ "area": "forge.shell.issues",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/forge/src/shell/issues/TrackedIssues.tsx",
+  "packages/forge/src/shell/issues/issues.css",
+  "packages/forge/src/shell/issues/issuesSection.tsx",
+  "packages/forge/src/shell/issues/tracker.ts",
+  "packages/forge/src/shell/keptFrame.ts",
+  "packages/forge/src/shell/keys/KeysPanel.tsx",
+  "packages/forge/src/shell/keys/keyRows.ts",
+  "packages/forge/src/shell/keys/keys.css",
+  "packages/forge/src/shell/keys/keysChrome.ts",
+  "packages/forge/src/shell/labDensity.ts",
+  "packages/forge/src/shell/labHarness.ts",
+  "packages/forge/src/shell/mountWorkshop.tsx",
+  "packages/forge/src/shell/readyKey.ts",
+  "packages/forge/src/shell/revealTrial.ts",
+  "packages/forge/src/shell/routedTrial.ts",
+  "packages/forge/src/shell/shell.css",
+  "packages/forge/src/shell/storyChanges.ts",
+  "packages/forge/src/shell/storyHosts.ts",
+  "packages/forge/src/shell/storyInstrument.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0145836,
+   "minutes": 0.16438333333333333,
+   "at": "2026-12-05T20:58:05.871Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.38335600000000003,
+   "minutes": 2.7111666666666663,
+   "at": "2026-12-05T21:00:50.110Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3932452000000001,
+   "minutes": 2.9921333333333333,
+   "at": "2026-12-05T21:03:50.952Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.438102,
+   "minutes": 2.97555,
+   "at": "2026-12-05T21:06:53.218Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3682532,
+   "minutes": 2.413116666666667,
+   "at": "2026-12-05T21:09:19.157Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Report stays enabled with stale tracker metadata after a refresh fails.",
+   "where": "packages/forge/src/shell/issues/TrackedIssues.tsx",
+   "severity": "medium",
+   "scenario": "The tracker base changes for the same story and the new request fails. The panel displays an error, but Report still uses the previous repository, branch, and commit.",
+   "fix": [
+    "packages/forge/src/shell/issues/TrackedIssues.tsx"
+   ],
+   "cause": "Report metadata survives changes to the request inputs.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "An unbound keymap leader makes its inner keys look like global shortcuts.",
+   "where": "packages/forge/src/shell/keys/keyRows.ts:58 (keyRows)",
+   "severity": "medium",
+   "scenario": "Remove the only binding for the Loupe leader with an override of `{ 'keymap.loupe.leader': null }` → the panel still shows Add lens as bare L. The shortcut helper emits the bare key when it cannot find a key leader, even though the binding belongs to the Loupe keymap and plain L cannot open it.",
+   "size": "function",
+   "cause": "fallback chip loses keymap context",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/routing/src/keymaps/describeKeymap.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Modified pointer bindings display as unmodified gestures.",
+   "where": "packages/forge/src/shell/keys/keyRows.ts:18 (describeBinding)",
+   "severity": "medium",
+   "scenario": "Register an action bound to Shift+click or Alt+wheel → its chip reads Click or Wheel, which tells the reader to use a gesture that does not match the binding. Distinct bindings with the same gesture word also collapse into one chip.",
+   "size": "function",
+   "cause": "pointer gesture formatting ignores modifiers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The Keys panel can push action labels outside a narrow aside.",
+   "where": "packages/forge/src/shell/keys/keys.css:38 (.fg-keys__chips)",
+   "severity": "low",
+   "scenario": "Give an action several chords or a long keymap path and narrow the workshop aside → the chip group takes its max-content width because it cannot shrink. Its wrap rule has no constrained width to wrap within, so the label and chips overflow the row.",
+   "size": "line",
+   "cause": "non-shrinking flex child contains the wrapping chips",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Explicit Ctrl and Meta keyboard bindings lose their chord in the Keys panel.",
+   "where": "packages/forge/src/shell/keys/keyRows.ts:16 (describeBinding)",
+   "severity": "medium",
+   "scenario": "Bind a lab action to Ctrl+K using `mods: { ctrl: true }` → the shortcut converter intentionally returns no chip for explicit Ctrl or Meta. The fallback renders “Key” in the other-gestures group, hiding both the modifier and K. The panel should still describe the chord.",
+   "size": "function",
+   "cause": "the keyboard chip converter’s unsupported cases fall through to gesture names",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Shortcuts declared on ordinary ambient contributions are missing from Keys.",
+   "where": "packages/forge/src/shell/keys/keyRows.ts:66 (keyRows)",
+   "severity": "medium",
+   "scenario": "Install a lab ambient contribution with a registered action and a separate `bindings` entry mapping K to it, with no action default binding and no keymap eligibility → the lab dispatcher can invoke the action, but Keys omits it. The only contribution bindings passed to the row builder belong to keymaps.",
+   "fix": [
+    "packages/forge/src/shell/keys/KeysPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "contribution bindings are collected only for keymaps",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Reports omit the focused trial’s paused playhead.",
+   "where": "packages/forge/src/shell/issues/TrackedIssues.tsx:56 (TrackedIssues)",
+   "severity": "medium",
+   "scenario": "Scrub a timeline story to two seconds, pause it, and report an issue visible at that moment → the generated hash includes knobs and global pins but omits `t=2`. Opening it in a fresh workshop shows the start rather than the moment being reported. The report should encode the focused trial’s time even when a different trial owns the current URL.",
+   "fix": [
+    "packages/forge/src/shell/issues/tracker.ts"
+   ],
+   "size": "function",
+   "cause": "report link construction never reads the focused trial’s clock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Report text with an unfinished code fence swallows the reopen link.",
+   "where": "packages/forge/src/shell/issues/tracker.ts:57 (reportBody)",
+   "severity": "low",
+   "scenario": "Paste a reproduction snippet that starts with three backticks and has no closing fence → GitHub parses the appended separator, reopen URL and checkout fields as literal code, leaving no clickable reopen link. The generated metadata should render independently of an unfinished fence in the report text.",
+   "size": "function",
+   "cause": "generated Markdown is concatenated inside the reporter’s open block",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Oversize centered stories lose the beginning of their content.",
+   "where": "packages/forge/src/shell/shell.css:56 (.fg-story[data-fg-layout='centered'] > .fg-story__scroll)",
+   "severity": "medium",
+   "scenario": "Shrink a centered story’s trial below the width of a nonshrinking preview or below the height of a tall form → flex centering puts the start edge before the scroller’s origin. Scrolling can reach the end but cannot reveal the clipped start. The story should align to a scrollable start edge when it overflows.",
+   "size": "line",
+   "cause": "unsafe flex centering inside a viewport-sized scroller",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A pending story can receive keyboard focus while invisible.",
+   "where": "packages/forge/src/shell/shell.css:43 (.fg-story[data-pending])",
+   "severity": "medium",
+   "scenario": "Tab into a newly mounted story with buttons while its fonts are still loading → opacity and pointer-event suppression leave those buttons in the tab order. Focus can disappear into the blank trial and Enter can activate its unseen controls. Pending controls should be unavailable until shown.",
+   "size": "line",
+   "cause": "pending styling suppresses paint and pointer input only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/TrialHost.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Reordering an isolated story’s knobs leaves the old order in the workshop.",
+   "where": "packages/forge/src/shell/readyKey.ts:7 (readyKey)",
+   "severity": "medium",
+   "scenario": "Reorder two fields in an isolated story’s schema during a dev edit while keeping their keys and definitions → the replacement frame reports the new declaration order, but sorted-key serialization yields the previous ready key. The registry keeps the old instrument and its old control order even though reconstruction iterates the fields in declaration order.",
+   "size": "function",
+   "cause": "the ready key erases observable schema property order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Reattaching the same host lets old cleanup erase the current attachment.",
+   "where": "packages/forge/src/shell/storyHosts.ts:42 (createStoryHosts)",
+   "severity": "low",
+   "scenario": "Attach an element for a trial, attach the same element again with a replacement show callback, then call the first detach → the host ref goes null and the new callback is removed. The returned detach is documented to leave a later attach standing.",
+   "size": "function",
+   "cause": "attachment identity is checked by element instead of by attachment instance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Replacing a host without a show callback still renders the old host for capture.",
+   "where": "packages/forge/src/shell/storyHosts.ts:40 (createStoryHosts)",
+   "severity": "low",
+   "scenario": "Attach host A with a show function, then attach host B for the same trial without a show function before A detaches → the ref reads B but a capture’s show request still calls A. The attached host and the callback should change together.",
+   "size": "function",
+   "cause": "attach leaves the prior show callback in a separate map",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The frame handoff shelf stays in the document after workshop teardown.",
+   "where": "packages/forge/src/shell/keptFrame.ts:20 (shelfElement)",
+   "severity": "low",
+   "scenario": "Mount a workshop with a linked isolated story in a browser that supports moving frames, then unmount it → the microtask drops the frame but the empty hidden shelf remains appended to the document indefinitely. The shelf should go away once it holds no frames.",
+   "size": "function",
+   "cause": "the module-level shelf is appended without an empty-shelf teardown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Reconnecting a test frame can reuse a previous handoff.",
+   "where": "packages/forge/src/shell/labHarness.ts:46 (connectFrame)",
+   "severity": "low",
+   "scenario": "Call connectFrame twice for one iframe, with the second synthetic hello arriving after the workshop listener has been removed and before a new one is installed → Vitest returns the existing spy and the helper selects the previous handoff from its history. It opens the old port instead of throwing “FrameView handed off no port” for the missing response.",
+   "size": "function",
+   "cause": "the helper searches all mock calls instead of calls caused by the current hello",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A view that re-adopts its own frame can skip cleanup thereafter.",
+   "where": "packages/forge/src/shell/keptFrame.ts:89 (useKeptFrame)",
+   "severity": "medium",
+   "scenario": "In a development Strict Mode workshop, a newly staged view adopts a loaded iframe during its layout effect. The effect rehearsal shelves it in cleanup and adopts it again in setup on the same hook instance. Its handed-on flag stays true, so scrolling it out of view later skips closing its link and removing the iframe even though the same view still owns it.",
+   "size": "design",
+   "cause": "layout-effect setup does not clear the ownership flag from the preceding cleanup",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "An iframe schema change can leave the previous default value in use.",
+   "where": "packages/forge/src/shell/readyKey.ts:7 (readyKey)",
+   "severity": "low",
+   "scenario": "An isolated story describes a custom field default of `new Map([['width', 10]])` and a subsequent frame reports `new Map([['width', 20]])` for the same field → both Maps survive the port but stableStringify serializes each as an empty object. The registry keeps the old instrument and the new frame can initialize with the old default.",
+   "size": "function",
+   "cause": "the schema key drops structured-clone collection contents",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The Keys panel omits a keymap action after it is rebound to an explicit Ctrl chord.",
+   "where": "packages/forge/src/shell/keys/keyRows.ts:56 (keyRows)",
+   "severity": "medium",
+   "scenario": "Rebind `loupe.add` to a key spec with `mods.ctrl: true` → after the Loupe leader, Ctrl+the key can trigger Add lens and the open-keymap hint can describe it, but keymapShortcuts omits the binding and the Keys panel drops the Add lens row.",
+   "size": "function",
+   "cause": "keymap rows are restricted to shortcuts representable by the chip formatter",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "GitHub can drop trailing punctuation from an issue's reopen URL.",
+   "where": "packages/forge/src/shell/issues/tracker.ts:59 (reportBody)",
+   "severity": "low",
+   "scenario": "In a workshop without globals, change the last non-default text knob to “Loading...” and report the issue. The fragment ends in `?label=Loading...`. GitHub's bare-URL autolink excludes trailing periods, so clicking the generated report link can open the trial with “Loading” instead. The Markdown link should delimit and preserve the full URL.",
+   "size": "line",
+   "cause": "reopen URL relies on Markdown autolink boundaries",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Reports can cite a commit that predates the reproduction.",
+   "where": "packages/forge/src/shell/issues/TrackedIssues.tsx:57 (TrackedIssues)",
+   "severity": "medium",
+   "scenario": "Leave the Issues panel open for a story, commit a change to it, and report a bug in the new version without switching stories. The endpoint supplied the branch and commit at list time, and only a base or component change starts a new request. The resulting report cites the old commit even though its knob link comes from the current trial.",
+   "size": "function",
+   "cause": "checkout metadata is captured at list time and reused on submit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Reloading an isolated story through MountedWorkshop leaves its iframe running the old module.",
+   "where": "packages/forge/src/shell/mountWorkshop.tsx:66 (mountWorkshop)",
+   "severity": "medium",
+   "scenario": "Mount a workshop with an isolated story, replace its importer, then call reloadStory for the file. The iframe still renders the old module. The emitted reload only clears the shell's document-story load state. The rebuilt frame instrument uses the same iframe source and FrameView's mount effect does not restart. The generated Vite frame entry reloads on its own HMR event, but a caller of the documented MountedWorkshop API has no such event.",
+   "fix": [
+    "packages/forge/src/shell/instrumentCache.ts",
+    "packages/forge/src/shell/storyInstrument.tsx",
+    "packages/forge/src/shell/FrameView.tsx"
+   ],
+   "size": "design",
+   "cause": "story reload invalidation does not reach the frame lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The Keys panel displays the same instruction for wheel bindings that require opposite directions.",
+   "where": "packages/forge/src/shell/keys/keyRows.ts:19 (describeBinding)",
+   "severity": "low",
+   "scenario": "Register Zoom In on wheel-up and Zoom Out on wheel-down. Both actions appear with a “Wheel” chip, even though only one direction triggers each. A gesture chip that names the direction would distinguish the two.",
+   "size": "line",
+   "cause": "wheel chips discard the direction filter",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "forge.shell.part2",
+ "carried": {
+  "area": "forge.shell.part2",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1640084,
+    "minutes": 0.13965,
+    "at": "2026-11-25T21:18:18.173Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1288,
+ "firstArea": "forge.shell.part2_1"
+}
