@@ -1,0 +1,442 @@
+{
+ "area": "ui.part1_1",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/alongTrack.ts",
+  "packages/ui/src/byRank.ts",
+  "packages/ui/src/color/ColorRamp.stories.module.css",
+  "packages/ui/src/color/ColorRamp.stories.tsx",
+  "packages/ui/src/createDomFocusScope.ts",
+  "packages/ui/src/createDomMeasureEnv.ts",
+  "packages/ui/src/cssPx.ts",
+  "packages/ui/src/cursors/cursors.stories.module.css",
+  "packages/ui/src/cursors/cursors.stories.tsx",
+  "packages/ui/src/dlog.ts",
+  "packages/ui/src/dropTarget.ts",
+  "packages/ui/src/fontCascade.fixtures.tsx",
+  "packages/ui/src/handles.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085948,
+   "minutes": 0.2123,
+   "at": "2026-12-06T04:00:32.637Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2911472,
+   "minutes": 2.075133333333333,
+   "at": "2026-12-06T04:02:43.065Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.21540559999999997,
+   "minutes": 1.5793333333333333,
+   "at": "2026-12-06T04:04:18.348Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2326744,
+   "minutes": 1.6320999999999999,
+   "at": "2026-12-06T04:05:56.971Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.17109439999999998,
+   "minutes": 1.4290833333333335,
+   "at": "2026-12-06T04:07:23.084Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "DOM focus scopes can miss a focused child from another browsing realm, disrupting focus tracking and Tab traversal.",
+   "where": "packages/ui/src/createDomFocusScope.ts:56",
+   "severity": "medium",
+   "scenario": "When the scope root comes from a same-origin iframe and one of its children has focus, the child can fail the global HTMLElement check, so the scope behaves as though it has no focused element.",
+   "cause": "The instanceof check uses the module's global HTMLElement constructor.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Tab traversal skips a plain contenteditable editor.",
+   "where": "packages/ui/src/createDomFocusScope.ts:20 (isTabbable)",
+   "severity": "medium",
+   "scenario": "Put a top-level div with contenteditable=\"true\" and no tabindex between two buttons. Native Tab includes that editing host despite its tabIndex getter returning -1. The selector finds it, but the filter drops it, so moveFocus skips the editor.",
+   "size": "function",
+   "cause": "tabIndex getter treated as the native focusability decision",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A scope rooted inside a shadow tree cannot track or advance focus.",
+   "where": "packages/ui/src/createDomFocusScope.ts:55 (createDomFocusScope)",
+   "severity": "medium",
+   "scenario": "Put a scope root with two buttons inside an open shadow root. Focusing either button makes document.activeElement the shadow host. The scope's focus call returns false after moving DOM focus, and its forward traversal tries both buttons, reports null, and leaves the last button focused.",
+   "size": "function",
+   "cause": "document focus queried instead of the containing tree root",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Focus traversal can restart the positive-tabindex segment after a radio entry.",
+   "where": "packages/ui/src/createDomFocusScope.ts:81 (createDomFocusScope.moveFocus)",
+   "severity": "low",
+   "scenario": "In DOM order put two unchecked radios of one name, a button with tabindex=\"1\", and a default button. Move backward from the default button to enter the group at the second radio, then forward. The forward list omits that radio and the document-position fallback selects the positive-tabindex button, which precedes the whole radio group in sequential order. Forward should leave the group for the default button.",
+   "fix": [
+    "packages/ui-input/src/tabOrder.ts"
+   ],
+   "size": "function",
+   "cause": "document-position fallback applied to an order sorted by tabindex",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Keyboard-focusable image-map links are omitted from the tab order.",
+   "where": "packages/ui/src/createDomFocusScope.ts:21 (isTabbable)",
+   "severity": "low",
+   "scenario": "With a visible image using a map containing an area with href, the area is a native keyboard stop. Its clickable region comes from the image, so the area itself has no layout box and the browser checkVisibility used by isRendered rejects it. The scope skips the mapped link.",
+   "fix": [
+    "packages/ui/src/isRendered.ts"
+   ],
+   "size": "function",
+   "cause": "box visibility applied to an image-map area",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Creating a measure environment for an inert document throws.",
+   "where": "packages/ui/src/createDomMeasureEnv.ts:12 (createDomMeasureEnv)",
+   "severity": "low",
+   "scenario": "Pass an element in an HTML document built with document.implementation.createHTMLDocument while preparing detached UI. Its ownerDocument has no defaultView, so construction throws before a caller can ask for default tokens or measure text.",
+   "size": "function",
+   "cause": "unchecked ownerDocument.defaultView",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Adjacent proof-size cursor samples overlap.",
+   "where": "packages/ui/src/cursors/cursors.stories.module.css:62 (proof)",
+   "severity": "low",
+   "scenario": "Give AtProofSize a 660px-wide grid. It fits two columns of 324px after the 12px gap, but the three 96px images with 10px padding on both sides and a shared border require 350px. The centered samples extend into adjacent cells and overlap, compromising the three-background comparison.",
+   "size": "line",
+   "cause": "minimum proof column narrower than a proof sample",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The cursor rotation grid overflows narrow previews.",
+   "where": "packages/ui/src/cursors/cursors.stories.module.css:86 (angles)",
+   "severity": "low",
+   "scenario": "Open Rotations in a 375px-wide preview. Its eight columns require at least eight 48px images and seven 8px gaps, or 440px before the wrapper's padding. The fixed column count forces horizontal overflow instead of wrapping the samples into the available width.",
+   "size": "line",
+   "cause": "fixed column count with intrinsic image widths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The scope reports no focused target when an SVG tab stop has focus.",
+   "where": "packages/ui/src/createDomFocusScope.ts:63 (createDomFocusScope.orderFor)",
+   "severity": "medium",
+   "scenario": "Place a rendered svg with tabindex=\"0\" between two buttons. The tabindex selector admits it as an HTMLElement at compile time. A forward move from the first button can focus and return the SVG, but the focused getter rejects it because it is an SVGElement. The next forward move restarts at the first button and focus subscribers never hear that the SVG took focus.",
+   "size": "function",
+   "cause": "tab candidates and focus tracking accept different DOM types",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Tab traversal can skip the next button when starting from a programmatically focused element.",
+   "where": "packages/ui/src/createDomFocusScope.ts:81 (moveFocus)",
+   "severity": "medium",
+   "scenario": "In document order place a default button, a programmatically focused div with tabindex=\"-1\", a default button B, and a final button C with tabindex=\"1\" → forward movement picks C. C belongs before the default cohort, so forward movement from the div should pick B. The starting element is absent from the tab order and the fallback scans the sorted list using document order alone.",
+   "size": "function",
+   "cause": "fallback compares DOM position without accounting for tabindex order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui-input/src/tabOrder.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Tab ordering can ignore positive tabindex when choosing the tab stop for an unchecked radio group.",
+   "where": "packages/ui/src/createDomFocusScope.ts:63 (orderFor)",
+   "severity": "low",
+   "scenario": "Put a default radio before an unchecked radio with the same name and tabindex=\"1\", with both unchecked → forward traversal retains only the default radio. The positive-index group member comes first in the scope's declared tab order and should represent the unchecked group in forward traversal.",
+   "size": "function",
+   "cause": "radio representative chosen before sorting by tabindex",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The hue comparison labels rectangular color ramps as using longer hue.",
+   "where": "packages/ui/src/color/ColorRamp.stories.tsx:91 (EachSpace)",
+   "severity": "low",
+   "scenario": "Compare the two red-to-blue examples in EachInterpolationSpace → the longer-hue heading also describes the OKLab, sRGB, and linear sRGB strips, whose interpolation ignores hue direction and is identical in both examples. The example should identify the polar rows where the option takes effect.",
+   "size": "function",
+   "cause": "hue option label applied to all interpolation spaces",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Tree drop depth changes when the pointer enters the gap after a subtree.",
+   "where": "packages/ui/src/dropTarget.ts:58 (resolveDrop)",
+   "severity": "medium",
+   "scenario": "Use 20px rows for an expanded folder, its last child, and the next top-level sibling, with a 4px vertical gap after the child. At the child's indentation, y=39 drops as another child, but y=41 silently changes to an insertion before the root-level sibling. The same pointer depth should remain available between the subtree and its next sibling.",
+   "size": "function",
+   "cause": "between-row gaps bypass indentation resolution",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Text measurement uses a different font family when the supplied CSS font family name contains a legal escape.",
+   "where": "packages/ui/src/createDomMeasureEnv.ts:24 (createDomMeasureEnv.text)",
+   "severity": "low",
+   "scenario": "Pass String.raw`\\41 rial` as the FontSpec family. CSS interprets the unquoted identifier as Arial. The helper turns it into a quoted string with a doubled backslash, so the canvas looks for a family literally named \\41 rial and can measure a fallback font instead of Arial.",
+   "size": "line",
+   "cause": "CSS family list passed through a helper that treats a single unquoted entry as a raw family name",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The focus scope fails to group radio buttons in an iframe.",
+   "where": "packages/ui/src/createDomFocusScope.ts:56 (createDomFocusScope)",
+   "severity": "medium",
+   "scenario": "Parent code creates a scope over a same-origin iframe's toolbar and focuses its first button → `focused` returns null and moving next can refocus the first button. The same realm mismatch suppresses focus-in notifications, emits null when focus moves between iframe controls, and skips grouping iframe radios. The scope should read, report and advance the iframe's own focus.",
+   "size": "function",
+   "cause": "DOM type checks use the caller's realm",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A closed details element with tabindex is skipped during Tab traversal.",
+   "where": "packages/ui/src/createDomFocusScope.ts:9 (inClosedDetails)",
+   "severity": "low",
+   "scenario": "A scope contains a rendered `<details tabindex=\"0\">` collapsed by the user → the visibility walk starts at the details element itself and rejects it because it is outside its own summary. Collapsing should only exclude its hidden contents, leaving the explicitly focusable container reachable.",
+   "size": "line",
+   "cause": "closed-ancestor check includes the target itself",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.part1",
+ "lines": 811
+}
