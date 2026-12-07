@@ -121,7 +121,7 @@ export function createUiOngoing(
 
       let open: boolean;
       try {
-        open = inFlight.open(gestureId, handle, null);
+        open = inFlight.open(gestureId, handle, null, { action, params: () => params });
       } catch (e) {
         console.error(`weasel dispatcher: action "${actionId}" threw on subscribe`, e);
         cancelQuietly(actionId, handle, deps);

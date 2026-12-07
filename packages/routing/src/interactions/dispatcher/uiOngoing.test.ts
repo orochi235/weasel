@@ -49,4 +49,20 @@ describe('a UI-driven handle', () => {
     d.beginUiOngoing('scrub', {});
     expect(d.inFlight().size).toBe(1);
   });
+
+  it("shows its action's active cursor", () => {
+    const action = ongoing('scrub', () => ({ onMove: () => {} }));
+    action.activeCursor = 'ew-resize';
+    const d = dispatcherFor(action);
+    d.beginUiOngoing('scrub', {});
+    expect(d.inFlightCursor()).toBe('ew-resize');
+  });
+
+  it("falls back to its action's cursor, resolved with the params it began with", () => {
+    const action = ongoing('scrub', () => ({ onMove: () => {} }));
+    action.cursor = (p) => (p?.axis === 'x' ? 'ew-resize' : 'ns-resize');
+    const d = dispatcherFor(action);
+    d.beginUiOngoing('scrub', {}, { axis: 'x' });
+    expect(d.inFlightCursor()).toBe('ew-resize');
+  });
 });
