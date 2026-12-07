@@ -157,16 +157,22 @@ export function presentationAttribute(el: Element, prop: PropertyName): string |
   return raw == null || isDeclarationInvalid(prop, raw) ? null : raw;
 }
 
+/** The properties that do not inherit whose reader follows an explicit `inherit` to the parent (`isNonScalingStroke`). */
+const FOLLOWS_INHERIT: ReadonlySet<string> = new Set(['vector-effect']);
+
 /**
  * Whether a declaration of `prop: value` would change what this parser
- * produces, exactly as asked. `inherit` is honored for inherited properties
- * only, since only the inheritance fold reads it.
+ * produces, exactly as asked. `initial` and `unset` are honored for every
+ * property, as the inheritance fold and each reader's initial value take them;
+ * `inherit` for inherited properties and those {@link FOLLOWS_INHERIT} names.
  */
 export function isDeclarationHonored(prop: string, value: string): boolean {
   const name = prop.toLowerCase();
   if (!hasOwnKey(PROPERTIES, name)) return false;
   const v = value.trim();
-  if (v.toLowerCase() === 'inherit') return PROPERTIES[name].inherits;
+  const word = v.toLowerCase();
+  if (word === 'inherit') return PROPERTIES[name].inherits || FOLLOWS_INHERIT.has(name);
+  if (word === 'initial' || word === 'unset') return true;
   let warned = false;
   return readProperty(name, v, () => { warned = true; }) !== undefined && !warned;
 }

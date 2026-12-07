@@ -24,6 +24,8 @@ describe('isDeclarationHonored', () => {
     ['fill', 'inherit'], ['FILL', 'RED'],
     ['opacity', '50%'], ['fill-opacity', '25%'], ['font-size', '150%'], ['fill', 'context-stroke'],
     ['display', 'none'], ['visibility', 'hidden'],
+    ['fill', 'initial'], ['fill', 'unset'], ['opacity', 'initial'], ['opacity', 'unset'],
+    ['vector-effect', 'inherit'], ['dominant-baseline', 'central'],
   ])('honors %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(true);
   });
@@ -36,7 +38,8 @@ describe('isDeclarationHonored', () => {
     ['text-anchor', 'left'], ['direction', 'sideways'], ['text-transform', 'full-width'],
     ['marker-end', 'url(other.svg#m)'], ['vector-effect', 'non-scaling-size'],
     ['display', 'grid'], ['visibility', 'invisible'], ['transform', 'rotate(10deg)'], ['clip-path', 'circle(5px)'], ['--custom', 'x'],
-    ['opacity', 'inherit'], ['fill', 'initial'],
+    ['opacity', 'inherit'], ['fill', 'revert'],
+    ['dominant-baseline', 'mathematical'], ['dominant-baseline', 'ideographic'],
   ])('does not honor %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(false);
   });
