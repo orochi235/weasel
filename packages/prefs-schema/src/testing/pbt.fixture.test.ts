@@ -13,6 +13,13 @@ describe('the property fixture', () => {
     expect(sample(valueOf(short)).every((text) => (text as string).length <= 2)).toBe(true);
   });
 
+  it('makes numbers for a leaf bounded on one side past a million', () => {
+    const high: PrefNumber = { kind: 'number', name: 'N', description: '', default: 2_000_000, min: 2_000_000 };
+    const low: PrefNumber = { kind: 'number', name: 'N', description: '', default: -2_000_000, max: -2_000_000 };
+    expect(sample(valueOf(high)).every((n) => admits(high, n))).toBe(true);
+    expect(sample(valueOf(low)).every((n) => admits(low, n))).toBe(true);
+  });
+
   it("reads an object's fields under a section as its own", () => {
     const width: PrefNumber = { kind: 'number', name: 'Width', description: '', default: 1, min: 0, max: 10 };
     const box = {

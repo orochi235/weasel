@@ -212,8 +212,9 @@ export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
       const ends: number[] = [];
       if (n.endless === 'max' || n.endless === 'both') ends.push(Infinity);
       if (n.endless === 'min' || n.endless === 'both') ends.push(-Infinity);
-      const lo = n.min ?? -1e6;
-      const hi = n.max ?? 1e6;
+      // An open end lies a million past the other end, or past zero, whichever is further out.
+      const lo = n.min ?? Math.min(0, n.max ?? 0) - 1e6;
+      const hi = n.max ?? Math.max(0, n.min ?? 0) + 1e6;
       const inside = fc.oneof(fc.double({ min: lo, max: hi, noNaN: true, noDefaultInfinity: true }), fc.constantFrom(lo, hi));
       return ends.length ? fc.oneof(inside, fc.constantFrom(...ends)) : inside;
     }
