@@ -257,7 +257,7 @@ describe('an overlay told to portal to the body', () => {
     const inner = iframe.contentDocument!;
     const targets: (Element | null)[] = [];
     try {
-      renderWithIcons(<>{createPortal(<SaysBody seen={(t) => targets.push(t)} />, inner.body)}</>);
+      renderWithIcons(createPortal(<SaysBody seen={(t) => targets.push(t)} />, inner.body));
       expect(targets.length).toBeGreaterThan(0);
       expect(targets.every((t) => t === inner.body)).toBe(true);
     } finally {
