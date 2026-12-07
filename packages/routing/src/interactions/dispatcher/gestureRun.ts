@@ -274,16 +274,16 @@ export function invokeAction(
     const begin = () => invoker.start(pressCtx, bindingOptionsOf(match.binding));
     const threshold = match.binding.opts?.dragThresholdPx ?? invoker.dragThresholdPx;
     // As an immediate action's throw: the press is spent, and nothing is left in flight.
-    const threw = (err: unknown): void => {
-      console.error(`weasel dispatcher: action "${action.id}" threw on start`, err);
+    const threw = (err: unknown, on: 'start' | 'subscribe' = 'start'): void => {
+      console.error(`weasel dispatcher: action "${action.id}" threw on ${on}`, err);
     };
     const endings = run.endings;
     let handle: OngoingHandle;
     let started: (() => boolean) | undefined;
     try {
       if (event.kind === 'pointerdown' && threshold !== undefined && threshold > 0) {
-        ({ handle, started } = deferredStart(begin, threshold, (err) => {
-          threw(err);
+        ({ handle, started } = deferredStart(begin, threshold, (err, on) => {
+          threw(err, on);
           // Only its own: a `start` that canceled may have opened a fresh drag in this slot before it threw.
           if (run.inFlight.handles.get(gestureId) === handle) endGesture(run, gestureId, event, 'cancel');
         }, pressCtx.screen));
