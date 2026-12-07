@@ -1,17 +1,14 @@
 import type { ReactElement } from 'react';
 import { CLOCK_SPEEDS } from '@weasel-js/clock';
-import { multiplier, qty } from '@weasel-js/quantity';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
-import { QuantityText } from '../QuantityText';
 import { useFieldLocale } from '../../useFieldLocale';
 import { secondsText } from './timeText';
-import { Slider, useDetents } from '../Slider';
+import { Slider } from '../Slider';
+import { TransportRate } from './TransportRate';
 import s from './Transport.module.css';
 import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
-
-const RATE = multiplier({ symbol: 'x' });
 
 /** Playback rates the transport offers by default, slowest first. */
 export const TRANSPORT_RATES = CLOCK_SPEEDS;
@@ -121,21 +118,7 @@ export function Transport(props: TransportProps): ReactElement {
   const start = props.start ?? 0;
   const shown = Math.min(Math.max(playhead, start), start + duration);
   const looping = loopsAgain(loop);
-  // The handle's scale is whatever anything holding it set, so an off-list rate
-  // gets its own detent — `useDetents` would otherwise round it to the
-  // nearest and label the thumb with a rate the timeline is not running at.
-  const offered: readonly number[] = props.rates ?? TRANSPORT_RATES;
   const locale = useFieldLocale();
-  const rateText = props.formatRate ?? ((r: number) => qty(r, RATE, { locale }).text);
-  const rateSpoken = props.formatRate ?? ((r: number) => qty(r, RATE, { locale }).spoken);
-  const rateDrawn = (r: number) => (props.formatRate ? props.formatRate(r) : <QuantityText value={r} display={RATE} mute />);
-  const rates = offered.includes(rate) ? offered : [...offered, rate].sort((a, b) => a - b);
-  const detents = useDetents({
-    items: rates.map((r) => ({ value: r, ariaLabel: rateSpoken(r) })),
-    value: rate,
-    onInput: onRateChange,
-    formatLabel: rateText,
-  });
 
   return hold.wrap(hold.scope(
     <div className={s.transport} dir="ltr" data-held={hold.held}>
@@ -178,16 +161,7 @@ export function Transport(props: TransportProps): ReactElement {
         ⟲
       </button>
 
-      <div className={s.rate}>
-        Rate
-        <Slider {...detents} aria-label="Rate" stopLabels="none" trackHeight={8} className={s.rateSlider} />
-        <span className={s.rateReadout}>
-          <span>{rateDrawn(rate)}</span>
-          <span className={s.sizer} aria-hidden="true">
-            {rates.map((r) => <span key={r}>{rateDrawn(r)}</span>)}
-          </span>
-        </span>
-      </div>
+      <TransportRate rate={rate} offered={props.rates ?? TRANSPORT_RATES} formatRate={props.formatRate} onRateChange={onRateChange} />
 
       {onSeek ? (
         <Slider

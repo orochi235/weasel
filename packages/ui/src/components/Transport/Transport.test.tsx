@@ -139,7 +139,7 @@ describe('Transport', () => {
     const onRateChange = vi.fn();
     renderWithIcons(<Transport {...props} onRateChange={onRateChange} />);
     fireEvent.keyDown(screen.getByRole('slider', { name: /rate/i }), { key: 'ArrowRight' });
-    expect(onRateChange).toHaveBeenCalledWith(2, expect.anything());
+    expect(onRateChange).toHaveBeenCalledWith(2);
   });
 
   it('draws the rate as a marked-up quantity', () => {
