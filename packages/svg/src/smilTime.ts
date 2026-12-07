@@ -84,8 +84,9 @@ export function createTimes(doc: Document, warn: Warn): (el: Element) => Interva
       warn(`${nameOf(of)} ${which} at #${ref.id}'s end, which never comes`);
       return null;
     }
+    // Repeat events count from 1: the first fires as the second pass starts.
     const repeat = at.begin + ref.n * at.pass;
-    if (repeat < at.end) return repeat + ref.ms;
+    if (ref.n >= 1 && repeat < at.end) return repeat + ref.ms;
     warn(`${nameOf(of)} ${which} at #${ref.id}'s repeat ${ref.n}, which it never reaches`);
     return null;
   };

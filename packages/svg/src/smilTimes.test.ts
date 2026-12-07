@@ -87,4 +87,10 @@ describe('SMIL syncbase times', () => {
     expect(tracks.map((t) => t.label)).toEqual(['#a']);
     expect(warnings).toContain("#b begins at #a's end, which never comes");
   });
+
+  it('never fires a repeat(0) reference, since repeat events count from 1', () => {
+    const { tracks, warnings } = labels('<animate id="a" href="#r" attributeName="x" from="0" to="1" dur="1s" repeatCount="3"/><animate id="b" href="#r" attributeName="y" from="0" to="1" dur="1s" begin="a.repeat(0)"/>');
+    expect(tracks.map((t) => t.label)).not.toContain('#b');
+    expect(warnings).toContain("#b begins at #a's repeat 0, which it never reaches");
+  });
 });
