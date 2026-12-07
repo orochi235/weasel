@@ -74,6 +74,8 @@ describe('svgNeeds', () => {
   it('lists a live text\'s own face, whose metrics place its first baseline', () => {
     const node = { kind: 'text', x: 0, y: 0, width: 10, height: 10, text: 'a', style: { fontFamily: 'svg-needs-base', fontWeight: 'bold' } } as SvgNode;
     expect(svgNeeds([node]).fonts).toEqual([{ family: 'svg-needs-base', weight: 700, style: 'normal' }]);
+    const generic = { ...node, style: { fontFamily: 'sans-serif' } } as SvgNode;
+    expect(svgNeeds([generic]).fonts).toEqual([]);
   });
 
   it('runs its paint pre-pass on strokes as the writer draws them, so a dash that draws nothing asks for no kind', () => {

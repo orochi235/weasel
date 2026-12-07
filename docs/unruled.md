@@ -1070,6 +1070,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   float32's range from the path's origin either as written or once a transform carries it there, with the
   warning "reaches past the coordinates a path can store", as it drops a `<path>` with an empty `d`. Until
   then such a shape was kept with `Infinity` and `NaN` in its coordinates.
+- 2026-12-07 (the fixer's call, scour fix 348): `svgNeeds` and `warmSvg` list a text node's own face, whose metrics place
+  its first baseline when no layout does, but not a generic family such as `sans-serif`, so plain text in the default
+  family still needs nothing loaded to serialize; under a `'substitute'` fallback whose family loads lazily, such text
+  can still take its `dy` only once that family has loaded.
 
 ## Animation
 

@@ -1,7 +1,7 @@
 import {
   isPaintKindKnown, warmFonts, warmPaintKinds, type FontRequest, type RenderDiagnostic, type RenderDiagnosticSink, type RenderNeeds,
 } from '@weasel-js/core';
-import { outlineStatus } from '@weasel-js/font';
+import { isGenericFamily, outlineStatus } from '@weasel-js/font';
 import { loadTextOutlines, numericWeight, resolveTextStyle } from '@weasel-js/text';
 import type { SerializeOptions } from './serializeOptions';
 import type { SvgNode, SvgTextNode } from './types';
@@ -16,7 +16,7 @@ import { requestedFaces } from './textModes';
  * run whose script size it takes from font metrics. The kinds come from the
  * serializer's own paint pre-pass, on its strokes as it writes them, so the two cannot disagree. Registered
  * kinds are included. Every text node's own face, whose metrics place its first
- * baseline wherever no layout does. Given the `textLayout` the export will run, every face
+ * baseline wherever no layout does, unless it is a generic family such as `sans-serif`. Given the `textLayout` the export will run, every face
  * a text node is set in, which that layout measures with; so too under a
  * `text` mode other than `'live'`, which outlines or embeds those faces, and
  * for a node that shrinks to fit, which is measured to find its size.
@@ -30,7 +30,8 @@ export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions,
     for (const n of list) {
       if (n.kind === 'group') walk(n.children);
       else if (n.kind === 'text') {
-        add(baseFaceOf(n));
+        const base = baseFaceOf(n);
+        if (!isGenericFamily(base.family)) add(base);
         if (opts.textLayout || readsOutlines(opts) || n.fit === 'shrink') requestedFaces(n).forEach(add);
         for (const run of n.runs ?? []) {
           const face = scriptSizeFace(run, n.style);
