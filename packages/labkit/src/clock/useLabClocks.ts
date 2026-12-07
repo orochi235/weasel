@@ -1,7 +1,7 @@
 import { type ClockRegistry, createClockRegistry } from '@weasel-js/clock';
 import { useClockLoop } from '@weasel-js/clock/react';
 import { onLeave, type RecordCache } from '@weasel-js/storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { valueRecord } from '../state/labRecords';
 import {
   type ClockCapability,
@@ -13,6 +13,25 @@ import {
 
 const LAB_CLOCK_RECORD = valueRecord(null, 'lk-lab-clock');
 
+interface LabClock {
+  clocks: ClockRegistry;
+  opened: ClockCapability | undefined;
+  reopenAt: ClockPosition | null;
+  /** The record does not say where the clock opened: a stored position it refused. */
+  unrecorded: boolean;
+}
+
+function openLabClock(spec: ClockCapability | undefined, records: RecordCache): LabClock {
+  const at = records.get(LAB_CLOCK_RECORD) as ClockPosition | undefined;
+  const lab = spec ? reopenTrialClock(spec, at) : null;
+  return {
+    clocks: createClockRegistry(lab?.handle ?? null),
+    opened: spec,
+    reopenAt: lab?.reopenAt ?? null,
+    unrecorded: lab?.fresh === true && at !== undefined,
+  };
+}
+
 /** A lab's clocks, run by its one frame loop. With `spec`, the registry holds
  *  the lab's own clock, reopened where `records` kept it and kept there since;
  *  a position its span does not reach yet is held until the span grows to it.
@@ -21,17 +40,10 @@ export function useLabClocks(
   spec: ClockCapability | undefined,
   records: RecordCache,
 ): ClockRegistry {
-  const [{ clocks, opened, reopenAt, unrecorded }] = useState(() => {
-    const at = records.get(LAB_CLOCK_RECORD) as ClockPosition | undefined;
-    const lab = spec ? reopenTrialClock(spec, at) : null;
-    return {
-      clocks: createClockRegistry(lab?.handle ?? null),
-      opened: spec,
-      reopenAt: lab?.reopenAt ?? null,
-      // A position refused leaves the record to say where the clock opened.
-      unrecorded: lab?.fresh === true && at !== undefined,
-    };
-  });
+  // A ref, which StrictMode's second render reuses, where it calls a state initializer twice, and with it `mix`.
+  const made = useRef<LabClock | null>(null);
+  made.current ??= openLabClock(spec, records);
+  const { clocks, opened, reopenAt, unrecorded } = made.current;
   useEffect(() => {
     const lab = clocks.shared;
     if (!lab) return;

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import type { RecordCache } from '@weasel-js/storage';
+import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { valueRecord } from '../state/labRecords';
 import type { ClockCapability } from './trialClock';
@@ -93,6 +94,12 @@ describe('useLabClocks', () => {
     act(() => clock?.seek(500));
     expect(clock?.elapsed).toBe(500);
     warn.mockRestore();
+  });
+
+  it('calls its mix factory once under StrictMode', () => {
+    const mix = vi.fn(() => ({ sync() {}, seek() {}, now: 0 }));
+    renderHook(() => useLabClocks({ duration: 1000, mix }, memoryRecords()), { wrapper: StrictMode });
+    expect(mix).toHaveBeenCalledTimes(1);
   });
 
   it('records where a playing clock stands as the page goes', () => {
