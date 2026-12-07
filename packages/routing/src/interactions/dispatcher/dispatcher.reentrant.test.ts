@@ -8,8 +8,7 @@ const MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
 const down = (x: number): InputEvent => ({ kind: 'pointerdown', x, y: 0, clientX: x, clientY: 0, ...MODS });
 const move = (x: number): InputEvent => ({ kind: 'pointermove', x, y: 0, clientX: x, clientY: 0, ...MODS });
 
-const plain = (): OngoingHandle & { onMove: ReturnType<typeof vi.fn>; onEnd: ReturnType<typeof vi.fn> } =>
-  ({ onMove: vi.fn(), onEnd: vi.fn() });
+const plain = () => ({ onMove: vi.fn(), onEnd: vi.fn() }) satisfies OngoingHandle;
 
 describe('a dispatcher reentered from a handle', () => {
   it("keeps the drag a passing move's handle opened in its place", () => {
