@@ -210,4 +210,12 @@ describe('latticePoints, past the index search', () => {
     const thin = square({ spacing: 1000, rowSpacing: 0.0005, extent: { x: 0, y: 0.0002, width: 1_000_000, height: 0.0001 } });
     expect(latticePoints(thin)).toEqual([]);
   });
+
+  it('searches past the budget by world distance, so a near point on a long index axis is kept', () => {
+    const fine = square({ spacing: 1, rowSpacing: 0.001, extent: { x: -600, y: -1, width: 1200, height: 2 } });
+    const kept = latticePoints(fine);
+    expect(kept.some((p) => p.i === 0 && p.j === 513)).toBe(true);
+    const far = Math.max(...kept.map((p) => Math.hypot(p.x, p.y)));
+    expect(kept.every((p) => Math.abs(p.i) <= Math.ceil(far))).toBe(true);
+  });
 });

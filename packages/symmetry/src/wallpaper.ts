@@ -18,13 +18,41 @@ export interface LatticePoint {
  *  collapsed lattice cannot make the search itself unbounded. */
 const SEARCH_BUDGET = 1025 * 1025;
 
-/** The `n` indices in `lo..hi` nearest 0, or `null` when none is a safe integer. */
-function nearestZero(lo: number, hi: number, n: number): [number, number] | null {
-  const c = Math.min(hi, Math.max(lo, 0));
-  const a = Math.max(lo, Math.min(c - Math.floor((n - 1) / 2), hi - n + 1));
-  const b = Math.min(hi, a + n - 1);
-  return Number.isSafeInteger(a) && Number.isSafeInteger(b) ? [a, b] : null;
+type Ranges = readonly [readonly [number, number], readonly [number, number]];
+
+/** `ranges` cut to the indices within `reach[k]` of 0 on each axis: a lattice index box around the center. */
+function indexBox(ranges: Ranges, reach: readonly [number, number]): Ranges {
+  const cut = (k: 0 | 1): [number, number] =>
+    [Math.max(ranges[k][0], Math.ceil(-reach[k])), Math.min(ranges[k][1], Math.floor(reach[k]))];
+  return [cut(0), cut(1)];
 }
+
+/**
+ * The largest world radius whose lattice index box, cut to `ranges`, holds at most {@link SEARCH_BUDGET} pairs, where
+ * a point `r` from the center is at most `r * perUnit[k]` indices from 0 on axis `k`. Every point that radius takes in
+ * is in the box, so a point the search skips is farther out than every point it keeps.
+ */
+function budgetRadius(ranges: Ranges, perUnit: readonly [number, number]): number {
+  const size = (r: number): number => {
+    const [[i0, i1], [j0, j1]] = indexBox(ranges, [r * perUnit[0], r * perUnit[1]]);
+    return Math.max(0, i1 - i0 + 1) * Math.max(0, j1 - j0 + 1);
+  };
+  let lo = 0;
+  let hi = 1;
+  while (size(hi) <= SEARCH_BUDGET && hi < Number.MAX_VALUE / 2) hi *= 2;
+  for (let k = 0; k < 200 && lo < hi; k++) {
+    const mid = lo + (hi - lo) / 2;
+    if (mid === lo || mid === hi) break;
+    if (size(mid) <= SEARCH_BUDGET) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** `range`, or `null` when an end of it is not a safe integer. */
+const safeRange = ([a, b]: readonly [number, number]): [number, number] | null =>
+  Number.isSafeInteger(a) && Number.isSafeInteger(b) ? [a, b] : null;
+
 /** `Math.cos` and `Math.sin` leave 1e-16 where a quarter turn has an exact
  *  0, which a preset axis then carries into every coordinate it mirrors. */
 export const exact = (v: number): number => (Math.abs(v) < 1e-12 ? 0 : v);
@@ -60,17 +88,14 @@ export function latticePoints(spec: SymmetrySpec, limit = MAX_WALLPAPER_COPIES +
     .map(([px, py]) => [(px * vy - py * vx) / cross / spec.spacing, (ux * py - uy * px) / cross / spec.rowSpacing]);
   const lo = (k: 0 | 1) => Math.floor(minOf(corners, (c) => c[k]));
   const hi = (k: 0 | 1) => Math.ceil(maxOf(corners, (c) => c[k]));
-  let ni = hi(0) - lo(0) + 1;
-  let nj = hi(1) - lo(1) + 1;
-  if (!(ni * nj <= SEARCH_BUDGET)) {
-    // Past the budget, the indices nearest the center's are searched, a long side given what a short one leaves.
-    const side = Math.floor(Math.sqrt(SEARCH_BUDGET));
-    if (ni <= side) nj = Math.floor(SEARCH_BUDGET / ni);
-    else if (nj <= side) ni = Math.floor(SEARCH_BUDGET / nj);
-    else ni = nj = side;
-  }
-  const is = nearestZero(lo(0), hi(0), ni);
-  const js = nearestZero(lo(1), hi(1), nj);
+  const ranges: Ranges = [[lo(0), hi(0)], [lo(1), hi(1)]];
+  // Past the budget, only the points within the largest world radius whose index box fits it are searched.
+  const perUnit = [1 / Math.abs(cross * spec.spacing), 1 / Math.abs(cross * spec.rowSpacing)] as const;
+  const fits = (ranges[0][1] - ranges[0][0] + 1) * (ranges[1][1] - ranges[1][0] + 1) <= SEARCH_BUDGET;
+  const radius = fits ? Infinity : budgetRadius(ranges, perUnit);
+  const box = fits ? ranges : indexBox(ranges, [radius * perUnit[0], radius * perUnit[1]]);
+  const is = safeRange(box[0]);
+  const js = safeRange(box[1]);
   if (!is || !js) return [];
   const [i0, i1] = is;
   const [j0, j1] = js;
@@ -83,6 +108,7 @@ export function latticePoints(spec: SymmetrySpec, limit = MAX_WALLPAPER_COPIES +
       const px = i * ax + j * bx;
       const py = i * ay + j * by;
       if (px < x - ex || px > x + width + ex || py < y - ey || py > y + height + ey) continue;
+      if (Math.hypot(px, py) > radius) continue;
       out.push({ i, j, x: px, y: py });
     }
   }
