@@ -9,7 +9,7 @@ import type { InstrumentList } from '../instrument/types';
 import { LensRegionsContext } from '../loupe/regions/lensRegionContext';
 import { createLensRegions } from '../loupe/regions/lensRegions';
 import type { LabMode } from '../state/types';
-import { useOpenOnce, useWarnIgnoredChange } from '../state/useOpenOnce';
+import { useCloseOnUnmount, useOpenOnce, useWarnIgnoredChange } from '../state/useOpenOnce';
 import { interstellarTheme } from '../theme/interstellar';
 import { createLabLoupeSwitch, LabLoupeSwitchContext } from '../trial/loupeSwitch';
 import { useLabFitWarning } from './fitCheck';
@@ -81,13 +81,25 @@ export function Lab(given: LabProps) {
   if (isDev() && props.seed && !start.presenting) {
     warnSeedIgnored();
   }
-  const opened = useOpenOnce<OpenedLab>(() => {
-    const seed = start.presenting ? (props.seed ?? {}) : undefined;
-    // A still is the seed and nothing else, whoever's browser takes it.
-    if (storageKey === undefined || start.still) return openUnstoredLab(props, seed);
-    const key = start.presenting ? presentStorageKey(storageKey) : storageKey;
-    return openStoredLab(props, key, storage, seed);
-  });
+  const seed = start.presenting ? (props.seed ?? {}) : undefined;
+  // A still is the seed and nothing else, whoever's browser takes it. Unstored, the lab holds nothing
+  // to load, so it is built at once and renders on the first pass.
+  const [unstored] = useState(() =>
+    storageKey === undefined || start.still ? openUnstoredLab(props, seed) : null,
+  );
+  useCloseOnUnmount(unstored);
+  const stored = useOpenOnce<OpenedLab>(
+    unstored || storageKey === undefined
+      ? null
+      : () =>
+          openStoredLab(
+            props,
+            start.presenting ? presentStorageKey(storageKey) : storageKey,
+            storage,
+            seed,
+          ),
+  );
+  const opened = unstored ?? stored;
   if (!opened) {
     if (props.fallback !== undefined) return props.fallback;
     // An embed shows nothing until its trial is ready, never the lab's shell.
