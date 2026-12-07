@@ -1,14 +1,31 @@
 /** How an animation reads a value of one attribute of its target. */
+import { getOwn } from '@weasel-js/registry';
+import { fontSizeOf } from './fontSize';
 import { lengthAxisOf } from './lowerLeaf';
 import { resolveLength } from './lengths';
-import { smilKind, smilValue, type SmilValue } from './smilValues';
+import { readStrokeWidth, worldLength } from './propertyLengths';
+import { dashesValue, smilKind, smilValue, type SmilValue } from './smilValues';
+import { styleAt } from './styleAt';
 import { tagOf } from './svgTag';
 
 const quiet = (): void => {};
 
+/** The stroke properties whose values are lengths, each read as the static stroke reader reads it at a font size. */
+const STROKE_LENGTHS: Readonly<Record<string, (raw: string, fontSize: number) => SmilValue | null>> = {
+  'stroke-width': (raw, fontSize) => readStrokeWidth(raw.trim(), quiet, 'stroke-width', fontSize) ?? null,
+  'stroke-dashoffset': (raw, fontSize) => worldLength(raw.trim(), quiet, 'stroke-dashoffset', fontSize) ?? null,
+  'stroke-dasharray': dashesValue,
+};
+
 /** The reader of `attribute`'s values on `target`: a shape's length as its shape reads it, a percentage of the
- *  viewport or an em included, and anything else as {@link smilValue} reads its kind. */
+ *  viewport or an em included, a stroke length as the stroke reader reads it at the target's font size, and anything
+ *  else as {@link smilValue} reads its kind. */
 export function attributeReader(target: Element, attribute: string): (raw: string) => SmilValue | null {
+  const stroke = getOwn(STROKE_LENGTHS, attribute);
+  if (stroke) {
+    const fontSize = fontSizeOf(styleAt(target));
+    return (raw) => stroke(raw, fontSize);
+  }
   const axis = lengthAxisOf(tagOf(target), attribute);
   if (!axis) {
     const kind = smilKind(attribute);

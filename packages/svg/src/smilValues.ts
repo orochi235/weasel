@@ -4,7 +4,11 @@
  */
 import { tryParseColor } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
+import { DEFAULT_FONT_SIZE } from './fontSize';
+import { readDashArray } from './propertyLengths';
 import { PATH_NUMBERS } from './smilPathData';
+
+const quiet = (): void => {};
 
 /** A value a SMIL animation takes, as a clip key holds it. */
 export type SmilValue = number | number[] | string;
@@ -70,7 +74,7 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
       return n !== null && percent ? n / 100 : n;
     }
     case 'list': return numberList(raw);
-    case 'dashes': return raw.trim() === 'none' ? [] : numberList(raw);
+    case 'dashes': return dashesValue(raw, DEFAULT_FONT_SIZE);
     case 'color': {
       if (/^\s*currentcolor\s*$/i.test(raw)) return null;
       const rgba = tryParseColor(raw.trim());
@@ -79,6 +83,13 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
     case 'display': return raw.trim() === 'none' ? 0 : 1;
     default: return raw.trim();
   }
+}
+
+/** A `stroke-dasharray` value as the static reader takes it, lengths in em at `fontSize` included: `none` in any case
+ *  is the empty list, and an odd list is repeated to make the pattern even. Null where it is no dash list. */
+export function dashesValue(raw: string, fontSize: number): number[] | null {
+  const dashes = readDashArray(raw.trim(), quiet, 'stroke-dasharray', fontSize);
+  return dashes === undefined ? null : (dashes ?? []);
 }
 
 /** A dash track's `none`, the empty list, as zeros as long as its longest pattern: a pattern summing to 0 draws solid,
