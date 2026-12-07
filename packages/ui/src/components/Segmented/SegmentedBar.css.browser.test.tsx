@@ -104,3 +104,17 @@ test.each(['default', 'minimal', 'flat'] as const)('a selected segment of a %s b
     unforce();
   }
 });
+
+test('a disabled segment past a scrolled curved row\'s end is hidden', async () => {
+  render(
+    <div style={{ position: 'relative', width: 280, height: 280 }}>
+      <Along arc={{ at: 0, span: '40deg', direction: 'cw' }}>
+        <SegmentedBar disabled aria-label="Bar" items={['Left', 'Center', 'Right', 'Justify'].map((w) => ({ value: w, label: w }))} value="Left" onChange={() => {}} />
+      </Along>
+    </div>,
+  );
+  for (let i = 0; i < 10; i++) await new Promise((r) => requestAnimationFrame(r));
+  const past = [...screen.getAllByRole('radio')].filter((b) => b.getAttribute('data-clipped') === 'past');
+  expect(past.length).toBeGreaterThan(0);
+  for (const b of past) expect(getComputedStyle(b).opacity).toBe('0');
+});

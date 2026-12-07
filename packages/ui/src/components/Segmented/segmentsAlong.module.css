@@ -14,6 +14,15 @@
   padding: 1px;
 }
 
+/* A disabled segment fades off the run's ends as any run item does, at its dimmed strength, and one past them is hidden. */
+.root > [data-segment]:is(:disabled, [data-disabled]) {
+  opacity: calc(0.5 * var(--along-shown, 1));
+}
+
+.root > [data-segment][data-clipped='past'] {
+  opacity: 0;
+}
+
 /* A bar a drag sweeps keeps a touch drag across its segments from panning the page, as a straight one does. */
 .root[data-sweeps] > [data-segment] {
   touch-action: none;
