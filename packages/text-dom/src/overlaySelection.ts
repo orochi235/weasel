@@ -81,10 +81,18 @@ export function restoreOverlayFocus(
 ): void {
   const active = docOf(overlay).activeElement;
   if (active === overlay || overlay.contains(active)) return;
-  if (isEditableTarget(active) || (isElement(active) && active.closest('[role="dialog"]') !== null)) return;
+  if (isEditableTarget(active) || inDialog(active)) return;
   if (focus) focus();
   else overlay.focus({ preventScroll: true });
   selectOffsets(overlay, range);
+}
+
+/** A dialog by role or by element: a modeless `<dialog>` has the role without spelling it. */
+const DIALOGS = '[role="dialog"], [role="alertdialog"], dialog';
+
+/** Whether `el` sits in a dialog, where editor chrome like a color picker keeps focus while it styles the text. */
+function inDialog(el: Element | null): boolean {
+  return isElement(el) && el.closest(DIALOGS) !== null;
 }
 
 /** Whether two published ranges are the same, either being none. */

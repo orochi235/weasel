@@ -32,3 +32,23 @@ it("focuses through the overlay's own focus path when given one", () => {
   overlay.remove();
   chrome.remove();
 });
+
+for (const [what, markup] of [
+  ['a <dialog> with no role', '<dialog open><button>step</button></dialog>'],
+  ['an alertdialog', '<div role="alertdialog"><button>step</button></div>'],
+] as const) {
+  it(`leaves focus on a control inside ${what}`, () => {
+    const overlay = document.createElement('div');
+    overlay.setAttribute('contenteditable', 'true');
+    overlay.textContent = 'abc';
+    const host = document.createElement('div');
+    host.innerHTML = markup;
+    document.body.append(overlay, host);
+    const control = host.querySelector('button')!;
+    control.focus();
+    restoreOverlayFocus(overlay, { start: 1, end: 2 });
+    expect(document.activeElement).toBe(control);
+    overlay.remove();
+    host.remove();
+  });
+}
