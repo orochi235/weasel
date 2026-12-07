@@ -109,8 +109,10 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       if (!fillHasInk(run.fill) && !strokeHasInk(run.stroke) || g.fontSize === 0) continue;
       const space = isSpace(g.cp);
       if (!space && BLANK.test(String.fromCodePoint(g.cp))) continue;
-      // A slot the layout left empty has no width, so drawing into it would land on its neighbor.
-      if (!space && (g.glyph?.color || (g.resolved.source !== 'outline' && g.glyph === null && !g.shaped))) {
+      // A slot the layout left empty has no width, so drawing into it would land on its neighbor. One that
+      // draws no ink, as a color emoji's leading code points do, is left out though its face has the glyph.
+      const empty = !g.shaped && (!box.cells[g.cell]!.drawsInk || (g.resolved.source !== 'outline' && g.glyph === null));
+      if (!space && (g.glyph?.color || empty)) {
         skipGlyph(ctx, g, 'has no glyph to draw');
         continue;
       }

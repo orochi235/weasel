@@ -1,5 +1,11 @@
 import { loadFontOutlines, registerFont, registerFontOutlines, type ResolveResult } from '@weasel-js/font';
-import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import {
+  __setGlyphRasterizerForTests,
+  _resetDynamicFontsForTests,
+  _resetFallbackForTests,
+  _resetFontOutlinesForTests,
+  _resetFontRegistryForTests,
+} from '@weasel-js/font/test-seams';
 import type { TextDrawCommand } from '@weasel-js/renderer';
 import {
   layoutRuns,
@@ -195,6 +201,22 @@ describe('writeText', () => {
     const { content, skipped } = await render(textCmd([run('Hi'), run('X', { fontSize: 0 })]));
     expect(skipped).toEqual([]);
     expect(tjOf(content)).toHaveLength(1);
+  });
+
+  it('draws no digit of a keycap emoji, whose color glyph it leaves out', async () => {
+    __setGlyphRasterizerForTests({
+      faceMetrics: () => ({ ascent: 16, descent: 4 }),
+      rasterize: () => ({ width: 10, height: 12, alpha: new Uint8ClampedArray(120).fill(255), left: 0, top: 12, advance: 12 }),
+      rasterizeColor: () => ({ width: 20, height: 20, rgba: new Uint8ClampedArray(1600).fill(255), left: 0, top: 16, advance: 20 }),
+    });
+    try {
+      const { content, skipped } = await render(textCmd([run('A1\uFE0F\u20E3')]));
+      expect(tjOf(content).flat()).toEqual([await gidHex(0x41)]);
+      expect(skipped.map((k) => k.detail.slice(0, 6))).toContain('U+20E3');
+    } finally {
+      _resetDynamicFontsForTests();
+      _resetFallbackForTests();
+    }
   });
 
   it('reports an outline source that throws with its error, not as a missing glyph', async () => {
