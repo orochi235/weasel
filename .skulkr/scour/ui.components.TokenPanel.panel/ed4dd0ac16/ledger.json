@@ -1,0 +1,584 @@
+{
+ "area": "ui.components.TokenPanel.panel",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/TokenPanel/TokenPanel.stories.module.css",
+  "packages/ui/src/components/TokenPanel/TokenPanel.stories.tsx",
+  "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+  "packages/ui/src/components/TokenPanel/color.ts",
+  "packages/ui/src/components/TokenPanel/index.ts",
+  "packages/ui/src/components/TokenPanel/parts.tsx",
+  "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0145416,
+   "minutes": 0.17328333333333334,
+   "at": "2026-12-06T03:29:04.798Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.21976600000000002,
+   "minutes": 1.9380000000000002,
+   "at": "2026-12-06T03:31:04.053Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2172024,
+   "minutes": 1.8145166666666668,
+   "at": "2026-12-06T03:32:53.572Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2472696,
+   "minutes": 2.5402666666666667,
+   "at": "2026-12-06T03:35:26.594Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2668352,
+   "minutes": 2.3777666666666666,
+   "at": "2026-12-06T03:37:49.822Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Collapsing a token section forgets the selected color-family swatch and closes its token editor.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:175,251",
+   "severity": "low",
+   "scenario": "Select a color-family swatch to open its token editor, then collapse and reopen the category. The swatch selection is lost and the editor stays closed.",
+   "cause": "Collapsing the category unmounts the section body, discarding local swatch state.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Shadow inference rejects valid CSS lengths.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:140 (isShadow)",
+   "severity": "medium",
+   "scenario": "Infer the type of `0 1lh 2lh #000` or `0 1PX 2PX #000`. Both are valid shadows, but the length matcher accepts only lowercase px, rem and em plus bare numbers, so these values fall through to string instead of shadow.",
+   "size": "function",
+   "cause": "incomplete case-sensitive length matcher",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Disabled panels prevent users from folding sections even when their props enable folding.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:248 (Section)",
+   "severity": "medium",
+   "scenario": "Render the panel with disabled=true or inside a Disabled scope, then click the Color disclosure. Disclosure reads that same scope and removes its click handler, so the section stays open. TokenPanelProps expressly keeps folding available while held.",
+   "size": "function",
+   "cause": "disclosure inherits the editing hold",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Generated groups lose their rule controls when their values are CSS expressions.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:65 (itemsOf)",
+   "severity": "medium",
+   "scenario": "Give a generated spacing group steps whose values are `calc(2 * var(--space-unit))` and `calc(4 * var(--space-unit))`, plus scales and onScaleChange. Both values bypass scale grouping because splitUnit returns null. Only text rows render, with no way to edit the configured base or rule.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/Scale.tsx"
+   ],
+   "size": "design",
+   "cause": "scale membership depends on parsing the display value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Refitting a generated scale can use substituted values for steps in other sections.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:321 (HeldTokenPanel)",
+   "severity": "medium",
+   "scenario": "A caller uses categorize to show the small and large steps of group spacing in different sections and configures both steps in one scale. Each section draws a rule editor for spacing. Switching either editor to step fits against its local step plus the base substituted for the other step, although the other step's actual value is present in the panel. Both editors dispatch the result for the same group.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/Scale.tsx",
+    "packages/ui/src/components/TokenPanel/tokenTypes.ts",
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+    "packages/forge/src/shell/cssVars/themeScales.ts"
+   ],
+   "size": "design",
+   "cause": "generator refit receives only section-local tokens",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Untouched tie values can be committed as rounded overrides.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:25 (shownAlike)",
+   "severity": "medium",
+   "scenario": "Focus and blur a dimension of `1.23495rem`. The Intl-formatted text is 1.235 at four decimals, while the original binary number's toFixed(4) is 1.2349. When NumberField commits its displayed value, shownAlike reports a difference and the panel can write a new override without any typing.",
+   "size": "function",
+   "cause": "equality uses a different rounding algorithm from display",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Switching a scale to factors can round existing nonzero steps to zero.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:61 (refitScale)",
+   "severity": "medium",
+   "scenario": "Switch an additive scale with base 0.00001 and amounts [0.00001, 0.00101] to factors after its base was set to 100 and its steps pinned to those amounts. Both amount/base values round to zero, so a consumer regenerating from the returned rule gets two zero steps. The rule should preserve the existing steps when the factor representation can express them.",
+   "size": "function",
+   "cause": "quantization tied to display precision",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Browser-supported wide-gamut colors can lose their color picker.",
+   "where": "packages/ui/src/components/TokenPanel/color.ts:30 (rgbaOf)",
+   "severity": "medium",
+   "scenario": "Edit `color(display-p3 0.8 0.2 0.1)` in a browser whose canvas serializes it in display-p3. The direct parser rejects that space and serializing it supplies no representation the parser understands. The row shows only a static chip and lacks the picker, although the browser can convert the color into sRGB for it.",
+   "size": "function",
+   "cause": "canvas serialization is assumed to convert color spaces",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Picking a new hue can make a faint color fully transparent.",
+   "where": "packages/ui/src/components/TokenPanel/color.ts:44 (keepAlpha)",
+   "severity": "low",
+   "scenario": "Pick green over `rgba(255, 0, 0, 0.001)`. The source has positive alpha, but rounding 0.001 to an 8-bit channel writes `#00ff0000`, losing all opacity. The pick should retain the source's alpha.",
+   "size": "line",
+   "cause": "positive alpha rounds down to zero in hex",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Shadow inference rejects valid shadows with inset before a trailing color.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:144 (isShadow)",
+   "severity": "low",
+   "scenario": "Infer the type of `0 1px 3px inset black`. CSS permits inset between the length group and the color. The parser only strips an inset at either edge, so it counts inset and black as two unexpected parts and files the token under Other.",
+   "size": "function",
+   "cause": "inset placement restricted to layer edges",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The currentColor picker shows the detached canvas default instead of the contextual color.",
+   "where": "packages/ui/src/components/TokenPanel/color.ts:10 (serialized)",
+   "severity": "low",
+   "scenario": "Edit a color token set to `currentColor` in a white-text theme. The detached canvas resolves currentColor to its default black. TokenControl uses that result for the picker, so the editor shows black while the family swatch paints the inherited white.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+   ],
+   "size": "function",
+   "cause": "context-dependent color resolved on a detached element",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Shadow inference accepts unitless nonzero lengths.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:118 (LENGTH)",
+   "severity": "medium",
+   "scenario": "`inferTokenType('0 1ch 2ch black')` returns `string` for a valid shadow, while `inferTokenType('1 2 red')` returns `shadow` even though CSS requires units on those nonzero offsets. The supported length units should count as lengths and bare nonzero numbers should not.",
+   "size": "function",
+   "cause": "shadow length matcher uses a narrow unit list and allows missing units at any magnitude",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A ratio refit flattens an exactly geometric negative scale.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:64 (refitScale)",
+   "severity": "medium",
+   "scenario": "Switch a negative offset scale with amounts `[-16, -8, -4]` to the ratio rule. It emits base `-16` and ratio `1`, regenerating `[-16, -16, -16]`, although a positive ratio of `0.5` reproduces all three values exactly.",
+   "size": "line",
+   "cause": "positive ratio fit requires positive amounts instead of compatible signs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The number edit guard discards changes that alter the displayed value.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:25 (shownAlike)",
+   "severity": "low",
+   "scenario": "A token with amount `2.00005` displays as `2.0001` with the field's Intl rounding. Entering `2` and committing compares two `toFixed(4)` results of `2.0000`, so the panel drops the edit even though the displayed amount should change to `2`.",
+   "size": "function",
+   "cause": "the commit guard and the field use different rounding algorithms",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An unrelated token can expose a group's generator in a second section.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:65 (itemsOf)",
+   "severity": "medium",
+   "scenario": "Give group `transition` generated dimensions `--transition-near` and `--transition-far` in Size, plus a duration `--transition-time` in Motion that is absent from the generator's token list. Motion renders a copy of the base and rule editors for the Size scale. Changing the rule there fits against the generator base repeated for both missing steps, so editing from Motion can flatten the Size values. The unrelated duration should not expose those editors.",
+   "size": "function",
+   "cause": "generator attachment uses the group name without checking its members in the section",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An overflowing scalar enters the numeric editor as Infinity.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:169 (splitUnit)",
+   "severity": "low",
+   "scenario": "Load a dimension token containing `1e309px`. The token is accepted as a scalar with amount `Infinity` and routed to the numeric editor. In a group of positive same-unit dimensions it also passes the slider's positivity test and yields an infinite track endpoint. The panel should preserve the raw value in its text editor when it cannot represent the amount as a finite number.",
+   "size": "line",
+   "cause": "numeric conversion is unchecked for overflow",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Incomplete gradient syntax is inferred as a gradient.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:160 (inferTokenType)",
+   "severity": "low",
+   "scenario": "A token without an explicit type contains `linear-gradient(` or `linear-gradient(red, blue) extra`. Both are returned as `gradient` and filed under Depth instead of falling back to `string`.",
+   "size": "function",
+   "cause": "gradient detection matches only the opening prefix",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The selected swatch label can retain the configured name prefix.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:176 (Family)",
+   "severity": "low",
+   "scenario": "Set `namePrefix=\"--wzl-\"` and group `--wzl-accent`, `--brand-accent`, and `--neutral-accent` under one palette. Picking the first swatch shows `palette wzl-accent` on the rail. The panel promises to remove the configured prefix from displayed names, but the family step only removes segments shared by the entire set.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/parts.tsx"
+   ],
+   "size": "function",
+   "cause": "family step labels are derived from raw token names",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Invalid cubic Bézier time coordinates get a curve preview.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:173 (bezierPoints)",
+   "severity": "low",
+   "scenario": "Enter `cubic-bezier(-0.3, 0, 1.2, 1)` for an easing token. The panel renders a curve and infers this value as `cubicBezier` when no type is supplied, although CSS rejects both time coordinates outside 0–1. Overshooting output coordinates should still be allowed.",
+   "size": "function",
+   "cause": "the Bézier parser checks syntax without validating the time coordinates",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A selected swatch can show another token’s name.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.tsx:216 (Family)",
+   "severity": "low",
+   "scenario": "Put `--brand-primary`, `--brand-secondary`, and `--brand-accent` in group `palette`. Picking primary draws the editor as “palette primary”, though the edited token is “brand-primary”. The editor should preserve the actual short name when the group does not match its prefix.",
+   "size": "line",
+   "cause": "display name reconstructed from an independent group label",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A base scale token and its suffixed sibling can have identical visible labels.",
+   "where": "packages/ui/src/components/TokenPanel/parts.tsx:10 (stepLabels)",
+   "severity": "low",
+   "scenario": "Show `--space-sm`, `--space-sm-sm`, and `--space-sm-md` together in a scale. Their labels are “sm”, “sm”, and “md” because the base token's fallback is the same as the first sibling's suffix. The two editable steps need distinct visible labels.",
+   "size": "function",
+   "cause": "fallback label can collide with a relative label",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The Default story drops supplied token and change arguments.",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.stories.tsx:57 (Editable)",
+   "severity": "low",
+   "scenario": "Render the story with `args.tokens` containing a custom palette and a spy in `args.onChange`. It still shows the built-in palette and edits go only to local state, so the supplied palette and callback never reach the panel.",
+   "size": "function",
+   "cause": "local props overwrite forwarded story arguments",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Malformed CSS with a trailing decimal point can be classified as numeric and receive a numeric control.",
+   "where": "packages/ui/src/components/TokenPanel/tokenTypes.ts:110 (AMOUNT)",
+   "severity": "low",
+   "scenario": "Enter `1.px` as a token value. Type inference calls it a dimension and `splitUnit` gives the numeric editor 1 and unit `px`. CSS does not tokenize that value as a length, so the numeric editor presents the value as though it were the valid `1px`.",
+   "size": "line",
+   "cause": "decimal grammar allows a dot without following digits",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.TokenPanel",
+ "lines": 682,
+ "firstArea": "ui.components.TokenPanel_2"
+}

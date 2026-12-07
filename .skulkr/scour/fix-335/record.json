@@ -1,0 +1,329 @@
+{
+ "run": 335,
+ "area": "ui.components.TokenPanel.panel",
+ "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 22,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T14:15:02.520Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/Scale.tsx",
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts",
+      "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+      "packages/forge/src/shell/cssVars/themeScales.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/color.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/color.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/parts.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/parts.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenPanel/TokenPanel.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 6f46ab25e0 (guided)",
+     "sha": "6f46ab25e0"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e35e26598b (guided)",
+     "sha": "e35e26598b"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed efe6eebb4c (guided)",
+     "sha": "efe6eebb4c"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 3ff0328af2 (guided)",
+     "sha": "3ff0328af2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 95dde66188 (guided)",
+     "sha": "95dde66188"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 95dde66188 (guided)",
+     "sha": "95dde66188"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c28585ad1b (guided)",
+     "sha": "c28585ad1b"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed a36c2ac6a7 (guided)",
+     "sha": "a36c2ac6a7"
+    },
+    {
+     "id": "D16",
+     "verdict": "not fixed",
+     "line": "[D16] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed a69869e4e6 (guided)",
+     "sha": "a69869e4e6"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 5002880dcd (guided)",
+     "sha": "5002880dcd"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed a0c1b3bd00 (guided)",
+     "sha": "a0c1b3bd00"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 16ca215415 (guided)",
+     "sha": "16ca215415"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 47e699206a (guided)",
+     "sha": "47e699206a"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 5b4f7c0b9e (guided)",
+     "sha": "5b4f7c0b9e"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 6384985497 (guided)",
+     "sha": "6384985497"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 9051156b72 (guided)",
+     "sha": "9051156b72"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 6627c9758b (guided)",
+     "sha": "6627c9758b"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed dbff74f1b2 (guided)",
+     "sha": "dbff74f1b2"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed a863fbf88a (guided)",
+     "sha": "a863fbf88a"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour335-ui.components.TokenPanel.panel-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1611,
+     "total": 1611
+    },
+    "gui": true,
+    "tip": "6118d82c4d1ec61da7171bf1e41542af8c24ae4f"
+   },
+   "repairs": 0,
+   "costUsd": 4.821505999999999,
+   "minutes": 14.264483333333333,
+   "guided": true
+  }
+ ]
+}
