@@ -195,7 +195,7 @@ function TooltipBody({ state, tooltipRef, holdFrame, frame, ...props }: OverlayP
   frame: HTMLElement | null;
 }) {
   const arrowRef = useRef<HTMLDivElement>(null);
-  const refs = useMemo(() => mergeRefs(tooltipRef, holdFrame), [tooltipRef, holdFrame]);
+  const refs = useMemo(() => mergeRefs<HTMLDivElement>(tooltipRef, holdFrame), [tooltipRef, holdFrame]);
   const getTargetRect = useCallback(
     (target: Element) =>
       frame

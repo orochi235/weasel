@@ -44,7 +44,7 @@ export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
     },
     [getTargetRect, frame],
   );
-  const merged = useMemo(() => mergeRefs(own, ref, hold), [ref, hold]);
+  const merged = useMemo(() => mergeRefs<HTMLElement>(own, ref, hold), [ref, hold]);
   return (
     <>
       {anchor}
