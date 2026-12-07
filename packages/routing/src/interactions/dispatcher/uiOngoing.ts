@@ -32,18 +32,18 @@ export function createUiOngoing(
   /** Bumped by each {@link UiOngoing.clear}, so a `start` that ended every UI handle is seen; an input-only teardown
    *  (`cancelAll` with `keepUi`) leaves it, as it leaves a UI handle already in flight. */
   let endings = 0;
-  /** actionId → gestureId of that action's handle in flight, so a second
-   *  `begin` for the action commits the first. */
-  const byAction = new Map<string, string>();
+  /** actionId → that action's handle in flight and the deps it began with, so a second `begin` for the action
+   *  commits the first in its own scope. */
+  const byAction = new Map<string, { gestureId: string; deps: ActionDeps }>();
 
-  function commitPrior(actionId: string, deps: ActionDeps): void {
-    const prevGestureId = byAction.get(actionId);
-    if (prevGestureId === undefined) return;
+  function commitPrior(actionId: string): void {
+    const prev = byAction.get(actionId);
+    if (prev === undefined) return;
     // Out of flight before its `onEnd` runs, as a gesture's is.
-    const prevHandle = inFlight.take(prevGestureId);
+    const prevHandle = inFlight.take(prev.gestureId);
     byAction.delete(actionId);
     if (prevHandle?.onEnd) {
-      try { prevHandle.onEnd(uiInvocationCtx(deps), 'commit'); }
+      try { prevHandle.onEnd(uiInvocationCtx(prev.deps), 'commit'); }
       catch (e) { console.error(`weasel dispatcher: prior UI handle for "${actionId}" threw on auto-commit`, e); }
     }
     notify();
@@ -70,7 +70,7 @@ export function createUiOngoing(
         if (!live()) { ended = true; return; }
         ended = true;
         inFlight.take(gestureId);
-        if (byAction.get(actionId) === gestureId) byAction.delete(actionId);
+        if (byAction.get(actionId)?.gestureId === gestureId) byAction.delete(actionId);
         if (handle.onEnd) {
           try { handle.onEnd(uiInvocationCtx(deps), reason); }
           catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onEnd`, e); }
@@ -90,7 +90,7 @@ export function createUiOngoing(
       if (!action || !action.invoker || action.invoker.timing !== 'ongoing') {
         return null;
       }
-      commitPrior(actionId, deps);
+      commitPrior(actionId);
 
       const gestureId = uiGestureId(actionId, ++seq);
       let handle: OngoingHandle;
@@ -121,7 +121,7 @@ export function createUiOngoing(
       }
       // A listener its subscription told at once canceled it, and ended it.
       if (!open) return null;
-      byAction.set(actionId, gestureId);
+      byAction.set(actionId, { gestureId, deps });
       notify();
       return control(actionId, gestureId, handle, deps);
     },
