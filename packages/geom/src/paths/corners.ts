@@ -302,7 +302,9 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
 
 /** The frame a corner's shape spans: from `p1` to `p2`, around where the two
  *  edges' tangents there meet. That is the anchor itself between straight
- *  edges; between curves it keeps every convex shape tangent to both. */
+ *  edges; between curves it keeps every convex shape tangent to both. Where
+ *  the tangents meet behind `p1` or past `p2`, a shape through there would
+ *  turn back on an edge, so it spans the anchor instead. */
 function shapeFrame(v: Point, p1: Point, t1: Point | null, p2: Point, t2: Point | null): CornerShapeFrame {
   const outer = t1 && t2 ? tangentMeet(p1, t1, p2, t2) : null;
   const chord = Math.hypot(p2.x - p1.x, p2.y - p1.y);
@@ -310,11 +312,14 @@ function shapeFrame(v: Point, p1: Point, t1: Point | null, p2: Point, t2: Point 
   return { start: p1, end: p2, outer: far ? v : outer };
 }
 
-/** Where the line through `a` along `ta` meets the one through `b` along
- *  `tb`, or null when they are parallel. */
+/** Where the line on from `a` along `ta` meets the one into `b` along `tb`,
+ *  or null when they are parallel or meet behind `a` or past `b`. */
 function tangentMeet(a: Point, ta: Point, b: Point, tb: Point): Point | null {
   const den = ta.x * tb.y - ta.y * tb.x;
   if (Math.abs(den) < 1e-9) return null;
-  const s = ((b.x - a.x) * tb.y - (b.y - a.y) * tb.x) / den;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const s = (dx * tb.y - dy * tb.x) / den;
+  const u = (dx * ta.y - dy * ta.x) / den;
+  if (s < 0 || u > 0) return null;
   return { x: a.x + ta.x * s, y: a.y + ta.y * s };
 }
