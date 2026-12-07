@@ -8,6 +8,7 @@ import {
   compareSnapshotOrder,
   compareTrialOrder,
   type LabMeta,
+  META_RECORD,
   parseRecordName,
 } from './labRecords';
 import type { PersistedState } from './labRecordWrites';
@@ -92,6 +93,8 @@ export function remoteState(
   remote: readonly RecordChange[],
   orderOf: Map<string, number>,
 ): Partial<PersistedState> {
+  // A newer labkit's records may not read under this one's hooks: none of its batch is taken.
+  if (remote.some((c) => c.name === META_RECORD && stoppedByNewerLab(records, c.value))) return {};
   let trials = current.trials;
   let saves = current.savedSnapshots;
   let unreadable = current.unreadable;

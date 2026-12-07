@@ -1,7 +1,8 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { CURRENT_DOCUMENT_VERSION } from './document';
 import { remoteState } from './labRecordReads';
-import { saveRecord, trialRecord, UNDOCK_RECORD } from './labRecords';
+import { META_RECORD, saveRecord, trialRecord, UNDOCK_RECORD } from './labRecords';
 import { createLabStore } from './store';
 
 const VIEW = { zoom: 1, pan: { x: 0, y: 0 } };
@@ -65,5 +66,23 @@ describe('remoteState', () => {
       new Map([['a', 0]]),
     );
     expect(next.savedSnapshots?.map((s) => s.id)).toEqual(['early', 'late']);
+  });
+
+  it('takes nothing from a batch that carries a newer labkit\'s meta, and stops writing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { state, hooks, records } = lab('a');
+    const next = remoteState(
+      state,
+      hooks,
+      records,
+      [
+        { name: META_RECORD, value: { version: CURRENT_DOCUMENT_VERSION + 1, mode: 'dark' }, origin: 'remote' },
+        { name: trialRecord('b'), value: trial('b'), origin: 'remote' },
+      ],
+      new Map([['a', 0]]),
+    );
+    expect(next).toEqual({});
+    expect(records.writable).toBe(false);
+    warn.mockRestore();
   });
 });
