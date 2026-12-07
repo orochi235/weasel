@@ -106,6 +106,11 @@ describe('keymapShortcuts', () => {
     expect(zoom.leader?.[0]?.shortcut).toEqual({ key: 'L', mod: true, alt: false, shift: false });
   });
 
+  it('gives every distinct key one binding names', () => {
+    const two: KeymapDef = { id: 'erase', label: 'Erase', leader: key('E'), bindings: [{ spec: { kind: 'key', key: ['Delete', 'Backspace'] }, actionId: 'clear' }] };
+    expect(keymapShortcuts(two).get('clear')?.map((k) => k.key)).toEqual(['Delete', 'Backspace']);
+  });
+
   it('follows an override of the leader', () => {
     const o = resolveBindingOverrides([{ 'keymap.loupe.leader': key('M') }]);
     expect(keymapShortcuts(def, o).get('zoom')![0]!.leader?.[0]?.shortcut.key).toBe('M');

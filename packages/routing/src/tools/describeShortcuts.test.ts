@@ -60,6 +60,12 @@ describe('describeShortcuts', () => {
     expect(() => describeShortcuts(actions, { tools, toolSets: [toolSet('other', ['select'], { label: 'Extras' })] })).toThrow(/other/);
   });
 
+  it('lists every distinct key one binding names', () => {
+    const remove: Action = { id: 'delete', label: 'Delete', group: 'edit', invoker: run, defaultBinding: { kind: 'key', key: ['Delete', 'Backspace'] } };
+    const edit = describeShortcuts([remove]).commands.find((g) => g.id === 'edit');
+    expect(edit?.rows[0]?.shortcuts.map((k) => k.key)).toEqual(['Delete', 'Backspace']);
+  });
+
   it('lists the keys a tool binds to a registered action, as its option steps', () => {
     const brush = defineTool({
       id: 'brush', presentation: { label: 'Brush' },
