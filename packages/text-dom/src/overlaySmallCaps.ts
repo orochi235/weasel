@@ -5,7 +5,7 @@
  */
 
 import {
-  DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, smallCapsText, transformRunTexts, SMALL_CAPS_SCALE,
+  DEFAULT_TEXT_STYLE, graphemeEnds, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, smallCapsText, transformRunTexts, SMALL_CAPS_SCALE,
   type FontVariantCaps, type ResolvedTextStyle, type TextTransform,
 } from '@weasel-js/text';
 import { appendOverlayText } from './overlayBreaks';
@@ -35,13 +35,15 @@ function smallCapsPieces(
   caps.small?.forEach((s, i) => {
     if (s) small[caps.srcMap ? caps.srcMap.starts[i] : i] = true;
   });
+  // A cluster is sized whole by its first character, so a combining mark stays with the letter it sits on.
   const out: Array<{ text: string; small: boolean }> = [];
   let at = 0;
-  for (const ch of text) {
+  for (const end of graphemeEnds(text)) {
+    const cluster = text.slice(at, end);
     const last = out[out.length - 1];
-    if (last && last.small === small[at]) last.text += ch;
-    else out.push({ text: ch, small: small[at] });
-    at += ch.length;
+    if (last && last.small === small[at]) last.text += cluster;
+    else out.push({ text: cluster, small: small[at] });
+    at = end;
   }
   return out;
 }
