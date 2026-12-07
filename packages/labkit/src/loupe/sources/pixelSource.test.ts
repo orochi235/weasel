@@ -123,6 +123,22 @@ describe('createPixelSource', () => {
     expect(made[1].close).not.toHaveBeenCalled();
   });
 
+  it('reports the density it cropped at, though the canvas is resized while the bitmap is made', async () => {
+    const frame = { width: 400, height: 200 };
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => {
+        frame.width = 800;
+        frame.height = 400;
+        return { close() {} };
+      }),
+    );
+    const { source } = fakeSource(frame);
+    const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+    const got = await pixels.capture?.({ ...request, reticle: { x: 100, y: 50 } });
+    expect(got).toMatchObject({ dpr: 2, box: { width: 20, height: 10 }, at: { x: 10, y: 5 } });
+  });
+
   it('holds a captured canvas for a while after a capture, with no cell attached', async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
