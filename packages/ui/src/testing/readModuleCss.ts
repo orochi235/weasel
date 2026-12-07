@@ -102,11 +102,17 @@ function wrap(css: string, conditions: string): string {
  * computes nothing; a module assembled from imports holds none itself.
  */
 export function readModuleCss(file: string): string {
-  return assemble(file, [], [], new Map());
+  return assemble(resolve(file), [], [], { sheets: new Map(), anonymous: 0 });
+}
+
+/** The conditions each sheet was inlined under, and how many anonymous layers were opened, each a layer apart. */
+interface Seen {
+  readonly sheets: Map<string, Set<string>>;
+  anonymous: number;
 }
 
 /** `file` inlined under `chain`, the conditions of the imports around it, skipping what `seen` holds. */
-function assemble(file: string, importers: string[], chain: string[], seen: Map<string, Set<string>>): string {
+function assemble(file: string, importers: string[], chain: string[], seen: Seen): string {
   if (importers.includes(file)) throw new Error(`readModuleCss: ${[...importers, file].join(' → ')} imports itself`);
   const text = readFileSync(file, 'utf8');
   let out = '';
@@ -124,10 +130,13 @@ function assemble(file: string, importers: string[], chain: string[], seen: Map<
     if (!target || !/^\.\.?\//.test(target[0])) continue;
     const [rel, conditions] = target;
     const path = resolve(dirname(file), rel);
-    const within = [...chain, conditions];
-    const key = within.join(':');
-    const keys = seen.get(path) ?? new Set<string>();
-    seen.set(path, keys);
+    const anonymous = /^layer(?![\w(-])/i.test(conditions);
+    if (anonymous) seen.anonymous += 1;
+    const own = anonymous ? `${conditions}#${seen.anonymous}` : conditions;
+    const within = own ? [...chain, own] : chain;
+    const key = within.join('\n');
+    const keys = seen.sheets.get(path) ?? new Set<string>();
+    seen.sheets.set(path, keys);
     out += text.slice(copied, start);
     copied = i;
     if (keys.has(key)) continue;
