@@ -84,6 +84,11 @@ describe('writePdf and a text’s lang', () => {
     for (const c of contents) expect(c).toMatch(/^\/Span <<\/Lang \(sr\)>> BDC$/m);
   });
 
+  it('takes the document’s language from runs whose tags differ only in case', async () => {
+    const { bytes } = await render([page([run('Hello', 'en-US')], [run('Bye', 'en-us')])]);
+    expect((await read(bytes)).lang).toBe('en-US');
+  });
+
   it('writes no catalog language when the text has none, or more than one', async () => {
     const untagged = await render([page([run('Zdravo', 'sr')], [run('Hello')])]);
     expect(untagged.s).not.toMatch(/\/Type \/Catalog[^\n]*\/Lang/);

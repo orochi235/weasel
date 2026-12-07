@@ -107,7 +107,7 @@ async function writePages(pages: readonly PdfPage[], opts: WritePdfOptions, defl
   const skipped: PdfSkip[] = [];
   const kids: PdfRef[] = [];
   const fonts = new DocumentFonts(objects, opts.fonts, opts.subsetFonts !== false, skipped);
-  const langs = new Set<string | undefined>();
+  const langs: PageCtx['langs'] = new Map();
 
   for (const page of pages) {
     const pageRef = objects.alloc();
@@ -140,7 +140,7 @@ async function writePages(pages: readonly PdfPage[], opts: WritePdfOptions, defl
     kids.push(pageRef);
   }
 
-  const [shared] = langs.size === 1 ? langs : [];
+  const [shared] = langs.size === 1 ? langs.values() : [];
   const lang = opts.lang ?? shared;
   objects.set(catalog, {
     Type: name('Catalog'), Pages: tree, Lang: lang === undefined ? undefined : text(lang), PageLabels: pageLabels(pages),

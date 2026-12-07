@@ -138,7 +138,8 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       continue;
     }
     const lang = cmd.runs[item.glyphs[0].g.run].lang;
-    ctx.langs.add(lang);
+    const key = lang?.toLowerCase();
+    if (!ctx.langs.has(key)) ctx.langs.set(key, lang);
     const mark = lang && lang.toLowerCase() !== ctx.opts.lang?.toLowerCase() ? lang : undefined;
     if (mark !== open) {
       if (open) ctx.out.op('EMC');
