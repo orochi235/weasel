@@ -13,6 +13,7 @@ import { reportRouteConflicts } from '../tools/routing/reflection/conflicts';
 import { NO_OVERRIDES } from '../interactions/actions/bindingOverrides';
 import type { HotkeyTrigger } from './types';
 import { assembleEntries } from './assemble';
+import { conflictSigOf } from './conflictSig';
 import { liveScope, type EligibilityState } from './eligibility';
 import { useInnermostKeymap } from '../keymaps/useInnermostKeymap';
 import type { Contribution, OverlayPosition } from './types';
@@ -158,8 +159,6 @@ function routedTool(
   return entry && liveScope(entry.id, entry.eligibility ?? {}, state) === 'active' ? entry.id : null;
 }
 
-const dropFunctions = (_key: string, v: unknown): unknown => (typeof v === 'function' ? 'ƒ' : v);
-
 /**
  * Route-conflict check. Two entries declaring the same (phase, gesture, arg,
  * target, modifiers) tuple in one scope are resolved by declaration order and
@@ -176,11 +175,11 @@ function useRouteConflictReport(entries: readonly Contribution<unknown>[], modes
   const lastConflictSigRef = useRef<{ sig: string; modes: ModeRegistry | undefined } | null>(null);
   useEffect(() => {
     if (!isDev()) return;
-    const entrySig = JSON.stringify(entries.map((e) => [e.id, e.eligibility, e.bindings]), dropFunctions);
+    const entrySig = conflictSigOf(entries.map((e) => [e.id, e.eligibility, e.bindings]));
     const check = (): void => {
       const overrides = actionsRegistry?.bindingOverrides() ?? NO_OVERRIDES;
       const actions = actionsRegistry?.list() ?? [];
-      const sig = `${entrySig}|${compositeKey(actions.map(identityKeyOf))}|${JSON.stringify([...overrides])}`;
+      const sig = `${entrySig}|${compositeKey(actions.map(identityKeyOf))}|${conflictSigOf([...overrides])}`;
       const last = lastConflictSigRef.current;
       if (last?.sig === sig && last.modes === modesRegistry) return;
       lastConflictSigRef.current = { sig, modes: modesRegistry };

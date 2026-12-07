@@ -300,3 +300,44 @@ describe('resolveSchemaMenu: reading a compound leaf', () => {
     expect(onChange).toHaveBeenLastCalledWith('fill', { color: '#ff0000', opacity: 0.2 });
   });
 });
+
+describe('resolveSchemaMenu: a list edited after its menu drew', () => {
+  const caps = leafOf<PrefList>({ kind: 'list', name: 'Caps', default: [], item: pref.number('Cap', 0), minItems: 1, maxItems: 2 });
+
+  it('adds and removes only within its bounds as the list stands when the row runs', () => {
+    const { src, held, onChange } = store({ caps: [1] });
+    const rows = rowsOf(only(resolveSchemaMenu(menu({ caps }), src)));
+    held.caps = [1, 2];
+    (rows.find((r) => r.key === 'caps/+') as MenuItemEntry).run();
+    expect(onChange).not.toHaveBeenCalled();
+
+    const { src: src2, held: held2, onChange: onChange2 } = store({ caps: [1, 2] });
+    const remove = sub(rowsOf(only(resolveSchemaMenu(menu({ caps }), src2))).find((r) => r.key === 'caps/-')!);
+    held2.caps = [1];
+    (remove.entries[0] as MenuItemEntry).run();
+    expect(onChange2).not.toHaveBeenCalled();
+  });
+});
+
+describe('resolveSchemaMenu: a union holding no value', () => {
+  const spread = leafOf<PrefUnion>({
+    kind: 'union', name: 'Spread', tag: 'type', default: { type: 'linear', angle: 45, spread: 20 },
+    variants: {
+      linear: leafOf<PrefObject>({
+        kind: 'object', name: 'Linear', default: { angle: 0, spread: 10 },
+        children: { angle: pref.number('Angle', 0), spread: pref.number('Spread', 0) },
+      }),
+      radial: leafOf<PrefObject>({ kind: 'object', name: 'Radial', default: { radius: 1 }, children: { radius: pref.number('Radius', 1) } }),
+    },
+  });
+
+  it('reads and edits as the union default, keeping the default\'s other fields', () => {
+    const { src, onChange } = store({});
+    const rows = rowsOf(only(resolveSchemaMenu(menu({ g: spread }), src)));
+    expect(rows.slice(2).map((r) => (r as MenuNumberEntry).value)).toEqual([45, 20]);
+    (rows[0] as MenuItemEntry).run();
+    expect(onChange).not.toHaveBeenCalled();
+    (rows[2] as MenuNumberEntry).set(30);
+    expect(onChange).toHaveBeenLastCalledWith('g', { type: 'linear', angle: 30, spread: 20 });
+  });
+});

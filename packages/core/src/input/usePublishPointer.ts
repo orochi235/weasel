@@ -32,13 +32,16 @@ export function usePublishPointer(
   const locateRef = useLatest(locate);
   useElementEffect(() => (store ? elementRef.current : null), (el) => {
     if (!store) return;
-    // What this publisher last set: by identity, since two views with no registry both have a null view id.
+    // What the store holds from this publisher: by identity, since two views with no registry both have a null view
+    // id. The store holds a copy of what is set, so it is read back; a set the store ignored as unchanged keeps it.
     let mine: PointerWorldPos = null;
     const publish = (e: PointerEvent): void => {
       const at = locateRef.current(e.pointerId, e.clientX, e.clientY);
       if (!at) return;
-      mine = at;
+      const before = store.getVersion();
       store.set(at);
+      if (store.getVersion() !== before) mine = store.get();
+      else if (store.get() !== mine) mine = null;
     };
     const held = heldPointers(el);
     const clear = (): void => {

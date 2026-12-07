@@ -25,7 +25,7 @@ export type PointerWorldPos = { world: WorldPoint; viewId: string | null } | nul
 export interface PointerContextValue {
   /** The latest position. */
   get(): PointerWorldPos;
-  /** Publish a position. Subscribers hear only a changed value. */
+  /** Publish a position, held as a copy. Subscribers hear only a changed value. */
   set(next: PointerWorldPos): void;
   /** Called after every change; returns the unsubscribe. */
   subscribe(fn: () => void): () => void;
@@ -50,7 +50,8 @@ export function createPointerStore(): PointerContextValue {
     get,
     set(next) {
       if (samePos(current, next)) return;
-      current = next;
+      // A copy: a publisher that moves its own object in place still differs from what was held.
+      current = next && { ...next, world: { ...next.world } };
       version++;
       changed.emit();
     },

@@ -42,7 +42,7 @@ function assembleScopedBindings(ctx: DispatcherContext, event?: InputEvent): Sco
     focusedId: ctx.activeToolId,
     hotkeyStack: ctx.hotkeyStack,
     ...(allowedCapabilities ? { allowedCapabilities } : {}),
-    ...(openKeymap ? { openKeymap } : {}),
+    ...(openKeymap !== null ? { openKeymap } : {}),
     ...(event ? { inputOwner: affordanceOwnerOf(event) } : {}),
   });
   const view = ctx.viewId ?? null;

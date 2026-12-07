@@ -38,8 +38,8 @@ let cached: Cached | null = null;
 
 function read(): Cached {
   const empty: Cached = { all: false, set: new Set() };
-  if (typeof localStorage === 'undefined') return empty;
   try {
+    if (typeof localStorage === 'undefined') return empty;
     for (const k of KEYS) {
       const v = localStorage.getItem(k);
       if (v == null || v === '' || OFF.has(v.trim().toLowerCase())) continue;

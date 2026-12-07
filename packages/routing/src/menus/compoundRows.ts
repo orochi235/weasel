@@ -107,12 +107,19 @@ export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: stri
     rows.push(sep(`${path}/±`), {
       kind: 'item', key: `${path}/+`, label: `Add ${name}`,
       disabled: frozen || (leaf.maxItems !== undefined && n >= leaf.maxItems),
-      run: () => onChange(path, [...held(), leaf.item.default]),
+      // Bounds are asked again of the list as it stands when the row runs, which may have changed since it drew.
+      run: () => {
+        const now = held();
+        if (leaf.maxItems === undefined || now.length < leaf.maxItems) onChange(path, [...now, leaf.item.default]);
+      },
     });
     if (n > 0) {
       rows.push(removeRows(
         `${path}/-`, name, items.map((_, i) => `${name} ${i + 1}`), frozen || n <= (leaf.minItems ?? 0),
-        (i) => onChange(path, held().filter((_, j) => j !== i)),
+        (i) => {
+          const now = held();
+          if (i < now.length && now.length > (leaf.minItems ?? 0)) onChange(path, now.filter((_, j) => j !== i));
+        },
       ));
     }
   }
@@ -157,19 +164,24 @@ export function mapRows(draw: MenuDraw, leaf: PrefMap, key: string, path: string
  *  writes that variant's default; choosing the variant it holds changes nothing. */
 export function unionRows(draw: MenuDraw, leaf: PrefUnion, key: string, path: string, off: boolean): MenuEntry[] {
   const frozen = off || leaf.readout === true;
-  const current = prefVariantOf(leaf, draw.access.values(path)) ?? prefVariantOf(leaf, leaf.default);
+  // A value holding no variant reads as the union's default, its fields included.
+  const holding = (): unknown => {
+    const now = draw.access.values(path);
+    return prefVariantOf(leaf, now) ? now : leaf.default;
+  };
+  const current = prefVariantOf(leaf, holding());
   const { onChange } = draw.access;
   const choices = Object.entries(leaf.variants).map(([v, variant]): MenuEntry => ({
     kind: 'item', key: `${path}/${v}`, label: variant.name, checked: v === current?.[0], radio: true,
     disabled: frozen || !onChange,
     run: onChange ? () => {
-      if (prefVariantOf(leaf, draw.access.values(path))?.[0] !== v) onChange(path, prefVariantDefault(leaf, v));
+      if (prefVariantOf(leaf, holding())?.[0] !== v) onChange(path, prefVariantDefault(leaf, v));
     } : noop,
   }));
   if (!current) return submenu(key, leaf, choices);
   const [v, variant] = current;
   const held = () => {
-    const now = draw.access.values(path);
+    const now = holding();
     return prefVariantOf(leaf, now)?.[0] === v ? now : prefVariantDefault(leaf, v);
   };
   const fields = draw.fields(variant.children, path, below(draw.access, path, held, true), frozen);
