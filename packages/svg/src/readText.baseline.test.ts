@@ -46,3 +46,20 @@ describe('a <text> placed by a <use> that sizes it', () => {
     expect(n?.kind === 'text' ? n.runs?.find((r) => r.text === 'B')?.baselineShift : undefined).toBeCloseTo(-1);
   });
 });
+
+describe('nested tspan baseline shifts', () => {
+  const shiftOf = (body: string, text: string): number | undefined => {
+    const n = textIn(parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`).nodes[0]);
+    return n?.kind === 'text' ? n.runs?.find((r) => r.text === text)?.baselineShift : undefined;
+  };
+
+  it('adds an inner shift to the outer one it sits on', () => {
+    expect(shiftOf('<text font-size="20">a<tspan baseline-shift="10px">b<tspan baseline-shift="4px">c</tspan></tspan></text>', 'c')).toBeCloseTo(0.7);
+    expect(shiftOf('<text font-size="20">a<tspan baseline-shift="super">b<tspan baseline-shift="sub">c</tspan></tspan></text>', 'c')).toBeCloseTo(0);
+    expect(shiftOf('<text font-size="20">a<tspan baseline-shift="super">b<tspan baseline-shift="4px">c</tspan></tspan></text>', 'c')).toBeCloseTo(0.333 + 0.2);
+  });
+
+  it('keeps the outer shift under an inner one of zero', () => {
+    expect(shiftOf('<text font-size="20">a<tspan baseline-shift="10px">b<tspan baseline-shift="baseline">c</tspan></tspan></text>', 'c')).toBeCloseTo(0.5);
+  });
+});

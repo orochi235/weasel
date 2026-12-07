@@ -1184,10 +1184,6 @@ only story runner in the repo.
 
 ## Text & fonts
 
-- **(P3) [agent] SVG import: nested tspan baseline shifts replace each other** (2026-12-06, found fixing scour 243
-  `svg.readers`). An outer `super` with an inner `sub` imports as `sub`, where a browser draws super plus sub; a text
-  run holds one shift, never a sum. Closes when nested shifts import summed, checked beside `readText.baseline.test.ts`.
-
 - **(P3) [agent] SVG import: `em` in a tspan's own x/y/dx/dy reads its document ancestors' font size** (2026-12-06,
   found fixing scour 243). Under a `<use>` that sets the size, that is the wrong size; the text's own lists now take
   it (D45). Needs each tspan's size passed through the glyph-shift readers. Closes with a test beside
