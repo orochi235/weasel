@@ -4,13 +4,15 @@
  * a whole-node transform too, for the links tying the nodes it moves.
  */
 import {
-  pathAnchorPoints, solvePathConstraints, unsatisfiedConstraints, worldCoords, type PathConstraint, type PolygonPath,
+  PATH_Z, pathAnchorPoints, pathContainsPoint, solvePathConstraints, unsatisfiedConstraints, worldCoords, type PathConstraint,
+  type PolygonPath,
 } from '@weasel-js/geom';
 import type {
   EditableShape, EditAnchorsDep, FinishedPathEdit, PathEditExtension, PathEditFinishCtx, PathEditTarget,
 } from '@weasel-js/core';
 import { finishLinkedEdit, finishLinkedTransform, registerConstraintLinkShape } from './constraintLinks';
 import { constraintGlyphs, constraintMarkAt, type ConstraintGlyphStyle } from './constraintGlyphs';
+import type { InsideTest } from './constraintMarkLayout';
 import { conflictsIn, constrainNodeEdit, constraintAxisOf, constraintsOf, solveNodeConstraints } from './pathConstraints';
 
 /** Owner id of the constraint marks, as `EditAnchorsDep.selectedMark` names them. */
@@ -97,8 +99,24 @@ export function selectedConstraintOf(dep: EditAnchorsDep): number | null {
   return mark.index < constraintsOf(dep.getNodeShape(dep.editingId)?.data).length ? mark.index : null;
 }
 
-const screenPoints = (target: PathEditTarget, toScreen: (p: { x: number; y: number }) => { x: number; y: number }) =>
-  pathAnchorPoints(target.path).map(toScreen);
+type ToScreen = (p: { x: number; y: number }) => { x: number; y: number };
+
+const screenPoints = (target: PathEditTarget, toScreen: ToScreen) => pathAnchorPoints(target.path).map(toScreen);
+
+/** Whether a screen point is inside `path`'s fill, `path` carried to the screen by `toScreen`; undefined for a path
+ *  with no closed subpath, whose marks go by its anchors. */
+function screenFillOf(path: PolygonPath, toScreen: ToScreen): InsideTest | undefined {
+  if (!path.commands.includes(PATH_Z)) return undefined;
+  const world = worldCoords(path);
+  const coords = new Float32Array(world.length);
+  for (let k = 0; k < world.length; k += 2) {
+    const s = toScreen({ x: world[k], y: world[k + 1] });
+    coords[k] = s.x;
+    coords[k + 1] = s.y;
+  }
+  const shown: PolygonPath = { kind: 'polygon', commands: path.commands, coords, fillRule: path.fillRule };
+  return (p) => pathContainsPoint(shown, p.x, p.y);
+}
 
 /** The constraints extension, its marks drawn in `style`'s colors. */
 export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> = {}): PathEditExtension {
@@ -111,12 +129,12 @@ export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> 
       if (constraints.length === 0) return [];
       const world = pathAnchorPoints(ctx.path);
       const conflicts = conflictsOf(ctx.path, constraints, constraintAxisOf(ctx.node));
-      return constraintGlyphs(world.map(ctx.toScreen), constraints, conflicts, colors, ctx.selected);
+      return constraintGlyphs(world.map(ctx.toScreen), constraints, conflicts, colors, ctx.selected, screenFillOf(ctx.path, ctx.toScreen));
     },
     markAt(target, toScreen, screen) {
       const constraints = constraintsOf(target.node.data);
       if (constraints.length === 0) return -1;
-      return constraintMarkAt(screenPoints(target, toScreen), constraints, screen, MARK_CLICK_PX);
+      return constraintMarkAt(screenPoints(target, toScreen), constraints, screen, MARK_CLICK_PX, screenFillOf(target.path, toScreen));
     },
     deleteMark(target, index, store, edit) {
       const current = constraintsOf(target.node.data);

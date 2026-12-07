@@ -6,8 +6,10 @@
  * perpendicular ones, ticks across equal ones, a dimension bar beside a fixed
  * length, a pin by a fixed anchor, a ring by coincident ones, a line touching
  * a circle by a tangent one, and a dot on a line by one held on a segment.
- * Marks sit on the inside of the shape, toward the centroid of its anchors,
- * so a click on one lands on the shape rather than on empty canvas. Where
+ * Marks sit on the inside of the shape, so a click on one lands on the shape
+ * rather than on empty canvas: on the side that tests inside its fill, or,
+ * for an open path or where neither side or both do, toward the centroid of
+ * its anchors. Where
  * several constraints mark one segment or one anchor, each later mark sits
  * one step further along the segment or around the anchor, so each draws,
  * and is picked, apart.
@@ -21,6 +23,22 @@ const OFFSET = 12;
 const SEGMENT_STEP = 20;
 /** How far round its anchor, in radians, each later mark on one anchor sits from the one before. */
 const ANCHOR_STEP = Math.PI / 2;
+
+/** Whether a screen point lies inside the shape's fill. */
+export type InsideTest = (p: Point) => boolean;
+
+/** Where a mark goes to be inside the shape: toward `centroid`, unless `contains` says another side is. */
+interface Inside {
+  centroid: Point;
+  contains?: InsideTest;
+}
+
+/** Of `d` and its reverse, the way from `p` that `inside.contains` puts inside at `reach` when only it is; else `d`. */
+function inward(p: Point, d: Point, reach: number, inside: Inside): Point {
+  const back = { x: -d.x, y: -d.y };
+  const test = inside.contains;
+  return test && !test(at(p, d, reach)) && test(at(p, back, reach)) ? back : d;
+}
 
 /** One stroke of a mark: a polyline through `points`, closed back to its start when `closed`. */
 export interface MarkStroke {
@@ -47,14 +65,15 @@ function toward(p: Point, to: Point): Point {
  * The segment's direction, from its lower-numbered anchor, the inward normal its marks sit along, and, for the
  * `slot`th mark on it, the point on the segment it sits by and where it sits off it.
  */
-function frameOf(points: readonly Point[], [i, j]: AnchorPair, inside: Point, slot: number) {
+function frameOf(points: readonly Point[], [i, j]: AnchorPair, inside: Inside, slot: number) {
   const a = points[Math.min(i, j)];
   const c = points[Math.max(i, j)];
   const len = Math.hypot(c.x - a.x, c.y - a.y);
   const u = len > 1e-9 ? { x: (c.x - a.x) / len, y: (c.y - a.y) / len } : { x: 1, y: 0 };
   const m = at({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 }, u, slot * SEGMENT_STEP);
   const left = { x: -u.y, y: u.x };
-  const n = left.x * (inside.x - m.x) + left.y * (inside.y - m.y) < 0 ? { x: u.y, y: -u.x } : left;
+  const to = inside.centroid;
+  const n = inward(m, left.x * (to.x - m.x) + left.y * (to.y - m.y) < 0 ? { x: u.y, y: -u.x } : left, OFFSET, inside);
   return { m, u, n, o: at(m, n, OFFSET) };
 }
 
@@ -102,7 +121,7 @@ function letter(o: Point, which: 'H' | 'V'): MarkStroke[] {
 }
 
 function segmentMark(
-  points: readonly Point[], kind: PathConstraint['kind'], s: AnchorPair, inside: Point, slot: number,
+  points: readonly Point[], kind: PathConstraint['kind'], s: AnchorPair, inside: Inside, slot: number,
 ): MarkStroke[] {
   const { m, u, n, o } = frameOf(points, s, inside, slot);
   switch (kind) {
@@ -152,11 +171,11 @@ function anchorMark(kind: 'fixed' | 'coincident' | 'tangent' | 'onPath', p: Poin
   }
 }
 
-function markStrokes(points: readonly Point[], c: PathConstraint, inside: Point, take: (key: string) => number): MarkStroke[] {
+function markStrokes(points: readonly Point[], c: PathConstraint, inside: Inside, take: (key: string) => number): MarkStroke[] {
   if (c.kind === 'fixed' || c.kind === 'tangent' || c.kind === 'onPath' || c.kind === 'coincident') {
     const anchor = c.kind === 'coincident' ? c.anchors[0] : c.anchor;
     const p = points[anchor];
-    return anchorMark(c.kind, p, turned(toward(p, inside), take(`a${anchor}`)));
+    return anchorMark(c.kind, p, inward(p, turned(toward(p, inside.centroid), take(`a${anchor}`)), OFFSET, inside));
   }
   return segmentsOf(c).flatMap((s) => segmentMark(points, c.kind, s, inside, take(segmentKey(s))));
 }
@@ -164,10 +183,16 @@ function markStrokes(points: readonly Point[], c: PathConstraint, inside: Point,
 /**
  * The strokes of each of `constraints`' marks, for anchors at the screen
  * positions `points`, in order; null for a constraint naming an anchor
- * `points` does not have.
+ * `points` does not have. `contains` tests a screen point against the
+ * shape's fill; absent, as for an open path, marks go by the anchors'
+ * centroid.
  */
-export function constraintMarkStrokes(points: readonly Point[], constraints: readonly PathConstraint[]): (MarkStroke[] | null)[] {
-  const inside = centroidOf(points);
+export function constraintMarkStrokes(
+  points: readonly Point[],
+  constraints: readonly PathConstraint[],
+  contains?: InsideTest,
+): (MarkStroke[] | null)[] {
+  const inside: Inside = { centroid: centroidOf(points), ...(contains ? { contains } : {}) };
   const take = createSlots();
   return constraints.map((c) => (constraintFits(c, points.length) ? markStrokes(points, c, inside, take) : null));
 }

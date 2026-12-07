@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PathConstraint } from '@weasel-js/geom';
+import { pathContainsPoint, polygonFromPoints, type PathConstraint, type PolygonPath } from '@weasel-js/geom';
 import { constraintGlyphs, constraintMarkAt } from './constraintGlyphs';
 
 const STYLE = { stroke: 'ok', conflictStroke: 'bad' };
@@ -68,6 +68,17 @@ describe('constraintGlyphs', () => {
     expect(constraintMarkAt(SQUARE, onAnchor, { x: 11 * d, y: 11 * d }, 8)).toBe(0);
     // The ring turns a quarter round the anchor from the pin, 13 out.
     expect(constraintMarkAt(SQUARE, onAnchor, { x: -13 * d, y: 13 * d }, 8)).toBe(1);
+  });
+
+  it('sets a mark on the side of its segment the shape\'s fill takes, where the anchors\' centroid is in a notch', () => {
+    const u = [[0, 0], [100, 0], [100, 100], [70, 100], [70, 30], [30, 30], [30, 100], [0, 100]].map(([x, y]) => ({ x, y }));
+    const shape = polygonFromPoints(u) as PolygonPath;
+    const contains = (p: { x: number; y: number }) => pathContainsPoint(shape, p.x, p.y);
+    const notchTop: PathConstraint[] = [{ kind: 'horizontal', segment: [4, 5] }];
+    expect(constraintMarkAt(u, notchTop, { x: 50, y: 18 }, 8, contains)).toBe(0);
+    expect(constraintMarkAt(u, notchTop, { x: 50, y: 42 }, 8, contains)).toBe(-1);
+    // An open path, with no fill to test, still goes by the centroid.
+    expect(constraintMarkAt(u, notchTop, { x: 50, y: 42 }, 8)).toBe(0);
   });
 
   it('draws nothing for a constraint naming an anchor the path lacks', () => {
