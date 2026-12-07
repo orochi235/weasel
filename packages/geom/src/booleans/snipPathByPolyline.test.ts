@@ -35,3 +35,11 @@ describe('snipPathByPolyline at repeated crossings', () => {
     expect(pieces.map((p) => (p as PolygonPath).openFill)).toEqual(['none', 'none', 'none']);
   });
 });
+
+describe('snipPathByPolyline at a joint of the cut', () => {
+  it('cuts each of two visits the path makes to the joint', () => {
+    const p = new PathBuilder().moveTo(-1, -1).lineTo(1, 1).lineTo(1, -1).lineTo(-1, 1).build();
+    const pieces = snipPathByPolyline(p, [P(-0.5, 0), P(0, 0), P(0.5, 0)])!;
+    expect(pieces).toHaveLength(3);
+  });
+});

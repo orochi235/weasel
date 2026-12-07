@@ -97,7 +97,7 @@ function jointCrossings(contour: Contour, closed: boolean, cut: Point[], cands: 
   for (const c of cands) {
     if (used.has(c)) continue;
     const tol = 1e-9 * (segLength(cut, c.joint) + segLength(cut, prevSeg(cut, c.joint)));
-    const group = cands.filter((o) => !used.has(o) && o.joint === c.joint &&
+    const group = cands.filter((o) => !used.has(o) && o.joint === c.joint && sameStation(contour.length, closed, o, c) &&
       Math.abs(o.pt.x - c.pt.x) <= tol && Math.abs(o.pt.y - c.pt.y) <= tol);
     for (const o of group) used.add(o);
     const rep = group.find((o) => o.line === c.joint) ?? c;
@@ -116,6 +116,12 @@ function jointCrossings(contour: Contour, closed: boolean, cut: Point[], cands: 
     if (before !== 0 && before !== after) out.push({ seg: rep.seg, t: rep.t, pt: rep.pt, s: rep.s, before, after });
   }
   return out;
+}
+
+/** Whether two detections are at one place along the contour, not two visits to one point. */
+function sameStation(n: number, closed: boolean, a: Station, b: Station): boolean {
+  const d = Math.abs(a.seg + a.t - (b.seg + b.t));
+  return d <= 1e-6 || (closed && n - d <= 1e-6);
 }
 
 /**
