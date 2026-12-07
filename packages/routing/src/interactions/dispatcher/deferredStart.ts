@@ -18,8 +18,13 @@ export function deferredStart(
   let failed = false;
   let ended: InvocationCtx | null = null;
   const listeners = new Map<() => void, (() => void) | undefined>();
+  // A listener the subscription tells at once may unsubscribe there, before its unsubscribe is recorded.
   const hear = (handle: OngoingHandle): void => {
-    for (const changed of listeners.keys()) listeners.set(changed, handle.subscribe?.(changed));
+    for (const changed of [...listeners.keys()]) {
+      const off = handle.subscribe?.(changed);
+      if (listeners.has(changed)) listeners.set(changed, off);
+      else off?.();
+    }
   };
   const onMove = (ctx: InvocationCtx): void | 'pass' => {
     if (!inner) {
