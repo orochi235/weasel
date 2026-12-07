@@ -212,15 +212,18 @@ export function startOffsetPhysics<T>(
       }
       const to = axesFor(ax, next, 'setTarget');
       if (!(constants.stiffness > 0)) throw new Error(`${kind}: setTarget needs a positive stiffness`);
-      // The committed value, with what waited beside it, moves under the voices, which shift back.
-      const shift = offsetBetween(ax, takeUp(s), to);
+      // The committed value moves under the voices, which shift back; what waited beside it
+      // goes on showing on top of the holds, in the rest.
+      const beside = s.beside;
+      const shift = offsetBetween(ax, ax.to(s.get()), to);
       s.set(next);
       if (left) return;
-      if (s.beside) setBeside(s as never, null);
+      if (beside) setBeside(s as never, null);
       if (dest == null) voices.rest(own.value, own.velocity, false);
       dest = to;
       if (behind.kept) unkeep();
       voices.move(shift);
+      if (beside) voices.lift(beside);
       waits.moved();
       ctx.targets.showNow(s as never);
     },

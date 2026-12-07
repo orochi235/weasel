@@ -35,3 +35,23 @@ describe('a target spring under a hold released while it runs', () => {
     expect(target.read()).toBeCloseTo(90, 1);
   });
 });
+
+describe('a target spring retargeted while an offset waits beside a hold', () => {
+  it('keeps that offset showing on top of the hold', () => {
+    const { animator, tick } = hosted();
+    const target = box(10);
+    animator.hold({ target, value: 70 });
+    tick(0);
+    const spring = animator.spring({ target, to: 50 }) as PhysicsHandle<number>;
+    const tween = animator.tween({ target, from: 30, to: 0, ms: 100, easing: (u) => u });
+    tick(1);
+    tick(51);
+    tween.cancel();
+    tick(52);
+    const before = target.read();
+    expect(Math.abs(before - 70)).toBeGreaterThan(5);
+    spring.setTarget(20);
+    tick(53);
+    expect(target.read()).toBeCloseTo(before, 0);
+  });
+});

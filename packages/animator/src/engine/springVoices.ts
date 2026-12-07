@@ -40,6 +40,8 @@ export interface SpringVoices {
   /** Starts the rest over at `from` and `velocity`, toward nothing left or, for a coast, free.
    *  Cued afresh with `replaces`, it takes over that tag's voices on the target at their velocity. */
   rest(from: readonly number[], velocity: readonly number[], coast: boolean, replaces?: string): void;
+  /** Adds `delta` to the rest: an offset that shows on top of the target's holds. */
+  lift(delta: readonly number[]): void;
   /** Sets the animation's velocity, by way of the rest. */
   push(velocity: readonly number[]): void;
   /** Whether every voice has landed, as of the last frame. */
@@ -122,6 +124,10 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     rest(from, velocity, coast, replaces) {
       coasting = coast;
       cue(resting, from, velocity, coast ? null : rest(), replaces);
+    },
+    lift(delta) {
+      const r = of(resting);
+      cue(resting, composeOffsets(ax, delta, r.value), r.velocity, coasting ? null : rest());
     },
     push(velocity) {
       const m = of(moving);
