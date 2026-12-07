@@ -29,7 +29,9 @@ function sceneOf() {
 
 function expectAffines(got: readonly Affine[], want: readonly Affine[]): void {
   expect(got).toHaveLength(want.length);
-  got.forEach((m, i) => m.forEach((v, k) => expect(v).toBeCloseTo(want[i]![k]!, 9)));
+  for (const [i, m] of got.entries()) {
+    for (const [k, v] of m.entries()) expect(v).toBeCloseTo(want[i]![k]!, 9);
+  }
 }
 
 describe('a symmetry group in a turned, mirrored or scaled frame', () => {

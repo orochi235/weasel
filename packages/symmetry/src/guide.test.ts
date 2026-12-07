@@ -45,7 +45,7 @@ describe('guideHandles', () => {
     const wall = spec({ kind: 'wallpaper', angle: 0, spacing: 30, rowAngle: 0, rowSpacing: 30 });
     const layer = createSymmetryGuideLayer(source(wall));
     for (const dx of [0, 2]) {
-      expect((layer.hitTest!(C.x + 30 + dx, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('row');
+      expect((layer.hitTest!(C.x + 30 + dx, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('row');
     }
   });
 });
@@ -97,7 +97,7 @@ describe('createSymmetryGuideLayer', () => {
     for (const s of [spec({ kind: 'repeat', spacing: 0 }), spec({ kind: 'wallpaper', spacing: 0, rowSpacing: 0 })]) {
       const layer = createSymmetryGuideLayer(source(s));
       for (const dx of [0, 3]) {
-        expect((layer.hitTest!(C.x + dx, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('center');
+        expect((layer.hitTest!(C.x + dx, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('center');
       }
     }
   });
@@ -106,9 +106,9 @@ describe('createSymmetryGuideLayer', () => {
     // A step shorter than the hit radius puts the step handle 2 px from the center.
     const s = spec({ kind: 'repeat', angle: 0, spacing: 1 });
     const layer = createSymmetryGuideLayer(source(s));
-    expect((layer.hitTest!(C.x, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('center');
-    expect((layer.hitTest!(C.x + 1, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('step');
-    expect((layer.hitTest!(C.x + 0.5, C.y, undefined, VIEW, DIMS)?.initialScratch as SymmetryHandlePress).handle).toBe('center');
+    expect((layer.hitTest!(C.x, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('center');
+    expect((layer.hitTest!(C.x + 1, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('step');
+    expect((layer.hitTest!(C.x + 0.5, C.y, undefined, VIEW, DIMS)!.initialScratch as SymmetryHandlePress).handle).toBe('center');
   });
 
   it('draws the center on top of the step, as a press on a point between them takes it', () => {
