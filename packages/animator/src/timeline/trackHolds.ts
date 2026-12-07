@@ -173,22 +173,23 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
         if (track.shown) place(shownTrackOf(track), nested, inside ? 1 : 0, t);
         // Left unvisited, its tracks' holds are let go below, as an edit's removed tracks are.
         if (inside) visit(track.timeline.tracks, nestedTime(track, t - track.at), nested, mine);
-        else hide(track.timeline.tracks, t, nested);
+        else hide(track.timeline.tracks, t, nested, t < track.window![0]);
       }
     }
   };
 
   /** Holds every `shown` under a nested timeline that does not exist at `t` at 0, as its own window closing would, and
    *  lets go of its sampled tracks' holds here, in track order, so a later track placing on the same target this pass
-   *  is not overwritten by their release. */
-  const hide = (tracks: Track[], t: number, path: string): void => {
+   *  is not overwritten by their release. They keep what they moved only past the window's end: `before` it, where
+   *  `t` is before its start, they let go as a track before its first key does. */
+  const hide = (tracks: Track[], t: number, path: string, before: boolean): void => {
     for (let k = 0; k < tracks.length; k += 1) {
       const track = tracks[k];
       if (track.kind === 'sampled') {
         const runs = held.get(track as SampledTrack<unknown>);
         const h = runs?.get(path);
         if (runs && h) {
-          h.hold?.leave(true);
+          h.hold?.leave(!before);
           runs.delete(path);
           if (runs.size === 0) held.delete(track as SampledTrack<unknown>);
         }
@@ -197,7 +198,7 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
       if (track.kind !== 'timeline') continue;
       const nested = nestedPath(tracks, k, path);
       if (track.shown) place(shownTrackOf(track), nested, 0, t);
-      hide(track.timeline.tracks, t, nested);
+      hide(track.timeline.tracks, t, nested, before);
     }
   };
 

@@ -78,3 +78,37 @@ describe('SMIL finite repeats', () => {
   });
 });
 
+
+describe('SMIL syncbase times', () => {
+  const labels = (body: string) => read(`<rect id="r" width="1" height="1"/>${body}`);
+
+  it('leaves unscheduled an animation that begins at the end of one that never ends', () => {
+    const { tracks, warnings } = labels('<set id="a" href="#r" attributeName="x" to="5"/><animate id="b" href="#r" attributeName="y" from="0" to="1" dur="1s" begin="a.end"/>');
+    expect(tracks.map((t) => t.label)).toEqual(['#a']);
+    expect(warnings).toContain("#b begins at #a's end, which never comes");
+  });
+
+  it('never fires a repeat(0) reference, since repeat events count from 1', () => {
+    const { tracks, warnings } = labels('<animate id="a" href="#r" attributeName="x" from="0" to="1" dur="1s" repeatCount="3"/><animate id="b" href="#r" attributeName="y" from="0" to="1" dur="1s" begin="a.repeat(0)"/>');
+    expect(tracks.map((t) => t.label)).not.toContain('#b');
+    expect(warnings).toContain("#b begins at #a's repeat 0, which it never reaches");
+  });
+
+  it('resolves an animation whose chain came back to one still being resolved, once that one has a time', () => {
+    const { tracks, warnings } = labels('<animate id="a" href="#r" attributeName="x" from="0" to="1" dur="1s" begin="b.begin;1s"/><animate id="b" href="#r" attributeName="y" from="0" to="1" dur="1s" begin="a.begin+1s"/>');
+    expect(tracks.map((t) => [t.label, t.keys[0].t])).toEqual([['#a', 1000], ['#b', 2000]]);
+    expect(warnings.filter((w) => w.startsWith('#b'))).toEqual([]);
+  });
+});
+
+describe('SMIL max and min', () => {
+  it('ends the active duration at max and freezes the value reached there', () => {
+    const { tracks } = read('<rect id="r" width="1" height="1"><animate attributeName="x" from="0" to="100" dur="10s" max="2s" fill="freeze"/></rect>');
+    expect(tracks[0].keys.at(-1)).toMatchObject({ t: 2000, value: 20 });
+  });
+
+  it('warns of a min that would lengthen the active duration', () => {
+    const { warnings } = read('<rect id="r" width="1" height="1"><animate attributeName="x" from="0" to="100" dur="1s" min="3s"/></rect>');
+    expect(warnings).toContain('<animate attributeName="x"> on #r has a min past its active duration, which the import does not carry; it plays its own');
+  });
+});

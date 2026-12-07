@@ -12,7 +12,7 @@ import type { Affine, Rect } from '@weasel-js/geom';
 import { shapePath, sizeDisables, type ShapeGeometry } from './lowerLeaf';
 import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
-import { pathPartsOf, sameCommands, writePathData } from './smilPathData';
+import { pathPartsOf, sameCommands, writePathData, type PathParts } from './smilPathData';
 import { numberList } from './smilValues';
 
 /** The part of a scene `svgClipBinder` reads and writes. A `Scene` of the drafts' poses satisfies it. */
@@ -34,29 +34,54 @@ interface Shape {
   readonly frame: Affine;
 }
 
-/** A path string's numbers as axes, put back into its own commands: what moves a `d` whose
- *  values share the commands of the one it starts from, as SMIL interpolates one. A value with
- *  other commands, which a track only steps to, is kept whole and named by its last axis. */
-export function pathDataAxes(template: string): TargetAxes<string> {
-  const parts = pathPartsOf(template);
-  const n = parts.numbers.length;
+/** Path strings' numbers as axes, put back into their own commands: what moves a `d` as SMIL interpolates one.
+ *  `template` and each of `keys` with commands of its own make a set of commands, named by the last axis, whose
+ *  values ride the other axes; a value with commands none of them has is kept whole and named by the last axis too. */
+export function pathDataAxes(template: string, keys: readonly string[] = []): TargetAxes<string> {
+  const known: PathParts[] = [];
+  for (const d of [template, ...keys]) {
+    const p = pathPartsOf(d);
+    if (!known.some((k) => sameCommands(k, p))) known.push(p);
+  }
+  const n = Math.max(...known.map((k) => k.numbers.length));
   const others: string[] = [];
   return {
     count: n + 1,
     to(d) {
       const p = pathPartsOf(d);
-      if (sameCommands(parts, p)) return [...p.numbers, 0];
+      const at = known.findIndex((k) => sameCommands(k, p));
+      if (at >= 0) return [...p.numbers, ...new Array<number>(n - p.numbers.length).fill(0), at];
       if (!others.includes(d)) others.push(d);
-      return [...new Array<number>(n).fill(0), others.indexOf(d) + 1];
+      return [...new Array<number>(n).fill(0), known.length + others.indexOf(d)];
     },
-    from: (a) => others[Math.round(a[n]) - 1] ?? writePathData(parts.gaps, Array.from(a).slice(0, n)),
+    from(a) {
+      const at = Math.round(a[n]);
+      const parts = known[at];
+      return parts ? writePathData(parts, Array.from(a).slice(0, parts.numbers.length)) : others[at - known.length];
+    },
   };
 }
 
-/** The map from `path`'s own bounds to `box`, scaled alike on both axes, as an import places a shape. */
-function frameOf(path: Path, box: Rect): Affine {
+/** A list of numbers as `count` axes and one more for its length, so a list steps to one of another length, as a
+ *  `points` animation's values may. */
+function listAxes(count: number): TargetAxes<number[]> {
+  return {
+    count: count + 1,
+    to: (v) => [...v.slice(0, count), ...new Array<number>(Math.max(0, count - v.length)).fill(0), Math.min(v.length, count)],
+    from: (a) => Array.from(a).slice(0, Math.round(a[count])),
+  };
+}
+
+/** How much `to` is `from` scaled, alike on both axes; null where `from` has no size. */
+export function scaleBetween(from: { width: number; height: number }, to: { width: number; height: number }): number | null {
+  return from.width > 0 ? to.width / from.width : from.height > 0 ? to.height / from.height : null;
+}
+
+/** The map from `path`'s own bounds to `box`, scaled alike on both axes, as an import places a shape; by `scale`
+ *  where the path has no size to tell. */
+function frameOf(path: Path, box: Rect, scale: () => number): Affine {
   const b = boundsOfPath(path);
-  const s = b.width > 0 ? box.width / b.width : b.height > 0 ? box.height / b.height : 1;
+  const s = scaleBetween(b, box) ?? scale();
   return [s, 0, 0, s, box.x - b.x * s, box.y - b.y * s];
 }
 
@@ -68,9 +93,12 @@ const EMPTY: Path = { kind: 'polygon', commands: new Uint8Array(0), coords: new 
 /**
  * A maker of geometry targets for the shapes of one import: `target(nodeId, shape, attribute)`
  * is the target of one attribute of the shape drafted as node `nodeId`, the same one each call.
- * Undefined where the node is gone or the shape does not take the attribute.
+ * Undefined where the node is gone or the shape does not take the attribute. `scale` is how much the import
+ * scaled its boxes, for a shape of no size. `keys` are the values the clip's tracks move the attribute through.
  */
-export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: AnimatedShape, attribute: string) => Target<Value> | undefined {
+export function createGeometryTargets(
+  scene: SvgClipScene, scale: () => number,
+): (id: string, shape: AnimatedShape, attribute: string, keys?: readonly unknown[]) => Target<Value> | undefined {
   const shapes = new Map<string, Shape>();
   const targets = new Map<string, Target<Value>>();
 
@@ -98,7 +126,7 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
     if (!scene.overrides.has(id, s.ply)) scene.overrides.set(id, s.ply);
   };
 
-  return (id, shape, attribute) => {
+  return (id, shape, attribute, keys = []) => {
     const nid = id as NodeId;
     const key = `${id}\u0000${attribute}`;
     const held = targets.get(key);
@@ -106,7 +134,7 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
     const node = scene.get(nid);
     const data = node?.data as { path?: Path } | undefined;
     if (!node || !data?.path || !Object.hasOwn(shape.geometry, attribute)) return undefined;
-    const state = shapes.get(id) ?? { committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose) };
+    const state = shapes.get(id) ?? { committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose, scale) };
     shapes.set(id, state);
     const start = getOwn(state.committed, attribute)!;
     const asValue = (v: number | string): Value => (attribute === 'points' ? numberList(String(v)) ?? [] : v);
@@ -123,7 +151,9 @@ export function createGeometryTargets(scene: SvgClipScene): (id: string, shape: 
           scene.setPose(nid, { ...n.pose, x: box.x, y: box.y, width: box.width, height: box.height });
         });
       },
-      axes: (typeof start === 'string' && attribute === 'd' ? pathDataAxes(start) : undefined) as TargetAxes<Value> | undefined,
+      axes: (attribute === 'd' && typeof start === 'string' ? pathDataAxes(start, keys.filter((k): k is string => typeof k === 'string'))
+        : attribute === 'points' ? listAxes(Math.max(...keys.map((k) => (Array.isArray(k) ? k.length : 0)), (asValue(start) as number[]).length))
+          : undefined) as TargetAxes<Value> | undefined,
       show(value) {
         if (target.active) state.shown.set(attribute, value);
         else state.shown.delete(attribute);

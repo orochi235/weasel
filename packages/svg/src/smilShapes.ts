@@ -11,7 +11,7 @@ import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { underlyingValueOf } from './underlyingValue';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
-import { insideUse } from './use';
+import { insideUse, instanceParentOf } from './use';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -20,6 +20,8 @@ interface Watch {
   readonly transforms: Record<string, AnimatedTransform>;
   /** Each element's `<animateTransform>`s the clip took, in document order, each with whether it adds. */
   readonly stacks: ReadonlyMap<Element, TransformStack>;
+  /** How much the parse scaled each shape's lengths: the uniform part of the matrix it lowered them through. */
+  readonly lengths: Map<Element, number>;
 }
 
 /** An element's `<animateTransform>`s a clip took, in document order, each with whether it adds. */
@@ -30,7 +32,7 @@ const watches = new WeakMap<Document, Watch>();
 /** Records the elements of `elements` as `noteShape` and `noteTransform` reach them in `doc`, an element's transform
  *  with its stack in `stacks`. */
 export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map()): void {
-  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks });
+  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map() });
 }
 
 /** Whether SMIL animates `el`'s `attribute` (`transform` for an `<animateTransform>`). */
@@ -41,11 +43,14 @@ export function isAnimated(el: Element, attribute: string): boolean {
 /** Whether `el`'s `transform` is animated, so the parse keeps it apart from its geometry's rotation. */
 export const isTransformAnimated = (el: Element): boolean => isAnimated(el, 'transform');
 
-/** Records shape `el` if it is watched: its geometry, the matrix that geometry went through, and its fill rule.
+/** Records shape `el` if it is watched: its geometry, the matrix that geometry went through, and its fill rule; and
+ *  for any shape, how much that matrix scaled its lengths, for a stroke length an ancestor animates.
  *  A copy a `<use>` draws is not the element, so it records nothing. */
 export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometry, matrix: Matrix, evenodd: boolean): void {
   const watch = watches.get(el.ownerDocument);
-  if (!watch?.elements.has(el) || !el.id || insideUse()) return;
+  if (!watch || insideUse()) return;
+  watch.lengths.set(el, Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])));
+  if (!watch.elements.has(el) || !el.id) return;
   setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix, ...(evenodd ? { evenodd: true } : {}) });
 }
 
@@ -86,22 +91,27 @@ function colorAlphaOf(el: Element, attr: 'fill' | 'stroke'): number {
 }
 
 const PAINTS: readonly SvgAnimatedPaint[] = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset'];
+/** The paints whose lengths the parse scaled: a stroke's width, dashes, and the initial width of a stroke `none` left. */
+const LENGTHS: ReadonlySet<SvgAnimatedPaint> = new Set(['stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset']);
 
 /** For each paint property, the animated element `el` takes it from: itself, or the nearest
- *  element above it that sets it, where that one's is animated. Undefined where none is. */
+ *  element above it that sets it, where that one's is animated. Undefined where none is. A copy a `<use>` draws
+ *  takes it as the copy inherits: through the elements down to the one referenced, then the `<use>` and up. */
 export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
   const watch = watches.get(el.ownerDocument);
   if (!watch) return undefined;
   let out: SvgAnimatedFrom | undefined;
   for (const prop of PAINTS) {
-    for (let at: Element | null = el; at; at = at.parentElement) {
+    for (let at: Element | null = el; at; at = instanceParentOf(at)) {
       const animated = watch.elements.get(at)?.has(prop) === true;
       if (!animated && !setsOwn(at, prop)) continue;
       if (animated && at.id) {
         const opacity = prop === 'fill-opacity' || prop === 'stroke-opacity';
         const value = opacity ? readProperty(prop, underlyingValueOf(at, prop)) ?? 1 : 1;
+        const color = prop === 'fill' || prop === 'stroke' ? prop : opacity ? (prop === 'fill-opacity' ? 'fill' : 'stroke') : null;
+        const scale = LENGTHS.has(prop) ? watch.lengths.get(el) : undefined;
         out ??= {};
-        out[prop] = opacity ? { id: at.id, value, alpha: colorAlphaOf(el, prop === 'fill-opacity' ? 'fill' : 'stroke') } : { id: at.id, value };
+        out[prop] = { id: at.id, value, ...(color ? { alpha: colorAlphaOf(el, color) } : {}), ...(scale !== undefined ? { scale } : {}) };
       }
       break;
     }

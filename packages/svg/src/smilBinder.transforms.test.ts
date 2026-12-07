@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { boundsOfPath, createScene, type NodeId, type Path, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { boundsOfPath, createScene, worldPoseOf, type NodeId, type Path, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
 
 const doc = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
@@ -84,6 +84,15 @@ describe('svgClipBinder on a singular transform of its own', () => {
   });
 });
 
+describe('the shape a singular transform keeps for its samples', () => {
+  it('keeps the shape\'s evenodd fill rule', () => {
+    const parsed = parseSvg(doc('<path id="p" fill-rule="evenodd" d="M0 0H10V10H0Z M2 2H8V8H2Z" transform="scale(0)">'
+      + '<animateTransform attributeName="transform" type="scale" from="0" to="1" dur="1s"/></path>'));
+    const unbaked = parsed.animatedTransforms?.p?.unbaked;
+    expect(unbaked?.kind === 'polygon' && unbaked.fillRule).toBe('evenodd');
+  });
+});
+
 describe('svgClipBinder on several animateTransforms of one element', () => {
   it('stacks only the animations the clip took', () => {
     const { xAt, parsed } = play('<rect id="r" width="10" height="10" transform="translate(10 0)">'
@@ -100,6 +109,64 @@ describe('svgClipBinder on several animateTransforms of one element', () => {
     expect((parsed.clip?.tracks ?? []).map((t) => (t as { target?: string }).target)).toEqual(['r.transform.translate', 'r.transform.translate.2']);
     expect(xAt(500)).toBeCloseTo(0, 5);
     expect(xAt(2500)).toBeCloseTo(12, 5);
+  });
+});
+
+describe('svgClipBinder on a clipped group\'s transform', () => {
+  it('moves the group\'s clip with the artwork it clips', () => {
+    const parsed = parseSvg(doc('<clipPath id="c"><rect width="20" height="20"/></clipPath>'
+      + '<g id="g" clip-path="url(#c)"><rect id="r" width="10" height="10"/>'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="100" dur="1s"/></g>'));
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    let n = 0;
+    const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+    for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+    const target = svgClipBinder(scene, parsed, drafts).target!('g.transform.translate')!;
+    const clip = drafts.find((d) => d.clip === 'outline')!.id as NodeId;
+    const leaf = drafts.find((d) => d.source === 'r')!.id as NodeId;
+    const worldX = (id: NodeId) => worldPoseOf(scene, id, 'document')!.x;
+    const [clipX, leafX] = [worldX(clip), worldX(leaf)];
+    target.commit([100, 0]);
+    expect(worldX(clip)).toBeCloseTo(clipX + 100, 5);
+    expect(worldX(leaf)).toBeCloseTo(leafX + 100, 5);
+  });
+});
+
+describe('svgClipBinder on a transform whose leaf is edited after binding', () => {
+  it('keeps the edit under every change it commits after', () => {
+    const parsed = parseSvg(doc('<rect id="r" width="10" height="10"><animateTransform attributeName="transform" type="translate" from="0" to="10" dur="1s"/></rect>'));
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    let n = 0;
+    const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+    for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+    const target = svgClipBinder(scene, parsed, drafts).target!('r.transform.translate')!;
+    const id = drafts.find((d) => d.source === 'r')!.id as NodeId;
+    const { x } = scene.get(id)!.pose;
+    scene.setPose(id, { ...scene.get(id)!.pose, width: 30 });
+    target.commit([5, 0]);
+    expect(scene.get(id)!.pose).toMatchObject({ width: 30 });
+    scene.setPose(id, { ...scene.get(id)!.pose, height: 40 });
+    target.commit([8, 0]);
+    expect(scene.get(id)!.pose).toMatchObject({ width: 30, height: 40 });
+    expect(scene.get(id)!.pose.x).toBeCloseTo(x + 8, 5);
+  });
+});
+
+describe('svgClipBinder on replacing animateTransforms that begin at different times', () => {
+  it('gives the later begin priority, whatever their document order', () => {
+    const { xAt, parsed } = play('<rect id="r" width="10" height="10">'
+      + '<animateTransform attributeName="transform" type="translate" from="20 0" to="20 0" begin="2s" dur="2s"/>'
+      + '<animateTransform attributeName="transform" type="scale" from="2" to="2" dur="5s"/></rect>');
+    expect(parsed.animatedTransforms?.r.stack).toEqual([{ type: 'scale', sum: false }, { type: 'translate', sum: false }]);
+    expect(xAt(2500)).toBeCloseTo(20, 5);
+  });
+
+  it('numbers the keys of one type in that order', () => {
+    const { parsed } = play('<rect id="r" width="10" height="10">'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="20" begin="2s" dur="1s"/>'
+      + '<animateTransform attributeName="transform" type="translate" from="0" to="4" dur="1s"/></rect>');
+    expect((parsed.clip?.tracks ?? []).map((t) => [(t as { label?: string }).label, (t as { target?: string }).target]))
+      .toEqual([[expect.any(String), 'r.transform.translate.2'], [expect.any(String), 'r.transform.translate']]);
   });
 });
 

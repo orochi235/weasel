@@ -5012,3 +5012,16 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): `tiles.bake` and `tiles.begin` throw a `RangeError` for a tile side past the device's
   `MAX_TEXTURE_SIZE`, where GL only logged the failed allocation and handed back a tile with no image. Returning null,
   as for a lost context, was the alternative, and would read as a loss to a caller that starts over on one.
+
+## Audit scour fix 330 (2026-12-07): svg's SMIL import
+
+- 2026-12-07 (the fixer's call): a SMIL or CSS `stroke-dasharray` animation between patterns of different lengths
+  interpolates, each pattern repeated out to the least common multiple of their lengths (as CSS interpolates the
+  property), where it used to step. Patterns whose multiple passes 1024 entries keep their lengths and step.
+- 2026-12-07 (the fixer's call): a morphing arc's flag partway between 0 and 1 is written 1, set wherever either end
+  sets it, as Chromium blends one; it is 0 only where both ends are 0 or the morph is at an end that has 0.
+- 2026-12-07 (the fixer's call): a SMIL `min` past an animation's active duration is warned of and left out, rather
+  than holding the value through the extension as SMIL does; `max` caps the active duration.
+- 2026-12-07 (the fixer's call): a `<use>` copy takes animated paint from an element inside the referenced subtree that
+  is animated itself, as it takes it from the `<use>` and its ancestors, so animating the referenced element's `fill`
+  recolors every copy that does not set its own.

@@ -206,10 +206,11 @@ function readChild(
   if (!node) return [];
   const parsed = Array.isArray(node) ? node : [node];
   if (hidden) for (const n of parsed) n.hidden = true;
-  if (insideUse()) return parsed;
   // What animates the element (its geometry, its paint) reaches the shape, not the group its clip makes.
   const own = parsed.length === 1 ? shapeOf(parsed[0]) : undefined;
-  if (el.id && own) own.id = el.id;
+  if (el.id && own && !insideUse()) own.id = el.id;
+  // A `<use>`'s copy took its paint's provenance as it was read, through the `<use>` as its parent.
+  if (tagOf(el) === 'use') return parsed;
   const animatedFrom = animatedFromOf(el);
   if (animatedFrom) for (const n of own ? [own] : parsed) n.animatedFrom = animatedFrom;
   return parsed;
@@ -322,7 +323,10 @@ function parseLeaf(
   if (!path) return null;
   let rotation: number | undefined;
   let baked = ctm;
-  noteTransform(el, ctm, localTransform, path);
+  // `fill-rule` defaults to `nonzero`; only stamp when explicitly `evenodd`
+  // and the lowered geometry is a PolygonPath (RectPath has no fillRule slot).
+  const evenodd = styleValue(leafStyle, 'fill-rule') === 'evenodd';
+  noteTransform(el, ctm, localTransform, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
   if (!isIdentity(localTransform)) {
     // `path` is already through `ctm`, so the element's own transform has to
     // be too before it is compared against these bounds.
@@ -356,9 +360,6 @@ function parseLeaf(
     onWarn(`<${tag}> stroke sits under a skew or non-uniform scale; its width takes the uniform part only`);
   }
   const opacity = ownValue(el, 'opacity');
-  // `fill-rule` defaults to `nonzero`; only stamp when explicitly `evenodd`
-  // and the lowered geometry is a PolygonPath (RectPath has no fillRule slot).
-  const evenodd = styleValue(leafStyle, 'fill-rule') === 'evenodd';
   if (evenodd && path.kind === 'polygon') path = { ...path, fillRule: 'evenodd' };
   noteShape(el, tag, () => shapeGeometry(el, tag, quiet, fontSizeOf(leafStyle)), baked, evenodd);
   const node: SvgPathNode = { kind: 'path', path, fill };

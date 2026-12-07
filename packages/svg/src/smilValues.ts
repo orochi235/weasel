@@ -92,12 +92,30 @@ export function dashesValue(raw: string, fontSize: number): number[] | null {
   return dashes === undefined ? null : (dashes ?? []);
 }
 
-/** A dash track's `none`, the empty list, as zeros as long as its longest pattern: a pattern summing to 0 draws solid,
- *  and every key of a track holds one shape. */
-export function withNoneAsZeros(values: SmilValue[], rest: SmilValue | null): { values: SmilValue[]; rest: SmilValue | null } {
-  const n = values.reduce<number>((most, v) => (Array.isArray(v) ? Math.max(most, v.length) : most), 0);
-  const fill = (v: SmilValue): SmilValue => (Array.isArray(v) && v.length === 0 && n > 0 ? new Array<number>(n).fill(0) : v);
-  return { values: values.map(fill), rest: rest === null ? null : fill(rest) };
+/** The most entries a dash pattern is repeated out to, to match another's length. */
+const DASH_LIMIT = 1024;
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/** `list` repeated until it is `n` long, `n` a multiple of its length: the same dash pattern. */
+export const repeatedTo = (list: readonly number[], n: number): number[] => Array.from({ length: n }, (_, i) => list[i % list.length]);
+
+/**
+ * A dash track's values and rest as one shape, as CSS interpolates dashes: each pattern repeated out to the least
+ * common multiple of their lengths, which draws the same dashes, and `none`, the empty list, as that many zeros, since
+ * a pattern summing to 0 draws solid. Patterns whose multiple passes {@link DASH_LIMIT} keep their own lengths.
+ */
+export function dashesAlike(values: SmilValue[], rest: SmilValue | null): { values: SmilValue[]; rest: SmilValue | null } {
+  const lists = [...values, rest].filter((v): v is number[] => Array.isArray(v) && v.length > 0);
+  let n = lists.reduce((m, v) => (m > DASH_LIMIT ? m : (m * v.length) / gcd(m, v.length)), 1);
+  const fits = n <= DASH_LIMIT;
+  if (!fits) n = lists.reduce((most, v) => Math.max(most, v.length), 0);
+  const alike = (v: SmilValue): SmilValue => {
+    if (!Array.isArray(v) || lists.length === 0) return v;
+    if (v.length === 0) return new Array<number>(n).fill(0);
+    return fits ? repeatedTo(v, n) : v;
+  };
+  return { values: values.map(alike), rest: rest === null ? null : alike(rest) };
 }
 
 /** A value plus `by`, for a `by` animation: numbers and lists of one length add. Null where they do not, or where a

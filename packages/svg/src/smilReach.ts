@@ -2,7 +2,7 @@
 import type { NodeId } from '@weasel-js/core';
 import type { Affine } from '@weasel-js/geom';
 import type { SvgSceneDraft } from './unpack';
-import type { SvgClipScene } from './smilGeometry';
+import { scaleBetween, type SvgClipScene } from './smilGeometry';
 
 export interface DraftTree {
   /** The draft lowered from the element with id `source`. */
@@ -14,6 +14,9 @@ export interface DraftTree {
   /** The map from where draft `id` was drafted, the document's coordinates, to where its node now is:
    *  an import moves and scales an import's boxes alike, so the map is a uniform scale and a move. */
   frameOf(id: string): Affine | null;
+  /** How much the import scaled its boxes, read from the first draft with a size: what a zero-size draft, whose
+   *  own box cannot say, was scaled by. 1 where no draft has a size. */
+  scale(): number;
 }
 
 export function createDraftTree(scene: SvgClipScene, drafts: readonly SvgSceneDraft<unknown>[]): DraftTree {
@@ -21,6 +24,14 @@ export function createDraftTree(scene: SvgClipScene, drafts: readonly SvgSceneDr
   const sources = new Map<string, SvgSceneDraft<unknown>>();
   for (const d of drafts) if (d.source !== undefined && !sources.has(d.source)) sources.set(d.source, d);
   const children = new Map<string, SvgSceneDraft<unknown>[]>();
+  const scale = (): number => {
+    for (const d of drafts) {
+      const to = scene.get(d.id as NodeId)?.pose;
+      const s = to ? scaleBetween(d.pose, to) : null;
+      if (s !== null) return s;
+    }
+    return 1;
+  };
   for (const d of drafts) if (d.parentId !== null) (children.get(d.parentId) ?? children.set(d.parentId, []).get(d.parentId)!).push(d);
   return {
     bySource: (source) => sources.get(source),
@@ -40,8 +51,9 @@ export function createDraftTree(scene: SvgClipScene, drafts: readonly SvgSceneDr
       const from = byId.get(id)?.pose;
       const to = scene.get(id as NodeId)?.pose;
       if (!from || !to) return null;
-      const s = from.width > 0 ? to.width / from.width : from.height > 0 ? to.height / from.height : 1;
+      const s = scaleBetween(from, to) ?? scale();
       return [s, 0, 0, s, to.x - from.x * s, to.y - from.y * s];
     },
+    scale,
   };
 }
