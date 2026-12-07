@@ -10,7 +10,7 @@ import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
 import { createEmitter, getOwn } from '@weasel-js/registry';
 import type { Action } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
-import { runsInvoker, type ActionTuning } from './tuning';
+import { runsInvoker, tunedParams, type ActionTuning } from './tuning';
 import { handleWith } from './handleWith';
 import { editStackOf, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
 import { formValues, leavesOf, withValues } from './lastOperationValues';
@@ -67,7 +67,7 @@ export interface LastOperationHost {
 
 interface Held {
   op: LastOperation;
-  /** Whether a gesture made it, so leaving the tool that bound that gesture ends it. */
+  /** Whether a tool's gesture made it, not a UI control, so leaving the tool that bound that gesture ends it. */
   gesture: boolean;
   entry: number | null;
   /** The stack the operation's entry is on. */
@@ -238,6 +238,7 @@ export class LastOperationKeeper implements LastOperationStore {
         return handle;
       }
       // A UI-driven edit's params arrive on the ctx, the start's and then each update's in place of the last.
+      const uiDriven = ctx.params !== undefined;
       let driven = ctx.params;
       const moved: OngoingHandle['onMove'] = (moveCtx) => {
         if (moveCtx.params) driven = moveCtx.params;
@@ -251,7 +252,9 @@ export class LastOperationKeeper implements LastOperationStore {
           entry = watch.stop().entry;
         }
         if (reason !== 'commit' || entry === null) return;
-        const resolved = { ...host.paramsOf(id, { ...resolveParams(opts?.params), ...driven }), ...handle.params?.() };
+        // A UI-driven edit's last update replaced its params whole; a gesture runs on what its binding passed.
+        const given = uiDriven ? driven : resolveParams(opts?.params);
+        const resolved = tunedParams([{ params: host.paramsOf(id, given) }], handle.params?.());
         const schema = schemaOf(resolved);
         if (!schema) return;
         const values = formValues(schema, leavesOf(resolved));
@@ -263,7 +266,7 @@ export class LastOperationKeeper implements LastOperationStore {
           replay.call(handle, params);
           return true;
         };
-        this.hold({ op, gesture: true, entry, stack, history, restore, takeSelection: host.takeSelection, keep, rerun, host });
+        this.hold({ op, gesture: !uiDriven, entry, stack, history, restore, takeSelection: host.takeSelection, keep, rerun, host });
       };
       return handleWith(handle, { onMove: moved, onEnd: ended });
     };
