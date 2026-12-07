@@ -45,7 +45,7 @@ describe('a UI-driven handle', () => {
     const outer = d.beginUiOngoing('scrub', {});
     expect(onEnd).toHaveBeenCalledOnce();
     expect(onEnd.mock.calls[0][1]).toBe('commit');
-    expect([...d.inFlight().keys()]).toEqual([outer!.gestureId]);
+    expect([...d.inFlight().keys()]).toEqual([outer?.gestureId]);
     d.beginUiOngoing('scrub', {});
     expect(d.inFlight().size).toBe(1);
   });
