@@ -100,6 +100,7 @@ export function svgClipBinder(
 ): ClipBinder {
   const shapes = parsed.animatedShapes ?? {};
   const tree = createDraftTree(scene, drafts);
+  const clipped = new Set(drafts.filter((d) => d.kind === 'group' && d.clip !== undefined).map((d) => d.id));
 
   const leaves: FadedLeaf[] = [];
   const statics = new Map<string, number>();
@@ -130,7 +131,8 @@ export function svgClipBinder(
     const record = getOwn(parsed.animatedTransforms, id);
     const draft = tree.bySource(id);
     if (!record || !draft) return undefined;
-    const nodes = tree.under(draft.id).filter((d) => d.kind === 'mark').map((d) => d.id);
+    // A clipped group's draft holds its clip's outline and frames what it clips, so it moves in their place.
+    const nodes = tree.under(draft.id, (d) => !clipped.has(d.parentId!)).filter((d) => d.kind === 'mark' || clipped.has(d.id)).map((d) => d.id);
     return transforms(id, type, record, { nodes, depth: tree.depthOf(draft.id), frameOf: tree.frameOf }) as Target<unknown> | undefined;
   };
 
