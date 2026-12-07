@@ -16,12 +16,15 @@ export function localPoseUnder(scene: AnyScene, world: unknown, parent: NodeId |
 /**
  * Run `change`, which moves container `id`'s pose or moves its children to
  * another parent, and leave everything that was inside it where it drew
- * before. Nothing to do in a scene of absolute poses.
+ * before. Nothing to do in a scene of absolute poses. Answers the nodes that
+ * now sit in a singular frame, where no stored pose keeps them, left with the
+ * local pose they had.
  */
-export function keepContentsPut(scene: AnyScene, id: NodeId, change: () => void): void {
+export function keepContentsPut(scene: AnyScene, id: NodeId, change: () => void): NodeId[] {
+  const unplaced: NodeId[] = [];
   if (!composesFrames(scene.composition)) {
     change();
-    return;
+    return unplaced;
   }
   const held = heldInFrame(scene, id).map((n) => ({ n, world: worldPoseOf(scene, n, 'document') }));
   change();
@@ -29,10 +32,11 @@ export function keepContentsPut(scene: AnyScene, id: NodeId, change: () => void)
   scene.unlocked(() => {
     for (const { n, world } of held) {
       const local = localPoseUnder(scene, world, scene.get(n)!.parent);
-      // A node in a singular frame drew flat before the change and does after it; nothing stored keeps it.
       if (local !== null) scene.setPose(n, local);
+      else unplaced.push(n);
     }
   });
+  return unplaced;
 }
 
 /** What a drag's {@link restorer} hears of each frame it previewed, and puts back on its end. */

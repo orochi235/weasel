@@ -80,7 +80,9 @@ export function carryPose<P extends BoxPose>(pose: P, m: Affine): P {
  * hold real nodes for its copies too. A copy keeps its leaf's data, and its pose is
  * carried through the copy's transform by {@link carryPose}; a leaf whose pose
  * is not a box is reported in `skipped`. Returns `null` when `id` is not a
- * symmetry group, and throws when it is locked. A locked node inside bakes like
+ * symmetry group, and throws, changing nothing, when it is locked or when a node
+ * it holds would sit in a singular frame once the group is replaced, where no
+ * stored pose keeps it where it drew. A locked node inside bakes like
  * any other, and its copies are locked. In a scene that composes frames, every
  * node stays where it drew. The group's `layout` is not carried to the plain
  * group: the copies arrive in it as new children, and a layout would arrange
@@ -115,9 +117,13 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
     derivePose: scene.registry.derivePose?.[UNION_OF_CHILDREN] ?? unionOfChildren,
   });
   const children = [...scene.childrenOf(id)];
-  keepContentsPut(scene, id, () => {
+  const unplaced = keepContentsPut(scene, id, () => {
     for (const child of children) scene.move(child, plain);
   });
+  // A bake promises every node stays where it drew; the scene's batch reverts what it did so far.
+  if (unplaced.length > 0) {
+    throw new Error(`bakeSymmetry: "${unplaced[0]}" would sit in a singular frame under the plain group, where it cannot stay where it drew`);
+  }
   for (const m of copies) {
     const copyOf = new Map<NodeId, NodeId>();
     for (const child of children) copySubtree(scene, child, m, plain, skipped, copyOf);

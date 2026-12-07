@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, RIGID_POSE_COMPOSITION, type RectPose } from '@weasel-js/core';
 import { rectPath } from '@weasel-js/geom';
 import { bakeSymmetry } from './bake';
 import { createSymmetry } from './controller';
@@ -26,5 +26,21 @@ describe('bakeSymmetry, beside nodes that derive from the group', () => {
     });
     const baked = bakeSymmetry(scene as never, group)!.group;
     expect(scene.get(note)?.dependsOn).toEqual([baked]);
+  });
+});
+
+describe('bakeSymmetry, under a singular frame', () => {
+  it('refuses, changing nothing, when a node it holds would lose its place', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: symmetryRegistry, composition: RIGID_POSE_COMPOSITION,
+    });
+    const flat = scene.add({
+      kind: 'group', layer: 'main', id: asNodeId('flat'), pose: { x: 0, y: 0, width: 0, height: 0, transform: [0, 0, 0, 1] } as RectPose, data: {},
+    });
+    const group = createSymmetry(scene as never).create({ center: { x: 0, y: 100 }, parent: flat });
+    const mark = scene.add({ kind: 'mark', layer: 'main', parent: group, pose: { x: 0, y: 20, width: 10, height: 10 }, data: {} });
+    expect(() => bakeSymmetry(scene as never, group)).toThrow(/singular/);
+    expect(scene.get(group)).toBeDefined();
+    expect(scene.get(mark)).toMatchObject({ parent: group, pose: { x: 0, y: 20 } });
   });
 });
