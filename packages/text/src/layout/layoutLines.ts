@@ -8,7 +8,8 @@ import { doubles, truncate } from './arrayPool';
 import { LineBox, type LayoutColumns } from './layoutColumns';
 import { hyphenate, type Entry } from './layoutEntries';
 import { endsHyphenated, hangs, wrapSpans } from './lineBreak/wrapLines';
-import { lineBreakOpportunities, NO_BREAK } from './lineBreak/lineBreaks';
+import { NO_BREAK } from './lineBreak/lineBreaks';
+import { wrapOpportunities, type LangAt } from './lineBreak/wordBreaks';
 import { tabAdvance, widthWithTabs } from './tabStops';
 
 /** What breaking and placing lines read of the layout's options. Handed over
@@ -19,6 +20,8 @@ export interface LineOptions {
   alignWidth: number;
   lineHeight: number;
   justify: boolean;
+  /** Each code point's language, for the word breaks of scripts written without spaces. */
+  langAt?: LangAt | null;
 }
 
 /** One line's entries, measured and not yet placed. */
@@ -139,7 +142,7 @@ export function breakLines(
   }
   tabs.length = tabCount;
   cur = entries;
-  wrapSpans(cps, opts, tabCount === 0 ? flatWidth : tabbedWidth, pushSpan, hyphenWidth);
+  wrapSpans(cps, opts, tabCount === 0 ? flatWidth : tabbedWidth, pushSpan, hyphenWidth, opts.langAt ?? null);
   cur = NONE;
   sum = sharedSum;
   if (tabCount > LAYOUT_SCRATCH_MAX) tabs.length = 0;
@@ -177,7 +180,7 @@ export function breakLines(
       below = Math.max(below, e.lineSize * lineHeight - above);
     }
     line.height = line.ascent + below;
-    if (dips) line.reach = reachOf(entries, line.start, line.end, breaks ??= lineBreakOpportunities(cps));
+    if (dips) line.reach = reachOf(entries, line.start, line.end, breaks ??= wrapOpportunities(cps, opts.langAt ?? null));
     out.length = line.end - line.start;
     line.srcEnd = entries[line.end - 1].srcEnd;
   }

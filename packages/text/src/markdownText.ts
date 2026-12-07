@@ -167,7 +167,7 @@ export function layoutCanvasRuns(
   const paragraphs = bidi
     ? analyzeParagraphs(bidi, cps, (k) => isParagraphSeparator(cps[k]), opts.direction ?? 'auto')
     : null;
-  const wrapped = wrapLines(cps, maxWidth, setter.widthOf, setter.hyphenOf);
+  const wrapped = wrapLines(cps, maxWidth, setter.widthOf, setter.hyphenOf, (k) => segs[seq.runOf[k]].lang);
   const lines = wrapped.map((line, i) => {
     let end = line.end;
     // A line's trailing spaces and tabs hang past the edge, as they do in `layoutRuns`.
