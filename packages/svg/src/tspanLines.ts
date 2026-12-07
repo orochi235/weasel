@@ -97,7 +97,8 @@ export class LineTracker {
   private lineY: number;
   /** Where the pen is, in user units. */
   private at: number;
-  private readonly pitches: number[] = [];
+  /** Each step down between lines: how far, and over how many lines. */
+  private readonly pitches: { span: number; lines: number }[] = [];
   /** The first line's baseline, once a glyph has landed on it. */
   private first: number | undefined;
   /** Whether the text opens with blank lines it states, below the text's `y`. */
@@ -160,7 +161,7 @@ export class LineTracker {
     const fits = !(stated > MAX_STATED_LINES);
     if (!fits) this.onWarn(`<tspan ${LINES_ATTR}="${tspan.getAttribute(LINES_ATTR)}"> states more than ${MAX_STATED_LINES} lines; read as one`);
     const lines = Number.isInteger(stated) && stated >= 0 && fits ? stated : 1;
-    if (afterText && lines > 0 && this.at > from) this.pitches.push((this.at - from) / lines);
+    if (afterText && lines > 0 && this.at > from) this.pitches.push({ span: this.at - from, lines });
     return lines;
   }
 
@@ -168,13 +169,14 @@ export class LineTracker {
    * The line height the lines were pitched at, as a multiple of `fontSize`:
    * `stated` for a single line or for lines pitched as it says, otherwise
    * `undefined` at the default pitch. The model holds one line height, so
-   * uneven pitches give their mean, which keeps the block's height.
+   * uneven pitches give their mean over every line stepped, which keeps the
+   * block's height.
    */
   lineHeight(fontSize: number, stated?: number): number | undefined {
     const { pitches } = this;
     if (pitches.length === 0 || !(fontSize > 0)) return stated;
-    const mean = pitches.reduce((sum, p) => sum + p, 0) / pitches.length;
-    if (pitches.some((p) => Math.abs(p - mean) > 1e-3 * fontSize)) {
+    const mean = pitches.reduce((sum, p) => sum + p.span, 0) / pitches.reduce((sum, p) => sum + p.lines, 0);
+    if (pitches.some((p) => Math.abs(p.span / p.lines - mean) > 1e-3 * fontSize)) {
       this.onWarn('<text> lines are pitched unevenly; they take the mean pitch as one line height');
     }
     if (stated !== undefined && Math.abs(mean - stated * fontSize) <= 1e-3 * fontSize) return stated;

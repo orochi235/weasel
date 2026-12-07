@@ -192,3 +192,12 @@ describe('a tspan placed by the text\'s x list', () => {
     expect(text('<text x="10" y="20">A<tspan y="40">B</tspan></text>').node.text).toBe('AB');
   });
 });
+
+describe('uneven pitches over several lines each', () => {
+  it('weigh each step by the lines it covers, keeping the span from first to last baseline', () => {
+    const { node } = text('<text font-size="10" xml:space="preserve"><tspan x="0" y="0">A</tspan>'
+      + '<tspan x="0" y="20" data-weasel-lines="2">B</tspan><tspan x="0" y="50">C</tspan></text>');
+    expect(node.text).toBe('A\n\nB\nC');
+    expect(node.style?.lineHeight).toBeCloseTo(5 / 3, 5);
+  });
+});
