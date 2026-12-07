@@ -112,6 +112,19 @@ describe('canSpin', () => {
     expect(spinKey('ArrowUp', -1000, down)).toBe(-100);
     expect(spinKey('Home', -1000, down)).toBe(-Infinity);
   });
+
+  it('brings a value less than a step past a bound back to the bound first, endless or not', () => {
+    const up = { step: 1, max: 10, endless: 'max' as const };
+    expect(spinKey('ArrowDown', 10.5, up)).toBe(10);
+    expect(spinKey('ArrowDown', 10.5, { ...up, endless: undefined })).toBe(10);
+    expect(spinKey('PageDown', 10.5, up)).toBe(10);
+    expect(spinKey('ArrowUp', 10.5, up)).toBe(10);
+    expect(spinKey('Home', 10.5, { ...up, min: 0 })).toBe(0);
+    const down = { step: 1, min: -10, endless: 'min' as const };
+    expect(spinKey('ArrowUp', -10.5, down)).toBe(-10);
+    expect(spinKey('ArrowUp', -10.5, { ...down, endless: undefined })).toBe(-10);
+    expect(spinKey('End', -10.5, { ...down, max: 0 })).toBe(0);
+  });
 });
 
 describe('arrowMove', () => {
