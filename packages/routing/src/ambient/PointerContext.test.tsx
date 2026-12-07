@@ -17,6 +17,18 @@ describe('pointer store', () => {
     expect(store.getVersion()).toBe(3);
   });
 
+  it('notifies for a position its publisher moved in place', () => {
+    const store = createPointerStore();
+    const fn = vi.fn();
+    store.subscribe(fn);
+    const pos = { world: { x: 1, y: 2 }, viewId: null };
+    store.set(pos);
+    pos.world.x = 5;
+    store.set(pos);
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(store.get()?.world.x).toBe(5);
+  });
+
   it('stops notifying after unsubscribe', () => {
     const store = createPointerStore();
     const fn = vi.fn();
