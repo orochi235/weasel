@@ -34,12 +34,15 @@ export function bindLabStore(
     );
     records.set(trialRecord(trial.id), { ...serialized, order: orderOf.get(trial.id) });
   };
+  // Once the records stop writing for good, nothing more is put in them: it could never be sent.
   const offSteps = onUndoSteps(store, (trial) => {
-    if (!remote?.trials.has(trial)) writeTrial(trial);
+    if (records.writable && !remote?.trials.has(trial)) writeTrial(trial);
   });
 
   const offStore = store.subscribe((state, prev) => {
-    if (prev !== remote?.prev) writeStoreChanges(records, state, prev, orderOf, writeTrial);
+    if (records.writable && prev !== remote?.prev) {
+      writeStoreChanges(records, state, prev, orderOf, writeTrial);
+    }
   });
 
   const offRecords = records.subscribe((changes) => {
@@ -77,7 +80,7 @@ export function bindLabStore(
     offOverruled();
     offSteps();
   };
-  if (options.unsaved) {
+  if (options.unsaved && records.writable) {
     try {
       writeUnsaved(records, store.getState(), options.unsaved, orderOf, writeTrial);
     } catch (error) {

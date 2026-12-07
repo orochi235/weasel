@@ -34,6 +34,23 @@ describe('bindLabStore — a newer labkit', () => {
   });
 });
 
+describe('bindLabStore — records that stopped writing', () => {
+  it('puts nothing in records opened from a newer labkit, so closing reports no lost write', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    backing.set(P + META_RECORD, { version: CURRENT_DOCUMENT_VERSION + 1, mode: 'auto' });
+    const opened = await openLabStore({
+      storageKey: 'test',
+      storage: createMemoryAdapter(backing),
+    });
+    opened.store
+      .getState()
+      .addTrial({ id: 'w1', instrumentName: 'T', config: {}, state: {}, view: VIEW });
+    expect(opened.records.has(trialRecord('w1'))).toBe(false);
+    expect(await opened.close()).toBe(true);
+  });
+});
+
 describe('bindLabStore — a first write that throws', () => {
   it('leaves nothing bound when a late read binds a trial whose serializer throws', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
