@@ -136,3 +136,25 @@ describe('a frame whose targets throw as they are shown', () => {
     errors.mockRestore();
   });
 });
+
+describe("a target whose getter throws while it is shown", () => {
+  it('stops what moves it and keeps the frame and the rest running', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = rig();
+    let bad = false;
+    let value = 0;
+    const target = createTarget({
+      get: () => { if (bad) throw new Error('torn down'); return value; },
+      set: (v: number) => { value = v; },
+      show: () => {},
+    });
+    r.animator.tween({ target, to: 10, ms: 100 });
+    r.tick(0);
+    bad = true;
+    expect(() => r.tick(20)).not.toThrow();
+    expect(r.animator.live().some((a) => a.kind === 'tween' && a.id !== 1)).toBe(false);
+    r.tick(50);
+    expect(r.seen.at(-1)).toBeCloseTo(50);
+    errors.mockRestore();
+  });
+});
