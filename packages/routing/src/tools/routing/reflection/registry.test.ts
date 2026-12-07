@@ -202,6 +202,12 @@ describe('routesForSpec', () => {
       .toEqual(['[*:*] drop(image/png)']);
   });
 
+  it('routes a five-finger gesture as a route parseRoute reads back', () => {
+    const [route] = routesForSpec({ kind: 'multiTouch', fingers: 5 } as GestureSpec);
+    expect(route).toBe('[*:*] multiTouch(5)');
+    expect(parseRoute(route!).arg).toBe('5');
+  });
+
   it('routes an empty phase list as the unrestricted phase, as the matcher reads it', () => {
     expect(routesForSpec({ kind: 'click', phase: [] } as GestureSpec)).toEqual(['[*:*] click']);
   });
