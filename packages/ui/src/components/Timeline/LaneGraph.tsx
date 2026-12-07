@@ -81,8 +81,11 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
   const size = useElementSize(hostRef);
 
   // The layer works in track time; the snap candidates are ruler times. One on a key here is that key's own time,
-  // which `t - offset` can miss by a rounding error.
-  const snapX = useMemo(() => snapTimes.map((t) => keys.find((k) => k.t + offset === t)?.t ?? t - offset), [snapTimes, offset, keys]);
+  // which `t - offset` can miss by a rounding error. The layer attracts before it clamps, so a stop the key cannot
+  // reach would pull it onto the clamp's edge.
+  const snapX = useMemo(() => snapTimes
+    .filter((t) => t >= offset && t <= Math.max(offset, limit))
+    .map((t) => keys.find((k) => k.t + offset === t)?.t ?? t - offset), [snapTimes, offset, limit, keys]);
   // Marks are named by the ruler time they sit at.
   const xClamp = useMemo(() => [0, Math.max(0, limit - offset)] as const, [limit, offset]);
   const locale = useFieldLocale();
