@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useReducer } from 'react';
 import { createPortal } from 'react-dom';
+import { render } from '@testing-library/react';
 import { ListBox, ListBoxItem } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { caseStrays, exportedComponents, type Kit, settle, staleUnmounted } from './fontCascade';
@@ -25,6 +26,12 @@ const Collection = () => (
 
 const Loaded = () => <span className="wrong">loaded</span>;
 const Late = lazy(() => new Promise<{ default: typeof Loaded }>((done) => setTimeout(() => done({ default: Loaded }), 150)));
+const Never = lazy(() => new Promise<{ default: typeof Loaded }>(() => {}));
+const NeverStory = () => (
+  <Suspense fallback="waiting">
+    <Never />
+  </Suspense>
+);
 const LateStory = () => (
   <Suspense fallback="waiting">
     <Late />
@@ -140,6 +147,17 @@ describe('caseStrays', () => {
     } finally {
       overlay.remove();
       sheet.remove();
+    }
+  });
+
+  it('throws when a story still shows its Suspense fallback once settling gives up', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const view = render(<NeverStory />, { container: host });
+    try {
+      await expect(settle(host, 300)).rejects.toThrow(/Suspense/);
+    } finally {
+      view.unmount();
+      host.remove();
     }
   });
 

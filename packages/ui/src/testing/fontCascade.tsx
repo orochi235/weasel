@@ -251,16 +251,20 @@ const suspended = (container: Element | undefined): boolean =>
 
 /** Lets effects, a lazy load and a first persisted read settle before the page is read: until no Suspense boundary
  *  under `container` shows its fallback and the page's markup, portals included, holds still across two consecutive
- *  waits, or half a second has gone. */
-export async function settle(container?: Element): Promise<void> {
+ *  waits, or half a second has gone. Throws when a boundary still shows its fallback after `patienceMs`. */
+export async function settle(container?: Element, patienceMs = 5000): Promise<void> {
   let last: string | null = null;
   let still = 0;
-  for (let tries = 0; tries < 10; tries += 1) {
+  for (let tries = 1; ; tries += 1) {
     await wait();
     const now = document.body.innerHTML;
     still = now === last ? still + 1 : 0;
     last = now;
-    if (still >= 2 && !suspended(container)) return;
+    const waiting = suspended(container);
+    if (!waiting && (still >= 2 || tries >= 10)) return;
+    if (waiting && tries * WAIT_MS >= patienceMs) {
+      throw new Error(`settle: a Suspense boundary still shows its fallback after ${patienceMs} ms`);
+    }
   }
 }
 
