@@ -35,13 +35,14 @@ export function usePaletteDrop(schema: SchemaRoot, pageless: boolean, outside: D
   const onDrag = (d: PaletteDrag | null) => {
     carrying.current = d;
     setDrag(d);
-    if (d) outside?.over(carried(d), [], d);
+    // A drag of nodes the schema holds is a move, which the place asks about with their paths, as the tree's drag does.
+    if (d) outside?.over(carried(d), d.from ?? [], d);
     else outside?.end();
   };
   const onDrop = (d: PaletteDrag) => {
     carrying.current = d;
     const at = treeDrop.current?.targetAt(d) ?? null;
-    const target = at ? schemaTarget(schema, at.parentId, at.index, pageless) : outside?.target(carried(d), [], d) ?? null;
+    const target = at ? schemaTarget(schema, at.parentId, at.index, pageless) : outside?.target(carried(d), d.from ?? [], d) ?? null;
     if (!target) return;
     if (d.from !== undefined) {
       landing.move(d.from, target);
