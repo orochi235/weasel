@@ -10,3 +10,13 @@ test('a tab count that drops the chosen section chooses the last one left', () =
   expect(screen.getByRole('tab', { name: 'Export' })).toHaveAttribute('aria-selected', 'true');
   expect(screen.getByRole('tabpanel')).toHaveTextContent('The export settings.');
 });
+
+test('the section shown after the count drops stays chosen when the count grows back', () => {
+  const { rerender } = render(<TabsArcView config={{ ...TABS_ARC_DEFAULTS, tabs: 6 }} />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Fonts' }));
+  rerender(<TabsArcView config={{ ...TABS_ARC_DEFAULTS, tabs: 4 }} />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Export' }));
+  rerender(<TabsArcView config={{ ...TABS_ARC_DEFAULTS, tabs: 6 }} />);
+  expect(screen.getByRole('tab', { name: 'Export' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('tabpanel')).toHaveTextContent('The export settings.');
+});

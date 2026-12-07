@@ -37,6 +37,8 @@ export function TabsArcView({ config }: { config: TabsArcConfig }): ReactElement
   const sections = SECTIONS.slice(0, tabs);
   const [picked, setSection] = useState<string>(SECTIONS[0]!);
   const section = sections.includes(picked) ? picked : sections.at(-1) ?? SECTIONS[0]!;
+  // The fallback shown becomes the stored choice, so a later, longer list keeps it rather than the dropped section.
+  if (section !== picked) setSection(section);
   const [pages, setPages] = useState([{ id: 'p1', name: 'Cover' }, { id: 'p2', name: 'Body' }, { id: 'p3', name: 'Back' }]);
   const [current, setCurrent] = useState('p1');
   const box = { '--box': `${size}px`, transform: turn ? `rotate(${turn}deg)` : undefined } as CSSProperties;
