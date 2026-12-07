@@ -41,6 +41,11 @@ describe('scaleBar', () => {
     expect(scaleBar({ pxPerUnit: 10, scopes: [INCHES, far] })).toMatchObject({ length: 12, px: 120, label: '1ft' });
   });
 
+  it('measures a given length in an offset unit as a span, by its factor alone', () => {
+    const KELVIN: UnitScope = { system: { base: 'K', units: { K: 1, degC: { factor: 1, offset: 273.15 } } } };
+    expect(scaleBar({ pxPerUnit: 1, scopes: [KELVIN], lengths: [{ value: 10, unit: 'degC' }] })).toMatchObject({ length: 10 });
+  });
+
   it('settles for the shortest when none fits', () => {
     expect(scaleBar({ pxPerUnit: 1e6, scopes: [INCHES] })).toMatchObject({ length: 0.001 });
   });

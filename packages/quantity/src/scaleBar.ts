@@ -1,6 +1,6 @@
 import { niceStep } from '@weasel-js/geom';
 import { lengthInRoot, magnificationOf, type UnitScope } from './scope';
-import { entryScale, resolveUnit, type Unit, type UnitValue } from './units';
+import { entryScale, unitScale, type Unit, type UnitSystem, type UnitValue } from './units';
 import { decimal } from './kinds/plain';
 import { present } from './present';
 import { decimalPlaces } from './places';
@@ -63,7 +63,7 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
     .sort((a, b) => a.factor - b.factor);
   const fit = maxPx / pxPerBase;
   const length = opts.lengths
-    ? longestFitting(opts.lengths.map((v) => resolveUnit(v, system)), fit)
+    ? longestFitting(opts.lengths.map((v) => spanOf(v, system)), fit)
     : longestNice(units.map((u) => u.factor), fit);
   const fills = [...units].reverse().filter((u) => length / u.factor >= 1 - 1e-9);
   // Relative, as the length was written to twelve significant digits: 500cm of 72/25.4 pt misses by 1.5e-9.
@@ -73,6 +73,16 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   const count = length / (chosen?.factor ?? 1);
   const label = `${present(count, labelDisplay(count, opts.lengths !== undefined), { locale: opts.locale }).text}${unit}`;
   return { length, px: length * pxPerBase, label, unit, magnification };
+}
+
+/** `v` as a span in base units: its unit's factor alone, so ten degrees Celsius is ten kelvins wherever zero sits. */
+function spanOf(v: UnitValue, system: UnitSystem): number {
+  if (typeof v === 'number') return v;
+  try {
+    return v.value * unitScale(system, v.unit).factor;
+  } catch (e) {
+    throw new Error(`scaleBar: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 /** The longest of `lengths` no longer than `fit`, or the shortest when none is. */
