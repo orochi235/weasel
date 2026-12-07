@@ -104,8 +104,8 @@ export class TiledSurface {
   private readonly dirty = new Set<string>();
   private readonly painters = new Map<string, TilePainter>();
   private readonly clears = new Map<string, SurfaceClear>();
-  /** Clears released since the last retile, which still run on the next: a tenant leaving takes its tile out with
-   *  it, and the retile that follows has its pixels to erase. */
+  /** Clears released since the last retile, which still run on the next if their tile left too: a tenant leaving
+   *  takes its tile out with it, and the retile that follows has its pixels to erase. */
   private readonly leaving = new Map<string, SurfaceClear>();
   private stale = true;
   /** The next measurement retiles whatever it finds: a tile left, the scope changed or the container did, so
@@ -292,7 +292,9 @@ export class TiledSurface {
     onFrame(frame);
     // After the owner sized the buffer, before anything paints into it.
     if (frame.retiled) {
-      for (const [id, clear] of [...this.leaving, ...this.clears]) {
+      // A released clear whose tile is still placed left alone; it only erases what its own departed tile drew.
+      const leaving = [...this.leaving].filter(([id]) => !this.tiles.has(id));
+      for (const [id, clear] of [...leaving, ...this.clears]) {
         isolated('clear', id, () => clear(frame.size, frame.dpr));
       }
       this.leaving.clear();
