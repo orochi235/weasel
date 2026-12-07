@@ -173,7 +173,7 @@ function Family({
   onChange: OnChange;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
-  const labels = useMemo(() => stepLabels(tokens.map((t) => t.name)), [tokens]);
+  const labels = useMemo(() => stepLabels(tokens.map((t) => shortName(t.name, prefix))), [tokens, prefix]);
   const at = tokens.findIndex((t) => t.name === picked);
   const token = tokens[at] ?? null;
   const overridden = tokens.filter((t) => t.overridden);

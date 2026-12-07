@@ -547,6 +547,19 @@ describe('TokenPanel', () => {
     expect(editor.querySelector('span')?.textContent).toBe('gray 100');
   });
 
+  it('labels a family’s picked step without namePrefix, though its names share nothing else', () => {
+    renderWithIcons(
+      <TokenPanel
+        tokens={['--wzl-accent', '--brand-accent', '--neutral-accent'].map((name) => ({ name, type: 'color', group: 'palette', value: '#808080' }))}
+        onChange={() => {}}
+        namePrefix="--wzl-"
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '--wzl-accent' }));
+    const editor = screen.getByRole('group', { name: '--wzl-accent' });
+    expect(editor.querySelector('span')?.textContent).not.toMatch(/wzl/);
+  });
+
   it('shows the group on a run’s row named as the group, wherever it stands', () => {
     renderWithIcons(
       <TokenPanel
