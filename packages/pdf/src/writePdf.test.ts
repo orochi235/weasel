@@ -60,6 +60,11 @@ describe('writePdf', () => {
     expect(latin1(bytes)).not.toContain('/PageLabels');
   });
 
+  it('refuses a page side under 0.0001, even one that rounds up to it', async () => {
+    await expect(writePdf([{ width: 0.000075, height: 10, commands: [] }], { fonts: NO_FONTS })).rejects.toThrow(/^pdf: page 1 /);
+    await expect(writePdf([{ width: 0.0001, height: 10, commands: [] }], { fonts: NO_FONTS, compress: false })).resolves.toBeDefined();
+  });
+
   it('refuses an empty page list', async () => {
     await expect(writePdf([], { fonts: NO_FONTS, compress: false })).rejects.toThrow('pdf: a document needs at least one page');
   });
