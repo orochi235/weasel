@@ -188,6 +188,11 @@ export function phaseAtomsForSpec(phase: PhaseSpec | undefined): readonly PhaseA
   return phase;
 }
 
+/** The phase atoms a row's spec was written with. */
+export function phaseAtomsOf(entry: RegistryEntry): readonly PhaseAtom[] {
+  return phaseAtomsForSpec('phase' in entry.spec ? entry.spec.phase : undefined);
+}
+
 function routeTargetForSpec(target: TargetSpec | undefined): string | undefined {
   if (target === undefined) return undefined;
   return typeof target === 'string' ? target : PREDICATE_TARGET;

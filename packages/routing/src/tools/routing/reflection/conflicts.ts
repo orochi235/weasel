@@ -220,12 +220,12 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
 
 /**
  * Render a conflict as one line of text, in the route grammar the binding was
- * written in — except the phase slot: a single phase prints as a bare
- * `'&'`-channel atom, and `'any'` prints as `*:*`.
+ * written in. A conflict without `phaseAtoms` prints its single phase as a bare
+ * `'&'`-channel atom, and `'any'` as `*:*`.
  */
 export function formatConflict(conflict: Conflict): string {
   const route = formatRoute({
-    phases: [conflict.phase === 'any'
+    phases: conflict.phaseAtoms ?? [conflict.phase === 'any'
       ? { channel: '*', phase: '*' }
       : { channel: '&', phase: conflict.phase }],
     gesture: conflict.gesture,

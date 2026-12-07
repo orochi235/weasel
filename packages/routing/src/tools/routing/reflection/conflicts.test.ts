@@ -148,6 +148,22 @@ describe('formatConflict', () => {
     const [c] = findConflicts([a, b]);
     expect(formatConflict(c)).toBe('[engaged] wheel — declared by a, b');
   });
+
+  it('prints a named channel\'s phase as it was written', () => {
+    const pen = [{ channel: 'pen', phase: 'engaged' }];
+    const a = tool('a', [{ spec: { kind: 'key', key: 'Enter', phase: pen }, actionId: 'x' }]);
+    const b = tool('b', [{ spec: { kind: 'key', key: 'Enter', phase: pen }, actionId: 'y' }]);
+    const [c] = findConflicts([a, b]);
+    expect(formatConflict(c)).toBe('[pen:engaged] keyDown(Enter) — declared by a, b');
+  });
+
+  it('prints an any-channel phase as it was written', () => {
+    const any = [{ channel: '*', phase: 'engaged' }];
+    const a = tool('a', [{ spec: { kind: 'key', key: 'Enter', phase: any }, actionId: 'x' }]);
+    const b = tool('b', [{ spec: { kind: 'key', key: 'Enter', phase: any }, actionId: 'y' }]);
+    const [c] = findConflicts([a, b]);
+    expect(formatConflict(c)).toBe('[*:engaged] keyDown(Enter) — declared by a, b');
+  });
 });
 
 describe('findConflicts — predicate targets', () => {

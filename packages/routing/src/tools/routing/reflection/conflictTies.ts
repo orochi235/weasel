@@ -1,9 +1,9 @@
 import type { Contribution } from '../../../contributions/types';
-import type { ParsedModifiers } from '../routeGrammar';
+import type { ParsedModifiers, PhaseAtom } from '../routeGrammar';
 import type { ActiveMode } from '@weasel-js/modes';
 import { specificity } from '@weasel-js/gestures';
 import { ALWAYS, type Rule } from '../../../eligibility';
-import { buildRouteRegistry, type RegistryEntry, type GestureName } from './registry';
+import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
 import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, viewsTie, type Platform } from './conflictKeys';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { heldModifierOf, withHeldModifier } from '../../../contributions/heldModifier';
@@ -12,6 +12,9 @@ import { heldModifierOf, withHeldModifier } from '../../../contributions/heldMod
  *  modifiers) tuple, so slot order alone picks one. */
 export interface Conflict {
   phase: 'initial' | 'engaged' | 'any';
+  /** The first binding's phase as it was written, channels included (`[pen:engaged]`, `[*:engaged]`), which
+   *  `phase` collapses. */
+  phaseAtoms?: readonly PhaseAtom[];
   gesture: GestureName;
   arg: string | undefined;
   target: string | undefined;
@@ -157,6 +160,7 @@ function addConflict(
   conflicts.set(key, {
     conflict: {
       phase: first.phase,
+      phaseAtoms: phaseAtomsOf(first),
       gesture: first.gesture,
       arg: first.argAlternatives?.find((a) => a.toLowerCase() === arg) ?? first.arg,
       target: first.target,

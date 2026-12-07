@@ -1,7 +1,7 @@
 import type { Contribution } from '../../../contributions/types';
 import type { Conflict } from './conflictTies';
 import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, targetsMeet, type Platform } from './conflictKeys';
-import { buildRouteRegistry, getGestureDescriptor, type RegistryEntry } from './registry';
+import { buildRouteRegistry, getGestureDescriptor, phaseAtomsOf, type RegistryEntry } from './registry';
 
 /**
  * How `action`, a hotkey-tier entry, shadows `lower`, an entry of a lower tier: one conflict for each of the action's
@@ -21,7 +21,7 @@ export function shadowsOf(
     if (a.gesture === 'hover' || a.yields) return;
     if (!below.some((b, j) => b.gesture !== 'hover' && !skip(i, j) && bothMatch(a, b))) return;
     const { phase, gesture, arg, target, modifiers } = a;
-    out.push({ phase, gesture, arg, target, modifiers, ownerIds: [action.id, lower.id], shadows: true });
+    out.push({ phase, phaseAtoms: phaseAtomsOf(a), gesture, arg, target, modifiers, ownerIds: [action.id, lower.id], shadows: true });
   });
   return out;
 }
