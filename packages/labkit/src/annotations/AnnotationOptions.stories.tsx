@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { defineInstrument, f, Lab, useAnnotations } from '@weasel-js/labkit';
 import { useLabChromeContext } from '@weasel-js/labkit/chrome';
-import { createRef, useEffect, useMemo } from 'react';
+import { createRef, type RefObject, useEffect, useMemo } from 'react';
 
 const CONTENT = { width: 320, height: 200 };
-const paneRef = createRef<HTMLDivElement>();
 
 /** Arms `tool`, and with `select` adds two marks and selects them, so each story opens in the state it shows. */
 function Start({ tool, select }: { tool: string; select: boolean }) {
@@ -35,16 +34,28 @@ function Start({ tool, select }: { tool: string; select: boolean }) {
 }
 
 function instrument(tool: string, select: boolean) {
+  // Each trial's own pane, so two stories mounted together never measure each other's.
+  const panes = new Map<string, RefObject<HTMLDivElement | null>>();
+  const paneOf = (trial: string): RefObject<HTMLDivElement | null> => {
+    let ref = panes.get(trial);
+    if (!ref) {
+      ref = createRef<HTMLDivElement>();
+      panes.set(trial, ref);
+    }
+    return ref;
+  };
   return defineInstrument({
     name: 'Picture',
     config: f.schema({}),
     initialState: () => ({}),
-    render: () => (
-      <div ref={paneRef} className="lk-annotation-options-story__pane">
+    render: ({ trial }) => (
+      <div ref={paneOf(trial.id)} className="lk-annotation-options-story__pane">
         <Start tool={tool} select={select} />
       </div>
     ),
-    annotations: { targets: () => [{ id: 'pane', ref: paneRef, content: CONTENT }] },
+    annotations: {
+      targets: (_state, _config, trial) => [{ id: 'pane', ref: paneOf(trial.id), content: CONTENT }],
+    },
   });
 }
 
