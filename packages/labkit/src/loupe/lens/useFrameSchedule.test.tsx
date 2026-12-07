@@ -51,3 +51,19 @@ it('runs a function that asks again from inside its frame on the next one', () =
   tick();
   expect(runs).toBe(2);
 });
+
+it('runs every function in a frame though one throws, then throws its error', () => {
+  stubFrames();
+  const { result } = renderHook(() => useFrameSchedule());
+  const boom = new Error('resource unavailable');
+  const a = vi.fn(() => {
+    throw boom;
+  });
+  const b = vi.fn();
+  act(() => {
+    result.current(a);
+    result.current(b);
+  });
+  expect(tick).toThrow(boom);
+  expect(b).toHaveBeenCalledTimes(1);
+});

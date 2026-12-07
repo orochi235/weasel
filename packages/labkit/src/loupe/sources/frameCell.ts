@@ -30,9 +30,13 @@ export function attachFrameCell<C>(
   };
   const run = () => {
     if (!live) return;
-    const ctx = canvas.getContext('2d');
-    if (ctx) paint(ctx, request);
-    if (continuous()) onFrame(run);
+    try {
+      const ctx = canvas.getContext('2d');
+      if (ctx) paint(ctx, request);
+    } finally {
+      // A paint that throws, say while a resource is unavailable, still paints again once it recovers.
+      if (continuous()) onFrame(run);
+    }
   };
   size();
   onFrame(run);
