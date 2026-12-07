@@ -2,10 +2,8 @@ import type { ShaderProgram } from './shaders/ShaderProgram';
 import type { GpuDevice, GpuPassDesc } from './gpu/types';
 import { openWebGL } from './gpu/webgl/openWebGL';
 import { openWebGPU } from './gpu/webgpu/openWebGPU';
-import { glyphGeneration, resetBakeBudget, DEFAULT_BAKE_BUDGET } from '@weasel-js/font';
-import { textEngineGeneration } from '@weasel-js/text';
+import { resetBakeBudget, DEFAULT_BAKE_BUDGET } from '@weasel-js/font';
 import { PaintScratch } from './paintScratch';
-import { textureRegistry } from './textures/registerTexture';
 import type { ImageMinification } from './cache/GLImageCache';
 import { GroupState } from './state/GroupState';
 import type { DrawCommand } from './DrawCommand';
@@ -26,7 +24,7 @@ import { BakedTiles, type RendererTiles } from './retain/bakeTile';
 import { ContextResources, startFrame } from './contextResources';
 import { watchContextLoss, type ContextLossWatch } from './contextLoss';
 import { canvasPassFor, deviceRectFor, sizeCanvas } from './targetRect';
-import { paintDrawKindRegistry } from './paintKinds';
+import { retainStampFor } from './retain/retainStamp';
 import {
   DEFAULT_RETAIN_BUDGET, type IdBuffer, type RenderIdsOptions, type RenderOptions, type RenderSpanStats,
   type RenderStats, type RenderTarget, type RendererBackend, type WeaselRendererOptions,
@@ -207,9 +205,8 @@ export class WeaselRenderer {
     const gpu = this.gpu;
     this.res.imageCache.beginFrame();
     this.beginFrame();
-    this.retained.beginFrame([glyphGeneration(), textEngineGeneration(), textureRegistry.getVersion(),
-      paintDrawKindRegistry.getVersion(), this.programs.epoch, this.flattenTolerance, this.widthCss, this.heightCss,
-      this.dpr, this.imageMinification]);
+    this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, this.flattenTolerance, this.widthCss, this.heightCss,
+      this.dpr, this.imageMinification]));
     // New frame: refill the dynamic-glyph synchronous bake budget.
     resetBakeBudget(this.bakeBudget);
     // The effect buffer a frame that threw was drawing into, and whichever

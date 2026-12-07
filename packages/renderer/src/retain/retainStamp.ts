@@ -1,0 +1,12 @@
+import { glyphGeneration } from '@weasel-js/font';
+import { markerGeneration } from '@weasel-js/stroke';
+import { textEngineGeneration } from '@weasel-js/text';
+import { paintDrawKindRegistry } from '../paintKinds';
+import { textureRegistry } from '../textures/registerTexture';
+
+/** What every retained surface depends on beyond its key, as `RetainedSurfaces.beginFrame` takes it: the registries
+ *  any command can read from, then what the renderer itself draws under (`own`). */
+export function retainStampFor(own: readonly unknown[]): unknown[] {
+  return [glyphGeneration(), textEngineGeneration(), textureRegistry.getVersion(), paintDrawKindRegistry.getVersion(),
+    markerGeneration(), ...own];
+}
