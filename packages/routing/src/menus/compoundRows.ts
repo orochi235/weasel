@@ -107,12 +107,19 @@ export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: stri
     rows.push(sep(`${path}/±`), {
       kind: 'item', key: `${path}/+`, label: `Add ${name}`,
       disabled: frozen || (leaf.maxItems !== undefined && n >= leaf.maxItems),
-      run: () => onChange(path, [...held(), leaf.item.default]),
+      // Bounds are asked again of the list as it stands when the row runs, which may have changed since it drew.
+      run: () => {
+        const now = held();
+        if (leaf.maxItems === undefined || now.length < leaf.maxItems) onChange(path, [...now, leaf.item.default]);
+      },
     });
     if (n > 0) {
       rows.push(removeRows(
         `${path}/-`, name, items.map((_, i) => `${name} ${i + 1}`), frozen || n <= (leaf.minItems ?? 0),
-        (i) => onChange(path, held().filter((_, j) => j !== i)),
+        (i) => {
+          const now = held();
+          if (i < now.length && now.length > (leaf.minItems ?? 0)) onChange(path, now.filter((_, j) => j !== i));
+        },
       ));
     }
   }

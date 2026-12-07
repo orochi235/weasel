@@ -300,3 +300,21 @@ describe('resolveSchemaMenu: reading a compound leaf', () => {
     expect(onChange).toHaveBeenLastCalledWith('fill', { color: '#ff0000', opacity: 0.2 });
   });
 });
+
+describe('resolveSchemaMenu: a list edited after its menu drew', () => {
+  const caps = leafOf<PrefList>({ kind: 'list', name: 'Caps', default: [], item: pref.number('Cap', 0), minItems: 1, maxItems: 2 });
+
+  it('adds and removes only within its bounds as the list stands when the row runs', () => {
+    const { src, held, onChange } = store({ caps: [1] });
+    const rows = rowsOf(only(resolveSchemaMenu(menu({ caps }), src)));
+    held.caps = [1, 2];
+    (rows.find((r) => r.key === 'caps/+') as MenuItemEntry).run();
+    expect(onChange).not.toHaveBeenCalled();
+
+    const { src: src2, held: held2, onChange: onChange2 } = store({ caps: [1, 2] });
+    const remove = sub(rowsOf(only(resolveSchemaMenu(menu({ caps }), src2))).find((r) => r.key === 'caps/-')!);
+    held2.caps = [1];
+    (remove.entries[0] as MenuItemEntry).run();
+    expect(onChange2).not.toHaveBeenCalled();
+  });
+});
