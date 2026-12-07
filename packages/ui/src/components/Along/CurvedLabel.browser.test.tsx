@@ -2,6 +2,8 @@ import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
+import { bidi } from '@weasel-js/bidi';
+import { registerBidi } from '@weasel-js/text';
 import { page } from 'vitest/browser';
 import { arcShape, lineShape, placeAlongRun, trackRun, type PlaceAlongRunOptions, type TrackShape } from '@weasel-js/geom';
 import { Along, arcInBox, CurvedLabel, type AlongProps, type CurvedLabelProps } from '@weasel-js/ui/components/Along';
@@ -94,4 +96,24 @@ test('an Arabic word is shaped joined: narrower than its letters set apart', asy
   };
   // Beh's isolated form carries its whole bowl; at the start or in the middle of a word it is a short tooth.
   expect(await width('ببب')).toBeLessThan(3 * (await width('ب')) * 0.8);
+});
+
+test('a right-to-left label sets its mirrored brackets left to right, so they are not mirrored twice', async () => {
+  const unregister = registerBidi(bidi);
+  try {
+    await page.viewport(1200, 900);
+    const { container } = render(
+      <div dir="rtl" style={{ position: 'relative', width: SIZE, height: SIZE, fontSize: 20, lineHeight: 1 }}>
+        <Along arc={ARCS.top}>
+          <CurvedLabel text="(\u05d0)" />
+        </Along>
+      </div>,
+    );
+    await settle();
+    const spans = [...container.querySelectorAll<HTMLElement>('[role="img"] span')];
+    expect(spans.map((el) => el.textContent)).toEqual([')', '\u05d0', '(']);
+    for (const el of spans) expect(getComputedStyle(el).direction).toBe('ltr');
+  } finally {
+    unregister();
+  }
 });
