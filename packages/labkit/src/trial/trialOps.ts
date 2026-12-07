@@ -88,7 +88,11 @@ function openingAutoPaths(
 
 /** The state a trial opens on: `initialState` handed its config as the instrument reads it, auto paths resolved,
  *  so the state agrees with the config its first render reads. */
-function openingState(instrument: Instrument, config: unknown, autoPaths: readonly string[]): unknown {
+function openingState(
+  instrument: Instrument,
+  config: unknown,
+  autoPaths: readonly string[],
+): unknown {
   const schema = unruledConfigSchema(instrument);
   const resolved =
     schema && autoPaths.length > 0 ? resolveAutoConfig(schema, config, new Set(autoPaths)) : config;
@@ -108,7 +112,10 @@ export function addTrial(
   const seeded = splitAutoSeed(options.config as Record<string, unknown> | undefined);
   const autoPaths = openingAutoPaths(instrument, seeded.config, seeded.autoPaths);
   // No seed leaves the defaults whole, whatever shape they are: an empty seed would replace a non-record default.
-  const config = seedConfig(defaultConfigOf(instrument), options.config ? seeded.config : undefined);
+  const config = seedConfig(
+    defaultConfigOf(instrument),
+    options.config ? seeded.config : undefined,
+  );
   const state = openingState(instrument, config, autoPaths);
   const record: TrialRecord = {
     id: newId(),

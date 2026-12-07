@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import { createLabStore } from '../state/store';
-import { trialEditOf, trialEditOp, type TrialEditArgs } from './trialEditOp';
+import { type TrialEditArgs, trialEditOf, trialEditOp } from './trialEditOp';
 
 const plain: Instrument = {
   name: 'Plain',

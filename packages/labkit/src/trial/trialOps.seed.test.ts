@@ -22,7 +22,12 @@ describe('addTrial with a config that is not a record', () => {
 
 const windowed = defineInstrument({
   name: 'Windowed',
-  config: f.schema({ size: f.number(10).auto(() => 20).initial(AUTO) }),
+  config: f.schema({
+    size: f
+      .number(10)
+      .auto(() => 20)
+      .initial(AUTO),
+  }),
   initialState: (config: { size: number }) => ({ slots: config.size }),
   render: () => null,
 });
@@ -74,8 +79,9 @@ describe('cloneTrial with an instrument that serializes its state', () => {
     const list = [tallied as Instrument];
     const opened = addTrial([], list, 'Tallied');
     const [, copy] = cloneTrial(opened, opened[0]?.id ?? '', list);
-    expect(copy?.state).toBeInstanceOf(Tally);
-    expect(copy?.state).not.toBe(opened[0]?.state);
-    expect((copy?.state as Tally).next()).toBe(3);
+    const state = copy?.state as Tally;
+    expect(state).toBeInstanceOf(Tally);
+    expect(state).not.toBe(opened[0]?.state);
+    expect(state.next()).toBe(3);
   });
 });

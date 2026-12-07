@@ -14,7 +14,9 @@ describe("an instrument's render", () => {
       name: 'Titled',
       title: 'beauty',
       initialState: () => ({}),
-      render: () => <p data-testid="read">{useTrialTitle() ?? 'none'}</p>,
+      render: function TitleReadout() {
+        return <p data-testid="read">{useTrialTitle() ?? 'none'}</p>;
+      },
     };
     await renderSettled(<Lab instruments={[titled]} />, { wrapper: withIcons });
     expect(screen.getByTestId('read')).toHaveTextContent('beauty');
@@ -24,7 +26,9 @@ describe("an instrument's render", () => {
     const v1: Instrument = {
       name: 'Swapped',
       initialState: () => ({}),
-      render: () => <p>{useState('first')[0]}</p>,
+      render: function Stateful() {
+        return <p>{useState('first')[0]}</p>;
+      },
     };
     const v2: Instrument = { ...v1, render: () => <p>second</p> };
     const view = await renderSettled(<Lab instruments={[v1]} />, { wrapper: withIcons });

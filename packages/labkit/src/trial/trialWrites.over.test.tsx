@@ -84,7 +84,8 @@ describe("a trial's write to the lab's `over`", () => {
   it("runs the trial's config-change handlers, with the shared value at its path", () => {
     const heard: [unknown, unknown][] = [];
     const { writes } = open({ size: 1 }, [
-      (config, prev) => heard.push([(config as { size?: unknown }).size, (prev as { size?: unknown }).size]),
+      (config, prev) =>
+        heard.push([(config as { size?: unknown }).size, (prev as { size?: unknown }).size]),
     ]);
     act(() => writes().setConfig('size', 4));
     expect(heard).toEqual([[4, 1]]);
