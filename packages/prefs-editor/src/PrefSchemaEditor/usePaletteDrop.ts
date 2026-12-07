@@ -4,7 +4,7 @@ import { isPrefLeaf } from '@weasel-js/prefs';
 import type { TreeDropHandle } from '@weasel-js/ui';
 import {
   addNode, joinPath, keysOf, keysTakenAt, nodeAt, pathOf, type SchemaNode, type SchemaRoot, schemaTarget,
-  type SchemaTarget, uniqueKey,
+  type SchemaTarget, takesDottedKey, uniqueKey, uniqueLeafKey,
 } from '@weasel-js/prefs/edit';
 import type { PaletteDrag } from './Palette';
 import type { DropOutside } from './StructurePane';
@@ -35,19 +35,23 @@ export function usePaletteDrop(schema: SchemaRoot, pageless: boolean, outside: D
   const onDrag = (d: PaletteDrag | null) => {
     carrying.current = d;
     setDrag(d);
-    if (d) outside?.over(carried(d), [], d);
+    // A drag of nodes the schema holds is a move, which the place asks about with their paths, as the tree's drag does.
+    if (d) outside?.over(carried(d), d.from ?? [], d);
     else outside?.end();
   };
   const onDrop = (d: PaletteDrag) => {
     carrying.current = d;
     const at = treeDrop.current?.targetAt(d) ?? null;
-    const target = at ? schemaTarget(schema, at.parentId, at.index, pageless) : outside?.target(carried(d), [], d) ?? null;
+    const target = at ? schemaTarget(schema, at.parentId, at.index, pageless) : outside?.target(carried(d), d.from ?? [], d) ?? null;
     if (!target) return;
     if (d.from !== undefined) {
       landing.move(d.from, target);
       return;
     }
-    const key = uniqueKey(keysTakenAt(schema, target.parentPath, isPrefLeaf(d.node)), d.item.key);
+    const taken = keysTakenAt(schema, target.parentPath, isPrefLeaf(d.node));
+    // A dotted key is a value path, which may not lie inside another leaf's value, nor around it.
+    const dotted = takesDottedKey(nodeAt(schema, target.parentPath) ?? schema, d.node);
+    const key = dotted ? uniqueLeafKey(taken, d.item.key) : uniqueKey(taken, d.item.key);
     landing.onChange(addNode(schema, target.parentPath, key, d.node, target.index));
     const path = joinPath(target.parentPath, key);
     landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(path), path]));

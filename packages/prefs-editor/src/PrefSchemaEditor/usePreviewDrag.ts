@@ -6,6 +6,7 @@ import { GHOST_WIDTH, nodeIsPage } from './NodeGhost';
 import {
   aliasOf, canAlias, outermostInOrder, nodeAt, parentPath, pathOf, type SchemaNode, type SchemaRoot, type SchemaTarget,
 } from '@weasel-js/prefs/edit';
+import { isPrefLeaf } from '@weasel-js/prefs';
 import type { DropOutside } from './StructurePane';
 import { isPrimaryPress, modHeld } from '@weasel-js/gestures';
 
@@ -18,6 +19,13 @@ export interface PreviewGhost {
   topLevel: boolean;
   /** How many nodes the drag carries; the one drawn is the one pressed. */
   count: number;
+}
+
+/** Whether `el`, a cell of a bar, draws an action: a button with no label beside it to press. */
+function firesAction(schema: SchemaRoot, el: Element): boolean {
+  const at = el.getAttribute('data-pref-path');
+  const node = at === null ? undefined : nodeAt(schema, pathOf(at.split('.')));
+  return node !== undefined && isPrefLeaf(node) && (node.kind === 'action' || node.kind === 'actions');
 }
 
 /**
@@ -50,7 +58,7 @@ export function usePreviewDrag({ stage, schema, place, onMove, onCopy, onAlias, 
     // The entry for the root's own leaves has the empty path, and names no node to pick up.
     const entry = target.closest?.('[data-pref-rail]:not([data-pref-rail=""])');
     const el = entry ?? target.closest?.('[data-pref-path]');
-    const button = !entry && el?.closest('[data-pref-bar]') ? target.closest?.('button') : null;
+    const button = !entry && el?.closest('[data-pref-bar]') && firesAction(schema(), el) ? target.closest?.('button') : null;
     // A rail entry, or a button in a bar, whose press is also the pick-up.
     const pressed = entry ?? (button && el!.contains(button) ? button : null);
     if (!box || !el || drag.current || !isPrimaryPress(e) || (!pressed && isInControlWithin(pressedElementOf(e.nativeEvent), el))) return;
@@ -98,7 +106,9 @@ export function usePreviewDrag({ stage, schema, place, onMove, onCopy, onAlias, 
         // The release would otherwise click the label it began on, and toggle its control.
         swallowNextClick(box);
         end();
-        if (to) ({ move: onMove, copy: onCopy, link: onAlias })[effectOf(ev)](paths, to);
+        // The host may have replaced the schema mid-drag; a node it took away has nothing left to drop.
+        if (!to || paths.some((p) => nodeAt(schema(), p) === undefined)) return;
+        ({ move: onMove, copy: onCopy, link: onAlias })[effectOf(ev)](paths, to);
       },
       onClick: () => {
         end();

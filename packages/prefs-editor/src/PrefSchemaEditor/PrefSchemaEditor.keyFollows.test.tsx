@@ -137,4 +137,17 @@ describe('PrefSchemaEditor: the key follows the name', () => {
     expect(literal).toMatch(/\bsnap: /);
     expect(literal).not.toMatch(/snapToGrid/);
   });
+
+  it('clears a refused key\'s error once the original key is typed back', () => {
+    renderWithIcons(<Live />);
+    select('grid');
+    const key = keyField();
+    act(() => key.focus());
+    fireEvent.change(key, { target: { value: 'snap' } });
+    fireEvent.keyDown(key, { key: 'Enter' });
+    expect(screen.getByText(/"snap" is taken here/)).toBeInTheDocument();
+    fireEvent.change(keyField(), { target: { value: 'grid' } });
+    act(() => keyField().blur());
+    expect(screen.queryByText(/is taken here/)).toBeNull();
+  });
 });

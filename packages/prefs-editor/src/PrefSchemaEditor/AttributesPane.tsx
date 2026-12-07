@@ -106,11 +106,16 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
   const writeAll = (attr: string, value: unknown) =>
     onChange(targets.reduce<SchemaRoot>((root, p) => setAttribute(root, p, attr, value), schema));
   const writeAuto = (row: AutoRow, value: unknown) => onChange(setAutoRow(schema, targets, row, value));
+  // Each leaf's auto value starts from its own default, which the aggregate leaves out where they differ.
+  const startAutoValues = () =>
+    onChange(targets.reduce<SchemaRoot>((root, p, i) => setAutoRow(root, [p], 'value', (nodes[i] as PrefLeaf).default), schema));
   // What each leaf is, as the Kind picker names it: one choice when they agree.
   const choices = nodes.map((n) => (isPrefLeaf(n) ? choiceOf(n) : null));
   const choice = choices.every((c) => c === choices[0]) ? choices[0]! : null;
   const commitKey = () => {
-    if (path === null || keyDraft.key === keyOf(path)) return;
+    if (path === null) return;
+    // The key it already has is no rename, and nothing wrong with it.
+    if (keyDraft.key === keyOf(path)) { keyDraft.setError(null); return; }
     const problem = keyProblemFor(schema, path, node, keyDraft.key);
     if (problem) { keyDraft.setError(problem); return; }
     onRename(path, keyDraft.key);
@@ -140,7 +145,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
 
   const drawn = { ...renderers, ...ATTR_RENDERERS };
   const identity: Record<string, LeafRenderer> = {
-    [AUTO_VALUE_KIND]: autoValueRenderer(noAutoValue, (on) => writeAuto('value', on ? held.default : undefined),
+    [AUTO_VALUE_KIND]: autoValueRenderer(noAutoValue, (on) => (on ? startAutoValues() : writeAuto('value', undefined)),
       (ctx) => renderPrefControl({ ...ctx, pref: auto.value! }, drawn)),
     [CONDITION_KIND]: conditionRenderer(schema, ownPaths, item ? (node as PrefList | PrefMap) : undefined, targets, over),
     [NAME_KIND]: nameRenderer(several ? undefined : followName),

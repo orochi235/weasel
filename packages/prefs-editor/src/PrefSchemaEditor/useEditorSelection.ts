@@ -50,6 +50,8 @@ export interface EditorSelection {
 export function useEditorSelection(schema: SchemaRoot, setExpanded: Dispatch<SetStateAction<Set<string>>>): EditorSelection {
   const [stored, setStored] = useState<readonly string[]>(NONE);
   const paths = useMemo(() => livePaths(schema, stored), [schema, stored]);
+  // A path the schema let go of stays forgotten: another node later there was never picked.
+  if (paths !== stored) setStored(paths);
   const open = (next: readonly string[]) => setExpanded((e) => new Set([...e, ...above(next)]));
   return {
     paths,

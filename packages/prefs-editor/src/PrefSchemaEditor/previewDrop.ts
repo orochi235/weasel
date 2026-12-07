@@ -25,7 +25,8 @@ export function previewTarget(
   if (!into && at === null) return null;
   const dest = into ? at : parentPath(at!);
   const host = nodeAt(schema, dest);
-  const kids = host && !isPrefLeaf(host) ? childrenOf(host) : undefined;
+  // An open object is a leaf that holds fields, so its children say whether it takes a drop.
+  const kids = host ? childrenOf(host) : undefined;
   if (!host || !kids) return null;
   if (!nodes.every((n) => fitsUnder(host, n)) || !withinDepth(dest, nodes, maxDepth)) return null;
   // The root takes pages alone: anything else dropped there would be on none.
@@ -86,5 +87,5 @@ export function treeTakesNew(schema: SchemaRoot, node: SchemaNode, parentId: str
   // Under a group root the top level holds the pages alone.
   if (holdsPages(schema, pageless) && parentId === null) return !isLoose(node);
   const host = nodeAt(schema, parentId);
-  return !!host && !isPrefLeaf(host) && !!childrenOf(host) && fitsUnder(host, node);
+  return !!host && !!childrenOf(host) && fitsUnder(host, node);
 }

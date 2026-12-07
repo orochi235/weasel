@@ -35,7 +35,8 @@ export function useRowMarks({ schema, over, changes, actions, bundles = false, r
     [actions, schema, bundles],
   );
   const bundled = useMemo(() => (bundles ? bundleProblems(schema) : NO_PROBLEMS), [schema, bundles]);
-  const lost = useMemo(() => (over ? new Set(deadAliases(schema, over)) : NO_PATHS), [schema, over]);
+  // A dialog's aliases name its own settings; a bundle tree's name presets', which it does not hold.
+  const lost = useMemo(() => (bundles ? NO_PATHS : new Set(deadAliases(schema, over ?? schema))), [schema, over, bundles]);
   const unsound = useMemo(() => conditionProblems(schema, over), [schema, over]);
   const clashing = useMemo(() => keyClashes(schema), [schema]);
   return useMemo(() => {

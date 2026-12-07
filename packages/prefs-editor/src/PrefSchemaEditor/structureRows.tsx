@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { isPrefLeaf, type PrefActions, type PrefAlias, type PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefActions, type PrefAlias, type PrefLeaf, resolveOrder } from '@weasel-js/prefs';
 import { Badge, Icon, PrefKindBadge, type TreeNode } from '@weasel-js/ui';
 import { kindIcon, nodeIcon } from './nodeIcon';
 import type { EditorAction } from './editorActions';
@@ -7,8 +7,14 @@ import { childrenOf, drawnLeaf, joinPath, type SchemaNode, type SchemaRoot } fro
 import { soughtRow } from './rowSearch';
 import s from './PrefSchemaEditor.module.css';
 
-/** The actions an `actions` leaf draws, of `actions`. */
-const drawnBy = (leaf: PrefActions, actions: readonly EditorAction[]): EditorAction[] => actions.filter((a) => a.group === leaf.group);
+/** The actions an `actions` leaf draws, of `actions`, in the leaf's `order` as the form draws them. */
+function drawnBy(leaf: PrefActions, actions: readonly EditorAction[]): EditorAction[] {
+  const drawn = actions.filter((a) => a.group === leaf.group);
+  if (!leaf.order) return drawn;
+  const byKey = new Map<string, EditorAction[]>();
+  for (const a of drawn) byKey.set(a.key, [...(byKey.get(a.key) ?? []), a]);
+  return resolveOrder([...byKey.keys()], leaf.order, 'end').flatMap((key) => byKey.get(key)!);
+}
 
 /** Whether `node` is an `actions` leaf, which the tree draws as a grouping of the actions it draws. */
 const isActionsLeaf = (node: SchemaNode): node is PrefActions => isPrefLeaf(node) && node.kind === 'actions';
@@ -54,6 +60,7 @@ export function toTreeNodes(node: SchemaNode, path: string | null, changed: Read
     // A layout's pointer reads as the setting it points at, and one that points at none as its key.
     const drawn = over && isPrefLeaf(child) && child.kind === 'alias' ? drawnLeaf(over, child as PrefAlias) : undefined;
     const name = drawn?.name ?? child.name;
+    const description = drawn?.description ?? child.description;
     const named = nodeLabel(name, key);
     const label = changed.has(p) ? <span className={s.changed}>{named}</span> : named;
     const run = actions && isActionsLeaf(child) ? drawnActionRows(p, child, actions) : undefined;
@@ -61,7 +68,7 @@ export function toTreeNodes(node: SchemaNode, path: string | null, changed: Read
     return soughtRow({
       id: p,
       label: grouping ? label : leafLabel(label),
-      ...(child.description ? { tooltip: child.description } : {}),
+      ...(description ? { tooltip: description } : {}),
       leading: nodeIcon(child, path === null, actions),
       trailing: grouping
         // Its glyph says how a grouping is drawn, so it carries no badge to say it again.

@@ -13,12 +13,34 @@ const SCHEMA: PrefGroup = {
   children: { view: { name: 'View', children: { grid: { kind: 'boolean', name: 'Show grid', description: '', default: true } } } },
 };
 
-function Stage({ place }: { place: DropOutside }) {
+const BAR: PrefGroup = {
+  name: 'Prefs',
+  children: { bar: { name: 'Bar', children: {
+    mode: { kind: 'enum', name: 'Mode', description: '', default: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] },
+    reset: { kind: 'action', name: 'Reset', description: '', default: undefined, run: () => {} },
+  } } },
+};
+
+function Stage({ place, schema = SCHEMA, read = () => schema, onMove = () => {} }: { place: DropOutside; schema?: PrefGroup; read?: () => PrefGroup; onMove?: () => void }) {
   const stage = useRef<HTMLDivElement | null>(null);
   const drag = usePreviewDrag({
-    stage, schema: () => SCHEMA, place, selected: () => [], onPick: () => {}, onMove: () => {}, onCopy: () => {}, onAlias: () => {},
+    stage, schema: read, place, selected: () => [], onPick: () => {}, onMove, onCopy: () => {}, onAlias: () => {},
   });
-  return <div ref={stage} onPointerDown={drag.onPointerDown}><div data-pref-path="view.grid">Show grid</div></div>;
+  return (
+    <div ref={stage} onPointerDown={drag.onPointerDown}>
+      <div data-pref-path="view.grid">Show grid</div>
+      <div data-pref-bar="">
+        <div data-pref-path="bar.mode" data-pref-leaf=""><div><button type="button">Mode trigger</button></div></div>
+        <div data-pref-path="bar.reset" data-pref-leaf=""><button type="button">Reset</button></div>
+      </div>
+    </div>
+  );
+}
+
+function dragFrom(el: HTMLElement): void {
+  fireEvent.pointerDown(el, { button: 0, clientX: 5, clientY: 5 });
+  fireEvent.pointerMove(el, { clientX: 60, clientY: 60 });
+  fireEvent.pointerUp(el, { clientX: 60, clientY: 60 });
 }
 
 describe('usePreviewDrag', () => {
@@ -45,5 +67,29 @@ describe('usePreviewDrag', () => {
     fireEvent.pointerMove(label, { clientX: 50, clientY: 5 });
     expect(place.over).toHaveBeenCalled();
     fireEvent.pointerUp(label, { clientX: 50, clientY: 5 });
+  });
+
+  it('leaves a press on a bar control\'s button to the control, and picks up a bar action by its button', () => {
+    const place: DropOutside = { over: vi.fn(() => false), target: vi.fn(() => null), end: vi.fn() };
+    render(<Stage place={place} schema={BAR} />);
+    dragFrom(screen.getByText('Mode trigger'));
+    expect(place.over).not.toHaveBeenCalled();
+    dragFrom(screen.getByText('Reset'));
+    expect(place.over).toHaveBeenCalled();
+  });
+
+  it('drops nothing when the host took the dragged node away before the release', () => {
+    const place: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => ({ parentPath: 'view', index: 0 })), end: vi.fn() };
+    const onMove = vi.fn();
+    // What the editor reads at the release: the host's schema now, not the one the press saw.
+    let now: PrefGroup = SCHEMA;
+    render(<Stage place={place} onMove={onMove} read={() => now} />);
+    const label = screen.getByText('Show grid');
+    fireEvent.pointerDown(label, { button: 0, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(label, { clientX: 60, clientY: 60 });
+    now = { name: 'Prefs', children: { view: { name: 'View', children: {} } } };
+    fireEvent.pointerUp(label, { clientX: 60, clientY: 60 });
+    expect(onMove).not.toHaveBeenCalled();
+    expect(place.end).toHaveBeenCalled();
   });
 });

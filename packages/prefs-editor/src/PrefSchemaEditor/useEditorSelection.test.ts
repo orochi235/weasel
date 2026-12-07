@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
 import type { PrefGroup } from '@weasel-js/prefs';
-import { livePaths, nextSelection, toggled } from './useEditorSelection';
+import { livePaths, nextSelection, toggled, useEditorSelection } from './useEditorSelection';
 
 const ROOT: PrefGroup = {
   name: 'Root',
@@ -36,5 +37,15 @@ describe('the editor selection', () => {
     const paths = ['a/x', 'b'];
     expect(livePaths(ROOT, paths)).toBe(paths);
     expect(livePaths(ROOT, ['a/x', 'gone', 'b'])).toEqual(['a/x', 'b']);
+  });
+
+  it('forgets a selected path the schema lets go of, so a later node there is not selected', () => {
+    const { result, rerender } = renderHook(({ schema }) => useEditorSelection(schema, () => {}), { initialProps: { schema: ROOT } });
+    act(() => result.current.set(['b']));
+    const { b: _gone, ...rest } = ROOT.children;
+    rerender({ schema: { ...ROOT, children: rest } });
+    expect(result.current.paths).toEqual([]);
+    rerender({ schema: { ...ROOT, children: { ...rest, b: { kind: 'string', name: 'B2', description: '', default: '' } } } });
+    expect(result.current.paths).toEqual([]);
   });
 });

@@ -118,6 +118,18 @@ describe('useDocument', () => {
     expect(sentUnder.size).toBe(0);
   });
 
+  it('returns to the baseline when the host takes a send before its promise settles', async () => {
+    const { result, rerender } = setup();
+    act(() => result.current.doc.commit({ n: 1 }));
+    let settle!: () => void;
+    let sending!: Promise<void>;
+    act(() => { sending = result.current.doc.send(() => new Promise<void>((r) => { settle = r; })); });
+    rerender({ taken: true });
+    await act(async () => { settle(); await sending; });
+    expect(result.current.value).toBe(BASE);
+    expect(result.current.doc.canUndo).toBe(false);
+  });
+
   it('takes what it sent against the baseline it was edited on, which the host has since replaced', async () => {
     const asked: Array<[Doc, Doc | undefined]> = [];
     const watching: DocumentCodec<Doc> = { ...codec, afterTaken: (_value, _sent, base, editedOn) => (asked.push([base, editedOn]), base) };

@@ -59,11 +59,25 @@ export function useAssetView(assetSet: AssetSet, opened: AssetSet | undefined, d
   }
   const restored = useRef<readonly string[] | null>(null);
   const selectedIn = useRef(new Map<string, readonly string[]>());
-  const showing = (to: ShownAsset, paths: readonly string[]) => {
+  const showing = (to: ShownAsset, paths: readonly string[], open = startOpen(to.id, to.root)) => {
     selectedIn.current.set(asset.id, selection.paths);
     setAssetId(to.id);
-    setExpanded(startOpen(to.id, to.root));
+    setExpanded(open);
     selection.set(paths);
+  };
+  /** The rows open in `to` once a step from its root `before` shows it: the reader's folds, but each row the step
+   *  brought back open or folded as it was when `to.root` was last shown. */
+  const openAcross = (to: ShownAsset, before: SchemaRoot): Set<string> => {
+    const open = startOpen(to.id, to.root);
+    const was = openAt.current.get(to.root);
+    if (!was) return open;
+    const had = new Set(foldablePaths(before));
+    for (const path of foldablePaths(to.root)) {
+      if (had.has(path)) continue;
+      if (was.has(path)) open.add(path);
+      else open.delete(path);
+    }
+    return open;
   };
   return {
     asset,
@@ -84,11 +98,11 @@ export function useAssetView(assetSet: AssetSet, opened: AssetSet | undefined, d
       const to = changed && isTreeAsset(changed) ? changed : asset;
       // A step keeps every asset's selection from when it was made or left; the one it lands on takes its own.
       const paths = kept ? pathsIn(to.id, kept) : NONE;
+      const was = assetOf(before, to.id)?.root ?? to.root;
       if (to.id !== asset.id) {
-        showing(to, paths);
+        showing(to, paths, openAcross(to, was));
         return;
       }
-      const was = assetOf(before, to.id)?.root ?? to.root;
       setExpanded((open) => openAfterStep(open, was, openAt.current.get(to.root)));
       if (kept) selection.set(paths);
     },

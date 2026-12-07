@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { historyKey, useLatest } from '@weasel-js/core';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { ResizeHandle } from '@weasel-js/ui';
@@ -130,6 +130,7 @@ export function AssetEditor(
   const latest = useLatest({ assetSet, schema, paths: selection.paths });
   const { stage, drop, outside, dropping, beforeOpening } = usePreviewDropZone({
     schema: () => latest.current.schema, selected: () => latest.current.paths, maxDepth, pageless, locked: readOnly, onOpen: (paths) => select(paths),
+    keeps: () => !editorPrefs.selectDropped, restore: (paths) => selection.set(paths),
   });
   const doc = useDocument<AssetSet>({
     value: assetSet, onChange: (next) => onChange(withRoots(latest.current.assetSet, next)), base, same, codec, opened, draftKey, draftStorage, taken, onCommit: (before, after) => changedAssets.follow(before, after),
@@ -143,8 +144,9 @@ export function AssetEditor(
 
   const changedAssets = useAssetChanges(base, assetSet, same, onChangedAssets, sends);
   const { exported, changes, changed, changedAttrs } = useShownChanges(changedAssets, assetId, types, selection.lead);
-  // The document packs every asset as sent, so every changed one is handed over, whichever is shown.
-  const submit: SubmitChanges | undefined = onSubmit && (() => doc.send(() => onSubmit(changedAssets.sent(types))));
+  // Every changed asset `sends` takes is handed over, whichever is shown, and only those are recorded as sent.
+  const carried = sends && ((set: AssetSet): AssetSet => ({ ...set, assets: set.assets.filter(sends) }));
+  const submit: SubmitChanges | undefined = onSubmit && (() => doc.send(() => onSubmit(changedAssets.sent(types)), carried));
   const actionList = useEditorActions(actions);
   const catalog = useActionCatalog({ assetSet, current: () => latest.current.assetSet, actions: actionList, write: doc.commit, onPick: () => { selection.set([]); setNotice(null); } });
   // A row picked among the actions is what the attributes show, until one of the structure's is.
@@ -167,9 +169,11 @@ export function AssetEditor(
     selection.reveal(paths);
     picked();
   };
+  const filtered = useRef<ReadonlySet<string> | null>(null);
+  const onFiltered = useCallback((rows: ReadonlySet<string> | null) => { filtered.current = rows; }, []);
   const { commit, moveTo, copyTo, aliasTo, setDefaultsFrom, remove, rename } = createAssetEdits(
     assetId, () => latest.current, doc.commit, bundles?.structure.links ?? VALUE_LINKS, expanded,
-    { selection, setExpanded, keepsSelection, select, reveal },
+    { selection, setExpanded, filtered: () => filtered.current, keepsSelection, select, reveal },
   );
   // What was selected before a press in the preview, which selects the row pressed.
   const beforePress = useRef<readonly string[]>([]);
@@ -191,7 +195,7 @@ export function AssetEditor(
       <EditorBar lead={bar} toolSlot={setToolSlot} canUndo={doc.canUndo} canRedo={doc.canRedo} onStep={step}
         draftSavedAt={doc.draftSavedAt} onDiscard={() => { doc.commit(base); select([]); }} prefs={<EditorPrefsButton prefs={editorPrefs} />} />
       <StructurePane schema={schema} onChange={commit} selected={selection.paths} lead={selection.lead} onPick={pick} onSelect={select} changed={changed} kinds={kindList} custom={kindsShown} renderers={renderers} types={types}
-        expanded={expanded} onExpandedChange={setExpanded} unplaced={over || bundles ? undefined : unplaced} {...bundles?.structure} actions={catalog ?? undefined} outside={outside} outsideDraws={drawsNode(drop)} onMove={moveTo} onCopy={copyTo} onAlias={aliasTo} onRemove={remove}
+        expanded={expanded} onExpandedChange={setExpanded} unplaced={over || bundles ? undefined : unplaced} {...bundles?.structure} actions={catalog ?? undefined} outside={outside} outsideDraws={drawsNode(drop)} onMove={moveTo} onCopy={copyTo} onAlias={aliasTo} onRemove={remove} onFiltered={onFiltered}
         toolSlot={toolSlot} shelfSlot={shelfSlot} maxDepth={maxDepth} rowMark={treeMark} readOnly={readOnly} over={over} />
       <ResizeHandle className={s.structureHandle} {...widths.structure} {...PANE_RANGE.structure} aria-label="Resize structure" />
       <div className={s.middle}>

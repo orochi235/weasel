@@ -5,7 +5,7 @@ import {
   parentPath, rebasePaths, removeInAsset, renameInAsset, type SchemaRoot, type SchemaTarget,
 } from '@weasel-js/prefs/edit';
 import { setDefaults, type DefaultEdit } from './defaults';
-import { heirAfter } from './heirAfter';
+import { heirAfter, removedPaths } from './heirAfter';
 import type { EditorSelection } from './useEditorSelection';
 
 /** What an edit reads as it runs: the asset set, the shown asset's root, and the paths selected in it. */
@@ -19,6 +19,8 @@ export interface AssetEditTarget {
 export interface EditFollow {
   selection: Pick<EditorSelection, 'set' | 'rebase'>;
   setExpanded: Dispatch<SetStateAction<Set<string>>>;
+  /** The rows a filter keeps drawn, which a removal hands the selection on among; `null` with no filter. */
+  filtered(): ReadonlySet<string> | null;
   /** Whether a drop leaves the selection where it was. */
   keepsSelection(): boolean;
   select(paths: readonly string[]): void;
@@ -41,7 +43,7 @@ export function createAssetEdits(
   expanded: ReadonlySet<string>,
   follow: EditFollow,
 ) {
-  const { selection, setExpanded, keepsSelection, select, reveal } = follow;
+  const { selection, setExpanded, filtered, keepsSelection, select, reveal } = follow;
   // A key names its asset, so the same path edited in two of them close together is two steps.
   const coalesce = (key?: string) => (key === undefined ? undefined : `${assetId}:${key}`);
   /** Whether there was anything to commit: an asset that takes no edit gives the asset set back. */
@@ -56,8 +58,11 @@ export function createAssetEdits(
   const moveTo = (paths: readonly string[], target: SchemaTarget, restore?: readonly string[]) => {
     const ws = current().assetSet;
     const moved = moveInAsset(ws, assetId, paths, target);
-    // Dropped where it already was: nothing to step back from.
-    if (moved.assetSet === ws) return;
+    // Dropped where it already was: nothing to step back from, but the press still selected what it dragged.
+    if (moved.assetSet === ws) {
+      if (keepsSelection() && restore !== undefined) selection.set(restore);
+      return;
+    }
     write(moved.assetSet);
     const moves = moved.from.map((f, i) => [f, moved.paths[i]!] as const);
     setExpanded((e) => rebasePaths(e, moves));
@@ -88,9 +93,10 @@ export function createAssetEdits(
   const remove = () => {
     const { paths, assetSet: ws, schema } = current();
     if (paths.length === 0) return;
-    const heir = heirAfter(schema, expanded, paths);
     const next = removeInAsset(ws, assetId, paths);
     if (next === ws) return;
+    const left = assetOf(next, assetId)?.root;
+    const heir = heirAfter(schema, expanded, left ? removedPaths(schema, left) : paths, filtered());
     write(next);
     select(heir === null ? [] : [heir]);
   };
