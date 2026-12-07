@@ -17,7 +17,7 @@ export function resolveSpringConstants(o: { preset?: string; stiffness?: number;
 }
 
 /** The length of `v` across its axes. */
-function lengthOf(v: readonly number[]): number {
+export function lengthOf(v: readonly number[]): number {
   let sum = 0;
   for (const x of v) sum += x * x;
   return Math.sqrt(sum);

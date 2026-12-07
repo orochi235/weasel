@@ -3,7 +3,7 @@ import type { AnimationKind, PhysicsHandle, TargetPhysicsOptions } from '../type
 import type { AnimationContext, AnimationSeed } from './context';
 import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, setBeside, takeUp } from './offsets';
 import { applyOffset, isZeroOffset, offsetBetween, offsetUnder, scaleOffsetBy, zeroOffset } from './offsetMath';
-import { resolveSpringConstants } from './physicsAnimation';
+import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
 import { velocityFor } from './carried';
 
@@ -154,7 +154,8 @@ export function startOffsetPhysics<T>(
   /** What it shows, for `onTick`. */
   const shows = (own: readonly number[]): T => ax.from(applyOffset(ax, dest ?? ax.to(s.get()), own));
 
-  let ticked = false;
+  /** A coast too slow to move, which ends on its first tick rather than emit one and wait a frame. */
+  let still = dest == null && lengthOf(carried ?? []) < restThreshold;
   /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
   let steered = 0;
   if (!o.onTick) seed.due = 0;
@@ -165,9 +166,8 @@ export function startOffsetPhysics<T>(
       o.onTick?.(shows(voices.own().value));
       return ctx.has(id) ? finish(true) : true;
     }
-    // A coast too slow to move ends at once rather than emit a tick and wait a frame.
-    if (!ticked && dest == null && voices.landed()) return finish();
-    ticked = true;
+    if (still) return finish();
+    still = false;
     const steer = steered;
     const early = waits.early(nowMs, scale);
     const landing = !early && voices.landed();
@@ -186,6 +186,7 @@ export function startOffsetPhysics<T>(
     setTarget(next) {
       if (left) return;
       steered += 1;
+      still = false;
       const own = voices.own();
       if (next == null) {
         if (dest == null) return;
@@ -213,6 +214,7 @@ export function startOffsetPhysics<T>(
     setVelocity(v) {
       if (left) return;
       steered += 1;
+      still = false;
       voices.push(axesFor(ax, v, 'setVelocity'));
       waits.moved();
     },

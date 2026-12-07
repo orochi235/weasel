@@ -68,3 +68,17 @@ describe('a target spring landing', () => {
     expect(most).toBe(1);
   });
 });
+
+describe('a target coast that has settled by its first frame', () => {
+  it('hands onTick where it stopped', () => {
+    const { animator, tick } = hosted();
+    const b = box();
+    const seen: number[] = [];
+    let done = false;
+    animator.physics({ target: b.target, to: null, velocity: 500, onTick: (v) => seen.push(v), onDone: () => { done = true; } });
+    tick(60_000);
+    expect(done).toBe(true);
+    expect(b.value()).toBeGreaterThan(1);
+    expect(seen.at(-1)).toBeCloseTo(b.value(), 6);
+  });
+});
