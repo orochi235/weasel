@@ -64,8 +64,8 @@ describe('tool sets', () => {
   });
 
   it('throws, naming the sets, for a set that holds itself through another', () => {
-    const a = toolSet('a', ['x']);
-    const b = toolSet('b', ['y', a]);
+    const a = toolSet<string>('a', ['x']);
+    const b = toolSet<string>('b', ['y', a]);
     (a.members as (string | typeof a)[]).push(b);
     expect(() => toolIdsOf([a])).toThrow('"a" → "b" → "a"');
     expect(() => toolStacksOf([a])).toThrow('"a" → "b" → "a"');

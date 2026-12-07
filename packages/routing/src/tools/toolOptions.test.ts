@@ -218,7 +218,7 @@ describe('keepToolOptions', () => {
   it('leaves a clearable option alone where params do not name it', () => {
     const options: ToolOptionsSpec = {
       actionId: 'brush',
-      prefs: { name: 'Brush', children: { spacing: { kind: 'number', name: 'Spacing', description: '', clearable: true } } },
+      prefs: { name: 'Brush', children: { spacing: { kind: 'number', name: 'Spacing', description: '', clearable: true, default: undefined } } },
     };
     const values = createToolOptionValues();
     setToolOption('b', options, values, 'spacing', 12);
