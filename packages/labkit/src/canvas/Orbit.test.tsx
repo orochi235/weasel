@@ -226,4 +226,20 @@ describe('<Orbit>', () => {
     expect(pane.dataset.lkTouch).toBe('pan-y');
     pane.remove();
   });
+
+  it('dollies about the point under the wheel inside a scaled viewport', () => {
+    const { host, last } = mount();
+    // Laid out at 400 × 300 and shown at twice that by an ancestor transform.
+    Object.defineProperty(host, 'offsetWidth', { configurable: true, value: 400 });
+    Object.defineProperty(host, 'offsetHeight', { configurable: true, value: 300 });
+    host.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);
+    wheel(host, { clientX: 400, clientY: 300, deltaY: -100 });
+    const after = last();
+    if (!after) throw new Error('no dolly');
+    expect(after.distance).toBeLessThan(OPEN.distance);
+    // The visible center is the pane's middle, so the target does not slide.
+    expect(after.target.x).toBeCloseTo(OPEN.target.x);
+    expect(after.target.y).toBeCloseTo(OPEN.target.y);
+    expect(after.target.z).toBeCloseTo(OPEN.target.z);
+  });
 });

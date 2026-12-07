@@ -181,6 +181,13 @@ const NO_LIMITS: Partial<OrbitLimits> = {};
 /** A 3D host's world is its client space; kernel3d's deps cast rays from it. */
 const IDENTITY = (x: number, y: number) => ({ x, y });
 
+/** Client px from `el`'s top-left, an ancestor transform's scale left in: the space the camera's `size` reads, so a
+ *  wheel's or a pinch's anchor lands where it is on screen. */
+function clientOffsetIn(el: HTMLElement | null, cx: number, cy: number): { x: number; y: number } {
+  const r = el?.getBoundingClientRect();
+  return r ? { x: cx - r.left, y: cy - r.top } : { x: cx, y: cy };
+}
+
 function OrbitDispatch({
   hostRef,
   view,
@@ -266,6 +273,10 @@ function OrbitDispatch({
     actions: registry,
     ...routed,
     clientToWorld: IDENTITY,
+    clientToLocal: useMemo(
+      () => (cx: number, cy: number) => clientOffsetIn(hostRef.current, cx, cy),
+      [hostRef],
+    ),
     channels: useMemo(
       () => ({
         pointer: drag || homes || touchPinch || contributed,
