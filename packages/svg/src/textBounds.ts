@@ -1,7 +1,7 @@
 /** How far live text inks, for the automatic `viewBox`: its box, its laid-out lines and glyphs, and its stroke. */
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import { boundsOfPath } from '@weasel-js/core';
-import { TextOutlinesError, textToPathsByPaint, type TextPoseLayout } from '@weasel-js/text';
+import { layoutTextPose, TextOutlinesError, textToPathsByPaint, type TextPoseLayout } from '@weasel-js/text';
 import { layoutMeasured } from './laidLines';
 import type { SvgTextNode } from './types';
 
@@ -18,13 +18,14 @@ export interface TextInk {
 }
 
 /**
- * `node`'s box in its unturned frame, taking in each line `layoutOf` lays it out into, and grown by
+ * `node`'s box in its unturned frame, taking in each line `layoutOf` lays it out into, or with none, each
+ * line the renderer's layout gives it unwrapped, as SVG text is written without one; and grown by
  * the farthest any of its user-unit strokes reaches past a glyph's edge, beside how far its `{ px }`
  * strokes reach, taken at one document unit per pixel, as the root draws without a `width`.
  */
 export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk {
   const b = { minX: node.x, minY: node.y, maxX: node.x + node.width, maxY: node.y + node.height };
-  const layout = layoutOf?.(node);
+  const layout = layoutOf ? layoutOf(node) : layoutTextPose(node.style?.wrap ? { ...node, style: { ...node.style, wrap: false } } : node);
   if (layout && layoutMeasured(layout, node.text)) {
     for (const line of layout.laid.lines) {
       b.minX = Math.min(b.minX, layout.x + line.x0);
@@ -32,7 +33,8 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk 
       b.maxX = Math.max(b.maxX, layout.x + line.x1);
       b.maxY = Math.max(b.maxY, layout.y + line.y1);
     }
-    const ink = glyphInk(node);
+    // Glyphs are drawn where the given layout puts them; unwrapped lines are not where the outlines would be.
+    const ink = layoutOf ? glyphInk(node) : null;
     if (ink) Object.assign(b, union(b, ink));
   }
   let reach = 0;
