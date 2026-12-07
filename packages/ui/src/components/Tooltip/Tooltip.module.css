@@ -10,6 +10,7 @@
   line-height: 1.3;
   padding: var(--wzl-space-2) var(--wzl-space-4);
   max-width: 260px;
+  overflow-wrap: anywhere;
   transition: opacity var(--wzl-motion-fast);
 }
 
