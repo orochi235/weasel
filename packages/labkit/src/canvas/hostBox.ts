@@ -3,9 +3,9 @@ import type { Point } from '../instrument/types';
 import type { ViewportSize } from './worldSpec';
 
 /**
- * Where an element sits on the page, and how much an ancestor transform — a
- * `<Stage>`, a lens — scales it: `left`/`top` in client px, `width`/`height`
- * in its own layout px, which is what a canvas stack draws in.
+ * Where an element's padding box sits on the page — inside its border, where an absolutely placed child such as a
+ * canvas starts — and how much an ancestor transform (a `<Stage>`, a lens) scales it: `left`/`top` in client px,
+ * `width`/`height` in its own layout px, which is what a canvas stack draws in.
  */
 export interface HostBox {
   left: number;
@@ -16,16 +16,37 @@ export interface HostBox {
   scaleY: number;
 }
 
+/** The width of `el`'s border, in its layout px: its left and top edges, and both edges of each axis together. */
+export function bordersOf(el: HTMLElement): { left: number; top: number; x: number; y: number } {
+  const {
+    clientLeft: left,
+    clientTop: top,
+    clientWidth,
+    clientHeight,
+    offsetWidth,
+    offsetHeight,
+  } = el;
+  // An inline element reports no client box at all, which is not a border.
+  if (clientWidth === 0 && clientHeight === 0) return { left: 0, top: 0, x: 0, y: 0 };
+  return {
+    left,
+    top,
+    x: left + Math.max(0, offsetWidth - clientWidth - left),
+    y: top + Math.max(0, offsetHeight - clientHeight - top),
+  };
+}
+
 /** `el`'s box, or `null` when there is no element. */
 export function hostBox(el: HTMLElement | null | undefined): HostBox | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   const { x: scaleX, y: scaleY } = clientScaleOf(el, r);
+  const border = bordersOf(el);
   return {
-    left: r.left,
-    top: r.top,
-    width: r.width / scaleX,
-    height: r.height / scaleY,
+    left: r.left + border.left * scaleX,
+    top: r.top + border.top * scaleY,
+    width: r.width / scaleX - border.x,
+    height: r.height / scaleY - border.y,
     scaleX,
     scaleY,
   };

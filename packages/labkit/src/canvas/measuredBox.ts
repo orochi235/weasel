@@ -1,7 +1,7 @@
 import { watchDevicePixelRatio } from '@weasel-js/core';
 import { watchResize } from '@weasel-js/react';
 import { type RefObject, useEffect, useState } from 'react';
-import { embedScale } from './hostBox';
+import { bordersOf, embedScale } from './hostBox';
 
 /** The most backing pixels one layer's canvas is given, whatever magnifies it: 4096², 64 MB of RGBA. */
 const MAX_BACKING_PIXELS = 4096 * 4096;
@@ -42,11 +42,13 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
     const el = ref.current;
     if (!el) return;
     const win = el.ownerDocument.defaultView;
-    // The layout box as the observer last reported it; a transform does not reach it.
+    // The border box in layout px as the observer last reported it; a transform does not reach it.
     let layout: { width: number; height: number } | null = null;
     const update = (entries?: readonly ResizeObserverEntry[]) => {
-      const observed = entries?.at(-1)?.contentRect;
-      if (observed) layout = { width: observed.width, height: observed.height };
+      const entry = entries?.at(-1);
+      const observed = entry?.borderBoxSize?.[0];
+      if (observed) layout = { width: observed.inlineSize, height: observed.blockSize };
+      else if (entry) layout = { width: entry.contentRect.width, height: entry.contentRect.height };
       const rect = el.getBoundingClientRect();
       // Before the observer first reports, the offset size, rounded to whole px, stands in for it.
       const known = layout ?? { width: el.offsetWidth, height: el.offsetHeight };
@@ -56,7 +58,10 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
       const box = scaled ? known : rect;
       const scale =
         Math.max(ratio(rect.width, box.width), ratio(rect.height, box.height)) * embedScale(win);
-      const { width, height } = box;
+      // The canvases start inside the border, so they fill the box less it.
+      const border = bordersOf(el);
+      const width = Math.max(0, box.width - border.x);
+      const height = Math.max(0, box.height - border.y);
       const dpr = backingDensity(width, height, win?.devicePixelRatio ?? 1, scale);
       setSize((prev) => {
         if (prev.width === width && prev.height === height && prev.dpr === dpr) return prev;
@@ -69,7 +74,7 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
     // Nor does a page changing the transform it shows this frame at; it says so with a resize.
     const remeasure = () => update();
     win?.addEventListener('resize', remeasure);
-    const unwatchResize = watchResize(el, update);
+    const unwatchResize = watchResize(el, update, { box: 'border-box' });
     return () => {
       unwatchDensity();
       win?.removeEventListener('resize', remeasure);

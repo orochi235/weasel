@@ -3,7 +3,7 @@
  * it is in, and every size it reaches reported.
  */
 
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CanvasStack } from './CanvasStack';
 import type { CanvasLayerDescriptor } from './useLayerScheduler';
@@ -68,5 +68,36 @@ describe('<CanvasStack> measurement', () => {
     const canvas = stack().container.querySelector('canvas');
     expect([canvas?.style.width, canvas?.style.height]).toEqual(['300px', '200px']);
     expect([canvas?.width, canvas?.height]).toEqual([600, 400]);
+  });
+
+  it('reads a border as neither size nor scale, and maps input from inside it', () => {
+    // A 300 × 200 content box inside a 2px border, unscaled.
+    clientRect(304, 204);
+    const el = HTMLElement.prototype as unknown as Record<string, unknown>;
+    const dims: Record<string, number> = {
+      offsetWidth: 304,
+      offsetHeight: 204,
+      clientWidth: 300,
+      clientHeight: 200,
+      clientLeft: 2,
+      clientTop: 2,
+    };
+    for (const [name, value] of Object.entries(dims)) {
+      vi.spyOn(el as unknown as HTMLElement, name as 'offsetWidth', 'get').mockReturnValue(value);
+    }
+    stubObserver({
+      contentRect: new DOMRect(0, 0, 300, 200),
+      borderBoxSize: [{ inlineSize: 304, blockSize: 204 }],
+    });
+    vi.stubGlobal('devicePixelRatio', 1);
+    const onHitTest = vi.fn();
+    const { container } = stack({ onHitTest });
+    const canvas = container.querySelector('canvas');
+    expect([canvas?.style.width, canvas?.style.height]).toEqual(['300px', '200px']);
+    expect([canvas?.width, canvas?.height]).toEqual([300, 200]);
+    const host = container.querySelector('.lk-canvas-stack') as HTMLElement;
+    fireEvent.pointerDown(host, { button: 0, pointerId: 1, clientX: 52, clientY: 52 });
+    fireEvent.pointerUp(host, { pointerId: 1, clientX: 52, clientY: 52 });
+    expect(onHitTest).toHaveBeenCalledWith({ x: 50, y: 50 });
   });
 });
