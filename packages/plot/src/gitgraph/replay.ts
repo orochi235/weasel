@@ -134,3 +134,8 @@ export function replayGitGraph(data: GitGraphData): GitHistory {
     .map(({ created: _, ...b }) => b);
   return s.history;
 }
+
+/** The commit command `command` makes when `data` replays; none for one that makes no commit or that the replay does
+ *  not reach. */
+export const gitCommitAt = (data: GitGraphData, command: number): GitCommit | undefined =>
+  replayGitGraph(data).commits.find((c) => c.command === command);

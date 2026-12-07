@@ -1,7 +1,7 @@
 /** Edits to a gitgraph's commands as a collection, each command's fields, and the graph's options, as plain data in and
  *  out. */
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
-import { replayGitGraph } from './replay';
+import { gitCommitAt, replayGitGraph } from './replay';
 import type { GitCommand, GitCommitType, GitGraphData } from './types';
 
 /** The kinds of command a graph runs. */
@@ -122,8 +122,8 @@ export function setGitCommandField(data: GitGraphData, at: number, field: GitCom
     });
   }
   if ((cmd.kind === 'commit' || cmd.kind === 'merge') && field === 'id') {
-    const old = madeBy(data, at) ?? cmd.id;
-    const now = madeBy(next, at) ?? (value as string | undefined);
+    const old = gitCommitAt(data, at)?.id ?? cmd.id;
+    const now = gitCommitAt(next, at)?.id ?? (value as string | undefined);
     if (old === undefined || now === undefined || old === now) return next;
     return renameAfter(next, at, (c) => (c.kind !== 'cherry-pick' || (c.id !== old && c.parent !== old) ? c
       : { ...c, ...(c.id === old ? { id: now } : {}), ...(c.parent === old ? { parent: now } : {}) }));
@@ -135,8 +135,6 @@ export function setGitCommandField(data: GitGraphData, at: number, field: GitCom
 const commitIds = (data: GitGraphData): string[] =>
   data.commands.flatMap((c) => ((c.kind === 'commit' || c.kind === 'merge') && c.id !== undefined ? [c.id] : []));
 
-/** The id of the commit command `at` makes when the graph replays, if the replay reaches it. */
-const madeBy = (data: GitGraphData, at: number): string | undefined => replayGitGraph(data).commits.find((c) => c.command === at)?.id;
 
 /** `data` with every command after `at` run through `rename`. */
 const renameAfter = (data: GitGraphData, at: number, rename: (c: GitCommand) => GitCommand): GitGraphData =>
