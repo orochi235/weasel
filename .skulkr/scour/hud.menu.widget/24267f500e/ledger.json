@@ -1,0 +1,812 @@
+{
+ "area": "hud.menu.widget",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/hud/src/menu/accessibleMenu.ts",
+  "packages/hud/src/menu/attachMenuHost.ts",
+  "packages/hud/src/menu/chipRepeat.ts",
+  "packages/hud/src/menu/colorPicker.ts",
+  "packages/hud/src/menu/menu.fixture.ts",
+  "packages/hud/src/menu/menuEnv.ts",
+  "packages/hud/src/menu/menuWidget.ts",
+  "packages/hud/src/menu/panelCommands.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.009552799999999998,
+   "minutes": 0.16218333333333335,
+   "at": "2026-12-06T04:17:33.517Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.37917760000000006,
+   "minutes": 2.5399833333333337,
+   "at": "2026-12-06T04:20:08.080Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2872224,
+   "minutes": 2.03875,
+   "at": "2026-12-06T04:22:13.826Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3936228,
+   "minutes": 4.540183333333334,
+   "at": "2026-12-06T04:26:46.874Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.374486,
+   "minutes": 2.3828166666666664,
+   "at": "2026-12-06T04:29:10.202Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Dismissal listeners attach to the module window instead of the canvas's window, so dismissal fails for canvases in iframes",
+   "where": "packages/hud/src/menu/attachMenuHost.ts:61",
+   "severity": "medium",
+   "scenario": "HUD attached from the parent window to a canvas in an iframe; a wheel outside the menu inside the iframe never reaches the parent window, scrolls the canvas, and the menu stays open",
+   "fix": [
+    "packages/hud/src/menu/attachMenuHost.ts",
+    "packages/hud/src/hud.ts",
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "design",
+   "cause": "global window used instead of canvas's defaultView",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Active editor swallows Tab/Shift+Tab as handled, so Tab cannot close the menu while a text row is being edited",
+   "where": "packages/hud/src/menu/menuWidget.ts:99",
+   "severity": "medium",
+   "scenario": "Editing a text row and pressing Tab: nothing happens and focus stays in the edit until Enter or Escape",
+   "fix": [
+    "packages/hud/src/menu/menuWidget.ts",
+    "packages/hud/src/domFocus.ts",
+    "packages/hud/src/menu/textEdit.ts"
+   ],
+   "size": "function",
+   "cause": "editor claims keys it does not handle",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "A click during IME composition places the caret against a line other than the one drawn",
+   "where": "packages/hud/src/menu/menuWidget.ts:204 (pointer → typing.place → caretAt)",
+   "severity": "low",
+   "scenario": "the user is composing in a text row (CJK input, `edit.preedit` set) and clicks inside the typed text. `typingCommands` and `caretX` lay out `shownEdit(edit)`, which is the draft with the preedit inserted and a caret after it. `caretAt` is handed the raw `draft` and `edit.caret`, so it measures a different, shorter string with a different scroll slide. The offset it returns maps to a different place from the one clicked, and `moveTo` keeps the `preedit`, so the composition carries on at that wrong place.",
+   "fix": [
+    "packages/hud/src/menu/valueRows.ts",
+    "packages/hud/src/menu/textEdit.ts"
+   ],
+   "size": "function",
+   "cause": "hit test reads the draft without the preedit; drawing reads it with the preedit",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D5",
+    "sightings": [
+     2,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A current row is measured as bold but drawn in regular weight",
+   "where": "packages/hud/src/menu/panelCommands.ts:139 (panelCommands), packages/hud/src/menu/panelCommands.ts:40 (menuFace)",
+   "severity": "medium",
+   "scenario": "an item with `current: true`. `menuFace` passes `current` so that `measureMenuPanel` measures the label in `currentFont` (bold), as the DOM menu draws it. `panelCommands` draws every label with `font = { fontFamily, fontSize }` and never sets a weight. So the HUD menu draws the current row the same as every other row, and the DOM menu's bold mark for it is missing. Separately, `menuMeasureEnv` ignores `font.weight` and `textWidth` always reads the 400 face, so the \"bold\" measurement is a regular-weight width as well. Measurement and drawing each settle the weight question in their own way, and neither matches the DOM menu.",
+   "fix": [
+    "packages/hud/src/menu/menuEnv.ts",
+    "packages/hud/src/menu/textWidth.ts",
+    "packages/hud/src/menu/panelCommands.ts",
+    "packages/hud/src/menu/placePanels.ts",
+    "packages/hud/src/menu/accessibleMenu.ts",
+    "packages/hud/src/widget.ts",
+    "packages/hud/src/accessibleMirror.ts",
+    "packages/hud/src/menu/menuWidget.ts"
+   ],
+   "size": "design",
+   "cause": "row weight dropped when drawing",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "hud.menu",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D6",
+    "sightings": [
+     2,
+     5,
+     6,
+     7
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D5",
+   "claim": "A held number chip can keep invoking a stale row's step behavior after the menu entries change.",
+   "where": "packages/hud/src/menu/chipRepeat.ts (createChipHold), packages/hud/src/menu/menuWidget.ts (setEntries)",
+   "severity": "medium",
+   "scenario": "While the pointer stays still over a held number chip, a live menu update removes, disables, or rebinds its row, but the timer keeps invoking the original row's step behavior.",
+   "cause": "The timer captures the original row and checks its disabled state, while setEntries replaces entries without reconciling the timer.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/hud/src/menu/chipRepeat.ts"
+   ],
+   "size": "function"
+  },
+  {
+   "id": "D6",
+   "claim": "The accessibility mirror omits the current page.",
+   "where": "packages/hud/src/menu/accessibleMenu.ts:29 (level)",
+   "severity": "low",
+   "scenario": "Open a menu with a navigation item marked `current: true`. The equivalent DOM menu exposes `aria-current=\"page\"`, but the HUD tree gives that item the same state as every other navigation item, so a screen reader cannot identify the current page.",
+   "fix": [
+    "packages/hud/src/widget.ts",
+    "packages/hud/src/accessibleMirror.ts"
+   ],
+   "size": "design",
+   "cause": "current-page state omitted from the accessibility model",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The picker marks an opaque swatch as selected for a translucent color.",
+   "where": "packages/hud/src/menu/colorPicker.ts:52 (withColorPickers)",
+   "severity": "low",
+   "scenario": "Open a writable color row with `value: '#00000080'` and alpha editing off. The opaque black swatch is reported checked even though choosing it changes the row from half-transparent to opaque. The checked state should indicate that choosing the swatch would preserve the actual color.",
+   "size": "line",
+   "cause": "checked comparison drops the held color's alpha",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reopening during a blur commit leaves two menu widgets.",
+   "where": "packages/hud/src/menu/attachMenuHost.ts:42 (sync)",
+   "severity": "medium",
+   "scenario": "Replace an open menu while its text row has a pending edit whose setter opens a follow-up menu. Removing the old widget commits the edit, so a nested sync installs the follow-up. The outer sync then installs its captured replacement over it. The follow-up remains in the HUD list and the focused replacement cannot close the host because its open object is stale.",
+   "size": "function",
+   "cause": "sync continues with an obsolete host snapshot after removal calls user code",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/menu/attachMenuHost.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A second press off a stepper leaves the first hold running.",
+   "where": "packages/hud/src/menu/chipRepeat.ts:58 (createChipHold)",
+   "severity": "low",
+   "scenario": "Start a hold on a number chip, then deliver another down (for example a second contact) on a label in the same panel. The new press leaves the old timer stepping until a move or release. The hold should reflect the new press, including no hold when it lands off the chips.",
+   "size": "line",
+   "cause": "a press off a chip leaves the prior repeat intact",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A throwing text setter interrupts widget disposal.",
+   "where": "packages/hud/src/menu/menuWidget.ts:230 (dispose)",
+   "severity": "medium",
+   "scenario": "Dismiss a menu while editing a row whose setter throws on the draft. The HUD removes it and catches the error, but the commit runs before timer cancellation and disposal, so the widget remains logically live and a pending submenu timer or held stepper can survive its removal.",
+   "size": "function",
+   "cause": "user callback runs before cleanup without a finally block",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/menu/attachMenuHost.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A tall HUD menu leaves rows below the canvas with no way to scroll to them.",
+   "where": "packages/hud/src/menu/menuWidget.ts:22 (createMenuWidget)",
+   "severity": "medium",
+   "scenario": "On a 240 px tall canvas, open the default 12-swatch color picker. Placement shifts the full-height panel to the canvas top but leaves the bottom rows, including Hex, below the edge. The widget claims wheel without handling it, and keyboard navigation does not bring the active row into view. The rows should remain reachable and visible on a short canvas.",
+   "fix": [
+    "packages/hud/src/menu/placePanels.ts",
+    "packages/hud/src/menu/panelCommands.ts",
+    "packages/hud/src/menu/chipRepeat.ts",
+    "packages/hud/src/menu/menuWidget.ts"
+   ],
+   "size": "design",
+   "cause": "intrinsic panel height is used without a scrolling viewport",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Space fails to activate a text row.",
+   "where": "packages/hud/src/menu/menuWidget.ts:103 (menuKey)",
+   "severity": "low",
+   "scenario": "Highlight an editable text row. Space does nothing while Ctrl+Enter starts editing. The shared DOM menu treats plain Space and Enter as activation and leaves Ctrl, Meta, and Alt chords out of menu activation.",
+   "size": "line",
+   "cause": "text activation bypasses the menu's key and modifier handling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/menu/menuWidget.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Modified Enter activates a text row.",
+   "where": "packages/hud/src/menu/menuWidget.ts:103 (menuKey)",
+   "severity": "low",
+   "scenario": "Highlight an editable text row. Space does nothing while Ctrl+Enter starts editing. The shared DOM menu treats plain Space and Enter as activation and leaves Ctrl, Meta, and Alt chords out of menu activation.",
+   "size": "line",
+   "cause": "text activation bypasses the menu's key and modifier handling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A long number display can draw over its stepper chips.",
+   "where": "packages/hud/src/menu/panelCommands.ts:161 (panelCommands)",
+   "severity": "medium",
+   "scenario": "Give a number row a long localized suffix such as ` milliseconds per frame`. The value is given a fixed cell, but the text command's width only controls alignment; it does not wrap or clip. The glyphs can cover both chip marks even though hit testing still treats those areas as steppers.",
+   "fix": [
+    "packages/hud/src/menu/valueRows.ts",
+    "packages/hud/src/menu/panelCommands.ts",
+    "packages/hud/src/menu/chipRepeat.ts"
+   ],
+   "size": "design",
+   "cause": "number text has an alignment box without a clip or fit policy",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Closing the menu retains the previous widget after focus moves elsewhere.",
+   "where": "packages/hud/src/menu/attachMenuHost.ts:43 (sync)",
+   "severity": "low",
+   "scenario": "Open the menu from a focused widget, click another HUD widget to dismiss the menu, then remove the original widget. The attachment still references the removed widget through returnTo until another host notification or detach. Dismissal should release the saved focus reference once focus has moved elsewhere.",
+   "size": "line",
+   "cause": "saved focus cleared only on restoration",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Equivalent palette colors can be announced as multiple checked radio rows.",
+   "where": "packages/hud/src/menu/colorPicker.ts:51 (withColorPickers)",
+   "severity": "low",
+   "scenario": "Supply a palette containing '#ff0000' and '#FF0000' and open a picker holding '#ff0000'. Both rows become checked menuitemradio entries because both normalize to the held color. The radio group should identify a single selected option. Exact duplicate palette strings also create duplicate row keys.",
+   "size": "function",
+   "cause": "palette identity uses raw input while selection uses normalized color",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/menu/colorPicker.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Button-anchored HUD menus ignore the requested opening side.",
+   "where": "packages/hud/src/menu/menuWidget.ts:134 (createMenuWidget)",
+   "severity": "medium",
+   "scenario": "Open a menu with an under rectangle and side 'top', with enough space both above and below. The HUD opens it below because it passes the rectangle without the side. The same request opens above through the DOM host.",
+   "fix": [
+    "packages/hud/src/menu/placePanels.ts"
+   ],
+   "size": "function",
+   "cause": "anchor options omit the side",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A held number chip keeps stepping after its submenu closes.",
+   "where": "packages/hud/src/menu/menuWidget.ts:151 (createMenuWidget)",
+   "severity": "medium",
+   "scenario": "Hold plus on a number row in a submenu, keep the pointer stationary, and press ArrowLeft to close the submenu. The scheduled repeat keeps calling the now-hidden row's setter until release, movement, or the bound. Once the chip is absent, the pointer is no longer over the held chip and repeating should stop.",
+   "fix": [
+    "packages/hud/src/menu/chipRepeat.ts",
+    "packages/hud/src/menu/menuWidget.ts"
+   ],
+   "size": "function",
+   "cause": "held chip target checked only on pointer events",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The HUD menu editor swallows the keyboard paste shortcut.",
+   "where": "packages/hud/src/menu/menuWidget.ts:99 (menuKey)",
+   "severity": "medium",
+   "scenario": "Copy a hex color, start editing the picker’s Hex row, and press Ctrl+V or Cmd+V. The editor returns handled and HUD focus wiring prevents the native paste. The hidden input also only forwards insertText and does not handle insertFromPaste. The clipboard text should replace the edit selection.",
+   "fix": [
+    "packages/hud/src/textInputHost.ts",
+    "packages/hud/src/menu/menuWidget.ts",
+    "packages/hud/src/menu/textEdit.ts"
+   ],
+   "size": "design",
+   "cause": "paste chord intercepted without a clipboard input path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A programmatically opened menu ignores outside presses when its canvas lacks DOM focus.",
+   "where": "packages/hud/src/menu/attachMenuHost.ts:62 (attachMenuHost)",
+   "severity": "medium",
+   "scenario": "Open the host from a toolbar button outside the canvas while that button retains DOM focus. The HUD internally focuses the menu, but pressing a different DOM button never changes HUD focus or blurs the canvas. The menu remains open despite the documented outside-press dismissal.",
+   "fix": [
+    "packages/hud/src/hud.ts",
+    "packages/hud/src/domFocus.ts"
+   ],
+   "size": "design",
+   "cause": "outside presses inferred only from HUD focus changes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An outside click that leaves focus unchanged fails to dismiss the menu.",
+   "where": "packages/hud/src/menu/attachMenuHost.ts:59 (attachMenuHost)",
+   "severity": "medium",
+   "scenario": "Open a HUD menu and press an external toolbar control that prevents pointerdown's default to preserve canvas focus, or an outside element while the menu was opened programmatically with DOM focus already elsewhere. The press never reaches the canvas focus listener, no HUD focus change occurs, and the menu stays open. The documented outside press should dismiss it.",
+   "fix": [
+    "packages/hud/src/menu/attachMenuHost.ts"
+   ],
+   "size": "function",
+   "cause": "outside dismissal relies on focus changes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The IME anchor stays at the previous caret position after a draw-time reflow.",
+   "where": "packages/hud/src/menu/menuWidget.ts:216 (createMenuWidget)",
+   "severity": "low",
+   "scenario": "Leave a text row in edit mode while the HUD font finishes loading, changing the panel's width and caret position. Drawing replaces the panel layout, but the text-input subscriber only hears revision changes, so the hidden input and its IME candidate anchor stay at the previous caret until the next edit event. The input should move with the drawn caret.",
+   "fix": [
+    "packages/hud/src/menu/menuWidget.ts",
+    "packages/hud/src/textInputHost.ts"
+   ],
+   "size": "function",
+   "cause": "layout changes bypass text-input notification",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Releasing a step-chip drag over a command runs that command.",
+   "where": "packages/hud/src/menu/menuWidget.ts:175 (pointer)",
+   "severity": "medium",
+   "scenario": "Hold a number row's plus chip, move down over Delete, and release. The move stops repetition, but the chip press armed generic row selection, so release runs Delete. A press consumed by a step chip should finish without choosing a different row.",
+   "size": "function",
+   "cause": "shared release arming for stepping and choosing",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Closing a menu can overwrite a newer HUD focus selection.",
+   "where": "packages/hud/src/menu/attachMenuHost.ts:44 (sync)",
+   "severity": "low",
+   "scenario": "Open a menu from widget A. Register a focus listener that focuses widget B when it hears the menu lose focus, then close the menu. hud.remove synchronously emits null, the listener focuses B, and giveBack immediately overrides B with A. The restored focus should be used only if no widget has taken focus during removal. Detach has the same sequence.",
+   "size": "function",
+   "cause": "focus ownership checked before reentrant removal",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Screen readers miss the shortcuts displayed beside HUD menu items.",
+   "where": "packages/hud/src/menu/accessibleMenu.ts:10 (labelOf)",
+   "severity": "low",
+   "scenario": "Open a menu with a Save item whose shortcut displays as Ctrl+S. The HUD paints the shortcut, but the accessibility tree exposes only Save. The DOM menu includes shortcut text in the accessible name, so its users can discover the binding.",
+   "fix": [
+    "packages/hud/src/menu/panelCommands.ts"
+   ],
+   "size": "function",
+   "cause": "shortcut text omitted from accessible label",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "hud.menu",
+ "carried": {
+  "area": "hud.menu",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1756334,
+    "minutes": 0.22081666666666666,
+    "at": "2026-11-26T05:06:58.829Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4927852000000001,
+    "minutes": 3.8632999999999997,
+    "at": "2026-11-29T02:15:22.133Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9051352,
+    "minutes": 2.47725,
+    "at": "2026-11-29T02:17:51.001Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9935170000000001,
+    "minutes": 2.8202000000000003,
+    "at": "2026-11-29T02:20:40.447Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.0905432000000002,
+    "minutes": 3.3387333333333333,
+    "at": "2026-11-29T02:24:00.922Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.1051019999999998,
+    "minutes": 3.4579166666666667,
+    "at": "2026-11-29T02:27:28.631Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3096998000000002,
+    "minutes": 3.23105,
+    "at": "2026-11-29T02:30:42.654Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.072317,
+    "minutes": 3.0535166666666664,
+    "at": "2026-11-29T02:33:46.021Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 761,
+ "firstArea": "hud.menu_1"
+}

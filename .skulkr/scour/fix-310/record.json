@@ -1,0 +1,372 @@
+{
+ "run": 310,
+ "area": "hud.menu.widget",
+ "commit": "c1feaffd22285439df8e9bd0f85b1d8d43402e63",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 24,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T01:24:12.733Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1feaffd22285439df8e9bd0f85b1d8d43402e63",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/panelCommands.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/widget.ts",
+      "packages/hud/src/accessibleMirror.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/attachMenuHost.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/attachMenuHost.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/attachMenuHost.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/attachMenuHost.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/attachMenuHost.ts",
+      "packages/hud/src/hud.ts",
+      "packages/hud/src/tool.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/hud.ts",
+      "packages/hud/src/domFocus.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/chipRepeat.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/chipRepeat.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/menuWidget.ts",
+      "packages/hud/src/domFocus.ts",
+      "packages/hud/src/menu/textEdit.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/colorPicker.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/colorPicker.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/textInputHost.ts",
+      "packages/hud/src/menu/menuWidget.ts",
+      "packages/hud/src/menu/textEdit.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/menuWidget.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/menuWidget.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/placePanels.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/chipRepeat.ts",
+      "packages/hud/src/menu/menuWidget.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/menuWidget.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/valueRows.ts",
+      "packages/hud/src/menu/textEdit.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/menuWidget.ts",
+      "packages/hud/src/textInputHost.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/attachMenuHost.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/menuEnv.ts",
+      "packages/hud/src/menu/textWidth.ts",
+      "packages/hud/src/menu/panelCommands.ts",
+      "packages/hud/src/menu/placePanels.ts",
+      "packages/hud/src/menu/accessibleMenu.ts",
+      "packages/hud/src/widget.ts",
+      "packages/hud/src/accessibleMirror.ts",
+      "packages/hud/src/menu/menuWidget.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/valueRows.ts",
+      "packages/hud/src/menu/panelCommands.ts",
+      "packages/hud/src/menu/chipRepeat.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 6bed0eacdc (guided)",
+     "sha": "6bed0eacdc"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 884628cb8d (guided)",
+     "sha": "884628cb8d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2b1ac5cca7 (guided)",
+     "sha": "2b1ac5cca7"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 2b1ac5cca7 (guided)",
+     "sha": "2b1ac5cca7"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 2b1ac5cca7 (guided)",
+     "sha": "2b1ac5cca7"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 1cba0fe5c0 (guided)",
+     "sha": "1cba0fe5c0"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1cba0fe5c0 (guided)",
+     "sha": "1cba0fe5c0"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 1cba0fe5c0 (guided)",
+     "sha": "1cba0fe5c0"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed b6558dd9d7 (guided)",
+     "sha": "b6558dd9d7"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed b6558dd9d7 (guided)",
+     "sha": "b6558dd9d7"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 39080fb1f3 (guided)",
+     "sha": "39080fb1f3"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed aa22c1045d (guided)",
+     "sha": "aa22c1045d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 5e99499d28 (guided)",
+     "sha": "5e99499d28"
+    },
+    {
+     "id": "D19",
+     "verdict": "not fixed",
+     "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 38fa5f1639 (guided)",
+     "sha": "38fa5f1639"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 38fa5f1639 (guided)",
+     "sha": "38fa5f1639"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed b6558dd9d7 (guided)",
+     "sha": "b6558dd9d7"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed a7ce278493 (guided)",
+     "sha": "a7ce278493"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed da73324248 (guided)",
+     "sha": "da73324248"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed df39e36726 (guided)",
+     "sha": "df39e36726"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed eb3152db9f (guided)",
+     "sha": "eb3152db9f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e3f6f2ffdc (guided)",
+     "sha": "e3f6f2ffdc"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 0154207442 (guided)",
+     "sha": "0154207442"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour310-hud.menu.widget-b1",
+   "verify": {
+    "ok": true,
+    "files": 47,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3602,
+     "total": 3602
+    },
+    "gui": true,
+    "tip": "8cd58d204a27384c8e815da05d31dfbf6e27ebd8"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 59.52118333333333,
+   "guided": true
+  }
+ ]
+}
