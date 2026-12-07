@@ -76,6 +76,12 @@ export function unitScale(unitSystem: UnitSystem, unit: Unit): Required<UnitScal
   return entryScale(entry);
 }
 
+/** The name `unitSystem` carries `unit` under: itself, or the name it is a catalog spelling of (`ft` for `′`). */
+export function systemNameOf(unitSystem: UnitSystem, unit: Unit): Unit | undefined {
+  if (Object.hasOwn(unitSystem.units, unit)) return unit;
+  return Object.keys(unitSystem.units).find((known) => unitSpellings(known).includes(unit));
+}
+
 function entryNamed(units: Readonly<UnitTable>, unit: Unit): UnitEntry | undefined {
   return Object.hasOwn(units, unit) ? units[unit] : undefined;
 }
