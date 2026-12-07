@@ -4981,3 +4981,10 @@ Calls the lanes made without a ruling:
   happens to match one this animator issued still passes, and is watched by that id.
 - 2026-12-06 (the fixer's call): `solveIk` throws a `RangeError` on an `iterations` that is not a whole number, as it
   does on a negative one. Taking the floor, so `0.5` runs no sweep, was the alternative.
+
+## Audit scour fix 320 (2026-12-06): ui's DOM focus scope
+
+- 2026-12-06 (the fixer's call): `createDomFocusScope` leaves an SVG element with a `tabindex` out of its tab order,
+  as its `FocusScope<HTMLElement>` type says its targets are HTML elements, so `focused`, `moveFocus`, and
+  `subscribeFocus` agree. Widening the targets to `HTMLElement | SVGElement` was the alternative, and would change
+  the type every caller reads.

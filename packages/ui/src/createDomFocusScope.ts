@@ -67,7 +67,7 @@ const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUM
 
 /**
  * Keyboard focus inside `root` as a headless `FocusScope`, the contract a HUD's widget focus answers too. Its
- * targets are the elements under `root`; Tab order is the browser's — a positive `tabindex` first, ascending, then
+ * targets are the HTML elements under `root`, so an SVG element with a `tabindex` is not one; Tab order is the browser's — a positive `tabindex` first, ascending, then
  * document order — over those not disabled, hidden, inert, unrendered (`display: none`, `visibility: hidden`) or
  * in a closed `<details>`, and one radio per named group: its checked one, else the first, or the last going back. Holds no state: it reads and moves the DOM's own focus.
  */
@@ -81,7 +81,7 @@ export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> 
     return activeIn(root) === el;
   };
   const orderFor = (direction: 'next' | 'prev') => tabSort(
-    oneRadioPerGroup([...root.querySelectorAll<HTMLElement>(TABBABLE)].filter(isTabbable), direction),
+    oneRadioPerGroup([...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter(isTabbable), direction),
     (el) => (el.tabIndex > 0 ? el.tabIndex : undefined),
   );
 
