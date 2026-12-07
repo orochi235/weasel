@@ -172,11 +172,15 @@ export function scaleEdges(
   const next = new Array<number>(n + 1);
   if (edge === 'max') {
     next[0] = edges[0];
-    for (let i = 0; i < n; i++) next[i + 1] = locked[i] && next[i] === edges[i] ? edges[i + 1] : next[i] + scaled(i);
+    for (let i = 0; i < n; i++) {
+      next[i + 1] = Math.min(at, locked[i] && next[i] === edges[i] ? edges[i + 1] : next[i] + scaled(i));
+    }
     next[n] = at;
   } else {
     next[n] = edges[n];
-    for (let i = n - 1; i >= 0; i--) next[i] = locked[i] && next[i + 1] === edges[i + 1] ? edges[i] : next[i + 1] - scaled(i);
+    for (let i = n - 1; i >= 0; i--) {
+      next[i] = Math.max(at, locked[i] && next[i + 1] === edges[i + 1] ? edges[i] : next[i + 1] - scaled(i));
+    }
     next[0] = at;
   }
   return next;

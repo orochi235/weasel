@@ -197,6 +197,12 @@ describe('scaleEdges', () => {
     expect(next[2]).toBe(1.6e308);
   });
 
+  it('keeps a collapsed last band collapsed rather than running it backward', () => {
+    const next = scaleEdges([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10], Array(11).fill(false), 'max', 7)!;
+    for (let i = 1; i < next.length; i++) expect(next[i]).toBeGreaterThanOrEqual(next[i - 1]!);
+    expect(next.at(-1)).toBe(7);
+  });
+
   it('moves an end whose new span rounds to the old one', () => {
     expect(scaleEdges([0, 100], [false], 'min', 1e-15)).toEqual([1e-15, 100]);
   });
