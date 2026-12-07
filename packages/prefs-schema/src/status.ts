@@ -162,11 +162,18 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     if (!status.shown) hidden.add(path);
     if (!status.enabled) disabled.add(path);
     const kept = members(node.members, prefix, owner, holds, path);
-    if (Object.keys(kept).length === 0 && !keepEmpty) return null;
+    if (Object.keys(kept).length === 0 && !keepEmpty) return unmarked(path);
     return kept === node.members ? node : { ...node, members: kept };
   };
 
-  return { disabled, hidden, active, leaf, inside, members };
+  /** Nothing, for a node at `path` dropped after it was marked, now unmarked: the marks name only what is kept. */
+  const unmarked = (path: string): null => {
+    hidden.delete(path);
+    disabled.delete(path);
+    return null;
+  };
+
+  return { disabled, hidden, active, leaf, inside, members, unmarked };
 }
 
 /**
@@ -211,7 +218,7 @@ export function applyPrefConditions<T extends PrefGroup | PrefSection>(
       changed ||= kept !== child;
       if (kept !== null) setOwnPrefValue(children, key, kept);
     }
-    if (Object.keys(children).length === 0 && !keepEmpty && path !== '') return null;
+    if (Object.keys(children).length === 0 && !keepEmpty && path !== '') return walk.unmarked(path);
     return changed ? { ...node, children } : node;
   };
 
