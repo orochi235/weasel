@@ -7,7 +7,8 @@ import { Dialog } from '../components/Dialog';
 import { Select } from '../components/Select';
 import { Tooltip, TooltipTrigger } from '../components/Tooltip';
 import { Popover } from '../components/Popover';
-import { OverlayPortalProvider, useOverlayPortal } from './portalHost';
+import { createPortal } from 'react-dom';
+import { OverlayPortalProvider, useOverlayPortal, useReactAriaPortalTarget } from './portalHost';
 import { renderWithIcons } from '../testing/withIcons';
 
 /**
@@ -219,6 +220,31 @@ describe('a bare Popover under two portal providers', () => {
     } finally {
       outer.remove();
       inner.remove();
+    }
+  });
+});
+
+function BodyTarget({ seen }: { seen: (target: Element | null) => void }) {
+  seen(useReactAriaPortalTarget());
+  return null;
+}
+
+function SaysBody({ seen }: { seen: (target: Element | null) => void }) {
+  const { anchor, provide, ready } = useOverlayPortal(null);
+  return <>{anchor}{ready ? provide(<BodyTarget seen={seen} />) : null}</>;
+}
+
+describe('an overlay told to portal to the body', () => {
+  it("portals to the body of the document it is rendered in, an iframe's", () => {
+    const iframe = document.body.appendChild(document.createElement('iframe'));
+    const inner = iframe.contentDocument!;
+    const targets: (Element | null)[] = [];
+    try {
+      renderWithIcons(<>{createPortal(<SaysBody seen={(t) => targets.push(t)} />, inner.body)}</>);
+      expect(targets.length).toBeGreaterThan(0);
+      expect(targets.every((t) => t === inner.body)).toBe(true);
+    } finally {
+      iframe.remove();
     }
   });
 });
