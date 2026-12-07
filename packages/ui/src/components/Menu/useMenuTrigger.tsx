@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { useCallback, useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useLatest } from '@weasel-js/react';
 import { pressedElementOf } from '@weasel-js/gestures';
@@ -38,6 +38,7 @@ export interface MenuTrigger {
  *  disabled, an open menu closes and none opens. */
 export function useMenuTrigger(portalContainer?: Element | null, held = false): MenuTrigger {
   const [open, setOpen] = useState<OpenMenu | null>(null);
+  if (held && open !== null) setOpen(null);
   // Opened silently: it takes focus only once the reader moves focus into it.
   const [quiet, setQuiet] = useState(false);
   const quietNow = useRef(false);
@@ -62,8 +63,6 @@ export function useMenuTrigger(portalContainer?: Element | null, held = false): 
     setQuiet(silent);
     return true;
   }, [heldNow]);
-  const isShown = open !== null;
-  useEffect(() => { if (held && isShown) close(); }, [held, isShown, close]);
 
   const inside = useCallback((t: EventTarget | null) => isNode(t) && button.current?.contains(t) === true, []);
   const isOpen = useLatest(open !== null);
@@ -88,8 +87,7 @@ export function useMenuTrigger(portalContainer?: Element | null, held = false): 
     if (!swallow) show(build(), e.detail === 0 ? 'keyboard' : 'pointer', false, side);
   }, [show]);
 
-  // Not drawn from the render that holds it, so no row of it runs before the effect above closes it.
-  const portal = open && target && !held
+  const portal = open && target
     ? createPortal(<OpenPanels key={open.seq} open={open} close={close} takeFocus={!quiet} labelledBy={id} inside={inside} />, target)
     : null;
   return { button, id, open: open !== null, show, close, press, click, anchor, portal };
