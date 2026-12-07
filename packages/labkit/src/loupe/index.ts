@@ -12,7 +12,7 @@ export type {
 export { createCanvasSource, loupeExtent, placeBand } from '@weasel-js/loupe';
 export type { LoupeKitSettings } from '../kitSettings';
 export type { LabBodyMarker } from '../lab/labBody';
-export type { LensCamera, SourceRect } from './canvasLens';
+export type { BackingScale, LensCamera, SourceRect } from './canvasLens';
 export { drawCanvasLens, lensCamera, lensSourceRect, stackSources } from './canvasLens';
 export type { CloneSource, CloneSourceOptions } from './lens/cloneSource';
 export { createCloneSource } from './lens/cloneSource';
