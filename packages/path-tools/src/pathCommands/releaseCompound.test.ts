@@ -128,7 +128,8 @@ describe('releaseCompoundAction', () => {
     const kid = scene.add({ kind: 'mark', layer: 'default', parent: asNodeId('compound'), pose: box(25), data: { path: square(25) } });
     const out = release('compound');
     expect(scene.get(kid)).toBeDefined();
-    expect(scene.get(kid)!.pose).toEqual(box(25));
+    // Placed at 25 inside the compound path at 20, it stays drawn at 45, now inside the group at 0.
+    expect(scene.get(kid)!.pose).toEqual(box(45));
     expect(scene.childrenOf(g)).toEqual([asNodeId('below'), ...out, kid, asNodeId('above')]);
   });
 
