@@ -326,7 +326,7 @@ describe('the last operation', () => {
     expect(op.schema.children.by).toBe(WIDEN_PARAMS.children.by);
     expect(op.values).toEqual({ tint: 2, by: 3 });
     act(() => { store.adjust({ tint: 5 }); });
-    expect(kept.at(-1)).toEqual({ tint: 5, by: 3 });
+    expect(kept.at(-1)).toEqual({ tint: 5 });
     expect(doc.width).toBe(13);
     live = false;
     act(() => { store.dismiss(); registry.trigger(dynamicActionId('widen'), { by: 1 }); });
@@ -345,7 +345,7 @@ describe('the last operation', () => {
     owner = 'b';
     act(() => { registry.trigger(dynamicActionId('widen'), { by: 0 }); });
     act(() => { store.adjust({ by: 4 }); });
-    expect(kept.at(-1)).toMatchObject({ owner: 'a', by: 4 });
+    expect(kept.at(-1)).toEqual({ owner: 'a', by: 4 });
     // The tuning made again, as a refreshed tool set makes it.
     act(() => { release(); registry.tune('widen', { ...tuning }); });
     act(() => { store.adjust({ by: 5 }); });

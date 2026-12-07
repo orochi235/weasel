@@ -32,8 +32,9 @@ export interface LastOperationStore {
   /**
    * Undo the operation's entry, put back the selection it ran on, and run it again with `patch` laid over its
    * values (a gesture is replayed by its handle), keeping the entry that makes in place of the old one: the
-   * history, or the journal open on it, still holds one entry for it. Each tuning that keeps the merged values is
-   * handed them (`ActionTuning.keep`); for an action none keeps, they become its params for the rest of the
+   * history, or the journal open on it, still holds one entry for it. Each tuning that keeps the action's params
+   * is handed the leaves `patch` sets, nested (`ActionTuning.keep`), so a value the panel did not touch is not
+   * written over a newer one; for an action none keeps, the merged values become its params for the rest of the
    * session, under any tuning. Returns whether it ran.
    */
   adjust(patch: Readonly<Record<string, unknown>>): boolean;
@@ -173,6 +174,14 @@ function withValues(params: Readonly<Record<string, unknown>> | undefined, value
   return out;
 }
 
+/** The leaves of the form `values` covers that `patch` sets, as `patch` sets them: what a panel change changed,
+ *  rather than every value the rerun took. */
+function patchedLeaves(patch: Readonly<Record<string, unknown>>, values: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [path, value] of Object.entries(patch)) if (Object.hasOwn(values, path)) setOwn(out, path, value);
+  return out;
+}
+
 /** The store one actions tree keeps at its root. `onSession` is told when an action's session params change. */
 export class LastOperationKeeper implements LastOperationStore {
   private held: Held | null = null;
@@ -250,7 +259,7 @@ export class LastOperationKeeper implements LastOperationStore {
       return false;
     }
     held.op = { ...held.op, values };
-    if (!held.keep(nestPrefValues(values))) this.remember(held.op.id, values);
+    if (!held.keep(nestPrefValues(patchedLeaves(patch, values)))) this.remember(held.op.id, values);
     // More than one entry: the next adjustment could undo only one of them.
     if (!clean) this.dismiss();
     else this.listeners.emit();
