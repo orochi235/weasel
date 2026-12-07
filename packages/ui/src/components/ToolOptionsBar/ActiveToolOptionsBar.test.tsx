@@ -51,6 +51,18 @@ describe('ActiveToolOptionsBar', () => {
     expect(values.get('brush').radiusPx).toBe(41);
   });
 
+  it('shows a nested option its own edit wrote, on the next render', () => {
+    const nested = defineTool({
+      id: 'nested',
+      presentation: { label: 'Nested' },
+      options: { actionId: 'brush', prefs: pref.group('Nested', { Brush: pref.group('Brush', { radius: pref.number('Radius', 8, { min: 1, max: 50, step: 1, control: 'slider' }) }) }) },
+    });
+    const values = createToolOptionValues();
+    renderWithIcons(<ActiveToolOptionsBar tool={nested} values={values} />);
+    act(() => { fireEvent.change(screen.getByRole('slider', { name: /Radius/ }), { target: { value: '30' } }); });
+    expect(screen.getByRole('slider', { name: /Radius/ })).toHaveValue('30');
+  });
+
   it('follows a step made elsewhere, such as a key', () => {
     const values = createToolOptionValues();
     renderWithIcons(<ActiveToolOptionsBar tool={brush} values={values} />);
