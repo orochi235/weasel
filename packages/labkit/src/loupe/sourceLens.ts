@@ -65,6 +65,24 @@ export function sourceBoxIn(source: CanvasSource, host: HTMLElement | null): Rec
   return { x: 0, y: 0, width: box?.width ?? c.width, height: box?.height ?? c.height };
 }
 
+type Sized = Partial<
+  Record<'videoWidth' | 'videoHeight' | 'naturalWidth' | 'naturalHeight' | 'displayWidth' | 'displayHeight', number>
+> & { width?: unknown; height?: unknown };
+
+/** A length an image source states, as a number: an `<svg:image>` states an animated length. */
+const lengthOf = (v: unknown): number =>
+  typeof v === 'number' ? v : ((v as { baseVal?: { value?: number } } | null)?.baseVal?.value ?? 0);
+
+/** The size `drawImage` reads `image` at: a video's or image's intrinsic size, which its `width` and `height`
+ *  (attributes, or zero) need not be. */
+export function imageSizeOf(image: CanvasImageSource): { width: number; height: number } {
+  const i = image as Sized;
+  if (typeof i.videoWidth === 'number') return { width: i.videoWidth, height: i.videoHeight ?? 0 };
+  if (typeof i.naturalWidth === 'number') return { width: i.naturalWidth, height: i.naturalHeight ?? 0 };
+  if (typeof i.displayWidth === 'number') return { width: i.displayWidth, height: i.displayHeight ?? 0 };
+  return { width: lengthOf(i.width), height: lengthOf(i.height) };
+}
+
 /** Whether `box` covers any area: a canvas that is not shown has none, and nothing to read. */
 export const hasArea = (box: Rect): boolean => box.width > 0 && box.height > 0;
 
@@ -89,13 +107,7 @@ export function drawSourceLens(
   const frame = hasArea(box) ? source.frame() : null;
   if (frame) {
     // The frame's own size: a capture taken before the canvas was resized still covers the box.
-    const { sx, sy, sw, sh } = sourceRegion(
-      aim,
-      factor,
-      diameter,
-      box,
-      frame as { width: number; height: number },
-    );
+    const { sx, sy, sw, sh } = sourceRegion(aim, factor, diameter, box, imageSizeOf(frame));
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame, sx, sy, sw, sh, 0, 0, width, height);
   }

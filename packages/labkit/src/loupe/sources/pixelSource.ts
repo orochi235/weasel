@@ -10,6 +10,7 @@ import { contentBoxOf } from '@weasel-js/routing';
 import {
   drawSourceLens,
   hasArea,
+  imageSizeOf,
   type LoupeSource,
   resolveLoupeSource,
   sourceBoxIn,
@@ -153,8 +154,7 @@ export function createPixelSource<C>({
       if (!frame) return { reason: NO_FRAME };
       const aim = aimIn(el, request.reticle);
       // Read now: the canvas can be resized while the bitmap is made, and the crop is taken at this size.
-      const { width, height } = frame as { width: number; height: number };
-      const backing = { width, height };
+      const backing = imageSizeOf(frame);
       const rect = wholePixels(sourceRegion(aim, request.factor, request.size, box, backing));
       const { sx, sy, sw, sh } = rect;
       const bitmap = await captureRect(slotDocument(el), [frame], rect);

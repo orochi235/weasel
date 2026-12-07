@@ -139,6 +139,23 @@ describe('createPixelSource', () => {
     expect(got).toMatchObject({ dpr: 2, box: { width: 20, height: 10 }, at: { x: 10, y: 5 } });
   });
 
+  it('crops a video frame by its intrinsic size, not its width attribute', async () => {
+    const made: number[][] = [];
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async (_src: unknown, ...args: number[]) => {
+        made.push(args);
+        return { close() {} };
+      }),
+    );
+    const video = { videoWidth: 400, videoHeight: 200, width: 0, height: 0 };
+    const { source } = fakeSource(video as unknown as { width: number; height: number });
+    const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+    const got = await pixels.capture?.({ ...request, reticle: { x: 100, y: 50 } });
+    expect(made[0]).toEqual([180, 90, 40, 20]);
+    expect(got).toMatchObject({ dpr: 2, box: { width: 20, height: 10 } });
+  });
+
   it('holds a captured canvas for a while after a capture, with no cell attached', async () => {
     vi.useFakeTimers();
     vi.stubGlobal(

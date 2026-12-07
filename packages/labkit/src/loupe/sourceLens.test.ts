@@ -149,6 +149,33 @@ describe('drawSourceLens', () => {
     expect(drawImage).toHaveBeenCalledWith(frame, 45, 20, 10, 10, 0, 0, 40, 40);
   });
 
+  it('crops a video frame by its intrinsic size, not its width attribute', () => {
+    const frame = { videoWidth: 640, videoHeight: 320, width: 0, height: 0 };
+    const source = {
+      canvas: { width: 0, height: 0 },
+      frame: () => frame,
+    } as unknown as Parameters<typeof drawSourceLens>[1]['source'];
+    const drawImage = vi.fn();
+    const ctx = {
+      save() {},
+      restore() {},
+      setTransform() {},
+      clearRect() {},
+      drawImage,
+      imageSmoothingEnabled: true,
+    } as unknown as CanvasRenderingContext2D;
+    drawSourceLens(ctx, {
+      aim: { x: 160, y: 80 },
+      factor: 4,
+      diameter: 40,
+      dpr: 1,
+      source,
+      box: { x: 0, y: 0, width: 320, height: 160 },
+    });
+    // 10 CSS px around the aim, at 2 intrinsic px per CSS px.
+    expect(drawImage).toHaveBeenCalledWith(frame, 310, 150, 20, 20, 0, 0, 40, 40);
+  });
+
   it('draws nothing from a canvas whose box has no area', () => {
     const source = {
       canvas: { width: 200, height: 100 },
