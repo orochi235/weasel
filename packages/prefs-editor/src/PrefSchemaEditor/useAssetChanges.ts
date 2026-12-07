@@ -45,6 +45,10 @@ function changesText(assetSet: AssetSet, each: readonly AssetChanges[]): string 
   return each.map(({ id, changes }) => `${assetOf(assetSet, id)!.label}\n${formatChanges(changes)}`).join('\n\n');
 }
 
+/** What an asset set says of each asset beside its root, which the panes and `sends` read: one string to compare. */
+const labelsOf = (assetSet: AssetSet): string =>
+  JSON.stringify(assetSet.assets.map((a) => [a.id, a.label, a.kind, a.readOnly === true, a.kind === 'layout' ? a.over : null]));
+
 /**
  * The changes from `base` to `assetSet`. An asset set `same` as the last one is not looked at again, so what the
  * panes are handed keeps its identity under a host that makes its asset set anew each time it draws. `report` is
@@ -56,7 +60,7 @@ export function useAssetChanges(
   sends?: (asset: Asset) => boolean,
 ): AssetSetChanges {
   const [held, setHeld] = useState(assetSet);
-  const current = held === assetSet || same(held, assetSet) ? held : assetSet;
+  const current = held === assetSet || (same(held, assetSet) && labelsOf(held) === labelsOf(assetSet)) ? held : assetSet;
   if (current !== held) setHeld(current);
   const [tracked, setTracked] = useState(() => ({ base, origins: trackOrigins(base) }));
   const track = tracked.base === base ? tracked : { base, origins: trackOrigins(base) };
