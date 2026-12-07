@@ -89,3 +89,15 @@ describe('a trial clock reopened for a change of what it opens with', () => {
     expect(mix).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('a trial clock redeclared from config', () => {
+  it('resets to the rate its current declaration opens at', async () => {
+    await mount((n) => ({ duration: 1000, rate: n > 0 ? 0 : 1, speed: 1 }));
+    const was = handle;
+    await config(1);
+    expect(handle).toBe(was);
+    expect(clockOf().rate).toBe(1);
+    act(() => handle?.reset());
+    expect(clockOf().rate).toBe(0);
+  });
+});

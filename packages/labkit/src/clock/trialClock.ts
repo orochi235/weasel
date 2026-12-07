@@ -20,9 +20,9 @@ export type TrialClockHandle = ClockHandle;
 /** A trial's clock, opened from its declaration. */
 export const createTrialClock = createClock;
 
-/** What a declaration sets that a clock takes up in place, through `declare`. */
+/** What a declaration sets that a clock takes up in place, through `declare`: `rate` as the one `reset` opens at. */
 export const declaredShape = (s: ClockSpec): string =>
-  `${s.duration}|${s.origin ?? 0}|${s.loop ?? false}|${declaredSpeed(s)}`;
+  `${s.duration}|${s.origin ?? 0}|${s.loop ?? false}|${declaredSpeed(s)}|${s.rate ?? 0}`;
 
 /** What a declaration sets that only a clock opened from it has; a change to any of it is a new clock. A `mix`
  *  counts by whether there is one, as one written inline is a new function each render. */

@@ -136,10 +136,10 @@ export interface ClockHandle {
   mix: ClockedMix | null;
   /** `ClockSpec.step`. */
   step?: number | undefined;
-  /** Back to where it opened, at the declared rate — a Reset,
+  /** Back to where it opened, at the last declared rate — a Reset,
    *  allowed on a clock that is not seekable. */
   reset(): void;
-  /** Takes up `spec`'s `duration`, `origin` and `speed`, and its `loop` when
+  /** Takes up `spec`'s `duration`, `origin` and `speed`, its `rate` as the one `reset` opens at, and its `loop` when
    *  that differs from the last declaration's. Keeps the pass and the time
    *  shown within it (`origin` plus ms into the pass), clamped to the new pass
    *  and run; a run that was or becomes endless keeps `elapsed`, clamped, as
