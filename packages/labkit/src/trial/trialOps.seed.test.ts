@@ -3,7 +3,7 @@ import { AUTO } from '../config/auto';
 import { f } from '../config/builder';
 import { defineInstrument } from '../instrument/defineInstrument';
 import type { Instrument } from '../instrument/types';
-import { addTrial, resetTrial } from './trialOps';
+import { addTrial, cloneTrial, resetTrial } from './trialOps';
 
 const mapped: Instrument<{ count: number }, Map<string, number>> = {
   name: 'Mapped',
@@ -34,5 +34,21 @@ describe('a trial opening with a setting auto', () => {
     const id = added[0]?.id ?? '';
     const reset = resetTrial(added, id, [windowed as Instrument]);
     expect(reset[0]?.state).toEqual({ slots: 20 });
+  });
+});
+
+describe('cloneTrial', () => {
+  it('owns its reset seed and its marks rather than sharing them with the original', () => {
+    const opened = addTrial([], [windowed as Instrument], 'Windowed', {
+      config: { size: 4 },
+    });
+    const source = opened[0];
+    if (!source) throw new Error('expected a trial');
+    const marked = [{ ...source, annotations: { marks: [{ at: { x: 1 } }] } }];
+    const [original, copy] = cloneTrial(marked, source.id);
+    expect(copy?.configSeed).toEqual(original?.configSeed);
+    expect(copy?.configSeed).not.toBe(original?.configSeed);
+    expect(copy?.annotations).toEqual(original?.annotations);
+    expect(copy?.annotations).not.toBe(original?.annotations);
   });
 });

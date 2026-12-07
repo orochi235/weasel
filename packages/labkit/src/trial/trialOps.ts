@@ -1,7 +1,7 @@
 import { withoutMarkHistory } from '../annotations/history';
 import { isAuto } from '../config/auto';
 import { resolveAutoConfig, startAutoPathsOf } from '../config/autoConfig';
-import { fillConfigDefaults, isRecord, setOwn } from '../config/path';
+import { copyTree, fillConfigDefaults, isRecord, setOwn } from '../config/path';
 import { defaultConfigOf } from '../instrument/defineInstrument';
 import { unruledConfigSchema } from '../instrument/serializers';
 import type { Instrument, InstrumentList } from '../instrument/types';
@@ -137,7 +137,7 @@ export function cloneTrial(trials: TrialRecord[], id: string): TrialRecord[] {
   const source = trials[sourceIdx];
   if (!source) return trials;
   const clone: TrialRecord = {
-    ...withoutUndo(source),
+    ...copyTree(withoutUndo(source)),
     id: newId(),
     config: structuredClone(source.config),
     state: structuredClone(source.state),
