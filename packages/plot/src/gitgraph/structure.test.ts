@@ -116,4 +116,11 @@ describe('gitgraph structure', () => {
     expect(() => setGitCommandField(picked, 0, 'id', '#1')).toThrow(/already has id "#1"/);
     expect(setGitCommandField(anon, 1, 'id', '#1').commands[1]).toEqual({ kind: 'commit', id: '#1' });
   });
+
+  it('keeps a later commit\'s explicit id valid when an earlier commit\'s id is cleared', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [{ kind: 'commit', id: 'A' }, { kind: 'commit', id: '#0' }] };
+    const cleared = setGitCommandField(d, 0, 'id', undefined);
+    expect(cleared.commands[0]).toEqual({ kind: 'commit' });
+    expect(replayGitGraph(cleared).error).toBeUndefined();
+  });
 });

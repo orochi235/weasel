@@ -10,6 +10,12 @@ describe('replayGitGraph, shrunk', () => {
     expect(h.commits.map((c) => c.id)).toEqual(['#2', '#1', '#3']);
   });
 
+  it('names a commit given no id past an id a later command gives', () => {
+    const h = replayGitGraph({ kind: 'gitgraph', commands: [{ kind: 'commit' }, { kind: 'commit', id: '#0' }] });
+    expect(h.error).toBeUndefined();
+    expect(h.commits.map((c) => c.id)).toEqual(['#1', '#0']);
+  });
+
   it('places a branch whose order is NaN as one with none', () => {
     const orders = [Number.NaN, 5, 1, Number.NaN, 0];
     const commands: GitCommand[] = [{ kind: 'commit' }];

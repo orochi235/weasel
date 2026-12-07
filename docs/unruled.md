@@ -1482,6 +1482,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-07 (my call, scour fix 349): a git graph commit with no id skips every `#n` a commit or merge command gives
+  as its id, later ones too, so clearing or adding an id never makes a later explicit id collide. A graph whose later
+  explicit `#n` used to stop the replay now runs, and its anonymous commits before that point can take other ids.
+
 - 2026-12-06 (my call, scour fix 321): a trial's `useTrialConfigChange` handlers run for a write to a setting its
   config is drawn over (`over`), inside the write's step, handed the trial's config with that setting's shared value
   at its path, after and before. The instrument's `onConfigChange` still does not run for one. Why: the hook promises
