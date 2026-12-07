@@ -49,7 +49,7 @@ describe('SMIL values', () => {
       + '<animate attributeName="offset" values="0%;100%" dur="1s" fill="freeze"/></stop></linearGradient>'
       + '<rect width="5" height="5" fill="url(#g)"/></svg>',
     );
-    const track = clip?.tracks.find((t) => t.target === 's.offset') as { keys: { value: unknown }[] } | undefined;
+    const track = clip?.tracks.find((t) => (t as { target?: string }).target === 's.offset') as { keys: { value: unknown }[] } | undefined;
     expect(track?.keys.map((k) => k.value)).toEqual([0, 1]);
   });
 
