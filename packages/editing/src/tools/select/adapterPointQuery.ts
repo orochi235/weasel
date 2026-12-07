@@ -1,7 +1,7 @@
-import { transformPoint, boundsOfPath, meanScale, pathContainsPoint, rectContainsPoint } from '@weasel-js/geom';
-import { shapeCoversPoint, ownClipOf } from '@weasel-js/core';
+import { transformPoint, boundsOfPath, meanScale, pathContainsPoint, rectContainsPoint, poseFrameOf, poseFrameInverseOf } from '@weasel-js/geom';
+import { shapeCoversPoint, ownClipOf, findShapeInk } from '@weasel-js/core';
 import type { PickQuery } from '@weasel-js/core';
-import { poseDescriptorForNode, type PoseDescriptor, toPlane } from '@weasel-js/core/engine';
+import { framedBounds, poseDescriptorForNode, type PoseDescriptor, toPlane } from '@weasel-js/core/engine';
 import type { SceneNode as Node } from '@weasel-js/core/engine';
 
 /**
@@ -11,8 +11,9 @@ import type { SceneNode as Node } from '@weasel-js/core/engine';
  * painter with no `silhouette` — or one that returns null, as text-tools' `kit:text` does
  * for an empty node — keeps the AABB answer.
  *
- * The AABB pre-filter is grown by the slop: a shape's outline, and the slop
- * around it, reach outside the shape's own bounds.
+ * The box pre-filter is tested in the pose's own frame, so a rotated shape is
+ * hit where it is drawn, and grown by the slop and, under `preciseLeaves`, by
+ * how far the painter's stroke reaches past the outline.
  *
  * A node that derives its path is tested against that path's box: its own pose
  * is a placeholder, and the box of a straight route has no area to land in
@@ -26,9 +27,12 @@ export function adapterPointQuery<TPose>(
     hits: (node, pose, derived, inherited, shapes) => {
       const b = derived ? boundsOfPath(derived) : poseDescriptorForNode(d, node).getBounds(pose);
       if (node.kind !== 'group') {
-        const slop = preciseLeaves || derived ? t : 0;
-        if (!(px >= b.x - slop && px <= b.x + b.width + slop
-              && py >= b.y - slop && py <= b.y + b.height + slop)) {
+        const local = derived ? { x: px, y: py } : inFrameOf(poseDescriptorForNode(d, node), pose, px, py);
+        if (!local) return false;
+        const ink = preciseLeaves ? findShapeInk(node as Node<unknown, string, TPose>, pose, { inherited, shapes, derivedPath: derived }) : null;
+        const slop = (preciseLeaves || derived ? t : 0) + (ink ? ink.outset + (ink.outsetPx ?? 0) : 0);
+        if (!(local.x >= b.x - slop && local.x <= b.x + b.width + slop
+              && local.y >= b.y - slop && local.y <= b.y + b.height + slop)) {
           return false;
         }
         if (!preciseLeaves) return true;
@@ -54,4 +58,15 @@ export function adapterPointQuery<TPose>(
     },
   });
   return pointQuery;
+}
+
+/** (px, py) taken back through the rotation and `transform` the pose is drawn in, into its own box's frame; null for a
+ *  pose whose frame is singular, which draws nothing. */
+function inFrameOf<TPose>(d: PoseDescriptor<TPose>, pose: TPose, px: number, py: number): { x: number; y: number } | null {
+  const framed = framedBounds(pose, d);
+  if (!poseFrameOf(framed)) return { x: px, y: py };
+  const back = poseFrameInverseOf(framed);
+  if (!back) return null;
+  const [x, y] = transformPoint(back, px, py);
+  return { x, y };
 }
