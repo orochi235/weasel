@@ -1,0 +1,657 @@
+{
+ "area": "labkit.trial.history",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/trial/loupeSwitch.ts",
+  "packages/labkit/src/trial/renderContext.ts",
+  "packages/labkit/src/trial/trialConfigChange.ts",
+  "packages/labkit/src/trial/trialContent.tsx",
+  "packages/labkit/src/trial/trialEdit.ts",
+  "packages/labkit/src/trial/trialEditOp.ts",
+  "packages/labkit/src/trial/trialHistory.ts",
+  "packages/labkit/src/trial/trialHistoryOf.ts",
+  "packages/labkit/src/trial/trialOps.ts",
+  "packages/labkit/src/trial/trialTitle.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085328,
+   "minutes": 0.147,
+   "at": "2026-12-05T22:41:06.483Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3665588,
+   "minutes": 2.6247833333333332,
+   "at": "2026-12-05T22:43:45.083Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.38003839999999994,
+   "minutes": 2.5509999999999997,
+   "at": "2026-12-05T22:46:18.444Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.38707880000000006,
+   "minutes": 2.578933333333333,
+   "at": "2026-12-05T22:48:53.463Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4619972,
+   "minutes": 3.4060333333333332,
+   "at": "2026-12-05T22:52:18.111Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Unmounting one history consumer removes the registration for a shared history that another consumer still uses.",
+   "where": "packages/labkit/src/trial/trialHistory.ts:119",
+   "severity": "medium",
+   "scenario": "Two mounted views register the same history. When one unmounts, Trial Undo and Redo can fall back to another history or become unavailable.",
+   "cause": "Cleanup removes every registration matching the departing source.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "An eyedropper rearms itself when the lab loupe returns",
+   "where": "packages/labkit/src/trial/loupeSwitch.ts:90 (useLoupeSwitch)",
+   "severity": "medium",
+   "scenario": "Turn on Eyedropper, disable the lab's loupe preset, and reenable it with the trial still mounted. The next stage click is captured for color picking even though the last loupe going away is supposed to turn the toggles off.",
+   "fix": [
+    "packages/labkit/src/trial/loupeSwitch.ts"
+   ],
+   "size": "function",
+   "cause": "eyedropper state survives loupe teardown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Unmounting a shared sampler registration changes which remaining sampler wins",
+   "where": "packages/labkit/src/trial/loupeSwitch.ts:51 (createLabLoupeSwitch)",
+   "severity": "low",
+   "scenario": "Register a reusable sampler A, a different sampler B, and then A again. Clean up the newest registration. The switch keeps sampling A because indexOf removes the oldest registration, even though B is now the newest surviving registration.",
+   "fix": [
+    "packages/labkit/src/trial/loupeSwitch.ts"
+   ],
+   "size": "function",
+   "cause": "callback identity substituted for registration identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Hooks in the instrument render callback miss the trial providers",
+   "where": "packages/labkit/src/trial/trialContent.tsx:59 (renderTrialContent)",
+   "severity": "medium",
+   "scenario": "An instrument calls useTrialConfigChange directly in its render callback to apply a setting to its scene. TrialRuntime invokes the callback before rendering TrialBodyScope, so the hook sees no config-change slot and the setting never reaches the scene. The same call placement leaves useTrialHistory without the trial's slot and useTrialTitle without the trial's title. A component returned by the callback can see those providers.",
+   "fix": [
+    "packages/labkit/src/trial/Trial.tsx",
+    "packages/labkit/src/trial/useTrialBody.tsx",
+    "packages/labkit/src/trial/trialContent.tsx"
+   ],
+   "size": "design",
+   "cause": "callback executed above its context providers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A setting written during layout is missed by the config-change hook",
+   "where": "packages/labkit/src/trial/trialConfigChange.ts:23 (useTrialConfigChange)",
+   "severity": "medium",
+   "scenario": "A body component registers a config-change handler and then calls ctx.setConfig during its initial layout effect to initialize a setting measured from the host. The write lands while the handler list is still empty because registration waits for the passive effect. The setting is stored but its derived edit never runs.",
+   "fix": [
+    "packages/labkit/src/trial/trialConfigChange.ts"
+   ],
+   "size": "function",
+   "cause": "passive registration occurs after layout writes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Undo snapshots strip class state even for an instrument with a serializer",
+   "where": "packages/labkit/src/trial/trialEditOp.ts:69 (trialEditOf)",
+   "severity": "medium",
+   "scenario": "An instrument uses a class instance for state and supplies serialize and deserialize to round-trip it. After a config change and Undo, the restored state is a plain object because the in-memory snapshot and its write-back both use structuredClone. A render calling a method on that state throws.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialSnapshot.ts",
+    "packages/labkit/src/state/savedUndo.ts",
+    "packages/labkit/src/trial/trialEditOp.ts"
+   ],
+   "size": "design",
+   "cause": "generic cloning bypasses the instrument state codec",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Adding a trial replaces non-record config defaults with an empty object",
+   "where": "packages/labkit/src/trial/trialOps.ts:100 (addTrial)",
+   "severity": "medium",
+   "scenario": "Define an instrument with defaultConfig returning a Map and initialState reading config.get('count'). Add it with no seed. splitAutoSeed still returns an empty object, which fillConfigDefaults treats as the supplied value over the Map default. initialState throws because it receives an object without get. Reset's seedless path would retain the Map.",
+   "fix": [
+    "packages/labkit/src/trial/trialOps.ts"
+   ],
+   "size": "function",
+   "cause": "absent seed converted into an explicit object override",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Add and Reset initialize state with pinned defaults for auto settings",
+   "where": "packages/labkit/src/trial/trialOps.ts:101 (addTrial)",
+   "severity": "medium",
+   "scenario": "A window size defaults to 10, its starting-auto resolver returns 20, and initialState allocates a buffer of the configured size. Add or Reset allocates 10 slots. The first render reads size 20 because useTrialConfig resolves the auto path, leaving the state and the first rendered config out of sync.",
+   "fix": [
+    "packages/labkit/src/trial/trialOps.ts"
+   ],
+   "size": "function",
+   "cause": "initialState receives raw config while render receives resolved config",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A session-only guide edit prevents the instrument history from reloading",
+   "where": "packages/labkit/src/trial/trialHistoryOf.ts:39 (trialHistoryOf)",
+   "severity": "medium",
+   "scenario": "A canvas with rulers uses trialHistoryOf for its instrument history. Edit a setting, place a guide, and reload the lab. The adapter saves the labkit:trialGuides entry, but the trial's rebuild function only recognizes labkit:trialEdit. Strict History.restore throws on the guide instead of restoring the persistent settings history and leaving the session-only guide behind.",
+   "fix": [
+    "packages/labkit/src/state/savedUndo.ts"
+   ],
+   "size": "function",
+   "cause": "instrument history serialization bypasses session-step filtering",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Server rendering the history hooks throws before any history is mounted",
+   "where": "packages/labkit/src/trial/trialHistory.ts:129 (useMountedHistory)",
+   "severity": "medium",
+   "scenario": "Server-render a component tree using the lab's trialless history slot. It calls useMountedHistory even with an empty slot. React requires getServerSnapshot on the server and the hook omits it, so renderToString throws. useHistoryVersion has the same omission for the regular trial path.",
+   "fix": [
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "function",
+   "cause": "missing server snapshots",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Cloning a trial strips the instrument state's class methods",
+   "where": "packages/labkit/src/trial/trialOps.ts:133 (cloneTrial)",
+   "severity": "medium",
+   "scenario": "Clone an instrument whose state is a class instance and whose serialize and deserialize hooks can round-trip that instance. Clone uses structuredClone directly, which creates a plain object. The clone fails when the instrument renders by calling a state method.",
+   "fix": [
+    "packages/labkit/src/lab/storeCommands.ts"
+   ],
+   "size": "function",
+   "cause": "clone bypasses the instrument state codec",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The render context has a job property for instruments without jobs",
+   "where": "packages/labkit/src/trial/renderContext.ts:55 (createRenderContext)",
+   "severity": "low",
+   "scenario": "An instrument without a job checks for the documented optional property with Object.hasOwn(ctx, 'job') to decide whether to render job controls. The test returns true and the controls receive undefined, because the context always adds the property.",
+   "fix": [
+    "packages/labkit/src/trial/renderContext.ts"
+   ],
+   "size": "line",
+   "cause": "unconditional optional property",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Running loupe cleanup twice can hide the toolbar while another lens remains mounted.",
+   "where": "packages/labkit/src/trial/loupeSwitch.ts:49 (createLabLoupeSwitch)",
+   "severity": "low",
+   "scenario": "Mount two lenses with different samplers, then call the first lens's release twice, for example once on explicit disposal and once on scope cleanup. The second call removes the remaining sampler via splice(-1, 1) and decrements the mount count to zero, hiding the toolbar and disabling the remaining lens. Releasing the same registration again should leave the other lens active.",
+   "size": "function",
+   "cause": "cleanup has no per-mount guard",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Replacing an instrument can change the enclosing trial's hook order.",
+   "where": "packages/labkit/src/trial/trialContent.tsx:68 (renderTrialContent)",
+   "severity": "medium",
+   "scenario": "Open a trial on an instrument whose render calls useState, then replace the instrument definition through setInstruments with the same name and a render that returns JSX without hooks. The existing trial keeps its id and React instance. Its own hook sequence changes because render was called inline, so React reports a hook-order error instead of displaying the replacement.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialBody.tsx",
+    "packages/labkit/src/trial/Trial.tsx"
+   ],
+   "size": "design",
+   "cause": "instrument-specific hooks share the runtime's hook list",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The config-change handler misses writes to settings shared through over.",
+   "where": "packages/labkit/src/trial/trialConfigChange.ts:15 (useTrialConfigChange)",
+   "severity": "medium",
+   "scenario": "Register a handler that updates instrument data when a setting changes, then write a schema path backed by the lab's over config through ctx.setConfig. The over branch in useTrialWrites writes the lab value and returns before invoking any handlers. The hook promises to run for each settings write, so the shared setting changes while the instrument data still reflects the previous value.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialWrites.ts"
+   ],
+   "size": "function",
+   "cause": "shared settings bypass handler dispatch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Restoring history notifies subscribers before restoring its ordering stamps.",
+   "where": "packages/labkit/src/trial/trialHistoryOf.ts:43 (trialHistoryOf)",
+   "severity": "medium",
+   "scenario": "Subscribe to the source and read undoStamp in the callback, then restore a snapshot whose top step has a fractional stamp. History.restore publishes the new stack synchronously while the adapter still has the old stamp map, so the callback reads a previous stamp for a reused id or the raw whole-millisecond timestamp. The correct stamp is installed afterward without notification. Subscribers that compare it with a mark's timestamp can act on the wrong edit order.",
+   "size": "function",
+   "cause": "stack and stamp restoration are published separately",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/trial/trialHistoryOf.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Repeated unsubscription can stop stamping while history subscribers remain active.",
+   "where": "packages/labkit/src/trial/trialHistoryOf.ts:30 (trialHistoryOf)",
+   "severity": "low",
+   "scenario": "Subscribe two listeners to a history, then release the first subscription twice. Underlying emitter cleanup is idempotent, but the wrapper decrements its count both times and stops its history observer. New edits then use the raw timestamp while the other subscriber is still active, so edits sharing a millisecond can be ordered incorrectly against marks.",
+   "size": "line",
+   "cause": "subscription count decremented on repeated release",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A restored edit cannot undo a state change whose previous value was undefined.",
+   "where": "packages/labkit/src/trial/trialEditOp.ts:45 (trialEditOp)",
+   "severity": "low",
+   "scenario": "Start a trial with undefined state, set it to a value, and reload from JSON storage before undoing. JSON omits before.state. The rebuilt op passes before to writeTrialEdit, whose state-presence test now treats the edit as settings-only even though args.fields is edit. Undo leaves the current value in place. The same issue affects redo to an undefined after.state.",
+   "size": "function",
+   "cause": "serialized property presence used instead of edit discriminator",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Cloning a trial leaves nested annotations and the reset seed shared with the original.",
+   "where": "packages/labkit/src/trial/trialOps.ts:130 (cloneTrial)",
+   "severity": "low",
+   "scenario": "Clone a trial opened with a nested config seed, with an annotation document holding mark data. The clone has its own current config, state, and view, but retains the original's configSeed and nested annotation data by reference. Mutating a nested value on the clone's record changes what the original resets to or what its document contains. A deep copy should own those values.",
+   "size": "function",
+   "cause": "remaining persisted record fields are shallow copied",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/trial/trialOps.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A settings write during a layout effect goes to the snapshot stack before the instrument history registers.",
+   "where": "packages/labkit/src/trial/trialHistory.ts:99 (useTrialHistory)",
+   "severity": "medium",
+   "scenario": "A body hands over its own history and uses a layout effect on mount to initialize a setting through ctx.setConfig. The trial records a fallback snapshot while current() still returns null. Once the passive effect mounts the source, the toolbar steps the instrument history and the initialization entry is inaccessible through it.",
+   "size": "function",
+   "cause": "history registration is deferred until passive effects",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/trial/trialHistory.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "The README's Auto seed example opens the trial with its settings pinned.",
+   "where": "packages/labkit/src/trial/trialOps.ts:98 (addTrial)",
+   "severity": "low",
+   "scenario": "Follow the Auto example in packages/labkit/README.md and call the lab command as addTrial('demo', { gap: AUTO }). The options type rejects the literal in TypeScript. In JavaScript the implementation only reads options.config, so gap stays at its pinned default. The working form is addTrial('demo', { config: { gap: AUTO } }).",
+   "fix": [
+    "packages/labkit/README.md"
+   ],
+   "size": "line",
+   "cause": "example omits the config option wrapper",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An Auto seed can remove a required value from a field that never opted in to Auto.",
+   "where": "packages/labkit/src/trial/trialOps.ts:84 (openingAutoPaths)",
+   "severity": "medium",
+   "scenario": "Seed AUTO at a color field that has a default and does not declare auto. Opening adds the color to the auto paths without checking the schema. Config resolution drops the stored default and finds no auto replacement, so a renderer that expects the required color receives undefined.",
+   "size": "function",
+   "cause": "seed auto paths bypass field eligibility checks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Unmounting a loupe can leave its sampler selected.",
+   "where": "packages/labkit/src/trial/loupeSwitch.ts:51 (createLabLoupeSwitch)",
+   "severity": "low",
+   "scenario": "Mount a shared sampler A, mount a different sampler B, then mount A again. Unmount the last registration. The eyedropper still reads A even though B is now the most recently mounted sampler.",
+   "fix": [
+    "packages/labkit/src/trial/loupeSwitch.ts"
+   ],
+   "size": "function",
+   "cause": "cleanup identifies registrations by callback identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.trial.part1",
+ "carried": {
+  "area": "labkit.trial.part1",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16969839999999997,
+    "minutes": 0.1892,
+    "at": "2026-11-26T05:12:51.675Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 803,
+ "firstArea": "labkit.trial.part1_3"
+}
