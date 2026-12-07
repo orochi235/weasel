@@ -108,8 +108,8 @@ export function withTextMode(
 function settled(node: SvgTextNode): SvgTextNode {
   if (node.fit !== 'shrink') return node;
   const { fit: _, ...plain } = node;
-  const { style, runs } = bakeTextFit(node);
-  return { ...plain, style, ...(runs ? { runs } : {}) };
+  const { style, runs, stroke } = bakeTextFit(node);
+  return { ...plain, style, ...(runs ? { runs } : {}), ...(stroke ? { stroke } : {}) };
 }
 
 /** One `@font-face` rule per face, each carrying its sfnt as a base64 data URL, in a `<style>`; `''` for none. */

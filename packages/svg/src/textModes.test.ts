@@ -237,3 +237,18 @@ describe('the automatic viewBox of live text with a layout', () => {
     }
   });
 });
+
+describe('a stroked text node that shrinks to fit its box', () => {
+  it('is written with its stroke scaled with its glyphs', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    const node = text('svg-inter', {
+      text: 'HEADLINE', width: 300, height: 200, style: { fontFamily: 'svg-inter', fontSize: 100 }, fit: 'shrink',
+      stroke: { paint: { kind: 'solid', color: '#00c' }, width: 10 },
+    });
+    await warmSvg([node]);
+    const k = textFitScale(node);
+    expect(k).toBeLessThan(1);
+    const width = Number(/<text[^>]* stroke-width="([\d.]+)"/.exec(serializeSvg([node]))![1]);
+    expect(width).toBeCloseTo(10 * k, 3);
+  });
+});
