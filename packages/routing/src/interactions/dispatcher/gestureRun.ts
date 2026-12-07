@@ -159,7 +159,9 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
     run.facts.sample(gestureId, event);
     if (!handle.onMove) return 'unhandled';
     const said = feed(gestureId, 'onMove', () => handle.onMove!(ctxFor(run, event, {}, gestureId)));
-    return said === 'pass' && run.opened.has(gestureId) ? 'pass' : 'handled';
+    // The pass is the handle's that heard the move, not a drag its callback opened in the same slot.
+    const passed = said === 'pass' && inFlight.handles.get(gestureId) === handle && run.opened.has(gestureId);
+    return passed ? 'pass' : 'handled';
   }
 
   // A wheel continues no gesture of its own, but one in flight may claim it.

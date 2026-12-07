@@ -1,0 +1,35 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { OngoingHandle } from '../actions/invoker';
+import { createDispatcher } from './dispatcher';
+import type { InputEvent } from './matcher';
+import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
+
+const MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+const down = (x: number): InputEvent => ({ kind: 'pointerdown', x, y: 0, clientX: x, clientY: 0, ...MODS });
+const move = (x: number): InputEvent => ({ kind: 'pointermove', x, y: 0, clientX: x, clientY: 0, ...MODS });
+
+const plain = (): OngoingHandle & { onMove: ReturnType<typeof vi.fn>; onEnd: ReturnType<typeof vi.fn> } =>
+  ({ onMove: vi.fn(), onEnd: vi.fn() });
+
+describe('a dispatcher reentered from a handle', () => {
+  it("keeps the drag a passing move's handle opened in its place", () => {
+    const replacement = plain();
+    const start = vi.fn();
+    const dispatcher = createDispatcher();
+    const ctx = makeCtx({ actions: makeRegistry([ongoingAction('drag', { kind: 'drag' }, start)]) });
+    const old: OngoingHandle = {
+      onEnd: vi.fn(),
+      onMove: () => {
+        dispatcher.cancelAll('cancel');
+        dispatcher.handleInput(down(50), ctx);
+        return 'pass';
+      },
+    };
+    start.mockReturnValueOnce(old).mockReturnValueOnce(replacement);
+    dispatcher.handleInput(down(0), ctx);
+    dispatcher.handleInput(move(20), ctx);
+    expect(replacement.onEnd).not.toHaveBeenCalled();
+    expect([...dispatcher.inFlight().values()]).toEqual([replacement]);
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+});
