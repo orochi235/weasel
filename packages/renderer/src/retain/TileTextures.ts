@@ -24,12 +24,14 @@ export class TileTextures {
   /** Scratch buffers of bakes spanning several calls, each held by one until it finishes. */
   private readonly owned = new Set<GpuTarget>();
   private readonly samples: number;
+  private readonly maxSide: number | undefined;
   /** Bumped when every texture is lost at once, as on context loss: a holder starts over. */
   generation = 0;
 
   constructor(private readonly gpu: GpuDevice) {
     const samples = gpu.limits.samples;
     this.samples = samples !== undefined && samples > 1 ? samples : 0;
+    this.maxSide = gpu.limits.maxTextureSize;
   }
 
   /** GPU memory the tiles hold, the pool and the scratch buffer included. */
@@ -53,6 +55,7 @@ export class TileTextures {
 
   /** The scratch buffer a `size` tile draws into, multisampled as the canvas is. */
   scratchFor(size: number): GpuTarget {
+    this.requireSide(size);
     const held = this.scratch;
     if (held && held.width === size && held.height === size) return held;
     if (held) this.gpu.deleteTarget(held);
@@ -63,9 +66,18 @@ export class TileTextures {
 
   /** A scratch buffer of a bake's own, kept until `keep` or `free` hands it back. */
   ownScratch(size: number): GpuTarget {
+    this.requireSide(size);
     const t = this.gpu.createTarget({ width: size, height: size, samples: this.samples, stencil: true });
     this.owned.add(t);
     return t;
+  }
+
+  /** Throws for a tile side the device cannot hold: GL would only log the failed allocation. */
+  private requireSide(size: number): void {
+    const max = this.maxSide;
+    if (max !== undefined && size > max) {
+      throw new RangeError(`weasel: a tile of ${size} texels a side is past this device's limit of ${max}`);
+    }
   }
 
   /** Free a scratch buffer `ownScratch` made. Idempotent. */

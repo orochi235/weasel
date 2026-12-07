@@ -76,3 +76,20 @@ describe('TileTextures.keep', () => {
     expect(deleted).toContain(made[0]);
   });
 });
+
+describe('TileTextures, sizes past the device', () => {
+  it('refuses a tile side past the largest texture, for one bake or several calls', () => {
+    const made: unknown[] = [];
+    const gpu = {
+      limits: { maxTextureSize: 4096 },
+      createTarget: (d: { width: number; height: number }) => { made.push(d); return { ...d, bytes: 0 }; },
+      deleteTarget: () => {},
+    } as unknown as ConstructorParameters<typeof TileTextures>[0];
+    const tiles = new TileTextures(gpu);
+    expect(() => tiles.scratchFor(8192)).toThrow(RangeError);
+    expect(() => tiles.ownScratch(8192)).toThrow(RangeError);
+    expect(made).toHaveLength(0);
+    tiles.scratchFor(4096);
+    expect(made).toHaveLength(1);
+  });
+});

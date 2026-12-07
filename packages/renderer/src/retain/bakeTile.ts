@@ -59,11 +59,12 @@ export interface RendererTiles {
   /**
    * Draw `commands`, in a tile's own texel space (a texel to the unit, y down), into a new texture
    * `size` texels a side. Call between frames, never inside `render`. Null where the context is
-   * lost. Kept until `release`, or until the context is lost, which bumps `generation`.
+   * lost. Kept until `release`, or until the context is lost, which bumps `generation`. Throws a
+   * `RangeError` for a `size` past the device's largest texture side.
    */
   bake(commands: readonly DrawCommand[], size: number): TileTexture | null;
   /** Start a tile `size` texels a side baked over several calls, cleared to transparent; null where
-   *  the context is lost. Call between frames, as `bake`. */
+   *  the context is lost. Call between frames, as `bake`, which also says which sizes throw. */
   begin(size: number): TileBake | null;
   release(tile: TileTexture): void;
   /** Free the scratch buffer bakes draw in, once a frame baked nothing. */

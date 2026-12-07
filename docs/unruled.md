@@ -4981,3 +4981,9 @@ Calls the lanes made without a ruling:
   happens to match one this animator issued still passes, and is watched by that id.
 - 2026-12-06 (the fixer's call): `solveIk` throws a `RangeError` on an `iterations` that is not a whole number, as it
   does on a negative one. Taking the floor, so `0.5` runs no sweep, was the alternative.
+
+## Audit scour fix 323 (2026-12-06): renderer's retained surfaces and baked tiles
+
+- 2026-12-06 (the fixer's call): `tiles.bake` and `tiles.begin` throw a `RangeError` for a tile side past the device's
+  `MAX_TEXTURE_SIZE`, where GL only logged the failed allocation and handed back a tile with no image. Returning null,
+  as for a lost context, was the alternative, and would read as a loss to a caller that starts over on one.
