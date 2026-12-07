@@ -55,10 +55,11 @@ function conflictsOf(path: PolygonPath, constraints: readonly PathConstraint[], 
   return conflicts;
 }
 
-/** The constraint selected in path edit, as an index into the open path's list, or null. */
+/** The constraint selected in path edit, as an index into the open path's list, or null, as when an undo took it away. */
 export function selectedConstraintOf(dep: EditAnchorsDep): number | null {
   const mark = dep.selectedMark;
-  return mark?.owner === CONSTRAINTS_EXTENSION_ID ? mark.index : null;
+  if (mark?.owner !== CONSTRAINTS_EXTENSION_ID) return null;
+  return mark.index < constraintsOf(dep.getNodeShape(dep.editingId)?.data).length ? mark.index : null;
 }
 
 const screenPoints = (target: PathEditTarget, toScreen: (p: { x: number; y: number }) => { x: number; y: number }) =>

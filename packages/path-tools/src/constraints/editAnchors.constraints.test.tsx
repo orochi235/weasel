@@ -251,6 +251,18 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(t.constraints()).toHaveLength(2);
   });
 
+  it('disables Delete Constraint once an undo takes the selected constraint away', () => {
+    const t = setup([]);
+    t.select(0, 1);
+    t.run(constrainAnchorsAction, { kind: 'horizontal' });
+    t.run(selectAnchorAction, { world: { x: 50, y: 12 } });
+    expect(deleteConstraintAction.enabled!(t.deps())).toBe(true);
+    t.scene.undo();
+    expect(t.constraints()).toEqual([]);
+    expect(selectedConstraintOf(t.dep())).toBeNull();
+    expect(deleteConstraintAction.enabled!(t.deps())).not.toBe(true);
+  });
+
   it('reads three selected anchors as two segments meeting at the middle one', () => {
     const t = setup([]);
     t.select(0, 1, 2);
