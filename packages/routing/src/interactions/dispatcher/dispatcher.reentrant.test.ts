@@ -88,4 +88,25 @@ describe('a dispatcher reentered from a handle', () => {
     expect(startNext.mock.calls).toHaveLength(0);
     expect(dispatcher.inFlight().size).toBe(0);
   });
+
+  it("hands each candidate its own input's view after a nested dispatch for another view", () => {
+    const dispatcher = createDispatcher();
+    const hoverAt = (x: number): InputEvent => ({ kind: 'hover', x, y: 0, clientX: x, clientY: 0, ...MODS });
+    const seen: unknown[] = [];
+    let nested = false;
+    const first = vi.fn(() => {
+      if (nested) return;
+      nested = true;
+      dispatcher.handleInput(hoverAt(5), { ...ctx, viewId: 'B' });
+    });
+    const second = vi.fn((_deps: unknown, params: { viewId?: string | null }) => { seen.push(params.viewId); });
+    const ctx = makeCtx({
+      actions: makeRegistry([
+        { id: 'first', label: 'first', defaultBinding: { kind: 'hover' }, invoker: { timing: 'immediate', run: first } },
+        { id: 'second', label: 'second', defaultBinding: { kind: 'hover' }, invoker: { timing: 'immediate', run: second } },
+      ]),
+    });
+    dispatcher.handleInput(hoverAt(0), { ...ctx, viewId: 'A' });
+    expect(seen).toEqual(['B', 'A']);
+  });
 });

@@ -104,10 +104,21 @@ export function createDispatcher(opts?: {
   const invoking = (event: InputEvent, keymapPass?: DispatcherContext['keymapPass']): Attempt =>
     (match, action, deps) => invokeAction(run, event, match, action, deps, keymapPass);
 
+  /** Route `event` under `ctx`'s view, platform and mapping, and restore the outer input's after, so a dispatch an
+   *  action makes from inside another leaves the outer walk's later candidates their own. */
   function handleInput(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
+    const outer = [routedView, routedApple, routedToLocal] as const;
     routedView = ctx.viewId;
     routedApple = ctx.apple;
     routedToLocal = ctx.toLocal;
+    try {
+      return handleRouted(event, ctx);
+    } finally {
+      [routedView, routedApple, routedToLocal] = outer;
+    }
+  }
+
+  function handleRouted(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
     const pumped = pumpGesture(run, event, ctx.keyReach);
     if (pumped === 'pass') return handOff(run, event, ctx, invoking, inFlight.engagedOwners);
     if (pumped !== undefined) return pumped;
