@@ -75,3 +75,19 @@ describe('a locked symmetry group', () => {
     expect(h.onEnd).toBeUndefined();
   });
 });
+
+describe('the contribution\'s pathSymmetry dep', () => {
+  it('leaves a path in no symmetry group to the provider below it', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: symmetryRegistry });
+    const sym = createSymmetry(scene as never);
+    const group = sym.create({ center: { x: 100, y: 0 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } });
+    const inside = scene.add({ kind: 'mark', layer: 'main', parent: group, pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+    const outside = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+    const lower = { transforms: () => [[-1, 0, 0, 1, 0, 0] as const] };
+    const make = sym.contribution.deps!.pathSymmetry as unknown as (below: () => typeof lower) => { transforms(id: string): unknown[] };
+    const dep = make(() => lower);
+    expect(dep.transforms(outside)).toEqual([[-1, 0, 0, 1, 0, 0]]);
+    expect(dep.transforms(inside)).toHaveLength(1);
+    expect(dep.transforms(inside)).not.toEqual([[-1, 0, 0, 1, 0, 0]]);
+  });
+});

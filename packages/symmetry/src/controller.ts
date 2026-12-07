@@ -174,7 +174,13 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     eligibility: { claimed: [SYMMETRY_GUIDE_ID] },
     deps: {
       insertInto: (below) => ({ get: () => ctrl.active() ?? below()?.get() ?? null }),
-      pathSymmetry: () => ({ transforms: (pathId: string) => editSymmetries(scene, symmetryGroupOf(scene, pathId)) }),
+      // A path in no symmetry group is left to whatever answered for it before.
+      pathSymmetry: (below) => ({
+        transforms: (pathId: string) => {
+          const g = symmetryGroupOf(scene, pathId);
+          return g === null ? below()?.transforms(pathId) ?? [] : editSymmetries(scene, g);
+        },
+      }),
     },
     actions: [action, grabHandle],
     bindings: [
