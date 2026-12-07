@@ -56,8 +56,11 @@ export function createAssetEdits(
   const moveTo = (paths: readonly string[], target: SchemaTarget, restore?: readonly string[]) => {
     const ws = current().assetSet;
     const moved = moveInAsset(ws, assetId, paths, target);
-    // Dropped where it already was: nothing to step back from.
-    if (moved.assetSet === ws) return;
+    // Dropped where it already was: nothing to step back from, but the press still selected what it dragged.
+    if (moved.assetSet === ws) {
+      if (keepsSelection() && restore !== undefined) selection.set(restore);
+      return;
+    }
     write(moved.assetSet);
     const moves = moved.from.map((f, i) => [f, moved.paths[i]!] as const);
     setExpanded((e) => rebasePaths(e, moves));
