@@ -211,10 +211,17 @@ export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): 
   return withPrivateMarkers(el, out);
 }
 
+const MARKER_ATTRS = [['marker-start', 'markerStart'], ['marker-mid', 'markerMid'], ['marker-end', 'markerEnd']] as const;
+
+/** Whether `el` keeps a marker in the private namespace, as an outlined stroke or a cut shaft does. */
+export function hasPrivateMarkers(el: Element): boolean {
+  return MARKER_ATTRS.some(([attr]) => attrOf(el, attr) !== null);
+}
+
 /** `stroke` with the markers `el` keeps in the private namespace restored. */
 function withPrivateMarkers(el: Element, stroke: SvgStroke): SvgStroke {
   let out = stroke;
-  for (const [attr, field] of [['marker-start', 'markerStart'], ['marker-mid', 'markerMid'], ['marker-end', 'markerEnd']] as const) {
+  for (const [attr, field] of MARKER_ATTRS) {
     const id = /^url\(\s*#([^)\s]+)\s*\)$/.exec(attrOf(el, attr)?.trim() ?? '')?.[1];
     if (id) out = { ...out, [field]: id };
   }

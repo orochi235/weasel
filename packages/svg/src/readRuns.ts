@@ -14,7 +14,7 @@ import { deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type Style
 import { readProperty, shiftInEms, type PropertyName, type PropertyValue } from './properties';
 import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
-import { withOutlinedStroke } from './strokeOutlineSvg';
+import { hasPrivateMarkers, withOutlinedStroke } from './strokeOutlineSvg';
 import { fadeRun } from './fadePaint';
 import { isCharacterData, shownText, tspanStretches } from './nestedTspans';
 import { drawsRun, undisplayed } from './hiddenElement';
@@ -182,7 +182,7 @@ class ChainStyle {
     const out = { ...run };
     if (out.fill === undefined) out.fill = coreTextFill(style, this.gradients, this.onWarn);
     if (out.stroke === undefined) {
-      const stroke = coreStroke(withOutlinedStroke(this.text, readStroke(style, this.gradients, this.onWarn, isNonScalingStroke(this.text))));
+      const stroke = coreStroke(withOutlinedStroke(this.text, readStroke(style, this.gradients, this.onWarn, isNonScalingStroke(this.text), hasPrivateMarkers(this.text))));
       if (stroke) out.stroke = stroke;
     }
     return out;
@@ -263,7 +263,7 @@ function readTspanRun(
   // Only where it overrides one — see `setsOwnStroke` — or pins the one it inherits to pixels.
   const ownStroke = setsOwnStroke(el, tspanStyle);
   const nonScaling = isNonScalingStroke(el);
-  const stroke = ownStroke || nonScaling ? readStroke(tspanStyle, gradients, onWarn, nonScaling) : undefined;
+  const stroke = ownStroke || nonScaling ? readStroke(tspanStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el)) : undefined;
   // A stroke with no paint draws nothing, so it still replaces the node's.
   if (ownStroke || stroke) run.stroke = coreStroke(withOutlinedStroke(el, stroke)) ?? {};
   return run;

@@ -25,6 +25,10 @@ describe('an outlined stroke through a round trip', () => {
       .toEqual({ start: { length: 10 }, end: { anchor: 2 }, pace: 'anchor' });
   });
 
+  it('keeps a stroke that paints only its private marker', () => {
+    expect(back({ paint: { kind: 'none' }, width: 2, align: 'outer', markerEnd: 'arrow' })).toMatchObject({ align: 'outer', markerEnd: 'arrow' });
+  });
+
   it('hands a marker\'s callback the stroke\'s paint', () => {
     const tick = pathFromD('M0 0 L-2 1 L-2 -1 Z') as PolygonPath;
     const seen: (Paint | undefined)[] = [];
