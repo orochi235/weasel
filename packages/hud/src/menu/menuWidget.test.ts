@@ -175,6 +175,14 @@ describe('createMenuWidget', () => {
     expect(w.accessibleTree!.read().children!.map((n) => n.label)).toEqual(['Save Ctrl+S', 'X']);
   });
 
+  it('marks the current page row current, and no other', () => {
+    const { w } = widget({
+      ...open, source: 'keyboard',
+      entries: [{ kind: 'item', key: 'home', label: 'Home', current: true, run }, { kind: 'item', key: 'about', label: 'About', run }],
+    });
+    expect(w.accessibleTree!.read().children!.map((n) => n.current)).toEqual(['page', undefined]);
+  });
+
   it('describes a radio row as a menuitemradio', () => {
     const { w } = widget({
       ...open, source: 'keyboard',

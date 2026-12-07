@@ -37,6 +37,7 @@ function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement 
   if (node.selected !== undefined) el.setAttribute('aria-selected', String(node.selected));
   if (node.multiselectable) el.setAttribute('aria-multiselectable', 'true');
   if (node.disabled) el.setAttribute('aria-disabled', 'true');
+  if (node.current) el.setAttribute('aria-current', node.current);
   if (node.description) el.setAttribute('aria-description', node.description);
   if (node.expanded !== undefined) {
     el.setAttribute('aria-haspopup', 'menu');

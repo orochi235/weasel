@@ -234,6 +234,8 @@ export interface HudAccessibleNode {
   disabled?: boolean;
   /** Set on a node that opens a menu: whether it is open. */
   expanded?: boolean;
+  /** Set on the node for the page that is open, written as `aria-current`. */
+  current?: 'page';
   children?: readonly HudAccessibleNode[];
 }
 
