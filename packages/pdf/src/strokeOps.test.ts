@@ -62,6 +62,14 @@ describe('writeStroke', () => {
     expect(c).not.toContain('\n0 w\n');
   });
 
+  it('drops and reports a path whose stroke width is NaN, fill and all', async () => {
+    const { content: c, skipped } = await render([
+      { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint: ink }, stroke: { paint: ink, width: NaN } },
+    ]);
+    expect(c).not.toMatch(/\n(f|S)\n/);
+    expect(skipped).toEqual([{ kind: 'command', detail: 'path has a non-finite coordinate' }]);
+  });
+
   it('writes the default caps and joins as butt and miter, with a miter limit when given', async () => {
     const c = await content([
       {

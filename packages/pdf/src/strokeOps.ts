@@ -6,7 +6,7 @@ import { markerDrawCommands, resolveStrokeLengths } from '@weasel-js/renderer';
 import { dashRunLength, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns } from '@weasel-js/stroke';
 import { solidColor } from './color';
 import { type DrawState, type PageCtx, skip, writeCommands } from './drawCommands';
-import { num } from './num';
+import { NonFiniteNumber, num } from './num';
 import { pathOps } from './pathOps';
 
 const CAPS = { butt: 0, round: 1, square: 2 } as const;
@@ -56,7 +56,10 @@ export function resolveStroke<S extends CommandStroke>(
   state: DrawState,
 ): { stroke: S; width: number } {
   const { cmd } = resolveStrokeLengths(state.transform, { kind: 'path', path, stroke: raw }, { quantize: false });
-  return { stroke: cmd.stroke, width: typeof cmd.stroke.width === 'number' ? cmd.stroke.width : 1 };
+  const width = typeof cmd.stroke.width === 'number' ? cmd.stroke.width : 1;
+  // Dropped and reported with its command, as any other number PDF cannot write.
+  if (!Number.isFinite(width)) throw new NonFiniteNumber(`pdf: cannot write non-finite stroke width ${width}`);
+  return { stroke: cmd.stroke, width };
 }
 
 function writeNative(ctx: PageCtx, path: Path, stroke: CommandStroke, state: DrawState, width: number): void {
