@@ -452,7 +452,9 @@
   outline-color: var(--wzl-focus-ring);
 }
 
+/* A bar's `height` is its own, so a bar in the slot takes its size's height unless it names one. */
 .slot {
+  --tb-h: initial;
   display: inline-flex;
   align-items: center;
   padding-inline-end: var(--_segment-pad);

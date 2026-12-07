@@ -118,3 +118,15 @@ test('a disabled segment past a scrolled curved row\'s end is hidden', async () 
   expect(past.length).toBeGreaterThan(0);
   for (const b of past) expect(getComputedStyle(b).opacity).toBe('0');
 });
+
+test('a bar in a slot keeps its own size\'s height under an outer bar\'s height', () => {
+  const inner = (label: string) => <SegmentedBar aria-label={label} size="sm" items={ABC} value="a" onChange={() => {}} />;
+  render(
+    <>
+      <SegmentedBar mode="multiple" height={40} aria-label="Outer" items={[{ value: 'x', label: 'X', after: inner('Inner') }]} value={[]} onChange={() => {}} />
+      {inner('Alone')}
+    </>,
+  );
+  const height = (name: string) => screen.getByRole('radiogroup', { name }).getBoundingClientRect().height;
+  expect(height('Inner')).toBe(height('Alone'));
+});
