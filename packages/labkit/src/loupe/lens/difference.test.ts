@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffPixels } from './difference';
+import { alignedPixels, diffPixels } from './difference';
 
 /** A `w`×`h` image of one opaque color. */
 function solid(w: number, h: number, rgb: readonly [number, number, number]): ImageData {
@@ -42,5 +42,29 @@ describe('diffPixels', () => {
   it('throws on mismatched sizes', () => {
     const small = solid(1, 2, [10, 20, 30]);
     expect(() => diffPixels(a, small)).toThrow(/size/);
+  });
+});
+
+describe('alignedPixels', () => {
+  /** A `w`×1 strip whose pixel `i` has red `i * 10`. */
+  const strip = (w: number) => {
+    const data = new Uint8ClampedArray(w * 4);
+    for (let i = 0; i < w; i += 1) data.set([i * 10, 0, 0, 255], i * 4);
+    return new ImageData(data, w, 1);
+  };
+
+  it('lines two captures up by their reticles, so the same detail compares as the same', () => {
+    const a = strip(4);
+    // The same scene, captured one pixel further left: its reticle sits one pixel further right.
+    const b = new ImageData(new Uint8ClampedArray([...strip(5).data.slice(0, 4), ...a.data]), 5, 1);
+    const got = alignedPixels(a, { x: 2, y: 0 }, b, { x: 3, y: 0 }, 1)!;
+    expect(got).toMatchObject({ left: -2, top: 0 });
+    expect(diffPixels(got.a, got.b).changed).toBe(0);
+  });
+
+  it('compares the part two differently sized captures share rather than throwing', () => {
+    const got = alignedPixels(strip(40), { x: 20, y: 0 }, strip(41), { x: 20, y: 0 }, 1)!;
+    expect([got.a.width, got.b.width]).toEqual([40, 40]);
+    expect(diffPixels(got.a, got.b).changed).toBe(0);
   });
 });
