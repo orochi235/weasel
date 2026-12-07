@@ -23,7 +23,7 @@ import { clipper } from './clipper';
 import { pathToMultiPolygon, multiPolygonToPath, type MultiPolygon } from './adapter';
 import { curveBoolean, writeLoops } from './curveBoolean';
 import { curveFaces, type FaceNeighbor } from './curveFaces';
-import { curveMerge, curveTrim, type CurvePiece } from './curvePieces';
+import { curveMerge, curveTrim, strictKey, type CurvePiece } from './curvePieces';
 import type { Path, PolygonPath } from '../path';
 import { keepCorners } from '../paths/cornerRestore';
 import { DEFAULT_FLATTEN_TOLERANCE } from '../flatten';
@@ -212,7 +212,7 @@ export function pathMerge(paths: readonly Path[], keyOf: (index: number) => unkn
   if (curved) return cornered(curved, paths);
   const groups = new Map<unknown, BooleanPiece[]>();
   for (const piece of pathTrim(...paths)) {
-    const key = keyOf(piece.sources[0]!);
+    const key = strictKey(keyOf(piece.sources[0]!));
     const group = groups.get(key);
     if (group) group.push(piece);
     else groups.set(key, [piece]);
