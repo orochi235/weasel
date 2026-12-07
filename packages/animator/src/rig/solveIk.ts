@@ -90,10 +90,23 @@ function bendSide(
   return side < 0 ? -1 : 1;
 }
 
+/** Whether `m` keeps angles and scales every direction alike, a reflection allowed: a chain's link
+ *  lengths in skeleton space hold however its joints turn only under such frames. */
+function isSimilarity(m: GlMat3): boolean {
+  const dot = m[0] * m[3] + m[1] * m[4];
+  const a = m[0] * m[0] + m[1] * m[1];
+  const b = m[3] * m[3] + m[4] * m[4];
+  const eps = 1e-9 * (a + b);
+  return Math.abs(dot) <= eps && Math.abs(a - b) <= eps;
+}
+
 /** A chain being solved: its joints' rotations, what they resolve to, and the moves on them. */
 interface Chain {
   readonly n: number;
   readonly rot: number[];
+  /** Whether the frame it hangs from and every joint's are similarities, so the reach and the
+   *  two-joint triangle, measured in skeleton space, hold as it turns. */
+  similar(): boolean;
   resolve(): void;
   /** Joint `i`'s pivot, in skeleton space. */
   pivot(i: number): [number, number];
@@ -140,6 +153,7 @@ function createChain(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOpt
   const c: Chain = {
     n,
     rot,
+    similar: () => isSimilarity(base) && worlds.every(isSimilarity),
     resolve() {
       worlds = [];
       let parent = base;
@@ -265,7 +279,8 @@ function sweep(c: Chain, options: SolveIkOptions, max: number, tolerance: number
  * that reach the target it takes the one on `pole`'s side, or the input pose's
  * side, and falls back to the other bend and then to CCD when limits refuse it.
  * A target beyond the chain's reach straightens the chain toward it, and where a limit keeps a
- * joint from pointing straight, CCD then turns the chain as near as it comes. Throws a `RangeError` on a
+ * joint from pointing straight, CCD then turns the chain as near as it comes. Under a parent or
+ * chain joint scaled unevenly or sheared, where a link's length changes as it turns, CCD alone solves. Throws a `RangeError` on a
  * `target`, `tip` or `pole` that is not finite, on `iterations` that is not a whole number of at least 0,
  * and on `tolerance` that is NaN or negative.
  */
@@ -286,6 +301,9 @@ export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIk
   }
   const toTarget = Math.hypot(target.x - rx, target.y - ry);
 
+  // Under a frame scaled unevenly or sheared, a link's length changes as it turns: the sweeps,
+  // which aim in each joint's parent frame, are all that hold.
+  if (!c.similar()) return c.result(sweep(c, options, maxIterations, tolerance));
   if (toTarget >= reach) {
     if (straighten(c, target)) return c.result(0);
   } else if (c.n === 2 && toTarget > 1e-9 && bendTwo(c, options, toTarget, tolerance)) {

@@ -191,6 +191,21 @@ describe('solveIk', () => {
     }
   });
 
+  it('reaches a target under a parent scaled unevenly, whose links are longer one way than the other', () => {
+    const skel: Skeleton = {
+      joints: [
+        { name: 'p', parent: null, bind: { ...IDENTITY_JOINT, scaleX: 2 } },
+        j('a', 'p', 0, 0, Math.PI / 2),
+        j('b', 'a', 1, 0),
+      ],
+    };
+    const tip = { x: 1, y: 0 };
+    const target = { x: 3, y: 0 };
+    const out = solveIk(skel, {}, { joints: ['a', 'b'], tip, target });
+    expect(out.reached).toBe(true);
+    expect(dist(tipOf(skel, out.pose, 'b', tip), target)).toBeLessThan(0.01);
+  });
+
   it('throws on a tolerance or iteration count that is NaN or negative', () => {
     const base = { joints: ['shoulder', 'elbow'], tip: TIP, target: { x: 12, y: 8 } };
     expect(() => solveIk(ARM, {}, { ...base, tolerance: NaN })).toThrow(RangeError);
