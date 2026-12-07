@@ -21,13 +21,15 @@ export function useLabClocks(
   spec: ClockCapability | undefined,
   records: RecordCache,
 ): ClockRegistry {
-  const [{ clocks, opened, reopenAt }] = useState(() => {
+  const [{ clocks, opened, reopenAt, unrecorded }] = useState(() => {
     const at = records.get(LAB_CLOCK_RECORD) as ClockPosition | undefined;
     const lab = spec ? reopenTrialClock(spec, at) : null;
     return {
       clocks: createClockRegistry(lab?.handle ?? null),
       opened: spec,
       reopenAt: lab?.reopenAt ?? null,
+      // A position refused leaves the record to say where the clock opened.
+      unrecorded: lab?.fresh === true && at !== undefined,
     };
   });
   useEffect(() => {
@@ -44,6 +46,7 @@ export function useLabClocks(
     const changed = () => {
       if (restore?.pending() == null) write();
     };
+    if (unrecorded) write();
     // Captured, so a playing clock's place lands ahead of the records' own flush as the page goes.
     const stopLeave = onLeave(() => lab.clock.rate !== 0 && write(), { capture: true });
     const stop = lab.clock.subscribe(changed);
@@ -52,7 +55,7 @@ export function useLabClocks(
       stopLeave();
       stop();
     };
-  }, [clocks, opened, records, reopenAt]);
+  }, [clocks, opened, records, reopenAt, unrecorded]);
   useClockLoop(clocks);
   return clocks;
 }

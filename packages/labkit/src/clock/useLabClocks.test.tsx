@@ -89,6 +89,7 @@ describe('useLabClocks', () => {
     const { result } = renderHook(() => useLabClocks({ duration: 1000 }, records));
     const clock = result.current.shared?.clock;
     expect(clock?.elapsed).toBe(0);
+    expect(records.values.get(valueRecord(null, 'lk-lab-clock'))).toMatchObject({ elapsed: 0 });
     act(() => clock?.seek(500));
     expect(clock?.elapsed).toBe(500);
     warn.mockRestore();

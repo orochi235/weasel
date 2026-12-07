@@ -41,9 +41,11 @@ interface Held {
   unrecorded: boolean;
 }
 
-function open(spec: ClockCapability, at: ClockPosition | undefined): Held {
-  const { handle, reopenAt } = reopenTrialClock(spec, at);
-  return { handle, reopenAt, declared: spec, restore: null, unrecorded: false };
+/** A clock opened from `spec` at `at`; `stored` says the trial's record holds a position, which a clock opened
+ *  fresh replaces. */
+function open(spec: ClockCapability, at: ClockPosition | undefined, stored = false): Held {
+  const { handle, reopenAt, fresh } = reopenTrialClock(spec, at);
+  return { handle, reopenAt, declared: spec, restore: null, unrecorded: fresh && stored };
 }
 
 /** `held`'s clock, last declared `from`, opened again from `spec` where it stands, or at the stored position it
@@ -158,6 +160,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     );
 
   const declaredSpec = useLatest(spec);
+  const storedClock = useLatest(record.clock);
   /** The declaration the clock last took up, by the handle it went to. */
   const lastDeclared = useRef<{
     handle: TrialClockHandle;
@@ -169,7 +172,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     record.clock,
     (at) => {
       const declared = declaredSpec.current;
-      return declared ? open(declared, at) : null;
+      return declared ? open(declared, at, storedClock.current !== undefined) : null;
     },
     (was) => {
       const declared = declaredSpec.current;

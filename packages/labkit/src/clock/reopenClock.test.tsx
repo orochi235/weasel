@@ -223,3 +223,15 @@ describe('a trial clock reopened and redeclared in one config change', () => {
     expect(clockOf().origin + clockOf().elapsed).toBe(500);
   });
 });
+
+describe('a trial clock turned off and on again', () => {
+  it('records the fresh clock, so a reload does not bring back the old one', async () => {
+    await mount((n) => (n === 1 ? null : { duration: 4000 }));
+    act(() => clockOf().seek(1500));
+    expect(stored()).toMatchObject({ elapsed: 1500 });
+    await config(1);
+    await config(2);
+    expect(clockOf().elapsed).toBe(0);
+    expect(stored()).toMatchObject({ elapsed: 0 });
+  });
+});
