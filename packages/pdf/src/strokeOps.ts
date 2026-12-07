@@ -25,7 +25,7 @@ export function isNative(stroke: CommandStroke): boolean {
  */
 export function strokeStyleOps(ctx: PageCtx, stroke: CommandStroke, width: number, length?: number, phase = 0): void {
   const { out } = ctx;
-  out.op('w', width);
+  lineWidthOp(ctx, width);
   out.op('J', CAPS[stroke.cap ?? 'butt']);
   out.op('j', JOINS[stroke.join ?? 'miter']);
   // PDF refuses a limit below 1; the renderer bevels every corner under one, as a limit of 1 does.
@@ -40,6 +40,11 @@ export function strokeStyleOps(ctx: PageCtx, stroke: CommandStroke, width: numbe
   if (written.every((d) => d === '0')) return;
   // Wrapped into one cycle, as the renderer's dasher reads it; PDF has no rule for a negative phase.
   out.op('d', `[${written.join(' ')}]`, num(dashPhase(dash, phase + (stroke.dashOffset ?? 0)), places));
+}
+
+/** `w` for a positive `width`. PDF draws `0 w` as a device-pixel hairline, so a width too fine to write is written as the finest one that is not zero. */
+export function lineWidthOp(ctx: PageCtx, width: number): void {
+  ctx.out.op('w', Math.max(width, 10 ** -ctx.out.places()));
 }
 
 /** `raw` with its `{ px }` lengths resolved at the exact scale of `state`, and its width as a number. */

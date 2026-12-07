@@ -56,6 +56,12 @@ describe('writeStroke', () => {
     expect(c).toMatch(/\nS\n/);
   });
 
+  it('writes a positive width too fine to write as the finest one, not as a zero-width hairline', async () => {
+    const c = await content([{ kind: 'path', path: line, stroke: { paint: ink, width: 0.00001 } }]);
+    expect(c).toContain('\n0.0001 w\n');
+    expect(c).not.toContain('\n0 w\n');
+  });
+
   it('writes the default caps and joins as butt and miter, with a miter limit when given', async () => {
     const c = await content([
       {

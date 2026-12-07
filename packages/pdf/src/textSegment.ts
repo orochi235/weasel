@@ -16,7 +16,7 @@ import { utf16Hex } from './fonts/toUnicode';
 import { type DrawState, type PageCtx, writeCommands } from './drawCommands';
 import type { EmbeddedFont } from './fonts/embedFont';
 import { num } from './num';
-import { isNative, resolveStroke, strokeStyleOps } from './strokeOps';
+import { isNative, lineWidthOp, resolveStroke, strokeStyleOps } from './strokeOps';
 import { hasOutline, isSpace, outlineCommand, placedOutline, skipNoOutline } from './textOutlines';
 
 /** What one placed code point draws in a text object. */
@@ -286,7 +286,7 @@ export async function writeSegment(
   } else if (bold && fillColor) {
     out.op('RG', ...fillColor.rgb);
     // The growth is per side and a stroke straddles the outline, so the line is twice it.
-    out.op('w', 2 * bold.growth * first.fontSize);
+    lineWidthOp(ctx, 2 * bold.growth * first.fontSize);
     out.op('j', JOINS[bold.join]);
     out.op('M', BOLD_MITER_LIMIT);
   }
