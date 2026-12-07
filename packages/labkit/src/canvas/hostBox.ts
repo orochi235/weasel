@@ -36,11 +36,13 @@ export function bordersOf(el: HTMLElement): { left: number; top: number; x: numb
   };
 }
 
-/** `el`'s box, or `null` when there is no element. */
+/** `el`'s box, or `null` when there is no element or a transform collapses it, as `scale(0)` does: no client point
+ *  maps into it then. */
 export function hostBox(el: HTMLElement | null | undefined): HostBox | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   const { x: scaleX, y: scaleY } = clientScaleOf(el, r);
+  if (!(scaleX > 0 && scaleY > 0 && Number.isFinite(scaleX) && Number.isFinite(scaleY))) return null;
   const border = bordersOf(el);
   return {
     left: r.left + border.left * scaleX,
