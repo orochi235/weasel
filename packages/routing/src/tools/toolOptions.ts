@@ -198,6 +198,8 @@ function readHeld(leaf: PrefLeaf, held: unknown): unknown {
 
 const REJECTED = Symbol('rejected');
 
+const isClearable = (leaf: PrefLeaf): boolean => (leaf as { clearable?: boolean }).clearable === true;
+
 const leavesOf = new WeakMap<PrefGroup, readonly [string, PrefLeaf][]>();
 
 /** Each of `options`' leaves that holds a value, by dotted path: a leaf in a group `tip` at `tip.size`. */
@@ -209,7 +211,7 @@ function optionKeys(options: ToolOptionsSpec): readonly [string, PrefLeaf][] {
       for (const [key, child] of Object.entries(group.children)) {
         const path = prefix + key;
         if (typeof (child as { kind?: unknown }).kind === 'string') {
-          if ('default' in child) found.push([path, child as PrefLeaf]);
+          if ('default' in child || isClearable(child as PrefLeaf)) found.push([path, child as PrefLeaf]);
         } else if (isPlainObject((child as { children?: unknown }).children)) walk(child as PrefGroup, `${path}.`);
       }
     };
@@ -262,7 +264,7 @@ export function setToolOption(
 }
 
 /** Write each of `toolId`'s options that `params` sets to a new value into its slot, a leaf in a group read from
- *  `params` nested. */
+ *  `params` nested. A clearable option `params` holds as `undefined` (or `null`) is cleared in its slot. */
 export function keepToolOptions(
   toolId: string, options: ToolOptionsSpec, values: ToolOptionValues, params: Readonly<Record<string, unknown>>,
 ): void {
@@ -270,6 +272,11 @@ export function keepToolOptions(
   for (const [path, leaf] of optionKeys(options)) {
     const given = entryAt(params, path);
     if (!given) continue;
+    if (isClearable(leaf) && prefValueAbsent(leaf, given.value)) {
+      // An explicit clear, written as one where the slot holds a value.
+      if (heldAt(toolId, options, values, path, leaf) !== undefined) setToolOption(toolId, options, values, path, undefined);
+      continue;
+    }
     const v = readHeld(leaf, given.value);
     if (v !== undefined && !deepEqual(v, entryAt(now, path)?.value)) setToolOption(toolId, options, values, path, v);
   }

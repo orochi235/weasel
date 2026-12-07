@@ -202,6 +202,31 @@ describe('an option in a group', () => {
   });
 });
 
+describe('keepToolOptions', () => {
+  it('clears a clearable option a panel cleared, so the next run reads it unset', () => {
+    const options: ToolOptionsSpec = {
+      actionId: 'brush',
+      prefs: { name: 'Brush', children: { spacing: { kind: 'number', name: 'Spacing', description: '', clearable: true, default: undefined } } },
+    };
+    const values = createToolOptionValues();
+    setToolOption('b', options, values, 'spacing', 12);
+    keepToolOptions('b', options, values, { spacing: undefined });
+    expect(toolOptionParams('b', options, values)).toEqual({ spacing: undefined });
+    expect(Object.hasOwn(toolOptionParams('b', options, values), 'spacing')).toBe(true);
+  });
+
+  it('leaves a clearable option alone where params do not name it', () => {
+    const options: ToolOptionsSpec = {
+      actionId: 'brush',
+      prefs: { name: 'Brush', children: { spacing: { kind: 'number', name: 'Spacing', description: '', clearable: true } } },
+    };
+    const values = createToolOptionValues();
+    setToolOption('b', options, values, 'spacing', 12);
+    keepToolOptions('b', options, values, {});
+    expect(toolOptionParams('b', options, values)).toEqual({ spacing: 12 });
+  });
+});
+
 describe('toolOptionSteps', () => {
   const run = (action: { invoker?: unknown }, deps: object) => (action.invoker as ImmediateInvoker).run(deps as never, undefined);
 
