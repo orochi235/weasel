@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { held, key } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
-import { buildToolOffhandBindings, createToolOffhandAction } from '../interactions/actions/toolOffhand';
+import { buildToolOffhandBindings, createToolOffhandAction, TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
 import { describeShortcuts } from './describeShortcuts';
 import { TOOL_ACTIVATE_ID } from './toolShortcuts';
 import { toolSet } from './toolSet';
@@ -58,6 +58,21 @@ describe('describeShortcuts', () => {
 
   it('refuses a tool set named "other", the id of the group holding tools in none', () => {
     expect(() => describeShortcuts(actions, { tools, toolSets: [toolSet('other', ['select'], { label: 'Extras' })] })).toThrow(/other/);
+  });
+
+  it('lists a key a tool binds to activate a tool, beside the activation action\'s own', () => {
+    const brush = { presentation: { label: 'Brush' } };
+    const pen = { ...tool('Pen'), bindings: [{ spec: key('B'), actionId: TOOL_ACTIVATE_ID, opts: { params: { toolId: 'brush' } } }] };
+    const d = describeShortcuts(actions, { tools: { ...tools, pen, brush } });
+    const rows = d.tools.flatMap((g) => g.rows);
+    expect(rows.find((r) => r.id === 'brush')?.shortcuts.map((k) => k.key)).toEqual(['B']);
+    expect(rows.find((r) => r.id === 'select')?.shortcuts.map((k) => k.key)).toEqual(['V']);
+  });
+
+  it('lists a key a tool binds to hold a tool', () => {
+    const pen = { ...tool('Pen'), bindings: [{ spec: held('X'), actionId: TOOL_OFFHAND_ID, opts: { params: { toolId: 'select' } } }] };
+    const d = describeShortcuts(actions, { tools: { ...tools, pen } });
+    expect(d.held.find((r) => r.id === `${TOOL_OFFHAND_ID}:select`)?.label).toBe('Select');
   });
 
   it('lists every distinct key one binding names', () => {

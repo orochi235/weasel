@@ -11,7 +11,7 @@ import type { Action } from '../interactions/actions/action';
 import { actionBindings } from '../interactions/actions/binding';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { actionItemTitle, type ActionItem } from '../interactions/actions/actionItems';
-import { actionShortcuts, bindingShortcuts, boundParams, paramsMatch } from '../interactions/actions/actionShortcuts';
+import { bindingShortcuts, boundParams, paramsMatch } from '../interactions/actions/actionShortcuts';
 import type { BindingOptions } from '../interactions/actions/bindingOpts';
 import { resolveParams } from '../interactions/actions/invoker';
 import { TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
@@ -75,9 +75,10 @@ function toolRow(id: string, tool: ShortcutTool, keys: readonly ShortcutInput[] 
 
 function describeTools(
   actions: readonly Action[], tools: Readonly<Record<string, ShortcutTool>>, sets: readonly ToolSet[],
+  toolBound: ReadonlyMap<string, readonly KeyBinding[]>,
 ): ShortcutGroup[] {
   const shown = Object.keys(tools).filter((id) => !tools[id]!.presentation?.hide);
-  const keys = toolShortcutsOf(actions, shown);
+  const keys = toolShortcutsOf(actions, shown, toolBound.get(TOOL_ACTIVATE_ID));
   const placed = new Set<string>();
   const groups = new Map<string, { label: string; rows: ShortcutRow[] }>();
   const take = (groupId: string, label: string, ids: readonly string[]): void => {
@@ -118,16 +119,17 @@ function entryRow(item: ActionItem, shortcuts: readonly ShortcutInput[]): Shortc
   return { id: item.key, label: actionItemTitle(item), ...(item.icon ? { icon: item.icon } : {}), shortcuts };
 }
 
-/** A row per tool `offhand` holds on a key, named for the tool. */
-function heldTools(offhand: Action, tools: Readonly<Record<string, ShortcutTool>>): ShortcutRow[] {
+/** A row per tool `offhand` holds on a key, its own or one `extra` binds to it, named for the tool. */
+function heldTools(offhand: Action, tools: Readonly<Record<string, ShortcutTool>>, extra: readonly KeyBinding[]): ShortcutRow[] {
+  const bindings = [...actionBindings(offhand), ...extra];
   const ids = new Set<string>();
-  for (const b of actionBindings(offhand)) {
+  for (const b of bindings) {
     const toolId = resolveParams(b.opts?.params)?.toolId;
     if (typeof toolId === 'string') ids.add(toolId);
   }
   const rows: ShortcutRow[] = [];
   for (const toolId of ids) {
-    const shortcuts = actionShortcuts(offhand, { toolId }, 'keyHeld');
+    const shortcuts = bindingShortcuts(offhand, bindings, { toolId }, 'keyHeld');
     if (shortcuts.length === 0) continue;
     const tool = getOwn(tools, toolId);
     rows.push(tool ? { ...toolRow(toolId, tool, shortcuts), id: `${offhand.id}:${toolId}` } : { id: `${offhand.id}:${toolId}`, label: toolId, shortcuts });
@@ -159,7 +161,7 @@ export function describeShortcuts(actions: readonly Action[], opts: DescribeShor
   for (const action of actions) {
     if (action.id === TOOL_ACTIVATE_ID) continue;
     if (action.id === TOOL_OFFHAND_ID) {
-      held.push(...heldTools(action, tools));
+      held.push(...heldTools(action, tools, toolBound.get(action.id) ?? []));
       continue;
     }
     const bindings = [...actionBindings(action), ...(toolBound.get(action.id) ?? [])];
@@ -174,7 +176,7 @@ export function describeShortcuts(actions: readonly Action[], opts: DescribeShor
   commands.delete(OTHER);
   if (other) commands.set(OTHER, other);
   return {
-    tools: opts.tools ? describeTools(actions, tools, opts.toolSets ?? []) : [],
+    tools: opts.tools ? describeTools(actions, tools, opts.toolSets ?? [], toolBound) : [],
     commands: [...commands].map(([id, rows]) => ({ id, label: id === OTHER ? 'Other' : groupTitleFor(id), rows })),
     held,
   };
