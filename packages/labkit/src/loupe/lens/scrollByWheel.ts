@@ -34,9 +34,16 @@ function canMove(
   } else if (!SCROLLS.has(style[axis])) return false;
   // A body whose overflow went to the viewport is no scroll container itself.
   else if (el === doc.body && bodyLendsOverflow(doc)) return false;
-  // An RTL box's scrollLeft runs from -room at its left end to 0 at its right.
-  const from = axis === 'overflowX' && style.direction === 'rtl' ? at + room : at;
+  const from = endsAtOrigin(style, axis) ? at + room : at;
   return delta > 0 ? from < room - 0.5 : from > 0.5;
+}
+
+/** Whether `axis` scrolls from its far end, its offset running from -room to 0: an RTL box's sideways, a
+ *  `row-reverse` flex box's sideways (both together cancel), and a `column-reverse` flex box's down. */
+function endsAtOrigin(style: CSSStyleDeclaration, axis: Axis): boolean {
+  const flex = style.display === 'flex' || style.display === 'inline-flex';
+  if (axis === 'overflowY') return flex && style.flexDirection === 'column-reverse';
+  return (style.direction === 'rtl') !== (flex && style.flexDirection === 'row-reverse');
 }
 
 /** The next element out in the flat tree, through a slot, a shadow root's host and out of a same-origin frame, as a
@@ -54,10 +61,9 @@ function parentOf(el: Element): Element | null {
   }
 }
 
-/** Whether `el`, a scroller with room on `axis` that cannot move further, ends the scroll chain there through its
- *  `overscroll-behavior`. The viewport's is the root's. */
-function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration, room: number): boolean {
-  if (room <= 0) return false;
+/** Whether `el`, a scroll container that cannot move further on `axis`, ends the scroll chain there through its
+ *  `overscroll-behavior`, whether or not its content overflows. The viewport's is the root's. */
+function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration): boolean {
   const doc = el.ownerDocument;
   const viewport = el === doc.scrollingElement;
   if (!viewport && !SCROLLS.has(style[axis])) return false;
@@ -66,12 +72,11 @@ function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration, room: n
   return behavior === 'contain' || behavior === 'none';
 }
 
-/** The wheel's pixels at `el`. A Shift+wheel with no horizontal delta scrolls sideways, as a platform turns it. */
-function pixelsAt(wheel: WheelEvent, el: Element): { x: number; y: number } {
-  if (!wheel.shiftKey || wheel.deltaX !== 0) {
-    return wheelPixels(wheel, { x: el.clientWidth, y: el.clientHeight });
-  }
-  const { y } = wheelPixels(wheel, { x: el.clientHeight, y: el.clientWidth });
+/** The wheel's pixels over a box of `page` size. A Shift+wheel with no horizontal delta scrolls sideways, as a
+ *  platform turns it. */
+function pixelsFor(wheel: WheelEvent, page: { x: number; y: number }): { x: number; y: number } {
+  if (!wheel.shiftKey || wheel.deltaX !== 0) return wheelPixels(wheel, page);
+  const { y } = wheelPixels(wheel, { x: page.y, y: page.x });
   return { x: y, y: 0 };
 }
 
@@ -83,20 +88,21 @@ function pixelsAt(wheel: WheelEvent, el: Element): { x: number; y: number } {
  */
 export function scrollByWheel(from: Element, wheel: WheelEvent): boolean {
   if (wheel.ctrlKey) return false;
-  const first = pixelsAt(wheel, from);
+  // Which axes the wheel moves, whatever page size the first hit has: an inline span's is zero.
+  const first = pixelsFor(wheel, { x: 1, y: 1 });
   let wantX = first.x !== 0;
   let wantY = first.y !== 0;
   let spent = false;
   for (let el: Element | null = from; el && (wantX || wantY); el = parentOf(el)) {
-    const { x: dx, y: dy } = pixelsAt(wheel, el);
+    const { x: dx, y: dy } = pixelsFor(wheel, { x: el.clientWidth, y: el.clientHeight });
     const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
     const roomX = el.scrollWidth - el.clientWidth;
     const roomY = el.scrollHeight - el.clientHeight;
     const x = wantX && canMove(el, 'overflowX', style, el.scrollLeft, roomX, dx);
     const y = wantY && canMove(el, 'overflowY', style, el.scrollTop, roomY, dy);
     if (x || y) el.scrollBy({ left: x ? dx : 0, top: y ? dy : 0 });
-    const heldX = !x && wantX && holdsChain(el, 'overflowX', style, roomX);
-    const heldY = !y && wantY && holdsChain(el, 'overflowY', style, roomY);
+    const heldX = !x && wantX && holdsChain(el, 'overflowX', style);
+    const heldY = !y && wantY && holdsChain(el, 'overflowY', style);
     spent ||= x || y || heldX || heldY;
     wantX &&= !(x || heldX);
     wantY &&= !(y || heldY);

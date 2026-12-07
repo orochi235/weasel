@@ -72,10 +72,48 @@ export interface DifferenceView {
   density?: number;
 }
 
+/** The `width`×`height` block of `image` from (`x`, `y`). */
+function cropOf(image: ImageData, x: number, y: number, width: number, height: number): ImageData {
+  const out = new Uint8ClampedArray(width * height * 4);
+  for (let row = 0; row < height; row += 1) {
+    const from = ((y + row) * image.width + x) * 4;
+    out.set(image.data.subarray(from, from + width * 4), row * width * 4);
+  }
+  return new ImageData(out, width, height);
+}
+
+/** The parts of `a` and `b` that cover the same host px, lined up by each capture's reticle, and where their
+ *  top-left pixel lies from the reticle, in pixels at `dpr`. Null where they share none. */
+export function alignedPixels(
+  a: ImageData,
+  aAt: { x: number; y: number },
+  b: ImageData,
+  bAt: { x: number; y: number },
+  dpr: number,
+): { a: ImageData; b: ImageData; left: number; top: number } | null {
+  const ax = Math.round(aAt.x * dpr);
+  const ay = Math.round(aAt.y * dpr);
+  const bx = Math.round(bAt.x * dpr);
+  const by = Math.round(bAt.y * dpr);
+  // Subtracted from 0, not negated, so a reticle at the edge gives 0 rather than -0.
+  const left = 0 - Math.min(ax, bx);
+  const top = 0 - Math.min(ay, by);
+  const width = Math.min(a.width - ax, b.width - bx) - left;
+  const height = Math.min(a.height - ay, b.height - by) - top;
+  if (width <= 0 || height <= 0) return null;
+  return {
+    a: cropOf(a, ax + left, ay + top, width, height),
+    b: cropOf(b, bx + left, by + top, width, height),
+    left,
+    top,
+  };
+}
+
 /**
  * Draws the difference of `base` and `compared` into `canvas`, `factor` times
  * its CSS size about the reticle, every pixel kept square. Two captures at
- * different DPRs are compared at the finer one. Returns how many pixels differ, or null where there is no 2D
+ * different DPRs are compared at the finer one, pixel against the pixel at the same
+ * place from each one's reticle, over the part both cover. Returns how many pixels differ, or null where there is no 2D
  * canvas to read or draw them with, leaving `canvas` cleared.
  */
 export function paintDifference(
@@ -92,7 +130,12 @@ export function paintDifference(
     canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     return null;
   }
-  const { image, changed } = diffPixels(a, b);
+  const aligned = alignedPixels(a, base.at, b, compared.at, dpr);
+  if (!aligned) {
+    canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+    return 0;
+  }
+  const { image, changed } = diffPixels(aligned.a, aligned.b);
   const diff = doc.createElement('canvas');
   diff.width = image.width;
   diff.height = image.height;
@@ -108,8 +151,8 @@ export function paintDifference(
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
   const scale = (view.factor * sd) / dpr;
-  const x = Math.round(width / 2 - base.at.x * view.factor * sd);
-  const y = Math.round(height / 2 - base.at.y * view.factor * sd);
+  const x = Math.round(width / 2 + aligned.left * scale);
+  const y = Math.round(height / 2 + aligned.top * scale);
   ctx.drawImage(diff, x, y, image.width * scale, image.height * scale);
   return changed;
 }

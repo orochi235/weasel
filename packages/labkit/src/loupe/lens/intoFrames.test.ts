@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { intoFrames } from './intoFrames';
+import { intoFrames, outOfFrame } from './intoFrames';
 
 function frameAt(
   box: { left: number; top: number; width: number; height: number },
@@ -126,5 +126,50 @@ describe('intoFrames', () => {
     const root = host.attachShadow({ mode: 'open' });
     root.elementFromPoint = () => host;
     expect(intoFrames(host, 5, 5).el).toBe(host);
+  });
+});
+
+describe('intoFrames through nested frames', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it('reads the transform on a frame’s ancestor inside another frame’s document', () => {
+    const { inner: outerInner } = frameAt(
+      { left: 0, top: 0, width: 200, height: 100 },
+      { w: 200, h: 100 },
+    );
+    const view = outerInner.ownerDocument.defaultView as Window & typeof globalThis;
+    const seen: Element[] = [];
+    const getComputedStyle = view.getComputedStyle.bind(view);
+    vi.spyOn(view, 'getComputedStyle').mockImplementation((el: Element) => {
+      seen.push(el);
+      return getComputedStyle(el);
+    });
+    const { frame } = frameAt(
+      { left: 0, top: 0, width: 100, height: 50 },
+      { w: 100, h: 50 },
+      outerInner,
+    );
+    intoFrames(frame, 10, 10);
+    expect(seen).toContain(outerInner);
+  });
+});
+
+describe('outOfFrame', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it('undoes the step intoFrames takes into a scaled frame', () => {
+    const { frame, hit } = frameAt(
+      { left: 10, top: 20, width: 200, height: 50 },
+      { w: 200, h: 100 },
+    );
+    intoFrames(frame, 110, 45);
+    const [x, y] = hit.mock.calls[0] as [number, number];
+    expect(outOfFrame(frame, x, y)).toEqual({ x: 110, y: 45 });
   });
 });

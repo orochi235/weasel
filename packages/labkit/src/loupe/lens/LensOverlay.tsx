@@ -11,10 +11,8 @@ import {
 } from '@weasel-js/core';
 import { commitDeleteToScene, createDeleteAction } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
-import type { Rect } from '@weasel-js/geom';
 import { useElementSize } from '@weasel-js/routing/react';
 import {
-  type CSSProperties,
   type ReactNode,
   useCallback,
   useEffect,
@@ -31,6 +29,7 @@ import { LensChrome } from './LensChrome';
 import { LensSlot } from './LensSlot';
 import { LensZoom } from './LensZoom';
 import { sceneToClient } from './lensApi';
+import { boxStyle, hitBoxStyle } from './lensBoxStyle';
 import { HANDLE_SLOP, hitBoxesOf, interiorOf, type LensHitBox } from './lensHitBoxes';
 import { applyLensOps, lensClosure, lensesOf, settingsOf } from './lensScene';
 import { RIM_PX } from './lensShapes';
@@ -94,17 +93,6 @@ const sameSize = (
   a: { width: number; height: number } | null,
   b: { width: number; height: number },
 ) => a !== null && a.width === b.width && a.height === b.height;
-
-function boxStyle(rect: Rect): CSSProperties {
-  // A measured rect has nowhere to live but the element's own style; set as
-  // custom properties, which the stylesheet reads.
-  return {
-    ['--lk-lens-x' as string]: `${rect.x}px`,
-    ['--lk-lens-y' as string]: `${rect.y}px`,
-    ['--lk-lens-w' as string]: `${rect.width}px`,
-    ['--lk-lens-h' as string]: `${rect.height}px`,
-  } as CSSProperties;
-}
 
 function LensInterior<C>({
   lens,
@@ -357,7 +345,8 @@ export function LensOverlay<C>({
             data-node={b.nodeId}
             data-role={b.role}
             data-round={b.round ? '' : undefined}
-            style={boxStyle(b.rect)}
+            data-clip={b.clip ? '' : undefined}
+            style={hitBoxStyle(b)}
           />
         ))}
       </div>

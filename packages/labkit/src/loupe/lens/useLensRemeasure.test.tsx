@@ -163,3 +163,60 @@ it('has each source look again when a story host above the lab stops pending', a
   unmount();
   host.remove();
 });
+
+it('has the host render when the lab body changed between its render and the first resize report', async () => {
+  let fire: () => void = () => {};
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        fire = callback;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const rerender = vi.fn();
+  const body = document.createElement('div');
+  const sources = [{ remeasure: vi.fn() }];
+  function Host() {
+    useLensRemeasure(sources, body, rerender);
+    return null;
+  }
+  const { unmount } = render(
+    <LabContext.Provider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
+      <Host />
+    </LabContext.Provider>,
+  );
+  await new Promise((done) => setTimeout(done, 0));
+  // A sidebar closed before the observer's first delivery.
+  vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 640, 480));
+  fire();
+  expect(rerender).toHaveBeenCalledTimes(1);
+  unmount();
+});
+
+it('has each source look again when a scroller inside an open shadow root scrolls', () => {
+  const source = { remeasure: vi.fn() };
+  const body = document.body.appendChild(document.createElement('div'));
+  const scroller = body
+    .appendChild(document.createElement('div'))
+    .attachShadow({ mode: 'open' })
+    .appendChild(document.createElement('div'));
+  const sources = [source];
+  function Host() {
+    useLensRemeasure(sources, body, () => {});
+    return null;
+  }
+  const { unmount } = render(
+    <LabContext.Provider value={{ trials: [], mode: 'dark' } as unknown as LabContextValue}>
+      <Host />
+    </LabContext.Provider>,
+  );
+  source.remeasure.mockClear();
+  scroller.dispatchEvent(new Event('scroll'));
+  expect(source.remeasure).toHaveBeenCalledTimes(1);
+  unmount();
+  body.remove();
+});

@@ -2,16 +2,23 @@ import { watchColorScheme } from '@weasel-js/react';
 import { useEffect } from 'react';
 import { useLabContext } from '../../lab/LabContext';
 import { observeLater } from '../../surface/observeLater';
+import { watchShadowScrolls } from './shadowScrolls';
 
 /** A source whose attached lenses can be told to look again at what lies under them. */
 export interface Remeasurable {
   remeasure(): void;
 }
 
+/** Where `el` is drawn and how big, as a key two of which compare equal for the same box. */
+function boxKeyOf(el: Element): string {
+  const { left, top, width, height } = el.getBoundingClientRect();
+  return `${left},${top},${width},${height}`;
+}
+
 /**
  * Has each source look again whenever what lies under a lens can change without a reticle moving: the trials, the
- * color mode, `also` (whatever else of the host's changes what a trial shows), a scroll, a resize, the system color
- * scheme, which an `auto` lab follows, and a trial's host no longer `data-pending`.
+ * color mode, `also` (whatever else of the host's changes what a trial shows), a scroll, inside an open shadow root
+ * too, a resize, the system color scheme, which an `auto` lab follows, and a trial's host no longer `data-pending`.
  */
 export function useLensRemeasure(
   sources: readonly Remeasurable[],
@@ -37,17 +44,20 @@ export function useLensRemeasure(
     };
     const view = body.ownerDocument.defaultView ?? window;
     view.addEventListener('scroll', moved, { capture: true, passive: true });
+    const unwatchShadows = watchShadowScrolls(body, moved);
     view.addEventListener('resize', moved);
     const unwatchScheme = watchColorScheme(moved);
     // A splitter or a collapsing sidebar resizes the body with no window event.
-    let seen = false;
+    const measured = boxKeyOf(body);
+    let first = true;
     const resized =
       typeof ResizeObserver === 'undefined'
         ? null
         : new ResizeObserver(() => {
-            // The first callback reports the size the body already had.
-            if (seen) moved();
-            seen = true;
+            // The first callback reports the body's size when observing began, which may already differ from the one
+            // the lenses were placed by.
+            if (!first || boxKeyOf(body) !== measured) moved();
+            first = false;
           });
     const unobserve = resized ? observeLater(resized, body) : null;
     // A host takes no pointer while `data-pending`, so a hit test skips it; a new story's host is only found once that
@@ -61,6 +71,7 @@ export function useLensRemeasure(
     });
     return () => {
       view.removeEventListener('scroll', moved, { capture: true });
+      unwatchShadows();
       view.removeEventListener('resize', moved);
       unwatchScheme();
       unobserve?.();

@@ -16,33 +16,44 @@ export type ZoomTrack =
   | { kind: 'arc'; arc: AlongArc }
   | { kind: 'ellipse' | 'line'; shape: (box: { width: number; height: number }) => TrackShape };
 
-const ARC: ZoomTrack = {
+/** `inset` on a body whose shorter side is `side`, cut to a quarter of that side on a small body so its track keeps
+ *  half the body's length and its stops stay apart. */
+const insetFor = (inset: number, side: number): number => Math.min(inset, side / 4);
+
+const arcOf = (size: { width: number; height: number }): ZoomTrack => ({
   kind: 'arc',
-  arc: { start: START, end: END, direction: 'ccw', inset: ZOOM_INSET },
-};
+  arc: {
+    start: START,
+    end: END,
+    direction: 'ccw',
+    inset: insetFor(ZOOM_INSET, Math.min(size.width, size.height)),
+  },
+});
 const ELLIPSE: ZoomTrack = {
   kind: 'ellipse',
-  shape: ({ width, height }) =>
-    ellipseShape({
+  shape: ({ width, height }) => {
+    const inset = insetFor(ZOOM_INSET, Math.min(width, height));
+    return ellipseShape({
       center: { x: width / 2, y: height / 2 },
-      radiusX: Math.max(0, width / 2 - ZOOM_INSET),
-      radiusY: Math.max(0, height / 2 - ZOOM_INSET),
+      radiusX: Math.max(0, width / 2 - inset),
+      radiusY: Math.max(0, height / 2 - inset),
       start: START,
       end: END,
       direction: 'ccw',
-    }),
+    });
+  },
 };
 const LINE: ZoomTrack = {
   kind: 'line',
-  shape: ({ width, height }) =>
-    lineShape(
-      { x: LINE_SIDE_INSET, y: height - ZOOM_INSET },
-      { x: Math.max(LINE_SIDE_INSET, width - LINE_SIDE_INSET), y: height - ZOOM_INSET },
-    ),
+  shape: ({ width, height }) => {
+    const side = insetFor(LINE_SIDE_INSET, width);
+    const y = height - insetFor(ZOOM_INSET, height);
+    return lineShape({ x: side, y }, { x: width - side, y });
+  },
 };
 
 /** The zoom track for a body of `shape` drawn `size` px; a round body under half a px out of true is a circle. */
 export function zoomTrackOf(shape: LoupeShape, size: { width: number; height: number }): ZoomTrack {
   if (shape === 'square') return LINE;
-  return Math.abs(size.width - size.height) < 0.5 ? ARC : ELLIPSE;
+  return Math.abs(size.width - size.height) < 0.5 ? arcOf(size) : ELLIPSE;
 }

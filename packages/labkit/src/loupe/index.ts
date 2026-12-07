@@ -72,6 +72,7 @@ export { useCaptureDelay } from './lens/useCaptureDelay';
 export { useFrameSchedule } from './lens/useFrameSchedule';
 export type { LabBody } from './lens/useLabBody';
 export { useLabBody } from './lens/useLabBody';
+export { useLensApi } from './lens/useLensApi';
 export type { Remeasurable } from './lens/useLensRemeasure';
 export { useLensRemeasure } from './lens/useLensRemeasure';
 export type { LoupeBubbleProps } from './lite/LoupeBubble';

@@ -1,17 +1,18 @@
+import { isElement } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { lensIdsOf } from './lensScene';
 import type { LensScene } from './lensTypes';
 
-/** The lens whose hit box `target` is in, if any. */
+/** The lens whose hit box `target` is in, if any: an element of this window's or, in a portal, another's. */
 function pressedLens<C>(scene: LensScene<C>, target: EventTarget | null): string | null {
-  const hit = target instanceof Element ? target.closest<HTMLElement>('.lk-lens-hit') : null;
+  const hit = isElement(target) ? target.closest<HTMLElement>('.lk-lens-hit') : null;
   const node = hit?.dataset.node;
   return node === undefined ? null : (lensIdsOf(scene, node)?.lensId ?? null);
 }
 
 /**
- * Reports the lens each new selection focuses, and the selected lens again on a press on a lens that leaves the
+ * Reports the lens the scene's selection focuses on mount and each new selection focuses after, and the selected lens again on a press on a lens that leaves the
  * selection as it was, so a press takes the focus back from a chrome toggle. A press focuses the lens it lands on
  * when that lens is selected, and otherwise the first selected. The press half runs around the dispatcher's own:
  * `start` in the capture phase, before the press picks, and `end` after it.
@@ -34,6 +35,8 @@ export function useFocusReports<C>(
   }, [scene, focusRef]);
   useEffect(() => {
     let last = scene.getSelection();
+    // A scene that comes with a lens selected focuses it, as the canvas shows it.
+    if (last.length > 0) report();
     return scene.subscribe(() => {
       const next = scene.getSelection();
       if (next === last) return;

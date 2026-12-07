@@ -32,6 +32,13 @@
   &[data-round] {
     border-radius: 50%;
   }
+
+  // A round lens's seam strip takes a press only inside the lens's interior, as boxContains does.
+  &[data-clip] {
+    clip-path: ellipse(
+      var(--lk-lens-clip-rx) var(--lk-lens-clip-ry) at var(--lk-lens-clip-cx) var(--lk-lens-clip-cy)
+    );
+  }
 }
 
 // Stood down for the one hit-test that finds what lies beneath the lenses (probeUnderLens).

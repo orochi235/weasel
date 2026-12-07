@@ -193,3 +193,88 @@ it('hands the axis a scroller cannot take to the page, and scrolls the scroller 
     el.remove();
   }
 });
+
+it('scrolls a column-reverse scroller up into its negative range, and passes a downward wheel on at zero', () => {
+  const root = tallRoot();
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 100,
+    clientHeight: 100,
+    scrollHeight: 300,
+    scrollTop: 0,
+  });
+  el.style.overflowY = 'auto';
+  el.style.display = 'flex';
+  el.style.flexDirection = 'column-reverse';
+  try {
+    expect(scrollByWheel(el, new WheelEvent('wheel', { deltaY: -40 }))).toBe(true);
+    expect(el.scrollBy).toHaveBeenCalledWith({ left: 0, top: -40 });
+    vi.mocked(el.scrollBy).mockClear();
+    expect(scrollByWheel(el, wheel())).toBe(true);
+    expect(el.scrollBy).not.toHaveBeenCalled();
+    expect(root.scrollBy).toHaveBeenCalledWith({ left: 0, top: 40 });
+  } finally {
+    el.remove();
+  }
+});
+
+it('scrolls a row-reverse scroller left into its negative range from zero', () => {
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 300,
+    clientHeight: 100,
+    scrollHeight: 100,
+    scrollLeft: 0,
+  });
+  el.style.overflowX = 'auto';
+  el.style.display = 'flex';
+  el.style.flexDirection = 'row-reverse';
+  try {
+    expect(scrollByWheel(el, sideways(-40))).toBe(true);
+    expect(el.scrollBy).toHaveBeenCalledWith({ left: -40, top: 0 });
+    vi.mocked(el.scrollBy).mockClear();
+    expect(scrollByWheel(el, sideways(40))).toBe(false);
+    expect(el.scrollBy).not.toHaveBeenCalled();
+  } finally {
+    el.remove();
+  }
+});
+
+it('spends the wheel at a contained scroller whose content fits, leaving the page alone', () => {
+  const root = tallRoot();
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 100,
+    clientHeight: 100,
+    scrollHeight: 100,
+    scrollTop: 0,
+  });
+  el.style.overflowY = 'auto';
+  el.style.setProperty('overscroll-behavior-y', 'contain');
+  try {
+    expect(scrollByWheel(el, wheel())).toBe(true);
+    expect(el.scrollBy).not.toHaveBeenCalled();
+    expect(root.scrollBy).not.toHaveBeenCalled();
+  } finally {
+    el.remove();
+  }
+});
+
+it('scrolls the scroller around an inline span by its own page for a page-mode wheel', () => {
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 100,
+    clientHeight: 100,
+    scrollHeight: 300,
+    scrollTop: 0,
+  });
+  el.style.overflowY = 'auto';
+  const span = document.createElement('span');
+  el.append(span);
+  try {
+    expect(scrollByWheel(span, new WheelEvent('wheel', { deltaY: 1, deltaMode: 2 }))).toBe(true);
+    expect(el.scrollBy).toHaveBeenCalledWith({ left: 0, top: 100 });
+  } finally {
+    el.remove();
+  }
+});

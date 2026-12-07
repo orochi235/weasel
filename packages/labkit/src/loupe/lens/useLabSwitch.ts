@@ -1,3 +1,4 @@
+import { useLatest } from '@weasel-js/react';
 import { useEffect } from 'react';
 import type { LabLoupeSwitch } from '../../trial/loupeSwitch';
 import type { LensSources } from '../sources/lensSource';
@@ -14,6 +15,8 @@ export function useLabSwitch<C>(
   api: LensApi<C>,
   sources: LensSources<C>,
 ): void {
+  // Read on each sample, so new sources reach the switch without a remount, which would turn it off and close the lens.
+  const latest = useLatest(sources);
   useEffect(() => {
     if (!lab) return;
     let latching = false;
@@ -31,14 +34,14 @@ export function useLabSwitch<C>(
     const offScene = api.scene.subscribe(() => {
       if (!latching && lab.on() && api.latched() === null) lab.setOn(false);
     });
-    const live = sampleOf(sources.live);
-    const pixels = sampleOf(sources.pixels);
-    const unmount = lab.mount((client) => live(client) ?? pixels(client));
+    const unmount = lab.mount(
+      (client) => sampleOf(latest.current.live)(client) ?? sampleOf(latest.current.pixels)(client),
+    );
     return () => {
       // Before the mount's release, which turns the switch off and would otherwise close the lens with an op.
       offSwitch();
       offScene();
       unmount();
     };
-  }, [lab, api, sources]);
+  }, [lab, api, latest]);
 }

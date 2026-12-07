@@ -2,7 +2,6 @@ import './loupe.css';
 import { useLatest } from '@weasel-js/core';
 import { useLabContext } from '@weasel-js/labkit';
 import {
-  createLensApi,
   createLensScene,
   LensActions,
   type LensDescribeContext,
@@ -13,6 +12,7 @@ import {
   settingsOf,
   useFrameSchedule,
   useLabBody,
+  useLensApi,
   useLensFocus,
   useLensRemeasure,
 } from '@weasel-js/labkit/loupe';
@@ -84,7 +84,7 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
     const choices = compareChoices(declarations, schema);
     setMenu((last) => ({ seq: (last?.seq ?? 0) + 1, client: at.body, lensId, pixels, choices }));
   });
-  const [api] = useState(() => createLensApi(scene, { body: bodyRef, frame: frameRef, pointer, focus, sources: sourcesRef, compare, readouts: true }));
+  const api = useLensApi(scene, { body: bodyRef, frame: frameRef, pointer, focus, sources: sourcesRef, compare, readouts: true });
   // Named against the trial under the reticle, whose pins the lens renders under.
   const describe = useCallback(
     (c: ForgeComparison, at: LensDescribeContext) => {
