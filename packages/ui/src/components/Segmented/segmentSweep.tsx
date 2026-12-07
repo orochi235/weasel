@@ -172,12 +172,22 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
       const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
       const by = pointer.current;
       // A bar portaled into another frame hears its keys in that frame's window.
-      const win = p.rootRef.current?.ownerDocument.defaultView ?? window;
+      const doc = p.rootRef.current?.ownerDocument ?? document;
+      const win = doc.defaultView ?? window;
+      // Whether the sweep's pointer has let go, heard ahead of the dispatcher, so a cancel it causes is told apart from
+      // Escape or a blur, which leave the pointer down to click as it releases.
+      let gone = false;
+      const lifted = (event: PointerEvent): void => { if (by === undefined || event.pointerId === by) gone = true; };
+      doc.addEventListener('pointerup', lifted, true);
+      doc.addEventListener('pointercancel', lifted, true);
       let over = false;
-      const finish = (how: SweepEnd): void => {
+      const finish = (end: 'commit' | 'cancel'): void => {
         if (over) return;
         over = true;
         win.removeEventListener('keydown', onKey, true);
+        doc.removeEventListener('pointerup', lifted, true);
+        doc.removeEventListener('pointercancel', lifted, true);
+        const how: SweepEnd = end === 'cancel' && gone ? 'lost' : end;
         latest.current.swept(how, by);
         if (how !== 'commit') undo();
         else if (latest.current.refill) refill(latest.current.model, latest.current.values.length, latest.current.sweepable);
@@ -192,8 +202,7 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
       win.addEventListener('keydown', onKey, true);
       return {
         enter: ({ key: index }) => { if (!over && !moved()) flushSync(() => run.reach(index)); },
-        // The dispatcher cancels a sweep whose pointer it lost; Escape comes through `onKey`.
-        end: (how) => finish(how === 'commit' ? 'commit' : 'lost'),
+        end: finish,
       };
     },
   }), [latest, pointer]);

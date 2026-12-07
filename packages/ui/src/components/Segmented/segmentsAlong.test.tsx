@@ -182,11 +182,14 @@ describe('segmented controls along a curve', () => {
     const SIX = ['a', 'b', 'c', 'd', 'e', 'f'].map((v) => ({ value: v, label: v.toUpperCase() }));
     /** Drags from `el` along the top of the arc, and answers whether the row moved under it. */
     const scrolled = (el: Element): boolean => {
-      const before = at(screen.getByRole('button', { name: 'A' })).x;
+      // A cell, not its button, is what the row places.
+      const first = () => screen.getByRole('button', { name: 'A' }).closest('[data-segment]')!;
+      const before = at(first()).x;
+      expect(before).not.toBeNaN();
       fireEvent.pointerDown(el, { pointerId: 1, button: 0, buttons: 1, clientX: 100, clientY: 20 });
       fireEvent.pointerMove(document, { pointerId: 1, buttons: 1, clientX: 60, clientY: 30 });
       fireEvent.pointerUp(document, { pointerId: 1, buttons: 0, clientX: 60, clientY: 30 });
-      return at(screen.getByRole('button', { name: 'A' })).x !== before;
+      return at(first()).x !== before;
     };
 
     test('scrolls from a drag on a segment of a bar that does not sweep', () => {
