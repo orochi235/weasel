@@ -35,3 +35,20 @@ describe('isDebugEnabled', () => {
     expect(on('tools')).toBe(true);
   });
 });
+
+describe('isDebugEnabled without storage access', () => {
+  it('leaves tracing off when reading localStorage throws', async () => {
+    const desc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('denied', 'SecurityError'); },
+    });
+    try {
+      vi.resetModules();
+      const { isDebugEnabled } = await import('./dlog');
+      expect(isDebugEnabled('tools')).toBe(false);
+    } finally {
+      if (desc) Object.defineProperty(globalThis, 'localStorage', desc);
+    }
+  });
+});
