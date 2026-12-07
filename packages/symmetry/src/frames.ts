@@ -57,7 +57,7 @@ const MAX_COMPOSED = MAX_WALLPAPER_COPIES + 1;
 
 /**
  * How far from `center`, a shown world point, anything inside `id` draws: the farthest corner of
- * any descendant's drawn box, rotation included, and of every copy a group nested inside draws.
+ * any shown descendant's drawn box, rotation included, and of every copy a group nested inside draws.
  * The copies `id` itself draws turn and reflect about `center`, so they reach no further.
  * Exact while nested groups' copies compose to at most {@link MAX_COMPOSED}; past that, a bound no nearer.
  */
@@ -70,7 +70,8 @@ function reachUnder(scene: AnyScene, at: NodeId, center: Point, copies: readonly
   let reach = 0;
   for (const c of scene.childrenOf(at)) {
     const node = scene.get(c);
-    if (!node) continue;
+    // A hidden node draws nothing, nor anything under it, so it needs no room.
+    if (!node || scene.isHidden(c)) continue;
     const shown = worldPoseOf(scene, c, 'shown');
     const b = visualBoundsViaDescriptor(shown, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node));
     const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]] as const;
