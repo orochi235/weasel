@@ -19,6 +19,8 @@ const listingOf = (answer: IssuesAnswer): Listing =>
     ? { issues: answer.issues, ...(answer.more ? { more: answer.more } : {}) }
     : answer.unavailable ? { note: answer.unavailable } : couldNot(answer.error ?? 'no reason given');
 
+const LISTING: Listing = { note: 'Listing issues…' };
+
 const NO_KNOBS: Pick<ConfigSchema<unknown>, 'nodes'> = { nodes: {} };
 
 /**
@@ -44,17 +46,28 @@ export function TrackedIssues({
   const labGlobals = useContext(StoryGlobalsContext);
   const declarations = useContext(GlobalDeclarationsContext);
   const clock = useTrialClockHandle(trialId);
-  const [answer, setAnswer] = useState<IssuesAnswer | null>(null);
-  const [listing, setListing] = useState<Listing>({ note: 'Listing issues…' });
+  // The checkout a report names holds only for the request that answered it.
+  const asking = `${base}\n${component}`;
+  const [answered, setAnswered] = useState<{ asking: string; answer: IssuesAnswer } | null>(null);
+  const answer = answered?.asking === asking ? answered.answer : null;
+  const [listing, setListing] = useState<Listing>(LISTING);
+  const [listedFor, setListedFor] = useState(asking);
+  if (listedFor !== asking) {
+    setListedFor(asking);
+    setListing(LISTING);
+  }
   useEffect(() => {
     const abort = new AbortController();
     fetchIssues(base, component, abort.signal).then(
       (next) => {
-        setAnswer(next);
+        if (abort.signal.aborted) return;
+        setAnswered({ asking: `${base}\n${component}`, answer: next });
         setListing(listingOf(next));
       },
       (err: unknown) => {
-        if (!abort.signal.aborted) setListing(couldNot(messageOf(err)));
+        if (abort.signal.aborted) return;
+        setAnswered(null);
+        setListing(couldNot(messageOf(err)));
       },
     );
     return () => abort.abort();

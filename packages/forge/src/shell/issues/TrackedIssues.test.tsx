@@ -117,6 +117,24 @@ describe('TrackedIssues', () => {
     expect(body).toContain('#/slider--basic?max=3');
   });
 
+  it('disables Report when a new tracker base fails to answer, rather than reporting the old checkout', async () => {
+    serve({ ...CHECKOUT, issues: [] });
+    const view = mount();
+    await screen.findByText('No open issues for Slider.');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 502 })));
+    view.rerender(
+      <LabContext.Provider value={lab}>
+        <StoryGlobalsContext.Provider value={{ mode: 'dark' }}>
+          <TrackedIssues base="/other/" storyId="slider--basic" trialId="t1" component="Slider" />
+        </StoryGlobalsContext.Provider>
+      </LabContext.Provider>,
+    );
+    await screen.findByText(/^Could not list issues/);
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(true);
+  });
+
   it('keeps Report disabled when the checkout names no GitHub repository', async () => {
     serve({ repo: null, branch: 'main', commit: 'abc1234', unavailable: 'This checkout’s origin is not a GitHub repository.' });
     mount();
