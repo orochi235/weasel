@@ -90,6 +90,12 @@ export function AnnotationOverlay({
   const placement = useOverlayPlacement(surface, tileId, redraw);
   const view = useOverlayView(target, placement, redraw);
 
+  // A rail tool that makes no marks leaves the pane out of input altogether: no press, no tab stop, no keymap.
+  const idle = !annotationToolInfo(activeToolId);
+  useEffect(() => {
+    if (idle && input?.ownerDocument.activeElement === input) input.blur();
+  }, [idle, input]);
+
   const container = surface?.getContainer() ?? null;
   if (!container || !placement || !view) return null;
   const { visible } = placement;
@@ -118,12 +124,12 @@ export function AnnotationOverlay({
         data-annotation-target={id}
         // Pass-through while the rail holds a tool that makes no marks, so the
         // instrument under the overlay stays clickable.
-        data-idle={annotationToolInfo(activeToolId) ? undefined : ''}
+        data-idle={idle ? '' : undefined}
         hidden={!inScope || !(visible.width > 0 && visible.height > 0)}
         role="application"
         aria-label={`Annotations on ${id}`}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: role="application" IS the interactive case — a region with its own keymap. The rule's allowed-role list stops at the native widget roles and does not include it, and the gesture dispatcher listens on this element, so without focus no tool's keyboard binding ever fires.
-        tabIndex={0}
+        tabIndex={idle ? undefined : 0}
         style={box}
       />
       {canvas && input ? (
