@@ -2,7 +2,7 @@
  *  with, and its `::selection` colors. */
 import type { ResolvedTextStyle, StyledRun } from '@weasel-js/text';
 import { resolveRunFace } from '@weasel-js/text';
-import { cssFontFamilyLoading } from '@weasel-js/font';
+import { cssFontFamily, cssFontFamilyLoading } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
 import { charOffsetToDomPosition } from './domRuns';
 import { docOf } from './ownDocument';
@@ -11,18 +11,34 @@ import type { TextEditSelection } from './textEditTypes';
 /**
  * The loads the overlay's faces are still waiting on — the node's and each
  * run's, a bold or italic run in the node's family included — or `null` when
- * every one is in hand.
+ * every one is in hand. A face the browser draws by its own name, from CSS
+ * `@font-face`, is waited on through `doc`'s font set.
  */
-export function holdForFaces(style: ResolvedTextStyle, runs: readonly StyledRun[]): Promise<unknown> | null {
+export function holdForFaces(
+  style: ResolvedTextStyle, runs: readonly StyledRun[], doc: Document = document,
+): Promise<unknown> | null {
   const faces = new Map<string, ReturnType<typeof resolveRunFace>>();
   for (const r of [{ text: '' }, ...runs]) {
     const face = resolveRunFace(r, style);
     faces.set(`${face.fontFamily}|${face.fontWeight}|${face.fontStyle}`, face);
   }
   const pending = [...faces.values()]
-    .map((f) => cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle))
+    .map((f) => cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle) ?? cssFaceLoading(doc, f))
     .filter((p) => p !== null);
   return pending.length === 0 ? null : Promise.all(pending);
+}
+
+/** The load of a face `doc`'s CSS defines and has not loaded yet, or `null`. */
+function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>): Promise<unknown> | null {
+  const fonts = doc.fonts as FontFaceSet | undefined;
+  if (!fonts) return null;
+  const font = `${face.fontStyle} ${face.fontWeight} 16px ${cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle)}`;
+  try {
+    if (fonts.check(font)) return null;
+    return fonts.load(font).catch(() => {});
+  } catch {
+    return null;
+  }
 }
 
 /** The selection an edit opens with: the whole text, a caret at its end, a
