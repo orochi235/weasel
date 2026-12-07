@@ -300,7 +300,12 @@ function OrbitDispatch({
     ),
   });
 
-  useTouchClaims(hostRef, { scrolls: !drag, pinch: touchPinch });
+  const { affordanceAt } = routed;
+  useTouchClaims(hostRef, {
+    scrolls: !drag,
+    pinch: touchPinch,
+    claimAt: affordanceAt && ((cx, cy) => affordanceAt(IDENTITY(cx, cy)) !== null),
+  });
   usePublishCamera(zoomView);
   useCameraWheelSlot(hostRef, registry);
   return null;

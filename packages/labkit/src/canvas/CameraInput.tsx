@@ -247,7 +247,12 @@ function CameraDispatch({
     channels,
   });
 
-  useTouchClaims(hostRef, { scrolls: !drag, pinch: touchPinch });
+  const { affordanceAt } = routed;
+  useTouchClaims(hostRef, {
+    scrolls: !drag,
+    pinch: touchPinch,
+    claimAt: affordanceAt && ((cx, cy) => affordanceAt(clientToWorld(cx, cy)) !== null),
+  });
   usePublishPointer(hostRef, clientToWorld, frame, viewId);
   usePublishCamera(camera);
 
