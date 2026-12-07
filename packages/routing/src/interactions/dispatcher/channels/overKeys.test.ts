@@ -35,3 +35,14 @@ describe('followPointer', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 });
+
+describe('followPointer.arrive', () => {
+  it('presses a key that went down in a text field with field reach, for bindings declaring inFields alone', () => {
+    const on = { inFlight: () => new Map() } as unknown as Dispatcher;
+    const dispatch = vi.fn((): 'handled' | 'unhandled' => 'unhandled');
+    const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
+    const down = new Map([['F2', { key: 'F2', code: 'F2', withCmd: false, field: true }]]);
+    followPointer(core, down, new Map()).arrive(new PointerEvent('pointerenter'));
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ key: 'F2' }), on, { held: false, over: true, field: true });
+  });
+});

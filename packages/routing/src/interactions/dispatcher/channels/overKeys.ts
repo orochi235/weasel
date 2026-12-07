@@ -4,12 +4,18 @@ import type { Dispatcher, KeyReach } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { keyHeldGestureId } from '../gestureIds';
 
-/** A key down, as it went down, and the dispatcher that took it. */
-export interface HeldKey {
+/** A key down, as it went down. */
+export interface DownKey {
   key: string;
   code?: string;
   /** Cmd was down with it, so its keyup may never come: Cmd's stands in for it. */
   withCmd: boolean;
+  /** It went down in a text field, so only a binding declaring `inFields` may take it. */
+  field?: boolean;
+}
+
+/** A key down, as it went down, and the dispatcher that took it. */
+export interface HeldKey extends DownKey {
   on: Dispatcher;
   /** The view `on` belongs to, which its release runs in wherever the pointer is now. */
   view: string | null;
@@ -46,7 +52,7 @@ const OVER_ONLY: KeyReach = { held: false, over: true };
  */
 export function followPointer(
   core: Pick<DispatchCore, 'dispatch' | 'dispatcherNow' | 'routeAt' | 'routedView' | 'setRoutedView'>,
-  down: ReadonlyMap<string, Omit<HeldKey, 'on' | 'view'>>,
+  down: ReadonlyMap<string, DownKey>,
   held: Map<string, HeldKey>,
 ): {
   /** The pointer came over the canvas: press the keys already held for its `over` bindings. */
@@ -55,7 +61,7 @@ export function followPointer(
   leave: () => void;
 } {
   const arrive = (e: PointerEvent): void => {
-    for (const [physical, { key, code, withCmd }] of down) {
+    for (const [physical, { key, code, withCmd, field }] of down) {
       const holding = held.get(physical);
       if (holding !== undefined && stillHeld(holding)) continue;
       core.routeAt(null, e.clientX, e.clientY);
@@ -65,7 +71,8 @@ export function followPointer(
         kind: 'keyHeld', key, ...codeField, phase: 'down',
         altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
       };
-      if (core.dispatch(ev, on, OVER_ONLY) === 'handled') held.set(physical, { key, ...codeField, withCmd, on, view: core.routedView() });
+      const reach = field ? { ...OVER_ONLY, field } : OVER_ONLY;
+      if (core.dispatch(ev, on, reach) === 'handled') held.set(physical, { key, ...codeField, withCmd, on, view: core.routedView() });
     }
   };
 
