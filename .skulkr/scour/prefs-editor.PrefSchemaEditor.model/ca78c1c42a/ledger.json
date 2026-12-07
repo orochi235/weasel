@@ -214,6 +214,40 @@
    "at": "2026-11-29T13:48:05.230Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.015529600000000001,
+   "minutes": 0.12036666666666666,
+   "at": "2026-12-05T18:50:39.906Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.8080964,
+   "minutes": 4.9352,
+   "at": "2026-12-05T18:55:37.638Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4912948,
+   "minutes": 3.2923,
+   "at": "2026-12-05T18:58:55.492Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
   }
  ],
  "defects": [
@@ -221,18 +255,24 @@
    "id": "D1",
    "claim": "A host acknowledgment arriving before send records the pending async submission is never reconciled into the draft and undo history",
    "where": "packages/prefs-editor/src/PrefSchemaEditor/useDocument.ts:102",
-   "severity": "p2",
+   "severity": "medium",
    "scenario": "Asynchronous submission callback updates the host baseline and sets taken=true before its promise resolves; the effect does not retry while taken stays true",
    "size": "function",
    "cause": "acknowledgment effect races the submission record",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    17,
+    18,
+    19
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     17,
+     18,
+     19
     ]
    }
   },
@@ -373,12 +413,13 @@
    "id": "D6",
    "claim": "The pairing editor's \"Add field…\" offers fields that are already paired, so the same field can be paired twice",
    "where": "packages/prefs-editor/src/PrefSchemaEditor/attrRenderers.tsx:90 (PairEditor)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a leaf paired `with: 'a'`. The \"Add a paired field\" select still lists `a`, and picking it writes `with: ['a', 'a']`. Each per-row select can also be switched to a path another row already holds. `write` filters out only `''`, never duplicates, so the schema stores a pairing that names the same partner twice. It should either leave already-paired paths out of the options or drop duplicates in `write`.",
    "fix": [
-    "packages/prefs-editor/src/PrefSchemaEditor/attrRenderers.tsx"
+    "packages/prefs-editor/src/PrefSchemaEditor/attrRenderers.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/useSelectedNodes.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "options not filtered by partners; no dedupe in write",
    "confidence": "sure",
    "firstOccasion": 3,
@@ -386,7 +427,8 @@
     3,
     5,
     7,
-    8
+    8,
+    19
    ],
    "sources": {
     "claude": [
@@ -394,6 +436,9 @@
      5,
      7,
      8
+    ],
+    "codex": [
+     19
     ]
    }
   },
@@ -424,21 +469,26 @@
    "id": "D8",
    "claim": "The pairing editor offers the leaf itself as a partner, so a field can be paired with itself",
    "where": "packages/prefs-editor/src/PrefSchemaEditor/attrRenderers.tsx:79 (PairEditor)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`options` is every field in `ctx.fields`, unfiltered. Choosing the edited leaf's own path in \"Add field…\" writes `pair: { with: '<own path>' }`, a leaf sharing its row with itself; choosing a field already listed writes `with: ['x', 'x']`, which draws that partner twice. The \"Add a paired field\" select should leave out the leaf's own path and those in `partners`, the way `aliasChoices` narrows an alias's targets.",
    "fix": [
-    "packages/prefs-editor/src/PrefSchemaEditor/attrRenderers.tsx"
+    "packages/prefs-editor/src/PrefSchemaEditor/attrRenderers.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/useSelectedNodes.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "unfiltered choice list",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    19
    ],
    "sources": {
     "claude": [
      5
+    ],
+    "codex": [
+     19
     ]
    }
   },
@@ -450,7 +500,8 @@
    "scenario": "drag a structure-tree row out over the live preview at a spot where it cannot land (or while the asset is read-only). `outside.over` sets the zone's `drop` to `heldDrop(...)` (non-null: placeholders where the nodes sit) and returns false, so this returns false. `useTreeDrag` (packages/ui/src/components/Tree/useTreeDrag.ts:167-169, 132-135) treats the drag as not taken and calls `onDragOutside(ids, null)` only when `outside.current` is set, which happens only after a `true`. If the pointer then goes back into the tree or is let go there, `outside.end()` never runs, so the preview keeps drawing the held drop (the dragged nodes as placeholders) after the drag is over, until some later drag ends. It should call `end()` once the drag leaves or ends whenever `over` was called, whatever `over` answered.",
    "fix": [
     "packages/prefs-editor/src/PrefSchemaEditor/useTreeDragOut.ts",
-    "packages/ui/src/components/Tree/useTreeDrag.ts"
+    "packages/ui/src/components/Tree/useTreeDrag.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts"
    ],
    "size": "function",
    "cause": "end only signalled after an accepted over",
@@ -458,12 +509,16 @@
    "firstOccasion": 8,
    "sightings": [
     8,
-    9
+    9,
+    19
    ],
    "sources": {
     "claude": [
      8,
      9
+    ],
+    "codex": [
+     19
     ]
    }
   },
@@ -599,8 +654,443 @@
      14
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Dropping an unplaced setting can throw when its value path overlaps another value path.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePaletteDrop.ts:50 (usePaletteDrop)",
+   "severity": "medium",
+   "scenario": "In an editor for a section root with a number at `size`, drag a host-supplied unplaced setting keyed `size.width` onto a section. The tree accepts the drop, and uniqueKey returns the unchanged key because there is no exact match. addNode then throws because size.width would write inside size. The drop should allocate a free value path or be rejected.",
+   "fix": [
+    "packages/prefs/src/edit/schemaEdit.ts",
+    "packages/prefs/src/edit/schemaKeys.ts"
+   ],
+   "size": "function",
+   "cause": "drop key allocation checks exact keys while insertion also checks value-path prefixes",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The structure tree orders action buttons differently from the live preview.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/structureRows.tsx:11 (drawnBy)",
+   "severity": "medium",
+   "scenario": "Register two actions in the same group with A before B and set that group's actions leaf to `order: ['B', 'A']`. The preview uses actionsLeafActions and draws B before A, while the structure tree draws A before B under the same leaf. Both should reflect the saved order.",
+   "size": "function",
+   "cause": "structure rows filter by group without applying the leaf's order",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Deleting a setting can select an alias that was deleted in the same edit.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/assetEdits.ts:91 (remove)",
+   "severity": "medium",
+   "scenario": "In an open page, put a setting, its alias, and an unrelated setting in that order. Select the first and delete it. heirAfter chooses the alias as the next sibling, then removeInAsset removes both the original and the alias. The selection resolves to the root instead of continuing to the surviving setting.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/heirAfter.ts"
+   ],
+   "size": "function",
+   "cause": "deletion heir is computed without the cascading removals",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Dropping a preview item back in its original position leaves the drag selection active.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/assetEdits.ts:60 (moveTo)",
+   "severity": "low",
+   "scenario": "With Select what is dropped off, select one setting and drag a different setting within the preview so it lands back in the same position. The press selects the dragged setting, then moveTo returns on the unchanged schema before restoring the previous selection.",
+   "size": "line",
+   "cause": "no-op move returns before selection restoration",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Acknowledging a schema submission can discard unsent action catalog edits.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useDocument.ts:124 (send)",
+   "severity": "high",
+   "scenario": "In PrefSchemaEditor, sort the Actions catalog and change a setting, then submit the setting edit. The payload excludes the catalog, but send packs its edited root anyway. When the host updates original and sets taken, afterTaken sees the current catalog as equal to the supposedly sent one and replaces it with the baseline catalog, discarding the sort.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx",
+    "packages/prefs/src/edit/assetSetCodec.ts",
+    "packages/prefs/src/edit/oneAsset.ts"
+   ],
+   "size": "design",
+   "cause": "submission reconciliation snapshots assets excluded from the submission",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Submission filtering continues to use stale asset metadata.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useAssetChanges.ts:67 (useAssetChanges)",
+   "severity": "medium",
+   "scenario": "Supply `sends={asset => !asset.readOnly}` and lock an edited asset without replacing its root. AssetEditor's default comparator treats the old and new sets as equal. The lock updates in the editor, but the send predicate still receives the old unlocked asset, and submission still includes it. A metadata-only rename likewise leaves the old heading in the changes text.",
+   "size": "function",
+   "cause": "root equality is used to cache assets later read for metadata",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Undo from another asset can reopen a branch that was folded before deletion.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useAssetView.ts:88 (stepped)",
+   "severity": "low",
+   "scenario": "In asset A, fold a group and delete it. Switch to B and undo. Undo returns to A, but showing initializes from the stored fold list after deletion, which has forgotten the deleted group. The restored group is open. The hook has the prior root's fold state in openAt, but the cross-asset path skips it.",
+   "size": "function",
+   "cause": "cross-asset history steps skip expansion restoration",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Hovering over the rail changes selection even when Select what is dropped is off.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts:61 (usePreviewDropZone)",
+   "severity": "medium",
+   "scenario": "Turn off Select what is dropped, select a row on one page, then drag a palette item over another page's rail entry until it opens and drop onto that page. The hover selects the page group. The drop suppresses selecting the inserted node, but the group stays selected because beforeOpening is only used for undo and is cleared at drag end. The prior selection should survive the drop.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "the selection changed by hover is only recorded for history",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Recreating a removed path can silently select an unrelated replacement at that path.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useEditorSelection.ts:52 (useEditorSelection)",
+   "severity": "medium",
+   "scenario": "Select a row, then have the host remove it through a controlled schema update and later introduce a different row at the same path. The selection disappears when the path is absent, but returns on the new row without any user pick. An invalidated selection should be removed from the stored selection.",
+   "size": "function",
+   "cause": "invalid paths are filtered at render time but retained in storage",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Broken aliases in a dialog lack a missing-setting warning.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useRowMarks.tsx:38 (useRowMarks)",
+   "severity": "low",
+   "scenario": "Load a dialog whose alias points to a removed setting, or add an alias before filling in its target. The preview cannot resolve it, but the tree gives no missing-setting badge. An equally broken pointer in a layout is marked because deadAliases only runs when over is supplied.",
+   "size": "line",
+   "cause": "missing-target validation is restricted to layouts",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Mixed defaults can make the Set Auto value switch do nothing.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/autoValueRenderer.tsx:10 (autoValueRenderer)",
+   "severity": "medium",
+   "scenario": "Select two otherwise identical number prefs with different defaults and no auto value. Click Set Auto value. AttributesPane supplies the aggregate default, which is undefined when the defaults differ, so writeAuto clears the value and the switch stays off. Enabling the switch should initialize each pref's auto value from its own default.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx",
+    "packages/prefs/src/edit/attrAggregate.ts"
+   ],
+   "size": "function",
+   "cause": "the switch initializes every selected pref from one aggregate default",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A host update during a preview drag can cause the drop to throw.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts:96 (usePreviewDrag)",
+   "severity": "medium",
+   "scenario": "Start dragging a row in the preview. Before release, have the controlled host remove that row while leaving the destination page in place. The drop uses the captured node and source path, so the destination still validates. moveInAsset then resolves the source against the current schema and throws because the path is gone.",
+   "size": "function",
+   "cause": "captured drag sources are used after a controlled schema replacement",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Pressing a bar control's button can start a layout drag.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts:53 (usePreviewDrag)",
+   "severity": "medium",
+   "scenario": "Press the trigger of an enum rendered as a Select in a bar preview and move past the drag threshold. Any button under the bar cell bypasses the control guard, so the selector starts a drag of the enum row. The documented exception is for an action button that has no label to drag.",
+   "size": "function",
+   "cause": "bar action detection matches all buttons",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Deleting a search result can select a row hidden by the filter.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/heirAfter.ts:19 (heirAfter)",
+   "severity": "low",
+   "scenario": "Put Alpha, Beta, and Alpine in order under an open group, filter for `Alp`, and delete Alpha. Beta is absent from the rendered tree, but heirAfter walks the full schema and selects Beta as the next sibling. The visible next sibling is Alpine.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/assetEdits.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx"
+   ],
+   "size": "function",
+   "cause": "deletion heir uses the unfiltered schema order",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Reverting an invalid key edit leaves a validation error on the restored key.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/attributeKey.ts:13 (useKeyDraft)",
+   "severity": "low",
+   "scenario": "Edit a row's key to a sibling's key and press Enter to see the collision error. Type the original key again and leave the field. The path never changed, the draft only clears errors when the path changes, and commitKey returns early for the original key. The field still reports the sibling collision while displaying its valid original key.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx"
+   ],
+   "size": "line",
+   "cause": "validation state survives the no-change commit path",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Search matches in the unplaced tree can remain hidden under a collapsed group.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/UnplacedTree.tsx:77 (UnplacedTree)",
+   "severity": "medium",
+   "scenario": "Collapse an Unplaced group containing a setting named Snap, then filter the structure for Snap. Filtering retains the group and matching descendant, but the uncontrolled expanded state leaves the group collapsed, hiding the result. The same filter opens matching branches in the Structure tree.",
+   "size": "function",
+   "cause": "filtered rows reuse uncontrolled expansion without opening retained ancestors",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A layout pointer can display its target's name alongside a stale tooltip.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/structureRows.tsx:64 (toTreeNodes)",
+   "severity": "low",
+   "scenario": "A layout pointer has an empty or outdated description and its dialog setting has a current description. The row resolves the setting's name and tags, but the tooltip uses the pointer's description, which can omit or contradict the setting's description.",
+   "size": "line",
+   "cause": "tooltip reads the unresolved pointer",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The tree rejects new fields in objects that accept moved fields.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:89 (treeTakesNew)",
+   "severity": "medium",
+   "scenario": "In the structure tree, drop a palette field into an open object. The drop is rejected because an object is a leaf, even though its children are editable. Moving an existing field to the same object passes the tree's existing-node check, and Add pref can insert a field there.",
+   "size": "line",
+   "cause": "leaf test rejects valid child containers",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The preview rejects a valid field drop beside an object field.",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:28 (previewTarget)",
+   "severity": "medium",
+   "scenario": "In a group schema with an editable object and a visible field directly under it, the form can identify a mark beside that field. Moving an existing pref there is legal in the structure tree, but the live preview rejects it because the destination object is a leaf despite holding the field.",
+   "size": "function",
+   "cause": "preview validation assumes a leaf cannot be a destination parent",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "lines": 2180,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": 119,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+   "to": "de21fff9eb9d3d3cbcaf0639e2bd9f4e7d784997"
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "de21fff9eb9d3d3cbcaf0639e2bd9f4e7d784997",
+   "to": "7ad13160d66be407425748a224e667cb00e29df2"
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 19,
+   "from": "7ad13160d66be407425748a224e667cb00e29df2",
+   "to": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+   "changed": true
+  }
+ ],
+ "reviewAt": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
  "firstArea": "prefs-editor.PrefSchemaEditor.part2"
 }
