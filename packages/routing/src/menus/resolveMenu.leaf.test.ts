@@ -2,18 +2,30 @@
 import { describe, expect, it } from 'vitest';
 import { pref, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { resolveSchemaMenu, type MenuSources } from './resolveMenu';
+import { toIconRef } from '@weasel-js/icons';
 import type { Action } from '../interactions/actions/action';
 
 const immediate = { timing: 'immediate' as const, run: () => {} };
+const settings: Action['settings'] = {
+  schema: { name: 'Tune', children: { n: { kind: 'number', name: 'N', description: '', default: 0, control: 'input' } } },
+  read: () => ({ values: { n: 0 } }),
+};
 const actions: Action[] = [
+  { id: 'tune', label: 'Tune', icon: toIconRef('test:generic')!, invoker: immediate, settings },
   { id: 'cut', label: 'Cut', invoker: immediate, defaultBinding: { kind: 'key', key: 'x', mods: { mod: true } } },
 ];
 const sources = (extra: Partial<MenuSources> = {}): MenuSources =>
-  ({ actions: () => actions, depsFor: () => undefined, trigger: () => true, ...extra });
+  ({ actions: () => actions, depsFor: () => ({}), trigger: () => true, ...extra });
 const rows = (children: Record<string, PrefLeaf>, src = sources()) => resolveSchemaMenu({ name: '', children }, src);
 
 describe('an action leaf', () => {
   it('shows its own shortcut label over the action\'s', () => {
     expect(rows({ cut: pref.action('cut', { shortcut: 'F5' }) })[0]).toMatchObject({ shortcut: 'F5' });
+  });
+
+  it('shows its own icon over the action\'s, on a settings submenu too', () => {
+    const icon = toIconRef('test:here')!;
+    expect(rows({ cut: pref.action('cut', { icon }) })[0]).toMatchObject({ icon });
+    expect(rows({ tune: pref.action('tune', { icon }) })[0]).toMatchObject({ kind: 'submenu', icon });
   });
 });

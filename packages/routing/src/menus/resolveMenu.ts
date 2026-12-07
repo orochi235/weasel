@@ -68,7 +68,7 @@ const noop = () => {};
 const withAccess = (access?: string): { access?: string } => (access ? { access } : {});
 
 /** What an `action` leaf says of its row over the registered action's own. */
-type ActionOwn = Pick<PrefAction, 'access' | 'shortcut'>;
+type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon'>;
 
 function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, own: ActionOwn = {}): MenuEntry {
   const deps = ctx.src.depsFor(it.action);
@@ -83,7 +83,7 @@ function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boole
     key,
     label,
     ...withAccess(own.access),
-    icon: it.icon,
+    icon: own.icon ?? it.icon,
     ...hintOf(it),
     shortcut: own.shortcut ?? shortcutOf(it),
     disabled: off || !enabled,
@@ -128,7 +128,7 @@ function settingsOf(
     kind: 'submenu',
     key,
     label,
-    ...(it.icon ? { icon: it.icon } : {}),
+    ...((own.icon ?? it.icon) ? { icon: own.icon ?? it.icon } : {}),
     ...hintOf(it),
     ...withAccess(own.access),
     ...(entries.length === 0 ? { disabled: true, ...why } : {}),
