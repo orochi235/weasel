@@ -112,7 +112,10 @@ export function keyboardInput(core: DispatchCore, { page = false }: { page?: boo
   // has routed elsewhere since.
   let pointerAt: { x: number; y: number } | null = null;
   const consider = (e: KeyboardEvent, reach: KeyReach): void => {
-    if (!reach.over || pointerAt === null) return considerHere(e, reach);
+    if (!reach.over || pointerAt === null) {
+      considerHere(e, reach);
+      return;
+    }
     const routed = core.routedView();
     core.routeAt(null, pointerAt.x, pointerAt.y);
     try {
@@ -139,7 +142,10 @@ export function keyboardInput(core: DispatchCore, { page = false }: { page?: boo
       return;
     }
     // In a text field only a binding declaring `inFields` hears the chord; a keymap never does, as there it is text.
-    if (isEditableTarget(e.target)) return core.batch(() => void press(e, typedMods(e), { ...reach, field: true }));
+    if (isEditableTarget(e.target)) {
+      core.batch(() => press(e, typedMods(e), { ...reach, field: true }));
+      return;
+    }
 
     // The chord as reported comes first, so a binding that names Ctrl+Alt keeps it —
     // except in an open keymap, which would swallow it before the character typed could try.

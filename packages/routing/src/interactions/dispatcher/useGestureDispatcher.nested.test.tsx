@@ -124,21 +124,23 @@ describe('a click on a surface nested in another', () => {
   });
 });
 
+/** One canvas two dispatchers listen on, each from its own registry with a click binding. */
+function Shared({ first, second }: { first: () => void; second: () => void }): ReactNode {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  return (
+    <>
+      <WheelOn surface={ref} run={first} kind="click" />
+      <Root><WheelOn surface={ref} run={second} kind="click" /></Root>
+      <canvas ref={ref} />
+    </>
+  );
+}
+
 describe('a click on an element two dispatchers share', () => {
   it('runs one of their click bindings, not both', () => {
     const first = vi.fn();
     const second = vi.fn();
-    function Shared(): ReactNode {
-      const ref = useRef<HTMLCanvasElement | null>(null);
-      return (
-        <>
-          <WheelOn surface={ref} run={first} kind="click" />
-          <Root><WheelOn surface={ref} run={second} kind="click" /></Root>
-          <canvas ref={ref} />
-        </>
-      );
-    }
-    render(<Root><Shared /></Root>);
+    render(<Root><Shared first={first} second={second} /></Root>);
     click();
     expect(first.mock.calls.length + second.mock.calls.length).toBe(1);
   });
