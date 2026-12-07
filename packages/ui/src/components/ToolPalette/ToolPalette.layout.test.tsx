@@ -144,6 +144,21 @@ describe('ToolPalette carryTool', () => {
     expect(carry.active).toBe(false);
   });
 
+  it('gives each of two carries at once its own ghost', () => {
+    const tools = fakeTools([tool('a'), tool('c')]);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carryGhost={(t) => <span data-testid={`ghost-${t.id}`} />} />);
+    const finger = (id: number) => ({ button: 0, buttons: 1, pointerId: id, pointerType: 'touch' });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'a' }), { ...finger(1), clientX: 10, clientY: 10 });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'c' }), { ...finger(2), clientX: 10, clientY: 50 });
+    fireEvent.pointerMove(document, { ...finger(1), clientX: 60, clientY: 10 });
+    fireEvent.pointerMove(document, { ...finger(2), clientX: 60, clientY: 90 });
+    expect(screen.queryByTestId('ghost-a')).not.toBeNull();
+    expect(screen.queryByTestId('ghost-c')).not.toBeNull();
+    fireEvent.pointerUp(document, { ...finger(1), buttons: 0, clientX: 60, clientY: 10 });
+    expect(screen.queryByTestId('ghost-a')).toBeNull();
+    expect(screen.queryByTestId('ghost-c')).not.toBeNull();
+  });
+
   it('takes its ghost down when the carry is canceled', () => {
     const tools = fakeTools([tool('a')]);
     renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carryGhost={() => <span data-testid="ghost" />} />);
