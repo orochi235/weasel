@@ -4,10 +4,11 @@ import type { TimelineHandle } from '@weasel-js/animator';
 import type { TransportProps } from './Transport';
 
 /** Seeks a timeline standing at the end it plays toward back to where that pass starts: `rearm`
- *  declines to revive one there, so resume alone would do nothing. */
+ *  declines to revive one there, so resume alone would do nothing. An endless one played backward
+ *  has no end to start from, and stays where it is. */
 function rewind(handle: TimelineHandle): void {
   if (handle.timeScale() < 0) {
-    if (handle.time() <= 0) handle.seek(handle.duration());
+    if (handle.time() <= 0 && Number.isFinite(handle.duration())) handle.seek(handle.duration());
   } else if (handle.time() >= handle.duration()) handle.seek(0);
 }
 

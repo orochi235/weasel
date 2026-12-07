@@ -98,4 +98,12 @@ describe('useTimelinePlayback', () => {
     expect(h.resume).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Play' }).getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('leaves an endless timeline played backward from 0 where it is on play', () => {
+    const h = fakeHandle({ duration: () => Infinity });
+    h.setTimeScale(-1);
+    renderWithIcons(<AnimatedTransport handle={h} scrub={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.seek).not.toHaveBeenCalled();
+  });
 });
