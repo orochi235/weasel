@@ -83,7 +83,8 @@ export function writePathData(parts: PathParts, numbers: readonly number[]): str
   const { gaps, flags } = parts;
   let out = '';
   for (let i = 0; i < numbers.length; i++) {
-    const n = flags.has(i) ? (numbers[i] === 0 ? 0 : 1) : +numbers[i].toFixed(6);
+    // Rounded to significant digits, not decimal places, so a tiny coordinate a viewBox magnifies keeps its value.
+    const n = flags.has(i) ? (numbers[i] === 0 ? 0 : 1) : +numbers[i].toPrecision(12);
     out += `${gaps[i] === '' && i > 0 ? ' ' : gaps[i]}${n}`;
   }
   return out + gaps[numbers.length];
