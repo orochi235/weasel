@@ -86,7 +86,7 @@ export function AnnotationOverlay({
   // A rail tool that makes no marks leaves the pane out of input altogether: no press, no tab stop, no keymap.
   const idle = !annotationToolInfo(activeToolId);
   useEffect(() => {
-    if (idle && input?.ownerDocument.activeElement === input) input.blur();
+    if (idle && input && input.ownerDocument.activeElement === input) input.blur();
   }, [idle, input]);
 
   const container = surface?.getContainer() ?? null;
