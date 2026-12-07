@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UNKNOWN_MIME } from '@weasel-js/gestures';
-import { admitIngestMime, itemsFromDataTransfer, itemTypesFromDataTransfer } from './ingestItems';
+import { admitIngestMime, itemsFromClipboardData, itemsFromDataTransfer, itemTypesFromDataTransfer } from './ingestItems';
 
 const untyped = { kind: 'string' as const, type: '', getAsFile: () => null, getAsString: (cb: (s: string) => void) => cb('x') };
 const dt = { items: [untyped], files: [] } as unknown as DataTransfer;
@@ -36,5 +36,27 @@ describe('a source with string items and files only in its file list', () => {
     expect(itemTypesFromDataTransfer(mixed)).toEqual([{ pending: 'string', mime: 'text/plain' }, { pending: 'file', mime: 'image/png' }]);
     const named = { items: [plain], files: [], types: ['text/plain', 'Files'] } as unknown as DataTransfer;
     expect(itemTypesFromDataTransfer(named)).toEqual([{ pending: 'string', mime: 'text/plain' }, { pending: 'file', mime: UNKNOWN_MIME }]);
+  });
+});
+
+describe('a paste', () => {
+  const clipboard = (data: Record<string, string>) => ({
+    files: [], types: Object.keys(data), getData: (t: string) => new Map(Object.entries(data)).get(t) ?? '',
+  }) as unknown as DataTransfer;
+
+  it('reads an admitted flavor offered with parameters, under its bare name', () => {
+    const release = admitIngestMime('application/x-widget');
+    try {
+      expect(itemsFromClipboardData(clipboard({ 'application/x-widget;version=1': 'w' })))
+        .toEqual([{ kind: 'string', mime: 'application/x-widget', text: 'w' }]);
+    } finally { release(); }
+  });
+
+  it('keeps a flavor that is offered with empty text', () => {
+    const release = admitIngestMime('application/x-marker');
+    try {
+      expect(itemsFromClipboardData(clipboard({ 'application/x-marker': '' })))
+        .toEqual([{ kind: 'string', mime: 'application/x-marker', text: '' }]);
+    } finally { release(); }
   });
 });

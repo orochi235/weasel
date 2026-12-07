@@ -148,15 +148,32 @@ export function pendingKindOf(item: IngestItem): PendingIngestItem['pending'] | 
   return (item as unknown as Partial<PendingIngestItem>).pending;
 }
 
-/** Materialize a paste's `clipboardData`. Fully synchronous. */
+/** Each string flavor `cd` offers, by its normalized MIME, as the type it offers it under; the first offered wins.
+ *  Undefined for a clipboard that lists no types. */
+function offeredStrings(cd: DataTransfer): Map<string, string> | undefined {
+  if (!cd.types) return undefined;
+  const offered = new Map<string, string>();
+  for (const type of Array.from(cd.types)) {
+    if (type === 'Files') continue;
+    const mime = normalizeMime(type);
+    if (!offered.has(mime)) offered.set(mime, type);
+  }
+  return offered;
+}
+
+/** Materialize a paste's `clipboardData`. Fully synchronous. A flavor the
+ *  clipboard lists is kept even when its text is empty. */
 export function itemsFromClipboardData(cd: DataTransfer): IngestItem[] {
   const out: IngestItem[] = [];
   for (const file of Array.from(cd.files ?? [])) {
     out.push({ kind: 'file', mime: normalizeMime(file.type), file });
   }
+  const offered = offeredStrings(cd);
   for (const mime of new Set([...INGEST_STRING_MIMES, ...admitted.keys()])) {
-    const text = cd.getData(mime);
-    if (text) out.push({ kind: 'string', mime, text });
+    const type = offered ? offered.get(mime) : mime;
+    if (type === undefined) continue;
+    const text = cd.getData(type);
+    if (offered || text) out.push({ kind: 'string', mime, text });
   }
   return out;
 }
