@@ -68,9 +68,11 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
   const [draftSavedAt, setDraftSavedAt] = useState(() => opened?.savedAt ?? null);
   const keep = () => {
     if (draftKey === undefined) return;
-    const savedAt = same(emitted.current, base) ? null : Date.now();
+    // The latest baseline: a send that lands keeps the draft after the render it began in.
+    const now = latest.current.base;
+    const savedAt = same(emitted.current, now) ? null : Date.now();
     if (savedAt === null) codec.dropDraft(draftKey, draftStorage);
-    else codec.saveDraft(draftKey, emitted.current, base, history.serialize(), savedAt, draftStorage);
+    else codec.saveDraft(draftKey, emitted.current, now, history.serialize(), savedAt, draftStorage);
     setDraftSavedAt(savedAt);
   };
   useEffect(() => {
@@ -94,16 +96,22 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
   const sent = useRef<unknown>(null);
   // Sends numbered as they leave, and the newest that has landed: one landing after a later send must not replace it.
   const sends = useRef({ left: 0, landed: 0 });
-  useEffect(() => {
-    sent.current ??= draftKey === undefined ? null : codec.openSent(draftKey, draftStorage);
-    if (!taken || sent.current === null) return;
-    const next = codec.afterTaken(emitted.current, sent.current, base, editedOn.current);
-    editedOn.current = base;
+  // How many times the host has said its submissions are taken: one said while a send was out may be about that send.
+  const takings = useRef(0);
+  const takeSent = () => {
+    const now = latest.current.base;
+    const next = codec.afterTaken(emitted.current, sent.current, now, editedOn.current);
+    editedOn.current = now;
     sent.current = null;
     if (draftKey !== undefined) codec.dropSent(draftKey, draftStorage);
     hand(next);
     history.clear();
     keep();
+  };
+  useEffect(() => {
+    sent.current ??= draftKey === undefined ? null : codec.openSent(draftKey, draftStorage);
+    if (taken) takings.current += 1;
+    if (taken && sent.current !== null) takeSent();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the host's word is the only thing that sets this off
   }, [taken]);
 
@@ -128,11 +136,14 @@ export function useDocument<V>(options: DocumentOptions<V>): EditorDocument<V> {
       const packed = codec.packSent(carried ? carried(emitted.current) : emitted.current, editedOn.current);
       // eslint-disable-next-line no-restricted-syntax -- the newest send to land wins, not the newest to leave
       const mine = ++sends.current.left;
+      const said = takings.current;
       await run();
       if (mine < sends.current.landed) return;
       sends.current.landed = mine;
       sent.current = packed;
       if (draftKey !== undefined) codec.saveSent(draftKey, packed, draftStorage);
+      // The host took it before its promise settled, and will not say so again.
+      if (takings.current > said && latest.current.taken) takeSent();
     },
   };
 }
