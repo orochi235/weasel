@@ -114,7 +114,9 @@ function missResolveResult(
           return { ...result, substituted: { requested: family, resolved: fallback } };
         }
         // Still loading: nothing to swap to yet, and nothing to warn about.
-        if (isFontPending(fallback, weight, style)) return pendingMiss(family, weight, style);
+        if (isFontPending(fallback, weight, style)) {
+          return { ...pendingMiss(family, weight, style), awaiting: { family: fallback, weight, style } };
+        }
       }
       // Substitution was supposed to happen and produced nothing: text is
       // invisible, so say which of the two families to fix.

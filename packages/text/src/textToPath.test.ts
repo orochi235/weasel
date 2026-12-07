@@ -6,9 +6,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { registerFont, registerFontOutlines, loadFontOutlines, type OutlineFace } from '@weasel-js/font';
+import { registerFont, registerFontOutlines, loadFontOutlines, setDefaultFontFamily, type OutlineFace } from '@weasel-js/font';
 import {
-  _resetFontRegistryForTests, _resetFontOutlinesForTests, _resetDynamicFontsForTests, __setGlyphRasterizerForTests,
+  _resetFontRegistryForTests, _resetFontOutlinesForTests, _resetDynamicFontsForTests, _resetFallbackForTests,
+  __setGlyphRasterizerForTests,
 } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { layoutTextPose, paintRuns, textPoseLayoutInput, type TextPose } from '@weasel-js/text';
@@ -301,6 +302,27 @@ describe('textToPath failures', () => {
     expect(boundsOfPath(textToPath(src, POSE)).height).toBeGreaterThan(25);
     const empty = textToPath({ ...text(''), runs: [{ text: '', fontFamily: 'nowhere' }] }, POSE);
     expect(empty.commands.length).toBe(0);
+  });
+
+  it('waits for the substitute face a missing family will be drawn in while it loads', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    registerFontOutlines('sub', {}, new ArrayBuffer(4), { parser: async () => { await gate; return SQUARES; } });
+    setDefaultFontFamily('sub');
+    try {
+      const src = { text: 'A', style: { fontFamily: 'missing', fontSize: 40 } };
+      let done = false;
+      const ready = loadTextOutlines(src).then(() => { done = true; });
+      await new Promise((r) => setTimeout(r, 0));
+      expect(done).toBe(false);
+      expect(() => textToPath(src, POSE)).toThrow(expect.objectContaining({ reason: 'outlines-loading' }));
+      release();
+      await ready;
+      expect(boundsOfPath(textToPath(src, POSE)).height).toBeCloseTo(20, 6);
+    } finally {
+      _resetFallbackForTests();
+    }
   });
 
   it('reports a face whose bytes failed to parse', async () => {

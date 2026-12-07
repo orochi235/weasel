@@ -40,4 +40,10 @@ export interface ResolveResult {
    * Roboto".
    */
   substituted?: { requested: string; resolved: string };
+  /**
+   * Set on a miss that is only late because the face the fallback policy
+   * substitutes is still loading: that face, which serves the text once it
+   * lands. `resolved` still names the requested family meanwhile.
+   */
+  awaiting?: { family: string; weight: number; style: FontStyle };
 }

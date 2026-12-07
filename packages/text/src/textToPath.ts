@@ -66,7 +66,7 @@ export interface TextToPathOptions {
   scale?: number;
 }
 
-/** The face every run is set in, before and after variant resolution. */
+/** The face every run is set in, before and after variant resolution, or the substitute it waits for. */
 function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number; style: FontStyle }[] {
   const out = new Map<string, { family: string; weight: number; style: FontStyle }>();
   const add = (family: string, weight: number, style: FontStyle) => {
@@ -74,7 +74,9 @@ function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number
   };
   for (const r of runs) {
     add(r.fontFamily, r.fontWeight, r.fontStyle);
-    const { family, weight, style } = cachedFontVariant(r.fontFamily, r.fontWeight, r.fontStyle).resolved;
+    const v = cachedFontVariant(r.fontFamily, r.fontWeight, r.fontStyle);
+    // A substitute still loading is the face the text waits for.
+    const { family, weight, style } = v.awaiting ?? v.resolved;
     add(family, weight, style);
   }
   return [...out.values()];

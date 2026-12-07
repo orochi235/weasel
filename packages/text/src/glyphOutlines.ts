@@ -65,8 +65,9 @@ export function assertOutlinable(run: ResolvedRun, caller: string): void {
     fail('outlines-loading', 'its outlines have not loaded yet; await loadTextOutlines first.');
   }
   const r = cachedFontVariant(fontFamily, fontWeight, fontStyle);
-  const { family, weight, style } = r.resolved;
   if (r.source === 'outline') return;
+  // A substitute still loading serves the run once it lands.
+  const { family, weight, style } = r.awaiting ?? r.resolved;
   const status = outlineStatus(family, weight, style);
   if (status === null) {
     fail('no-outlines', `served by ${family} ${weight}/${style}, which has no outlines ` +
