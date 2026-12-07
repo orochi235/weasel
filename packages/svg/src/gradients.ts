@@ -10,6 +10,8 @@ import type { Paint, PaintUnits } from '@weasel-js/core';
 import { stopsXml } from './gradientStops';
 import { trimNumber } from './transform';
 
+import { WEASEL_NS_PREFIX } from './svgTag';
+
 export { WEASEL_NS, WEASEL_NS_PREFIX } from './svgTag';
 
 /**
