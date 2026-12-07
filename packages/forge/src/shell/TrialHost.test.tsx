@@ -250,14 +250,33 @@ describe('TrialHost', () => {
     const onRendered = vi.fn();
     const { container } = render(
       <TrialHost layout="padded" setup={{}} config={{}} onRendered={onRendered}>
-        {() => <button type="button">x</button>}
+        {() => <span>x</span>}
       </TrialHost>,
     );
-    // Out of the tab order while unseen.
-    expect(container.querySelector('.fg-story')?.hasAttribute('inert')).toBe(true);
     await waitFor(() => expect(onRendered).toHaveBeenCalledTimes(1));
     expect(container.querySelector('.fg-story')?.hasAttribute('data-pending')).toBe(false);
-    expect(container.querySelector('.fg-story')?.hasAttribute('inert')).toBe(false);
+  });
+
+  it('keeps its controls out of the tab order until it is shown', async () => {
+    let settle!: () => void;
+    const ready = new Promise<void>((resolve) => { settle = resolve; });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    try {
+      const onRendered = vi.fn();
+      const { container } = render(
+        <TrialHost layout="padded" setup={{}} config={{}} onRendered={onRendered}>
+          {() => <button type="button">x</button>}
+        </TrialHost>,
+      );
+      const host = container.querySelector('.fg-story');
+      expect(host?.hasAttribute('data-pending')).toBe(true);
+      expect(host?.hasAttribute('inert')).toBe(true);
+      settle();
+      await waitFor(() => expect(onRendered).toHaveBeenCalledTimes(1));
+      expect(host?.hasAttribute('inert')).toBe(false);
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
   });
 
   it('still unhides itself when it left view and came back before its fonts settled', async () => {
