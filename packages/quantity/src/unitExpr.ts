@@ -28,6 +28,7 @@ const TOKEN = /\s*(?:((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+−]?\d+)?)\s*([^\s\d.+\-
 /** A fraction written straight onto its unit, `3/4in`: whole numbers, no space around the `/` or before the unit. */
 const FRACTION = /\s*(\d+)\/(\d+)/y;
 const UNIT = /[^\s\d.+\-−*×/÷()]+/y;
+const EXPONENT = /[eE][-+−]?\d/y;
 const OPS: Record<string, string> = { [MINUS_SIGN]: '-', '×': '*', '÷': '/' };
 
 /** How deeply an expression may nest parentheses and signs: far past any typed one, and short of the call stack. */
@@ -58,13 +59,14 @@ function tokenize(text: string, names: readonly string[]): Token[] {
   const unitAt = (start: number, lexed: string | undefined): string | undefined =>
     names.find((n) => n.length > (lexed?.length ?? 0) && text.startsWith(n, start)) ?? lexed;
   /** The unit a fraction ending at `start` is written onto: a name the system carries there, else the default
-   *  lexing's, never a comma; `undefined` when there is none, so the slash divides. */
+   *  lexing's, never a comma or an exponent (`4/2e3`); `undefined` when there is none, so the slash divides. */
   const fractionUnit = (start: number): string | undefined => {
     UNIT.lastIndex = start;
     const lexed = UNIT.exec(text)?.[0];
     const unit = unitAt(start, lexed);
     if (unit !== lexed) return unit;
-    return lexed === undefined || lexed.startsWith(',') ? undefined : lexed;
+    EXPONENT.lastIndex = start;
+    return lexed === undefined || lexed.startsWith(',') || EXPONENT.test(text) ? undefined : lexed;
   };
   while (at < end) {
     FRACTION.lastIndex = at;

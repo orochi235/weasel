@@ -123,6 +123,12 @@ describe('a fraction written onto its unit', () => {
     expect(resolveUnitExpr('1/2/min', { unitSystem: RATE })).toBeCloseTo(1 / 120);
   });
 
+  it('divides by a divisor written in exponent notation', () => {
+    expect(resolveUnitExpr('4/2e3')).toBeCloseTo(0.002);
+    expect(resolveUnitExpr('4/2E-1')).toBeCloseTo(20);
+    expect(resolveUnitExpr('3/4em', { unitSystem: { base: 'em', units: { em: 1 } } })).toBe(0.75);
+  });
+
   it('throws on a zero denominator', () => {
     expect(() => resolveUnitExpr('3/0in', inches)).toThrow(/^unitExpr: cannot divide by zero/);
   });
