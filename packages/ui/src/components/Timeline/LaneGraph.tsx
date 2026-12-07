@@ -46,6 +46,9 @@ export interface LaneGraphProps {
   edits?: boolean;
   /** Carried by every key, segment, and handle. Default: in the tab order, nothing held. */
   mark?: MarkHold;
+  /** Asked as a drag is canceled: false puts back no preview and reports no cancel, for a lane unmounting with a
+   *  track the consumer may have removed. Default: always true. */
+  putsBack?: () => boolean;
 }
 
 /** The value range a lane plots: its keys' extent, padded so no key sits on
@@ -71,7 +74,7 @@ function refuseSteps(e: ReactKeyboardEvent<HTMLDivElement>): void {
 export function LaneGraph(props: LaneGraphProps): ReactElement {
   const {
     keys, label, window: win, offset, limit = Infinity, snapTimes, selection, selectedSegment,
-    onSelect, onSelectSegment, onKeysInput, onKeysChange, onCancel, edits = true, mark,
+    onSelect, onSelectSegment, onKeysInput, onKeysChange, onCancel, edits = true, mark, putsBack,
   } = props;
 
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -130,6 +133,7 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
     const was = edited.current;
     previewed.current = null;
     edited.current = false;
+    if (putsBack && !putsBack()) return;
     if (from) onKeysInput?.(from);
     if (was || from) onCancel?.();
   };

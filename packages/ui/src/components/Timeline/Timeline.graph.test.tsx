@@ -182,3 +182,61 @@ describe('Lane graph gestures', () => {
   });
 });
 
+
+describe('Timeline graph drags torn down by an unmount', () => {
+  const flat = (): Track[] => ['x', 'y'].map((label) => (
+    { kind: 'sampled', label, keys: [{ t: 0, value: 5 }, { t: 500, value: 5 }], onTick: () => {} }
+  )) as Track[];
+  const laneKeys = (row: number) => [...screen.getAllByTestId('timeline-lane-track')[row]!.querySelectorAll<SVGElement>('[data-keyframe-index]')];
+
+  it("brings back no track removed while its key was dragged", () => {
+    const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
+    function Echo({ drop }: { drop: boolean }) {
+      const [tracks, setTracks] = useState(flat);
+      const shown = drop ? tracks.slice(0, 1) : tracks;
+      return (
+        <Timeline
+          duration={1000} playhead={0} onSeek={() => {}} mode="graph" tracks={shown} {...calls}
+          onInput={(next) => { setTracks(next); calls.onInput(next); }}
+        />
+      );
+    }
+    const { rerender } = renderWithIcons(<Echo drop={false} />);
+    fireEvent.pointerDown(laneKeys(1)[1]!, { clientX: 250, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
+    expect(calls.onInput).toHaveBeenCalled();
+    calls.onInput.mockClear();
+    rerender(<Echo drop />);
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 10 });
+    expect(calls.onInput).not.toHaveBeenCalled();
+    expect(calls.onCancel).not.toHaveBeenCalled();
+    expect(calls.onChange).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when the timeline unmounts mid-drag', () => {
+    const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
+    const { unmount } = renderWithIcons(
+      <Timeline duration={1000} playhead={0} onSeek={() => {}} mode="graph" tracks={flat()} {...calls} />,
+    );
+    fireEvent.pointerDown(laneKeys(0)[1]!, { clientX: 250, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
+    calls.onInput.mockClear();
+    unmount();
+    expect(calls.onInput).not.toHaveBeenCalled();
+    expect(calls.onCancel).not.toHaveBeenCalled();
+  });
+
+  it('puts the preview back when graph mode is switched off mid-drag', () => {
+    const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
+    const tracks = flat();
+    const { rerender } = renderWithIcons(
+      <Timeline duration={1000} playhead={0} onSeek={() => {}} mode="graph" tracks={tracks} {...calls} />,
+    );
+    fireEvent.pointerDown(laneKeys(0)[1]!, { clientX: 250, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
+    rerender(<Timeline duration={1000} playhead={0} onSeek={() => {}} mode="dope" tracks={tracks} {...calls} />);
+    const last = calls.onInput.mock.calls.at(-1)![0] as Track[];
+    expect((last[0] as { keys: Keyframe<number>[] }).keys.map((k) => k.t)).toEqual([0, 500]);
+    expect(calls.onCancel).toHaveBeenCalledTimes(1);
+  });
+});

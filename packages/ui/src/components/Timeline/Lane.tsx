@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react';
 import { type Keyframe, type SampledTrack, type TimelineTrack } from '@weasel-js/animator';
 import { DisclosureMark } from '../Disclosure';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
@@ -78,6 +78,7 @@ export function Lane(props: LaneProps): ReactElement {
   // Only a numeric sampled row has an honest value axis to graph.
   const graph = mode === 'graph' && row.numeric;
   const refocusRef = useFocusFollowsKey(trackRef, selection);
+  const going = useGoing();
   // A drag can re-sort the key to another index, as an arrow step can.
   const onDragEnd = (i: number, t: number): void => { refocusRef.current = true; onKeyChange(i, t); };
   const { drag, msAt, onKeyPointerDown } = useKeyDrag({
@@ -132,6 +133,7 @@ export function Lane(props: LaneProps): ReactElement {
             onKeysChange={(keys, keyIndex) => { if (hold.edits) props.onKeysChange?.(keys, keyIndex); }} onCancel={props.onCancel}
             edits={hold.edits}
             mark={mark}
+            putsBack={() => !going.current || (props.foldedAway?.() ?? false)}
           />
         ) : (
           <>
@@ -233,6 +235,17 @@ function NestedBar({ track, row, win }: { track: TimelineTrack; row: LaneRow; wi
 function AfterEnd({ end, win }: { end: number; win: TimeWindow }) {
   if (!(end < win.to)) return null;
   return <div aria-hidden="true" className={s.afterEnd} data-testid="timeline-after-end" style={{ left: toPercent(win, Math.max(end, win.from)), right: 0 }} />;
+}
+
+/** Set as the lane unmounts, ahead of its children's cleanups: a drag they cancel then may be on tracks no longer the
+ *  consumer's. */
+function useGoing() {
+  const going = useRef(false);
+  useLayoutEffect(() => {
+    going.current = false;
+    return () => { going.current = true; };
+  }, []);
+  return going;
 }
 
 /** A keyboard move can re-sort the key to another index, and a delete selects another: set `refocus` and focus follows
