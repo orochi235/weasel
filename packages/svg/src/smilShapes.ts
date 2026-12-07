@@ -6,7 +6,8 @@
 import { setOwn } from '@weasel-js/registry';
 import { invert, type Path } from '@weasel-js/geom';
 import type { ShapeGeometry } from './lowerLeaf';
-import { setsOwn } from './cascade';
+import { resolveCurrentColor, setsOwn } from './cascade';
+import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { underlyingValueOf } from './underlyingValue';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
@@ -76,6 +77,14 @@ export function takeShapes(doc: Document): { shapes?: Readonly<Record<string, An
   };
 }
 
+/** The alpha of the color `el` paints its `attr` in, 1 for a paint server or none. */
+function colorAlphaOf(el: Element, attr: 'fill' | 'stroke'): number {
+  const style = styleAt(el);
+  const raw = resolveCurrentColor(style[attr] ?? null, style);
+  const paint = raw == null ? undefined : readProperty(attr, raw);
+  return paint?.kind === 'solid' ? paint.alpha : 1;
+}
+
 const PAINTS: readonly SvgAnimatedPaint[] = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset'];
 
 /** For each paint property, the animated element `el` takes it from: itself, or the nearest
@@ -89,9 +98,10 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
       const animated = watch.elements.get(at)?.has(prop) === true;
       if (!animated && !setsOwn(at, prop)) continue;
       if (animated && at.id) {
-        const value = prop === 'fill-opacity' || prop === 'stroke-opacity' ? readProperty(prop, underlyingValueOf(at, prop)) ?? 1 : 1;
+        const opacity = prop === 'fill-opacity' || prop === 'stroke-opacity';
+        const value = opacity ? readProperty(prop, underlyingValueOf(at, prop)) ?? 1 : 1;
         out ??= {};
-        out[prop] = { id: at.id, value };
+        out[prop] = opacity ? { id: at.id, value, alpha: colorAlphaOf(el, prop === 'fill-opacity' ? 'fill' : 'stroke') } : { id: at.id, value };
       }
       break;
     }
