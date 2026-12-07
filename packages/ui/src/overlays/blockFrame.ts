@@ -20,6 +20,15 @@ export interface BlockFrame {
 
 const UNSCALED: BlockFrame = { left: 0, top: 0, scaleX: 1, scaleY: 1, insetLeft: 0, insetTop: 0 };
 
+// Set to anything but its initial value, each makes the element a containing block, and so does naming it in
+// `will-change`.
+const HOLDING_PROPERTIES = new Set([
+  'transform', 'scale', 'translate', 'rotate', 'perspective', 'filter', 'backdrop-filter', 'contain',
+]);
+
+const willHold = (willChange: string): boolean =>
+  willChange.split(',').some((name) => HOLDING_PROPERTIES.has(name.trim()));
+
 /** True when `el` is the containing block for absolutely positioned descendants by its own style alone. */
 export function holdsPositioned(el: Element): boolean {
   const style = getComputedStyle(el);
@@ -32,7 +41,7 @@ export function holdsPositioned(el: Element): boolean {
     set(style.perspective) ||
     set(style.filter) ||
     set(style.backdropFilter) ||
-    /transform|perspective|scale|translate|rotate|filter/.test(style.willChange ?? '') ||
+    willHold(style.getPropertyValue('will-change')) ||
     /paint|layout|strict|content/.test(style.contain ?? '') ||
     // Each applies layout containment: a size container, and content-visibility at any value but visible.
     !['', 'normal'].includes(style.getPropertyValue('container-type')) ||

@@ -31,3 +31,18 @@ describe('containingBlock', () => {
     expect(containingBlock(overlay)).toBe(document.documentElement);
   });
 });
+
+describe('holdsPositioned by will-change', () => {
+  it.each(['will-change: transform', 'will-change: opacity, filter', 'will-change: contain'])('holds under %s', (style) => {
+    expect(holdsPositioned(fixedUnder(style).host)).toBe(true);
+  });
+
+  it.each(['will-change: transform-origin', 'will-change: scroll-position', 'will-change: auto'])(
+    'holds nothing under %s, which only shares a name',
+    (style) => {
+      const { host, overlay } = fixedUnder(style);
+      expect(holdsPositioned(host)).toBe(false);
+      expect(containingBlock(overlay)).toBe(document.documentElement);
+    },
+  );
+});
