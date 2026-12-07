@@ -19,21 +19,30 @@ const paintOf = (data: Data, field: 'fill' | 'stroke'): Paint | undefined => {
   return typeof holder === 'object' && holder !== null ? (holder as { paint?: Paint }).paint : undefined;
 };
 
-/** `fill` or `stroke` as a color: what the paint's color reads as, and a solid of the color given, keeping the paint's
- *  opacity. A node with none, as `none` leaves it, takes one; a stroke SVG's initial width of 1, times `scale`. */
-function colorLens(field: 'fill' | 'stroke', scale: number): DataLens<Data, Rgba> {
+/** The opacity `data`'s `field` paint has apart from its color's own `alpha`, which the import folded into it: its
+ *  `fill-opacity` or `stroke-opacity`, times every enclosing opacity. */
+export function paintOpacityOf(data: Data, field: 'fill' | 'stroke', alpha: number): number {
+  const opacity = paintOf(data, field)?.opacity ?? 1;
+  return alpha > 0 ? opacity / alpha : opacity;
+}
+
+/** `fill` or `stroke` as a color: what the paint's color reads as, its alpha what the paint shows apart from `opacity`,
+ *  and a solid of the color given, its alpha in the color and `opacity` as the paint's. A node with none, as `none`
+ *  leaves it, takes one; a stroke SVG's initial width of 1, times `scale`. */
+function colorLens(field: 'fill' | 'stroke', scale: number, opacity: number): DataLens<Data, Rgba> {
   return {
     key: `svg:${field}`,
     get(data) {
       const p = paintOf(data, field);
       const rgba = p && 'color' in p && typeof p.color === 'string' ? tryParseColor(p.color) : null;
-      return rgba ? [...rgba] as Rgba : [0, 0, 0, 1];
+      if (!rgba) return [0, 0, 0, 1];
+      const [r, g, b, a] = rgba;
+      return [r, g, b, opacity > 0 ? clamp01((a * (p?.opacity ?? 1)) / opacity) : a];
     },
     with(data, [r, g, b, a]) {
       const held = data[field];
       const holder = typeof held === 'object' && held !== null ? held : field === 'stroke' ? { width: scale } : {};
-      const was = paintOf(data, field);
-      const paint: Paint = { kind: 'solid', color: rgbaToHex([clamp01(r), clamp01(g), clamp01(b), clamp01(a)]), ...(was?.opacity !== undefined ? { opacity: was.opacity } : {}) };
+      const paint: Paint = { kind: 'solid', color: rgbaToHex([clamp01(r), clamp01(g), clamp01(b), clamp01(a)]), ...(opacity !== 1 ? { opacity } : {}) };
       return { ...data, [field]: { ...holder, paint } };
     },
   };
@@ -113,12 +122,13 @@ export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly strin
   return target;
 }
 
-/** The lens for paint attribute `attribute`, its lengths scaled by `scale`, and a dash array as long as `dashes` at
- *  least; undefined for one that is not a paint attribute. */
+/** The lens for paint attribute `attribute`, its lengths scaled by `scale`, a dash array as long as `dashes` at
+ *  least, and a color under `opacity`, the paint's apart from the color's own alpha; undefined for one that is not a
+ *  paint attribute. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function paintLensFor(attribute: string, scale: number, dashes = 0): DataLens<Data, any> | undefined {
+export function paintLensFor(attribute: string, scale: number, dashes = 0, opacity = 1): DataLens<Data, any> | undefined {
   switch (attribute) {
-    case 'fill': case 'stroke': return colorLens(attribute, scale);
+    case 'fill': case 'stroke': return colorLens(attribute, scale, opacity);
     case 'stroke-width': return strokeNumberLens('svg:stroke-width', 'width', scale);
     case 'stroke-dashoffset': return strokeNumberLens('svg:stroke-dashoffset', 'dashOffset', scale);
     case 'stroke-dasharray': return dashLens(scale, dashes);

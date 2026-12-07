@@ -100,8 +100,9 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
       if (animated && at.id) {
         const opacity = prop === 'fill-opacity' || prop === 'stroke-opacity';
         const value = opacity ? readProperty(prop, underlyingValueOf(at, prop)) ?? 1 : 1;
+        const color = prop === 'fill' || prop === 'stroke' ? prop : opacity ? (prop === 'fill-opacity' ? 'fill' : 'stroke') : null;
         out ??= {};
-        out[prop] = opacity ? { id: at.id, value, alpha: colorAlphaOf(el, prop === 'fill-opacity' ? 'fill' : 'stroke') } : { id: at.id, value };
+        out[prop] = color ? { id: at.id, value, alpha: colorAlphaOf(el, color) } : { id: at.id, value };
       }
       break;
     }

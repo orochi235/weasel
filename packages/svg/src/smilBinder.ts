@@ -11,7 +11,7 @@ import type { SvgSceneDraft } from './unpack';
 import { createFadeTargets, type FadedLeaf } from './smilFades';
 import { createGeometryTargets, scaleBetween, type SvgClipScene } from './smilGeometry';
 import { lerpPathData } from './smilPathData';
-import { createSpreadTarget, paintLensFor } from './smilPaints';
+import { createSpreadTarget, paintLensFor, paintOpacityOf } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';
 import { createTransformTargets } from './smilTransforms';
@@ -137,7 +137,12 @@ export function svgClipBinder(
     const own = tree.bySource(id);
     const nodes = drafts.filter((d) => d === own || d.animatedFrom?.[attribute]?.id === id).map((d) => d.id);
     const dashes = attribute === 'stroke-dasharray' ? longestKeyIn(parsed.clip?.tracks ?? [], name) : 0;
-    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node), dashes)!) as Target<unknown> | undefined;
+    const opacityOf = (node: string): number => {
+      if (attribute !== 'fill' && attribute !== 'stroke') return 1;
+      const alpha = drafts.find((d) => d.id === node)?.animatedFrom?.[attribute]?.alpha ?? 1;
+      return paintOpacityOf(scene.get(node as NodeId)?.data ?? {}, attribute, alpha);
+    };
+    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node), dashes, opacityOf(node))!) as Target<unknown> | undefined;
     spreads.set(name, target);
     return target;
   };
