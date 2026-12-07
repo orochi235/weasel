@@ -29,7 +29,8 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
     const offEdit = handle.subscribe(changed);
     return () => { offPlayback(); offEdit(); };
   }, [handle]);
-  useSyncExternalStore(subscribe, () => playbackKey(handle));
+  const key = () => playbackKey(handle);
+  useSyncExternalStore(subscribe, key, key);
 
   // No `onResume`: this loop measures no elapsed time of its own, it only reads
   // the playhead the animator already advanced.
