@@ -1,5 +1,6 @@
 import { registeredBidi, warnRtlWithoutEngine } from './layout/bidiRegistry';
 import type { BidiEngine } from './layout/bidiSeam';
+import { analyzeParagraphs, orderLine } from './layout/bidiLines';
 
 const BIDI_CONTROLS = /^[؜‎‏‪-‮⁦-⁩]+$/;
 
@@ -28,10 +29,12 @@ export function visualGraphemes(
     const logical = graphemes.filter((g) => !BIDI_CONTROLS.test(g));
     return direction === 'rtl' ? logical.reverse() : logical;
   }
-  const { order, levels } = bidi.reorder(bidi.analyze(codePoints, direction), 0, codePoints.length);
+  // As layout orders a line: an engine's stray position dropped, and a character it removed (a zero-width space)
+  // put back beside the one before it.
+  const { visual, levels } = orderLine(analyzeParagraphs(bidi, codePoints, () => false, direction), 0, codePoints.length);
   const seen = new Set<number>();
   const out: string[] = [];
-  for (const k of order) {
+  for (const k of visual) {
     const i = owner[k]!;
     if (seen.has(i)) continue;
     seen.add(i);

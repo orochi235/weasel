@@ -48,3 +48,13 @@ test('with no engine registered, graphemes keep their logical order and controls
 test('with no engine registered, a right-to-left run still shows the graphemes in logical order left to right', () => {
   expect(withEngine(chars('abc'), 'rtl', null)).toEqual(['c', 'b', 'a']);
 });
+
+test('a zero-width space the engine sets aside keeps its place', () => {
+  expect(visualGraphemes(['a', '\u200b', 'b'], 'ltr')).toEqual(['a', '\u200b', 'b']);
+});
+
+test('an engine\'s position past the text is dropped, and the grapheme it skipped keeps its place', () => {
+  // An adapter answering in UTF-16 offsets for code points: 2 names no code point of two.
+  const utf16: typeof bidi = { ...bidi, reorder: () => ({ order: [0, 2], levels: [0, 0] }) };
+  expect(withEngine(['\u{1F600}', 'a'], 'ltr', utf16)).toEqual(['\u{1F600}', 'a']);
+});
