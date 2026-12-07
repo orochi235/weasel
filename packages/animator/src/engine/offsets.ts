@@ -1,22 +1,28 @@
+import { allFinite } from './axes';
 import { commitOrLeave, type AnimationContext } from './context';
 import type { HoldStore } from './holdStore';
 import type { Reader } from './lanes';
 import {
-  applyOffset, bumpOffset, isUnit, rotationBlocks, clearOffset, composeOffsets, isZeroOffset, offsetBetween, offsetUnder, scaleOffsetBy, shareOf, zeroOffset,
+  applyOffset, bumpOffset, isUnit, rotationBlocks, clearOffset, composeOffsets, isZeroOffset, offsetUnder, scaleOffsetBy, zeroOffset,
 } from './offsetMath';
 import { readTarget, type Behind, type RowTable, type TargetAxes, type TargetOwner, type TargetState } from '../target';
 
 /** `value` as the target's axes, refused where it is not the target's shape or not finite. */
 export function axesFor<T>(axes: TargetAxes<T>, value: T, what: string): number[] {
-  const a = axes.to(value);
-  if (a.length !== axes.count || !a.every((x) => Number.isFinite(x))) {
-    throw new Error(`animator: \`${what}\` is not the target's shape, in finite numbers`);
-  }
+  const a = requireShape(axes, axes.to(value), what);
   // A velocity's rotation is a rate of change, not a rotation, so only values are held to unit length.
   if (what !== 'velocity' && what !== 'setVelocity') {
     for (const at of rotationBlocks(axes) ?? []) {
       if (!isUnit(a, at)) throw new Error(`animator: \`${what}\` has a rotation at axis ${at} that is not a unit quaternion`);
     }
+  }
+  return a;
+}
+
+/** `a`, refused where it does not hold the target's count of axes, each finite. */
+export function requireShape(axes: TargetAxes<unknown>, a: number[], what: string): number[] {
+  if (a.length !== axes.count || !allFinite(a)) {
+    throw new Error(`animator: \`${what}\` is not the target's shape, in finite numbers`);
   }
   return a;
 }
@@ -72,18 +78,6 @@ export function absorb<T>(s: TargetState<T>, delta: readonly number[]): void {
   if (s.discard) return;
   s.set(s.axes.from(applyOffset(s.axes, s.axes.to(s.get()), delta)));
 }
-
-/**
- * How much of an animation's offset is the move its destination made in the committed value,
- * per axis: that move, from `committed` to `to`, over the whole offset, `start`. The rest is a
- * `from` away from the committed value, or a push, which shows on top of a hold.
- */
-export function shareBehind<T>(
-  axes: TargetAxes<T>, committed: readonly number[], to: readonly number[], start: readonly number[],
-): number[] {
-  return shareOf(axes, offsetBetween(axes, committed, to), start);
-}
-
 
 /** Puts an animation with a destination on `s`. `own` answers its voices' sum, `left` what is
  *  left of its move, and `share` how much of its voices' each axis that move is. */
@@ -188,10 +182,12 @@ export interface TargetBook {
   readonly resting: boolean;
 }
 
+const committedOf = (s: TargetState): unknown => s.get();
+
 export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBook {
   /** The targets whose `adjust` holds something. A frame walks these and not every moving target. */
-  const adjusted: TargetState[] = [];
-  const token: TargetOwner = { ...owner, adjusted: (s) => { adjusted.push(s); } };
+  const adjusted = new Set<TargetState>();
+  const token: TargetOwner = { ...owner, adjusted: (s) => { adjusted.add(s); } };
   /** The moving targets with a `show`: the ones a frame has to call. */
   const showing = new Set<TargetState>();
   const rested = new Set<TargetState>();
@@ -208,7 +204,15 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     try { owner.stop(s); } catch (again) { console.error('useAnimator: stopping what moves it threw', again); }
     rested.delete(s);
   };
-  const shown = (s: TargetState, value: unknown): void => {
+  /** Reads `s` by `read` and shows it; a getter that throws stops what moves `s` as a `show` does. */
+  const shown = (s: TargetState, read: (s: TargetState) => unknown): void => {
+    let value: unknown;
+    try {
+      value = read(s);
+    } catch (error) {
+      stop(s, 'value', error);
+      return;
+    }
     try {
       s.show!(value);
     } catch (error) {
@@ -262,6 +266,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       s.dimmed = false;
       clearOffset(s.axes, s.adjust);
       s.stale = false;
+      adjusted.delete(s);
       if (s.show && showing.delete(s)) rested.add(s);
     },
     settle() {
@@ -272,7 +277,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
         for (const b of s.behind) b.adjust = null;
         s.stale = false;
       }
-      adjusted.length = 0;
+      adjusted.clear();
       for (const store of stores.keys()) store.frame();
       for (const t of tables.keys()) t.settle();
     },
@@ -282,8 +287,8 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       else stores.delete(store);
     },
     show() {
-      for (const s of showing) shown(s, readTarget(s));
-      for (const s of rested) shown(s, s.get());
+      for (const s of showing) shown(s, readTarget);
+      for (const s of rested) shown(s, committedOf);
       rested.clear();
       for (const [t, moving] of tables) {
         t.fill(owner.columns);
@@ -294,7 +299,7 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     showNow(s) {
       if (!s.show) return;
       // One come to rest since the last frame shows its committed value, as that frame would have.
-      shown(s, rested.delete(s) ? s.get() : readTarget(s));
+      shown(s, rested.delete(s) ? committedOf : readTarget);
       publish();
     },
     get resting() { return rested.size > 0; },

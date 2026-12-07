@@ -1082,6 +1082,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   backward carries on as a tween along its path, which cannot retarget, so its `setTarget` and `setVelocity` throw
   until that tween ends, then do nothing. They had done nothing silently; honoring them would need a physics
   continuation that can run backward.
+- 2026-12-06 (my call, scour fix 311): a spring, coast, or physics animation whose `preset` is not one of
+  `SPRING_PRESETS`' own names throws at the call, `constructor` and `toString` included, rather than running on the
+  default tuning.
 - Open (animator second property pass, 2026-11-11): a spring or a coast ends at the first frame that finds it under its
   rest threshold, so where it ends depends on the frames: one at 0 → 1 (stiffness 120, damping 14, velocity 18.5)
   ends at a frame at 892 ms, but a single frame at 1062 ms finds it 1.0009 and still moving, and it runs on.

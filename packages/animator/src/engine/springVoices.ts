@@ -1,7 +1,7 @@
 import type { Behind, TargetState } from '../target';
 import type { Codec, Own } from './codec';
 import { bump, bumpOn, runsOn, seat } from './offsets';
-import { composeOffsets, composeVelocities, velocityUnder, zeroOffset } from './offsetMath';
+import { composeOffsets, composeVelocities, rotationBlocks, scaleOffsetBy, velocityUnder, zeroOffset } from './offsetMath';
 
 /** What {@link createSpringVoices} takes. */
 export interface SpringVoicesOptions {
@@ -11,7 +11,7 @@ export interface SpringVoicesOptions {
   stiffness: number;
   damping: number;
   mass: number;
-  /** Where each voice lands: within this of nothing left and this slow, or a coast once this slow. */
+  /** Where the spring lands: within this of nothing left and this slow, or a coast once this slow. */
   threshold: number;
   /** Where the move's voice runs, behind the target's holds. */
   behind: Behind;
@@ -34,9 +34,14 @@ export interface SpringVoices {
   move(delta: readonly number[]): void;
   /** Stops the move's voice, where the committed value has taken what was left of it. */
   settleMove(): void;
+  /** Starts the move over at its offset and velocity scaled axis by axis by `ws`, a rotation by
+   *  its first axis's: a spring is linear, so it moves on as that share of itself would. */
+  scaleMove(ws: readonly number[]): void;
   /** Starts the rest over at `from` and `velocity`, toward nothing left or, for a coast, free.
    *  Cued afresh with `replaces`, it takes over that tag's voices on the target at their velocity. */
   rest(from: readonly number[], velocity: readonly number[], coast: boolean, replaces?: string): void;
+  /** Adds `delta` to the rest: an offset that shows on top of the target's holds. */
+  lift(delta: readonly number[]): void;
   /** Sets the animation's velocity, by way of the rest. */
   push(velocity: readonly number[]): void;
   /** Whether every voice has landed, as of the last frame. */
@@ -67,12 +72,15 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     if (v === moving) bumpOn(s, o.behind, delta, sign);
     else bump(s, delta, sign);
   };
+  /** A coast settles on its speed alone and never runs beside a move, so it takes the whole
+   *  threshold; a voice landing on a destination takes half, so the two together land within it. */
+  const settleFor = (to: number[] | null): number => (to == null ? o.threshold : o.threshold / 2);
   const cue = (
     v: { id: number }, from: readonly number[], velocity: readonly number[], to: number[] | null, replaces?: string,
   ): void => {
     if (v.id >= 0) {
       const was = codec.own(v.id)!.value;
-      codec.recue(v.id, from.slice(), velocity.slice(), to);
+      codec.recue(v.id, from.slice(), velocity.slice(), to, settleFor(to));
       // Taken out as it was and counted in as it is now.
       adjust(v, was, -1);
       adjust(v, from, 1);
@@ -83,7 +91,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     const on = v === moving ? runsOn(s, o.behind) : s;
     seat(s, on, codec.spring({
       id: v.id, on, clock: o.id, axes: n, from: from.slice(), to, velocity: velocity.slice(),
-      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: o.threshold, tag: o.tag, replaces, angles: ax.angles, rotations: ax.rotations,
+      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: settleFor(to), tag: o.tag, replaces, angles: ax.angles, rotations: ax.rotations,
     }));
     adjust(v, from, 1);
   };
@@ -108,9 +116,20 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
       cue(moving, composeOffsets(ax, delta, m.value), m.velocity, rest());
     },
     settleMove: () => drop(moving),
+    scaleMove(ws) {
+      if (moving.id < 0) return;
+      const m = of(moving);
+      const velocity = m.velocity.map((x, i) => x * ws[i]!);
+      for (const at of rotationBlocks(ax) ?? []) for (let i = at; i < at + 4; i++) velocity[i] = m.velocity[i]! * ws[at]!;
+      cue(moving, scaleOffsetBy(ax, m.value, ws), velocity, rest());
+    },
     rest(from, velocity, coast, replaces) {
       coasting = coast;
       cue(resting, from, velocity, coast ? null : rest(), replaces);
+    },
+    lift(delta) {
+      const r = of(resting);
+      cue(resting, composeOffsets(ax, delta, r.value), r.velocity, coasting ? null : rest());
     },
     push(velocity) {
       const m = of(moving);

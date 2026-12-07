@@ -80,12 +80,15 @@ export interface SpringReader extends Reader {
 export interface Codec {
   /** Advances the codec's clock by `dtMs` of animator time, then reads every subject. */
   frame(dtMs: number): void;
+  /** Lets go of the subjects whose last voice left since the last frame, as `frame` does. */
+  sweep(): void;
   tween(s: TweenStart): Reader;
   spring(s: SpringStart): SpringReader;
   path(s: PathStart): Reader;
   retarget(id: number, to: number[] | null): void;
-  /** Starts spring `id` over from `from` at `velocity`, toward `to` or coasting. */
-  recue(id: number, from: number[], velocity: number[], to: number[] | null): void;
+  /** Starts spring `id` over from `from` at `velocity`, toward `to` or coasting, landing by
+   *  `settle` where given, else as it did. */
+  recue(id: number, from: number[], velocity: number[], to: number[] | null, settle?: number): void;
   push(id: number, velocity: number[]): void;
   /** Plays the voices keeping clock `id`'s time at `rate` from where they are, without a jump,
    *  and any voice that joins it after. */
@@ -201,6 +204,7 @@ export function createCodec(
       lanes.frame(time);
       rewinds.frame();
     },
+    sweep: () => lanes.sweep(),
     tween(s) {
       const v = joinTween(lanes, s);
       keep(v, s.id, s.clock);
@@ -233,10 +237,12 @@ export function createCodec(
       const now = springMotion(v);
       respring(v, { ...sp, to: to && to.slice(), from: now.value, velocity: now.velocity });
     },
-    recue(id, from, velocity, to) {
+    recue(id, from, velocity, to, settle) {
       const v = get(id);
       if (v.kind !== 'spring') throw new Error(`codec: subject ${id} is a ${v.kind}; only springs are re-cued`);
-      respring(v, { ...v.spring!, from: from.slice(), velocity: velocity.slice(), to: to && to.slice() });
+      respring(v, {
+        ...v.spring!, from: from.slice(), velocity: velocity.slice(), to: to && to.slice(), ...(settle !== undefined && { settle }),
+      });
     },
     push(id, velocity) {
       const v = get(id);

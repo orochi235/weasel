@@ -3,7 +3,7 @@ import type { AnimationKind, PhysicsHandle, TargetPhysicsOptions } from '../type
 import type { AnimationContext, AnimationSeed } from './context';
 import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, setBeside, takeUp } from './offsets';
 import { applyOffset, isZeroOffset, offsetBetween, offsetUnder, scaleOffsetBy, zeroOffset } from './offsetMath';
-import { resolveSpringConstants } from './physicsAnimation';
+import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
 import { velocityFor } from './carried';
 
@@ -110,8 +110,8 @@ export function startOffsetPhysics<T>(
 
   const id = interrupted?.id ?? ctx.nextId();
   const waits = restWaits(ctx, id, !o.onTick, () => voices, () => {
-    finish();
-    ctx.finish(id);
+    // An `onDone` that throws still takes it off the table, as it does from a tick.
+    try { finish(); } finally { ctx.finish(id); }
   });
   const interrupts = o.interrupt !== false;
   const seed = {
@@ -135,6 +135,15 @@ export function startOffsetPhysics<T>(
     move, start, carried ?? zeros(), dest == null, replaces,
   );
 
+  /** Folds into the move the share of it a released hold kept, so a later destination's shift
+   *  shows whole rather than at that share. */
+  const unkeep = (): void => {
+    voices.scaleMove(behind.kept!);
+    behind.kept = null;
+    behind.move?.kept(new Array<number>(ax.count).fill(1));
+    s.dimmed = s.behind.some((b) => b.kept !== null);
+  };
+
   let left = false;
   const leave = (commit: boolean): void => {
     if (left) return;
@@ -154,7 +163,10 @@ export function startOffsetPhysics<T>(
   /** What it shows, for `onTick`. */
   const shows = (own: readonly number[]): T => ax.from(applyOffset(ax, dest ?? ax.to(s.get()), own));
 
-  let ticked = false;
+  /** A coast too slow to move, which ends on its first tick rather than emit one and wait a frame. */
+  let still = dest == null && lengthOf(carried ?? []) < restThreshold;
+  /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
+  let steered = 0;
   if (!o.onTick) seed.due = 0;
   seed.onCancel = () => leave(true);
   seed.tick = (nowMs, scale) => {
@@ -163,15 +175,18 @@ export function startOffsetPhysics<T>(
       o.onTick?.(shows(voices.own().value));
       return ctx.has(id) ? finish(true) : true;
     }
-    // A coast too slow to move ends at once rather than emit a tick and wait a frame.
-    if (!ticked && dest == null && voices.landed()) return finish();
-    ticked = true;
-    if (o.onTick) o.onTick(shows(voices.own().value));
+    if (still) return finish();
+    still = false;
+    const steer = steered;
+    const early = waits.early(nowMs, scale);
+    const landing = !early && voices.landed();
+    // One value a frame: the frame it lands on hands over its destination.
+    if (o.onTick) o.onTick(landing && dest ? ax.from(dest) : shows(voices.own().value));
     if (!ctx.has(id)) return true;
-    if (waits.early(nowMs, scale)) return false;
-    if (!voices.landed()) return waits.again(nowMs, scale);
-    if (dest) o.onTick?.(ax.from(dest));
-    return ctx.has(id) ? finish() : true;
+    // Steered from its `onTick`, it runs on to where it was sent.
+    if (steered !== steer || early) return false;
+    if (!landing) return waits.again(nowMs, scale);
+    return finish();
   };
   const base = ctx.register(seed);
 
@@ -179,12 +194,16 @@ export function startOffsetPhysics<T>(
     ...base,
     setTarget(next) {
       if (left) return;
+      steered += 1;
+      still = false;
       const own = voices.own();
       if (next == null) {
         if (dest == null) return;
         // The committed value stops where the spring had brought it; the coast carries the rest.
         const moved = voices.moved();
         absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
+        // A setter that ended it leaves nothing to carry on.
+        if (left) return;
         dest = null;
         voices.rest(offsetUnder(ax, own.value, moved), own.velocity, true);
         voices.settleMove();
@@ -193,18 +212,25 @@ export function startOffsetPhysics<T>(
       }
       const to = axesFor(ax, next, 'setTarget');
       if (!(constants.stiffness > 0)) throw new Error(`${kind}: setTarget needs a positive stiffness`);
-      // The committed value, with what waited beside it, moves under the voices, which shift back.
-      const shift = offsetBetween(ax, takeUp(s), to);
+      // The committed value moves under the voices, which shift back; what waited beside it
+      // goes on showing on top of the holds, in the rest.
+      const beside = s.beside;
+      const shift = offsetBetween(ax, ax.to(s.get()), to);
       s.set(next);
-      if (s.beside) setBeside(s as never, null);
+      if (left) return;
+      if (beside) setBeside(s as never, null);
       if (dest == null) voices.rest(own.value, own.velocity, false);
       dest = to;
+      if (behind.kept) unkeep();
       voices.move(shift);
+      if (beside) voices.lift(beside);
       waits.moved();
       ctx.targets.showNow(s as never);
     },
     setVelocity(v) {
       if (left) return;
+      steered += 1;
+      still = false;
       voices.push(axesFor(ax, v, 'setVelocity'));
       waits.moved();
     },

@@ -1,10 +1,14 @@
 import { SPRING_PRESETS } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 import type { AnimationKind, PhysicsHandle, PhysicsOptions } from '../types';
-import { axesOf, type Axes } from './axes';
+import { allFinite, axesOf, type Axes } from './axes';
 import type { AnimationContext } from './context';
 
 export function resolveSpringConstants(o: { preset?: string; stiffness?: number; damping?: number; mass?: number }) {
-  const preset = o.preset ? SPRING_PRESETS[o.preset as keyof typeof SPRING_PRESETS] : null;
+  const preset = o.preset == null ? null : getOwn(SPRING_PRESETS, o.preset);
+  if (preset === undefined) {
+    throw new Error(`animator: \`preset\` ${JSON.stringify(o.preset)} is not one of ${Object.keys(SPRING_PRESETS).join(', ')}`);
+  }
   return {
     stiffness: o.stiffness ?? preset?.stiffness ?? 170,
     damping: o.damping ?? preset?.damping ?? 26,
@@ -13,7 +17,7 @@ export function resolveSpringConstants(o: { preset?: string; stiffness?: number;
 }
 
 /** The length of `v` across its axes. */
-function lengthOf(v: readonly number[]): number {
+export function lengthOf(v: readonly number[]): number {
   let sum = 0;
   for (const x of v) sum += x * x;
   return Math.sqrt(sum);
@@ -41,10 +45,17 @@ export function startPhysics<T>(
     throw new Error(`${kind}: mass is positive, and damping and stiffness 0 or more, each finite`);
   }
   const axes = requireAxes(o.from, kind);
+  /** `v`'s numbers, refused where any is not finite: the spring would never rest, and tick NaN. */
+  const finite = (v: T, what: string): number[] => {
+    const a = axes.to(v);
+    if (!allFinite(a)) throw new Error(`${kind}: ${what} is not all finite numbers`);
+    return a;
+  };
   const checkShape = (v: T, what: string): number[] => {
     if (axesOf(v)?.shape !== axes.shape) throw new Error(`${kind}: ${what} is not the same shape as \`from\``);
-    return axes.to(v);
+    return finite(v, what);
   };
+  const start = finite(o.from, '`from`');
   // Nothing pulls a spring with no stiffness to `to`, so it would tick forever and never end.
   const reachable = (what: string): void => {
     if (stiffness === 0) throw new Error(`${kind}: ${what} needs stiffness above 0 to reach it`);
@@ -57,12 +68,14 @@ export function startPhysics<T>(
   /** On its clock, the soonest it can have landed, from blits; until then a tick reads no voice.
    *  0 asks the next tick to read it. */
   let restFrom = 0;
+  /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
+  let steered = 0;
 
   const id = ctx.nextId();
   ctx.seedClock();
   // Started ahead of `register`, whose `start` listeners may already cancel it.
   const reader = codec.spring({
-    id, axes: axes.count, from: axes.to(o.from), to: target && target.axes, velocity: velocity.slice(),
+    id, axes: axes.count, from: start, to: target && target.axes, velocity: velocity.slice(),
     stiffness, damping, mass, settle: restThreshold, tag: o.cancelKey,
   });
   const landed = (): boolean => codec.landed(id);
@@ -94,14 +107,18 @@ export function startPhysics<T>(
         started = true;
         if (target == null && lengthOf(velocity) < restThreshold) return end();
       }
-      o.onTick(axes.from(reader.cols, reader.at));
+      const steer = steered;
       // Backward, its clock runs against the bound, so every tick reads.
-      if (rate >= 0 && nowMs < restFrom) return false;
-      if (!landed()) {
+      const early = rate >= 0 && nowMs < restFrom;
+      const landing = !early && landed();
+      // One value a frame: the frame it lands on hands over its destination.
+      o.onTick(landing && target ? target.value : axes.from(reader.cols, reader.at));
+      // Steered from its `onTick`, it runs on to where it was sent.
+      if (steered !== steer || early) return false;
+      if (!landing) {
         restFrom = rate > 0 ? nowMs + codec.landsIn(id) : 0;
         return false;
       }
-      if (target) o.onTick(target.value);
       return end();
     },
   });
@@ -110,12 +127,14 @@ export function startPhysics<T>(
     ...baseHandle,
     setTarget: (newTo: T | null) => {
       if (newTo != null) reachable('setTarget');
+      steered += 1;
       target = newTo == null ? null : { value: newTo, axes: checkShape(newTo, 'setTarget') };
       restFrom = 0;
       if (codec.has(id)) codec.retarget(id, target && target.axes);
     },
     setVelocity: (v: T) => {
       velocity = checkShape(v, 'setVelocity');
+      steered += 1;
       restFrom = 0;
       if (codec.has(id)) codec.push(id, velocity);
     },
