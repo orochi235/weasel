@@ -53,7 +53,8 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
   const { edge, committed, min, max, at, limits, scale, display } = props;
   const locale = useFieldLocale();
   const edges = unitEdges(committed, scale, min, max);
-  const locked = committed.map((b) => b.locked === true);
+  // With no bands the track's one span stands for none, and nothing there can stretch: the ends hold.
+  const locked = committed.length === 0 ? [true] : committed.map((b) => b.locked === true);
   const unit = unitScale(scale, min, max);
   const toBase = (v: number): number => {
     if (!Number.isFinite(v)) return v;

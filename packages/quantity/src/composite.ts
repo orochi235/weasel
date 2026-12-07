@@ -1,7 +1,7 @@
 import { textOf, type Part } from './kind';
 import { partsHtml, partsOf, partsToHtml, present, type PresentOptions, type Presentation } from './present';
 import { toneOf } from './tones';
-import { amount, type Display, type Quantity } from './quantity';
+import { amount, displayOf, unitOf, type Display, type Quantity } from './quantity';
 
 /** Options for presenting a range. */
 export interface RangeOptions extends PresentOptions {
@@ -24,14 +24,21 @@ const SEPARATOR = 'separator';
 /** Part types that say what a value is measured in, rather than how much. */
 const MEASURE = new Set(['unit', 'percentSign']);
 
+const isSpace = (p: Part): boolean => p.type === 'literal' && p.value.trim() === '';
+
 /** The trailing parts of a value that name its measure: `ft` in `2ft`, with any space before it.
  *  None for a value written in several units (`2m 5s`), whose last unit measures only its last term. */
 function measureTail(parts: readonly Part[]): Part[] {
   let at = parts.length;
-  while (at > 0 && (MEASURE.has(parts[at - 1]!.type) || parts[at - 1]!.type === 'literal')) at--;
+  while (at > 0 && (MEASURE.has(parts[at - 1]!.type) || isSpace(parts[at - 1]!))) at--;
   const tail = parts.slice(at);
   if (parts.slice(0, at).some((p) => MEASURE.has(p.type))) return [];
   return tail.some((p) => MEASURE.has(p.type)) ? tail : [];
+}
+
+/** Whether two values measure the same thing, so a unit written alike on both means the same on both. */
+function sameMeasure(from: Quantity, to: Quantity, fallback?: Display): boolean {
+  return displayOf(from, fallback)?.kind === displayOf(to, fallback)?.kind && unitOf(from) === unitOf(to);
 }
 
 /** Each end's own parts, with a measure both ends close on left off the first. */
@@ -39,12 +46,12 @@ function rangeEnds(from: Quantity, to: Quantity, fallback?: Display, options?: P
   const a = partsOf(from, fallback, options);
   const b = partsOf(to, fallback, options);
   const tail = measureTail(a);
-  const shared = tail.length > 0 && textOf(tail) === textOf(measureTail(b));
+  const shared = tail.length > 0 && textOf(tail) === textOf(measureTail(b)) && sameMeasure(from, to, fallback);
   return [shared ? a.slice(0, a.length - tail.length) : a, b];
 }
 
 /** Whether an end shows a minus sign: a negative that rounds to 0 shows none. */
-const showsNegative = (parts: readonly Part[]) => /^\D*[-\u2212]/.test(textOf(parts));
+const showsNegative = (parts: readonly Part[]) => /^\P{Nd}*[-\u2212]/u.test(textOf(parts));
 
 function rangeSeparator(a: readonly Part[], b: readonly Part[], options?: RangeOptions): string {
   return options?.separator ?? (showsNegative(a) || showsNegative(b) ? ' – ' : '–');

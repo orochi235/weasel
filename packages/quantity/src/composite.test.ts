@@ -4,6 +4,8 @@ import { textOf } from './kind';
 import { decimal } from './kinds/plain';
 import { fraction, percent } from './kinds/proportion';
 import { duration, unit } from './kinds/measure';
+import { scientific } from './kinds/scientific';
+import { registerDisplayKind } from './present';
 import { tag } from './quantity';
 
 describe('presentRange', () => {
@@ -52,6 +54,35 @@ describe('presentRange', () => {
         '<span data-part="separator">–</span>' +
         '<data value="2"><span data-part="number">2</span></data></span>',
     );
+  });
+
+  it('reads a negative exponent after localized digits as no minus sign on the end', () => {
+    const range = presentRange(0.01, 0.02, scientific({ form: 'e' }), { locale: 'ar-EG' });
+    expect(range.text).not.toContain(' – ');
+    expect(presentRange(-0.01, 0.02, scientific({ form: 'e' }), { locale: 'ar-EG' }).text).toContain(' – ');
+  });
+
+  it('keeps both units where the same glyph means different measures', () => {
+    const range = presentRange(tag(2, unit('m')), tag(300, duration({ style: 'units' })), undefined, { locale: 'en-US' });
+    expect(range.text).toBe('2m–5m');
+  });
+
+  it('keeps a closing delimiter after a shared unit on both ends', () => {
+    const release = registerDisplayKind({
+      kind: 'parenthesized',
+      format: (v) => [
+        { type: 'literal', value: '(' },
+        { type: 'number', value: String(v) },
+        { type: 'literal', value: ' ' },
+        { type: 'unit', value: 'm' },
+        { type: 'literal', value: ')' },
+      ],
+    });
+    try {
+      expect(presentRange(2, 5, { kind: 'parenthesized' }).text).toBe('(2 m)–(5 m)');
+    } finally {
+      release();
+    }
   });
 
   it('takes another separator and its spoken form', () => {

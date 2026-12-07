@@ -21,8 +21,9 @@ export interface Band<T, F extends Quantity = number> {
 
 /** Pins the first band's start to `min`; leaves the rest alone. */
 export function normalizeBands<T>(value: readonly Band<T>[], min: number): Band<T>[] {
+  if (value.length === 0 || value[0].from === min) return value as Band<T>[];
   const bands = value.map((b) => ({ ...b }));
-  if (bands.length > 0) bands[0].from = min;
+  bands[0].from = min;
   return bands;
 }
 
@@ -50,6 +51,7 @@ export function bandIndexAt<T>(bands: readonly Band<T>[], value: number, min: nu
 
 /** `bands` with seam *k* moved to `seams[k]`, each band keeping its payload and lock. */
 export function withSeams<T>(bands: readonly Band<T>[], seams: readonly number[]): Band<T>[] {
+  if (bands.every((b, i) => i === 0 || b.from === seams[i - 1])) return bands as Band<T>[];
   return bands.map((b, i) => (i === 0 ? { ...b } : { ...b, from: seams[i - 1]! }));
 }
 
@@ -118,7 +120,8 @@ export function edgeReach(
   let lockedSpan = 0;
   for (let i = 0; i < n; i++) if (locked[i]) lockedSpan += edges[i + 1] - edges[i];
   lockedSpan = Math.max(lockedSpan, minSpan);
-  const allLocked = locked.slice(0, n).every(Boolean);
+  let allLocked = true;
+  for (let i = 0; i < n; i++) if (!locked[i]) allLocked = false;
   // With every band locked the edge stays put: the locked lengths' sum can round off where it stands.
   if (edge === 'min') {
     const inner = edges[n] - lockedSpan;
@@ -147,9 +150,8 @@ export function scaleEdges(
   const [lo, hi] = edgeReach(edges, locked, edge, limits, minSpan);
   const at = Math.max(lo, Math.min(hi, to));
   const total = edge === 'min' ? edges[n] - at : at - edges[0];
-  const current = edges[n] - edges[0];
   if (!(total > 0)) return null;
-  if (total === current) return edges;
+  if (at === (edge === 'min' ? edges[0] : edges[n])) return edges;
   let lockedSpan = 0;
   let freeSpan = 0;
   let freeCount = 0;
@@ -161,17 +163,24 @@ export function scaleEdges(
   const free = total - lockedSpan;
   const scaled = (i: number): number => {
     const len = edges[i + 1] - edges[i];
-    return locked[i] ? len : freeSpan > 0 ? (len * free) / freeSpan : free / freeCount;
+    if (locked[i]) return len;
+    if (!(freeSpan > 0)) return free / freeCount;
+    const product = len * free;
+    return Number.isFinite(product) ? product / freeSpan : (len / freeSpan) * free;
   };
   // Built out from the held end, where a run of locked bands keeps its edges exactly rather than summed back up.
   const next = new Array<number>(n + 1);
   if (edge === 'max') {
     next[0] = edges[0];
-    for (let i = 0; i < n; i++) next[i + 1] = locked[i] && next[i] === edges[i] ? edges[i + 1] : next[i] + scaled(i);
+    for (let i = 0; i < n; i++) {
+      next[i + 1] = Math.min(at, locked[i] && next[i] === edges[i] ? edges[i + 1] : next[i] + scaled(i));
+    }
     next[n] = at;
   } else {
     next[n] = edges[n];
-    for (let i = n - 1; i >= 0; i--) next[i] = locked[i] && next[i + 1] === edges[i + 1] ? edges[i] : next[i + 1] - scaled(i);
+    for (let i = n - 1; i >= 0; i--) {
+      next[i] = Math.max(at, locked[i] && next[i + 1] === edges[i + 1] ? edges[i] : next[i + 1] - scaled(i));
+    }
     next[0] = at;
   }
   return next;

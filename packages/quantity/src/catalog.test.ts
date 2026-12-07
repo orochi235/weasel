@@ -11,6 +11,10 @@ describe('unit catalog lookup', () => {
     expect(catalogUnit('°')?.name).toBe('degree');
   });
 
+  it('names the CSS unit of every absolute length CSS has', () => {
+    expect(['mm', 'cm', 'in', 'pt', 'px'].map((text) => catalogUnit(text)?.css)).toEqual(['mm', 'cm', 'in', 'pt', 'px']);
+  });
+
   it('tells case apart', () => {
     expect(catalogUnit('m')?.name).toBe('meter');
     expect(catalogUnit('M')).toBeUndefined();
@@ -127,5 +131,30 @@ describe('registerUnit', () => {
       release();
     }
     expect(unitSymbol('deg').text).toBe('°');
+  });
+
+  it('lists units in the order their names were first registered, whatever their aliases', () => {
+    const releases = [
+      registerUnit({ name: 'alpha', symbol: { text: 'al', aliases: ['gamma'] } }),
+      registerUnit({ name: 'beta', symbol: 'be' }),
+      registerUnit({ name: 'gamma', symbol: 'ga' }),
+    ];
+    try {
+      expect(catalogUnits().map((u) => u.name).filter((name) => ['alpha', 'beta', 'gamma'].includes(name))).toEqual(['alpha', 'beta', 'gamma']);
+    } finally {
+      for (const release of releases) release();
+    }
+  });
+
+  it('keeps the spellings it was registered with when the caller changes its alias array', () => {
+    const aliases = ['fl'];
+    const release = registerUnit({ name: 'furlong', symbol: { text: 'fur', aliases } });
+    try {
+      aliases.push('furl');
+      expect(unitSpellings('fur')).toEqual(['fur', 'fl']);
+      expect(catalogUnit('furl')).toBeUndefined();
+    } finally {
+      release();
+    }
   });
 });

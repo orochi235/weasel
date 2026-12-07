@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { intlParts, numberPart } from './kind';
+import { MINUS_SIGN } from './number';
+import { unit } from './kinds/measure';
+import { present } from './present';
+
+describe('numberPart', () => {
+  it('writes the real minus sign where a currency symbol comes before it', () => {
+    const { value } = numberPart(-12, 'nl-NL', { style: 'currency', currency: 'EUR' });
+    expect(value).toContain(`${MINUS_SIGN}12`);
+    expect(value).not.toContain('-');
+  });
+});
+
+describe('intlParts', () => {
+  it('keeps a scientific exponent in the number run', () => {
+    expect(intlParts(0.001, 'en-US', { notation: 'scientific' })).toEqual([{ type: 'number', value: '1E-3' }]);
+  });
+});
+
+describe('plural', () => {
+  it('picks the plural for an amount whose places past the third show', () => {
+    expect(present(1.0001, unit('point', { places: 4 }), { locale: 'en-US' }).spoken).toBe('1.0001 points');
+    expect(present(1, unit('point', { places: 4 }), { locale: 'en-US' }).spoken).toBe('1 point');
+  });
+});

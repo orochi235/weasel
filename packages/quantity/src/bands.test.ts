@@ -8,6 +8,7 @@ import {
   bandIndexAt,
   splitBands,
   toggleLock,
+  withSeams,
   type Band,
 } from './bands';
 
@@ -39,6 +40,19 @@ describe('normalizeBands', () => {
 
   it('tolerates an empty list', () => {
     expect(normalizeBands([], MIN)).toEqual([]);
+  });
+
+  it('returns the list it was given when the first band already starts at min', () => {
+    const value = [{ from: 0, data: 'a' }];
+    expect(normalizeBands(value, 0)).toBe(value);
+  });
+});
+
+describe('withSeams', () => {
+  it('moves each seam, and returns the list it was given when none moves', () => {
+    const value = [{ from: 0, data: 'a' }, { from: 10, data: 'b' }];
+    expect(withSeams(value, [10])).toBe(value);
+    expect(withSeams(value, [12])).toEqual([{ from: 0, data: 'a' }, { from: 12, data: 'b' }]);
   });
 });
 
@@ -142,6 +156,11 @@ describe('edgeReach', () => {
   it('pins both ends when every band is locked', () => {
     expect(edgeReach(edges, [true, true, true], 'max')).toEqual([1, 1]);
   });
+
+  it('takes a band past the end of a short lock list as unlocked', () => {
+    expect(edgeReach([0, 5, 10], [true], 'max')).toEqual([5, Infinity]);
+    expect(scaleEdges([0, 5, 10], [true], 'max', 15)).toEqual([0, 5, 15]);
+  });
 });
 
 describe('scaleEdges', () => {
@@ -170,5 +189,21 @@ describe('scaleEdges', () => {
     expect(scaleEdges(edges, [false, false, false], 'max', 1)).toBe(edges);
     expect(scaleEdges(edges, [true, true, true], 'max', 3)).toBe(edges);
     expect(scaleEdges(edges, [false, false, false], 'max', -1)).toBeNull();
+  });
+
+  it('keeps interior seams finite on a range near the largest double', () => {
+    const next = scaleEdges([0, 1e300, 1.5e308], [false, false], 'max', 1.6e308)!;
+    expect(next[1]! / 1e300).toBeCloseTo(1.0667, 3);
+    expect(next[2]).toBe(1.6e308);
+  });
+
+  it('keeps a collapsed last band collapsed rather than running it backward', () => {
+    const next = scaleEdges([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10], Array(11).fill(false), 'max', 7)!;
+    for (let i = 1; i < next.length; i++) expect(next[i]).toBeGreaterThanOrEqual(next[i - 1]!);
+    expect(next.at(-1)).toBe(7);
+  });
+
+  it('moves an end whose new span rounds to the old one', () => {
+    expect(scaleEdges([0, 100], [false], 'min', 1e-15)).toEqual([1e-15, 100]);
   });
 });

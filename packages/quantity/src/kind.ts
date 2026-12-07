@@ -1,6 +1,6 @@
 import type { Display } from './quantity';
 import type { Unit } from './units';
-import { LEADING_MINUS, MINUS_SIGN, signed, unsignedZero } from './number';
+import { LEADING_MINUS, MINUS_SIGN, numberTextIn, signed, unsignedZero } from './number';
 
 export { signed };
 
@@ -56,7 +56,7 @@ export function textOf(parts: readonly Part[]): string {
 
 /** A number run from `Intl`, with the real minus sign. */
 export function numberPart(value: number, locale: string, options?: Intl.NumberFormatOptions): Part {
-  return { type: 'number', value: signed(unsignedZero(value, (n) => n.toLocaleString(locale, options))) };
+  return { type: 'number', value: unsignedZero(value, (n) => numberTextIn(n, locale, options)) };
 }
 
 /** A leading minus sign read aloud: `−3` is spoken `minus 3`, which a screen
@@ -65,14 +65,15 @@ export function spokenSign(text: string): string {
   return text.replace(LEADING_MINUS, 'minus ');
 }
 
-/** `singular` or `plural` for `value`, by the locale's plural rules. */
+/** `singular` or `plural` for `value`, by the locale's plural rules, to every place `value` holds up to quantity's
+ *  cap of 20, so `1.0001` is plural. */
 export function plural(value: number, locale: string, singular: string, pluralForm: string): string {
-  return new Intl.PluralRules(locale).select(value) === 'one' ? singular : pluralForm;
+  return new Intl.PluralRules(locale, { maximumFractionDigits: 20 }).select(value) === 'one' ? singular : pluralForm;
 }
 
 /**
  * `Intl.NumberFormat`'s parts, with the digit runs — sign, integer, group,
- * decimal, fraction — merged into one `number` part, so a styling layer sees
+ * decimal, fraction, and a scientific exponent — merged into one `number` part, so a styling layer sees
  * the number as one thing and its unit or symbol as another.
  */
 export function intlParts(value: number, locale: string, options: Intl.NumberFormatOptions): Part[] {
@@ -89,4 +90,7 @@ export function intlParts(value: number, locale: string, options: Intl.NumberFor
   return out;
 }
 
-const DIGIT_RUNS = new Set(['minusSign', 'plusSign', 'integer', 'group', 'decimal', 'fraction']);
+const DIGIT_RUNS = new Set([
+  'minusSign', 'plusSign', 'integer', 'group', 'decimal', 'fraction',
+  'exponentSeparator', 'exponentMinusSign', 'exponentInteger',
+]);

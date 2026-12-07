@@ -48,7 +48,7 @@ export interface UnitDefinition {
 function formOf(def: UnitFormDefinition): UnitForm {
   return typeof def === 'string'
     ? { text: def, attaches: false, raised: false, aliases: [] }
-    : { text: def.text, attaches: def.attaches ?? false, raised: def.raised ?? false, aliases: def.aliases ?? [] };
+    : { text: def.text, attaches: def.attaches ?? false, raised: def.raised ?? false, aliases: [...(def.aliases ?? [])] };
 }
 
 function catalogUnitOf(def: UnitDefinition): CatalogUnit {
@@ -57,7 +57,7 @@ function catalogUnitOf(def: UnitDefinition): CatalogUnit {
     symbol: formOf(def.symbol),
     ...(def.compact === undefined ? {} : { compact: formOf(def.compact) }),
     ...(def.intl === undefined ? {} : { intl: def.intl }),
-    ...(def.spoken === undefined ? {} : { spoken: def.spoken }),
+    ...(def.spoken === undefined ? {} : { spoken: [def.spoken[0], def.spoken[1]] as const }),
     ...(def.css === undefined ? {} : { css: def.css }),
   };
 }
@@ -65,12 +65,12 @@ function catalogUnitOf(def: UnitDefinition): CatalogUnit {
 const attached = (text: string, ...aliases: string[]): UnitFormDefinition => ({ text, attaches: true, aliases });
 
 const BUILTIN: readonly UnitDefinition[] = [
-  { name: 'millimeter', symbol: 'mm', intl: 'millimeter' },
-  { name: 'centimeter', symbol: 'cm', intl: 'centimeter' },
+  { name: 'millimeter', symbol: 'mm', intl: 'millimeter', css: 'mm' },
+  { name: 'centimeter', symbol: 'cm', intl: 'centimeter', css: 'cm' },
   { name: 'meter', symbol: 'm', intl: 'meter' },
   { name: 'kilometer', symbol: 'km', intl: 'kilometer' },
   // A keyboard's smart quotes turn the marks typed for feet and inches into curly ones.
-  { name: 'inch', symbol: 'in', compact: attached('″', '"', '”'), intl: 'inch' },
+  { name: 'inch', symbol: 'in', compact: attached('″', '"', '”'), intl: 'inch', css: 'in' },
   { name: 'foot', symbol: 'ft', compact: attached('′', "'", '’'), intl: 'foot' },
   { name: 'yard', symbol: 'yd', intl: 'yard' },
   { name: 'mile', symbol: 'mi', intl: 'mile' },
@@ -115,6 +115,9 @@ function spellingsOf(u: CatalogUnit): string[] {
   return forms.flatMap((f) => [f.text, ...f.aliases]);
 }
 
+/** Where each name lists in {@link catalogUnits}: the built-ins in their order, then each name as it was first registered. */
+const listOrder = new Map<string, number>(BUILTIN.map((u, i) => [u.name, i]));
+
 const KIT = 'kit';
 const units = createReflectable<CatalogUnit>({ name: 'units' });
 for (const u of BUILTIN.map(catalogUnitOf)) for (const key of keysOf(u)) units.push(key, u, { source: KIT, fallback: true });
@@ -129,13 +132,16 @@ export const unitRegistry: Reflection<CatalogUnit> = units.reflection;
  * whatever it shadowed.
  */
 export function registerUnit(def: UnitDefinition): () => void {
+  if (!listOrder.has(def.name)) listOrder.set(def.name, listOrder.size);
   const entry = catalogUnitOf(def);
   const releases = units.batch(() => keysOf(entry).map((key) => units.push(key, entry)));
   let released = false;
   return () => {
     if (released) return;
     released = true;
-    units.batch(() => releases.forEach((release) => release()));
+    units.batch(() => {
+      for (const release of releases) release();
+    });
   };
 }
 
@@ -156,6 +162,7 @@ export function catalogUnits(): readonly CatalogUnit[] {
     const named = [live, ...[...shadowed].reverse()].find((r) => r.value.name === key);
     if (named) out.push(named.value);
   }
+  out.sort((a, b) => listOrder.get(a.name)! - listOrder.get(b.name)!);
   listed = { from, units: Object.freeze(out) };
   return listed.units;
 }
