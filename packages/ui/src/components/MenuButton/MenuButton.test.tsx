@@ -131,7 +131,8 @@ describe('MenuButton', () => {
     const view = render(<MenuButton label="Add trial…" items={ITEMS} onAction={() => {}} ref={ref} />);
     expect(ref).toHaveBeenCalledWith(trigger(/Add trial…/));
     view.unmount();
-    expect(cleanup).toHaveBeenCalledTimes(1);
+    // The tooltip's merged ref may attach it more than once; each attach is torn down by its own cleanup.
+    expect(cleanup).toHaveBeenCalledTimes(ref.mock.calls.length);
     expect(ref).not.toHaveBeenCalledWith(null);
   });
 

@@ -105,11 +105,11 @@ describe('PageTabs along a curve', () => {
   test('Alt+arrow moves a tab toward the arrow on a run that heads right to left on screen', () => {
     const onMove = vi.fn();
     render(
-      <Along arc={{ ...TOP, direction: 'ccw' }}>
+      <Along arc={{ start: 90, end: 270 }}>
         <PageTabs aria-label="Pages" pages={PAGES} current="a" labelOf={pageName} onSelect={vi.fn()} onMove={onMove} />
       </Along>,
     );
-    expect(at(tab('Cover')).x).toBeGreaterThan(at(tab('Page 3')).x);
+    expect(at(tab('Cover')).x, tab('Cover').outerHTML).toBeGreaterThan(at(tab('Page 3')).x);
     fireEvent.keyDown(tab('Page 2'), { key: 'ArrowLeft', altKey: true });
     expect(onMove).toHaveBeenLastCalledWith('b', 2);
     fireEvent.keyDown(tab('Page 2'), { key: 'ArrowRight', altKey: true });
@@ -117,7 +117,7 @@ describe('PageTabs along a curve', () => {
   });
 
   test('a drag across a rename field\'s text leaves an overflowing strip where it is', () => {
-    const many = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}` }));
+    const many: { id: string; name?: string }[] = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}` }));
     render(
       <Along arc={TOP}>
         <PageTabs aria-label="Pages" pages={many} current="p0" labelOf={pageName} onSelect={vi.fn()} onRename={vi.fn()} />
