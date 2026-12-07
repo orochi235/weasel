@@ -14,7 +14,7 @@ export interface MenuOpenRequest {
   /** Viewport rect of the button the menu hangs from: placed below it, or above when below does not fit. */
   under?: MenuRect;
   /** With `under`: the side of the button it opens on when it fits there, flipping to the opposite side when it does not.
-   *  Default below. The canvas HUD menu host places below only and ignores it. */
+   *  Default below. */
   side?: MenuSide;
   /** World point, passed to `enabled` and to every item. */
   world?: Point;
