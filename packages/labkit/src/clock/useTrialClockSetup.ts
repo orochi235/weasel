@@ -187,7 +187,10 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
   useLayoutEffect(() => {
     // `held` may be gone already: a reopen earlier in this commit opened its replacement from `spec`.
     const now = current();
-    if (!now || !spec || shape === null) return;
+    if (!now || !spec || shape === null) {
+      lastDeclared.current = null;
+      return;
+    }
     const last = lastDeclared.current;
     lastDeclared.current = { handle: now.handle, shape, spec };
     if (last?.handle !== now.handle || last.shape === shape) return;
