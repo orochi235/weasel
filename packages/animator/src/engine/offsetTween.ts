@@ -40,10 +40,19 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   // One with no end starts at its start all the same.
   const atEnd = ctx.atEnd() && o.ms < Infinity;
   const offsetAt = (u: number): number[] => withoutOffset(ax, requireShape(ax, ax.to(path!(easing(u))), 'interpolator'), to);
+  /** Its path's ends, read where a throw from them still finds the target as it was, and handed
+   *  to its voice in place of reading them again once the target is taken. */
+  const ends = new Map<number, number[]>();
+  const pathAt = (u: number): number[] => {
+    const end = ends.get(u);
+    if (!end) return offsetAt(u);
+    ends.delete(u);
+    return end;
+  };
   /** Its offset at its start, where a run backward ends. */
   const first = path ? offsetAt(0) : offsetBetween(ax, given ?? base, to);
-  // Its path's ends, read where a throw from them still finds the target as it was.
-  if (path && atEnd) offsetAt(1);
+  if (path) ends.set(0, first.slice());
+  if (path && atEnd) ends.set(1, offsetAt(1));
 
   ctx.targets.attach(s as never);
   commitOver(ctx, s as never, o.to);
@@ -53,7 +62,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   const behind = goBehind(s, own, () => scaleOffsetBy(ax, own(), share), share);
   const on = runsOn(s as never, behind);
   seat(s as never, on, path
-    ? codec.path({ id, on, ms, axes: ax.count, at: offsetAt, atEnd, tag: o.cancelKey, angles: ax.angles, rotations: ax.rotations })
+    ? codec.path({ id, on, ms, axes: ax.count, at: pathAt, atEnd, tag: o.cancelKey, angles: ax.angles, rotations: ax.rotations })
     : codec.tween({ id, on, ms, ease: easing, from: first, to: zeroOffset(ax), atEnd, tag: o.cancelKey, angles: ax.angles, rotations: ax.rotations }));
   bumpOn(s as never, behind, own(), 1);
 

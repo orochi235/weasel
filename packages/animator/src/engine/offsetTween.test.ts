@@ -44,3 +44,22 @@ describe('a target tween whose interpolator factory throws', () => {
     expect(animator.live().map((a) => a.id)).toContain(first.id);
   });
 });
+
+describe("a target tween's path that throws after its first sample", () => {
+  it('starts, and leaves the target free once the throw retires it', () => {
+    const { animator, tick } = hosted();
+    const other = hosted();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let value = 0;
+    const target = createTarget({ get: () => value, set: (v: number) => { value = v; } });
+    let calls = 0;
+    expect(() => animator.tween({
+      target, from: 0, to: 10, ms: 100,
+      interpolator: () => (u) => { calls += 1; if (calls > 1) throw new Error('once'); return u * 10; },
+    })).not.toThrow();
+    tick(0);
+    tick(50);
+    error.mockRestore();
+    expect(() => other.animator.tween({ target, to: 20, ms: 100 })).not.toThrow();
+  });
+});
