@@ -13,9 +13,11 @@ import { routeThroughKeymap } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
 import { rank, verdictsOf, walk } from './walk';
 
-/** Whether a binding of the innermost open keymap matches `event`. */
+/** Whether a binding of the innermost open keymap matches `event` that its walk would ask: one whose action is
+ *  registered and eligible. */
 export function bindsInKeymap(event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>): boolean {
-  return rank(event, { ...ctx, keymapPass: 'only' }, engaged, false).ordered.length > 0;
+  const r = rank(event, { ...ctx, keymapPass: 'only' }, engaged, false);
+  return r.ordered.some((m) => r.actionMap.has(m.binding.actionId) && r.eligible(m));
 }
 
 /** One walk of a keymap pass, or of the whole input when no keymap is open. */
