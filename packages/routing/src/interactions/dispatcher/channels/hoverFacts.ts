@@ -27,12 +27,27 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
 
   const factsAt = (at: Hover): Facts => ({ at, where: underPointer(target(), at, toWorld(at.clientX, at.clientY)), view: core.routedView() });
 
+  /** Report the hover-off for what `f` found, to the view it was found in. */
+  const reportOff = (f: Facts): void => {
+    const routed = core.routedView();
+    core.setRoutedView(f.view);
+    try {
+      const w = toWorld(f.at.clientX, f.at.clientY);
+      dispatch({ kind: 'hover', off: true, x: w.x, y: w.y, clientX: f.at.clientX, clientY: f.at.clientY, ...f.where, from: whereOf(f.where) });
+    } finally { core.setRoutedView(routed); }
+  };
+
   return {
     /** What the last hover found under `at`, if it was taken there. */
     whereAt: (at: Hover): UnderPointer | undefined => (facts?.at === at ? facts.where : undefined),
     /** Report a hover at `at`. */
     hover(at: Hover): void {
       const next = factsAt(at);
+      // Crossing into another view leaves the last one, which hears its hover-off; the new one hovers from nothing.
+      if (facts && facts.view !== next.view) {
+        reportOff(facts);
+        facts = null;
+      }
       const w = toWorld(at.clientX, at.clientY);
       const from = facts ? { from: whereOf(facts.where) } : {};
       const held = pointersHeld() > 0 ? { held: true } : {};
@@ -53,13 +68,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
       const f = stale && at ? factsAt(at) : facts;
       facts = null;
       stale = false;
-      if (!f) return;
-      const routed = core.routedView();
-      core.setRoutedView(f.view);
-      try {
-        const w = toWorld(f.at.clientX, f.at.clientY);
-        dispatch({ kind: 'hover', off: true, x: w.x, y: w.y, clientX: f.at.clientX, clientY: f.at.clientY, ...f.where, from: whereOf(f.where) });
-      } finally { core.setRoutedView(routed); }
+      if (f) reportOff(f);
     },
     forget(): void {
       facts = null;
