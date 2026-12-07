@@ -19,10 +19,12 @@ export type ElementTable = Map<string, Element>;
  * and that carries an `id`. First declaration of a duplicated id wins, which
  * is what a browser's `getElementById` does.
  */
-export function collectElementsByTag(root: Element, tags: ReadonlySet<string>): ElementTable {
+export function collectElementsByTag(
+  root: Element, tags: ReadonlySet<string>, nameOf: (el: Element) => string = tagOf,
+): ElementTable {
   const out: ElementTable = new Map();
   const consider = (el: Element): void => {
-    if (!tags.has(tagOf(el))) return;
+    if (!tags.has(nameOf(el))) return;
     const id = el.getAttribute('id');
     if (id && !out.has(id)) out.set(id, el);
   };

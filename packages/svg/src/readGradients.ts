@@ -6,9 +6,9 @@
  */
 
 import { tryParseColor, type GradStop, type Paint } from '@weasel-js/core';
-import { parseRatio, readStops } from './gradientStops';
-import { resolveLength, type LengthAxis } from './lengths';
+import { resolveLengthIn, type LengthAxis } from './lengths';
 import { collectElementsByTag, type ElementTable } from './elements';
+import { inheritedAttr, inheritedStops, inheritedValue } from './gradientChain';
 import { IGNORED_TAGS, SUPPORTED_LEAF_TAGS } from './lowerLeaf';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { tagOf, taggedIn } from './svgTag';
@@ -31,29 +31,62 @@ function localName(tag: string): string {
   return (i < 0 ? tag : tag.slice(i + 1)).toLowerCase();
 }
 
+/** {@link tagOf}, with an element in weasel's own namespace named by its usual prefix whatever prefix the document
+ *  binds it to, since the namespace, not the prefix, says what it is. */
+function gradientTagOf(el: Element): string {
+  return el.namespaceURI === WEASEL_NS ? `${WEASEL_NS_PREFIX}:${el.localName.toLowerCase()}` : tagOf(el);
+}
+
 const GRADIENT_TAGS = new Set([
   'lineargradient', 'radialgradient', 'conicgradient', `${WEASEL_NS_PREFIX}:conicgradient`,
   'meshgradient', `${WEASEL_NS_PREFIX}:meshgradient`,
 ]);
 
-const XLINK_NS = 'http://www.w3.org/1999/xlink';
+/** How each gradient whose coordinates are percentages of a viewport reads again for another viewport. */
+const viewportReaders = new WeakMap<GradientTable, Map<string, (viewport: Element) => Paint | null>>();
+const viewportTables = new WeakMap<GradientTable, Map<Element, GradientTable>>();
 
-/** Read every gradient definition in the document, keyed by element id. */
+/** Read every gradient definition in the document, keyed by element id: a `userSpaceOnUse` percentage taken of the
+ *  root's viewport, where content outside any nested viewport uses it. */
 export function collectGradients(svg: Element, onWarn?: (m: string) => void): GradientTable {
   const out: GradientTable = new Map();
-  const elements = collectElementsByTag(svg, GRADIENT_TAGS);
+  const readers = new Map<string, (viewport: Element) => Paint | null>();
+  const elements = collectElementsByTag(svg, GRADIENT_TAGS, gradientTagOf);
   for (const [id, el] of elements) {
-    const tag = localName(tagOf(el));
-    const paint = tag === 'lineargradient'
-      ? readLinearGradient(el, elements, onWarn)
+    const tag = localName(gradientTagOf(el));
+    const read = (viewport: Element, warn?: (m: string) => void): Paint | null => (tag === 'lineargradient'
+      ? readLinearGradient(el, elements, viewport, warn)
       : tag === 'conicgradient'
-        ? readConicGradient(el, elements, onWarn)
+        ? readConicGradient(el, elements, viewport, warn)
         : tag === 'meshgradient'
-          ? readMeshGradient(el, onWarn)
-          : readRadialGradient(el, elements, onWarn);
+          ? readMeshGradient(el, warn)
+          : readRadialGradient(el, elements, viewport, warn));
+    const paint = read(svg, onWarn);
     if (paint) out.set(id, paint);
+    if (paint && 'units' in paint && paint.units === 'world' && tag !== 'meshgradient') readers.set(id, (v) => read(v));
   }
+  viewportReaders.set(out, readers);
   warnUnsupportedDefsChildren(svg, onWarn);
+  return out;
+}
+
+/** `table` as content inside the viewport `viewport` establishes sees it: each `userSpaceOnUse` gradient's
+ *  percentages taken of that viewport, as SVG resolves them in the user space of the element they paint. */
+export function gradientsWithin(table: GradientTable, viewport: Element): GradientTable {
+  const readers = viewportReaders.get(table);
+  if (!readers || readers.size === 0) return table;
+  let tables = viewportTables.get(table);
+  if (!tables) viewportTables.set(table, tables = new Map());
+  let out = tables.get(viewport);
+  if (!out) {
+    out = new Map(table);
+    for (const [id, read] of readers) {
+      const paint = read(viewport);
+      if (paint) out.set(id, paint);
+      else out.delete(id);
+    }
+    tables.set(viewport, out);
+  }
   return out;
 }
 
@@ -65,55 +98,10 @@ function warnUnsupportedDefsChildren(svg: Element, onWarn?: (m: string) => void)
   for (const defs of taggedIn(svg, 'defs')) {
     for (const child of Array.from(defs.children)) {
       const tag = tagOf(child);
-      if (GRADIENT_TAGS.has(tag) || GRADIENT_TAGS.has(localName(tag)) || DEFS_READ.has(tag) || IGNORED_TAGS.has(tag) || SUPPORTED_LEAF_TAGS.has(tag)) continue;
+      if (GRADIENT_TAGS.has(gradientTagOf(child)) || DEFS_READ.has(tag) || IGNORED_TAGS.has(tag) || SUPPORTED_LEAF_TAGS.has(tag)) continue;
       onWarn?.(`unsupported <defs> child: <${child.tagName}>`);
     }
   }
-}
-
-/**
- * The gradient a `href` / `xlink:href` attribute points at, or null. SVG lets
- * one gradient inherit another's stops and attributes this way, and authoring
- * tools lean on it heavily — a chain that isn't followed resolves to a
- * gradient with no stops, which paints nothing.
- */
-function hrefTarget(el: Element, elements: ElementTable): Element | null {
-  const raw = el.getAttribute('href')
-    ?? el.getAttributeNS(XLINK_NS, 'href')
-    ?? el.getAttribute('xlink:href');
-  if (!raw || !raw.startsWith('#')) return null;
-  return elements.get(raw.slice(1)) ?? null;
-}
-
-/** What `read` finds on `el` or, when it finds nothing, on the gradient `el`
- *  inherits from. `seen` breaks a reference cycle. */
-function inheritedValue(
-  el: Element, elements: ElementTable, read: (e: Element) => string | null, seen: Set<Element> = new Set(),
-): string | null {
-  const own = read(el);
-  if (own != null) return own;
-  seen.add(el);
-  const ref = hrefTarget(el, elements);
-  if (!ref || seen.has(ref)) return null;
-  return inheritedValue(ref, elements, read, seen);
-}
-
-/** An attribute's value on `el` or, when absent, on the gradient it inherits from. */
-function inheritedAttr(el: Element, elements: ElementTable, name: string): string | null {
-  return inheritedValue(el, elements, (e) => e.getAttribute(name));
-}
-
-/** `el`'s own stops or, when it declares none, the stops it inherits. */
-function inheritedStops(
-  el: Element, elements: ElementTable, onWarn?: (m: string) => void,
-  seen: Set<Element> = new Set(),
-): GradStop[] {
-  const own = readStops(el, onWarn);
-  if (own.length > 0) return own;
-  seen.add(el);
-  const ref = hrefTarget(el, elements);
-  if (!ref || seen.has(ref)) return own;
-  return inheritedStops(ref, elements, onWarn, seen);
 }
 
 /** SVG `gradientUnits` → the kit's `PaintUnits`. SVG's default is
@@ -134,10 +122,14 @@ function warnGradientTransform(
   }
 }
 
+const RATIO = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?%?$/i;
+
+/** A number or a percentage of one, or `fallback` for a value that is neither whole. */
 function num(raw: string | null, fallback: number): number {
-  if (raw == null) return fallback;
-  const n = parseRatio(raw);
-  return Number.isFinite(n) ? n : fallback;
+  const v = raw?.trim();
+  if (v == null || !RATIO.test(v)) return fallback;
+  const n = parseFloat(v);
+  return v.endsWith('%') ? n / 100 : n;
 }
 
 /** What SVG paints with and this model does not hold: a radial gradient's
@@ -162,16 +154,16 @@ function warnUnmodeled(el: Element, elements: ElementTable, onWarn?: (m: string)
  * percentage `fraction` spells.
  */
 function coord(
-  el: Element, elements: ElementTable, name: string, axis: LengthAxis, fraction: number,
+  el: Element, elements: ElementTable, viewport: Element, name: string, axis: LengthAxis, fraction: number,
   units: 'bounds' | 'world', onWarn?: (m: string) => void,
 ): number {
   const raw = inheritedAttr(el, elements, name);
   if (units === 'bounds') return num(raw, fraction);
-  if (raw != null) return resolveLength(raw, el, name, axis, fraction, onWarn ?? (() => {}));
+  if (raw != null) return resolveLengthIn(raw, el, viewport, name, axis, fraction, onWarn ?? (() => {}));
   // A default with no viewport to be a percentage of stays the bare fraction,
   // unreported: the author wrote nothing wrong.
   let unresolved = false;
-  const v = resolveLength(`${fraction * 100}%`, el, name, axis, fraction, () => { unresolved = true; });
+  const v = resolveLengthIn(`${fraction * 100}%`, el, viewport, name, axis, fraction, () => { unresolved = true; });
   return unresolved ? fraction : v;
 }
 
@@ -183,13 +175,13 @@ function lastStopThroughout(stops: GradStop[]): GradStop[] {
 }
 
 function readLinearGradient(
-  el: Element, elements: ElementTable, onWarn?: (m: string) => void,
+  el: Element, elements: ElementTable, viewport: Element, onWarn?: (m: string) => void,
 ): Paint | null {
   warnGradientTransform(el, elements, onWarn);
   warnUnmodeled(el, elements, onWarn);
   const units = readGradientUnits(el, elements);
   const at = (name: string, axis: LengthAxis, fraction: number): number =>
-    coord(el, elements, name, axis, fraction, units, onWarn);
+    coord(el, elements, viewport, name, axis, fraction, units, onWarn);
   const from = { x: at('x1', 'x', 0), y: at('y1', 'y', 0) };
   const to = { x: at('x2', 'x', 1), y: at('y2', 'y', 0) };
   const stops = inheritedStops(el, elements, onWarn);
@@ -204,13 +196,13 @@ function readLinearGradient(
 }
 
 function readRadialGradient(
-  el: Element, elements: ElementTable, onWarn?: (m: string) => void,
+  el: Element, elements: ElementTable, viewport: Element, onWarn?: (m: string) => void,
 ): Paint | null {
   warnGradientTransform(el, elements, onWarn);
   warnUnmodeled(el, elements, onWarn);
   const units = readGradientUnits(el, elements);
   const at = (name: string, axis: LengthAxis, fraction: number): number =>
-    coord(el, elements, name, axis, fraction, units, onWarn);
+    coord(el, elements, viewport, name, axis, fraction, units, onWarn);
   const radius = at('r', 'other', 0.5);
   const stops = inheritedStops(el, elements, onWarn);
   return {
@@ -224,15 +216,15 @@ function readRadialGradient(
 }
 
 function readConicGradient(
-  el: Element, elements: ElementTable, onWarn?: (m: string) => void,
+  el: Element, elements: ElementTable, viewport: Element, onWarn?: (m: string) => void,
 ): Paint | null {
   warnGradientTransform(el, elements, onWarn);
   const units = readGradientUnits(el, elements);
   return {
     kind: 'conic-gradient',
     center: {
-      x: coord(el, elements, 'cx', 'x', 0.5, units, onWarn),
-      y: coord(el, elements, 'cy', 'y', 0.5, units, onWarn),
+      x: coord(el, elements, viewport, 'cx', 'x', 0.5, units, onWarn),
+      y: coord(el, elements, viewport, 'cy', 'y', 0.5, units, onWarn),
     },
     angle: num(inheritedAttr(el, elements, 'angle'), 0),
     stops: inheritedStops(el, elements, onWarn),

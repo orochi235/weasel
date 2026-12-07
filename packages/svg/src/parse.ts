@@ -19,7 +19,7 @@ import { boundsOfPath, transformPath } from '@weasel-js/core';
 import { readLength } from './lengths';
 import { fontSizeOf } from './fontSize';
 import { isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
-import { collectGradients, type GradientTable } from './readGradients';
+import { collectGradients, gradientsWithin, type GradientTable } from './readGradients';
 import { collectPatterns } from './patterns';
 import {
   bindStylesheets, deriveStyle, EMPTY_STYLE, ownProp, ownValue, styleValue, type StyleContext,
@@ -273,7 +273,7 @@ function parseElement(
     const transform = parseTransform(el.getAttribute('transform'), onWarn);
     noteTransform(el, ctm, transform);
     const own = multiply(ctm, transform);
-    const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradients, clips, onWarn, uriToPrefix, keepHidden);
+    const children = parseChildren(el.children, multiply(own, offset), childStyle, viewportPaintFrom(el, from, childStyle), gradientsWithin(gradients, el), clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownValue(el, 'opacity');
     const meta = collectElementMeta(el, uriToPrefix, onWarn);
     // An id is the viewport's own, so it takes a group rather than naming its content.

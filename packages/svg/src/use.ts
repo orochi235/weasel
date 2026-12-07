@@ -40,7 +40,7 @@ export const insideUse = (): boolean => drawing.length > 0;
 export function parseUse(
   el: Element, ctm: Matrix, style: StyleContext, draw: Draw, onWarn: (m: string) => void, keepHidden = false,
 ): SvgNode | SvgNode[] | null {
-  const href = imageHref(el);
+  const href = imageHref(el)?.trim();
   const target = href?.startsWith('#') ? el.ownerDocument.getElementById(href.slice(1)) : null;
   if (!target) {
     onWarn(`<use> references ${href ?? 'nothing'}, which the document does not define`);

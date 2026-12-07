@@ -8,7 +8,8 @@ import { tagOf } from './svgTag';
 export const SMIL_TAGS = ['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion'];
 
 /** `el`'s `href`, or its `xlink:href`; null with neither. */
-export const hrefOf = (el: Element): string | null => el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+export const hrefOf = (el: Element): string | null =>
+  (el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href'))?.trim() ?? null;
 
 /** The element animation `el` animates: the one its `href` names in this document, or with no `href` its parent.
  *  Null where its `href` names none here, another document's among them. */
