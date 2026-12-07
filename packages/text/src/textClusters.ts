@@ -17,7 +17,7 @@ import {
 
 /** One grapheme cluster of a text line: its slot and its outlines. */
 export interface TextCluster {
-  /** Its slot's leading edge, from the line's left, in visual order. */
+  /** Its slot's leading edge, from the node box's left, the line's alignment included. */
   x: number;
   /** The slot's width: its cells' advances, kerning and tracking included. Negative where tracking pulls
    *  the next cluster back past this one's advance. */
@@ -164,7 +164,7 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
     const first = glyphs[0]!;
     const xHeight = faceMetricsOf(first.resolved)?.xHeight;
     return {
-      x: left - line.x0,
+      x: left,
       advance: right - left,
       paths,
       middle: (xHeight === undefined ? MIDDLE_FALLBACK : xHeight / 2) * first.fontSize,

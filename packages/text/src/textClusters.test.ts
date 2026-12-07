@@ -224,6 +224,13 @@ describe('textClusters', () => {
     expect(narrow.map((c) => c.paths.length > 0)).toEqual([true, true, false]);
   });
 
+  it('places each slot from the box\'s left, as the line is aligned', () => {
+    const src: TextOutlineSource = { text: 'AB', style: { fontFamily: 'outline-inter', fontSize: 100, align: 'right' }, fill: INK };
+    const cs = textClusters(src, { width: 1000 });
+    expect(cs[0]!.x).toBeCloseTo(1000 - lineWidth(text('AB')), 6);
+    expect(cs[1]!.x).toBeCloseTo(cs[0]!.x + cs[0]!.advance, 6);
+  });
+
   it('shrinks a fitted node to its box, and only by its width when given no height', () => {
     const src: TextOutlineSource = {
       text: 'ab', style: { fontFamily: 'outline-inter', fontSize: 100 }, fit: 'shrink', fill: INK,
