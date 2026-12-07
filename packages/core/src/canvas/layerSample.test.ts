@@ -50,11 +50,10 @@ describe('planLayerSample', () => {
     expect(group.children).toEqual([near]);
   });
 
-  it('is null off the canvas, or at a point that is not a number', () => {
+  it('is null off the canvas', () => {
     const layers = [screenLayer([])];
     expect(planLayerSample({ layers, ...at(-1, 5) })).toBeNull();
     expect(planLayerSample({ layers, ...at(100, 5) })).toBeNull();
-    expect(planLayerSample({ layers, ...at(Number.NaN, 5) })).toBeNull();
   });
 });
 

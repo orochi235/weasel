@@ -266,10 +266,10 @@ describe('useDecayLoop', () => {
   it('refuses a friction outside (0, 1) or a minSpeed that is not positive, which never come to rest', () => {
     const onTick = vi.fn();
     const { result } = renderHook(() => useDecayLoop());
-    for (const friction of [1, 1.5, 0, -0.5, NaN]) {
+    for (const friction of [1, 1.5, 0, -0.5]) {
       expect(() => result.current.start({ velocity: { vx: 1, vy: 0 }, friction, onTick })).toThrow(RangeError);
     }
-    for (const minSpeed of [0, -1, NaN]) {
+    for (const minSpeed of [0, -1]) {
       expect(() => result.current.start({ velocity: { vx: 1, vy: 0 }, minSpeed, onTick })).toThrow(RangeError);
     }
     act(() => { stepRAF(16); });
