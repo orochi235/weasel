@@ -14,6 +14,7 @@ import type { ActionDeps } from '../actions/invoker';
 import { assembleEntries, scopeBindings } from '../../contributions/assemble';
 import type { DispatcherContext, ResolvedCandidate } from './dispatcherApi';
 import type { WalkStep } from './dispatchRecord';
+import { createFirstSeen } from './firstSeen';
 import { carriedBy, worldPointOf } from './inputFacts';
 import { invokerFit } from './invokerFit';
 import type { BindingScope, InputEvent, MatchResult, ScopedBinding } from './matcher';
@@ -224,11 +225,10 @@ export function walk(
   return { steps, stop, winner };
 }
 
-const reportedUnregistered = new Set<string>();
+const firstUnregistered = createFirstSeen();
 
 function reportUnregistered(actionId: string): void {
-  if (reportedUnregistered.has(actionId)) return;
-  reportedUnregistered.add(actionId);
+  if (!firstUnregistered(actionId)) return;
   console.warn(
     `weasel dispatcher: binding resolved actionId "${actionId}" which has `
     + `no registered action. Skipping. (misconfiguration)`,

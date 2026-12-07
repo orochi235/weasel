@@ -25,4 +25,23 @@ describe('a binding to an unregistered action', () => {
       warn.mockRestore();
     }
   });
+
+  it('forgets the oldest ids it warned about once many have come and gone', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const d = createDispatcher();
+      const reach = (id: string): void => {
+        const entry: Contribution = {
+          id: 'gestures', eligibility: { always: true }, bindings: [{ spec: { kind: 'hover' }, actionId: id }],
+        };
+        d.handleInput(hoverAt(0), makeCtx({ actions: makeRegistry([]), entriesById: new Map([['gestures', entry]]) }));
+      };
+      reach('doc-0.gone');
+      for (let n = 1; n <= 300; n++) reach(`doc-${n}.gone`);
+      reach('doc-0.gone');
+      expect(warn.mock.calls.filter(([m]) => String(m).includes('"doc-0.gone"'))).toHaveLength(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
