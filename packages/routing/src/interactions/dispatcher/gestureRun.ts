@@ -318,7 +318,8 @@ export function invokeAction(
     // A dispatch from inside `start` opened another gesture in this slot, which keeps it.
     const displaced = run.inFlight.handles.has(gestureId);
     if (isEmptyOngoingHandle(handle)) {
-      if (displaced) return 'fired';
+      // A `start` that tore the dispatcher down or gave the slot away spent the input, though it returned nothing.
+      if (displaced || run.endings !== endings) return 'fired';
       // A later match, still on the same event, starts from a fresh slate.
       run.facts.drop(gestureId);
       return 'empty-handle';
