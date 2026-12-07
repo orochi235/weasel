@@ -30,11 +30,13 @@ export function useLabBody(): LabBody {
 
   useEffect(() => {
     if (!body) return;
-    const track = (e: PointerEvent) => {
-      pointer.current = { x: e.clientX, y: e.clientY };
+    const record = (p: LoupePoint) => {
+      pointer.current = p;
     };
-    body.addEventListener('pointermove', track, { passive: true });
-    return () => body.removeEventListener('pointermove', track);
+    // In capture, so a trial control that stops a move's propagation still moves the point.
+    const track = (e: PointerEvent) => record({ x: e.clientX, y: e.clientY });
+    body.addEventListener('pointermove', track, { capture: true, passive: true });
+    return () => body.removeEventListener('pointermove', track, { capture: true });
   }, [body]);
 
   return { body, bodyRef, frameRef, pointer, attachMarker };
