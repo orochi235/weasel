@@ -63,7 +63,9 @@ export const snipAtCrossingsAction: Action & { requires: string[] } = {
       for (const { node, pieces: runs, at } of cut) {
         ops.push(coreOps.deleteNode(scene, node.node, CUT_LABEL));
         const copies = runs.flatMap((p) => pathCopy(scene, node, p, pieceOrigins(node.path, p)) ?? []);
-        copies.forEach((copy, k) => ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, CUT_LABEL)));
+        copies.forEach((copy, k) => {
+          ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, CUT_LABEL));
+        });
         made.set(node.id, copies.map((c) => c.id));
       }
       const selected = deps.operands?.get() ?? [];
