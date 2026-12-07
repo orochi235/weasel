@@ -76,7 +76,7 @@ export function bindingShortcuts(
     const shortcut = keySpecShortcut(spec);
     if (!shortcut) continue;
     if (params && !paramsMatch(boundParams(action, opts), params)) continue;
-    const token = `${shortcut.key.toLowerCase()}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
+    const token = `${[shortcut.key].flat().join(' ').toLowerCase()}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
     if (seen.has(token)) continue;
     seen.add(token);
     out.push(shortcut);
