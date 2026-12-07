@@ -27,7 +27,9 @@ export function useThemeColors<K extends string>(
             return [k, chromeColorOf(el, name, fallback)];
           }),
         ) as Record<K, string>;
-        return prev && keys.every((k) => prev[k] === next[k]) ? prev : next;
+        const same =
+          prev && Object.keys(prev).length === keys.length && keys.every((k) => prev[k] === next[k]);
+        return same ? prev : next;
       });
     read();
     return watchThemeOf(() => el, read);
