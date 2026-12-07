@@ -115,11 +115,26 @@ const MAX_COMPOSED = MAX_WALLPAPER_COPIES + 1;
 /**
  * How far from `center`, a shown world point, anything inside `id` draws: the farthest corner of
  * any shown descendant's drawn box, rotation included, and of every copy a group nested inside draws.
- * The copies `id` itself draws turn and reflect about `center`, so they reach no further.
+ * The copies `id` itself draws turn and reflect about `center`, so they reach no further, unless the frame it draws
+ * in stretches one way more than another, when they are measured too.
  * Exact while nested groups' copies compose to at most {@link MAX_COMPOSED}; past that, a bound no nearer.
  */
 export function reachFrom(scene: AnyScene, id: NodeId, center: Point): number {
-  return reachUnder(scene, id, center, [IDENTITY]);
+  const node = scene.get(id);
+  const shown = worldPoseOf(scene, id, 'shown');
+  const frame = poseFrameOf(shown);
+  const own = node?.kind === 'group' && node.copiesFromPose && frame !== null && !isConformal(frame)
+    ? node.copiesFromPose(shown, node) ?? [] : [];
+  if (own.length === 0) return reachUnder(scene, id, center, [IDENTITY]);
+  if (own.length + 1 <= MAX_COMPOSED) return reachUnder(scene, id, center, [IDENTITY, ...own]);
+  return reachThrough([IDENTITY, ...own], center, reachUnder(scene, id, center, [IDENTITY]));
+}
+
+/** Whether `m`'s linear part keeps angles: a turn or a mirror, scaled the same every way. */
+function isConformal(m: Affine): boolean {
+  const [a, b, c, d] = m;
+  const tol = 1e-9 * (a * a + b * b + c * c + d * d);
+  return Math.abs(a * a + b * b - (c * c + d * d)) <= tol && Math.abs(a * c + b * d) <= tol;
 }
 
 /** {@link reachFrom} for what `at` holds, each point drawn through every one of `copies`. */

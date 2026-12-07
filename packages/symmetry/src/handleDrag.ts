@@ -6,7 +6,7 @@ import type { SymmetryChange, SymmetryController } from './controller';
 import { restorer } from './frames';
 import type { SymmetryHandlePress } from './guide';
 import type { SymmetrySpec } from './kinds';
-import type { Point } from '@weasel-js/geom';
+import type { Point, PoseLinear } from '@weasel-js/geom';
 
 /** The id of the action that drags a guide handle. */
 export const SYMMETRY_HANDLE_ACTION_ID = 'symmetry.dragHandle';
@@ -22,7 +22,7 @@ export interface SymmetryHandleSnap {
 /** The change one frame of a handle drag makes, from where the press began. */
 export function symmetryHandleChange(
   press: SymmetryHandlePress,
-  origin: { center: Point; spec: SymmetrySpec },
+  origin: { center: Point; spec: SymmetrySpec; frame?: PoseLinear },
   from: Point,
   to: Point,
   snap: SymmetryHandleSnap,
@@ -33,11 +33,32 @@ export function symmetryHandleChange(
   }
   const dx = to.x - origin.center.x;
   const dy = to.y - origin.center.y;
-  const angle = snap.angle(Math.atan2(dy, dx));
-  const length = Math.max(1, Math.hypot(dx, dy));
+  // The pointer and the snap work in the world; the spec stores the axis and the spacing in the group's frame.
+  const local = frameLocal(origin.frame);
+  const theta = snap.angle(Math.atan2(dy, dx));
+  const [ux, uy] = local(Math.cos(theta), Math.sin(theta));
+  const angle = origin.frame ? Math.atan2(uy, ux) : theta;
+  const [lx, ly] = local(dx, dy);
+  const length = Math.max(1, Math.hypot(lx, ly));
   if (press.handle === 'angle') return { spec: { angle } };
   if (press.handle === 'row') return { spec: { rowAngle: angle - origin.spec.angle, rowSpacing: length } };
   return { spec: { angle, spacing: length } };
+}
+
+/** A world vector as it reads in a frame of linear part `frame`: unchanged with none, or a singular one. */
+function frameLocal(frame: PoseLinear | undefined): (x: number, y: number) => [number, number] {
+  if (!frame) return (x, y) => [x, y];
+  const [a, b, c, d] = frame;
+  const det = a * d - b * c;
+  if (!(Math.abs(det) > 0) || !Number.isFinite(1 / det)) return (x, y) => [x, y];
+  return (x, y) => [(d * x - c * y) / det, (a * y - b * x) / det];
+}
+
+/** The world angle of a direction at `angle` in a frame of linear part `frame`. */
+function worldAngle(angle: number, frame: PoseLinear | undefined): number {
+  if (!frame) return angle;
+  const [a, b, c, d] = frame;
+  return Math.atan2(b * Math.cos(angle) + d * Math.sin(angle), a * Math.cos(angle) + c * Math.sin(angle));
 }
 
 /** What a handle the pointer is back on holds: the group's own values, not those of the point pressed, which may sit
@@ -60,6 +81,8 @@ function unmoved(handle: SymmetryHandlePress['handle'], origin: { center: Point;
  * through a `rotate` session about the center, so the axis meets the
  * canvas's angle targets and `snap.constrain` (Shift) holds it to 15° steps:
  * a row's measured from the step axis, as the spec stores it.
+ * Angles and spacings are stored in the group's frame, so a turned, mirrored
+ * or scaled group keeps the knob under the pointer.
  * Without a `snap` dep nothing snaps. The drag lands as one undo step, and
  * cancel puts the group back.
  */
@@ -80,7 +103,8 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
         if (!origin || ctrl.scene.isLocked(id)) return {};
         const from = { x: ctx.world.x, y: ctx.world.y };
         const c = origin.center;
-        const base = press.handle === 'row' ? origin.spec.angle : 0;
+        // A row's steps are measured from the step axis, as it lies in the world.
+        const base = press.handle === 'row' ? worldAngle(origin.spec.angle, origin.frame) : 0;
         const session = ctx.deps.snap?.begin(press.handle === 'center'
           ? { gesture: 'point', press: c }
           : {

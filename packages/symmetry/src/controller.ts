@@ -3,7 +3,7 @@ import { ANY_MODS, hitPredicate, type Action, type NodeId, type Scene, type Surf
 import { bakeSymmetry, type BakeResult } from './bake';
 import {
   centerUnder, editSymmetries, isSymmetryGroup, poseAtCenter, symmetryOf, symmetrySpecOf, symmetryGroupOf,
-  symmetryGroupSpec,
+  symmetryGroupSpec, type SymmetryReading,
 } from './group';
 import { keepContentsPut, reachFrom } from './frames';
 import { createSymmetryHandleAction, SYMMETRY_HANDLE_ACTION_ID } from './handleDrag';
@@ -34,8 +34,8 @@ export interface SymmetryController {
    *  Under a singular frame, where every stored center draws flat, it stores
    *  `center` as given. */
   create(opts: { center: Point; symmetry?: Partial<SymmetrySpec>; layer?: string; parent?: NodeId | null }): NodeId;
-  /** Group `id`'s spec and center, or null when it is not a symmetry group. */
-  read(id: NodeId | null): { spec: SymmetrySpec; center: Point } | null;
+  /** Group `id`'s spec, center and frame, or null when it is not a symmetry group. */
+  read(id: NodeId | null): SymmetryReading | null;
   /** Change a group, one undo step. */
   update(id: NodeId, change: SymmetryChange, label?: string): void;
   /** Change a group with no undo step, for the frames of a drag. */
