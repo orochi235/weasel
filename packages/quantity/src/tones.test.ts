@@ -33,6 +33,17 @@ describe('stepped tones', () => {
     expect(toneAt(tones, 0.2999999)?.color).toBe('blue');
   });
 
+  it('tone every value over a range with an infinite end', () => {
+    expect(toneAt(rarityTones([0, Infinity]), Infinity)?.name).toBe('legendary');
+    expect(toneAt(rarityTones([0, Infinity]), 50)?.name).toBe('common');
+    expect(toneAt(rarityTones([-Infinity, 100]), 50)?.name).toBe('legendary');
+    expect(toneAt(rarityTones([-Infinity, 100]), -Infinity)?.name).toBe('common');
+    expect(toneAt(rarityTones([-Infinity, 100]), 200)?.name).toBe('legendary');
+    expect(toneAt(rarityTones([-Infinity, Infinity]), 0)?.name).toBe('rare');
+    expect(toneAt(rarityTones([Infinity, 0]), 50)?.name).toBe('legendary');
+    expect(toneAt(rarityTones([0, Infinity]), NaN)).toBeUndefined();
+  });
+
   it('give NaN no tone over a range of zero width', () => {
     expect(toneAt(rarityTones([5, 5]), NaN)).toBeUndefined();
     expect(toneAt(rarityTones([5, 5]), 6)?.name).toBe('legendary');

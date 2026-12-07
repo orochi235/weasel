@@ -90,11 +90,24 @@ function placeOf(tones: Tones, value: number): number {
   if (tones.over === undefined) return value;
   const [min, max] = tones.over;
   if (max === min) return Number.isNaN(value) ? NaN : value < min ? -Infinity : Infinity;
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return placeInUnbounded(value, min, max);
   const at = (value - min) / (max - min);
   if (!Number.isFinite(at)) return at;
   // A value on a decimal seam can land a rounding short of it: 0.3 over [0.1, 0.5] is 0.49999999999999994.
   const slack = (4 * Number.EPSILON * Math.max(Math.abs(value), Math.abs(min), Math.abs(max))) / Math.abs(max - min);
   return tones.stops.find((stop) => Math.abs(stop.from - at) <= slack)?.from ?? at;
+}
+
+/** `value`'s fraction of a range with an infinite end, as the finite range's fraction tends to: an end is 0 or 1,
+ *  a finite value is at the finite end, or halfway when both ends are infinite, and a value past an end is past it. */
+function placeInUnbounded(value: number, min: number, max: number): number {
+  if (Number.isNaN(value)) return NaN;
+  if (value === min) return 0;
+  if (value === max) return 1;
+  const lo = Math.min(min, max);
+  const hi = Math.max(min, max);
+  const up = value < lo ? -Infinity : value > hi ? Infinity : lo === -Infinity && hi === Infinity ? 0.5 : lo === -Infinity ? 1 : 0;
+  return max > min ? up : 1 - up;
 }
 
 /**

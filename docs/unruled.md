@@ -4981,3 +4981,9 @@ Calls the lanes made without a ruling:
   happens to match one this animator issued still passes, and is watched by that id.
 - 2026-12-06 (the fixer's call): `solveIk` throws a `RangeError` on an `iterations` that is not a whole number, as it
   does on a negative one. Taking the floor, so `0.5` runs no sweep, was the alternative.
+
+## Audit scour fix 318 (2026-12-06): quantity's units
+
+- 2026-12-06 (the fixer's call): a tone ramp placed `over` a range with an infinite end places a finite value at the
+  finite end (`rarityTones([-Infinity, 100])` tones 50 legendary, `[0, Infinity]` tones it common), and halfway when
+  both ends are infinite; an infinite end itself is 0 or 1. Leaving a finite value untoned was the alternative.
