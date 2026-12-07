@@ -252,7 +252,7 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   });
   const collapseDeferredAction = createCollapseDeferredAction(pressRef);
 
-  const base = defineTool({
+  return defineTool({
     id: 'select',
     keybinding: { key: 'V' },
     capabilities: ['creates-selection'],
@@ -266,9 +266,8 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
       group: 'select',
     },
     actions: [pickAction, deepAction, collapseDeferredAction],
+    bindings: SELECT_TOOL_BINDINGS,
   });
-
-  return { ...base, bindings: SELECT_TOOL_BINDINGS };
 }
 
 /** {@link createPickerSelectTool} for the life of the calling component, reading `adapter` and `options` live. */
