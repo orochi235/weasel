@@ -13,4 +13,6 @@ export interface HudHost {
   toCanvas?(client: { x: number; y: number }): { x: number; y: number };
   /** The size of the space the HUD draws in, in its own units. */
   size?(): { width: number; height: number };
+  /** The window the HUD's canvas is in, whose events reach it. */
+  window?(): Window | null;
 }

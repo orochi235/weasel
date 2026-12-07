@@ -37,6 +37,7 @@ function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement 
   if (node.selected !== undefined) el.setAttribute('aria-selected', String(node.selected));
   if (node.multiselectable) el.setAttribute('aria-multiselectable', 'true');
   if (node.disabled) el.setAttribute('aria-disabled', 'true');
+  if (node.current) el.setAttribute('aria-current', node.current);
   if (node.description) el.setAttribute('aria-description', node.description);
   if (node.expanded !== undefined) {
     el.setAttribute('aria-haspopup', 'menu');
@@ -44,7 +45,7 @@ function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement 
   }
   if (node.children?.length) {
     if (node.label) el.setAttribute('aria-label', node.label);
-    node.children.forEach((child, i) => el.appendChild(build(doc, child, childIdOf(id, i))));
+    for (const [i, child] of node.children.entries()) el.appendChild(build(doc, child, childIdOf(id, i)));
   } else if (node.label) {
     el.textContent = node.label;
   }

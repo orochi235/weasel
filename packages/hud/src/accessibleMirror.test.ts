@@ -39,3 +39,25 @@ describe('mirrorFocusedTree on a canvas with ARIA of its own', () => {
     canvas.remove();
   });
 });
+
+describe('mirrorFocusedTree of a menu with a current page', () => {
+  it('writes aria-current="page" on that row only', () => {
+    const canvas = document.createElement('canvas');
+    document.body.appendChild(canvas);
+    const hud = createHud();
+    const tree: HudAccessibleNode = {
+      role: 'menu', key: 'root', children: [
+        { role: 'menuitem', key: 'home', label: 'Home', current: 'page' },
+        { role: 'menuitem', key: 'about', label: 'About' },
+      ],
+    };
+    const w: Widget = { ...menu(), accessibleTree: { read: () => tree, subscribe: () => () => {} } };
+    hud.add(w);
+    const detach = mirrorFocusedTree(canvas, hud);
+    hud.focus(w);
+    const root = document.getElementById(canvas.getAttribute('aria-owns')!)!;
+    expect([...root.children].map((el) => el.getAttribute('aria-current'))).toEqual(['page', null]);
+    detach();
+    canvas.remove();
+  });
+});

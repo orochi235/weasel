@@ -117,6 +117,15 @@ export function shownEdit(edit: HudTextEdit): { edit: HudTextEdit; preedit?: [nu
   return { edit: shown, preedit: [from, shown.caret] };
 }
 
+/** The offset in `edit`'s draft of `at`, an offset in what it shows ({@link shownEdit}): one past its composition
+ *  moves back by the composition's length, and one inside it is where the composition stands. */
+export function draftOffset(edit: HudTextEdit, at: number): number {
+  const { preedit } = shownEdit(edit);
+  if (!preedit || at <= preedit[0]) return at;
+  const [from, to] = selectionOf(edit);
+  return at >= preedit[1] ? at - (preedit[1] - preedit[0]) + (to - from) : from;
+}
+
 /** `edit` with the caret at `to`, dragging the selection's far end along unless `extend`. */
 function moveTo(edit: HudTextEdit, to: number, extend: boolean): HudTextEdit {
   const n = Array.from(edit.draft).length;
@@ -236,10 +245,10 @@ export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'
       edit = startEdit(e, c.textValue(e) ?? '', kill);
       changed();
     },
-    /** When `e` is the row being typed into, put the caret at the offset `at` finds in what is typed; `at` gives
+    /** When `e` is the row being typed into, put the caret at the offset `at` finds in the edit's draft; `at` gives
      *  undefined to leave the caret be. */
-    place(e: MenuEntry | undefined, at: (draft: string) => number | undefined) {
-      const to = edit && edit.entry === e ? at(edit.draft) : undefined;
+    place(e: MenuEntry | undefined, at: (edit: HudTextEdit) => number | undefined) {
+      const to = edit && edit.entry === e ? at(edit) : undefined;
       if (!edit || to === undefined) return;
       edit = moveTo(edit, to, false);
       changed();

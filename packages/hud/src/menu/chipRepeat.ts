@@ -2,7 +2,7 @@ import { createStepRepeat, type StepRepeatOptions } from '@weasel-js/ui-input';
 import { menuNumberCanStep, type MenuController, type MenuNumberEntry, type MenuRect } from '@weasel-js/menu';
 import type { MenuPanelMetrics } from '@weasel-js/ui-logic';
 import { rowAt } from './panelCommands';
-import { chipAt } from './valueRows';
+import { chipAt, numberCell } from './valueRows';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 
 /** A number row's step chip: the row, and which way it steps. */
@@ -17,9 +17,11 @@ export function levelAt(panels: readonly MenuRect[], x: number, y: number): numb
   return -1;
 }
 
-/** The step chip under (x, y) of a number row that takes input, or null. */
+/** The step chip under (x, y) of a number row that takes input, or null. `measure` gives the width of a run of a
+ *  row's text, which sizes a number's value cell. */
 export function chipUnder(
   c: Pick<MenuController, 'entriesAt'>, panels: readonly MenuRect[], m: MenuPanelMetrics, x: number, y: number,
+  measure?: (text: string) => number,
 ): MenuChip | null {
   const level = levelAt(panels, x, y);
   if (level < 0) return null;
@@ -27,40 +29,57 @@ export function chipUnder(
   const index = rowAt(entries, m, y - p.y);
   const entry = index === null ? undefined : entries[index];
   if (entry?.kind !== 'number' || entry.disabled) return null;
-  const dir = chipAt(p.width, m, x - p.x);
+  const dir = chipAt(p.width, m, x - p.x, numberCell(entry, m, measure));
   return dir === null ? null : { entry, dir };
 }
 
 /** A press on a number row's chips: {@link ChipHold.press}, then {@link ChipHold.follow} for each move and the release. */
 export interface ChipHold {
-  /** Step the chip under (x, y), if any, once now and then repeatedly while it is held. */
-  press(x: number, y: number): void;
+  /** Step the chip under (x, y), if any, once now and then repeatedly while it is held, ending any hold before it.
+   *  Returns whether a chip took the press. */
+  press(x: number, y: number): boolean;
   /** The pointer is at (x, y), or released at null: the hold ends unless it is still on the held chip. */
   follow(at: { x: number; y: number } | null): void;
   stop(): void;
 }
 
 /** Hold-to-repeat on number rows' step chips, timed as a `@weasel-js/ui` number field's steppers are by default.
- *  `under` finds the chip at a point. */
+ *  `under` finds the chip at a point. Each repeat steps the chip under the pointer now, so a hold ends once the menu
+ *  changes under a still pointer: its row redrawn away or disabled, or its panel closed. */
 export function createChipHold(
   c: Pick<MenuController, 'spin' | 'numberValue'>, under: (x: number, y: number) => MenuChip | null,
   opts?: StepRepeatOptions,
 ): ChipHold {
+  let at: { x: number; y: number } | null = null;
+  // The held chip as the menu draws it now: the row of the same key, stepping the same way, under the pointer.
+  const live = (held: MenuChip): MenuChip | null => {
+    const chip = at && under(at.x, at.y);
+    return chip && chip.entry.key === held.entry.key && chip.dir === held.dir ? chip : null;
+  };
   const repeat = createStepRepeat<MenuChip>(
-    ({ entry, dir }) => { c.spin(entry, dir > 0 ? 'ArrowUp' : 'ArrowDown'); },
-    ({ entry, dir }) => entry.disabled === true || !menuNumberCanStep(entry, c.numberValue(entry), dir),
+    (held) => {
+      const { entry, dir } = live(held) ?? held;
+      c.spin(entry, dir > 0 ? 'ArrowUp' : 'ArrowDown');
+    },
+    (held) => {
+      const chip = live(held);
+      return chip === null || !menuNumberCanStep(chip.entry, c.numberValue(chip.entry), chip.dir);
+    },
     opts,
   );
   return {
     press(x, y) {
+      repeat.stop();
+      at = { x, y };
       const chip = under(x, y);
       if (chip) repeat.start(chip);
+      return chip !== null;
     },
-    follow(at) {
+    follow(to) {
       const held = repeat.held();
       if (!held) return;
-      const chip = at && under(at.x, at.y);
-      if (chip?.entry !== held.entry || chip.dir !== held.dir) repeat.stop();
+      at = to;
+      if (!live(held)) repeat.stop();
     },
     stop: repeat.stop,
   };

@@ -28,6 +28,21 @@ export function hexColor(text: string, alpha: boolean, keep?: string): string | 
   return `${written}${(keep && tryNormalizeHex(keep, 'rgba')?.slice(7)) || 'ff'}`;
 }
 
+/** Whether `a` and `b` are one color, alpha included; a color that is no hex compares as written. */
+const sameColor = (a: string, b: string): boolean => (hexColor(a, true) ?? a) === (hexColor(b, true) ?? b);
+
+/** `palette` with each color after the first that writes the same as it left out, so the picker's radio rows
+ *  hold one color each. */
+function distinctColors(palette: readonly string[], alpha: boolean): string[] {
+  const seen = new Set<string>();
+  return palette.filter((color) => {
+    const id = hexColor(color, alpha) ?? color;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 /**
  * `entries` with every color row that has a `set` and is not disabled made a submenu: one row per `palette` color,
  * drawn as its swatch, which writes that color, then a text row holding the hex, which writes what is typed into
@@ -42,15 +57,15 @@ export function withColorPickers(
   const picker = (e: MenuColorEntry): MenuEntry => {
     const now = () => c().colorValue(e);
     const alpha = e.alpha === true;
-    const rows: MenuEntry[] = palette.map((color) => {
+    const rows: MenuEntry[] = distinctColors(palette, alpha).map((color) => {
       const writes = (held: string | undefined) => hexColor(color, alpha, held) ?? color;
       const row: MenuEntry = {
         kind: 'item', key: `${e.key}/${color}`, label: color, radio: true,
         keepOpen: true,
-        // Checked when choosing it would write the color held now.
+        // Checked when choosing it would write the color held now, alpha included.
         get checked() {
           const held = now();
-          return held !== undefined && (hexColor(held, alpha) ?? held) === writes(held);
+          return held !== undefined && sameColor(held, writes(held));
         },
         run: () => c().setColor(e, writes(now())),
       };

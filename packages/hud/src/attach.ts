@@ -166,7 +166,7 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, options: AttachHudOptions): 
   };
 }
 
-/** The host a canvas gives its HUD: its redraw and frames, and its element's CSS pixels as the HUD's space. */
+/** The host a canvas gives its HUD: its redraw and frames, its element's CSS pixels as the HUD's space, and its window. */
 function canvasHost(api: CanvasExtensionApi): HudHost {
   return {
     requestRedraw: api.requestRedraw,
@@ -179,6 +179,7 @@ function canvasHost(api: CanvasExtensionApi): HudHost {
       const { width, height } = api.getSurfaceRect();
       return { width, height };
     },
+    window: () => api.element?.ownerDocument.defaultView ?? null,
   };
 }
 

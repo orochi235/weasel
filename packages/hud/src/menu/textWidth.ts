@@ -13,11 +13,11 @@ const estimateIn = (fontSize: number): Advance => ({
   px: (count) => count * fontSize * 0.55,
 });
 
-/** How `fontFamily` advances text at `fontSize`: by the face's advances and kerning, or an estimate before it
- *  loads. A soft hyphen is invisible and kerned through, as an unwrapped line draws it, and any other
+/** How `fontFamily` advances text at `fontSize` in `weight`: by the advances and kerning of the face the renderer
+ *  lays that weight out with, or an estimate before it loads. A soft hyphen is invisible and kerned through, as an unwrapped line draws it, and any other
  *  default-ignorable code point the face has no glyph for takes no width. */
-function advanceIn(fontSize: number, fontFamily: string): Advance {
-  const metrics = glyphMetricsOf(cachedFontVariant(fontFamily, 400, 'normal'));
+function advanceIn(fontSize: number, fontFamily: string, weight = 400): Advance {
+  const metrics = glyphMetricsOf(cachedFontVariant(fontFamily, weight, 'normal'));
   if (!metrics) return estimateIn(fontSize);
   return {
     units(prev, cp) {
@@ -45,11 +45,10 @@ export function estimateWidth(text: string, fontSize: number): number {
   return widthBy(text, estimateIn(fontSize));
 }
 
-/** Width of `text` at `fontSize` in `fontFamily`, from the advances and
- *  kerning of the face the text command lays it out with. A face not loaded
- *  yet gives an estimate; `faceGeneration` moves when it lands. */
-export function textWidth(text: string, fontSize: number, fontFamily: string): number {
-  return widthBy(text, advanceIn(fontSize, fontFamily));
+/** Width of `text` at `fontSize` in `fontFamily` and `weight`, from the advances and kerning of the face the text
+ *  command lays it out with. A face not loaded yet gives an estimate; `faceGeneration` moves when it lands. */
+export function textWidth(text: string, fontSize: number, fontFamily: string, weight = 400): number {
+  return widthBy(text, advanceIn(fontSize, fontFamily, weight));
 }
 
 const ELLIPSIS = '…';

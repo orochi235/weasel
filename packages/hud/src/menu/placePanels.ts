@@ -16,7 +16,7 @@ export interface PlaceOptions {
   /** Which side of `under` the menu opens on. Default `'bottom'`. */
   side?: MenuSide;
   canvasSize(): { width: number; height: number };
-  measure(text: string, fontSize: number, fontFamily: string): number;
+  measure(text: string, fontSize: number, fontFamily: string, weight?: number): number;
 }
 
 /** An open level's panel: where it sits, and where its rows sit inside it. */
@@ -55,7 +55,7 @@ export function createPlacer(opts: PlaceOptions): (
       measured = { family: fontFamily, faces, tokens, width, height };
     }
     const env = menuMeasureEnv(tokens, fontFamily ?? '',
-      (t, s) => (fontFamily === null ? estimateWidth(t, s) : opts.measure(t, s, fontFamily)));
+      (t, s, w) => (fontFamily === null ? estimateWidth(t, s) : opts.measure(t, s, fontFamily, w)));
     const m = menuPanelMetrics(env);
     const bounds = { x: 0, y: 0, width, height };
     const stack = c.stack();

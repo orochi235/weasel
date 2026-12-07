@@ -12,7 +12,7 @@ import { menuMeasureEnv } from './menuEnv';
 import { textWidth } from './textWidth';
 import { createPlacer, type PlacedPanel } from './placePanels';
 import { caretAt, caretX } from './valueRows';
-import { createTextEditor, editMods } from './textEdit';
+import { createTextEditor, draftOffset, editMods, shownEdit } from './textEdit';
 import { DEFAULT_MENU_PALETTE, pickerTexts, withColorPickers } from './colorPicker';
 import type { Point } from '@weasel-js/geom';
 import { chordKey } from '@weasel-js/gestures';
@@ -29,9 +29,9 @@ export interface MenuWidgetOptions {
   /** Viewport point to canvas CSS pixels, for `open.client` and `open.under`. */
   toCanvas(client: Point): Point;
   canvasSize(): { width: number; height: number };
-  /** Width of a label in the family the hud draws with. Defaults to the
+  /** Width of a label in the family the hud draws with, in `weight` (400 when not given). Defaults to the
    *  registered face's own advances, which is what the text is laid out with. */
-  measure?(text: string, fontSize: number, fontFamily: string): number;
+  measure?(text: string, fontSize: number, fontFamily: string, weight?: number): number;
   /** Where a row's icon is looked up; without it no row draws one. */
   icons?: MenuIcons;
   /** The swatches a color row's picker offers, as `#rrggbb`. Default {@link DEFAULT_MENU_PALETTE}. */
@@ -61,11 +61,12 @@ function union(panels: readonly MenuRect[]): WidgetBounds {
 }
 
 /** The edit `typing` runs as a widget's text input: its caret's place on the canvas, read off `panels()`, and its
- *  composition. `measure` gives the width of a run of a row's text. */
-function menuTextInput(
+ *  composition, heard through `edits`. `measure` gives the width of a run of a row's text. `drawn` is called after
+ *  each layout, and tells the input when the layout moved the caret (a font landing, a new theme). */
+function createMenuTextInput(
   c: Pick<MenuController, 'entriesAt'>, typing: ReturnType<typeof createTextEditor>, panels: () => readonly PlacedPanel[],
-  metrics: () => MenuPanelMetrics, measure: (text: string) => number, subscribe: HudTextInput['subscribe'],
-): HudTextInput {
+  metrics: () => MenuPanelMetrics, measure: (text: string) => number, edits: ReturnType<typeof createEmitter>,
+): HudTextInput & { drawn(): void } {
   const read = () => {
     const edit = typing.current();
     const ps = panels();
@@ -80,7 +81,13 @@ function menuTextInput(
     }
     return null;
   };
-  return { read, subscribe, compose: typing.compose, insert: typing.insert, selection: typing.selectedText, cut: typing.cut };
+  const caretRect = () => JSON.stringify(read()?.rect ?? null);
+  let heard = '';
+  edits.subscribe(() => { heard = caretRect(); });
+  return {
+    read, subscribe: edits.subscribe, compose: typing.compose, insert: typing.insert, selection: typing.selectedText,
+    cut: typing.cut, drawn: () => { if (typing.current() && caretRect() !== heard) edits.emit(); },
+  };
 }
 
 /** Where row `i`'s value column starts, panel-local: the column typed text stays in. */
@@ -112,6 +119,9 @@ function entryWithKey(entries: readonly MenuEntry[], key: string): MenuEntry | u
 function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>, evt: HudKeyEvent): boolean {
   if (evt.type !== 'keydown') return false;
   const mods = editMods(evt);
+  const plain = !evt.ctrlKey && !evt.metaKey && !evt.altKey;
+  // Tab leaves the edit as a field's blur does, then closes the menu as it does with nothing being typed.
+  if (evt.key === 'Tab' && plain) typing.leave();
   // A chord is read by the key's letter, so a non-Latin layout's select-all and Ctrl keys reach the edit.
   if (typing.key(mods.mod || mods.ctrl ? chordKey(evt) : evt.key, mods)) return true;
   // A key an edit lets through (copy, cut, paste) goes on to the platform, which fires the clipboard event.
@@ -119,8 +129,9 @@ function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>,
   const level = c.stack().length - 1;
   const at = c.stack()[level];
   const row = at == null ? undefined : c.entriesAt(level)[at];
-  if (evt.key === 'Enter' && row?.kind === 'text') typing.start(row);
-  else if (!evt.ctrlKey && !evt.metaKey && !evt.altKey) c.key(evt.key);
+  // Plain Enter and Space activate a row, as they do in the DOM menu; a chord activates none.
+  if (plain && (evt.key === 'Enter' || evt.key === ' ') && row?.kind === 'text') typing.start(row);
+  else if (plain) c.key(evt.key);
   // Every key belongs to the open menu, so no canvas binding fires under it.
   return true;
 }
@@ -136,10 +147,12 @@ function pressRow(
   c.press(level, index);
   typing.start(e);
   const left = fieldLeft(panel.layout, index);
-  typing.place(e, (draft) => caretAt(
-    draft, panel.rect.width, m, x, measureRun,
-    left === undefined ? undefined : { left, caret: typing.current()?.caret ?? Array.from(draft).length },
-  ));
+  // Hit the text as it is drawn, with any composition in it, then find that place in the draft.
+  typing.place(e, (edit) => {
+    const shown = shownEdit(edit).edit;
+    const at = caretAt(shown.draft, panel.rect.width, m, x, measureRun, left === undefined ? undefined : { left, caret: shown.caret });
+    return at === undefined ? undefined : draftOffset(edit, at);
+  });
 }
 
 /** End `typing`'s edit, keeping what was typed, once its row is on no open level, as the DOM menu's field does when
@@ -177,7 +190,8 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   });
   // The hud's font and theme are known only once it draws.
   let family: string | null = null;
-  let tokens = (builtIn ??= resolveTheme(weaselTheme));
+  builtIn ??= resolveTheme(weaselTheme);
+  let tokens = builtIn;
   let placed = place(c, family, tokens);
   let panels: MenuRect[] = placed.map((p) => p.rect);
   const replace = () => { placed = place(c, family, tokens); panels = placed.map((p) => p.rect); };
@@ -185,7 +199,8 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   let armed = false;
   let hoverPanel: number | null = null;
   const typing = createTextEditor(texts, rev.changed);
-  const chips = createChipHold(c, (x, y) => chipUnder(c, panels, metricsIn(tokens), x, y), opts.repeat);
+  const measureRun = (s: string) => measure(s, metricsIn(tokens).font.size, family ?? '');
+  const chips = createChipHold(c, (x, y) => chipUnder(c, panels, metricsIn(tokens), x, y, measureRun), opts.repeat);
   c.subscribe(() => { leaveHidden(c, typing); replace(); rev.changed(); });
 
   /** The pointer is now over `level` (null: no panel). Leaving a panel clears
@@ -199,10 +214,9 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     if (evt.type === 'hoverleave') { enter(null); return; }
     if (evt.type === 'cancel') { armed = false; chips.stop(); return; }
     if (evt.type === 'down') {
-      armed = true;
       // A number row's chips step it, since this menu has no field to type in: once on the press, then
-      // repeating while held, as a number field's steppers do.
-      chips.press(evt.x, evt.y);
+      // repeating while held, as a number field's steppers do. A press a chip takes chooses no row on release.
+      armed = !chips.press(evt.x, evt.y);
       return;
     }
     if (evt.type !== 'hovermove' && evt.type !== 'move' && evt.type !== 'up') return;
@@ -219,9 +233,13 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     const index = rowAt(entries, m, evt.y - panels[level]!.y);
     if (!choose) c.hover(level, index, { x: evt.x, y: evt.y });
     else if (index !== null) {
-      pressRow(c, typing, level, index, evt.x - panels[level]!.x, placed[level]!, m, (s) => measure(s, m.font.size, family ?? ''));
+      pressRow(c, typing, level, index, evt.x - panels[level]!.x, placed[level]!, m, measureRun);
     }
   };
+
+  const textInput = createMenuTextInput(
+    c, typing, () => placed, () => metricsIn(tokens), measureRun, edits,
+  );
 
   const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale), subscribe: c.subscribe };
 
@@ -242,14 +260,13 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     focusRing: false,
     accessibleName: 'Context menu',
     accessibleTree,
-    textInput: menuTextInput(
-      c, typing, () => placed, () => metricsIn(tokens), (s) => measure(s, metricsIn(tokens).font.size, family ?? ''), edits.subscribe,
-    ),
+    textInput,
     deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, faceGeneration(), opts.icons?.getVersion()],
     draw: (ctx) => {
       family = ctx.defaultFont;
       tokens = ctx.tokens;
       replace();
+      textInput.drawn();
       const values = {
         number: c.numberValue, text: texts.textValue, editing: typing.current(), swatch: pickers.swatchOf,
         measure, locale,
@@ -262,11 +279,11 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     onPointer: pointer,
     onKey: (evt) => menuKey(c, typing, evt),
     dispose() {
-      // Dismissed mid-edit, the menu keeps what was typed, as the DOM menu's field does on blur.
-      typing.leave();
       chips.stop();
       disposed = true;
-      c.dispose();
+      // Dismissed mid-edit, the menu keeps what was typed, as the DOM menu's field does on blur. A setter that throws
+      // still leaves the menu's timers stopped.
+      try { typing.leave(); } finally { c.dispose(); }
     },
   };
 }

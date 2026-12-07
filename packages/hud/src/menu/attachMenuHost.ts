@@ -1,4 +1,4 @@
-import type { MenuHost } from '@weasel-js/core';
+import type { MenuHost, OpenMenu } from '@weasel-js/core';
 import { attachMenuDismiss, type MenuEntry } from '@weasel-js/menu';
 import type { Hud } from '../hud';
 import type { Widget } from '../widget';
@@ -10,23 +10,33 @@ export type AttachMenuHostOptions =
   Pick<MenuWidgetOptions, 'measure' | 'icons' | 'palette' | 'repeat' | 'locale'>
   & Partial<Pick<MenuWidgetOptions, 'toCanvas' | 'canvasSize'>>;
 
+type ReturnTo = { widget: Widget | null; visible: boolean };
+const NOWHERE: ReturnTo = { widget: null, visible: false };
+
 /** Draw `host`'s open menu as a widget on `hud`, focused while open. A press
- *  anywhere else takes focus from it, which closes the menu, as do a wheel
- *  outside it, the window losing focus and a resize. Closing any other way
- *  gives focus back to the widget that held it when the menu opened, and so does the detach this returns. */
+ *  outside it closes the menu, as do focus leaving it, a wheel outside it, the
+ *  window losing focus and a resize, all heard on the window of the canvas the
+ *  hud is bound to. Closing while the menu holds focus gives focus back to the
+ *  widget that held it when the menu opened, unless another widget took focus
+ *  meanwhile, and so does the detach this returns. */
 export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHostOptions = {}): () => void {
   const opts = { ...options, toCanvas: options.toCanvas ?? hud.toCanvas, canvasSize: options.canvasSize ?? hud.canvasSize };
   let widget: MenuWidget | null = null;
+  let undismiss: (() => void) | null = null;
   // The menu the widget draws, so a redraw of it (same `seq`) hands over entries rather than rebuilding.
   let seq = -1;
   let entries: readonly MenuEntry[] = [];
-  let returnTo: { widget: Widget | null; visible: boolean } = { widget: null, visible: false };
+  let returnTo = NOWHERE;
+  // A focused menu was taken down and nothing has taken its focus since: the next close gives it back.
+  let owed = false;
 
   // Cleared before removal: removing the focused widget blurs it, and that
   // blur must not read as a press elsewhere.
   const drop = () => {
     const w = widget;
     widget = null;
+    undismiss?.();
+    undismiss = null;
     if (!w) return;
     hud.remove(w);
     if (!w.disposed) w.dispose();
@@ -34,23 +44,21 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
 
   const giveBack = () => {
     const { widget: w, visible } = returnTo;
-    returnTo = { widget: null, visible: false };
-    if (w) hud.focus(w, { visible });
+    returnTo = NOWHERE;
+    owed = false;
+    // A widget that took focus while the menu came down keeps it.
+    if (w && hud.focused === null) hud.focus(w, { visible });
   };
 
-  const sync = () => {
-    const open = host.current();
-    if (open && widget && open.seq === seq) {
-      if (open.entries !== entries) { entries = open.entries; widget.setEntries(open.entries); }
-      return;
-    }
-    if (!widget) returnTo = { widget: hud.focused, visible: hud.focusVisible };
-    const held = widget !== null && hud.focused === widget;
-    drop();
-    if (!open) {
-      if (held) giveBack();
-      return;
-    }
+  const dismissOn = (w: MenuWidget) => attachMenuDismiss<MouseEvent>(hud.canvasWindow() ?? window, {
+    outside: (e) => {
+      const p = opts.toCanvas({ x: e.clientX, y: e.clientY });
+      return !w.hitTest(p.x, p.y);
+    },
+    close: () => { if (widget === w) host.close(); },
+  });
+
+  const install = (open: OpenMenu) => {
     const w = createMenuWidget({
       ...opts, open,
       close: () => { if (host.current()?.seq === open.seq) host.close(); },
@@ -60,29 +68,50 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
     seq = open.seq;
     entries = open.entries;
     hud.add(w);
+    undismiss = dismissOn(w);
     // A menu that cannot take focus could never be dismissed, so it does not open.
-    if (!hud.focus(w)) { drop(); host.close(); }
+    if (hud.focus(w)) owed = false;
+    else { drop(); host.close(); }
+  };
+
+  // Removing a widget can run user code (a text row commits its draft) that changes the host again; the host is
+  // read afresh after each removal rather than acting on what it held before.
+  let syncing = false;
+  let again = false;
+  const step = () => {
+    const open = host.current();
+    if (open && widget && open.seq === seq) {
+      if (open.entries !== entries) { entries = open.entries; widget.setEntries(open.entries); }
+      return;
+    }
+    if (!widget && !owed) returnTo = { widget: hud.focused, visible: hud.focusVisible };
+    if (widget && hud.focused === widget) owed = true;
+    drop();
+    if (again) return;
+    if (open) install(open);
+    else if (owed) giveBack();
+    else returnTo = NOWHERE;
+  };
+  const sync = () => {
+    if (syncing) { again = true; return; }
+    syncing = true;
+    try {
+      do { again = false; step(); } while (again);
+    } finally { syncing = false; }
   };
 
   const unsubscribe = host.subscribe(sync);
-  const unfocus = hud.subscribeFocus((f) => { if (widget && f !== widget) host.close(); });
-  // The focus subscription above is this host's press-outside.
-  const undismiss = attachMenuDismiss<MouseEvent>(window, {
-    press: false,
-    outside: (e) => {
-      if (!widget) return false;
-      const p = opts.toCanvas({ x: e.clientX, y: e.clientY });
-      return !widget.hitTest(p.x, p.y);
-    },
-    close: () => { if (widget) host.close(); },
+  const unfocus = hud.subscribeFocus((f) => {
+    if (f !== null) owed = false;
+    if (widget && f !== widget) host.close();
   });
   sync();
   return () => {
     unsubscribe();
     unfocus();
-    undismiss();
-    const held = widget !== null && hud.focused === widget;
+    if (widget && hud.focused === widget) owed = true;
     drop();
-    if (held) giveBack();
+    if (owed) giveBack();
+    returnTo = NOWHERE;
   };
 }
