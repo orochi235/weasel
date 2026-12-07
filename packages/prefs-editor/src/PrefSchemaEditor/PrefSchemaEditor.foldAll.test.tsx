@@ -15,6 +15,13 @@ const SCHEMA: PrefGroup = {
   },
 };
 
+const ALP: PrefGroup = { name: 'Prefs', children: { g: { name: 'G', as: 'page', children: { alpha: flag('Alpha'), beta: flag('Beta'), alpine: flag('Alpine') } } } };
+
+function Live({ start }: { start: PrefGroup }) {
+  const [schema, setSchema] = useState(start);
+  return <PrefSchemaEditor schema={schema} onChange={setSchema} />;
+}
+
 const tree = () => within(screen.getByRole('tree', { name: 'Schema structure' }));
 const keys = () => tree().getAllByRole('treeitem').map(rowKey);
 
@@ -36,12 +43,7 @@ describe('PrefSchemaEditor structure folds', () => {
   });
 
   it('hands the selection of a removed match on to a row the filter still shows', () => {
-    const alp: PrefGroup = { name: 'Prefs', children: { g: { name: 'G', as: 'page', children: { alpha: flag('Alpha'), beta: flag('Beta'), alpine: flag('Alpine') } } } };
-    const Live = () => {
-      const [schema, setSchema] = useState(alp);
-      return <PrefSchemaEditor schema={schema} onChange={setSchema} />;
-    };
-    renderWithIcons(<Live />);
+    renderWithIcons(<Live start={ALP} />);
     fireEvent.change(screen.getByRole('textbox', { name: 'Filter structure' }), { target: { value: 'Alp' } });
     fireEvent.click(keyedRow(screen.getByRole('tree', { name: 'Schema structure' }), 'alpha')!.firstElementChild!);
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));

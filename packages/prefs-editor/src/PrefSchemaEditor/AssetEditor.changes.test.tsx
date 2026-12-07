@@ -19,6 +19,20 @@ const changes = () => {
 const listed = () => within(changes()).getByRole('tabpanel', { name: 'Changes' }).querySelector('pre')!.textContent.split('\n');
 const submit = () => within(changes()).getByRole('button', { name: /Submit|Sending|Sent|Failed/ });
 
+/** What {@link SendsSettings} holds now, and how its host takes a submission of the Settings asset alone. */
+const sendsSettings = { latest: ASSET_SET, take: () => {} };
+
+/** An editor whose host sends only the Settings asset, and takes a submission when told to. */
+function SendsSettings() {
+  const [assetSet, setAssetSet] = useState(ASSET_SET);
+  const [original, setOriginal] = useState(ASSET_SET);
+  const [taken, setTaken] = useState(false);
+  sendsSettings.latest = assetSet;
+  sendsSettings.take = () => { setOriginal({ assets: [sendsSettings.latest.assets[0]!, ASSET_SET.assets[1]!] }); setTaken(true); };
+  return <AssetEditor list assetSet={assetSet} original={original} taken={taken} codec={assetSetCodec([])} sends={(a) => a.id === 'settings'}
+    onChange={setAssetSet} onSubmit={() => {}} />;
+}
+
 describe('AssetEditor changes', () => {
   it('lists every changed asset\'s changes under its label, whichever asset is shown', () => {
     renderWithIcons(<Live />);
@@ -86,18 +100,7 @@ describe('AssetEditor changes', () => {
   });
 
   it('keeps the edits to an asset it does not send once a submission is taken', async () => {
-    let take = () => {};
-    let latest = ASSET_SET;
-    function Host() {
-      const [assetSet, setAssetSet] = useState(ASSET_SET);
-      const [original, setOriginal] = useState(ASSET_SET);
-      const [taken, setTaken] = useState(false);
-      latest = assetSet;
-      take = () => { setOriginal({ assets: [latest.assets[0]!, ASSET_SET.assets[1]!] }); setTaken(true); };
-      return <AssetEditor list assetSet={assetSet} original={original} taken={taken} codec={assetSetCodec([])} sends={(a) => a.id === 'settings'}
-        onChange={setAssetSet} onSubmit={() => {}} />;
-    }
-    renderWithIcons(<Host />);
+    renderWithIcons(<SendsSettings />);
     fireEvent.click(asset('Code'));
     pickRow('grid');
     fireEvent.keyDown(structure(), { key: 'Delete' });
@@ -105,7 +108,7 @@ describe('AssetEditor changes', () => {
     pickRow('snap');
     fireEvent.keyDown(structure(), { key: 'Delete' });
     await act(async () => { fireEvent.click(submit()); });
-    act(() => take());
-    expect(latest.assets[1]!.root).toEqual({ name: 'Code', children: {} });
+    act(() => sendsSettings.take());
+    expect(sendsSettings.latest.assets[1]!.root).toEqual({ name: 'Code', children: {} });
   });
 });
