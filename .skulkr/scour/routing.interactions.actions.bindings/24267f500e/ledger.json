@@ -1,0 +1,786 @@
+{
+ "area": "routing.interactions.actions.bindings",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+  "packages/routing/src/interactions/actions/action.ts",
+  "packages/routing/src/interactions/actions/actionEnabled.ts",
+  "packages/routing/src/interactions/actions/actionIcon.typetest.ts",
+  "packages/routing/src/interactions/actions/actionIds.ts",
+  "packages/routing/src/interactions/actions/actionItems.ts",
+  "packages/routing/src/interactions/actions/actionSettings.ts",
+  "packages/routing/src/interactions/actions/actionShortcuts.ts",
+  "packages/routing/src/interactions/actions/actionTags.ts",
+  "packages/routing/src/interactions/actions/activeToolContext.tsx",
+  "packages/routing/src/interactions/actions/betweenGestures.ts",
+  "packages/routing/src/interactions/actions/binding.ts",
+  "packages/routing/src/interactions/actions/bindingOpts.ts",
+  "packages/routing/src/interactions/actions/bindingOverrides.ts",
+  "packages/routing/src/interactions/actions/buildDeps.ts",
+  "packages/routing/src/interactions/actions/defineAction.ts",
+  "packages/routing/src/interactions/actions/depNode.ts",
+  "packages/routing/src/interactions/actions/depRegistry.tsx",
+  "packages/routing/src/interactions/actions/handleWith.ts",
+  "packages/routing/src/interactions/actions/holdPreview.ts",
+  "packages/routing/src/interactions/actions/inputScope.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2387286,
+   "minutes": 0.32661666666666667,
+   "at": "2026-12-07T14:26:31.119Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f5edabf4c197303c561114fba87afef86833d4ed",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2408246,
+   "minutes": 0.13941666666666666,
+   "at": "2026-12-07T14:26:39.943Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5143626,
+   "minutes": 5.374516666666667,
+   "at": "2026-12-07T14:32:03.316Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.511699,
+   "minutes": 2.4427166666666666,
+   "at": "2026-12-07T14:34:40.327Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6117582,
+   "minutes": 3.420733333333333,
+   "at": "2026-12-07T14:38:06.651Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5795918,
+   "minutes": 3.7084333333333332,
+   "at": "2026-12-07T14:42:04.398Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A variant whose params hold a nested object group never matches its binding, so its shortcut chip is missing",
+   "where": "packages/routing/src/interactions/actions/actionShortcuts.ts:97 (paramsMatch)",
+   "severity": "medium",
+   "scenario": "An action declares the variant `{ key: 'a4', params: { paper: { w: 210, h: 297 } } }` and the binding `{ spec: key('Mod+Shift+4'), opts: { params: { paper: { w: 210, h: 297 } } } }`. `bindingShortcuts` compares `getOwn(bound, 'paper') === wanted.paper`. The two literals are different objects, so the binding is skipped and `actionItemShortcuts` returns no chip for the variant. Sharing one object does not help when any tuning sets `paper`: `invokedParams` → `laidOver` merges the two groups into a fresh object, so even an identical reference stops matching. Expected: groups compare by their leaves, as `tunedParams` merges them by their leaves.",
+   "fix": [
+    "packages/routing/src/interactions/actions/actionShortcuts.ts"
+   ],
+   "size": "function",
+   "cause": "identity comparison on group-valued params",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D24",
+    "sightings": [
+     11,
+     12,
+     15
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "The last-operation host of a root or yoke node reads deps and resolves ids from that node rather than the active leaf",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:122 (ActionsNode.lastOperationHost)",
+   "severity": "low",
+   "scenario": "`ownActions()` on a descending node (the root `<ActionsProvider>` or a yoke) runs `this.live` → `this.tuned`, which wraps the action with *that* node's `opHost`. That host's `history`, `takeSelection`, `admits` and `rerun` use `this.deps()` and `this.resolve(id)`, walking from the root up rather than from `this.start()`. A run of such an action through a surface built on `ownActions` therefore reads the root's dep registry (usually without `history` / `selectionSnapshot`), so it is never kept as the last operation, or it reruns a different descriptor than the one the active scope resolves. Every other read on the node (`depsOf`, `eligibleNow`, `paramsOf`) goes through `this.start()`, so the same question gets two answers.",
+   "size": "function",
+   "cause": "`this` used where `this.start()` is meant",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D25",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "ownActions() ignores mutes made in ancestor scopes, so it lists an action every other read treats as absent",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:180 (ActionsNode.ownActions)",
+   "severity": "low",
+   "scenario": "A yoke or root calls `registry.mute('align.left')` while a canvas scope below registers `align.left`. `resolve` walks the chain and returns undefined, so `list`, `trigger` and `begin` all treat the action as absent. `ownActions()` on the canvas node checks only `this.muted` and still returns it as \"live, unmuted and tuned\". The same mute gets two different answers.",
+   "size": "line",
+   "cause": "mute checked on own node only",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D26",
+    "sightings": [
+     15
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D4",
+   "claim": "Wrapping a frozen ongoing handle in a proxy that substitutes its callbacks violates the proxy get invariant and throws before the callbacks run",
+   "where": "packages/routing/src/interactions/actions/handleWith.ts:13",
+   "severity": "medium",
+   "scenario": "A frozen handle with own callback properties is wrapped for tuning or last-operation tracking; reading a substituted callback throws a TypeError",
+   "fix": [
+    "packages/routing/src/interactions/actions/handleWith.ts"
+   ],
+   "cause": "proxy targets the frozen original handle directly",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Cyclic hold replacements recurse without end in the action registry lookup and overflow the stack",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:93 (ActionsNode.live)",
+   "severity": "low",
+   "scenario": "Register a hold for action A and replace A with a descriptor made by spreading a hold of that first hold and setting its id to A. Resolving either id recurses between A and A.hold until the stack overflows, including during list() calls for unrelated actions. Resolution should reject the cyclic hold chain and leave other actions usable.",
+   "size": "function",
+   "cause": "recursive hold resolution without cycle detection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Mutating the publicly exposed hotkey stack can leave a held tool stranded",
+   "where": "packages/routing/src/interactions/actions/activeToolContext.tsx:94 (ToolNode.snapshot)",
+   "severity": "medium",
+   "scenario": "Push Hand, then Zoom, then call reverse() on the exposed string[] stack before releasing Hand. The ids reverse but the private hold tokens do not, so releasing Hand removes Zoom and leaves Hand active. A public read should not permit mutation of the ownership bookkeeping.",
+   "size": "function",
+   "cause": "mutable public alias to one of two parallel arrays",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Imperative registry trigger drops the supplied view id when evaluating action gates",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:300 (ActionsNode.registry.trigger)",
+   "severity": "medium",
+   "scenario": "An action whose enabled predicate allows a point only in view \"detail\" works when that point is routed by the dispatcher. Calling trigger with the same world point and viewId passes undefined for the view to enabled and refuses the action. The preview, begin and last-operation admission paths also omit that argument.",
+   "size": "function",
+   "cause": "imperative gates extract world but omit viewId",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A held action still runs at hold end after it has been muted or replaced",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:66 (holding, onEnd)",
+   "severity": "medium",
+   "scenario": "Press a held shortcut, then mute the held action while the key remains down. The registry stops returning that action and its hold, but release invokes the descriptor captured at press. Replacing the action or changing a registered dep source during the hold can likewise leave the release acting on stale behavior or state. The eligibility and enabled recheck should use the live action and deps of the originating scope.",
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "design",
+   "cause": "release closes over the press descriptor and dep snapshot",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Held-key commit drops the view id that enabled the action",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:72 (holding, onEnd)",
+   "severity": "medium",
+   "scenario": "A held shortcut is enabled in the detail view, and the underlying immediate action reads params.viewId to act on that view. Both hold-time checks receive \"detail\", but release forwards binding params alone, so the action sees no view and can fall back to the primary view. A direct shortcut passes the routed view to the immediate invoker.",
+   "size": "design",
+   "cause": "release forwards only binding params and drops routed facts",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/actions/invoker.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "bindAction accepts params that are valid for only one of the ids it may bind",
+   "where": "packages/routing/src/interactions/actions/binding.ts:36 (bindAction)",
+   "severity": "medium",
+   "scenario": "With known ids stamp.circle requiring { radius: number } and stamp.rect requiring { width: number }, call bindAction(spec, condition ? 'stamp.circle' : 'stamp.rect', { params: { radius: 5 } }). The params satisfy the distributed union, and the return cast hides that the resulting rect binding can dispatch with width absent. The helper should require a correlated id/params pair or params valid for all possible ids.",
+   "fix": [
+    "packages/routing/src/interactions/actions/actionIds.ts",
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+    "packages/routing/src/interactions/actions/registry.ts"
+   ],
+   "size": "design",
+   "cause": "independent id and distributed params unions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Scope activation publishes the new actions before switching deps and tools, exposing an inconsistent state",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:235 (ActionsNode.activate)",
+   "severity": "medium",
+   "scenario": "With two canvases under shared providers, subscribe to the outer actions registry and synchronously read its list and the outer dep registry in the callback. Activating the other canvas publishes its actions immediately, while the outer deps and active tool still point to the previous canvas. An actions-only subscriber caching that combined read misses the subsequent dep and tool activation.",
+   "fix": [
+    "packages/routing/src/interactions/actions/inputScope.tsx",
+    "packages/routing/src/interactions/actions/scopeNode.ts"
+   ],
+   "size": "design",
+   "cause": "separate scope activations publish before all three paths move",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A standalone action and a variant can produce the same item key",
+   "where": "packages/routing/src/interactions/actions/actionItems.ts:41 (actionItems)",
+   "severity": "medium",
+   "scenario": "Register an action \"export\" with variant \"pdf\" and a separate action \"export:pdf\". Both registrations are valid, and their expanded items both have key \"export:pdf\". Palette state keyed by item key can show the wrong enabled state, and a list rendering both gets duplicate React keys.",
+   "size": "design",
+   "cause": "unescaped delimiter and shared key space for actions and variants",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CommandPalette/usePaletteItems.ts",
+    "packages/ui/src/components/Prefs/registeredActions.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Localized variant titles match fragments of words as if they were whole words",
+   "where": "packages/routing/src/interactions/actions/actionItems.ts:68 (actionItemTitle)",
+   "severity": "medium",
+   "scenario": "An action labeled \"का\" with a variant labeled \"की\" produces the title \"की\" instead of \"का: की\". The vowel signs are combining marks and the tokenizer strips both, leaving the same consonant for each label.",
+   "size": "function",
+   "cause": "word matching drops combining marks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The set that stops duplicate warnings keeps action ids forever, even after those actions are gone",
+   "where": "packages/routing/src/interactions/actions/actionEnabled.ts:19 (warnThrew, checkEnabled)",
+   "severity": "low",
+   "scenario": "In a development session with generated action IDs, repeatedly register an action whose enabled predicate throws or runs slowly and release it as its document or plugin view closes. The module retains every affected ID for the entire process and grows with each such registration.",
+   "size": "function",
+   "cause": "unbounded module-level warning sets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Binding docs say to put params in a place the dispatcher never reads",
+   "where": "packages/routing/src/interactions/actions/binding.ts:54 (BoundGesture)",
+   "severity": "low",
+   "scenario": "An author follows the object-form example and supplies `{ spec, params: { axis: 'x' } }` in defaultBinding. The typed form rejects it and a JavaScript caller gets no axis because actionBindings only reads `opts.params`.",
+   "size": "line",
+   "cause": "example omits opts nesting",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The ranked wrapper around a custom dep registry drops the registry's prototype methods",
+   "where": "packages/routing/src/interactions/actions/depNode.ts:113 (rankedDepRegistry)",
+   "severity": "medium",
+   "scenario": "Pass a custom DepRegistry implemented as a class with register and get methods on its prototype. The ranked wrapper overrides register but spreading the instance copies no get method. Calling get on the returned DepRegistry throws instead of resolving a dep as the original registry does.",
+   "size": "function",
+   "cause": "object spread assumes own enumerable methods",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The docs for the enabled predicate contradict how trigger calls pass a point",
+   "where": "packages/routing/src/interactions/actions/action.ts:147 (ActionDispatch.enabled)",
+   "severity": "low",
+   "scenario": "A caller uses `trigger` with params carrying a world point, as a context menu can. The opening contract says trigger passes no point, so an author following it can handle position only inside run. The actual registry passes the point into enabled first, and the later at documentation correctly describes that behavior.",
+   "size": "line",
+   "cause": "stale trigger contract",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Labels that are canonically equivalent but encoded differently are not recognized as equal, so the item title gets a redundant action prefix",
+   "where": "packages/routing/src/interactions/actions/actionItems.ts:68 (actionItemTitle)",
+   "severity": "low",
+   "scenario": "Give an action the label `Café` and its variant the label `Cafe\\u0301 décaféiné`. The variant already includes the action name, but tokenization drops the combining accent and adds `Café: ` to the displayed title.",
+   "size": "line",
+   "cause": "tokenization without Unicode normalization",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Bindings that differ only in letter case are not merged, so the same shortcut chip is shown twice",
+   "where": "packages/routing/src/interactions/actions/actionShortcuts.ts:79 (bindingShortcuts)",
+   "severity": "low",
+   "scenario": "Give an action a lowercase `key: 'z'` binding and an uppercase `key: 'Z'` binding with the same modifiers, as can happen when a host adds a tuning using the other spelling. The matcher treats them as the same key and the chip formatter renders both as Z, but the shortcut list displays both because the deduplication token preserves case.",
+   "size": "line",
+   "cause": "shortcut deduplication uses a case-sensitive key",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The undeclared-dependency diagnostic splits the dep name into its characters and tells callers to register each one",
+   "where": "packages/routing/src/interactions/actions/buildDeps.ts:39 (createActionDeps)",
+   "severity": "low",
+   "scenario": "Read `deps.selection` without declaring it and follow the dev error's advice to add `requires: [...'selection']`. This supplies character names and leaves `selection` undeclared, or fails typechecking in a typed consumer. The diagnostic should show a list containing the full dependency name.",
+   "size": "line",
+   "cause": "dependency name rendered as a spread string",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Starting a second UI handle checks whether the action is available before the first handle has committed, so the check reads stale state",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:324 (ActionsNode.registry.begin)",
+   "severity": "medium",
+   "scenario": "Begin an ongoing action that consumes the only selected item on commit and requires a selection in `enabled`. Begin the same action again while the first handle is active. The second begin passes its gate while the item is selected, then the dispatcher auto-commits the first and starts the second after the selection has been consumed. The second start should be refused against the post-commit state.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+   ],
+   "size": "design",
+   "cause": "availability gate precedes auto-commit",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Held keys that arrive with a pointer event skip the inFields option, so they fire inside text fields",
+   "where": "packages/routing/src/interactions/actions/bindingOpts.ts:59 (BindingOptions.inFields)",
+   "severity": "medium",
+   "scenario": "Focus a text input and press F8 with the pointer outside a canvas. An F8 held binding on the canvas has `over: true` and omits `inFields`. The keydown correctly leaves it alone, but moving the pointer onto the canvas before releasing F8 starts the binding. The documented field restriction should also hold for a held binding whose press is synthesized on pointer entry.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+   ],
+   "size": "function",
+   "cause": "synthesized key reach loses text-field state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "routing.interactions.actions",
+ "carried": {
+  "area": "routing.interactions.actions",
+  "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.6235182000000001,
+    "minutes": 5.13515,
+    "at": "2026-11-25T23:22:16.030Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.2169478,
+    "minutes": 2.8123,
+    "at": "2026-11-25T23:25:04.877Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.9545014000000003,
+    "minutes": 6.181983333333334,
+    "at": "2026-11-25T23:33:18.282Z",
+    "findings": 1
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.4825616,
+    "minutes": 5.325066666666666,
+    "at": "2026-11-26T16:31:15.497Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 3.1503129999999997,
+    "minutes": 7.3365833333333335,
+    "at": "2026-11-26T16:39:35.985Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.2956876,
+    "minutes": 0.4166166666666667,
+    "at": "2026-11-26T23:22:17.449Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.6282300000000003,
+    "minutes": 2.9758999999999998,
+    "at": "2026-11-26T23:26:17.601Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.990037,
+    "minutes": 4.664933333333333,
+    "at": "2026-11-26T23:30:57.696Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.9151520000000004,
+    "minutes": 4.1505833333333335,
+    "at": "2026-11-26T23:35:07.009Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.1017424,
+    "minutes": 3.7958666666666665,
+    "at": "2026-11-26T23:38:55.027Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 2.3015661999999995,
+    "minutes": 5.311566666666667,
+    "at": "2026-12-01T02:51:00.334Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.9478892,
+    "minutes": 3.3949000000000003,
+    "at": "2026-12-01T02:54:24.623Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.8811236,
+    "minutes": 3.2908,
+    "at": "2026-12-01T02:57:42.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.4338160000000002,
+    "minutes": 5.3449,
+    "at": "2026-12-01T03:03:03.572Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.1678240000000002,
+    "minutes": 4.361716666666667,
+    "at": "2026-12-01T03:07:27.797Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   }
+  ]
+ },
+ "firstArea": "routing.interactions.actions_1",
+ "lines": 2134
+}
