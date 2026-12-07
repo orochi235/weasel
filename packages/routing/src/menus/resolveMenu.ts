@@ -59,6 +59,8 @@ type Ctx = {
   params?: Record<string, unknown>;
   /** The path of the list or map entry the rows sit in, which a condition reading `from: 'item'` names its paths under. */
   entry?: string;
+  /** The entry's item as the owner of the fields it draws, so its `enableIf` spares a field it reads. */
+  itemOwner?: PrefOwner;
 };
 
 type Children = Record<string, PrefLeaf | PrefGroup | PrefSection>;
@@ -258,11 +260,22 @@ function drawIn(ctx: Ctx, values: (path: string) => unknown): MenuDraw {
   return {
     root: ctx.src.over && !isPrefSection(ctx.src.over) ? ctx.src.over : ctx.root,
     access: { values, ...(onChange ? { onChange } : {}) },
-    leaf: (leaf, key, access, off, entry) => leafRows(through(ctx, access, entry), leaf, key, key, off),
+    leaf: (leaf, key, access, off, entry) => {
+      const inner = through(ctx, access, entry);
+      if (entry === undefined) return leafRows(inner, leaf, key, key, off);
+      // An item is drawn with its entry, so of its conditions only its `enableIf` is asked.
+      const above = { ...ROOT_PREF_STATUS, enabled: !off };
+      const node = { enableIf: leaf.enableIf };
+      const status = prefStatusUnder(above, node, holdsIn(inner));
+      return leafRows({ ...inner, itemOwner: { node, status, above, entry } }, leaf, key, key, !status.enabled);
+    },
     fields: (fields, prefix, access, off) => {
+      const { itemOwner, ...inner } = through(ctx, access);
       const status = { ...ROOT_PREF_STATUS, enabled: !off };
-      const inner = through(ctx, access);
-      return tidy(groupRows(inner, fields, prefix, { node: {}, status, above: status, ...(inner.entry ? { entry: inner.entry } : {}) }));
+      const owner = itemOwner?.status.enabled === !off
+        ? itemOwner
+        : { node: {}, status, above: status, ...(inner.entry ? { entry: inner.entry } : {}) };
+      return tidy(groupRows(inner, fields, prefix, owner));
     },
   };
 }

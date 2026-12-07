@@ -1,7 +1,7 @@
 /** Which rows a menu shows and enables, by the conditions over where they sit. */
 import { describe, expect, it } from 'vitest';
-import type { MenuEntry } from '@weasel-js/menu';
-import { pref, type PrefGroup } from '@weasel-js/prefs-schema';
+import type { MenuEntry, MenuSubmenuEntry } from '@weasel-js/menu';
+import { pref, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { resolveSchemaMenu, type MenuSources } from './resolveMenu';
 import type { Action } from '../interactions/actions/action';
 
@@ -44,5 +44,35 @@ describe('an alias', () => {
     expect(disabledOf(quick({ enableIf: on }))).toEqual([true]);
     expect(disabledOf(quick({}, { enableIf: on }))).toEqual([true]);
     expect(disabledOf(quick({}))).toEqual([false]);
+  });
+});
+
+describe('a list entry', () => {
+  /** A store holding values whole at each top-level key, read at a dotted path. */
+  const nested = (held: Record<string, unknown>): MenuSources => ({
+    actions: () => actions, depsFor: () => undefined, trigger: () => true, onChange: () => {},
+    values: (path) => path.split('.').reduce<unknown>(
+      (cur, seg) => (cur !== null && typeof cur === 'object' ? new Map(Object.entries(cur)).get(seg) : undefined), held),
+  });
+  const entryRows = (item: PrefLeaf, held: Record<string, unknown>) => {
+    const list = { kind: 'list', name: 'Caps', description: '', default: [], item } as unknown as PrefLeaf;
+    const [sub] = resolveSchemaMenu(pref.group('', { caps: list }), nested(held)) as MenuSubmenuEntry[];
+    return sub!.entries.filter((e) => e.kind !== 'separator' && !String(e.key).includes('/'));
+  };
+
+  it('is disabled while its item\'s enableIf fails', () => {
+    const item = pref.number('Cap', 0, { enableIf: { path: 'on', is: true } });
+    expect(disabledOf(entryRows(item, { on: false, caps: [1, 2] }))).toEqual([true, true]);
+    expect(disabledOf(entryRows(item, { on: true, caps: [1, 2] }))).toEqual([false, false]);
+  });
+
+  it('keeps the field its item\'s enableIf reads enabled, as the switch that turns the rest on', () => {
+    const item = {
+      kind: 'object', name: 'Stop', description: '', default: { live: false, at: 0 },
+      enableIf: { from: 'item', path: 'live', is: true },
+      children: { live: pref.boolean('Live', false), at: pref.number('At', 0) },
+    } as unknown as PrefLeaf;
+    const [stop] = entryRows(item, { caps: [{ live: false, at: 0 }] }) as MenuSubmenuEntry[];
+    expect(disabledOf(stop!.entries)).toEqual([false, true]);
   });
 });
