@@ -2,7 +2,8 @@ import { tabSort, tabStep } from '@weasel-js/ui-input';
 import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
 import { isRendered } from './isRendered';
 
-const TABBABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"])';
+const EDITABLE = '[contenteditable]:not([contenteditable="false"])';
+const TABBABLE = `a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], ${EDITABLE}`;
 
 const closedAbove = (el: Element): Element | null => el.parentElement?.closest('details:not([open])') ?? null;
 
@@ -14,9 +15,16 @@ const inClosedDetails = (el: HTMLElement): boolean => {
   return false;
 };
 
-/** A player showing its controls takes a Tab stop, though `tabIndex` reads -1 for one with no `tabindex`. */
-const tabIndexOf = (el: HTMLElement): number =>
-  el.matches('audio[controls]:not([tabindex]), video[controls]:not([tabindex])') ? 0 : el.tabIndex;
+/** Whether `el` is an editing host: editable, under nothing editable that would make it part of a larger host. */
+const isEditingHost = (el: HTMLElement): boolean =>
+  el.matches(EDITABLE) && el.parentElement?.closest('[contenteditable]')?.matches(EDITABLE) !== true;
+
+/** A player showing its controls and an editing host take a Tab stop, though `tabIndex` reads -1 for either with
+ *  no `tabindex`. */
+const tabIndexOf = (el: HTMLElement): number => {
+  if (el.hasAttribute('tabindex')) return el.tabIndex;
+  return el.matches('audio[controls], video[controls]') || isEditingHost(el) ? 0 : el.tabIndex;
+};
 
 const isTabbable = (el: HTMLElement): boolean =>
   tabIndexOf(el) >= 0 && !el.matches(':disabled') && el.closest('[hidden], [inert]') === null

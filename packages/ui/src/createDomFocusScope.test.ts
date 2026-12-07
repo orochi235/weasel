@@ -33,6 +33,13 @@ describe('createDomFocusScope', () => {
     expect(scope.tabOrder().map((e) => e.id)).toEqual(['a', 'v', 'm']);
   });
 
+  it('stops on an editing host with no tabindex, but not on editable content inside one', () => {
+    const { scope } = mount(`
+      <button id="a">a</button><div id="ed" contenteditable="true"><span id="in" contenteditable>x</span></div>
+      <div contenteditable="false"><p id="island" contenteditable="">y</p></div><button id="b">b</button>`);
+    expect(scope.tabOrder().map((e) => e.id)).toEqual(['a', 'ed', 'island', 'b']);
+  });
+
   it('skips a control a disabled fieldset disables', () => {
     const { scope } = mount('<button id="a">a</button><fieldset disabled><button id="x">x</button><input id="y"></fieldset>');
     expect(scope.tabOrder().map((e) => e.id)).toEqual(['a']);
