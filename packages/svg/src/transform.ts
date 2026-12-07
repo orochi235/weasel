@@ -139,8 +139,9 @@ export function rebaseTransform(ctm: Matrix, local: Matrix): Matrix | null {
 }
 
 /** Try to factor `m` as "rotation by theta about (cx, cy)". Returns the
- *  angle in radians when `m` is (within `eps`) a pure rotation about the
- *  given pivot. Returns `null` otherwise.
+ *  angle in radians when `m` moves no point within `reach` of the pivot more
+ *  than `eps` from where that pure rotation puts it. Returns `null` otherwise:
+ *  a scale near 1 is still a visible change across a wide shape.
  *
  *  Pure rotation about (cx, cy) has the matrix form:
  *    [ cos  -sin   cx - cx*cos + cy*sin ]
@@ -151,18 +152,17 @@ export function decomposeRotation(
   cx: number,
   cy: number,
   eps = 1e-4,
+  reach = 1,
 ): number | null {
   const [a, b, c, d, e, f] = m;
-  // Pure rotation requires a == d and b == -c.
-  if (Math.abs(a - d) > eps) return null;
-  if (Math.abs(b + c) > eps) return null;
-  // Determinant must be 1 (no scale, no flip).
-  const det = a * d - b * c;
-  if (Math.abs(det - 1) > eps) return null;
-  const theta = Math.atan2(b, a);
-  // Verify translation = (cx - cx*cos + cy*sin, cy - cx*sin - cy*cos).
-  const expectedE = cx - cx * a + cy * b;
-  const expectedF = cy - cx * b - cy * a;
+  const theta = Math.atan2(b - c, a + d);
+  const cos = Math.cos(theta);
+  const sin = Math.sin(theta);
+  // The linear part's distance from that rotation bounds how far it moves a point `reach` from the pivot.
+  const off = Math.hypot(a - cos, b - sin, c + sin, d - cos) * Math.max(1, reach);
+  if (!(off <= eps)) return null;
+  const expectedE = cx - cx * cos + cy * sin;
+  const expectedF = cy - cx * sin - cy * cos;
   if (Math.abs(e - expectedE) > eps) return null;
   if (Math.abs(f - expectedF) > eps) return null;
   return theta;

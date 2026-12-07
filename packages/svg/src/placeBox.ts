@@ -109,7 +109,7 @@ export function placeNode(
     return 1;
   }
   // The form `boxTransformAttr` writes for a rotation: the box stays put, to the last bit.
-  const turn = decomposeRotation(m, cx, cy);
+  const turn = decomposeRotation(m, cx, cy, undefined, Math.hypot(node.width, node.height) / 2);
   if (turn != null) {
     node.rotation = turn;
     return 1;

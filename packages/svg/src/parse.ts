@@ -329,7 +329,7 @@ function parseLeaf(
     const bounds = boundsOfPath(path);
     const cx = bounds.x + bounds.width / 2;
     const cy = bounds.y + bounds.height / 2;
-    const angle = worldLocal && decomposeRotation(worldLocal, cx, cy);
+    const angle = worldLocal && decomposeRotation(worldLocal, cx, cy, undefined, Math.hypot(bounds.width, bounds.height) / 2);
     if (!worldLocal) {
       onWarn('leaf transform sits under a singular parent transform; dropped');
     } else if (angle != null && !isTransformAnimated(el)) {
