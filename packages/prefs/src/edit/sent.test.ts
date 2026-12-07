@@ -35,6 +35,7 @@ describe('a submission the source has taken', () => {
     const moved = renameKey(submitted, 'snap', 'snapping');
     const taken = setAttribute(made(), 'snap', 'name', 'Snap to grid');
     const next = afterTaken(moved, packSent(submitted, before), taken, undefined, before);
-    expect((nodeAt(next, 'snapping') as PrefLeaf).encoding).toBe((nodeAt(taken, 'snap') as PrefLeaf).encoding);
+    const encodingAt = (root: PrefGroup, path: string) => (nodeAt(root, path) as { encoding?: unknown }).encoding;
+    expect(encodingAt(next, 'snapping')).toBe(encodingAt(taken, 'snap'));
   });
 });

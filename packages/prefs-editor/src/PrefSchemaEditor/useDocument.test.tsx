@@ -120,7 +120,7 @@ describe('useDocument', () => {
 
   it('takes what it sent against the baseline it was edited on, which the host has since replaced', async () => {
     const asked: Array<[Doc, Doc | undefined]> = [];
-    const watching: DocumentCodec<Doc> = { ...codec, afterTaken: (value, sent, base, editedOn) => (asked.push([base, editedOn]), base) };
+    const watching: DocumentCodec<Doc> = { ...codec, afterTaken: (_value, _sent, base, editedOn) => (asked.push([base, editedOn]), base) };
     const accepted: Doc = { n: 1 };
     const { result, rerender } = renderHook(({ base, taken }: { base: Doc; taken: boolean }) => {
       const [value, setValue] = useState(BASE);
