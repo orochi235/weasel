@@ -43,3 +43,11 @@ describe('isRendered under an undrawn container', () => {
     expect(isRendered(a!)).toBe(false);
   });
 });
+
+describe('isRendered without checkVisibility', () => {
+  it('reads an element outside the document as not drawn', () => {
+    const staging = document.createElement('div');
+    staging.innerHTML = '<button>b</button>';
+    expect(isRendered(staging.querySelector('button')!)).toBe(false);
+  });
+});

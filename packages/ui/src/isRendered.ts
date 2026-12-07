@@ -20,6 +20,7 @@ export const isRendered = (el: HTMLElement, within?: Element | null): boolean =>
 /** Whether `el` is drawn, reading its style and its ancestors' only up to `within`. */
 function drawnBelow(el: HTMLElement, within: Element | null | undefined): boolean {
   const view = el.ownerDocument.defaultView;
+  if (!el.isConnected) return false;
   if (!view) return true;
   const own = view.getComputedStyle(el);
   if (own.visibility !== 'visible' || own.display === 'none') return false;
