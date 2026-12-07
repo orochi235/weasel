@@ -11,7 +11,7 @@ import { fontSizeOf } from './fontSize';
 import { ownLang } from './textLang';
 import type { GradientTable } from './readGradients';
 import { deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from './cascade';
-import { readProperty, shiftInEms, type PropertyName, type PropertyValue } from './properties';
+import { readProperty, type PropertyName, type PropertyValue } from './properties';
 import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { withOutlinedStroke } from './strokeOutlineSvg';
@@ -67,7 +67,7 @@ export function readRuns(
   } else {
     // Every run is read before any is placed: the text's `x` list is folded
     // into spacing by measuring together the runs it reaches.
-    const styled = new ChainStyle(el, gradients, leafStyle, onWarn);
+    const styled = new ChainStyle(el, gradients, leafStyle, fontSize, onWarn);
     const pieces = Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
       if (child.nodeType === 1 && undisplayed(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
@@ -104,6 +104,10 @@ export function readRuns(
     }
   }
   for (const line of runLines) collapseRunWhitespace(line);
+  // A zero-size text is read at a size of its own, so the runs taking that zero are scaled to nothing.
+  if (fontSizeOf(leafStyle) === 0) {
+    for (const line of runLines) for (const r of line) if (r.fontSize == null && r.fontScale == null) r.fontScale = 0;
+  }
   return { runs: joinLines(runLines, leading), lead };
 }
 
@@ -138,13 +142,19 @@ function lineOpenings(el: Element, pieces: readonly Piece[], fontSize: number): 
 class ChainStyle {
   private readonly runs = new Map<Element, StyledRun>();
   private readonly styles = new Map<Element, StyleContext>();
+  /** The size a run's scale and shift are ems of: the text's, or the node's where the text's is zero. */
+  private readonly rootSize: number;
 
   constructor(
     private readonly text: Element,
     private readonly gradients: GradientTable,
     private readonly leafStyle: StyleContext,
+    nodeSize: number,
     private readonly onWarn: (m: string) => void,
-  ) {}
+  ) {
+    const own = fontSizeOf(leafStyle);
+    this.rootSize = own > 0 ? own : nodeSize;
+  }
 
   /** The cascade on the innermost of `chain`. */
   style(chain: readonly Element[]): StyleContext {
@@ -168,11 +178,13 @@ class ChainStyle {
       opacity *= ownValue(e, 'opacity') ?? 1;
       let own = this.runs.get(e);
       if (own === undefined) {
-        own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), fontSizeOf(this.leafStyle), this.onWarn);
+        own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), this.rootSize, this.onWarn);
         this.runs.set(e, own);
       }
       overlay(out, own);
     });
+    // A shift of zero only stood for a reset of an outer tspan's.
+    if (out.baselineShift === 0 && out.script == null) delete out.baselineShift;
     return opacity < 1 ? fadeRun(this.painted(out, chain), opacity) : out;
   }
 
@@ -242,10 +254,12 @@ function readTspanRun(
   // `normal` (read as null) resets tracking the text or an outer tspan set.
   if (ls != null) run.letterSpacing = ls;
   else if (ls === null && styleValue(style, 'letter-spacing')) run.letterSpacing = 0;
-  const read = ownRead(el, 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
-  const shift = read && shiftInEms(read, parentSize);
+  const shift = ownRead(el, 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
   if (shift?.script != null) run.script = shift.script;
-  if (shift?.baselineShift != null) run.baselineShift = ofRoot(shift.baselineShift);
+  if (shift?.px != null) run.baselineShift = shift.px / rootSize;
+  else if (shift?.baselineShift != null) run.baselineShift = ofRoot(shift.baselineShift);
+  // `baseline` or zero replaces a shift an outer tspan set, which `overlay` keeps unless the run sets one.
+  else if (shift && shift.script == null) run.baselineShift = 0;
   const decoration = ownValue(el, 'text-decoration', onWarn);
   if (decoration?.underline) run.underline = true;
   if (decoration?.strikethrough) run.strikethrough = true;

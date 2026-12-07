@@ -9,7 +9,7 @@ import { multiply, parseTransform, isIdentity } from './transform';
 import { anchorOffset } from './textAnchor';
 import { placeNode } from './placeBox';
 import { readFirstLength } from './lengths';
-import { fontSizeOf } from './fontSize';
+import { DEFAULT_FONT_SIZE, fontSizeOf } from './fontSize';
 import { DEFAULT_LINE_HEIGHT, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from './tspanLines';
 import { LAID_ATTR } from './laidLines';
 import { readRuns } from './readRuns';
@@ -47,6 +47,15 @@ function laidOutWidth(runs: readonly StyledRun[], style: TextStyle, plain: strin
   if (bounds.width > 0) return bounds.width;
   const longest = plain.split('\n').reduce((max, line) => Math.max(max, line.length), 0);
   return longest * resolved.fontSize * ESTIMATED_GLYPH_ADVANCE_EM;
+}
+
+/** The first absolute `font-size` a descendant of `el` sets, above zero. */
+function firstRunSize(el: Element): number | undefined {
+  for (const e of Array.from(el.getElementsByTagName('*'))) {
+    const size = ownValue(e, 'font-size')?.fontSize;
+    if (size != null && size > 0) return size;
+  }
+  return undefined;
 }
 
 /** A finite number attribute, or `undefined`. */
@@ -117,6 +126,8 @@ export function parseTextElement(
   const ay = readFirstLength(el, 'y', 0, onWarn, fontSizeOf(leafStyle));
 
   const textStyle = readTextStyle(leafStyle, onWarn);
+  // A zero size is no em for the runs' scales and shifts to be in, so the node takes a run's size, its runs a scale of 0.
+  if (textStyle.fontSize === 0) textStyle.fontSize = firstRunSize(el) ?? DEFAULT_FONT_SIZE;
   // weasel states the default family on every text it writes, so stating it says nothing of its own.
   if (writtenByWeasel(el) && textStyle.fontFamily === DEFAULT_TEXT_STYLE.fontFamily) delete textStyle.fontFamily;
   const lang = inheritedLang(el);
