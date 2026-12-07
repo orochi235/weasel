@@ -23,6 +23,14 @@ export interface ZoomControlProps {
 const toTrack = (zoom: number): number => Math.log2(zoom);
 const fromTrack = (v: number): number => 2 ** v;
 
+/** Detents at the octaves around actual size, 25/50/100/200/400%, so they are reachable by drag rather than only by
+ *  typing, and at the range's ends, so an arrow key from past the outermost octave moves on to the end. */
+function zoomStops(min: number, max: number): number[] {
+  const lo = toTrack(min);
+  const hi = toTrack(max);
+  return [...new Set([lo, ...[-2, -1, 0, 1, 2].filter((octave) => octave > lo && octave < hi), hi])];
+}
+
 /** Zoom as a log-scaled slider with an editable percentage beside it. Pair it
  *  with zoom-in / zoom-out buttons in a `<Bar.Group>`; this component owns
  *  only the continuous part. */
@@ -48,9 +56,7 @@ export function ZoomControl({
         thumbSize="var(--wzl-slider-thumb-size)"
         min={toTrack(min)}
         max={toTrack(max)}
-        // Detents at the octaves plus actual size, so 25/50/100/200/400% are
-        // reachable by drag rather than only by typing.
-        stops={[-2, -1, 0, 1, 2]}
+        stops={zoomStops(min, max)}
         thumbs={[{ value: clamp(toTrack(zoom), toTrack(min), toTrack(max)) }]}
         onInput={onZoomInput && ((next) => onZoomInput(zoomAt(next[0].value)))}
         onChange={(next) => onZoomChange(zoomAt(next[0].value))}

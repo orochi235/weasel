@@ -102,11 +102,12 @@ export function sliderAt(f: number, shape: SliderAtShape): number {
   return pulls ? attract(q, stops, shape.pull ?? 0, shape.toFraction) : q;
 }
 
-/** The stop `count` places past `v` in `direction`, saturating at either end. */
+/** The stop `count` places past `v` in `direction`, saturating at the last stop that way. With no stop that way, `v`
+ *  itself: a value past the outermost stop never steps back toward it. */
 export function stepStops(stops: readonly number[], v: number, direction: 1 | -1, count: number): number {
   if (direction > 0) {
     const first = stops.findIndex(stop => stop > v);
-    if (first === -1) return stops[stops.length - 1]!;
+    if (first === -1) return v;
     return stops[Math.min(stops.length - 1, first + count - 1)]!;
   }
   let first = -1;
@@ -116,7 +117,7 @@ export function stepStops(stops: readonly number[], v: number, direction: 1 | -1
       break;
     }
   }
-  if (first === -1) return stops[0]!;
+  if (first === -1) return v;
   return stops[Math.max(0, first - (count - 1))]!;
 }
 

@@ -40,4 +40,14 @@ describe('ZoomControl', () => {
     const { container } = render(<ZoomControl zoom={1} onZoomChange={() => {}} className="is-mine" />);
     expect((container.firstChild as HTMLElement).className).toContain('is-mine');
   });
+
+  it('steps on from past the outermost octave to the end of the range, never back', () => {
+    const onZoomChange = vi.fn();
+    const { rerender } = render(<ZoomControl zoom={6} onZoomChange={onZoomChange} />);
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Zoom' }), { key: 'ArrowRight' });
+    expect(onZoomChange).toHaveBeenLastCalledWith(8);
+    rerender(<ZoomControl zoom={0.15} onZoomChange={onZoomChange} />);
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Zoom' }), { key: 'ArrowLeft' });
+    expect(onZoomChange.mock.calls.at(-1)?.[0]).toBeCloseTo(0.1, 6);
+  });
 });

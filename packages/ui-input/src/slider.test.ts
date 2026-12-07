@@ -35,6 +35,11 @@ describe('slider stops', () => {
     expect(stepStops(stops, 30, 1, 1)).toBe(30);
   });
 
+  it('leaves a value past the outermost stop where it is rather than stepping back', () => {
+    expect(stepStops([0, 10, 20], 25, 1, 1)).toBe(25);
+    expect(stepStops([0, 10, 20], -5, -1, 1)).toBe(-5);
+  });
+
   it('keeps an ordered thumb a step inside its neighbors', () => {
     const thumbs = [{ value: 10 }, { value: 50 }, { value: 60 }];
     expect(clampOrdered(70, thumbs, 1, 0, 100, 1)).toBe(59);
