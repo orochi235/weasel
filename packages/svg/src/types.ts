@@ -12,6 +12,7 @@ import type {
 import type { StyledRun, TextStyle, TextVerticalAlign, TextFit } from '@weasel-js/text';
 import type { Clip } from '@weasel-js/animator';
 import type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom } from './animationTypes';
+import type { NamespaceMeta } from './namespaceMeta';
 
 export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint } from './animationTypes';
 
