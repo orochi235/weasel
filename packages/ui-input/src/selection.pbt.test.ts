@@ -41,7 +41,7 @@ function makeReal(cfg: Config, init: Model): Real {
         return createSelectionModel({ value: r.single, onChange: (v) => { r.single = v; r.reports++; }, allowDeselect: cfg.allowDeselect, followsFocus: cfg.followsFocus, mixedValues: cfg.mixed }, VALUES);
       }
       if (cfg.mode === 'multiple') {
-        return createSelectionModel({ mode: 'multiple', value: r.multiple, onChange: (v) => { r.multiple = v; r.reports++; }, mixedValues: cfg.mixed }, VALUES);
+        return createSelectionModel<V>({ mode: 'multiple', value: r.multiple, onChange: (v) => { r.multiple = v; r.reports++; }, mixedValues: cfg.mixed }, VALUES);
       }
       return createEachSelectionModel(r.each.map((selected, i) => ({ selected, onChange: (v: boolean) => { r.each[i] = v; r.reports++; } })));
     },
