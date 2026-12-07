@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '@weasel-js/history';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import { ActionDisabledReason, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
 import { asNodeId, createScene, defaultCommitAdapter, pathFromD, type NodeId, type Op } from '@weasel-js/core';
 import { PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
 import { releaseCompoundAction } from './releaseCompound';
@@ -121,5 +121,23 @@ describe('releaseCompoundAction', () => {
     const [a, b] = release('compound').map((piece) => (scene.get(piece)!.data.stroke as { vertexWidths: number[] }).vertexWidths);
     expect(a).toEqual([1, 2, 3]);
     expect(b).toEqual([Number.NaN, 4, 5]);
+  });
+
+  it("keeps the compound path's children, lifted out beside its pieces", () => {
+    const { scene, g, release } = setup();
+    const kid = scene.add({ kind: 'mark', layer: 'default', parent: asNodeId('compound'), pose: box(25), data: { path: square(25) } });
+    const out = release('compound');
+    expect(scene.get(kid)).toBeDefined();
+    expect(scene.get(kid)!.pose).toEqual(box(25));
+    expect(scene.childrenOf(g)).toEqual([asNodeId('below'), ...out, kid, asNodeId('above')]);
+  });
+
+  it('is disabled, rather than throwing, when the release would remove a locked node', () => {
+    const { scene, enabled, release } = setup();
+    const kid = scene.add({ kind: 'mark', layer: 'default', parent: asNodeId('compound'), pose: box(25), data: { path: square(25) } });
+    scene.setLocked(kid, true);
+    expect(enabled('compound')).toBe(ActionDisabledReason.Locked);
+    expect(() => release('compound')).not.toThrow();
+    expect(scene.get(asNodeId('compound'))).toBeDefined();
   });
 });

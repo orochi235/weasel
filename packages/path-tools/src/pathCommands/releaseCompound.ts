@@ -2,7 +2,8 @@
  * Release Compound Path: each selected path with more than one subpath becomes one path per subpath.
  */
 import {
-  commitOps, operandPathNodes, pathCopy, pathOperationTags, slotOf, type Op, type PathNode,
+  commitOps, operandPathNodes, pathCopy, pathOperationTags, scenePoseFrame, slotOf,
+  type NodeId, type Op, type PathNode, type Scene,
 } from '@weasel-js/core';
 import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason, BETWEEN_GESTURES } from '@weasel-js/routing';
@@ -50,6 +51,11 @@ function isCompound(path: PolygonPath): boolean {
   return found;
 }
 
+/** Whether removing `id` would take a locked node with it, which the scene refuses. */
+function removesLocked(scene: Scene<unknown, string, unknown>, id: NodeId): boolean {
+  return scene.removalClosure([id]).some((n) => scene.isLocked(n));
+}
+
 type Release = { node: PathNode; pieces: PolygonPath[]; at: number };
 
 /** Each selected path with more than one subpath, with its subpaths, back to front. */
@@ -58,14 +64,29 @@ function planRelease(deps: ActionDeps | undefined): Release[] {
   if (!scene) return [];
   return operandPathNodes(deps)
     .map((node) => ({ node, pieces: splitSubpaths(node.path), at: slotOf(scene, node.id) }))
-    .filter((r) => r.pieces.length > 1)
+    .filter((r) => r.pieces.length > 1 && !removesLocked(scene, r.node.id))
     .sort((a, b) => b.at - a.at);
+}
+
+/** Ops lifting `node`'s children out to its own parent, just above it, where they are drawn now. */
+function liftChildren(scene: Scene<unknown, string, unknown>, node: PathNode, at: number): Op[] {
+  const frame = scenePoseFrame(scene);
+  const parent = node.node.parent ?? null;
+  return scene.childrenOf(node.id).flatMap((id, j) => {
+    const to = frame.localUnder(parent, frame.world(id));
+    return [
+      coreOps.reparent({ id, fromParentId: node.id, toParentId: parent, ...(at < 0 ? {} : { toIndex: at + 1 + j }), label: LABEL }),
+      coreOps.setPose({ id, from: scene.get(id)!.pose, to, label: LABEL }),
+    ];
+  });
 }
 
 /**
  * Split each selected compound path into one path per subpath, as one undo step. The pieces take the
  * path's place (its parent, layer, and slot in the stack) and its paint, each with the per-anchor stroke
  * widths and colors of its own anchors, and are selected. Even-odd holes become filled paths of their own.
+ * The path's children stay, lifted out to its parent above the pieces. A path whose removal would take a
+ * locked node is left whole.
  */
 export const releaseCompoundAction: Action & { requires: string[] } = {
   id: 'releaseCompound',
@@ -87,7 +108,7 @@ export const releaseCompoundAction: Action & { requires: string[] } = {
       const ops: Op[] = [];
       const made = new Map<string, string[]>();
       for (const { node, pieces, at } of plan) {
-        ops.push(coreOps.deleteNode(scene, node.node, LABEL));
+        ops.push(...liftChildren(scene, node, at), coreOps.deleteNode(scene, node.node, LABEL));
         const origins = subpathOrigins(node.path, pieces);
         const copies = pieces.flatMap((piece, i) => pathCopy(scene, node, piece, origins[i]) ?? []);
         copies.forEach((copy, k) => ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, LABEL)));
@@ -100,6 +121,9 @@ export const releaseCompoundAction: Action & { requires: string[] } = {
   enabled: (deps) => {
     const nodes = operandPathNodes(deps);
     if (nodes.length === 0) return ActionDisabledReason.SelectionRequired;
-    return nodes.some((n) => isCompound(n.path)) ? true : ActionDisabledReason.NotApplicable;
+    const compound = nodes.filter((n) => isCompound(n.path));
+    if (compound.length === 0) return ActionDisabledReason.NotApplicable;
+    const scene = deps.scene;
+    return !scene || compound.some((n) => !removesLocked(scene, n.id)) ? true : ActionDisabledReason.Locked;
   },
 };
