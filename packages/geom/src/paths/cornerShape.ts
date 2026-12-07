@@ -70,17 +70,20 @@ export type CornerPiece =
 const KAPPA = (4 / 3) * Math.tan(Math.PI / 8);
 
 /** The exponent `2^|k|`, or Infinity once the curve is a right angle within
- *  the fit tolerance. */
-function exponentOf(k: number): number {
+ *  `tolerance` of the setback. */
+function exponentOf(k: number, tolerance: number): number {
   const n = 2 ** Math.abs(k);
-  return 1 - 0.5 ** (1 / n) < CORNER_FIT_TOLERANCE / 4 ? Infinity : n;
+  const gap = 1 - 0.5 ** (1 / n);
+  return !(gap > 0) || gap < tolerance / 4 ? Infinity : n;
 }
 
-/** The point at `theta` on the unit curve `u^n + v^n = 1`: `π/2` is
- *  `(0, 1)`, where the corner starts, and `0` is `(1, 0)`, where it ends. */
-function unitPoint(n: number, theta: number): Point {
+/** The point `s` of the way round the unit curve `u^n + v^n = 1` by angle,
+ *  from `(0, 1)`, where the corner starts, to `(1, 0)`, where it ends. Each
+ *  coordinate is a sine of its own angle, so an end is exactly 0 and no
+ *  rounding residue is raised to the power. */
+function unitPoint(n: number, s: number): Point {
   const p = 2 / n;
-  return { x: Math.cos(theta) ** p, y: Math.sin(theta) ** p };
+  return { x: Math.sin((Math.PI / 2) * s) ** p, y: Math.sin((Math.PI / 2) * (1 - s)) ** p };
 }
 
 /** The point `w` of the way along the unit curve, from 0 at `(0, 1)` to 2 at
@@ -186,7 +189,7 @@ export function cornerCenter(frame: CornerShapeFrame): Point {
  */
 export function cornerShapePieces(k: number, frame: CornerShapeFrame, tolerance = CORNER_FIT_TOLERANCE): CornerPiece[] {
   if (k === 0) return [{ kind: 'line', to: frame.end }];
-  const n = exponentOf(k);
+  const n = exponentOf(k, tolerance);
   if (n === Infinity) {
     const via = k > 0 ? frame.outer : cornerCenter(frame);
     return [{ kind: 'line', to: via }, { kind: 'line', to: frame.end }];
@@ -200,5 +203,5 @@ export function cornerShapePieces(k: number, frame: CornerShapeFrame, tolerance 
 export function cornerShapePoint(k: number, frame: CornerShapeFrame, s: number): Point {
   const n = 2 ** Math.abs(k);
   const map = mapperFor(frame, k > 0 ? cornerCenter(frame) : frame.outer);
-  return map(unitPoint(n, (Math.PI / 2) * (1 - s)));
+  return map(unitPoint(n, s));
 }

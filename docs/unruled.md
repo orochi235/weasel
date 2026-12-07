@@ -5031,3 +5031,15 @@ Calls the lanes made without a ruling:
   bare `Popover` under it portals into the nearer of it and an enclosing overlay, as overlays that call
   `useOverlayPortal` do. React Aria's own overlays below one now portal into its container too, where they went to
   the body. Telling which of two different contexts is nearer, without making them one, was the alternative.
+## Audit scour fix 334 (2026-12-07): geom's corners, drape, and curvature combs
+
+- 2026-12-07 (the fixer's call): geom's `measureAnchorPath` throws a `RangeError` for a `samples` count that is not a
+  finite number. `NaN` measured every curve as length zero and `Infinity` failed allocating; falling back to the
+  default count was the alternative.
+- 2026-12-07 (the fixer's call): `curvatureComb` and `combTeeth` throw a `RangeError` for a `samplesPerSegment` that is
+  not a finite number, as `measureAnchorPath` does for its `samples`. `Infinity` stood teeth until memory ran out, and
+  `NaN` gave none.
+- 2026-12-07 (the fixer's call): geom's `withCorner` throws a `RangeError` for an index that numbers none of the
+  path's anchors: not a whole number, negative, or past the last. `Infinity` padded the corner list until memory ran
+  out, and a finite index past the end stored a spec no anchor reads. Returning the path unchanged was the
+  alternative.

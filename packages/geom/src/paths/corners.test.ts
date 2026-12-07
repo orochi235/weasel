@@ -4,7 +4,7 @@ import type { PolygonPath } from '../path';
 import { polygonFromPoints } from './builder';
 import { boundsOfPath } from './bounds';
 import {
-  cornerFrameAt, cornerFrames, remapPerAnchor, resolveCorners,
+  cornerCuts, cornerFrameAt, cornerFrames, remapPerAnchor, resolveCorners,
   resolveCornersWithSources,
 } from './corners';
 import { withCorner, type CornerSpec } from './cornerSpec';
@@ -111,6 +111,16 @@ describe('resolveCorners', () => {
     expect(points(out)).not.toContainEqual([100, 0]);
   });
 
+  it('meets a curve leaving the corner in its direction of travel', () => {
+    const p = withCorner(pathFromD('M -10 0 L 0 0 Q 0 1 2 -1') as PolygonPath, 1, { shape: 'round', radius: 0.6 });
+    const [cut] = cornerCuts(p);
+    const last = cut!.pieces.at(-1)!;
+    expect(last.kind).toBe('cubic');
+    if (last.kind !== 'cubic') return;
+    // The quadratic's travel where the cut rejoins it is near (2, -1); the cut must arrive going that way.
+    expect((last.to.x - last.c2.x) * 2 - (last.to.y - last.c2.y)).toBeGreaterThan(0);
+  });
+
   it('is memoized per path', () => {
     const p = withCorner(square(), 1, { shape: 'round', radius: 10 });
     expect(resolveCorners(p)).toBe(resolveCorners(p));
@@ -178,6 +188,15 @@ describe('cornerFrames', () => {
     // Anchor 0 keeps 30 of the top edge, so 70 is left for anchor 1.
     expect(f.maxTrim).toBeCloseTo(70, 6);
     expect(cornerFrames(p)).toHaveLength(4);
+  });
+
+  it('leaves a corner the room a neighbor clamped by its other edge does not take', () => {
+    const p = withCorner(pathFromD('M 0 0 L 0 10 L 100 10 L 100 110') as PolygonPath, 1, { shape: 'bevel', radius: 80 });
+    expect(cornerFrameAt(p, 1)?.trim).toBeCloseTo(10, 9);
+    expect(cornerFrameAt(p, 2)?.maxTrim).toBeCloseTo(90, 9);
+    const cut = withCorner(p, 2, { shape: 'bevel', radius: 50 });
+    expect(cornerFrameAt(cut, 2)?.trim).toBeCloseTo(50, 9);
+    expect(cornerFrameAt(cut, 1)?.trim).toBeCloseTo(10, 9);
   });
 
 

@@ -4,7 +4,7 @@
  */
 import type { Path, PolygonPath } from '../path';
 import { PathBuilder } from './builder';
-import { cornerAt, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
+import { cornerSpecAt, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
 import { cornerShapeK, cornerShapePieces, type CornerPiece, type CornerShapeFrame } from './cornerShape';
 import {
   decodeContours, flatIndexOf, paramAtLength, pointAt, segLength, subCubic, tangentAt,
@@ -20,6 +20,10 @@ const MIN_TURN = 1e-3;
 export interface CornerFrame {
   /** Flat anchor index. */
   index: number;
+  /** Flat index of the end of a line closing the subpath back onto this anchor, which names the same corner. */
+  alias?: number;
+  /** The spec this corner is drawn by, a zero radius included: the anchor's own, or else its alias's. */
+  spec: CornerSpec | null;
   /** The anchor. */
   x: number;
   y: number;
@@ -35,6 +39,7 @@ export interface CornerFrame {
 
 interface AnchorCut {
   frame: Omit<CornerFrame, 'trim' | 'maxTrim'>;
+  /** The frame's spec when it cuts, or null. */
   spec: CornerSpec | null;
   want: number;
   trim: number;
@@ -59,26 +64,47 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
     const bx = tOut.x - tIn.x, by = tOut.y - tIn.y;
     const bl = Math.hypot(bx, by);
     const halfAngle = (Math.PI - turn) / 2;
-    const spec = cornerAt(path, index) ?? (i === 0 && c.twin !== undefined ? cornerAt(path, c.twin) : null);
+    // A spec stored on the anchor itself, a zero radius included, wins over its alias's.
+    const alias = i === 0 && c.twin !== undefined && c.twin !== index ? c.twin : undefined;
+    const stored = cornerSpecAt(path, index) ?? (alias === undefined ? null : cornerSpecAt(path, alias));
+    const spec = stored && stored.radius > 0 ? stored : null;
     const want = spec ? spec.radius : 0;
     return {
-      frame: { index, x: a.x, y: a.y, bisector: { x: bx / bl, y: by / bl }, halfAngle },
+      frame: {
+        index, ...(alias === undefined ? {} : { alias }), spec: stored,
+        x: a.x, y: a.y, bisector: { x: bx / bl, y: by / bl }, halfAngle,
+      },
       spec,
       want,
       trim: want,
     };
   });
-  const scale = cuts.map(() => 1);
-  c.segs.forEach((_seg, k) => {
-    const a = k, b = (k + 1) % n;
-    const sum = (cuts[a]?.want ?? 0) + (cuts[b]?.want ?? 0);
-    if (sum <= lengths[k]) return;
-    const f = lengths[k] / sum;
-    scale[a] = Math.min(scale[a], f);
-    scale[b] = Math.min(scale[b], f);
-  });
-  cuts.forEach((cut, i) => { if (cut) cut.trim = cut.want * scale[i]; });
+  const trims = clampTrims(c, cuts.map((cut) => cut?.want ?? 0), lengths);
+  cuts.forEach((cut, i) => { if (cut) cut.trim = trims[i]; });
   return cuts;
+}
+
+/** How far each anchor of `c` cuts, given how far each `wants` to: every cut grows in proportion to its want until
+ *  the two cuts on some segment meet. Those two stop there, and the rest grow on into the room left beside them. */
+function clampTrims(c: Contour, wants: readonly number[], lengths: readonly number[]): number[] {
+  const n = wants.length;
+  const trims = wants.map(() => 0);
+  const done = wants.map((w) => !(w > 0));
+  for (;;) {
+    let scale = 1, tight = -1;
+    c.segs.forEach((_seg, k) => {
+      const ends = [k, (k + 1) % n].filter((e, j) => j === 0 || e !== k);
+      const free = ends.reduce((sum, e) => sum + (done[e] ? 0 : wants[e]), 0);
+      if (!(free > 0)) return;
+      const taken = ends.reduce((sum, e) => sum + (done[e] ? trims[e] : 0), 0);
+      const at = Math.max(0, lengths[k] - taken) / free;
+      if (at < scale) { scale = at; tight = k; }
+    });
+    for (let i = 0; i < n; i++) if (!done[i]) trims[i] = wants[i] * scale;
+    if (tight < 0) return trims;
+    done[tight] = true;
+    done[(tight + 1) % n] = true;
+  }
 }
 
 /** Every anchor of `path` that can take a corner, with the cut its spec
@@ -95,7 +121,7 @@ export function cornerFrames(path: PolygonPath): CornerFrame[] {
       const next = (i + 1) % n;
       const inLen = segLength(c.segs[prev]);
       const outLen = segLength(c.segs[i]);
-      const room = (len: number, j: number): number => len - Math.min(len, cuts[j]?.want ?? 0);
+      const room = (len: number, j: number): number => len - Math.min(len, cuts[j]?.trim ?? 0);
       out.push({
         ...cut.frame,
         trim: cut.trim,
@@ -107,9 +133,9 @@ export function cornerFrames(path: PolygonPath): CornerFrame[] {
 }
 
 /** The frame of the corner at flat anchor `index`, or null when that anchor
- *  cannot take one. */
+ *  cannot take one. A closing line's end finds its start's frame. */
 export function cornerFrameAt(path: PolygonPath, index: number): CornerFrame | null {
-  return cornerFrames(path).find((f) => f.index === index) ?? null;
+  return cornerFrames(path).find((f) => f.index === index || f.alias === index) ?? null;
 }
 
 /** A path with its corners expanded, and where its anchors came from. */
@@ -249,10 +275,12 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
   b.moveTo(start.x, start.y);
   c.segs.forEach((seg, k) => {
     const [t0, t1] = spans[k];
-    // Both the run up to the next anchor and the cut at it belong to that anchor.
-    b.src = c.sources[(k + 1) % n];
+    // Both the run up to the next anchor and the cut at it belong to that anchor; an explicit closing line's run is
+    // its own, and is drawn rather than left to the close so that its source survives.
+    const explicitClose = k === n - 1 && c.twinSource !== undefined;
+    b.src = explicitClose ? c.twinSource! : c.sources[(k + 1) % n];
     const closing = c.closed && k === n - 1 && !(cuts[0]?.spec && cuts[0].trim > 0);
-    if (t1 > t0 && !(closing && seg.line)) {
+    if (t1 > t0 && !(closing && seg.line && !explicitClose)) {
       if (seg.line) {
         const p = pointAt(seg, t1);
         b.lineTo(p.x, p.y);
@@ -263,6 +291,7 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
     }
     const at = cutAfter(c, cuts, spans, k);
     if (!at) return;
+    b.src = c.sources[(k + 1) % n];
     const pieces = [...at.pieces];
     // A closing line that ends where the contour started is drawn by the close.
     if ((k + 1) % n === 0 && pieces.at(-1)?.kind === 'line') pieces.pop();
@@ -276,7 +305,9 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
 
 /** The frame a corner's shape spans: from `p1` to `p2`, around where the two
  *  edges' tangents there meet. That is the anchor itself between straight
- *  edges; between curves it keeps every convex shape tangent to both. */
+ *  edges; between curves it keeps every convex shape tangent to both. Where
+ *  the tangents meet behind `p1` or past `p2`, a shape through there would
+ *  turn back on an edge, so it spans the anchor instead. */
 function shapeFrame(v: Point, p1: Point, t1: Point | null, p2: Point, t2: Point | null): CornerShapeFrame {
   const outer = t1 && t2 ? tangentMeet(p1, t1, p2, t2) : null;
   const chord = Math.hypot(p2.x - p1.x, p2.y - p1.y);
@@ -284,11 +315,14 @@ function shapeFrame(v: Point, p1: Point, t1: Point | null, p2: Point, t2: Point 
   return { start: p1, end: p2, outer: far ? v : outer };
 }
 
-/** Where the line through `a` along `ta` meets the one through `b` along
- *  `tb`, or null when they are parallel. */
+/** Where the line on from `a` along `ta` meets the one into `b` along `tb`,
+ *  or null when they are parallel or meet behind `a` or past `b`. */
 function tangentMeet(a: Point, ta: Point, b: Point, tb: Point): Point | null {
   const den = ta.x * tb.y - ta.y * tb.x;
   if (Math.abs(den) < 1e-9) return null;
-  const s = ((b.x - a.x) * tb.y - (b.y - a.y) * tb.x) / den;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const s = (dx * tb.y - dy * tb.x) / den;
+  const u = (dx * ta.y - dy * ta.x) / den;
+  if (s < 0 || u > 0) return null;
   return { x: a.x + ta.x * s, y: a.y + ta.y * s };
 }

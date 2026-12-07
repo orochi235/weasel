@@ -11,6 +11,7 @@ import type { AnchorSet } from './anchorEdits';
 import type { PenAnchor } from './anchors';
 import { cubicPointAt, type Point } from './cubicMath';
 import { lerpPoint } from '../points2';
+import { lerp } from '../scalar';
 
 /** How influence fades from 1 at a selected anchor to 0 at the radius:
  *  `smooth` eases out and in, `linear` falls evenly, `sharp` drops fast and
@@ -64,9 +65,13 @@ export interface MeasureAnchorPathOptions {
   /** Per-axis factor applied before measuring — a view's scale, to measure in
    *  screen pixels. Default 1 on both axes. */
   scale?: { x: number; y: number };
-  /** Samples taken along each curved segment. Default 24. */
+  /** Samples taken along each curved segment. Default 24; at least 2. A count that is not a finite number throws a
+   *  `RangeError`. */
   samples?: number;
 }
+
+/** Samples along a curved segment, measured or drawn, unless told otherwise. */
+const DEFAULT_SAMPLES = 24;
 
 /** The control points of segment `i` of `sub`, or null past its last segment. */
 function segmentControls(sub: readonly PenAnchor[], closed: boolean, i: number): [Point, Point, Point, Point] | null {
@@ -85,7 +90,10 @@ function isStraight(c: readonly Point[]): boolean {
 export function measureAnchorPath(set: AnchorSet, opts: MeasureAnchorPathOptions = {}): AnchorPathMeasure {
   const sx = opts.scale?.x ?? 1;
   const sy = opts.scale?.y ?? 1;
-  const samples = Math.max(2, Math.round(opts.samples ?? 24));
+  if (opts.samples !== undefined && !Number.isFinite(opts.samples)) {
+    throw new RangeError(`measureAnchorPath: samples must be a finite number, got ${opts.samples}`);
+  }
+  const samples = Math.max(2, Math.round(opts.samples ?? DEFAULT_SAMPLES));
   const subpaths: AnchorSubpathMeasure[] = [];
   let first = 0;
   set.anchors.forEach((sub, s) => {
@@ -182,6 +190,7 @@ export function drapeBand(
     const anchors = set.anchors[s];
     if (sources.length === 0 || !anchors) return;
     const inside = (len: number) => distanceTo(sub, sources, len) <= radius;
+    const edges = reachEdges(sub, sources, radius);
     const subRuns: Point[][] = [];
     let current: Point[] | null = null;
     let startsAtSeam = false;
@@ -189,40 +198,27 @@ export function drapeBand(
       const c = segmentControls(anchors, sub.closed, i);
       if (!c) return;
       const at = (t: number): Point => (isStraight(c) ? lerpPoint(c[0], c[3], t) : cubicPointAt(c[0], c[1], c[2], c[3], t));
-      const steps = seg.lengths.length - 1;
-      for (let k = 0; k <= steps; k++) {
-        const len = seg.lengths[k]!;
-        const t = k / steps;
-        const isIn = inside(len);
-        if (k === 0 && i === 0) startsAtSeam = isIn;
-        if (k > 0) {
-          const prevLen = seg.lengths[k - 1]!;
-          const wasIn = inside(prevLen);
-          if (wasIn !== isIn) {
-            // The edge sits where the distance crosses `radius`, found by bisection on arc length.
-            const edge = crossing(prevLen, len, wasIn, inside);
-            const te = ((k - 1) + (len === prevLen ? 0 : (edge - prevLen) / (len - prevLen))) / steps;
-            const p = at(te);
-            if (wasIn) {
-              current?.push(p);
-              if (current) subRuns.push(current);
-              current = null;
-            } else {
-              current = [p];
-            }
-          }
+      const ts = bandParams(seg.lengths, edges, isStraight(c));
+      for (let j = 1; j < ts.length; j++) {
+        // Every edge is a break, so each piece between two breaks lies wholly in reach or wholly out of it.
+        if (!inside(lengthAt(seg.lengths, (ts[j - 1]! + ts[j]!) / 2))) {
+          if (current) subRuns.push(current);
+          current = null;
+          continue;
         }
-        if (isIn) {
-          current ??= [];
-          const p = at(t);
-          const last = current[current.length - 1];
-          if (!last || last.x !== p.x || last.y !== p.y) current.push(p);
+        if (!current) {
+          current = [at(ts[j - 1]!)];
+          if (i === 0 && j === 1) startsAtSeam = true;
         }
+        const p = at(ts[j]!);
+        const last = current[current.length - 1]!;
+        if (last.x !== p.x || last.y !== p.y) current.push(p);
       }
     });
+    const endsAtSeam = current !== null;
     if (current) subRuns.push(current);
     // A closed subpath's last run and first run meet at its first anchor.
-    if (sub.closed && startsAtSeam && subRuns.length > 1) {
+    if (sub.closed && startsAtSeam && endsAtSeam && subRuns.length > 1) {
       const head = subRuns.shift()!;
       subRuns[subRuns.length - 1]!.push(...head.slice(1));
     }
@@ -231,14 +227,41 @@ export function drapeBand(
   return runs;
 }
 
-function crossing(a: number, b: number, aIn: boolean, inside: (s: number) => boolean): number {
-  let lo = a;
-  let hi = b;
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2;
-    if (inside(mid) === aIn) lo = mid;
-    else hi = mid;
-  }
-  return (lo + hi) / 2;
+/** Arc lengths along `sub` where the reach of `sources` begins or ends, round the seam too on a closed one. */
+function reachEdges(sub: AnchorSubpathMeasure, sources: readonly number[], radius: number): number[] {
+  const out: number[] = [];
+  const shifts = sub.closed ? [-sub.length, 0, sub.length] : [0];
+  for (const src of sources) for (const d of shifts) out.push(src - radius + d, src + radius + d);
+  return out;
 }
 
+/** The parameters a band is drawn through on one segment: its ends, every reach edge inside it, and enough
+ *  steps between to follow the curve drawn now, which the measured segment may have been straight for. */
+function bandParams(lengths: Float64Array, edges: readonly number[], straight: boolean): number[] {
+  const steps = lengths.length - 1;
+  const n = straight ? 1 : Math.max(steps, DEFAULT_SAMPLES);
+  const ts: number[] = [];
+  for (let k = 0; k <= n; k++) ts.push(k / n);
+  const lo = lengths[0]!, hi = lengths[steps]!;
+  for (const e of edges) if (e > lo && e < hi) ts.push(paramAtLength(lengths, e));
+  ts.sort((a, b) => a - b);
+  return ts.filter((t, k) => k === 0 || t !== ts[k - 1]);
+}
+
+/** Arc length at parameter `t` of a measured segment, read off its samples. */
+function lengthAt(lengths: Float64Array, t: number): number {
+  const steps = lengths.length - 1;
+  const x = t * steps;
+  const k = Math.max(0, Math.min(steps - 1, Math.floor(x)));
+  return lerp(lengths[k]!, lengths[k + 1]!, x - k);
+}
+
+/** Parameter of a measured segment at arc length `len`, read off its samples. */
+function paramAtLength(lengths: Float64Array, len: number): number {
+  const steps = lengths.length - 1;
+  for (let k = 0; k < steps; k++) {
+    const a = lengths[k]!, b = lengths[k + 1]!;
+    if (len <= b) return (k + (b > a ? (len - a) / (b - a) : 0)) / steps;
+  }
+  return 1;
+}

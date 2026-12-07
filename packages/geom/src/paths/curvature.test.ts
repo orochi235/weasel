@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cubicCurvatureAt, curvatureComb } from './curvature';
+import { combTeeth, cubicCurvatureAt, cubicCurvatureSource, curvatureComb } from './curvature';
 import type { AnchorSet } from './anchorEdits';
 
 /** The usual four-cubic circle's kappa. */
@@ -81,5 +81,35 @@ describe('curvatureComb', () => {
       closed: [true],
     };
     expect(curvatureComb(set, { scale: 1 }).map((c) => c.segIdx)).toEqual([0, 1]);
+  });
+
+  it('refuses a tooth count that is not a finite number', () => {
+    for (const samplesPerSegment of [NaN, Infinity]) {
+      expect(() => curvatureComb(circleish, { scale: 1, samplesPerSegment })).toThrow(RangeError);
+    }
+  });
+});
+
+describe('combTeeth', () => {
+  it('reads only the direction of a source\'s tangent, however short', () => {
+    const tau = 2 * Math.PI;
+    const circle = (len: number) => ({
+      pointAt: (t: number) => ({ x: Math.cos(tau * t), y: Math.sin(tau * t) }),
+      tangentAt: (t: number) => ({ x: -Math.sin(tau * t) * len, y: Math.cos(tau * t) * len }),
+      curvatureAt: () => 1,
+    });
+    const tiny = combTeeth(circle(1e-13), { scale: 2, samplesPerSegment: 5 });
+    expect(tiny).toEqual(combTeeth(circle(1), { scale: 2, samplesPerSegment: 5 }));
+    expect(tiny.every((tooth) => tooth.curvature === 1)).toBe(true);
+  });
+
+  it('stands no tooth at an interior cusp rather than the curvature beside it', () => {
+    // (u², u³) with u = t − 0.5: a cusp at t = 0.5.
+    const cusp = cubicCurvatureSource(
+      { x: 0.25, y: -0.125 }, { x: -1 / 12, y: 0.125 }, { x: -1 / 12, y: -0.125 }, { x: 0.25, y: 0.125 },
+    );
+    const mid = combTeeth(cusp, { scale: 1, samplesPerSegment: 3 })[1]!;
+    expect(mid.curvature).toBe(0);
+    expect([mid.tipX, mid.tipY]).toEqual([mid.x, mid.y]);
   });
 });

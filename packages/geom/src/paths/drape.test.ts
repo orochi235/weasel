@@ -36,6 +36,12 @@ describe('drapeFalloff', () => {
   });
 });
 
+describe('measureAnchorPath', () => {
+  it('refuses a sample count that is not a finite number', () => {
+    for (const samples of [NaN, Infinity]) expect(() => measureAnchorPath(line(3), { samples })).toThrow(RangeError);
+  });
+});
+
 describe('drapeWeights', () => {
   it('weights neighbors by their distance along the path', () => {
     const w = drapeWeights(measureAnchorPath(line(6)), [0], 30, 'linear');
@@ -115,5 +121,28 @@ describe('drapeBand', () => {
   it('gives a run per separated stretch', () => {
     const set = line(10);
     expect(drapeBand(measureAnchorPath(set), set, [1, 8], 5)).toHaveLength(2);
+  });
+
+  it('leaves out the middle of an edge between two selected anchors farther apart than twice the radius', () => {
+    const set: AnchorSet = { anchors: [[{ x: 0, y: 0 }, { x: 100, y: 0 }]], closed: [false] };
+    const band = drapeBand(measureAnchorPath(set), set, [0, 1], 20);
+    expect(band).toHaveLength(2);
+    expect(band[0]!.at(-1)!.x).toBeCloseTo(20);
+    expect(band[1]![0]!.x).toBeCloseTo(80);
+  });
+
+  it('follows a segment curved since it was measured straight', () => {
+    const measured: AnchorSet = { anchors: [[{ x: 0, y: 0 }, { x: 100, y: 0 }]], closed: [false] };
+    const curved: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, outHandle: { x: 0, y: 100 } }, { x: 100, y: 0, inHandle: { x: 100, y: 100 } }]],
+      closed: [false],
+    };
+    const [run] = drapeBand(measureAnchorPath(measured), curved, [0], 150);
+    expect(run!.some((p) => Math.abs(p.x - 50) < 1e-9 && Math.abs(p.y - 75) < 1e-9)).toBe(true);
+  });
+
+  it('draws nothing at a radius of zero', () => {
+    const set = line(3);
+    expect(drapeBand(measureAnchorPath(set), set, [0], 0)).toEqual([]);
   });
 });

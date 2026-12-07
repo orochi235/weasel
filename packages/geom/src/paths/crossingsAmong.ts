@@ -1,10 +1,12 @@
 /** Where cubic segments cross one another, as a parameter on each. */
-import { cubicEvalAt } from '../curve';
+import { cubicEvalAt, splitCubicAt } from '../curve';
+import { lerp } from '../scalar';
 import { boxPairs } from './boxPairs';
 import type { CubicSegment } from './cubicContours';
 
 type Pt = [number, number];
 type C = CubicSegment['c'];
+type Box = [number, number, number, number];
 
 /** One crossing of segments `a` and `b`, at parameter `s` on `a` and `t` on `b`. */
 export interface CubicCrossing {
@@ -14,31 +16,41 @@ export interface CubicCrossing {
   t: number;
 }
 
-const STEPS = 16;
+/** How far a piece's controls may stray from its chord, against the larger segment of a pair, before the chord
+ *  stands in for it; and how near the curves must come at a crossing found on chords to keep it. */
+const FLAT = 1e-6;
+const MAX_DEPTH = 40;
 const END = 1e-7;
+
+/** A piece of a segment: its controls, and the parameters on the whole segment it runs between. */
+interface Piece {
+  c: C;
+  t0: number;
+  t1: number;
+}
 
 /**
  * Every crossing between two of `segs`, a segment with itself left out. A
  * meeting at an end of both is a shared corner, not a crossing, and is left
- * out too. Each curve is found on a flattening and then refined on the curves.
+ * out too. Each pair is split where its control boxes meet, which hold the
+ * curves, until the pieces there are flat; a crossing of their chords is then
+ * refined on the curves and kept only where the curves themselves meet.
  */
 export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
-  const flat = segs.map((s) => flatten(s));
-  const boxes = flat.map(boxOf);
+  const boxes = segs.map((s) => boxOf(s.c));
   const out: CubicCrossing[] = [];
   for (const [a, b] of boxPairs(boxes)) {
-    const pa = flat[a]!,
-      pb = flat[b]!;
-    for (let i = 0; i + 1 < pa.length; i++) {
-      for (let j = 0; j + 1 < pb.length; j++) {
-        const hit = linesCross(pa[i]!, pa[i + 1]!, pb[j]!, pb[j + 1]!);
-        if (hit === null) continue;
-        const guess: Pt = [(i + hit[0]) / (pa.length - 1), (j + hit[1]) / (pb.length - 1)];
-        const [s, t] = segs[a]!.line && segs[b]!.line ? guess : refine(segs[a]!.c, segs[b]!.c, guess);
-        if (atEnd(s) && atEnd(t)) continue;
-        if (out.some((x) => x.a === a && x.b === b && Math.abs(x.s - s) < 1e-6 && Math.abs(x.t - t) < 1e-6)) continue;
-        out.push({ a, b, s, t });
-      }
+    const sa = segs[a]!, sb = segs[b]!;
+    const tol = FLAT * Math.max(extentOf(boxes[a]!), extentOf(boxes[b]!));
+    // The curves' rounding at their distance from the origin, which a small pair far out cannot meet more nearly than.
+    const ulps = 1e-12 * Math.max(...boxes[a]!.map(Math.abs), ...boxes[b]!.map(Math.abs));
+    const found: Pt[] = [];
+    split(sa, sb, { c: sa.c, t0: 0, t1: 1 }, { c: sb.c, t0: 0, t1: 1 }, { tol, reach: 4 * tol + ulps }, 0, found);
+    found.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    for (const [s, t] of found) {
+      if (atEnd(s) && atEnd(t)) continue;
+      if (out.some((x) => x.a === a && x.b === b && Math.abs(x.s - s) < 1e-6 && Math.abs(x.t - t) < 1e-6)) continue;
+      out.push({ a, b, s, t });
     }
   }
   return out;
@@ -46,25 +58,56 @@ export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
 
 const atEnd = (t: number) => t < END || t > 1 - END;
 
-function flatten(seg: CubicSegment): Pt[] {
-  if (seg.line) return [[seg.c[0], seg.c[1]], [seg.c[6], seg.c[7]]];
-  const out: Pt[] = [];
-  for (let i = 0; i <= STEPS; i++) out.push(cubicEvalAt(...seg.c, i / STEPS));
-  return out;
+/** How flat a piece must be, and how near the curves must come at a crossing kept. */
+interface Within {
+  tol: number;
+  reach: number;
 }
 
-type Box = [number, number, number, number];
-
-function boxOf(pts: readonly Pt[]): Box {
-  const b: Box = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [x, y] of pts) {
-    b[0] = Math.min(b[0], x);
-    b[1] = Math.min(b[1], y);
-    b[2] = Math.max(b[2], x);
-    b[3] = Math.max(b[3], y);
+/** The crossings of pieces `pa` of `sa` and `pb` of `sb`, onto `found`. */
+function split(sa: CubicSegment, sb: CubicSegment, pa: Piece, pb: Piece, within: Within, depth: number, found: Pt[]): void {
+  const { tol } = within;
+  if (!boxesMeet(boxOf(pa.c), boxOf(pb.c), tol)) return;
+  const flatA = sa.line || flatnessOf(pa.c) <= tol;
+  const flatB = sb.line || flatnessOf(pb.c) <= tol;
+  if ((flatA && flatB) || depth >= MAX_DEPTH) {
+    const hit = linesCross([pa.c[0], pa.c[1]], [pa.c[6], pa.c[7]], [pb.c[0], pb.c[1]], [pb.c[6], pb.c[7]]);
+    if (hit === null) return;
+    const guess: Pt = [lerp(pa.t0, pa.t1, hit[0]), lerp(pb.t0, pb.t1, hit[1])];
+    const at = sa.line && sb.line ? guess : refine(sa.c, sb.c, guess, within.reach);
+    if (at) found.push(at);
+    return;
   }
-  return b;
+  const as = flatA ? [pa] : halves(pa);
+  const bs = flatB ? [pb] : halves(pb);
+  for (const x of as) for (const y of bs) split(sa, sb, x, y, within, depth + 1, found);
 }
+
+function halves({ c, t0, t1 }: Piece): [Piece, Piece] {
+  const [l, r] = splitCubicAt(...c, 0.5);
+  const mid = (t0 + t1) / 2;
+  return [{ c: l as C, t0, t1: mid }, { c: r as C, t0: mid, t1 }];
+}
+
+/** The farthest either inner control of `c` lies from its chord, or from its start when the chord has no length. */
+function flatnessOf(c: C): number {
+  const dx = c[6] - c[0], dy = c[7] - c[1];
+  const len = Math.hypot(dx, dy);
+  const off = (x: number, y: number) =>
+    len > 0 ? Math.abs((x - c[0]) * dy - (y - c[1]) * dx) / len : Math.hypot(x - c[0], y - c[1]);
+  return Math.max(off(c[2], c[3]), off(c[4], c[5]));
+}
+
+/** The box of a cubic's control points, which holds the curve. */
+function boxOf(c: C): Box {
+  return [Math.min(c[0], c[2], c[4], c[6]), Math.min(c[1], c[3], c[5], c[7]),
+    Math.max(c[0], c[2], c[4], c[6]), Math.max(c[1], c[3], c[5], c[7])];
+}
+
+const extentOf = (b: Box) => Math.max(b[2] - b[0], b[3] - b[1]);
+
+const boxesMeet = (p: Box, q: Box, pad: number) =>
+  p[0] <= q[2] + pad && q[0] <= p[2] + pad && p[1] <= q[3] + pad && q[1] <= p[3] + pad;
 
 function linesCross(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
   const rx = b[0] - a[0],
@@ -79,8 +122,9 @@ function linesCross(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
 }
 
 /** The crossing near `guess` found on the curves themselves by Newton's
- *  method, or `guess` when that does not converge on a closer one. */
-function refine(a: C, b: C, guess: Pt): Pt {
+ *  method, the nearer of it and `guess` when it does not converge, or null
+ *  when neither has the curves within `reach` of each other. */
+function refine(a: C, b: C, guess: Pt, reach: number): Pt | null {
   const gap = (s: number, t: number) => {
     const p = cubicEvalAt(...a, s),
       q = cubicEvalAt(...b, t);
@@ -98,7 +142,10 @@ function refine(a: C, b: C, guess: Pt): Pt {
     t = Math.min(1, Math.max(0, t - (-da[1] * f[0] + da[0] * f[1]) / det));
     f = gap(s, t);
   }
-  return Math.hypot(...f) <= start ? [s, t] : guess;
+  const end = Math.hypot(...f);
+  const best = Math.min(end, start);
+  if (!(best <= reach)) return null;
+  return end <= start ? [s, t] : guess;
 }
 
 function derivative(c: C, t: number): Pt {
