@@ -112,12 +112,18 @@ function settingsOf(
   why: { disabledReason?: string }, own: ActionOwn,
 ): MenuEntry {
   const settings = it.action.settings!;
-  const state = off ? null : readActionSettings(it.action, ctx.src.depsFor(it.action));
-  const mixed = new Set(state?.mixed ?? []);
-  const values = (path: string): unknown => (mixed.has(path) ? undefined : prefValueAt(state?.values, path));
+  const read = () => readActionSettings(it.action, ctx.src.depsFor(it.action));
+  const state = off ? null : read();
+  // Read again after each change, so a later edit to a compound value builds on the earlier one.
+  let now = state;
+  let mixed = new Set(now?.mixed ?? []);
+  const values = (path: string): unknown => (mixed.has(path) ? undefined : prefValueAt(now?.values, path));
   const onChange = (path: string, value: unknown): void => {
     const params = actionSettingsParams(settings, path, value);
-    if (params) ctx.src.trigger(it.action.id, { ...base, ...params });
+    if (!params) return;
+    ctx.src.trigger(it.action.id, { ...base, ...params });
+    now = read();
+    mixed = new Set(now?.mixed ?? []);
   };
   const form: Ctx = {
     ...ctx,

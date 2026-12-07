@@ -82,4 +82,27 @@ describe('resolveSchemaMenu: an action carrying settings', () => {
       disabledReason: ActionDisabledReason.NotApplicable, description: 'Set the size', grade: 'warn',
     });
   });
+
+  it('builds a second edit to a compound field on the first, while the submenu stays open', () => {
+    const num = (name: string) => ({ kind: 'number' as const, name, description: '', default: 0, control: 'input' as const });
+    const store: { pos: { x: number; y: number } } = { pos: { x: 0, y: 0 } };
+    const action: Action = {
+      id: 'move', label: 'Move', invoker: { timing: 'immediate', run: () => {} },
+      settings: {
+        schema: { name: '', children: { pos: { kind: 'object', name: 'Pos', description: '', default: { x: 0, y: 0 }, children: { x: num('X'), y: num('Y') } } } },
+        read: () => ({ values: { pos: store.pos } }),
+      },
+    };
+    const trigger = vi.fn((_id: string, params?: Record<string, unknown>) => {
+      store.pos = params!.pos as typeof store.pos;
+      return true;
+    });
+    const src: MenuSources = { actions: () => [action], depsFor: () => ({}), trigger };
+    const [entry] = resolveSchemaMenu({ name: '', children: { move: pref.action('move') } }, src);
+    const [x, y] = rows(rows(entry)[0]) as MenuNumberEntry[];
+    x!.set(5);
+    y!.set(7);
+    expect(store.pos).toEqual({ x: 5, y: 7 });
+  });
 });
+
