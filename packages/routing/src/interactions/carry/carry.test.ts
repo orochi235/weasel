@@ -37,7 +37,7 @@ describe('startCarry', () => {
     document.dispatchEvent(at('pointermove', 42));
     document.dispatchEvent(at('pointermove', 50));
     document.dispatchEvent(at('pointerup', 50));
-    expect(heard).toEqual(['enter', 'drop']);
+    expect(heard).toEqual(['enter', 'move', 'drop']);
   });
 
   it('cancels on a window blur', () => {
