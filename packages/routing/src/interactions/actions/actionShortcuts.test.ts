@@ -27,6 +27,18 @@ describe('actionShortcuts', () => {
     ])).toEqual([{ key: 'z', mod: true, alt: false, shift: false }]);
   });
 
+  it('finds the binding of a variant whose params hold a group, by the group\'s leaves', () => {
+    const action = {
+      ...base,
+      invoker: { timing: 'immediate', run: () => {} },
+      variants: [{ key: 'a4', label: 'A4', params: { paper: { w: 210, h: 297 } } }],
+      defaultBinding: [{ spec: { kind: 'key', key: '4', mods: { mod: true } }, opts: { params: { paper: { w: 210, h: 297 } } } }],
+    } as unknown as Action;
+    const [item] = actionItems(action);
+    expect(actionItemShortcuts(item!)).toEqual([{ key: '4', mod: true, alt: false, shift: false }]);
+    expect(actionShortcuts(action, { paper: { w: 216, h: 279 } })).toEqual([]);
+  });
+
   it('reads a bare single spec', () => {
     expect(of({ kind: 'key', key: 'd', mods: { mod: true } }))
       .toEqual([{ key: 'd', mod: true, alt: false, shift: false }]);
