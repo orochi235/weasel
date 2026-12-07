@@ -2,6 +2,7 @@ import {
   type OwnedRecordCache,
   openRecords,
   type RecordCache,
+  type RecordChange,
   type StorageAdapter,
 } from '@weasel-js/storage';
 import { type BindOptions, bindLabStore } from './bindLabStore';
@@ -60,17 +61,30 @@ async function bindOpened(
   let closed = false;
   let store: LabStore;
   if (records.writable) {
-    const { doc, orders, rewrite } = await readLab(options, records);
-    store = createLabStore({ ...options, initial: doc });
-    unbind = bindLabStore(store, records, { orders, ...(rewrite ? { rewrite } : {}) });
+    const heard = hearEarly(records);
+    try {
+      const { doc, orders, rewrite } = await readLab(options, records);
+      store = createLabStore({ ...options, initial: doc });
+      const binding = { orders, heard: heard(), ...(rewrite ? { rewrite } : {}) };
+      unbind = bindLabStore(store, records, binding);
+    } finally {
+      heard();
+    }
   } else {
     store = createLabStore({ ...options, initial: emptyDocument(options.initialMode ?? 'auto') });
     void records
       .whenRead()
       .then(async () => {
         if (closed) return;
-        const late = await readLab(options, records);
-        if (!closed) unbind = bindLabStore(store, records, mergeLate(store, late, records));
+        const heard = hearEarly(records);
+        try {
+          const late = await readLab(options, records);
+          if (closed) return;
+          const binding = { ...mergeLate(store, late, records), heard: heard() };
+          unbind = bindLabStore(store, records, binding);
+        } finally {
+          heard();
+        }
       })
       .catch((error: unknown) => {
         console.warn('[labkit] could not merge the lab read late; not persisting', error);
@@ -85,6 +99,19 @@ async function bindOpened(
       unbind();
       return records.close();
     },
+  };
+}
+
+/** Start hearing other writers before the lab is read, so a change heard before the store binds
+ *  reaches it. Returns the stop, which hands back every change heard. */
+function hearEarly(records: RecordCache): () => RecordChange[] {
+  const heard: RecordChange[] = [];
+  const off = records.subscribe((changes) => {
+    for (const change of changes) if (change.origin === 'remote') heard.push(change);
+  });
+  return () => {
+    off();
+    return heard;
   };
 }
 

@@ -1,4 +1,4 @@
-import type { OwnedRecordCache, RecordCache } from '@weasel-js/storage';
+import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/storage';
 import { serializeTrials } from './helpers';
 import { remoteState, stoppedByNewerLab } from './labRecordReads';
 import { META_RECORD, trialRecord } from './labRecords';
@@ -16,6 +16,8 @@ export interface BindOptions {
   unsaved?: UnsavedState;
   /** Records written as they are at binding, ahead of `unsaved`. */
   rewrite?: [string, unknown][];
+  /** Other writers' changes the records took before binding, applied to the store first. */
+  heard?: readonly RecordChange[];
 }
 
 /** Keep `store` and `records` in step, both ways. Returns the unbinding. */
@@ -47,8 +49,7 @@ export function bindLabStore(
     }
   });
 
-  const offRecords = records.subscribe((changes) => {
-    const heard = changes.filter((c) => c.origin === 'remote');
+  const takeRemote = (heard: readonly RecordChange[]): void => {
     if (heard.length === 0) return;
     const prev = store.getState();
     const next = remoteState(prev, hooks, records, heard, orderOf);
@@ -64,7 +65,10 @@ export function bindLabStore(
     } finally {
       remote = outer;
     }
-  });
+  };
+  const offRecords = records.subscribe((changes) =>
+    takeRemote(changes.filter((c) => c.origin === 'remote')),
+  );
 
   // The meta of a newer labkit, heard while this tab's own meta write is queued, is never applied.
   const offOverruled =
@@ -82,16 +86,17 @@ export function bindLabStore(
     offOverruled();
     offSteps();
   };
-  if ((options.unsaved || options.rewrite) && records.writable) {
-    try {
+  try {
+    takeRemote(options.heard ?? []);
+    if (records.writable) {
       for (const [name, value] of options.rewrite ?? []) records.set(name, value);
       if (options.unsaved) {
         writeUnsaved(records, store.getState(), options.unsaved, orderOf, writeTrial);
       }
-    } catch (error) {
-      unbind();
-      throw error;
     }
+  } catch (error) {
+    unbind();
+    throw error;
   }
   return unbind;
 }

@@ -2,7 +2,7 @@ import { createMemoryAdapter, type StorageAdapter } from '@weasel-js/storage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import type { TrialHistorySource } from '../trial/trialHistory';
-import { CURRENT_DOCUMENT_VERSION } from './document';
+import { CURRENT_DOCUMENT_VERSION, labDocumentKey } from './document';
 import { LAYOUT_RECORD, labPrefix, META_RECORD, trialRecord } from './labRecords';
 import { openLabStore } from './openLabStore';
 import { holdOwnUndo, ownUndoOf } from './ownUndo';
@@ -10,6 +10,7 @@ import { holdOwnUndo, ownUndoOf } from './ownUndo';
 const P = labPrefix('test');
 const VIEW = { zoom: 1, pan: { x: 0, y: 0 } };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const trial = (id: string) => ({ id, instrumentName: 'T', config: {}, state: {}, view: VIEW });
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -48,6 +49,29 @@ describe('bindLabStore — records that stopped writing', () => {
       .addTrial({ id: 'w1', instrumentName: 'T', config: {}, state: {}, view: VIEW });
     expect(opened.records.has(trialRecord('w1'))).toBe(false);
     expect(await opened.close()).toBe(true);
+  });
+});
+
+describe('bindLabStore — a change heard while the lab is read', () => {
+  it('reaches the store, though it landed before the store was bound', async () => {
+    const backing = new Map<string, unknown>();
+    backing.set(labDocumentKey('test'), JSON.stringify({ version: 3, trials: [trial('w1')] }));
+    const memory = createMemoryAdapter(backing);
+    const other = createMemoryAdapter(backing);
+    const slow: StorageAdapter = {
+      ...memory,
+      get: async (key) => {
+        const value = await memory.get(key);
+        if (key === labDocumentKey('test')) {
+          await other.set(P + trialRecord('x'), { ...trial('x'), order: 5 });
+          await wait(0);
+        }
+        return value;
+      },
+    };
+    const opened = await openLabStore({ storageKey: 'test', storage: slow });
+    expect(opened.store.getState().trials.map((t) => t.id)).toEqual(['w1', 'x']);
+    await opened.close();
   });
 });
 
