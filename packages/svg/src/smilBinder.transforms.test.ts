@@ -84,6 +84,15 @@ describe('svgClipBinder on a singular transform of its own', () => {
   });
 });
 
+describe('the shape a singular transform keeps for its samples', () => {
+  it('keeps the shape\'s evenodd fill rule', () => {
+    const parsed = parseSvg(doc('<path id="p" fill-rule="evenodd" d="M0 0H10V10H0Z M2 2H8V8H2Z" transform="scale(0)">'
+      + '<animateTransform attributeName="transform" type="scale" from="0" to="1" dur="1s"/></path>'));
+    const unbaked = parsed.animatedTransforms?.p?.unbaked;
+    expect(unbaked?.kind === 'polygon' && unbaked.fillRule).toBe('evenodd');
+  });
+});
+
 describe('svgClipBinder on several animateTransforms of one element', () => {
   it('stacks only the animations the clip took', () => {
     const { xAt, parsed } = play('<rect id="r" width="10" height="10" transform="translate(10 0)">'
