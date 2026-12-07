@@ -1,18 +1,10 @@
 import { rectsOverlap } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 import type { Rect } from '../surface/rect';
 
-/** Every surface's annotation tiles: the ones that share its `over` buffer and clear their own rects in it. */
-const tilesBySurface = new WeakMap<object, Set<string>>();
-
-/** The annotation tiles registered on `surface`, a live set. */
-export function annotationTilesOf(surface: object): Set<string> {
-  let tiles = tilesBySurface.get(surface);
-  if (!tiles) {
-    tiles = new Set();
-    tilesBySurface.set(surface, tiles);
-  }
-  return tiles;
-}
+/** The annotation tiles registered on a surface, a live set: the ones that share its `over` buffer and clear their
+ *  own rects in it. */
+export const annotationTilesOf = createPart((_surface: object): Set<string> => new Set());
 
 /**
  * The tiles among `tiles` that a repaint of `id` reaches: `id`, every one whose visible rect overlaps it, and every
