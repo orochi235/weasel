@@ -65,7 +65,7 @@ function setup() {
     registry!.register(widen(doc, history));
   });
   const store = lastOperationOf(registry)!;
-  return { doc, history, registry: registry!, store };
+  return { doc, history, registry: registry!, store, deps: deps! };
 }
 
 describe('the last operation', () => {
@@ -283,6 +283,18 @@ describe('the last operation', () => {
     act(() => { step(history, doc); });
     expect(store.get()).toBeNull();
     expect(store.adjust({ by: 1 })).toBe(false);
+  });
+
+  it('lets go of the operation, editing neither history, once its scope is handed another history', () => {
+    const { doc, history, registry, store, deps } = setup();
+    act(() => { registry.trigger(dynamicActionId('widen'), { by: 2 }); });
+    const next = createHistory(doc);
+    act(() => { deps.register('history' as DepName, () => next as never); });
+    act(() => { expect(store.adjust({ by: 5 })).toBe(false); });
+    expect(store.get()).toBeNull();
+    expect(doc.width).toBe(12);
+    expect(history.undoDepth()).toBe(1);
+    expect(next.undoDepth()).toBe(0);
   });
 
   it('clears on a redo', () => {

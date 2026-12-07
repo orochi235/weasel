@@ -1,0 +1,48 @@
+/** The stack a last operation's entry lands on, and watching what a run pushes there. */
+import type { History } from '@weasel-js/history';
+
+/** Where an edit lands: the history, or the journal open on it. */
+export type EditStack = Pick<History, 'seal' | 'observe' | 'entries' | 'undo' | 'redo'>;
+
+/** The stack edits on `history` land on now: its active journal while one is open, which takes the entries an
+ *  edit makes until it commits them to `history` as one. */
+export function editStackOf(history: History): EditStack {
+  const journal = history.activeJournal?.();
+  return journal?.isActive() ? journal : history;
+}
+
+/** What a {@link watchEntry} saw: the id of the entry pushed meanwhile when exactly one was, later pushes having
+ *  coalesced into it, and `clean` unless the history changed any other way. */
+export interface Watched { entry: number | null; clean: boolean }
+
+/** Watch `stack` from now until `stop`. Seals first, so the entry stands alone rather than coalescing into the
+ *  one before it. */
+export function watchEntry(stack: EditStack): { stop(): Watched } {
+  stack.seal();
+  let entry: number | null = null;
+  let clean = true;
+  const off = stack.observe((step) => {
+    if (step.kind === 'push' && entry === null && step.entries.length === 1) entry = step.entries[0]!.id;
+    else if (!(step.kind === 'coalesce' && step.entries[0]?.id === entry && entry !== null)) clean = false;
+  });
+  return {
+    stop: () => {
+      off();
+      return clean ? { entry, clean } : { entry: null, clean };
+    },
+  };
+}
+
+/** Run `run`, and what {@link watchEntry} saw it do. */
+export function soleEntry<T>(stack: EditStack, run: () => T): Watched & { out: T } {
+  const watch = watchEntry(stack);
+  let out: T;
+  try {
+    out = run();
+  } catch (err) {
+    watch.stop();
+    throw err;
+  }
+  return { out, ...watch.stop() };
+}
+

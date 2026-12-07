@@ -6,12 +6,14 @@
  * is replayed by its handle (`OngoingHandle.replay`).
  */
 import type { History } from '@weasel-js/history';
-import { nestPrefValues, prefLeaves, prefValueAt, type PrefGroup } from '@weasel-js/prefs-schema';
-import { createEmitter, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
+import { createEmitter, getOwn } from '@weasel-js/registry';
 import type { Action } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { runsInvoker, type ActionTuning } from './tuning';
 import { handleWith } from './handleWith';
+import { editStackOf, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
+import { formValues, leavesOf, withValues } from './lastOperationValues';
 
 /** One operation that can still be adjusted. */
 export interface LastOperation {
@@ -63,16 +65,6 @@ export interface LastOperationHost {
   keep(id: string, params: Readonly<Record<string, unknown>>): boolean;
 }
 
-/** Where an edit lands: the history, or the journal open on it. */
-type EditStack = Pick<History, 'seal' | 'observe' | 'entries' | 'undo' | 'redo'>;
-
-/** The stack edits on `history` land on now: its active journal while one is open, which takes the entries an
- *  edit makes until it commits them to `history` as one. */
-function editStackOf(history: History): EditStack {
-  const journal = history.activeJournal?.();
-  return journal?.isActive() ? journal : history;
-}
-
 interface Held {
   op: LastOperation;
   /** Whether a gesture made it, so leaving the tool that bound that gesture ends it. */
@@ -93,71 +85,6 @@ interface Held {
   /** The scope it ran in, whose leaving ends it. */
   host: LastOperationHost;
   unobserve: () => void;
-}
-
-/** What a {@link watchEntry} saw: the id of the entry pushed meanwhile when exactly one was, later pushes having
- *  coalesced into it, and `clean` unless the history changed any other way. */
-interface Watched { entry: number | null; clean: boolean }
-
-/** Watch `stack` from now until `stop`. Seals first, so the entry stands alone rather than coalescing into the
- *  one before it. */
-function watchEntry(stack: EditStack): { stop(): Watched } {
-  stack.seal();
-  let entry: number | null = null;
-  let clean = true;
-  const off = stack.observe((step) => {
-    if (step.kind === 'push' && entry === null && step.entries.length === 1) entry = step.entries[0]!.id;
-    else if (!(step.kind === 'coalesce' && step.entries[0]?.id === entry && entry !== null)) clean = false;
-  });
-  return {
-    stop: () => {
-      off();
-      return clean ? { entry, clean } : { entry: null, clean };
-    },
-  };
-}
-
-/** Run `run`, and what {@link watchEntry} saw it do. */
-function soleEntry<T>(stack: EditStack, run: () => T): Watched & { out: T } {
-  const watch = watchEntry(stack);
-  let out: T;
-  try {
-    out = run();
-  } catch (err) {
-    watch.stop();
-    throw err;
-  }
-  return { out, ...watch.stop() };
-}
-
-/** One value per leaf of `schema`, by its path: what `read` gives for the path, else the leaf's default. */
-function formValues(schema: PrefGroup, read: (path: string) => unknown): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [path, leaf] of prefLeaves(schema)) {
-    const given = read(path);
-    setOwn(out, path, given !== undefined ? given : leaf.default);
-  }
-  return out;
-}
-
-/** The leaves of nested `params`, read by path. */
-const leavesOf = (params: Readonly<Record<string, unknown>>) => (path: string) => prefValueAt(params, path);
-
-/** `params` with each of `values`, keyed by leaf path, set at its path, copying the groups on the way. */
-function withValues(params: Readonly<Record<string, unknown>> | undefined, values: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const out = { ...params };
-  for (const [path, value] of Object.entries(values)) {
-    const parts = path.split('.');
-    let cursor = out;
-    for (const part of parts.slice(0, -1)) {
-      const branch = getOwn(cursor, part);
-      const copy: Record<string, unknown> = isPlainObject(branch) ? { ...branch } : {};
-      setOwn(cursor, part, copy);
-      cursor = copy;
-    }
-    setOwn(cursor, parts.at(-1)!, value);
-  }
-  return out;
 }
 
 /** The store one actions tree keeps at its root. `onSession` is told when an action's session params change. */
@@ -196,7 +123,8 @@ export class LastOperationKeeper implements LastOperationStore {
     const held = this.held;
     if (!held || this.busy) return false;
     const { stack } = held;
-    const moved = editStackOf(held.history) !== stack;
+    // The scope may have been handed another history since, whose entries the held one's undo would not reach.
+    const moved = held.host.history() !== held.history || editStackOf(held.history) !== stack;
     if (moved || (held.entry !== null && stack.entries().undo.at(-1)?.id !== held.entry)) {
       this.dismiss();
       return false;
