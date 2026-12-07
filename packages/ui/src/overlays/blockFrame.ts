@@ -1,3 +1,4 @@
+import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
 
 /**
@@ -67,7 +68,7 @@ export function containingBlock(el: HTMLElement): Element {
     if (parent === body && getComputedStyle(body).position === 'static' && !holdsPositioned(body)) return root;
     return parent;
   }
-  for (let at = el.parentElement; at && at !== root; at = at.parentElement) {
+  for (let at = drawnParentOf(el); at && at !== root; at = drawnParentOf(at)) {
     if (holdsPositioned(at)) return at;
   }
   return root;

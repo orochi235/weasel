@@ -75,3 +75,10 @@
 .wzl-popover-test-page {
   height: 3000px;
 }
+
+/* A positioned box that neither scales nor clips. */
+.wzl-popover-test-positioned {
+  position: relative;
+  width: 300px;
+  height: 200px;
+}

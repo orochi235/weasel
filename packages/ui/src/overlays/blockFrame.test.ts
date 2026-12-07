@@ -39,6 +39,20 @@ describe('containingBlock', () => {
   });
 });
 
+describe('containingBlock across a shadow root', () => {
+  it("takes a transformed shadow host as a fixed overlay's block", () => {
+    const host = document.createElement('div');
+    host.style.transform = 'translate(40px, 30px)';
+    document.body.append(host);
+    const inner = document.createElement('div');
+    const overlay = document.createElement('div');
+    overlay.style.position = 'fixed';
+    inner.append(overlay);
+    host.attachShadow({ mode: 'open' }).append(inner);
+    expect(containingBlock(overlay)).toBe(host);
+  });
+});
+
 describe('holdsPositioned by will-change', () => {
   it.each(['will-change: transform', 'will-change: opacity, filter', 'will-change: contain'])('holds under %s', (style) => {
     expect(holdsPositioned(fixedUnder(style).host)).toBe(true);

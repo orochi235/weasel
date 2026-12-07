@@ -1,3 +1,5 @@
+import { drawnParentOf } from './drawnParentOf';
+
 // `checkVisibilityCSS` is the option's first name, which browsers before `visibilityProperty` read instead.
 const NATIVE: CheckVisibilityOptions = { visibilityProperty: true, checkVisibilityCSS: true };
 
@@ -30,15 +32,6 @@ function drawnBelow(el: HTMLElement, within: Element | null | undefined): boolea
     if (style.display === 'none' || style.getPropertyValue('content-visibility') === 'hidden') return false;
   }
   return true;
-}
-
-/** The element `el` is drawn inside: the slot it is assigned to, else its parent, and a shadow root's host above
- *  the root's own children. */
-function drawnParentOf(el: Element): Element | null {
-  if (el.assignedSlot) return el.assignedSlot;
-  const parent = el.parentNode;
-  if (parent?.nodeType === Node.DOCUMENT_FRAGMENT_NODE) return (parent as ShadowRoot).host ?? null;
-  return el.parentElement;
 }
 
 /** The image whose `usemap` names the `<map>` holding `area`, or null where none does. */

@@ -1,4 +1,5 @@
 import { createPart } from '@weasel-js/registry';
+import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
 import { blockFrame, clientToBlock, containingBlock, holdsPositioned, isScaled, realRect } from './blockFrame';
 import s from './overlayFrame.module.css';
@@ -27,7 +28,7 @@ const isFrame = (el: Element): el is HTMLElement => isHtmlElement(el) && SIZES.h
 /** The containing block an absolutely positioned child of `el` would have. */
 function blockForChildOf(el: Element): Element {
   const root = el.ownerDocument.documentElement;
-  for (let at: Element | null = el; at && at !== root; at = at.parentElement) {
+  for (let at: Element | null = el; at && at !== root; at = drawnParentOf(at)) {
     if (getComputedStyle(at).position !== 'static' || holdsPositioned(at)) return at;
   }
   return root;
@@ -71,7 +72,7 @@ function visibleRegion(block: Element): Region {
         seen.bottom = Math.min(seen.bottom, top + at.clientHeight * sy);
       }
     }
-    const parent: Element | null = at.parentElement;
+    const parent = drawnParentOf(at);
     if (style.position === 'fixed') at = parent && fixedBlockFrom(parent);
     else if (style.position === 'absolute') at = parent && blockForChildOf(parent);
     else at = parent;
@@ -82,7 +83,7 @@ function visibleRegion(block: Element): Region {
 /** The nearest element from `el` up that is the containing block for fixed descendants, or null for the viewport. */
 function fixedBlockFrom(el: Element): Element | null {
   const root = el.ownerDocument.documentElement;
-  for (let at: Element | null = el; at && at !== root; at = at.parentElement) {
+  for (let at: Element | null = el; at && at !== root; at = drawnParentOf(at)) {
     if (holdsPositioned(at)) return at;
   }
   return null;
