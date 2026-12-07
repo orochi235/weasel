@@ -7,12 +7,13 @@ import {
   nestPrefValues,
   prefDisplayBounds,
   prefLeaves,
+  prefSectionLeaves,
   prefValueAt,
   VERSION_RECORD,
   visiblePrefSubtree,
 } from './helpers';
 import type { PrefGroup } from './groups';
-import type { PrefNumber } from './schema';
+import type { PrefLeaf, PrefNumber } from './schema';
 import { prefUnit, type PrefNumberUnit } from './unit';
 
 const SCHEMA: PrefGroup = {
@@ -322,6 +323,16 @@ describe('prefLeaves', () => {
       '[prefs] schema key "12" is an integer; object key order cannot place it among its siblings',
     );
     expect([...prefLeaves({ name: 'T', children: { '01': leaf, '-1': leaf, '4294967295': leaf } }).keys()]).toEqual(['01', '-1', '4294967295']);
+  });
+
+  it('rejects a leaf, field, or section member keyed like a section path', () => {
+    const leaf = { kind: 'boolean', name: 'L', description: '', default: true } as const;
+    const message = '[prefs] schema key "#look" starts with "#", which marks a section's path';
+    expect(() => prefLeaves({ name: 'T', children: { '#look': leaf } })).toThrow(message);
+    const object = { kind: 'object', name: 'O', description: '', default: {}, children: { edge: { name: 'E', members: { '#look': leaf } } } } as PrefLeaf;
+    expect(() => prefLeaves({ name: 'T', children: { o: object } })).toThrow(message);
+    expect(() => prefSectionLeaves({ look: { name: 'Look', members: { '#look': leaf } } })).toThrow(message);
+    expect(prefSectionLeaves({ '#look': { name: 'Look', members: { look: leaf } } })).toEqual([['look', leaf]]);
   });
 
   it('rejects a top-level key named like the version record', () => {
