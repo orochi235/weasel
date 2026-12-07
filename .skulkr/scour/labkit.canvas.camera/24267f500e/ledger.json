@@ -1,0 +1,632 @@
+{
+ "area": "labkit.canvas.camera",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/canvas/Stage.less",
+  "packages/labkit/src/canvas/Stage.tsx",
+  "packages/labkit/src/canvas/camera.ts",
+  "packages/labkit/src/canvas/cameraContributions.ts",
+  "packages/labkit/src/canvas/cameraGestures.ts",
+  "packages/labkit/src/canvas/cameraRegistry.ts",
+  "packages/labkit/src/canvas/cameraScope.tsx",
+  "packages/labkit/src/canvas/cameraTouch.less",
+  "packages/labkit/src/canvas/cameraView.ts",
+  "packages/labkit/src/canvas/cameraZoom.ts",
+  "packages/labkit/src/canvas/canvasCoords.ts",
+  "packages/labkit/src/canvas/hostBox.ts",
+  "packages/labkit/src/canvas/index.ts",
+  "packages/labkit/src/canvas/orbitZoom.ts",
+  "packages/labkit/src/canvas/useLayerScheduler.ts",
+  "packages/labkit/src/canvas/useThemeColors.ts",
+  "packages/labkit/src/canvas/worldSpec.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0091028,
+   "minutes": 0.1412,
+   "at": "2026-12-06T04:28:50.347Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.308448,
+   "minutes": 2.36955,
+   "at": "2026-12-06T04:31:14.187Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3459728,
+   "minutes": 2.4478666666666666,
+   "at": "2026-12-06T04:33:41.519Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.36479560000000005,
+   "minutes": 2.787516666666667,
+   "at": "2026-12-06T04:36:29.162Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3288336,
+   "minutes": 2.2581333333333333,
+   "at": "2026-12-06T04:38:45.059Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Orbit zoom adapter without home divides current distance by itself, so it always reports 100% and resetting cannot restore the opening magnification",
+   "where": "packages/labkit/src/canvas/orbitZoom.ts:14",
+   "severity": "medium",
+   "scenario": "Orbit mounted without home; zoom commands change distance but displayed zoom stays 100%, and setting 100% uses the new distance as reference",
+   "cause": "reference distance taken from current distance on each read",
+   "confidence": "sure",
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "carried": {
+    "area": "labkit.canvas",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 3,
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "Layer scheduler restores context only on normal return, so a throwing render callback leaves its save and clip on the stack for later redraws",
+   "where": "packages/labkit/src/canvas/useLayerScheduler.ts:80",
+   "severity": "medium",
+   "scenario": "Render callback sets a clip and throws; restore never runs, and a later setTransform does not reset the clip",
+   "cause": "save/restore not wrapped in try/finally",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "labkit.canvas",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "size": "function"
+  },
+  {
+   "id": "D3",
+   "claim": "useRegisteredCamera omits the server snapshot to useSyncExternalStore, so server rendering throws",
+   "where": "packages/labkit/src/canvas/cameraRegistry.ts:40 (useRegisteredCamera)",
+   "severity": "medium",
+   "scenario": "Server render of trial chrome or camera setup with no camera mounted throws instead of returning null",
+   "cause": "missing getServerSnapshot",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "labkit.canvas",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "size": "line"
+  },
+  {
+   "id": "D4",
+   "claim": "Replacing one layer descriptor unnecessarily repaints every visible layer.",
+   "where": "packages/labkit/src/canvas/useLayerScheduler.ts (useLayerScheduler)",
+   "severity": "low",
+   "scenario": "An immutable update replaces the layers array to change one descriptor. All visible layers repaint even when the other layers' render callbacks, visibility, camera, and backing dimensions are unchanged.",
+   "fix": [
+    "packages/labkit/src/canvas/useLayerScheduler.ts"
+   ],
+   "cause": "An effect marks every layer dirty whenever the layers array changes identity.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A drag starting on the outer Stage can pan the inner Stage's camera.",
+   "where": "packages/labkit/src/canvas/cameraScope.tsx:41 (CameraScope)",
+   "severity": "medium",
+   "scenario": "Put a small Stage inside a larger Stage, then drag an exposed part of the outer Stage. Both CameraInputs register their `view` dependency in the same scope. The outer dispatcher still receives its own drag but the shared dependency resolves to the latest registered camera, so the inner Stage moves instead of the outer one.",
+   "fix": [
+    "packages/labkit/src/canvas/CameraInput.tsx",
+    "packages/labkit/src/canvas/Stage.tsx",
+    "packages/labkit/src/canvas/CanvasStack.tsx"
+   ],
+   "size": "design",
+   "cause": "camera dispatchers share camera-specific dependencies",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "In touch-only pinch mode, the browser can cancel a two-finger pan-and-pinch gesture.",
+   "where": "packages/labkit/src/canvas/cameraTouch.less:9 (scroll touch-action rule)",
+   "severity": "medium",
+   "scenario": "Embed a Stage in a scrolling page with `drag: false, pinch: 'touch'`. Put down two fingers and move their midpoint vertically as you spread them. The browser is allowed to start a vertical pan and cancel the pointer stream, cutting off the camera pinch even though the two-finger gesture was assigned to the camera.",
+   "fix": [
+    "packages/labkit/src/canvas/cameraGestures.ts",
+    "packages/labkit/src/canvas/CameraInput.tsx",
+    "packages/labkit/src/canvas/Orbit.tsx"
+   ],
+   "size": "design",
+   "cause": "native panning permission also applies during a pinch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Duplicate camera contribution IDs leave the earlier contribution partially installed.",
+   "where": "packages/labkit/src/canvas/cameraContributions.ts:69 (useCameraContributions)",
+   "severity": "medium",
+   "scenario": "A reusable Stage supplies a contribution with the same ID as one supplied by its host. The map retains only the host's binding entry, but the earlier entry's actions, dependencies and hit tests are still installed. Its hit test can claim a point even though its corresponding binding entry has disappeared. Core's contribution merger rejects duplicate IDs before installation.",
+   "size": "function",
+   "cause": "binding entries and other roles use different duplicate handling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Mounting an unused camera displaces the camera the user last activated.",
+   "where": "packages/labkit/src/canvas/cameraRegistry.ts:58 (usePublishCamera)",
+   "severity": "medium",
+   "scenario": "Use camera A in a trial, then open an optional second camera B without interacting with it. B pushes on top of A even though A's input scope remains active. Lab zoom controls now address B. Continuing to use A does not republish it because A was already active and its subscription only reacts to an inactive-to-active transition.",
+   "size": "function",
+   "cause": "unconditional mount publication overrides an active camera",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The camera transform and coordinate helpers handle invalid zoom differently.",
+   "where": "packages/labkit/src/canvas/worldSpec.ts:49 (applyCamera)",
+   "severity": "low",
+   "scenario": "A custom canvas renderer receives a view with zoom 0 from a saved setting and uses `applyCamera` to draw and `labScreenToWorld` to pick. The drawing transform collapses both axes, while the picking helper normalizes zoom to a positive floor and returns distinct world points. Both paths are documented to share a transform.",
+   "size": "function",
+   "cause": "drawing bypasses view normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Focusing clipped Stage content shifts the DOM without moving the camera.",
+   "where": "packages/labkit/src/canvas/Stage.less:5 (.lk-stage)",
+   "severity": "medium",
+   "scenario": "Put a keyboard-focusable button beyond the right edge of a Stage. Tab to it or call focus on it. The overflow-hidden viewport is a scroll container, so the browser can change its scroll offset to reveal the button. The Stage transform and its camera coordinate mapping remain unchanged, leaving pointer coordinates and overlays out of sync with the content.",
+   "size": "line",
+   "cause": "clipping also enables browser scrolling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A throwing paint callback prevents subsequent layers from painting.",
+   "where": "packages/labkit/src/canvas/useLayerScheduler.ts:80 (useLayerScheduler)",
+   "severity": "medium",
+   "scenario": "A layer throws while drawing a frame, for example after an image source becomes invalid. The scheduler skips its restore and every later layer in that frame. A timed layer that keeps throwing also keeps adding saved canvas states on later ticks without releasing them.",
+   "size": "function",
+   "cause": "layer callback runs without cleanup or isolation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Removing a theme color from the spec leaves it in the returned record.",
+   "where": "packages/labkit/src/canvas/useThemeColors.ts:30 (useThemeColors)",
+   "severity": "low",
+   "scenario": "Switch between two memoized specs from `{ fill, stroke }` to `{ fill }` while the fill resolves to the same color. The hook reuses the old record because it only compares keys in the new spec. A consumer that enumerates the record still sees the removed stroke.",
+   "size": "line",
+   "cause": "equality check ignores removed keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Vertically stretched frames leave the canvas backing store undersampled.",
+   "where": "packages/labkit/src/canvas/hostBox.ts:52 (embedScale)",
+   "severity": "low",
+   "scenario": "Embed a canvas stack in a same-origin iframe scaled by `scaleY(2)`. The frame contributes a scale of 1 because the measurement only reads width. CanvasStack keeps the unscaled backing density, and the compositor stretches each vertical pixel over twice the screen height.",
+   "size": "function",
+   "cause": "frame magnification only measures the horizontal axis",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A collapsed transform produces unusable host dimensions and coordinates.",
+   "where": "packages/labkit/src/canvas/hostBox.ts:27 (hostBox)",
+   "severity": "low",
+   "scenario": "Measure a laid-out camera under a scale(0) animation at its starting frame. Its positive offset width and zero client width produce a scale of zero. hostBox then returns NaN dimensions, and clientToHost divides by zero for forwarded input or other client points. The measurement should represent an unavailable host mapping instead of supplying non-finite camera inputs.",
+   "size": "function",
+   "cause": "zero client scale used as a divisor",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/canvas/CameraInput.tsx"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Clamping zoom can flip the Y axis of a y-up view.",
+   "where": "packages/labkit/src/canvas/cameraView.ts:45 (clampZoomAbout)",
+   "severity": "medium",
+   "scenario": "Pass a previous view at scale {x:1,y:-1} and its next anchored zoom at {x:4,y:-4}, with max 2. The returned scale is {x:2,y:2}. A y-up view should stay y-up at the bound, and the world point at the zoom anchor should stay under that screen point.",
+   "size": "function",
+   "cause": "the X scale and inverse-scale delta are reused for both axes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A NaN zoom request bypasses the advertised camera range.",
+   "where": "packages/labkit/src/canvas/cameraZoom.ts:19 (zoomCameraTo)",
+   "severity": "low",
+   "scenario": "Call the trial's setZoom with NaN, for example from parsing an empty custom zoom field. With a registered camera whose range is 0.1 to 32, both bounds passed to zoomAt become NaN. zoomAt normalizes the result to 1e-9 and hands that out-of-range step to the camera setter. The fallback path without a registered camera also normalizes NaN to the floor, but only the registered path promises bounds and can abruptly send a scene camera to its minimum instead of ignoring the invalid entry.",
+   "size": "line",
+   "cause": "non-finite requested zoom reaches the clamp bounds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An invalid contribution action leaves earlier registrations installed.",
+   "where": "packages/labkit/src/canvas/cameraContributions.ts:51 (useCameraContributions)",
+   "severity": "low",
+   "scenario": "On a mounted parent camera scope, mount a nested camera with contributions containing a valid action followed by an action with an invalid id or default binding. ActionsRegistry.register throws during validation of the second action. The effect never returns its cleanup, so the first action remains in the shared scope after React's error boundary removes the failed camera.",
+   "size": "function",
+   "cause": "registration has no rollback on partial failure",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Removed layers accumulate in the dirty set while the stack stays hidden.",
+   "where": "packages/labkit/src/canvas/useLayerScheduler.ts:50 (useLayerScheduler)",
+   "severity": "low",
+   "scenario": "An offscreen but mounted stack keeps changing layers with new document or item ids. Each commit marks the new ids dirty, the visibility gate prevents the frame from clearing the set, and removing a layer prunes only lastRenderRef. The dirty set grows with every past id for as long as the stack remains hidden.",
+   "size": "line",
+   "cause": "removed dirty ids are retained until paint",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Disabling camera drag lets native scrolling cancel contributed drags.",
+   "where": "packages/labkit/src/canvas/Stage.tsx:153 (Stage)",
+   "severity": "medium",
+   "scenario": "Embed a Stage on a scrolling page with gestures.drag false and a contribution binding a touch drag on an affordance, such as pulling a guide down from a ruler. The dispatcher can claim the drag, but data-lk-touch still allows native vertical panning because it depends only on camera gestures. The browser can cancel the pointer before the guide drag completes. Disabling background pan should still allow the contributed handle to own its touch drag.",
+   "fix": [
+    "packages/labkit/src/canvas/cameraGestures.ts",
+    "packages/labkit/src/canvas/cameraTouch.less",
+    "packages/labkit/src/canvas/CanvasStack.tsx"
+   ],
+   "size": "design",
+   "cause": "touch policy omits contributed drag targets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Orbit zoom reports two different magnifications for the same externally supplied camera.",
+   "where": "packages/labkit/src/canvas/orbitZoom.ts:47 (orbitZoomView)",
+   "severity": "medium",
+   "scenario": "With home at distance 10 and the live camera at distance 5, change maxDistance to 4 while retaining the controlled view. The orbit still reads and renders distance 5. The adapter's get reports 200%, but zoomOf on the very same view clamps distance to 4 and reports 250% to the chrome. The display and zoom commands should read the same effective distance.",
+   "fix": [
+    "packages/labkit/src/canvas/Orbit.tsx"
+   ],
+   "size": "function",
+   "cause": "only the stored-view reader clamps distance",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Canvas redraws retain the previous frame's current path.",
+   "where": "packages/labkit/src/canvas/useLayerScheduler.ts:79 (useLayerScheduler)",
+   "severity": "medium",
+   "scenario": "A timed descriptor uses rect and stroke to paint a rectangle that moves each tick → clearRect removes the pixels, but the second stroke redraws both the old and new rectangles because save and restore do not save the current path. Each paint should start with an empty path.",
+   "size": "line",
+   "cause": "current path survives clearRect and context restore",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A stage's touch policy disables native scrolling inside its overlay.",
+   "where": "packages/labkit/src/canvas/Stage.tsx:153 (Stage)",
+   "severity": "medium",
+   "scenario": "Use the viewport overlay for a native touch control such as a range input that relies on browser touch behavior, or put a nested camera with drag and touch pinch disabled over the stage with no intervening scrolling element → the stage still applies touch-action none to the common ancestor. The browser intersects that policy with the descendant's touch-action auto, so the nested camera cannot hand touch scrolling back to the page.",
+   "fix": [
+    "packages/labkit/src/canvas/cameraTouch.less"
+   ],
+   "size": "design",
+   "cause": "viewport-wide touch policy also governs overlay descendants",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "labkit.canvas",
+ "carried": {
+  "area": "labkit.canvas",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1737634,
+    "minutes": 0.1824,
+    "at": "2026-11-26T05:08:38.018Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 994,
+ "firstArea": "labkit.canvas_2"
+}
