@@ -28,6 +28,7 @@ describe('keepAlpha', () => {
     expect(keepAlpha('#ff0000', '#11223380')).toBe('#ff000080');
     expect(keepAlpha('#ff0000', '#112233')).toBe('#ff0000');
     expect(keepAlpha('#ff0000', 'not a color')).toBe('#ff0000');
+    expect(keepAlpha('#00ff00', 'rgba(255, 0, 0, 0.001)')).toBe('rgb(0 255 0 / 0.001)');
     for (const clear of ['transparent', '#0000', 'rgb(0 0 0 / 0)']) expect(keepAlpha('#ff0000', clear)).toBe('#ff0000');
   });
 });

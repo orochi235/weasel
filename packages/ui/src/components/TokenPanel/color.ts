@@ -41,5 +41,9 @@ export function toHex(value: string): string | null {
 export function keepAlpha(hex: string, value: string): string {
   const alpha = rgbaOf(value)?.[3] ?? 1;
   const picked = tryParseColor(hex);
-  return alpha >= 1 || alpha <= 0 || !picked ? hex : rgbaToHex([picked[0], picked[1], picked[2], alpha]);
+  if (alpha >= 1 || alpha <= 0 || !picked) return hex;
+  const [r, g, b] = picked;
+  // Hex holds alpha in 255ths, which would round an alpha this faint away to nothing.
+  if (Math.round(alpha * 255) === 0) return `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)} / ${alpha})`;
+  return rgbaToHex([r, g, b, alpha]);
 }
