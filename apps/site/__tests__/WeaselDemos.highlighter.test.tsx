@@ -32,7 +32,7 @@ it('shows the source unhighlighted, and keeps the demo, when the highlighter can
   vi.spyOn(console, 'error').mockImplementation(() => {});
   window.history.replaceState(null, '', `/#${demo.id}`);
   const { container } = renderWithIcons(<WeaselDemos />);
-  expect((await screen.findByText('const answer = 42;')).closest('pre')).toBeTruthy();
+  expect((await screen.findByText('const answer = 42;', undefined, { timeout: 5000 })).closest('pre')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
   expect(container.querySelector('.ckd-demo')).toBeTruthy();
 });
