@@ -257,6 +257,14 @@ describe('toolOptionsPrefs: a shared option that is not a number', () => {
     expect(sharedFill(toolOptionsPrefs([plain, tool('c', choice('solid'))])).default).toBe('solid');
   });
 
+  it('throws where two tools store an enum differently, and takes one encoding every tool shares', () => {
+    const encoding = { read: (v: unknown) => (Array.isArray(v) ? 'dashed' : 'solid'), write: (o: string) => (o === 'dashed' ? [4, 2] : undefined) };
+    const encoded = tool('b', { ...choice('solid', 'dashed'), encoding });
+    expect(() => toolOptionsPrefs([tool('a', choice('solid')), encoded])).toThrow(/"fill" is an enum two tools store differently/);
+    expect(() => toolOptionsPrefs([encoded, tool('a', choice('solid'))])).toThrow(/store differently/);
+    expect(sharedFill(toolOptionsPrefs([encoded, tool('c', { ...choice('solid'), encoding })])).encoding).toBe(encoding);
+  });
+
   it('takes the longest maxLength, and none where any tool sets none', () => {
     expect(sharedFill(toolOptionsPrefs([tool('a', text(4)), tool('b', text(10))])).maxLength).toBe(10);
     expect(sharedFill(toolOptionsPrefs([tool('a', text(4)), tool('b', text())])).maxLength).toBeUndefined();

@@ -54,6 +54,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-11-25 (my call, audit round 88): `describeShortcuts` throws for a tool set with the id `other`, which its group
   of tools in no set uses, rather than merging the two or renaming one. An action whose `group` is `other` still lists
   with the ungrouped actions, under the same "Other" heading either would get.
+- 2026-12-07 (my call, scour fix 337): `toolOptionsPrefs` throws for a shared enum two tools store differently, one
+  with an `encoding` and one without or with another, rather than keeping the first tool's storage and repairing the
+  other's stored values away.
 - 2026-11-25 (my call, audit round 88): `toolOptionsPrefs` throws for a host's `shared` default that the shared
   option's leaf would repair (a number past every tool's bounds, an enum value no tool lists), as it throws for a kind
   mismatch, rather than repairing the default or keeping it as given.

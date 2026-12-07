@@ -43,7 +43,7 @@ function widened(key: string, held: PrefLeaf | PrefGroup, next: PrefLeaf | PrefG
     throw new Error(`toolOptionsPrefs: the shared option "${key}" is of kind "${kindOf(held)}" for one tool and "${kindOf(next)}" for another`);
   }
   if (isNumber(held) && isNumber(next)) return widenedNumber(held, next);
-  if (isEnum(held) && isEnum(next)) return widenedEnum(held, next);
+  if (isEnum(held) && isEnum(next)) return widenedEnum(key, held, next);
   if (isString(held) && isString(next)) {
     const { maxLength: _maxLength, ...rest } = held;
     const maxLength = held.maxLength === undefined || next.maxLength === undefined ? undefined : Math.max(held.maxLength, next.maxLength);
@@ -79,7 +79,10 @@ function namedShape(map: unknown): unknown {
 
 /** Every tool's choices, and clearable with no default where any tool's leaf is: a default would bring a choice back
  *  the moment a clearing tool cleared the field. */
-function widenedEnum(held: PrefEnum, next: PrefEnum): PrefEnum {
+function widenedEnum(key: string, held: PrefEnum, next: PrefEnum): PrefEnum {
+  if (held.encoding !== next.encoding) {
+    throw new Error(`toolOptionsPrefs: the shared option "${key}" is an enum two tools store differently (its \`encoding\`), and a store repairing one's values would lose the other's`);
+  }
   const have = new Set(held.options.map((o) => o.value));
   const options = [...held.options, ...next.options.filter((o) => !have.has(o.value))];
   const clearable = held.clearable === true || next.clearable === true;
@@ -146,7 +149,8 @@ function placeToolGroup(children: Record<string, PrefLeaf | PrefGroup>, toolId: 
  * gives it. A shared number takes the widest bounds of the tools naming it, a
  * `step`, `scale` or bound read from the holder only where they agree, every
  * tool's `stops`, and `clearable` where any is; each tool reads it held to its own; a shared enum takes every tool's
- * options and is `clearable`, with no default, where any tool's is; a shared string takes the longest
+ * options and is `clearable`, with no default, where any tool's is, and must be stored alike (one `encoding`, or
+ * none) by every tool; a shared string takes the longest
  * `maxLength`; any other shared kind must be declared alike by every tool, wording aside. Throws where tools name one
  * shared key as leaves of different kinds or declare another kind differently, the host gives one a default its leaf
  * does not take or a default for a key no tool shares, or two tools of one id declare different options; one tool
