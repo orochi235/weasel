@@ -28,6 +28,21 @@ describe('createDomFocusScope', () => {
     expect(scope.tabOrder().map((e) => e.id)).toEqual(['a', 'b']);
   });
 
+  it('stops on an image map link where the image using its map is drawn', () => {
+    // As a browser answers: an area has no box, so checkVisibility is false for it.
+    const proto = HTMLElement.prototype as { checkVisibility?: () => boolean };
+    proto.checkVisibility = function (this: HTMLElement) { return this.localName !== 'area' && !this.closest('[style*="none"]'); };
+    try {
+      const { scope } = mount(`
+        <img src="x.png" usemap="#m" alt=""><map name="m"><area id="in" href="#a" alt="a"></map>
+        <map name="unused"><area id="orphan" href="#b" alt="b"></map>
+        <div style="display: none"><img src="y.png" usemap="#gone" alt=""></div><map name="gone"><area id="hid" href="#c" alt="c"></map>`);
+      expect(scope.tabOrder().map((e) => e.id)).toEqual(['in']);
+    } finally {
+      delete proto.checkVisibility;
+    }
+  });
+
   it('stops on an audio or video player that shows its controls, as Tab does', () => {
     const { scope } = mount('<button id="a">a</button><video id="v" controls></video><audio id="s"></audio><audio id="m" controls></audio>');
     expect(scope.tabOrder().map((e) => e.id)).toEqual(['a', 'v', 'm']);
