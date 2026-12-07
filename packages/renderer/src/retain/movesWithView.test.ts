@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getMarker, registerMarker } from '@weasel-js/stroke';
 import type { DrawCommand } from '../DrawCommand';
+import { registerPaintDrawKind } from '../paintKinds';
 import { movesWithView } from './movesWithView';
 
 const path = (): DrawCommand => ({
@@ -27,6 +28,27 @@ describe('movesWithView, marker heads', () => {
       }
     } finally {
       screen();
+    }
+  });
+});
+
+describe('movesWithView, a registered paint kind', () => {
+  it('holds a local-unit paint still when its kind is screenAnchored', () => {
+    const fill = (): DrawCommand => ({
+      kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 },
+      fill: { paint: { kind: 'test-screen-stripes', units: 'local' } },
+    } as unknown as DrawCommand);
+    const plain = registerPaintDrawKind({ id: 'test-screen-stripes' });
+    try {
+      expect(movesWithView([fill()], true)).toBe(true);
+    } finally {
+      plain();
+    }
+    const anchored = registerPaintDrawKind({ id: 'test-screen-stripes', screenAnchored: true });
+    try {
+      expect(movesWithView([fill()], true)).toBe(false);
+    } finally {
+      anchored();
     }
   });
 });

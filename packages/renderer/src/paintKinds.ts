@@ -146,6 +146,9 @@ export interface PaintDrawKind {
    * its own is compiled as it is.
    */
   programs?: Readonly<Record<string, ProgramSource>>;
+  /** The fragment reads its screen position (WGSL's `PaintVaryings.screen`, GLSL's `gl_FragCoord`), so its output
+   *  cannot move with a pan, whatever its `units`: a retained group painting with it is drawn again instead. */
+  screenAnchored?: boolean;
 }
 
 const KINDS = createReflectable<PaintDrawKind>({ name: 'draw kinds' });
