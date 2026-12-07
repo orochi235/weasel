@@ -104,7 +104,10 @@ describe('createPixelSource', () => {
     const frames: (() => void)[] = [];
     const { source } = fakeSource();
     let current: CanvasSource | null = source;
-    const pixels = createPixelSource<null>({ source: () => current, onFrame: (r) => frames.push(r) });
+    const pixels = createPixelSource<null>({
+      source: () => current,
+      onFrame: (r) => frames.push(r),
+    });
     const { clearRect, restore } = recordingContext();
     pixels.attach(document.createElement('div'), request);
     frames.shift()?.();
@@ -246,7 +249,10 @@ describe('createPixelSource', () => {
   });
 
   it('captures nothing from a canvas whose box has no area', async () => {
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close() {} })));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ close() {} })),
+    );
     const { source } = fakeSource();
     const hidden = { ...source, box: () => ({ x: 0, y: 0, width: 0, height: 0 }) } as CanvasSource;
     const pixels = createPixelSource<null>({ source: hidden, onFrame: () => {} });
