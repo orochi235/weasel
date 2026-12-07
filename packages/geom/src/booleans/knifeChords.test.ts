@@ -37,4 +37,14 @@ describe('splitPathByPolyline chords and loops', () => {
     expect(pieces).toHaveLength(2);
     expect(pieces.filter((p) => pathContainsPoint(p, 4.3, 3, FINE) && pathContainsPoint(p, 8, 8, FINE))).toHaveLength(0);
   });
+
+  it('cuts a cap off a hole along a chord from the hole back to it', () => {
+    const annulus = square(3, 7, 7, 3, square(0, 0, 10, 10)).build();
+    const pieces = splitPathByPolyline(annulus, [P(4, 4), P(4, 2), P(6, 2), P(6, 4)])!;
+    expect(pieces).toHaveLength(2);
+    expect(filledBy(pieces, 5, 5)).toBe(0);
+    expect(filledBy(pieces, 5, 2.5)).toBe(1);
+    expect(filledBy(pieces, 1, 1)).toBe(1);
+    expect(filledBy(pieces, 5, 1)).toBe(1);
+  });
 });

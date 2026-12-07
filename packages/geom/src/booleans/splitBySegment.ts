@@ -123,14 +123,17 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
 
   const { loops, untouched } = traceLoops(boundaries, partner, chord);
 
-  const islands = untouched.filter((c) => signedArea(c) > 0);
-  // Islands are offered as homes too, so an untouched hole inside one stays its hole.
-  const traced = assembleRegions([...loops, ...islands], untouched.filter((c) => signedArea(c) < 0))
-    .slice(0, loops.length);
   const minArea = negligibleArea(boundaries);
+  const islands = untouched.filter((c) => signedArea(c) > 0);
+  // A chord from a hole back to a hole traces a hole: the hole it widens.
+  const outers = loops.filter((c) => signedArea(c) > 0);
+  const tracedHoles = loops.filter((c) => signedArea(c) < -minArea);
+  // Islands are offered as homes too, so a hole inside one stays its hole.
+  const holes = [...untouched.filter((c) => signedArea(c) < 0), ...tracedHoles];
+  const traced = assembleRegions([...outers, ...islands], holes).slice(0, outers.length);
   const regions: Contour[][] = traced.filter((r) => Math.abs(regionArea(r)) > minArea);
   if (islands.length > 0) {
-    const leftover = untouched.filter((c) => !traced.some((r) => r.includes(c)));
+    const leftover = [...untouched, ...tracedHoles].filter((c) => !traced.some((r) => r.includes(c)));
     regions.push(leftover);
   }
   const pieces: Path[] = regions.map((r) => toPath(r, outRule));
