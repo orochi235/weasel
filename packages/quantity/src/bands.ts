@@ -21,8 +21,9 @@ export interface Band<T, F extends Quantity = number> {
 
 /** Pins the first band's start to `min`; leaves the rest alone. */
 export function normalizeBands<T>(value: readonly Band<T>[], min: number): Band<T>[] {
+  if (value.length === 0 || value[0].from === min) return value as Band<T>[];
   const bands = value.map((b) => ({ ...b }));
-  if (bands.length > 0) bands[0].from = min;
+  bands[0].from = min;
   return bands;
 }
 
@@ -50,6 +51,7 @@ export function bandIndexAt<T>(bands: readonly Band<T>[], value: number, min: nu
 
 /** `bands` with seam *k* moved to `seams[k]`, each band keeping its payload and lock. */
 export function withSeams<T>(bands: readonly Band<T>[], seams: readonly number[]): Band<T>[] {
+  if (bands.every((b, i) => i === 0 || b.from === seams[i - 1])) return bands as Band<T>[];
   return bands.map((b, i) => (i === 0 ? { ...b } : { ...b, from: seams[i - 1]! }));
 }
 

@@ -8,6 +8,7 @@ import {
   bandIndexAt,
   splitBands,
   toggleLock,
+  withSeams,
   type Band,
 } from './bands';
 
@@ -39,6 +40,19 @@ describe('normalizeBands', () => {
 
   it('tolerates an empty list', () => {
     expect(normalizeBands([], MIN)).toEqual([]);
+  });
+
+  it('returns the list it was given when the first band already starts at min', () => {
+    const value = [{ from: 0, data: 'a' }];
+    expect(normalizeBands(value, 0)).toBe(value);
+  });
+});
+
+describe('withSeams', () => {
+  it('moves each seam, and returns the list it was given when none moves', () => {
+    const value = [{ from: 0, data: 'a' }, { from: 10, data: 'b' }];
+    expect(withSeams(value, [10])).toBe(value);
+    expect(withSeams(value, [12])).toEqual([{ from: 0, data: 'a' }, { from: 12, data: 'b' }]);
   });
 });
 
