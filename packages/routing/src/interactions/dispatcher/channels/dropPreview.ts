@@ -18,20 +18,23 @@ export interface DropPreview {
   end(): void;
 }
 
-function keyOf(event: Extract<InputEvent, { kind: 'drop' }>, winner: ResolveOnlyResult): string {
+/** What a preview shows from besides its params: the view it runs in, as two views can resolve one action at one point. */
+function keyOf(event: Extract<InputEvent, { kind: 'drop' }>, winner: ResolveOnlyResult, viewId: string | null | undefined): string {
   const mods = [event.altKey, event.ctrlKey, event.metaKey, event.shiftKey].map(Number).join('');
   const mimes = event.items.map((it) => it.mime).join(',');
-  return `${winner.actionId}|${event.x},${event.y}|${mods}|${mimes}`;
+  return `${winner.actionId}|${String(viewId)}|${event.x},${event.y}|${mods}|${mimes}`;
 }
 
 export function dropPreview(): DropPreview {
   let key: string | null = null;
   let params: Record<string, unknown> | undefined;
+  let shownAction: ResolveOnlyResult['action'] | null = null;
   let stop: (() => void) | null = null;
 
   const end = () => {
     key = null;
     params = undefined;
+    shownAction = null;
     const s = stop;
     stop = null;
     if (!s) return;
@@ -43,12 +46,13 @@ export function dropPreview(): DropPreview {
   };
 
   const show: DropPreview['show'] = (event, winner, ctx) => {
-    const next = keyOf(event, winner);
+    const next = keyOf(event, winner, ctx.viewId);
     // Params compare by value: a thunk may build a fresh object each call.
-    if (next === key && deepEqual(params, winner.params)) return;
+    if (next === key && winner.action === shownAction && deepEqual(params, winner.params)) return;
     end();
     key = next;
     params = winner.params;
+    shownAction = winner.action;
     const { action } = winner;
     if (!action.preview) return;
     try {

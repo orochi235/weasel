@@ -36,4 +36,11 @@ describe('dropPreview', () => {
     shown.show(event, winner({ size: { w: 1 } }), ctx);
     expect(preview).toHaveBeenCalledTimes(1);
   });
+
+  it('asks again in the view a drag moves into, though it resolves the same action and params at the same point', () => {
+    const { preview, winner, ctx, shown } = setup();
+    shown.show(event, winner({ size: 1 }), { ...ctx, viewId: 'a' });
+    shown.show(event, winner({ size: 1 }), { ...ctx, viewId: 'b' });
+    expect(preview).toHaveBeenCalledTimes(2);
+  });
 });
