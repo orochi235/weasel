@@ -150,7 +150,7 @@ export function placedGlyphOutline(
 ): PolygonPath | null {
   const d = faceOutlineD(g);
   if (d === null) {
-    if (!blankFallback && hasGlyphQuad(g)) {
+    if (!blankFallback && (hasGlyphQuad(g) || bakePending(g))) {
       const { family, weight, style } = g.resolved.resolved;
       throw new TextOutlinesError('no-outlines', family, weight, style,
         `some of the text's characters are drawn by the fallback face ${family} ${weight}/${style}, `
@@ -159,6 +159,11 @@ export function placedGlyphOutline(
     return null;
   }
   return glyphOutlineAt(d, g, dx, dy);
+}
+
+/** Whether `g` is a glyph the canvas tier has measured and not yet baked, so has no quad yet but will. */
+function bakePending(g: PlacedGlyph): boolean {
+  return g.font !== null && g.glyph !== null && g.glyph.page < 0;
 }
 
 /**
