@@ -68,15 +68,18 @@ export interface ConstrainedNodeEdit {
 /**
  * `worldPath`, an edit of `node`'s committed path, finished so the node's
  * constraints hold. Null when they cannot. A node with no constraints gets
- * `worldPath` back as it is.
+ * `worldPath` back as it is. `before` is the path the edit was made from, as
+ * path edit shows it — a representation's edit path, whose anchors the
+ * constraints number; absent, the node's drawn path.
  */
 export function constrainNodeEdit(
   node: EditableShape | null | undefined,
   worldPath: PolygonPath,
   origins?: readonly (PointOrigin | null)[],
+  before: PolygonPath | null = resolveEditablePathOf(node),
 ): ConstrainedNodeEdit | null {
   const constraints = constraintsOf(node?.data);
-  const before = constraints.length > 0 ? resolveEditablePathOf(node) : null;
+  if (constraints.length === 0) before = null;
   if (!before) return { path: worldPath, constraints };
   const edit = constrainPathEdit(before, worldPath, constraints, { origins, axisAngle: constraintAxisOf(node) });
   if (!edit.converged) return null;
@@ -84,16 +87,16 @@ export function constrainNodeEdit(
 }
 
 /**
- * `node`'s path moved the least that makes `constraints` hold, and the
- * indices of those in conflict in the path it answers, as
- * {@link conflictsIn} reads them. When they cannot all hold the path is the
- * node's own, unmoved.
+ * `path`, the node's path as path edit shows it (its drawn path by default),
+ * moved the least that makes `constraints` hold, and the indices of those in
+ * conflict in the path it answers, as {@link conflictsIn} reads them. When
+ * they cannot all hold the path is `path`, unmoved.
  */
 export function solveNodeConstraints(
   node: EditableShape | null | undefined,
   constraints: readonly PathConstraint[],
+  path: PolygonPath | null = resolveEditablePathOf(node),
 ): { path: PolygonPath; conflicts: number[] } | null {
-  const path = resolveEditablePathOf(node);
   if (!path) return null;
   const axisAngle = constraintAxisOf(node);
   const solved = solvePathConstraints(path, constraints, { axisAngle });

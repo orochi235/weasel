@@ -7,8 +7,8 @@ import {
 import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import {
-  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, type EditAnchorsDep, type NodeId, type PathEditMark,
-  type SelectionApi, type AnyScene,
+  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, type EditAnchorsDep, type NodeId, type PathEditExtension,
+  type PathEditMark, type SelectionApi, type AnyScene,
 } from '@weasel-js/core';
 import { deleteAnchorsAction, selectAnchorAction } from '../pathEdit/anchorEditing';
 import { editAnchorsAction } from '../pathEdit/editAnchors/editAnchors';
@@ -19,6 +19,8 @@ import {
 import { constrainAnchorsAction, deleteConstraintAction, unconstrainAnchorsAction } from './anchorConstraints';
 import { createConstraintsExtension, selectedConstraintOf, setConstraints } from './constraintsExtension';
 import { constraintConflictsOf } from './pathConstraints';
+import { spiroExtension } from '../spiro/spiroRepresentation';
+import { spiroNodeData, spiroOf } from '../spiro/spiroShape';
 
 type Data = { constraints?: PathConstraint[] };
 
@@ -33,16 +35,20 @@ const cross = (p: { x: number; y: number }[], [a, b]: number[], [c, d]: number[]
 const SQUARE = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]) as PolygonPath;
 
 /** `pose`, a 100-unit square at the origin by default, as a polygon pose in edit mode, carrying `constraints`. */
-function setup(constraints: PathConstraint[] = PARALLELOGRAM, pose: PolygonPath = SQUARE) {
+function setup(
+  constraints: PathConstraint[] = PARALLELOGRAM,
+  pose: PolygonPath = SQUARE,
+  more: { extensions?: PathEditExtension[]; data?: object } = {},
+) {
   const scene = createScene<Data, 'main', PolygonPath>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
   const id = scene.add({
     kind: 'mark', layer: 'main',
     pose,
-    data: { constraints },
+    data: { ...more.data, constraints },
   });
   let selected: ReadonlySet<number> = new Set();
   let selectedMark: PathEditMark | null = null;
-  const extensions = [createConstraintsExtension()];
+  const extensions = [createConstraintsExtension(), ...(more.extensions ?? [])];
   const state: EditAnchorsStateRef = {
     getEditingId: () => id,
     setEditingId: () => {},
@@ -191,6 +197,22 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     t.select(2, 3, 1, 0);
     t.run(constrainAnchorsAction, { kind: 'parallel' });
     expect(t.constraints()).toEqual(held);
+  });
+
+  it('constrains a spiro\'s selected control points, not the drawn curve\'s anchors of the same numbers', () => {
+    const { path, representation } = spiroNodeData([{
+      points: [{ x: 0, y: 0, kind: 'smooth' }, { x: 60, y: 40, kind: 'smooth' }, { x: 120, y: 0, kind: 'smooth' }],
+      closed: false,
+    }]);
+    const t = setup([], path, { extensions: [spiroExtension], data: { representation } });
+    expect(pathAnchorPoints(path).length).toBeGreaterThan(3);
+    t.select(0, 1);
+    t.run(constrainAnchorsAction, { kind: 'horizontal' });
+    expect(t.constraints()).toEqual([{ kind: 'horizontal', segment: [0, 1] }]);
+    const controls = pathAnchorPoints(t.dep().getEditablePath(t.id) as PolygonPath);
+    expect(controls).toHaveLength(3);
+    expect(controls[0].y).toBeCloseTo(controls[1].y, 3);
+    expect(spiroOf(t.scene.get(t.id)!.data)).not.toBeNull();
   });
 
   it('keeps a conflicting constraint unsolved and reports it, leaving the path as it was', () => {

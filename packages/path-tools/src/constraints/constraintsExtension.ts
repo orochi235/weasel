@@ -35,7 +35,8 @@ export function editedPath(dep: EditAnchorsDep): PolygonPath | null {
  */
 export function setConstraints(dep: EditAnchorsDep, constraints: readonly PathConstraint[], label: string): number[] | null {
   const node = dep.getNodeShape(dep.editingId);
-  const solved = node && dep.store ? solveNodeConstraints(node, constraints) : null;
+  // The edit path, which the selected anchors number: a representation's control path, not its drawn curve.
+  const solved = node && dep.store ? solveNodeConstraints(node, constraints, editedPath(dep)) : null;
   if (!solved) return null;
   dep.setSelectedMark?.(null);
   dep.store!(dep.editingId, solved.path, label, { constraints: [...constraints] });
@@ -87,7 +88,7 @@ export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> 
       const current = constraintsOf(target.node.data);
       if (index >= current.length) return;
       const kept = current.filter((_, i) => i !== index);
-      const solved = solveNodeConstraints(target.node, kept);
+      const solved = solveNodeConstraints(target.node, kept, target.path);
       if (solved) store(target.id, solved.path, 'Delete constraint', { constraints: kept });
     },
     finishEdit(node, worldPath, origins, ctx) {
@@ -98,7 +99,7 @@ export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> 
           ? { path: linked.path, others: linked.others }
           : { path: linked.path, data: { constraints: linked.constraints }, others: linked.others };
       }
-      const done = constrainNodeEdit(node, worldPath, origins);
+      const done = constrainNodeEdit(node, worldPath, origins, ctx ? ctx.path(ctx.id) : undefined);
       if (!done) return null;
       return done.constraints === constraintsOf(node.data)
         ? { path: done.path }
