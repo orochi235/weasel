@@ -13,17 +13,13 @@ const NOTHING_OFF = (): void => {};
  *  renders one answer and never revises it. */
 function useMarkVersion(api: AnnotationsApi | null): void {
   // Called on `api`, as every other read is: an implementation's `subscribe` may need its receiver.
-  const subscribe = useCallback(
-    (fn: () => void) => (api ? api.subscribe(fn) : NOTHING_OFF),
-    [api],
-  );
+  const subscribe = useCallback((fn: () => void) => (api ? api.subscribe(fn) : NOTHING_OFF), [api]);
   useSyncExternalStore(
     subscribe,
     () => api?.version() ?? 0,
     () => 0,
   );
 }
-
 
 /** The marks on this trial's targets. Reached through a hook rather than the
  *  chrome context, which carries no instrument state — a sidebar panel listing

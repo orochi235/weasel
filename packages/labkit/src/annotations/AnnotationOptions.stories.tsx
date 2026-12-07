@@ -54,7 +54,9 @@ function instrument(tool: string, select: boolean) {
       </div>
     ),
     annotations: {
-      targets: (_state, _config, trial) => [{ id: 'pane', ref: paneOf(trial.id), content: CONTENT }],
+      targets: (_state, _config, trial) => [
+        { id: 'pane', ref: paneOf(trial.id), content: CONTENT },
+      ],
     },
   });
 }

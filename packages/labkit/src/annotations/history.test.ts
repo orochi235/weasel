@@ -123,7 +123,7 @@ describe('undo across targets', () => {
     expect(s.get(right)?.title).toBe('between');
   });
 
-  it('keeps a keyed write made after a change elsewhere in the trial out of the earlier one\'s step', () => {
+  it("keeps a keyed write made after a change elsewhere in the trial out of the earlier one's step", () => {
     const s = store();
     const left = s.add({ ...MARK, target: 'left' });
     s.update(left, { title: 'a' }, { coalesceKey: 'k' });

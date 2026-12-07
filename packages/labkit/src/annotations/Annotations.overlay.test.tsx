@@ -16,8 +16,8 @@ import { SurfaceCanvasContext, SurfaceContext } from '../surface/SurfaceContext'
 import type { SurfaceClear, SurfaceHandle } from '../surface/useTiledSurface';
 import { useTiledSurface } from '../surface/useTiledSurface';
 import { insertedGeometry } from './AnnotationOverlay';
-import { Harness, stubBox } from './overlay.fixture';
 import { AnnotationTargets } from './AnnotationTargets';
+import { Harness, stubBox } from './overlay.fixture';
 import { createMarkStore } from './store';
 import type { AnnotationsCapability, AnnotationTarget } from './types';
 

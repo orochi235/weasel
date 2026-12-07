@@ -11,6 +11,7 @@ export function useOverlayTile(
   const lastTile = useRef<HTMLElement | null>(null);
   const release = useRef<(() => void) | null>(null);
   const [registered, setRegistered] = useState(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- every commit: a ref attaches at one nothing signals, and the state moves only when the element does
   useEffect(() => {
     const el = ref.current ?? null;
     if (el === lastTile.current) return;

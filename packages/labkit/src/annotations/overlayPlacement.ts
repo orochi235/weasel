@@ -37,23 +37,25 @@ export function useOverlayPlacement(
 ): Placement | null {
   const [placement, setPlacement] = useState<Placement | null>(null);
   useEffect(() => {
-    if (!registered) setPlacement(null);
-  }, [registered]);
-  useEffect(
-    () =>
-      surface?.registerPainter(tileId, (rect, frame) => {
-        const next: Placement = { rect, visible: frame.visible.get(tileId) ?? rect };
-        setPlacement((prev) => (samePlacement(prev, next) ? prev : next));
-        // After the surface commits the placement: the renderer reads its
-        // position from the last render, so a redraw landing first repaints the
-        // tile where it was — after this frame's clear, which leaves a ghost.
-        // The shared buffer was cleared if it resized this frame; this pane's
-        // own loop has no way to know that.
-        return () => repaintFor(frame.visible);
-      }),
-    [surface, tileId, repaintFor],
-  );
-  return registered ? placement : null;
+    if (!surface || !registered) return;
+    const off = surface.registerPainter(tileId, (rect, frame) => {
+      const next: Placement = { rect, visible: frame.visible.get(tileId) ?? rect };
+      setPlacement((prev) => (samePlacement(prev, next) ? prev : next));
+      // After the surface commits the placement: the renderer reads its
+      // position from the last render, so a redraw landing first repaints the
+      // tile where it was — after this frame's clear, which leaves a ghost.
+      // The shared buffer was cleared if it resized this frame; this pane's
+      // own loop has no way to know that.
+      return () => repaintFor(frame.visible);
+    });
+    // The frame the tile's registration asked for may have run before this painter was there to hear it.
+    surface.invalidate(tileId);
+    return () => {
+      off();
+      setPlacement(null);
+    };
+  }, [surface, tileId, repaintFor, registered]);
+  return placement;
 }
 
 /** The pane's camera at `placement`, repainting when it moves under a still

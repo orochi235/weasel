@@ -1,7 +1,7 @@
+import { useLatest } from '@weasel-js/core';
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { Callout } from '@weasel-js/ui/components/Callout';
 import { Icon } from '@weasel-js/ui/components/Icon';
-import { useLatest } from '@weasel-js/core';
 import { useId, useState } from 'react';
 import { icon } from '../icons.gen';
 import { useAnnotationsOptional } from './AnnotationsContext';

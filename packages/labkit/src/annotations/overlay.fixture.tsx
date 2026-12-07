@@ -8,7 +8,13 @@ import { AnnotationTargets } from './AnnotationTargets';
 import { createMarkStore } from './store';
 import type { AnnotationsCapability, AnnotationTarget } from './types';
 
-export function stubBox(el: HTMLElement, left: number, top: number, width: number, height: number): void {
+export function stubBox(
+  el: HTMLElement,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+): void {
   vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
     left,
     top,
@@ -107,4 +113,3 @@ export function Harness({
     </SurfaceContext.Provider>
   );
 }
-

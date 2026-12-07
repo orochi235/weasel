@@ -121,7 +121,7 @@ export function AnnotationOverlay({
         hidden={!inScope || !(visible.width > 0 && visible.height > 0)}
         role="application"
         aria-label={`Annotations on ${id}`}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: role="application" IS the interactive case — a region with its own keymap. The rule's allowed-role list stops at the native widget roles and does not include it, and the gesture dispatcher listens on this element, so without focus no tool's keyboard binding ever fires.
+        // A region with its own keymap: the gesture dispatcher listens here, so without focus no tool's key binding fires.
         tabIndex={idle ? undefined : 0}
         style={box}
       />

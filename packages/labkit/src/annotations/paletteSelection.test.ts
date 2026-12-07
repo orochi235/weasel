@@ -77,9 +77,9 @@ describe('the selection the palette restyles', () => {
       store.setSelection(ids);
       return selectionToRestyle([{ trialId: 't', store, meaning: () => meaning }], 't');
     };
-    expect(Object.keys(selectionBar(pick([flagged]), createMarkGesture('t'))?.schema.children ?? {})).not.toContain(
-      'color',
-    );
+    expect(
+      Object.keys(selectionBar(pick([flagged]), createMarkGesture('t'))?.schema.children ?? {}),
+    ).not.toContain('color');
     selectionBar(pick([flagged, plain]), createMarkGesture('t'))?.onChange('color', '#00ff00');
     expect(store.get(flagged)?.color).toBeUndefined();
     expect(store.get(plain)?.color).toBe('#00ff00');

@@ -85,7 +85,8 @@ function surfaceFor(clears: SurfaceClear[]): SurfaceHandle {
 
 const target: AnnotationTarget = {
   id: 'pane',
-  ref: { current: null },
+  // An element, since a pane with none registered has nowhere to be.
+  ref: { current: document.createElement('div') },
   content: { width: 100, height: 50 },
   positionDependsOn: ['k'],
 };

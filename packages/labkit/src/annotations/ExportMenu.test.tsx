@@ -192,7 +192,9 @@ describe('<ExportMenu>', () => {
 
 describe('<ExportMenu> with a target whose id is the empty string', () => {
   it('captures it', async () => {
-    const store = createMarkStore({ targets: () => [{ id: '', content: { width: 10, height: 10 } }] });
+    const store = createMarkStore({
+      targets: () => [{ id: '', content: { width: 10, height: 10 } }],
+    });
     const capture = vi.fn(async (target: string) => ({
       target,
       blob: new Blob(['x'], { type: 'image/png' }),

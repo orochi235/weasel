@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { type RefObject, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnnotationTargets } from './AnnotationTargets';
@@ -121,7 +121,7 @@ describe('AnnotationTargets', () => {
     expect(asked.mock.calls.length).toBe(before + 1);
   });
 
-  it('asks for its targets again when a scroller inside a target\'s shadow root scrolls', () => {
+  it("asks for its targets again when a scroller inside a target's shadow root scrolls", () => {
     stubObserver();
     const asked = vi.fn();
     const store = createMarkStore({ targets: () => [] });
@@ -200,7 +200,7 @@ describe('AnnotationTargets', () => {
     const before = asked.mock.calls.length;
     act(() => reveal());
     const pane = await findByTestId('pane');
-    await vi.waitFor(() => expect(asked.mock.calls.length).toBeGreaterThan(before));
+    await waitFor(() => expect(asked.mock.calls.length).toBeGreaterThan(before));
     expect(observed.has(pane)).toBe(true);
   });
 

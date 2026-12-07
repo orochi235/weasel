@@ -23,9 +23,13 @@ const reaches = (shapes: ReturnType<typeof nodeShapesOf>) =>
   shapeCoversPoint(point, pose, 54, 50, { scale: 1, shapes });
 
 it("picks a point mark by its ring in a mark scene, and leaves other scenes' shapes alone", () => {
-  const store = createMarkStore({ targets: () => [{ id: 't', content: { width: 100, height: 100 } }] });
+  const store = createMarkStore({
+    targets: () => [{ id: 't', content: { width: 100, height: 100 } }],
+  });
   expect(reaches(nodeShapesOf(store.openScene('t')))).toBe(true);
-  const other = createScene<AnnotationData, 'marks', WorldRect>({ systemLayers: [{ id: 'marks' }] });
+  const other = createScene<AnnotationData, 'marks', WorldRect>({
+    systemLayers: [{ id: 'marks' }],
+  });
   expect(reaches(nodeShapesOf(other))).toBe(false);
   expect(reaches(defaultNodeShapes)).toBe(false);
 });

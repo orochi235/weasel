@@ -78,7 +78,8 @@ export function useTargetChanges(
     for (const el of [...sizes.current.keys()]) {
       if (live.has(el as HTMLElement)) continue;
       ro.unobserve(el);
-      for (const r of scrollRoots.current.get(el) ?? []) r.removeEventListener('scroll', bump, true);
+      for (const r of scrollRoots.current.get(el) ?? [])
+        r.removeEventListener('scroll', bump, true);
       scrollRoots.current.delete(el);
       sizes.current.delete(el);
     }
@@ -112,7 +113,8 @@ function useAttachWatch(
   // Every commit, as the observing above: which refs are empty changes with no signal here.
   useEffect(() => {
     empty.current = refs.filter((r) => r.current === null);
-    const want = empty.current.length > 0 && scope !== null && typeof MutationObserver !== 'undefined';
+    const want =
+      empty.current.length > 0 && scope !== null && typeof MutationObserver !== 'undefined';
     if (watching.current && (!want || watching.current.scope !== scope)) {
       watching.current.observer.disconnect();
       watching.current = null;
@@ -121,7 +123,7 @@ function useAttachWatch(
     const observer = new MutationObserver(() => {
       if (empty.current.some((r) => r.current !== null)) bump();
     });
-    observer.observe(scope, { childList: true, subtree: true });
+    observer.observe(scope, { childList: true, subtree: true }); // eslint-disable-line weasel/effect-cleanup -- disconnected above once no ref waits, and on unmount
     watching.current = { observer, scope };
   });
 }

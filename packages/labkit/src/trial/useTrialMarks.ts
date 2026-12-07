@@ -115,7 +115,7 @@ export function useTrialMarks({
   // biome-ignore lint/correctness/useExhaustiveDependencies: these are what `targets` and `config` answer from — the signal, not values this reads
   useLayoutEffect(() => {
     targetsChanged();
-  }, [record.state, record.view, config, annotationsCap]);
+  }, [targetsChanged, record.state, record.view, config, annotationsCap]);
   const provided = useMemo<AnnotationsApi>(
     () => ({
       ...annotations,
