@@ -91,15 +91,21 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
   const status = () => (spec() ? true : NO_SCENE);
   if (!onFrame) return { ...source, status };
   let seen: View | null = null;
+  // Runs while any lens is attached, whatever the spec holds now: it can turn back into a camera thunk later.
   const follow = () => {
-    const s = spec();
-    if (source.cells().size === 0 || !s || typeof s.view !== 'function') return;
-    const now = s.view();
-    if (!seen || !sameView(seen, now)) {
-      // A copy: a host can move one view object in place each frame.
-      seen = { x: now.x, y: now.y, scale: { x: now.scale.x, y: now.scale.y } };
-      source.refresh();
+    if (source.cells().size === 0) {
+      seen = null;
+      return;
     }
+    const s = spec();
+    if (s && typeof s.view === 'function') {
+      const now = s.view();
+      if (!seen || !sameView(seen, now)) {
+        // A copy: a host can move one view object in place each frame.
+        seen = { x: now.x, y: now.y, scale: { x: now.scale.x, y: now.scale.y } };
+        source.refresh();
+      }
+    } else seen = null;
     onFrame(follow);
   };
   return {

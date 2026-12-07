@@ -150,4 +150,31 @@ describe('createSceneSource', () => {
     expect(drawn.length).toBeGreaterThan(before);
     expect(drawn.at(-1)?.view.scale.x).toBe(12);
   });
+
+  it('keeps following once the spec turns back into a camera thunk', () => {
+    const host = hostAt(0, 0);
+    let view = outer;
+    let spec: SceneViewSource<unknown, string, unknown> | null = specOf(() => view);
+    const frames: (() => void)[] = [];
+    const source = createSceneSource<null, unknown, string, unknown>({
+      spec: () => spec,
+      host: () => host,
+      onFrame: (run) => frames.push(run),
+    });
+    render(<RenderSourcePortals source={source} />);
+    act(() => {
+      source.attach(document.createElement('div'), request);
+    });
+    act(() => frames.shift()?.());
+    spec = null;
+    act(() => frames.shift()?.());
+    spec = specOf(outer);
+    act(() => frames.shift()?.());
+    spec = specOf(() => view);
+    act(() => frames.shift()?.());
+    view = { ...outer, x: 40 };
+    const before = drawn.length;
+    act(() => frames.shift()?.());
+    expect(drawn.length).toBeGreaterThan(before);
+  });
 });
