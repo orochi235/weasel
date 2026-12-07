@@ -107,10 +107,12 @@ function useStableSources<T extends AnyTool, A extends Contribution<unknown>>(
   );
 }
 
+/** Whether `a` and `b` hold the same tools under the same keys in the same order, which sets registration priority. */
 function sameRecord<T>(a: Record<string, T>, b: Record<string, T>): boolean {
   const ak = Object.keys(a);
-  if (ak.length !== Object.keys(b).length) return false;
-  return ak.every((k) => Object.hasOwn(b, k) && a[k] === b[k]);
+  const bk = Object.keys(b);
+  if (ak.length !== bk.length) return false;
+  return ak.every((k, i) => bk[i] === k && a[k] === b[k]);
 }
 
 function sameEligibility(a: Eligibility | undefined, b: Eligibility): boolean {
