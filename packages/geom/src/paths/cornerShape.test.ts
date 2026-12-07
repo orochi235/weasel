@@ -143,4 +143,13 @@ describe('cornerShapePieces', () => {
     expect(b.x).toBeCloseTo(FRAME.end.x, 9);
     expect(b.y).toBeCloseTo(FRAME.end.y, 9);
   });
+
+  it('fits a nearly square superellipse rather than drawing a right angle when the tolerance asks', () => {
+    const unit: CornerShapeFrame = { start: { x: 0, y: 1 }, end: { x: 1, y: 0 }, outer: { x: 1, y: 1 } };
+    const pieces = cornerShapePieces(12, unit, 1e-6);
+    expect(pieces.every((p) => p.kind === 'cubic')).toBe(true);
+    // The true diagonal point, about 0.000169 short of the right angle's corner.
+    const d = 0.5 ** (1 / 2 ** 12);
+    expect(near(trace(pieces, unit.start, 400), { x: d, y: d })).toBeLessThan(1e-5);
+  });
 });

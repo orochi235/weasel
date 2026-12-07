@@ -70,10 +70,11 @@ export type CornerPiece =
 const KAPPA = (4 / 3) * Math.tan(Math.PI / 8);
 
 /** The exponent `2^|k|`, or Infinity once the curve is a right angle within
- *  the fit tolerance. */
-function exponentOf(k: number): number {
+ *  `tolerance` of the setback. */
+function exponentOf(k: number, tolerance: number): number {
   const n = 2 ** Math.abs(k);
-  return 1 - 0.5 ** (1 / n) < CORNER_FIT_TOLERANCE / 4 ? Infinity : n;
+  const gap = 1 - 0.5 ** (1 / n);
+  return !(gap > 0) || gap < tolerance / 4 ? Infinity : n;
 }
 
 /** The point `s` of the way round the unit curve `u^n + v^n = 1` by angle,
@@ -188,7 +189,7 @@ export function cornerCenter(frame: CornerShapeFrame): Point {
  */
 export function cornerShapePieces(k: number, frame: CornerShapeFrame, tolerance = CORNER_FIT_TOLERANCE): CornerPiece[] {
   if (k === 0) return [{ kind: 'line', to: frame.end }];
-  const n = exponentOf(k);
+  const n = exponentOf(k, tolerance);
   if (n === Infinity) {
     const via = k > 0 ? frame.outer : cornerCenter(frame);
     return [{ kind: 'line', to: via }, { kind: 'line', to: frame.end }];
