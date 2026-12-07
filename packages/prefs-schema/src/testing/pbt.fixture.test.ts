@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { PrefNumber, PrefObject, PrefString } from '../schema';
-import { admits, sameValue, valueOf } from './pbt.fixture';
+import { admits, sameValue, valueOf as valueFor } from './pbt.fixture';
 
 const sample = (arbitrary: fc.Arbitrary<unknown>) => fc.sample(arbitrary, { numRuns: 200, seed: 1 });
 
@@ -10,7 +10,7 @@ describe('the property fixture', () => {
     const short: PrefString = { kind: 'string', name: 'S', description: '', default: '', maxLength: 2 };
     expect(admits(short, 'abc')).toBe(false);
     expect(admits(short, 'ab')).toBe(true);
-    expect(sample(valueOf(short)).every((text) => (text as string).length <= 2)).toBe(true);
+    expect(sample(valueFor(short)).every((text) => (text as string).length <= 2)).toBe(true);
   });
 
   it('tells a list from one with a hole where it held an entry, either way round', () => {
@@ -22,8 +22,8 @@ describe('the property fixture', () => {
   it('makes numbers for a leaf bounded on one side past a million', () => {
     const high: PrefNumber = { kind: 'number', name: 'N', description: '', default: 2_000_000, min: 2_000_000 };
     const low: PrefNumber = { kind: 'number', name: 'N', description: '', default: -2_000_000, max: -2_000_000 };
-    expect(sample(valueOf(high)).every((n) => admits(high, n))).toBe(true);
-    expect(sample(valueOf(low)).every((n) => admits(low, n))).toBe(true);
+    expect(sample(valueFor(high)).every((n) => admits(high, n))).toBe(true);
+    expect(sample(valueFor(low)).every((n) => admits(low, n))).toBe(true);
   });
 
   it("reads an object's fields under a section as its own", () => {
@@ -34,7 +34,7 @@ describe('the property fixture', () => {
     } as unknown as PrefObject;
     expect(admits(box, { width: 'wrong' })).toBe(false);
     expect(admits(box, { width: 4 })).toBe(true);
-    expect(sample(valueOf(box)).some((value) => Object.hasOwn(value as object, 'width'))).toBe(true);
-    expect(sample(valueOf(box)).every((value) => !Object.hasOwn(value as object, 'appearance'))).toBe(true);
+    expect(sample(valueFor(box)).some((value) => Object.hasOwn(value as object, 'width'))).toBe(true);
+    expect(sample(valueFor(box)).every((value) => !Object.hasOwn(value as object, 'appearance'))).toBe(true);
   });
 });
