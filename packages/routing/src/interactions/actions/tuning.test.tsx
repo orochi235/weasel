@@ -114,6 +114,28 @@ describe('tuneAction', () => {
     expect(actionBindings(tuned).map((b) => b.spec)).toEqual([{ kind: 'key', key: 'k' }]);
   });
 
+  it('lays a later tuning reusing an earlier one\'s params object over the tuning between them', () => {
+    const run = vi.fn();
+    const enabled = vi.fn((..._args: unknown[]): true => true);
+    const root = { axis: 'x' };
+    const tuned = tuneAction({ ...immediate(run), enabled }, [{ params: root }, { params: { axis: 'y' } }, { params: root }]);
+    if (tuned.invoker?.timing !== 'immediate') throw new Error('timing');
+    tuned.invoker.run({}, undefined);
+    expect(run.mock.calls[0]![1]).toEqual({ axis: 'x' });
+    tuned.enabled!({}, undefined, undefined, undefined);
+    expect(enabled.mock.calls[0]![3]).toEqual({ axis: 'x' });
+  });
+
+  it('runs an action with the params tunedParams resolves, a group a later tuning nulled staying replaced', () => {
+    const run = vi.fn();
+    const tunings = [{ params: { options: { color: 'red' } } }, { params: { options: null } }];
+    const tuned = tuneAction(immediate(run), tunings);
+    if (tuned.invoker?.timing !== 'immediate') throw new Error('timing');
+    tuned.invoker.run({}, { options: { width: 3 } });
+    expect(run.mock.calls[0]![1]).toEqual(tunedParams(tunings, { options: { width: 3 } }));
+    expect(run.mock.calls[0]![1]).toEqual({ options: { width: 3 } });
+  });
+
   it('returns a copy it already tuned unchanged', () => {
     const tuning = { params: { a: 1 } };
     const once = tuneAction(immediate(), [tuning]);
