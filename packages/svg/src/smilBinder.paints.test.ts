@@ -4,7 +4,7 @@ import { dashPattern } from '@weasel-js/paint';
 import { createScene, nodeAsShown, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
 
-type Shown = { fill?: { paint?: { color?: string; opacity?: number } } | null; stroke?: { paint?: { color?: string }; width?: unknown; dash?: number[] } };
+type Shown = { fill?: { paint?: { color?: string; opacity?: number } } | null; stroke?: { paint?: { color?: string }; width?: unknown; dash?: number[]; dashOffset?: unknown } };
 
 /** `body` parsed, drafted into a scene and bound; `dataAt(source, ms)` is what element `source`'s node shows there. */
 function play(body: string) {
@@ -39,6 +39,13 @@ describe('svgClipBinder on paints', () => {
     const { dataAt } = play('<path id="p" d="M0 0L10 10" stroke="black" stroke-width="2" vector-effect="non-scaling-stroke">'
       + '<animate attributeName="stroke-width" from="2" to="4" dur="1s"/></path>');
     expect(dataAt('p', 500).stroke?.width).toEqual({ px: 3 });
+  });
+
+  it('leaves a non-scaling stroke\'s animated dashes and offset in its own units, as its static import does', () => {
+    const { dataAt } = play('<g transform="scale(3)"><path id="p" d="M0 0L10 0" stroke="black" stroke-dasharray="2 2" vector-effect="non-scaling-stroke">'
+      + '<animate attributeName="stroke-dasharray" from="2 2" to="4 4" dur="1s"/><animate attributeName="stroke-dashoffset" from="0" to="2" dur="1s"/></path></g>');
+    expect(dataAt('p', 0).stroke?.dash).toEqual([2, 2]);
+    expect(dataAt('p', 500).stroke).toMatchObject({ dash: [3, 3], dashOffset: 1 });
   });
 
   it('moves a group\'s stroke lengths on each child taking them, a translucent one included', () => {

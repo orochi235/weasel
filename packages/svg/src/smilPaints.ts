@@ -38,19 +38,25 @@ function colorLens(field: 'fill' | 'stroke', scale: number): DataLens<Data, Rgba
   };
 }
 
+const pxOf = (w: unknown): number | undefined => (typeof w === 'object' && w !== null && 'px' in w ? (w as { px: number }).px : undefined);
+
+/** What a stroke's lengths are written times: `scale`, or 1 for a non-scaling stroke, whose width is `{ px }` and
+ *  whose dashes the import left in their own units. */
+const scaleIn = (stroke: Stroke | undefined, scale: number): number => (pxOf(stroke?.width) === undefined ? scale : 1);
+
 /** A number of the stroke's, written times `scale`; a non-scaling width, `{ px }`, read and written in its own px. */
 function strokeNumberLens(key: string, field: 'width' | 'dashOffset', scale: number): DataLens<Data, number> {
-  const pxOf = (w: unknown): number | undefined => (typeof w === 'object' && w !== null && 'px' in w ? (w as { px: number }).px : undefined);
   return {
     key,
     get(data) {
-      const v = (data.stroke as Stroke | undefined)?.[field];
-      return pxOf(v) ?? ((v as number | undefined) ?? 0) / scale;
+      const stroke = data.stroke as Stroke | undefined;
+      const v = stroke?.[field];
+      return pxOf(v) ?? ((v as number | undefined) ?? 0) / scaleIn(stroke, scale);
     },
     with(data, v) {
       if (typeof data.stroke !== 'object' || !data.stroke) return data;
       const stroke = data.stroke as Stroke;
-      return { ...data, stroke: { ...stroke, [field]: pxOf(stroke[field]) === undefined ? v * scale : { px: v } } };
+      return { ...data, stroke: { ...stroke, [field]: pxOf(stroke[field]) === undefined ? v * scaleIn(stroke, scale) : { px: v } } };
     },
   };
 }
@@ -61,13 +67,15 @@ function dashLens(scale: number, length: number): DataLens<Data, number[]> {
   return {
     key: 'svg:stroke-dasharray',
     get(data) {
-      const dash = ((data.stroke as Stroke | undefined)?.dash ?? []).map((d) => d / scale);
+      const stroke = data.stroke as Stroke | undefined;
+      const dash = (stroke?.dash ?? []).map((d) => d / scaleIn(stroke, scale));
       return dash.length > 0 || length === 0 ? dash : new Array<number>(length).fill(0);
     },
     with(data, v) {
       if (typeof data.stroke !== 'object' || !data.stroke) return data;
       const { dash: _dash, ...stroke } = data.stroke as Stroke;
-      return { ...data, stroke: v.some((d) => d !== 0) ? { ...stroke, dash: v.map((d) => d * scale) } : stroke };
+      const s = scaleIn(stroke as Stroke, scale);
+      return { ...data, stroke: v.some((d) => d !== 0) ? { ...stroke, dash: v.map((d) => d * s) } : stroke };
     },
   };
 }
