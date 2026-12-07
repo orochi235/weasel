@@ -120,6 +120,12 @@ function widenedNumber(held: PrefNumber, next: PrefNumber): PrefNumber {
 
 const isGroup = (node: PrefLeaf | PrefGroup | undefined): node is PrefGroup => !!node && !('kind' in node);
 
+const INVALID = Symbol('invalid');
+
+/** Whether `node` is a leaf that keeps `value` as it is, rather than repairing it. */
+const takesUnrepaired = (node: PrefLeaf | PrefGroup, value: unknown): boolean =>
+  'kind' in node && deepEqual(repairPrefValue({ ...node, default: INVALID } as PrefLeaf, value), value);
+
 /** Lay `group` into `children` at `toolId`, a group per segment of a dotted id, as a prefs store nests the names it
  *  keeps. `places` holds every group a tool or a segment made, telling them from a tool's own option groups. Throws
  *  where one tool's option and another's group would sit in one place, whichever tool comes first. */
@@ -159,8 +165,8 @@ function placeToolGroup(children: Record<string, PrefLeaf | PrefGroup>, toolId: 
  * options and is `clearable`, with no default, where any tool's is, and must be stored alike (one `encoding`, or
  * none) by every tool; a shared string takes the longest
  * `maxLength`; any other shared kind must be declared alike by every tool, wording aside. Throws where tools name one
- * shared key as leaves of different kinds or declare another kind differently, the host gives one a default its leaf
- * does not take or a default for a key no tool shares, or two tools of one id declare different options; one tool
+ * shared key as leaves of different kinds or declare another kind differently, the host gives one a default no
+ * tool naming it takes as it is or a default for a key no tool shares, or two tools of one id declare different options; one tool
  * listed twice is placed once. A tool with no options of its own has no group, and a dotted id's group sits a level
  * down for each dot (`path.brush` in `path`), named for the segment until a tool of that id names it.
  */
@@ -169,6 +175,8 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
   const shared: Record<string, PrefLeaf | PrefGroup> = {};
   const seen = new Map<string, ToolOptionsSpec>();
   const places = new WeakSet<object>();
+  // Each shared key's node as every tool naming it declares it, which a host default is checked against.
+  const declared = new Map<string, (PrefLeaf | PrefGroup)[]>();
   for (const tool of tools) {
     const options = tool.options;
     if (!options) continue;
@@ -184,7 +192,10 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
         throw new Error(`toolOptionsPrefs: ${tool.id}'s option "${key}" is kept under "${slot.key}", and a prefs store reads a "." there as a group`);
       }
       if (slot.owner === tool.id) setOwn(own, key, leaf);
-      else setOwn(shared, slot.key, Object.hasOwn(shared, slot.key) ? widened(slot.key, getOwn(shared, slot.key)!, leaf) : leaf);
+      else {
+        setOwn(shared, slot.key, Object.hasOwn(shared, slot.key) ? widened(slot.key, getOwn(shared, slot.key)!, leaf) : leaf);
+        declared.set(slot.key, [...(declared.get(slot.key) ?? []), leaf]);
+      }
     }
     if (Object.keys(own).length > 0) placeToolGroup(children, tool.id, { ...options.prefs, children: own }, places);
   }
@@ -192,8 +203,9 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
     const leaf = getOwn(shared, key);
     if (!leaf) throw new Error(`toolOptionsPrefs: the host gives a default for the shared option "${key}", which no tool names`);
     if (!('kind' in leaf)) continue;
-    const invalid = Symbol('invalid');
-    if (!deepEqual(repairPrefValue({ ...leaf, default: invalid } as PrefLeaf, value), value)) {
+    // Checked against each tool's own leaf, not the widened one: 15 lies inside the widened 1–30 of tools taking 1–10
+    // and 20–30, yet each would read it clamped.
+    if (!(declared.get(key) ?? []).some((own) => takesUnrepaired(own, value))) {
       throw new Error(`toolOptionsPrefs: the host's default ${JSON.stringify(value)} for the shared option "${key}" is not a value any tool naming it takes`);
     }
     setOwn(shared, key, { ...leaf, default: value } as PrefLeaf);

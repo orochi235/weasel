@@ -102,6 +102,12 @@ describe('toolOptionsPrefs: a shared number', () => {
     expect(sharedLeaf(toolOptionsPrefs([sized('small', 30), sized('big', 100)], { shared: { size: 80 } })).default).toBe(80);
   });
 
+  it('refuses a host default inside the widened bounds that no tool naming it takes', () => {
+    const tools = [sized('small', 10, 1), sized('big', 30, 20)];
+    expect(() => toolOptionsPrefs(tools, { shared: { size: 15 } })).toThrow(/15.*"size"/);
+    expect(sharedLeaf(toolOptionsPrefs(tools, { shared: { size: 25 } })).default).toBe(25);
+  });
+
   it('is unbounded at an end any tool leaves open', () => {
     const open = sized('open', 30);
     delete (open.options.prefs.children.radiusPx as { max?: number }).max;
