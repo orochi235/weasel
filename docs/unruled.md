@@ -1202,6 +1202,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## ui, prefs, and theme
 
+- 2026-12-07 (my call, scour fix 355): where two owners' switches pass through one leaf, the nearer owner decides what
+  in it stays live: its own switch is spared even where the outer owner's condition does not read it, and the rest of
+  it stays disabled, the outer owner's switch included. Sparing only what every owner on the chain reads, which the
+  ruling worded, locks the inner switch behind the outer and the outer behind the inner.
 - 2026-12-06 (the fixer's call, scour fix 301): `SpanStrips`' column of leads is as wide as its widest lead up to 40%
   of the stack (`fit-content(40%)`), a longer lead cut short with an ellipsis, so the strips keep the rest. A
   consumer-set cap, such as a `--span-strips-lead` property, was the alternative.

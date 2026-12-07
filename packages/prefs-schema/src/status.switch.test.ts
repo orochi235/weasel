@@ -133,6 +133,27 @@ describe('a switch that is a field of an object leaf', () => {
   };
   const holds = over({ feature: { opts: { on: false } } });
 
+  it("keeps a nearer owner's condition where two switches pass through one object", () => {
+    const inner = { kind: 'object', name: 'Inner', description: '', default: {}, children: { on: bool('On'), ready: bool('Ready') } } as PrefLeaf;
+    const both: PrefGroup = {
+      name: '',
+      children: {
+        feature: {
+          name: 'Feature',
+          enableIf: { path: 'feature.opts.inner.on' },
+          children: {
+            opts: { kind: 'object', name: 'Options', description: '', default: {}, enableIf: { path: 'feature.opts.inner.ready' }, children: { inner, size: num('Size') } } as PrefLeaf,
+          },
+        },
+      },
+    };
+    const off = over({ feature: { opts: { inner: { on: false, ready: false } } } });
+    expect([...applyPrefConditions(both, off).disabled].sort()).toEqual(['feature', 'feature.opts', 'feature.opts.inner.on', 'feature.opts.size']);
+    expect(prefStatusAt(both, 'feature.opts.inner.on', off).enabled).toBe(false);
+    expect(prefStatusAt(both, 'feature.opts.inner.ready', off).enabled).toBe(true);
+    expect(prefStatusAt(both, 'feature.opts.inner', off).enabled).toBe(true);
+  });
+
   it('stays live, with the object leading to it, while the rest of the group is disabled', () => {
     const { disabled } = applyPrefConditions(schema, holds);
     expect([...disabled].sort()).toEqual(['feature', 'feature.opts.size', 'feature.other']);

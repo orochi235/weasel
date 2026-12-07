@@ -54,7 +54,8 @@ export interface PrefOwner {
    *  the entry (`from: 'item'`) names its paths. Unset outside an entry, or where it has no one path. */
   entry?: string;
   /** An owner whose `enableIf` reads a field inside this owner's leaf, and so spares that leaf only on the way to the
-   *  field: everything else in it stays disabled by that owner's condition. */
+   *  field: everything else in it stays disabled by that owner's condition. The nearest such owner: one further out
+   *  is on its `switchOf`, and was answered on the way to this leaf. */
   switchOf?: PrefOwner;
 }
 
@@ -77,11 +78,12 @@ const disablesOwn = ({ node, status, above }: PrefOwner): boolean => !status.ena
 
 /**
  * The owner whose switch is a field inside the leaf at `path`, directly in `owner`, which is to be the `switchOf` of
- * that leaf's own owner: `owner`, or the one `owner` carries, where its condition reads a field of that leaf.
+ * that leaf's own owner: `owner`, where its own condition reads a field of that leaf, else the one `owner` carries,
+ * where that one's does.
  */
 export function prefSwitchOf(owner: PrefOwner, path: string): PrefOwner | undefined {
-  if (owner.switchOf !== undefined && switchReads(owner.switchOf, path) === 'inside') return owner.switchOf;
-  return disablesOwn(owner) && switchReads(owner, path) === 'inside' ? owner : undefined;
+  if (disablesOwn(owner) && switchReads(owner, path) === 'inside') return owner;
+  return owner.switchOf !== undefined && switchReads(owner.switchOf, path) === 'inside' ? owner.switchOf : undefined;
 }
 
 /**
@@ -94,15 +96,12 @@ export function prefSwitchOf(owner: PrefOwner, path: string): PrefOwner | undefi
  * but the way stays disabled.
  */
 export function prefStatusIn(owner: PrefOwner, path: string, holds: PrefConditionJudge): PrefStatus {
-  const own = sparedIn(owner, path, holds);
+  // The owner's own switch stays live whatever an owner further out reads, or the two could each lock the other's.
+  if (disablesOwn(owner) && switchReads(owner, path) !== undefined) return prefStatusUnder(owner.above, { showIf: owner.node.showIf }, holds);
+  const own = owner.status;
   const { switchOf } = owner;
   if (switchOf === undefined || !own.enabled || switchReads(switchOf, path) !== undefined) return own;
   return { shown: own.shown, enabled: false };
-}
-
-function sparedIn(owner: PrefOwner, path: string, holds: PrefConditionJudge): PrefStatus {
-  if (!disablesOwn(owner) || switchReads(owner, path) === undefined) return owner.status;
-  return prefStatusUnder(owner.above, { showIf: owner.node.showIf }, holds);
 }
 
 const under = (prefix: string, key: string): string => (prefix === '' ? key : `${prefix}.${key}`);
