@@ -161,9 +161,11 @@ function behaviorOf<V extends string | number>(
   const model = (props.mode === 'each' || props.mode === 'multiple') && props.refill ? refilling(plain, items.length, usable) : plain;
   const keys = selectionRoving(model, items.length, usable);
   const press = (i: number): void => model.press(i);
-  // Radios choose as the arrows move; segments that only take focus are toggle buttons.
+  // Radios choose as the arrows move; segments that only take focus are toggle buttons. A radio has no mixed state, so
+  // a mixed one says so in its description.
   if (model.mode === 'single' && model.followsFocus) {
-    return { role: 'radiogroup', aria: (state) => ({ role: 'radio', 'aria-checked': state === 'on' }), press, keys, model };
+    const aria = (state: SegmentState) => ({ role: 'radio', 'aria-checked': state === 'on', 'aria-description': state === 'mixed' ? 'mixed' : undefined });
+    return { role: 'radiogroup', aria, press, keys, model };
   }
   return { role: 'group', aria: (state) => ({ 'aria-pressed': state === 'mixed' ? 'mixed' : state === 'on' }), press, keys, model };
 }
