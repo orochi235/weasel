@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { useState } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
-import { toHex } from '../TokenPanel/color';
+import { ColorsView } from './colors.story';
+import { Section } from './section.story';
 import s from './Foundations.module.css';
 
 const meta: Meta = {
@@ -15,15 +16,6 @@ const meta: Meta = {
 
 export default meta;
 type Story = StoryObj;
-
-function Section({ title, children }: { title: string; children: ReactNode }): ReactElement {
-  return (
-    <section className={s.section}>
-      <h2 className={s.sectionTitle}>{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 function Swatch({ token, style }: { token: string; style?: CSSProperties }): ReactElement {
   return (
@@ -273,108 +265,6 @@ function PrimitivesView(): ReactElement {
         <Swatch token="--wzl-danger-base" />
         <Swatch token="--wzl-warning-base" />
       </div>
-    </Section>
-  );
-}
-
-interface ColorGroup {
-  title: string;
-  tokens: string[];
-}
-
-const COLOR_TOKEN_GROUPS: ColorGroup[] = [
-  {
-    title: 'Primitive — grays',
-    tokens: [
-      '--wzl-gray-50', '--wzl-gray-100', '--wzl-gray-200', '--wzl-gray-300', '--wzl-gray-400',
-      '--wzl-gray-500', '--wzl-gray-600', '--wzl-gray-700', '--wzl-gray-800', '--wzl-gray-900',
-    ],
-  },
-  {
-    title: 'Primitive — accent & status',
-    tokens: ['--wzl-accent-soft', '--wzl-accent-base', '--wzl-accent-strong', '--wzl-danger-base', '--wzl-warning-base'],
-  },
-  {
-    title: 'Semantic — surfaces',
-    tokens: ['--wzl-surface', '--wzl-surface-raised', '--wzl-surface-sunken'],
-  },
-  {
-    title: 'Semantic — text',
-    tokens: ['--wzl-fg', '--wzl-fg-muted', '--wzl-fg-subtle', '--wzl-fg-on-accent'],
-  },
-  {
-    title: 'Semantic — borders',
-    tokens: ['--wzl-border', '--wzl-border-strong'],
-  },
-  {
-    title: 'Semantic — interactive',
-    tokens: ['--wzl-accent', '--wzl-accent-hover', '--wzl-danger', '--wzl-warning', '--wzl-focus-ring'],
-  },
-  {
-    title: 'Glass',
-    tokens: ['--wzl-glass-tint'],
-  },
-];
-
-/** Counts theme changes: `applyTheme` restamps its element's `data-wzl-*` attributes on every application. */
-function useThemeEdits(): number {
-  const [edits, setEdits] = useState(0);
-  useEffect(() => {
-    const watch = new MutationObserver(() => setEdits((n) => n + 1));
-    watch.observe(document.documentElement, {
-      subtree: true,
-      attributeFilter: ['data-wzl-theme', 'data-wzl-variant', 'data-wzl-mode', 'data-wzl-density', 'style', 'class'],
-    });
-    return () => watch.disconnect();
-  }, []);
-  return edits;
-}
-
-function ThemedSwatch({ token, theme, edits }: { token: string; theme: 'dark' | 'light'; edits: number }): ReactElement {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [value, setValue] = useState('');
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const cs = getComputedStyle(el);
-    setValue(cs.getPropertyValue(token).trim() || cs.backgroundColor);
-  }, [token, edits]);
-  return (
-    <div ref={ref} data-wzl-mode={theme} className={s.swatchPair}>
-      <div className={s.swatchPairChip} style={{ background: `var(${token})` }} />
-      <code className={s.swatchPairValue}>{toHex(value) ?? value.trim()}</code>
-    </div>
-  );
-}
-
-function ColorsView(): ReactElement {
-  const edits = useThemeEdits();
-  return (
-    <Section title="Color tokens">
-      <p className={s.colorsIntro}>
-        Every semantic and primitive color token, rendered side by side in night and day mode, each
-        column forced to its mode. Hex values are read from the live document and read again when
-        the theme, its variant, or its density changes, so a theme edit shows in both columns.
-      </p>
-      {COLOR_TOKEN_GROUPS.map((group) => (
-        <div key={group.title} className={s.colorsGroup}>
-          <h3 className={s.subhead}>{group.title}</h3>
-          <div className={s.colorsTable}>
-            <div className={`${s.colorsRow} ${s.colorsHeader}`}>
-              <code className={s.colorsTokenHead}>token</code>
-              <span className={s.colorsThemeHead}>night</span>
-              <span className={s.colorsThemeHead}>day</span>
-            </div>
-            {group.tokens.map((tk) => (
-              <div key={tk} className={s.colorsRow}>
-                <code className={s.colorsToken}>{tk}</code>
-                <ThemedSwatch token={tk} theme="dark" edits={edits} />
-                <ThemedSwatch token={tk} theme="light" edits={edits} />
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
     </Section>
   );
 }

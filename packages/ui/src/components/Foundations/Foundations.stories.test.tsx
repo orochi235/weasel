@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup } from '@testing-library/react';
 
 const { Colors } = await import('./Foundations.stories');
 
@@ -10,11 +11,19 @@ const paint = (hex: string) => {
 };
 
 afterEach(() => {
+  cleanup();
   document.documentElement.removeAttribute('data-wzl-theme');
   document.documentElement.removeAttribute('data-wzl-variant');
 });
 
 describe('Foundations Colors story', () => {
+  it('lists every color token the theme declares', () => {
+    render(<>{Colors.render!({} as never, {} as never)}</>);
+    for (const token of ['--wzl-surface-popover', '--wzl-line-strong', '--wzl-glass-tint']) {
+      expect(screen.getByText(token, { selector: 'code' })).toBeInTheDocument();
+    }
+  });
+
   it('reads its values again when the theme changes', async () => {
     paint('#111111');
     document.documentElement.setAttribute('data-wzl-theme', 't');
