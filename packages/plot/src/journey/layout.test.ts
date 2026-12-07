@@ -20,4 +20,15 @@ describe('compileJourney layout', () => {
     const baseline = layout.plot.y + layout.plot.height;
     expect(ruleEnds(get('task:rule:0:0')).bottom).toBeLessThanOrEqual(baseline + 1e-9);
   });
+
+  it('keeps neighboring steps\' actor dots apart in a narrow band', () => {
+    const four = ['a', 'b', 'c', 'd'];
+    const tasks = Array.from({ length: 10 }, (_, k) => ({ name: '', score: 3, actors: k < 2 ? four : [] }));
+    const { marks } = compile({ kind: 'journey', sections: [{ tasks }] }, { width: 400, height: 300 });
+    const dots = (task: number) => marks.filter((m) => m.key.startsWith(`task:actor:0:${task}:`)).map((m) => m.pose);
+    const rightOfFirst = Math.max(...dots(0).map((p) => p.x + p.width));
+    const leftOfSecond = Math.min(...dots(1).map((p) => p.x));
+    expect(dots(0)).toHaveLength(4);
+    expect(rightOfFirst).toBeLessThan(leftOfSecond);
+  });
 });

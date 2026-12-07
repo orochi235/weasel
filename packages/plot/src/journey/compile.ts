@@ -94,7 +94,8 @@ function stepMarks(data: JourneyData, layout: JourneyLayout, actors: OrdinalScal
       datum: { edit: 'task', section, task },
     }));
     const dotsY = baseline + GAP + line + GAP + DOT;
-    const spread = 3 * DOT;
+    // Narrowed so a step's dots stay within its own step, a dot's width clear of the next step's.
+    const spread = step.actors.length < 2 ? 0 : Math.min(3 * DOT, Math.max(0, layout.steps.step - 3 * DOT) / (step.actors.length - 1));
     step.actors.forEach((actor, a) => {
       marks.push(pointMark({
         key: `task:actor:${id}:${a}`, x: x + (a - (step.actors.length - 1) / 2) * spread, y: dotsY, radius: DOT, color: actors.map(actor),
