@@ -63,3 +63,33 @@ describe("a target tween's path that throws after its first sample", () => {
     expect(() => other.animator.tween({ target, to: 20, ms: 100 })).not.toThrow();
   });
 });
+
+describe('a target tween under a hold whose from equals its to', () => {
+  it('shows its from offset on top of the hold, decaying to nothing', () => {
+    const { animator, tick } = hosted();
+    let value = 0;
+    const target = createTarget({ get: () => value, set: (v: number) => { value = v; } });
+    animator.hold({ target, value: 100 });
+    tick(0);
+    animator.tween({ target, from: 10, to: 10, ms: 100, easing: (u) => u });
+    tick(1);
+    expect(target.read()).toBeCloseTo(110, 0);
+    tick(51);
+    expect(target.read()).toBeCloseTo(104.9, 1);
+    tick(200);
+    expect(target.read()).toBeCloseTo(100, 6);
+  });
+
+  it('shows what it would by the ratio wherever that is defined', () => {
+    const { animator, tick } = hosted();
+    let value = 0;
+    const target = createTarget({ get: () => value, set: (v: number) => { value = v; } });
+    animator.hold({ target, value: 100 });
+    tick(0);
+    animator.tween({ target, from: 30, to: 10, ms: 100, easing: (u) => u });
+    tick(1);
+    tick(51);
+    // The move, 0 to 10, is behind the hold; the 30 its from stood above the committed value shows, 0.51 gone.
+    expect(target.read()).toBeCloseTo(114.7, 1);
+  });
+});

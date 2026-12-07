@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { TargetAxes } from '../target';
 import {
   applyOffset, composeOffsets, composeVelocities, invertOffset, isZeroOffset, lerpAxes, nearerSign,
-  offsetBetween, offsetUnder, rotationBlocks, scaleOffset, shareOf, sumVelocities, velocityUnder,
+  offsetBetween, offsetUnder, rotationBlocks, scaleOffset, sumVelocities, velocityUnder,
   withoutOffset, zeroOffset,
 } from './offsetMath';
 
@@ -53,11 +53,6 @@ describe('offsetMath', () => {
     const q = about(30);
     const minus = q.map((x) => -x) as unknown as Quat;
     close(offsetBetween(axes, row(0, 0, minus), row(0, 0, [0, 0, 0, 1])), row(0, 0, q));
-  });
-
-  it('answers the share of a rotation as the ratio of the angles', () => {
-    const s = shareOf(axes, row(1, 0, about(30)), row(4, 0, about(60)));
-    close(s, [0.25, 0, 0.5, 0.5, 0.5, 0.5]);
   });
 
   it('slerps between two values of the target', () => {

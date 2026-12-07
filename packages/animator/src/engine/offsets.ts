@@ -3,7 +3,7 @@ import { commitOrLeave, type AnimationContext } from './context';
 import type { HoldStore } from './holdStore';
 import type { Reader } from './lanes';
 import {
-  applyOffset, bumpOffset, isUnit, rotationBlocks, clearOffset, composeOffsets, isZeroOffset, offsetBetween, offsetUnder, scaleOffsetBy, shareOf, zeroOffset,
+  applyOffset, bumpOffset, isUnit, rotationBlocks, clearOffset, composeOffsets, isZeroOffset, offsetUnder, scaleOffsetBy, zeroOffset,
 } from './offsetMath';
 import { readTarget, type Behind, type RowTable, type TargetAxes, type TargetOwner, type TargetState } from '../target';
 
@@ -78,18 +78,6 @@ export function absorb<T>(s: TargetState<T>, delta: readonly number[]): void {
   if (s.discard) return;
   s.set(s.axes.from(applyOffset(s.axes, s.axes.to(s.get()), delta)));
 }
-
-/**
- * How much of an animation's offset is the move its destination made in the committed value,
- * per axis: that move, from `committed` to `to`, over the whole offset, `start`. The rest is a
- * `from` away from the committed value, or a push, which shows on top of a hold.
- */
-export function shareBehind<T>(
-  axes: TargetAxes<T>, committed: readonly number[], to: readonly number[], start: readonly number[],
-): number[] {
-  return shareOf(axes, offsetBetween(axes, committed, to), start);
-}
-
 
 /** Puts an animation with a destination on `s`. `own` answers its voices' sum, `left` what is
  *  left of its move, and `share` how much of its voices' each axis that move is. */

@@ -98,7 +98,9 @@ export function cueQueued(v: Voice, fault: (id: number, error: unknown) => void)
   if (!q) return;
   v.queued = undefined;
   const key = v.slot.key;
-  const { id, ease } = q;
+  // A throw goes to the animation the voice keeps time for.
+  const { ease } = q;
+  const id = q.clock ?? q.id;
   const guarded = (u: number): number => {
     try { return ease(u); } catch (error) { fault(id, error); return u; }
   };
@@ -156,7 +158,7 @@ export function joinPath(lanes: Lanes, s: PathStart, fault: (id: number, error: 
   const v = { kind: 'path', slot, from, last, path: s } as Voice;
   const patch = fnPatch<unknown, Out>(s.ms, (phase) => {
     v.phase = phase;
-    try { v.last = s.at(phase); } catch (error) { fault(s.id, error); }
+    try { v.last = s.at(phase); } catch (error) { fault(s.clock ?? s.id, error); }
     return { v: v.last ?? from };
   }, { writes: ['v'], velocity: (phase) => ({ v: slopeAt(s, phase) }) });
   // Held at its end until the animator stops it, so a frame between the two reads the end.

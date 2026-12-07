@@ -240,26 +240,6 @@ export function bumpOffset(
   }
 }
 
-/** How much of `whole` is `part`, axis by axis; on a rotation, the ratio of their angles. 0 where
- *  `whole` moves nothing. */
-export function shareOf(axes: TargetAxes<unknown>, part: readonly number[], whole: readonly number[]): number[] {
-  const out = part.map((m, i) => (whole[i] === 0 ? 0 : m / whole[i]!));
-  const blocks = rotationBlocks(axes);
-  if (blocks) {
-    for (const at of blocks) {
-      const w = angleOf(whole, at);
-      const r = w < 1e-12 ? 0 : angleOf(part, at) / w;
-      for (let i = at; i < at + 4; i++) out[i] = r;
-    }
-  }
-  return out;
-}
-
-/** The angle the block from `at` turns, the short way, 0 to π. */
-function angleOf(a: readonly number[], at: number): number {
-  return 2 * Math.atan2(Math.hypot(a[at]!, a[at + 1]!, a[at + 2]!), Math.abs(a[at + 3]!));
-}
-
 /** The velocity of `a` then `b`, given each offset and its velocity: `(a ⊗ b)′ = a′ ⊗ b + a ⊗ b′` on a
  *  rotation; on a plain axis the two add. */
 export function composeVelocities(
