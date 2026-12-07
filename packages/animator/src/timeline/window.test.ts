@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useAnimator } from '../useAnimator';
 import { createTarget, type Target } from '../target';
 import { bindClip, toClip, type Clip } from './clip';
+import { createHostedAnimator } from '../createHostedAnimator';
 import type { SampledTrack } from './types';
 
 function pump() {
@@ -101,5 +102,27 @@ describe("a nested timeline's shown inside a parent's window", () => {
     expect(visible.shown).toBe(0);
     frame(900);
     expect(visible.committed).toBe(0);
+  });
+});
+
+describe('a nested timeline seeked back out of its window', () => {
+  it('lets go of what it moved without committing it, as a track before its first key does', () => {
+    let clock = 0;
+    const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
+    const x = cell(3);
+    const ramp: SampledTrack<number> = { kind: 'sampled', keys: [{ t: 0, value: 0 }, { t: 1000, value: 10 }], target: x.target };
+    const timeline = hosted.animator.timeline({
+      tracks: [{ kind: 'timeline', at: 1000, loop: 3, window: [1000, 4000], timeline: { tracks: [ramp], duration: 1000 } }], autoplay: false,
+    });
+    const at = (ms: number) => {
+      timeline.seek(ms);
+      clock += 16;
+      hosted.tick(clock);
+    };
+    at(1500);
+    expect(x.shown).toBeCloseTo(5, 5);
+    at(500);
+    expect(x.committed).toBe(3);
+    expect(x.shown).toBe(3);
   });
 });

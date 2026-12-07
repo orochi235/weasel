@@ -30,4 +30,9 @@ describe('a finite SMIL repeat played', () => {
     const body = '<rect id="r" x="3" width="10" height="10"><animate attributeName="x" from="0" to="10" dur="1s" repeatCount="2.5"/></rect>';
     expect(played(body, 'r.x', 3, [1500, 4000])).toEqual([5, 3].map((x) => expect.closeTo(x, 5)));
   });
+
+  it('shows its own value again when seeked from inside its repeats back before its begin', () => {
+    const body = '<rect id="r" x="3" width="10" height="10"><animate attributeName="x" from="0" to="10" dur="1s" begin="1s" repeatCount="3"/></rect>';
+    expect(played(body, 'r.x', 3, [1500, 500])).toEqual([5, 3].map((x) => expect.closeTo(x, 5)));
+  });
 });
