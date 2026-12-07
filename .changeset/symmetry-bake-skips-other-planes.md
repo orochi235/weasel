@@ -2,6 +2,6 @@
 '@weasel-js/symmetry': patch
 ---
 
-Baking a symmetry group reports a shape on another parallax plane than the group in `skipped` and makes no copy of it, rather than a copy placed as if it shared the group's plane.
+Baking a symmetry group makes no copy of a shape on another parallax plane. The shape is reported in `skipped`.
 
 <!-- entry: fix -->
