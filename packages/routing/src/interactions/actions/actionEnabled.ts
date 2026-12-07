@@ -5,7 +5,7 @@
  * 4ms in dev.
  */
 import type { ActionDeps } from './invoker';
-import { ActionDisabledReason, type Action, type ActionUnavailable } from './action';
+import { ActionDisabledReason, type Action, type ActionUnavailable, type Carried } from './action';
 import { isDev } from '@weasel-js/registry';
 
 /**
@@ -69,6 +69,18 @@ export function checkEnabled(
   params?: Readonly<Record<string, unknown>>,
   viewId?: string | null,
 ): ActionEnabledResult {
+  return checkEnabledCarrying(action, deps, at, undefined, params, viewId);
+}
+
+/** {@link checkEnabled} for an input that carried `carried`, as the dispatcher's gate asks. */
+export function checkEnabledCarrying(
+  action: Action,
+  deps: ActionDeps | undefined,
+  at: { x: number; y: number } | undefined,
+  carried: Carried | undefined,
+  params?: Readonly<Record<string, unknown>>,
+  viewId?: string | null,
+): ActionEnabledResult {
   if (!action.enabled) return { enabled: true };
   const dev = isDev();
   const now = (typeof performance !== 'undefined' && typeof performance.now === 'function')
@@ -76,7 +88,7 @@ export function checkEnabled(
     : () => Date.now();
   const start = dev ? now() : 0;
   const { enabled } = action;
-  const result = gateEnabled(action, () => enabled(deps, at, undefined, params, viewId));
+  const result = gateEnabled(action, () => enabled(deps, at, carried, params, viewId));
   if (dev) {
     const elapsed = now() - start;
     if (elapsed > ENABLED_BUDGET_MS && !enabledSlowWarned.has(action.id)) {

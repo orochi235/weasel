@@ -258,6 +258,25 @@ describe('a gesture as the last operation', () => {
     expect(history.undoDepth()).toBe(1);
   });
 
+  it('adjusts a drag its action admits only where it was pressed, asking at that point and view', () => {
+    const { doc, registry, store } = setup({ replays: true });
+    const a = registry.list().find((x) => x.id === 'stretch')!;
+    act(() => {
+      registry.unregister('stretch');
+      registry.register({ ...a, enabled: (_d, at, _c, _p, viewId) => (at?.x === 1 && viewId === 'main' ? true : 'refused') });
+    });
+    const invoker = registry.list().find((x) => x.id === 'stretch')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    act(() => {
+      const handle = invoker.start({ ...ctxAt(1), viewId: 'main' }, { params: { factor: 2 } });
+      handle.onMove?.(ctxAt(5));
+      handle.onEnd?.(ctxAt(5), 'commit');
+    });
+    expect(doc.width).toBe(18);
+    act(() => { expect(store.adjust({ factor: 3 })).toBe(true); });
+    expect(doc.width).toBe(22);
+  });
+
   it('ends when the active tool changes, leaving what the drag did', () => {
     const { doc, history, registry, store, drag } = setup({ replays: true });
     drag(4, { factor: 2 });

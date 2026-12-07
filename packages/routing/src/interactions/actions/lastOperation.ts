@@ -8,7 +8,7 @@
 import type { History } from '@weasel-js/history';
 import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
 import { createEmitter, getOwn } from '@weasel-js/registry';
-import type { Action } from './action';
+import type { Action, Carried } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { runsInvoker, tunedParams, type ActionTuning } from './tuning';
 import { handleWith } from './handleWith';
@@ -48,6 +48,13 @@ export interface SelectionSnapshotDep {
   take(): () => void;
 }
 
+/** Where a gesture was offered, as the dispatcher's `enabled` gate read it at the press. */
+export interface GestureWhere {
+  at: { x: number; y: number } | undefined;
+  carried: Carried | undefined;
+  viewId: string | null | undefined;
+}
+
 /** What the store reads from the scope an operation ran in. */
 export interface LastOperationHost {
   history(): History | null;
@@ -58,8 +65,8 @@ export interface LastOperationHost {
    *  is registered, its `eligible` rule or `enabled` refuses, or it passes. */
   rerun(id: string, params: Record<string, unknown>): boolean;
   /** Whether the action live for `id` here would run with `params`: one is registered, and neither its `eligible`
-   *  rule nor `enabled` refuses. */
-  admits(id: string, params: Record<string, unknown>): boolean;
+   *  rule nor `enabled` refuses, asked at `where` a gesture was offered, else at the point `params` carry. */
+  admits(id: string, params: Record<string, unknown>, where?: GestureWhere): boolean;
   /** Hand `params`, which a panel change made `id`'s for the session, to each tuning of `id` that keeps them, and
    *  say whether any did. */
   keep(id: string, params: Readonly<Record<string, unknown>>): boolean;
@@ -250,6 +257,10 @@ export class LastOperationKeeper implements LastOperationStore {
       // A UI-driven edit's params arrive on the ctx, the start's and then each update's in place of the last.
       const uiDriven = ctx.params !== undefined;
       let driven = ctx.params;
+      // A control's edit was offered with no point; its rerun is asked at the point its params carry, as `begin` asks.
+      const where: GestureWhere | undefined = uiDriven ? undefined : {
+        at: ctx.world, viewId: ctx.viewId, carried: ctx.carry ? { items: [], carry: ctx.carry } : undefined,
+      };
       const moved: OngoingHandle['onMove'] = (moveCtx) => {
         if (moveCtx.params) driven = moveCtx.params;
         return within(() => onMove?.call(handle, moveCtx));
@@ -272,7 +283,7 @@ export class LastOperationKeeper implements LastOperationStore {
         const keep = (v: Readonly<Record<string, unknown>>) => host.keep(id, v);
         const rerun = (v: Record<string, unknown>) => {
           const params = withValues(resolved, v);
-          if (!host.admits(id, params)) return false;
+          if (!host.admits(id, params, where)) return false;
           replay.call(handle, params);
           return true;
         };
