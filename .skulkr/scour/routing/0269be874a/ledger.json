@@ -202,6 +202,73 @@
    "at": "2026-11-29T14:17:08.803Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.22570780000000001,
+   "minutes": 0.4570166666666667,
+   "at": "2026-12-07T17:19:19.901Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "af682529623f297042eb61cc5615ced83b3e480e",
+   "findings": 0
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6779046000000001,
+   "minutes": 3.1296166666666667,
+   "at": "2026-12-07T17:22:28.884Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 16
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.7416734,
+   "minutes": 2.9901666666666666,
+   "at": "2026-12-07T17:25:29.183Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 18
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.6453553999999999,
+   "minutes": 3.7409,
+   "at": "2026-12-07T17:29:15.791Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.7858542000000001,
+   "minutes": 3.7771166666666667,
+   "at": "2026-12-07T17:33:03.432Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 17
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.649985,
+   "minutes": 2.36205,
+   "at": "2026-12-07T17:35:25.733Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 16
   }
  ],
  "defects": [
@@ -258,16 +325,18 @@
    "fix": [
     "packages/routing/src/menus/compoundRows.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "spreads a captured value instead of reading the current one",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    19
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     19
     ]
    }
   },
@@ -286,12 +355,16 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    15
+    15,
+    21
    ],
    "sources": {
     "claude": [
      2,
      15
+    ],
+    "codex": [
+     21
     ]
    }
   },
@@ -624,6 +697,814 @@
      13
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "During fallback, an older publisher holding an identical selection can displace the most recent live publisher",
+   "where": "packages/routing/src/ambient/SelectionContext.tsx:138 (usePublishSelection)",
+   "severity": "medium",
+   "scenario": "Canvas A publishes [x], B publishes [y], then C publishes [x]. Unmount C and the slot stays on A's [x], although B is the most recent live publisher. The same-content early return takes precedence over publish order.",
+   "size": "function",
+   "cause": "selection contents used as publisher identity",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Paste drops a string flavor that is explicitly present but empty",
+   "where": "packages/routing/src/ingestion/ingestItems.ts:159 (itemsFromClipboardData)",
+   "severity": "low",
+   "scenario": "An app permits a custom clipboard MIME and uses an empty string as its marker. Pasting a clipboard containing that MIME yields no item, while dropping the same flavor produces a string item. The flavor is present in clipboardData.types and should be distinguishable from an absent flavor.",
+   "size": "function",
+   "cause": "empty payload conflated with missing flavor",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/routing/src/ingestion/ingestItems.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "List and map entries ignore conditions declared on their item schema",
+   "where": "packages/routing/src/menus/resolveMenu.ts:241 (drawIn)",
+   "severity": "medium",
+   "scenario": "Give a list or map item an enableIf rule controlled by a setting and set that setting false. The menu still draws the item as editable. The direct draw.leaf path creates a context with the entry but bypasses the condition checks in groupRows. An item-level showIf is also bypassed.",
+   "size": "function",
+   "cause": "item rendering bypasses schema status evaluation",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/routing/src/menus/compoundRows.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Conditions on the schema root are ignored when a menu is resolved",
+   "where": "packages/routing/src/menus/resolveMenu.ts:310 (resolveSchemaMenu)",
+   "severity": "medium",
+   "scenario": "Resolve a group whose root showIf is false against src.values. The menu still exposes its rows because groupRows starts with the unconditional ROOT owner. A root enableIf is likewise ignored, including in action settings submenus.",
+   "size": "function",
+   "cause": "root owner seeded without root schema status",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A menu alias bypasses its target's visibility and enabled conditions",
+   "where": "packages/routing/src/menus/resolveMenu.ts:207 (rowsOf)",
+   "severity": "medium",
+   "scenario": "Alias a writable leaf hidden or disabled by its own condition or by its parent group. The target is hidden or disabled at its normal location, but its alias is editable because alias rendering carries only its own off flag into leafRows. The prefs schema's prefAliasStatus accounts for the target's conditions.",
+   "size": "function",
+   "cause": "target status omitted during alias resolution",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     21
+    ]
+   },
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Editing a field of a fallback union variant discards the values that came from the union default",
+   "where": "packages/routing/src/menus/compoundRows.ts:173 (unionRows)",
+   "severity": "medium",
+   "scenario": "A union defaults to {type: 'linear', angle: 45, spread: 20}, with a linear variant default of {angle: 0, spread: 10}. With no stored value, the menu selects linear but displays the variant's values. Editing angle then writes spread 10. A missing or invalid stored tag should read as the union default and preserve its spread when editing angle.",
+   "size": "function",
+   "cause": "variant initializer used in place of union fallback",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An element scaled to zero yields NaN layout dimensions",
+   "where": "packages/routing/src/viewport/clientToCanvas.ts:22 (layoutBoxOf)",
+   "severity": "high",
+   "scenario": "Measure a mounted 300px panel during an entrance animation starting at scaleX(0). Its client width is zero and its offsetWidth is positive, so clientScaleOf returns zero and layoutBoxOf returns NaN width. useElementSize publishes the invalid width and the transform can animate to a visible scale without a layout resize to refresh it.",
+   "fix": [
+    "packages/gestures/src/ui/clientScale.ts",
+    "packages/routing/src/viewport/useElementSize.ts"
+   ],
+   "size": "function",
+   "cause": "layout size recovered by dividing through a singular transform",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Action settings write from a stale snapshot and can undo an earlier edit made in the same open submenu",
+   "where": "packages/routing/src/menus/resolveMenu.ts:112 (settingsOf)",
+   "severity": "medium",
+   "scenario": "An action's settings have an object with numeric fields x and y, both zero. Change x to 5 and then y to 7 while the submenu stays open. The object setter replaces the whole compound value using the snapshot taken at open, so the second change passes {x: 0, y: 7}. Both edits should persist.",
+   "size": "function",
+   "cause": "edit-time compound reads use the initial action settings snapshot",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A resize that changes only the border leaves the reported element size stale",
+   "where": "packages/routing/src/viewport/useElementSize.ts:49 (elementSizeStore)",
+   "severity": "medium",
+   "scenario": "A content-box-sized panel changes from a 1px to a 4px border through CSS, without a React render. The hook measures the border box but observes the default content box, so no resize callback updates the exposed dimensions.",
+   "size": "line",
+   "cause": "observed and measured boxes differ",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/routing/src/viewport/useElementSize.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Debug logging throws when the browser denies storage access",
+   "where": "packages/routing/src/dlog.ts:41 (read)",
+   "severity": "medium",
+   "scenario": "Call dlog from a sandboxed iframe with an opaque origin. The browser's localStorage getter throws SecurityError during the typeof check, before the try block. An unavailable storage flag should leave tracing off.",
+   "size": "line",
+   "cause": "throwing storage getter accessed outside the guard",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/routing/src/dlog.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A menu opened from a hit can switch to definitions that no longer match that hit",
+   "where": "packages/routing/src/menus/menuHost.ts:131 (hostOver)",
+   "severity": "medium",
+   "scenario": "An ambient id-only menu gains a hit condition from the active tool's definition of the same id. Open it by right-click and unregister the tool definition. Refresh forces an id lookup, leaving the ambient rows open even though that menu no longer matches the hit and has(req) returns false.",
+   "size": "function",
+   "cause": "refresh discards the original hit-based selection",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20
+    ]
+   },
+   "fix": [
+    "packages/routing/src/menus/menuHost.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "A separator that mergeMenuDefs generates can shift a real child's value path",
+   "where": "packages/routing/src/menus/pickMenu.ts:38 (mergeMenuDefs)",
+   "severity": "medium",
+   "scenario": "Merge a menu containing ordinary keys with a second contribution whose unique writable child is named ~sep1. The generated separator takes ~sep1 before the children are added, so the control is moved to ~sep1~1 and reads and writes the wrong preference path.",
+   "size": "design",
+   "cause": "synthetic keys allocated before authored keys are reserved",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     21
+    ]
+   },
+   "fix": [
+    "packages/routing/src/menus/pickMenu.ts",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "The development conflict check can crash on valid binding parameters",
+   "where": "packages/routing/src/contributions/useContributions.ts:179 (useRouteConflictReport)",
+   "severity": "medium",
+   "scenario": "Pass a binding with an opaque live object in opts.params, such as a cyclic model, or a bigint value. BindingOptions permits those values inside its parameter record, but JSON.stringify throws in the development effect before reporting conflicts. The conflict check should be able to inspect the binding without serializing arbitrary parameter values.",
+   "size": "function",
+   "cause": "diagnostic signature serializes opaque action inputs",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     21
+    ]
+   },
+   "fix": [
+    "packages/routing/src/contributions/useContributions.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "Compound menu fields lose the exemption that keeps a disabling switch usable",
+   "where": "packages/routing/src/menus/resolveMenu.ts:244 (drawIn)",
+   "severity": "medium",
+   "scenario": "Give a group enableIf on options.enabled and make options an object containing enabled and opacity. With enabled false, prefStatusIn spares the options object so the switch can be reached. The menu drops the switch owner when descending into that object, making opacity editable too. Only the switch should remain editable.",
+   "size": "design",
+   "cause": "compound descent discards the ancestor switch constraint",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20
+    ]
+   },
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Specialized clipboard flavor names are normalized when admitted but not when paste looks them up, so lookups miss",
+   "where": "packages/routing/src/ingestion/ingestItems.ts:158 (itemsFromClipboardData)",
+   "severity": "medium",
+   "scenario": "Admit application/x-widget and paste a DataTransfer whose string type is application/x-widget;version=1. Drop normalizes and keeps that exact offered type, while paste only calls getData with the bare MIME and loses the payload. Paste needs to read the offered flavor and emit its normalized name.",
+   "size": "function",
+   "cause": "normalized output MIME reused as the raw clipboard lookup key",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Enabling a keymap with an empty id produces an inconsistent live scope",
+   "where": "packages/routing/src/contributions/assemble.ts:78 (assembleEntries)",
+   "severity": "low",
+   "scenario": "An open keymap reports id '' and its entry is marked keymap. liveScope accepts it when passed openKeymap: '' directly. Passing the same id through assembleEntries omits it, so assembling overlays or bindings treats the open entry as closed. The keymap factory accepts a string and does not reject the empty id.",
+   "size": "line",
+   "cause": "truthiness check discards a valid string id",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Menu action groups discard their declared ordering",
+   "where": "packages/routing/src/menus/resolveMenu.ts:184 (rowsOf)",
+   "severity": "low",
+   "scenario": "Register two actions A then B in a group and declare order B then A on the action group leaf. The menu still lists A then B. PrefActions.order should control the order, with unlisted actions following.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "action expansion reads only the group field",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Action menu leaves ignore their explicit shortcut labels",
+   "where": "packages/routing/src/menus/resolveMenu.ts:85 (itemOf)",
+   "severity": "low",
+   "scenario": "A pref action names an action and declares a shortcut label for a host-provided binding. The menu displays the action's default shortcut or nothing. It should display the leaf's explicit shortcut, as specified by PrefAction.shortcut.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "row construction reads only the registry shortcut",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Action menu leaves drop their explicit icon",
+   "where": "packages/routing/src/menus/resolveMenu.ts:170 (actionRows)",
+   "severity": "low",
+   "scenario": "An action has a generic registry icon and a menu leaf declares a contextual icon. The row ignores the leaf's icon and uses the registry one, including when the action opens a settings submenu.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "icon override omitted from row construction",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A compound switch can enable unrelated sibling fields",
+   "where": "packages/routing/src/menus/resolveMenu.ts:242 (drawIn)",
+   "severity": "medium",
+   "scenario": "A group is disabled until its config.enabled field is turned on. prefStatusIn spares the config object so its switch can be reached, but the menu then draws all of config's fields as enabled, including config.width. Only the path to the switch should be spared.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "design",
+   "cause": "compound drawing loses the conditional owner and its switch path",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Transformed element measurements round away fractional layout sizes",
+   "where": "packages/routing/src/viewport/clientToCanvas.ts:21 (layoutBoxOf)",
+   "severity": "low",
+   "scenario": "A stage scales a canvas whose layout width is 100.4 CSS pixels by 2. The client rect is 200.8 and offsetWidth rounds to 100, so layoutBoxOf divides by 2.008 and reports 100. The same canvas without the transform reports 100.4. The transform should leave its CSS-pixel dimensions and conversion scale intact.",
+   "fix": [
+    "packages/routing/src/viewport/clientToCanvas.ts",
+    "packages/gestures/src/ui/clientScale.ts"
+   ],
+   "size": "function",
+   "cause": "scale inferred using rounded offset dimensions",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Unmounting a canvas can erase a newer selection set imperatively",
+   "where": "packages/routing/src/ambient/SelectionContext.tsx:135 (usePublishSelection)",
+   "severity": "medium",
+   "scenario": "A canvas publishes [x]. A separate component then calls the public publishSelection([x]) and remains mounted. Unmount the canvas. Cleanup sees the same serialized value and clears the slot, even though the last write came from the remaining component. An identical write should transfer ownership without forcing a render.",
+   "fix": [
+    "packages/routing/src/ambient/SelectionContext.tsx"
+   ],
+   "size": "design",
+   "cause": "cleanup infers writer identity from serialized content",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Route conflict checks miss a binding that starts sharing a predicate",
+   "where": "packages/routing/src/contributions/useContributions.ts:161 (useRouteConflictReport)",
+   "severity": "low",
+   "scenario": "Two ambient bindings share a route except for their predicate targets. The app updates the second binding to use the first binding's predicate. Reflection now considers the targets identical, but the hook serializes both functions to the same marker and skips checking the updated bindings.",
+   "fix": [
+    "packages/routing/src/contributions/useContributions.ts"
+   ],
+   "size": "function",
+   "cause": "conflict signature drops predicate identity",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Rebinding an offhand hold to a modifier leaves tool gestures blocked",
+   "where": "packages/routing/src/contributions/assemble.ts:27 (scopeBindings)",
+   "severity": "medium",
+   "scenario": "Override the Space-for-hand binding by its stable tool.offhand.hand id with a Shift keyHeld spec that accepts Shift. Holding Shift engages hand, but its unmodified drag still rejects Shift, because scopeBindings relaxes only the modifier named by the original offhand declaration. The drag should work while the effective hold key is down.",
+   "fix": [
+    "packages/routing/src/contributions/assemble.ts",
+    "packages/routing/src/interactions/actions/toolOffhand.ts",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "design",
+   "cause": "modifier relaxation derives from the authored trigger instead of the actual hold",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Menu action rows ignore their declared pressed-state condition",
+   "where": "packages/routing/src/menus/resolveMenu.ts:88 (itemOf)",
+   "severity": "low",
+   "scenario": "A registered toggle action has no active predicate and the pref action names a true activeIf condition. The menu row has no check mark, even though the schema says the row is pressed. The action predicate should be the fallback when no activeIf is supplied.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "menu checks the action predicate alone",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A duplicate schema key across merged menu defs redirects a value row to a different preference",
+   "where": "packages/routing/src/menus/pickMenu.ts:40 (mergeMenuDefs)",
+   "severity": "medium",
+   "scenario": "Ambient and active tool contributions to the same menu each place a boolean at snap, both intended to read and write the shared snap setting. The tool row becomes snap~1, so it reads unchecked and writes snap~1 while the ambient row continues to use snap.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "design",
+   "cause": "collision suffix used for both row identity and preference path",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Sibling contribution registries hide each other's offhand shortcuts",
+   "where": "packages/routing/src/contributions/useContributions.ts:231 (useOffhandAction)",
+   "severity": "medium",
+   "scenario": "Mount two useContributions callers under one ActionsProvider, one with a Space-held hand tool and another with an L-held loupe. Each pushes an action with id tool.offhand, and the provider reads only the top descriptor for that id. The second registration hides the first tool's Space binding until it releases.",
+   "size": "design",
+   "cause": "per-caller binding lists registered under one layered action id",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A zoom threshold selector passes when the computed zoom is NaN",
+   "where": "packages/routing/src/eligibility/rule.ts:112 (evaluateSelector)",
+   "severity": "low",
+   "scenario": "A host reports a zoom ratio computed from a viewport whose measured width and reference width are both zero during initialization. A rule with zoomAtLeast: 2 passes at NaN, even though the host has no zoom that clears the threshold.",
+   "size": "line",
+   "cause": "inverse comparison accepts NaN",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A pointer publisher that reuses and mutates its position object stops notifying subscribers",
+   "where": "packages/routing/src/ambient/PointerContext.tsx:52 (createPointerStore)",
+   "severity": "medium",
+   "scenario": "A custom surface publishes a mutable position, updates its world.x in place on the next pointer move, and calls set again with that object. The store's previous position already points at the mutated value, so it suppresses the change and React readers keep their prior render.",
+   "size": "function",
+   "cause": "external store retains the caller's mutable snapshot",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An object menu group can disable the very control needed to re-enable it",
+   "where": "packages/routing/src/menus/resolveMenu.ts:265 (groupRows)",
+   "severity": "medium",
+   "scenario": "An object leaf's enableIf reads its own enabled field. Once that field is false, the menu passes a single disabled flag to the object and every child receives it, including the toggle needed to re-enable the object. The prefs status model keeps such a switch usable.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "design",
+   "cause": "child rendering loses the compound leaf's enable condition and parent status",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Menu collision warnings keep every dynamic name forever, so the set grows without bound",
+   "where": "packages/routing/src/menus/resolveMenu.ts:149 (itemsNamed)",
+   "severity": "low",
+   "scenario": "A development editor generates actions and variants named for document objects. Each time a distinct dynamically named action and variant collide in a menu, their name remains in the module's Set after the schema and actions are released, accumulating through a long session.",
+   "size": "function",
+   "cause": "unbounded module-level warning deduplication",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A nested section rendered as a submenu can share its parent's row key with a neighboring section",
+   "where": "packages/routing/src/menus/resolveMenu.ts:256 (groupRows)",
+   "severity": "medium",
+   "scenario": "Two inline sections each contain a submenu section keyed more, with distinct settings in each. Inline sections pass the same value prefix to their descendants, so both submenus receive the same key more in one row list. They need distinct row identities while keeping their existing value paths.",
+   "size": "function",
+   "cause": "row and value prefixes are conflated across flattened sections",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Expanded enum menu rows lose their authored access letter",
+   "where": "packages/routing/src/menus/valueRows.ts:55 (enumRows)",
+   "severity": "low",
+   "scenario": "A writable enum declares an access letter and is resolved into radio rows. The leaf access letter reaches the readout case, but it is absent from all writable rows, so the menu has no row associated with that authored shortcut.",
+   "size": "function",
+   "cause": "editable enum expansion drops access metadata",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "List menu add/remove operations act on a stale list and can exceed minItems/maxItems after a concurrent edit",
+   "where": "packages/routing/src/menus/compoundRows.ts:110 (listRows)",
+   "severity": "medium",
+   "scenario": "Open Add for a list with one item and maxItems 2. An external update adds the second item before the user clicks. Add remains enabled from the old snapshot and appends to the latest two items, writing three. Similarly, a previously enabled Remove can write below minItems. Each operation should recheck the bound against the list it actually edits.",
+   "size": "function",
+   "cause": "bounds checked at display time only",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "lines": 3449,
@@ -635,9 +1516,25 @@
    "after": 15,
    "from": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
    "to": "0714f31dbf96e3b2364bb8ee6c32c22c3eebf148"
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "0714f31dbf96e3b2364bb8ee6c32c22c3eebf148",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
   }
  ],
- "reviewAt": "0714f31dbf96e3b2364bb8ee6c32c22c3eebf148",
+ "reviewAt": "884994ed93b6599345a342c882095dec1ea60d70",
  "spotTried": [
   "D5"
  ]

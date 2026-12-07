@@ -1,0 +1,383 @@
+{
+ "run": 345,
+ "area": "routing",
+ "commit": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
+ "on": "main",
+ "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+ "size": 26,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T17:37:54.466Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
+   "defects": [
+    {
+     "id": "D51",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts",
+      "packages/routing/src/menus/compoundRows.ts"
+     ]
+    },
+    {
+     "id": "D49",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/resolveMenu.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/viewport/clientToCanvas.ts",
+      "packages/gestures/src/ui/clientScale.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/clientScale.ts",
+      "packages/routing/src/viewport/useElementSize.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/viewport/useElementSize.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/ambient/PointerContext.tsx"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/contributions/useContributions.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/contributions/useContributions.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/ingestion/ingestItems.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/ingestion/ingestItems.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/ambient/SelectionContext.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/contributions/assemble.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/dlog.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/eligibility/rule.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/menuHost.ts"
+     ]
+    },
+    {
+     "id": "D50",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/menus/valueRows.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D51",
+     "verdict": "fixed",
+     "line": "[D51] (scour): fixed 8322259feb (guided)",
+     "sha": "8322259feb"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 93245156d7 (guided)",
+     "sha": "93245156d7"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 6797283bef (guided)",
+     "sha": "6797283bef"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed 9df77fc18a (guided)",
+     "sha": "9df77fc18a"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 7dfbc56002 (guided)",
+     "sha": "7dfbc56002"
+    },
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] (scour): fixed a54361ba05 (guided)",
+     "sha": "a54361ba05"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed c51f7f7017 (guided)",
+     "sha": "c51f7f7017"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 82c4a6e258 (guided)",
+     "sha": "82c4a6e258"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed ac85b8ae6b (guided)",
+     "sha": "ac85b8ae6b"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed d118a8a5d7 (guided)",
+     "sha": "d118a8a5d7"
+    },
+    {
+     "id": "D49",
+     "verdict": "fixed",
+     "line": "[D49] (scour): fixed b44d7f2c85 (guided)",
+     "sha": "b44d7f2c85"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 2024225167 (guided)",
+     "sha": "2024225167"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed b609d5d4e2 (guided)",
+     "sha": "b609d5d4e2"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed b609d5d4e2 (guided)",
+     "sha": "b609d5d4e2"
+    },
+    {
+     "id": "D26",
+     "verdict": "not fixed",
+     "line": "[D26] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed b45faba31e (guided)",
+     "sha": "b45faba31e"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 0201499093 (guided)",
+     "sha": "0201499093"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 0201499093 (guided)",
+     "sha": "0201499093"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 300a74aa0b (guided)",
+     "sha": "300a74aa0b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 300a74aa0b (guided)",
+     "sha": "300a74aa0b"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 9e33ab3b8d (guided)",
+     "sha": "9e33ab3b8d"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed ec6e979fa9 (guided)",
+     "sha": "ec6e979fa9"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 2664f992bb (guided)",
+     "sha": "2664f992bb"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed b065d6f295 (guided)",
+     "sha": "b065d6f295"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed c429751c9d (guided)",
+     "sha": "c429751c9d"
+    },
+    {
+     "id": "D50",
+     "verdict": "not fixed",
+     "line": "[D50] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 24,
+   "branch": "scour345-routing-b1",
+   "verify": {
+    "ok": true,
+    "files": 51,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3994,
+     "total": 3994
+    },
+    "gui": true,
+    "tip": "f32a9b461e3a143579f4f74a8d9cbc5844e45a32"
+   },
+   "repairs": 0,
+   "costUsd": 8.662825000000002,
+   "minutes": 54.4419,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T18:29:01.380Z",
+ "relanded": "2026-12-07T18:32:35.132Z"
+}
