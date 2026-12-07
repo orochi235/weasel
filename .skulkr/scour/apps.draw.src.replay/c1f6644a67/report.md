@@ -5,7 +5,7 @@ Repeated blind reviews of the area `apps.draw.src.replay` (11 files, 824 lines) 
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D4 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.35. `skulkr scour report apps.draw.src.replay` rewrites this file from the ledger.
+Stopped: D4 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.33. `skulkr scour report apps.draw.src.replay` rewrites this file from the ledger.
 
 ## Yield by occasion
 

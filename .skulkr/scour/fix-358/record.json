@@ -1,0 +1,321 @@
+{
+ "run": 358,
+ "area": "apps.draw.src.replay",
+ "commit": "75357a9c37a0c5ecf6967d73382b693684520710",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 21,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T21:00:15.768Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "75357a9c37a0c5ecf6967d73382b693684520710",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/releaseCompound.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/releaseCompound.test.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/releaseCompound.ts",
+      "apps/draw/src/releaseCompound.test.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "apps/draw/src/releaseCompound.ts",
+      "apps/draw/src/releaseCompound.test.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/releaseCompound.ts",
+      "apps/draw/src/releaseCompound.test.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/tools/colorContext/ColorContextProvider.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/tools/colorContext/ColorContextProvider.tsx",
+      "packages/routing/src/tools/toolOptions.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/tools/colorContext/ColorContextProvider.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/tools/colorContext/ColorContextProvider.tsx",
+      "apps/draw/src/tools/colorContext/actions.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/testIcons.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/testIcons.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/Editor.tsx",
+      "apps/draw/src/registry/toolEnumSource.test.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/sceneLoading.ts",
+      "apps/draw/src/App.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/sceneLoading.test.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "apps/draw/src/sidebarPanels.tsx",
+      "apps/draw/src/sidebarPanels.test.tsx"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/svgPages.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/toolOptions.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/ui/PathCommands/PathCommands.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/useDocumentState.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/useHoldContentUnderChrome.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/useMachineFontOutlines.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed a4e7c4ac32 (guided)",
+     "sha": "a4e7c4ac32"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 569a3e1a9c (guided)",
+     "sha": "569a3e1a9c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed a4e7c4ac32 (guided)",
+     "sha": "a4e7c4ac32"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 569a3e1a9c (guided)",
+     "sha": "569a3e1a9c"
+    },
+    {
+     "id": "D31",
+     "verdict": "not fixed",
+     "line": "[D31] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 06eae909ed (guided)",
+     "sha": "06eae909ed"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed c8fa54de78 (guided)",
+     "sha": "c8fa54de78"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 94c0a61157 (guided)",
+     "sha": "94c0a61157"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 7b547cba08 (guided)",
+     "sha": "7b547cba08"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 7b547cba08 (guided)",
+     "sha": "7b547cba08"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed e6b1a4ce72 (guided)",
+     "sha": "e6b1a4ce72"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 512ba62033 (guided)",
+     "sha": "512ba62033"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed ee1032e30f (guided)",
+     "sha": "ee1032e30f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c8fd09ad8e (guided)",
+     "sha": "c8fd09ad8e"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed cea020f7d0 (guided)",
+     "sha": "cea020f7d0"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 449b64a2d4 (guided)",
+     "sha": "449b64a2d4"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed b5541edd08 (guided)",
+     "sha": "b5541edd08"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed d2a72882e8 (guided)",
+     "sha": "d2a72882e8"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 32a0289731 (guided)",
+     "sha": "32a0289731"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour358-apps.draw.src.replay-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1363,
+     "total": 1363
+    },
+    "gui": true,
+    "tip": "9dc6cb80523fe92b0324b3141111d952a6d11e05"
+   },
+   "repairs": 0,
+   "costUsd": 8.3252902,
+   "minutes": 20.449316666666668,
+   "guided": true
+  }
+ ]
+}
