@@ -30,6 +30,8 @@ interface Pooled extends EffectTarget {
 export class EffectTargets {
   private all: Pooled[] = [];
   private free: Pooled[] = [];
+  /** At a tile bake's start: how many targets there were, and which the last frame borrowed. */
+  private bakeMark: { made: number; used: boolean[] } | null = null;
 
   constructor(private readonly gpu: GpuDevice) {}
 
@@ -67,12 +69,30 @@ export class EffectTargets {
     this.free = [...kept];
   }
 
+  /** Open a tile bake, which draws between frames: no frame's `reclaim` follows it to take back
+   *  what it borrowed or free what it made. */
+  beginBake(): void {
+    this.bakeMark = { made: this.all.length, used: this.all.map((t) => t.used) };
+  }
+
+  /** End a tile bake: take back what it still has on loan, as after a throw, and free what it made. */
+  endBake(): void {
+    const mark = this.bakeMark;
+    if (!mark) return;
+    this.bakeMark = null;
+    for (const t of this.all.slice(mark.made)) this.gpu.deleteTarget(t.target);
+    this.all.length = mark.made;
+    this.all.forEach((t, i) => { t.used = mark.used[i]!; });
+    this.free = [...this.all];
+  }
+
   /** Drop every buffer. Called on dispose and on context loss, where the
    *  handles are already invalid and only the bookkeeping has to go. */
   releaseAll(): void {
     for (const t of this.all) this.gpu.deleteTarget(t.target);
     this.all = [];
     this.free = [];
+    this.bakeMark = null;
   }
 
   private create(width: number, height: number, ids: boolean): Pooled {
