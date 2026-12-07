@@ -41,3 +41,26 @@ it('leaves a line break typed in plain text with nothing armed to the browser', 
   onBeforeInput(ev);
   expect(ev.defaultPrevented).toBe(false);
 });
+
+it('writes a line break over a selected break stand-in as a line feed, through the runs', () => {
+  const { overlay, onBeforeInput } = mount();
+  runsToDom([{ text: 'a b' }], overlay);
+  const standIn = overlay.querySelector('[data-break]')!.firstChild!;
+  window.getSelection()!.setBaseAndExtent(standIn, 0, standIn, 1);
+  const ev = lineBreak();
+  onBeforeInput(ev);
+  expect(ev.defaultPrevented).toBe(true);
+  expect(domToRuns(overlay)).toEqual([{ text: 'a\nb' }]);
+});
+
+it('writes a line break over a selection that takes in a break stand-in through the runs', () => {
+  const { overlay, onBeforeInput } = mount();
+  runsToDom([{ text: 'ab cd' }], overlay);
+  const text = overlay.querySelector('[data-run]')!;
+  const [first, , last] = Array.from(text.childNodes);
+  window.getSelection()!.setBaseAndExtent(first, 1, last, 1);
+  const ev = lineBreak();
+  onBeforeInput(ev);
+  expect(ev.defaultPrevented).toBe(true);
+  expect(domToRuns(overlay)).toEqual([{ text: 'a\nd' }]);
+});

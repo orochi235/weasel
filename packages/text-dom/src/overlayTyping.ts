@@ -13,7 +13,7 @@
 
 import { runsToPlainText, supersededKey, type RunStylePatch, type StyledRun } from '@weasel-js/text';
 import { domPositionToCharOffset, domToRuns, normalizeSmallCaps, type OverlayRunBase } from './domRuns';
-import { inBreakStandIn } from './overlayBreaks';
+import { BREAK_ATTR, inBreakStandIn } from './overlayBreaks';
 import { selectionIn } from './ownDocument';
 import { readSelectionOffsets, selectOffsets, writeRunsPreservingSelection } from './overlaySelection';
 import { withArmed } from './armedStyle';
@@ -63,6 +63,12 @@ function styledForRange(
     if (superseded !== undefined) delete styled[superseded];
     return styled as unknown as StyledRun;
   });
+}
+
+/** Whether `range` sits in a break stand-in or takes in any of one, whose line feed the browser would keep. */
+function touchesStandIn(overlay: HTMLElement, range: Range): boolean {
+  if (inBreakStandIn(overlay, range.startContainer) || inBreakStandIn(overlay, range.endContainer)) return true;
+  return !range.collapsed && Array.from(overlay.querySelectorAll(`[${BREAK_ATTR}]`)).some((el) => range.intersectsNode(el));
 }
 
 const NONE: RunStylePatch = Object.freeze({});
@@ -163,7 +169,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     const at = readSelectionOffsets(overlay);
     if (!range || !at) return;
     const pending = armedFor(host, at);
-    if (Object.keys(pending).length === 0 && !(range.collapsed && inBreakStandIn(overlay, range.startContainer))) return;
+    if (Object.keys(pending).length === 0 && !touchesStandIn(overlay, range)) return;
     ie.preventDefault();
     typeThrough(at, '\n', pending);
   };
