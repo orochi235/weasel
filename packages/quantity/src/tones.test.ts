@@ -27,6 +27,12 @@ describe('stepped tones', () => {
     expect(toneAt({ stops: [] }, 1)).toBeUndefined();
   });
 
+  it('give a value on a decimal seam of `over` the stop starting there', () => {
+    const tones: Tones = { over: [0.1, 0.5], stops: [{ from: 0, data: { color: 'blue' } }, { from: 0.5, data: { color: 'red' } }] };
+    expect(toneAt(tones, 0.3)?.color).toBe('red');
+    expect(toneAt(tones, 0.2999999)?.color).toBe('blue');
+  });
+
   it('give NaN no tone over a range of zero width', () => {
     expect(toneAt(rarityTones([5, 5]), NaN)).toBeUndefined();
     expect(toneAt(rarityTones([5, 5]), 6)?.name).toBe('legendary');

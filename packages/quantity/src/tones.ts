@@ -90,7 +90,11 @@ function placeOf(tones: Tones, value: number): number {
   if (tones.over === undefined) return value;
   const [min, max] = tones.over;
   if (max === min) return Number.isNaN(value) ? NaN : value < min ? -Infinity : Infinity;
-  return (value - min) / (max - min);
+  const at = (value - min) / (max - min);
+  if (!Number.isFinite(at)) return at;
+  // A value on a decimal seam can land a rounding short of it: 0.3 over [0.1, 0.5] is 0.49999999999999994.
+  const slack = (4 * Number.EPSILON * Math.max(Math.abs(value), Math.abs(min), Math.abs(max))) / Math.abs(max - min);
+  return tones.stops.find((stop) => Math.abs(stop.from - at) <= slack)?.from ?? at;
 }
 
 /**
