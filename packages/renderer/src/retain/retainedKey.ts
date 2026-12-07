@@ -92,10 +92,14 @@ function translationBetween(a: GlMat3, b: GlMat3): [number, number] | null {
   return [b[6] - a[6], b[7] - a[7]];
 }
 
-/** Translations composed through different matrices round differently. */
+/** Translations composed through different matrices round differently, but never by a visible fraction of a pixel,
+ *  however far the pan: the cap keeps a long pan's relative slack from passing a clip moved a pixel less. */
 function near(a: number, b: number): boolean {
-  return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+  return Math.abs(a - b) <= Math.min(NEAR_CAP, 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)));
 }
+
+/** CSS pixels; `WHOLE_PIXEL_SLACK` is the same in device pixels. */
+const NEAR_CAP = 1e-4;
 
 /** Effects compared by what they run, so a list rebuilt each frame with the
  *  same passes still matches. */
