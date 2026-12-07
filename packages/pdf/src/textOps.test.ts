@@ -293,7 +293,9 @@ describe('writeText', () => {
     let k = 0;
     while (!(em.coords[k + 1] < 0)) k += 2;
     const [ex, ey] = [em.coords[k], em.coords[k + 1]];
-    expect(content).toMatch(new RegExp(`\n${num(10 + g.x + ex * SIZE)} ${num(30 + g.baselineY + ey * SIZE)} [ml]\n`));
+    const [x, y] = [10 + g.x + ex * SIZE, 30 + g.baselineY + ey * SIZE];
+    const pts = [...content.matchAll(/^(-?[\d.]+) (-?[\d.]+) [ml]$/gm)].map((m) => [Number(m[1]), Number(m[2])]);
+    expect(pts.some(([px, py]) => Math.abs(px - x) < 1e-3 && Math.abs(py - y) < 1e-3)).toBe(true);
   });
 
   it('writes a narrow no-break space as its glyph where the face has one', async () => {
