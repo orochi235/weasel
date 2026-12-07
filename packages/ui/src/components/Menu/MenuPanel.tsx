@@ -66,6 +66,8 @@ export function MenuPanel(props: {
       if (ends && !imeKey(e.nativeEvent)) ref.current?.focus();
       return;
     }
+    // A key an input method is composing with is its own, as in a field.
+    if (imeKey(e.nativeEvent)) return;
     // AltGr, which types letters on many layouts, reports itself as Ctrl and Alt on Windows.
     if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return;
     if ((e.key === 'Enter' || e.key === ' ') && highlight != null && activate(highlight)) {
