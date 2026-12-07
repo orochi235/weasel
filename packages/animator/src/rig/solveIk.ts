@@ -90,27 +90,26 @@ function bendSide(
   return side < 0 ? -1 : 1;
 }
 
-/**
- * Rotate a joint chain so its tip reaches `target`, returning the result as an
- * ordinary {@link SkeletonPose}, its `pose`. Weighting the IK against an animated pose is
- * `animator.hold({ target: rig.target, value: solveIk(...).pose, weight: w })` beside the
- * clip at weight `1 - w`; with `axes: jointAxes(skeleton, joints)` on both, the
- * rest of the body is left to whatever else holds it.
- *
- * The solver is cyclic coordinate descent, and limits clamp the rotation the
- * pose stores. A two-joint chain is solved analytically first: of the two bends
- * that reach the target it takes the one on `pole`'s side, or the input pose's
- * side, and falls back to the other bend and then to CCD when limits refuse it.
- * A target beyond the chain's reach straightens the chain toward it. Throws a `RangeError` on a
- * `target`, `tip` or `pole` that is not finite, on `iterations` that is not a whole number of at least 0,
- * and on `tolerance` that is NaN or negative.
- */
-export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOptions): IkResult {
-  const { tip, target, limits } = options;
-  checkOptions(options);
-  const maxIterations = options.iterations ?? 32;
-  const tolerance = options.tolerance ?? 0.01;
+/** A chain being solved: its joints' rotations, what they resolve to, and the moves on them. */
+interface Chain {
+  readonly n: number;
+  readonly rot: number[];
+  resolve(): void;
+  /** Joint `i`'s pivot, in skeleton space. */
+  pivot(i: number): [number, number];
+  tipWorld(): [number, number];
+  /** The point joint `i` swings: the next joint's pivot, or the tip. */
+  next(i: number): [number, number];
+  /** Turn joint `i` so `effector` lies on the ray toward `goal`. True when a limit cut the turn short. */
+  aim(i: number, effector: [number, number], goal: IkPoint): boolean;
+  distance(): number;
+  result(iterations: number): IkResult;
+}
 
+/** The chain `options.joints` names, posed as `pose` has it, each rotation held to its limit. */
+function createChain(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOptions): Chain | null {
+  const { tip, target, limits } = options;
+  const tolerance = options.tolerance ?? 0.01;
   const byName = new Map<string, Joint>();
   for (const joint of skeleton.joints) byName.set(joint.name, joint);
   const chain = options.joints.map((name, i) => {
@@ -125,98 +124,139 @@ export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIk
     return joint;
   });
   const n = chain.length;
-  if (n === 0) return { pose: { ...pose }, distance: Infinity, reached: false, iterations: 0 };
+  if (n === 0) return null;
 
   const rootParent = chain[0].parent;
   const base = rootParent == null ? mat3.identity() : resolveSkeleton(skeleton, pose).get(rootParent)!;
-  const rot = chain.map((joint) => clampAngle(wrapAngle(getOwn(pose, joint.name)?.rotation ?? 0, 'min'), limits && getOwn(limits, joint.name)));
-
+  const limitOf = (i: number) => limits && getOwn(limits, chain[i].name);
+  const rot = chain.map((joint, i) => clampAngle(wrapAngle(getOwn(pose, joint.name)?.rotation ?? 0, 'min'), limitOf(i)));
   let worlds: GlMat3[] = [];
-  const resolve = () => {
-    worlds = [];
-    let parent = base;
-    for (let i = 0; i < n; i += 1) {
-      const joint = chain[i];
-      parent = mat3.multiply(parent, toMat3(compose(joint.bind, { ...getOwn(pose, joint.name), rotation: rot[i] })));
-      worlds.push(parent);
-    }
-  };
   const pivot = (i: number) => mat3.transformPoint(worlds[i], 0, 0);
   const tipWorld = () => mat3.transformPoint(worlds[n - 1], tip.x, tip.y);
-  /** The point joint `i` swings: the next joint's pivot, or the tip. */
-  const next = (i: number) => (i + 1 < n ? pivot(i + 1) : tipWorld());
-
-  /** Turn joint `i` so `effector` lies on the ray toward `goal`. True when a
-   *  limit cut the turn short. */
-  const aim = (i: number, effector: [number, number], goal: IkPoint): boolean => {
-    const inv = mat3.invert(i === 0 ? base : worlds[i - 1]);
-    if (!inv) return false;
-    const [ox, oy] = mat3.transformPoint(inv, ...pivot(i));
-    const [ex, ey] = mat3.transformPoint(inv, ...effector);
-    const [gx, gy] = mat3.transformPoint(inv, goal.x, goal.y);
-    if (Math.hypot(ex - ox, ey - oy) < 1e-9 || Math.hypot(gx - ox, gy - oy) < 1e-9) return false;
-    const want = wrapAngle(rot[i] + Math.atan2(gy - oy, gx - ox) - Math.atan2(ey - oy, ex - ox), 'min');
-    rot[i] = clampAngle(want, limits && getOwn(limits, chain[i].name));
-    resolve();
-    return Math.abs(wrapAngle(rot[i] - want, 'min')) > 1e-9;
-  };
-
   const distance = () => {
     const [x, y] = tipWorld();
     return Math.hypot(x - target.x, y - target.y);
   };
-  const result = (iterations: number): IkResult => {
-    const out: SkeletonPose = { ...pose };
-    chain.forEach((joint, i) => { setOwn(out, joint.name, { ...getOwn(pose, joint.name), rotation: rot[i] }); });
-    const d = distance();
-    return { pose: out, distance: d, reached: d <= tolerance, iterations };
+  const c: Chain = {
+    n,
+    rot,
+    resolve() {
+      worlds = [];
+      let parent = base;
+      for (let i = 0; i < n; i += 1) {
+        const joint = chain[i];
+        parent = mat3.multiply(parent, toMat3(compose(joint.bind, { ...getOwn(pose, joint.name), rotation: rot[i] })));
+        worlds.push(parent);
+      }
+    },
+    pivot,
+    tipWorld,
+    next: (i) => (i + 1 < n ? pivot(i + 1) : tipWorld()),
+    aim(i, effector, goal) {
+      const inv = mat3.invert(i === 0 ? base : worlds[i - 1]);
+      if (!inv) return false;
+      const [ox, oy] = mat3.transformPoint(inv, ...pivot(i));
+      const [ex, ey] = mat3.transformPoint(inv, ...effector);
+      const [gx, gy] = mat3.transformPoint(inv, goal.x, goal.y);
+      if (Math.hypot(ex - ox, ey - oy) < 1e-9 || Math.hypot(gx - ox, gy - oy) < 1e-9) return false;
+      const want = wrapAngle(rot[i] + Math.atan2(gy - oy, gx - ox) - Math.atan2(ey - oy, ex - ox), 'min');
+      rot[i] = clampAngle(want, limitOf(i));
+      c.resolve();
+      return Math.abs(wrapAngle(rot[i] - want, 'min')) > 1e-9;
+    },
+    distance,
+    result(iterations) {
+      const out: SkeletonPose = { ...pose };
+      chain.forEach((joint, i) => { setOwn(out, joint.name, { ...getOwn(pose, joint.name), rotation: rot[i] }); });
+      const d = distance();
+      return { pose: out, distance: d, reached: d <= tolerance, iterations };
+    },
   };
+  c.resolve();
+  return c;
+}
 
-  resolve();
-  const [rx, ry] = pivot(0);
+/** Points the chain straight at a target past its reach. True when that settles it: no limit cut a
+ *  turn short, which would leave the chain bent away from where a further turn could bring it nearer. */
+function straighten(c: Chain, target: IkPoint): boolean {
+  let cut = false;
+  for (let i = 0; i < c.n; i += 1) cut = c.aim(i, c.next(i), target) || cut;
+  return !cut;
+}
+
+/** Bends a two-joint chain to reach `target`, `toTarget` from its root, by the triangle its links
+ *  make with it. True when that settles it: a bend reached within `tolerance`. */
+function bendTwo(c: Chain, options: SolveIkOptions, toTarget: number, tolerance: number): boolean {
+  const { target } = options;
+  const start = c.rot.slice();
+  const [rx, ry] = c.pivot(0);
+  const [mx, my] = c.pivot(1);
+  const [tx, ty] = c.tipWorld();
+  const a = Math.hypot(mx - rx, my - ry);
+  const b = Math.hypot(tx - mx, ty - my);
+  const side = bendSide(options.pole, [rx, ry], [mx, my], [tx, ty], target);
+  const inner = Math.acos(Math.max(-1, Math.min(1, (a * a + toTarget * toTarget - b * b) / (2 * a * toTarget))));
+  const heading = Math.atan2(target.y - ry, target.x - rx);
+
+  const bend = (s: number): boolean => {
+    c.rot.splice(0, 2, ...start);
+    c.resolve();
+    const elbow = { x: rx + a * Math.cos(heading + s * inner), y: ry + a * Math.sin(heading + s * inner) };
+    const cut = c.aim(0, c.pivot(1), elbow);
+    return c.aim(1, c.tipWorld(), target) || cut;
+  };
+  if (!bend(side) || !bend(-side)) return c.distance() <= tolerance;
+  bend(side);
+  return false;
+}
+
+/** Runs CCD sweeps until the tip is within `tolerance` or `max` have run, answering how many ran. */
+function sweep(c: Chain, target: IkPoint, max: number, tolerance: number): number {
+  let iterations = 0;
+  while (iterations < max && c.distance() > tolerance) {
+    for (let i = c.n - 1; i >= 0; i -= 1) c.aim(i, c.tipWorld(), target);
+    iterations += 1;
+  }
+  return iterations;
+}
+
+/**
+ * Rotate a joint chain so its tip reaches `target`, returning the result as an
+ * ordinary {@link SkeletonPose}, its `pose`. Weighting the IK against an animated pose is
+ * `animator.hold({ target: rig.target, value: solveIk(...).pose, weight: w })` beside the
+ * clip at weight `1 - w`; with `axes: jointAxes(skeleton, joints)` on both, the
+ * rest of the body is left to whatever else holds it.
+ *
+ * The solver is cyclic coordinate descent, and limits clamp the rotation the
+ * pose stores. A two-joint chain is solved analytically first: of the two bends
+ * that reach the target it takes the one on `pole`'s side, or the input pose's
+ * side, and falls back to the other bend and then to CCD when limits refuse it.
+ * A target beyond the chain's reach straightens the chain toward it, and where a limit keeps a
+ * joint from pointing straight, CCD then turns the chain as near as it comes. Throws a `RangeError` on a
+ * `target`, `tip` or `pole` that is not finite, on `iterations` that is not a whole number of at least 0,
+ * and on `tolerance` that is NaN or negative.
+ */
+export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOptions): IkResult {
+  const { target } = options;
+  checkOptions(options);
+  const maxIterations = options.iterations ?? 32;
+  const tolerance = options.tolerance ?? 0.01;
+  const c = createChain(skeleton, pose, options);
+  if (!c) return { pose: { ...pose }, distance: Infinity, reached: false, iterations: 0 };
+
+  const [rx, ry] = c.pivot(0);
   let reach = 0;
-  for (let i = 0; i < n; i += 1) {
-    const [ax, ay] = pivot(i);
-    const [bx, by] = next(i);
+  for (let i = 0; i < c.n; i += 1) {
+    const [ax, ay] = c.pivot(i);
+    const [bx, by] = c.next(i);
     reach += Math.hypot(bx - ax, by - ay);
   }
   const toTarget = Math.hypot(target.x - rx, target.y - ry);
 
   if (toTarget >= reach) {
-    for (let i = 0; i < n; i += 1) aim(i, next(i), target);
-    return result(0);
+    if (straighten(c, target)) return c.result(0);
+  } else if (c.n === 2 && toTarget > 1e-9 && bendTwo(c, options, toTarget, tolerance)) {
+    return c.result(0);
   }
-
-  if (n === 2 && toTarget > 1e-9) {
-    const start = rot.slice();
-    const [mx, my] = pivot(1);
-    const [tx, ty] = tipWorld();
-    const a = Math.hypot(mx - rx, my - ry);
-    const b = Math.hypot(tx - mx, ty - my);
-    const dx = target.x - rx;
-    const dy = target.y - ry;
-    const side = bendSide(options.pole, [rx, ry], [mx, my], [tx, ty], target);
-    const inner = Math.acos(Math.max(-1, Math.min(1, (a * a + toTarget * toTarget - b * b) / (2 * a * toTarget))));
-    const heading = Math.atan2(dy, dx);
-
-    const bend = (s: number): boolean => {
-      rot.splice(0, 2, ...start);
-      resolve();
-      const elbow = { x: rx + a * Math.cos(heading + s * inner), y: ry + a * Math.sin(heading + s * inner) };
-      const cut = aim(0, pivot(1), elbow);
-      return aim(1, tipWorld(), target) || cut;
-    };
-    if (!bend(side) || !bend(-side)) {
-      if (distance() <= tolerance) return result(0);
-    } else {
-      bend(side);
-    }
-  }
-
-  let iterations = 0;
-  while (iterations < maxIterations && distance() > tolerance) {
-    for (let i = n - 1; i >= 0; i -= 1) aim(i, tipWorld(), target);
-    iterations += 1;
-  }
-  return result(iterations);
+  return c.result(sweep(c, target, maxIterations, tolerance));
 }

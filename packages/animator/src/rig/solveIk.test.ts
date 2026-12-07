@@ -173,6 +173,15 @@ describe('solveIk', () => {
     );
   });
 
+  it('turns a chain a limit bent toward a target out of reach, past pointing it straight', () => {
+    const limits = { elbow: { min: Math.PI / 2, max: Math.PI / 2 } };
+    const target = { x: 25, y: 0 };
+    const out = solveIk(ARM, { elbow: { rotation: Math.PI / 2 } }, { joints: ['shoulder', 'elbow'], tip: TIP, target, limits });
+    expect(out.reached).toBe(false);
+    expect(out.distance).toBeCloseTo(25 - 10 * Math.SQRT2, 3);
+    expect(dist(tipOf(ARM, out.pose, 'elbow'), target)).toBeCloseTo(out.distance, 6);
+  });
+
   it('throws on a tolerance or iteration count that is NaN or negative', () => {
     const base = { joints: ['shoulder', 'elbow'], tip: TIP, target: { x: 12, y: 8 } };
     expect(() => solveIk(ARM, {}, { ...base, tolerance: NaN })).toThrow(RangeError);
