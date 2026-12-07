@@ -69,3 +69,21 @@ it('preserves mixed content that starts with an element', () => {
   const desc = '<desc><tspan>First</tspan>second</desc>';
   expect(prettyXml(`<svg>${desc}</svg>`)).toBe(`<svg>\n  ${desc}\n</svg>`);
 });
+
+describe('prettyXml on markup the hooks may write', () => {
+  it('keeps a CDATA section as its element\'s content', () => {
+    const out = prettyXml('<g><desc><![CDATA[hello]]></desc><rect/></g>');
+    expect(out).toContain('<desc><![CDATA[hello]]></desc>');
+  });
+
+  it('keeps a comment holding a quote whole', () => {
+    const out = prettyXml('<g><pattern id="p"><rect/><!-- separator " --></pattern></g>');
+    expect(out).toContain('<!-- separator " -->');
+    expect(out.split('\n')).toContain('    <!-- separator " -->');
+  });
+
+  it('adds no white space inside an element under xml:space="preserve"', () => {
+    const inner = '<x:note xmlns:x="urn:x" xml:space="preserve"><x:a/><x:b/></x:note>';
+    expect(prettyXml(`<metadata>${inner}</metadata>`)).toContain(inner);
+  });
+});
