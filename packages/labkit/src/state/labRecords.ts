@@ -23,7 +23,9 @@ export function decodeName(encoded: string): string {
   return encoded
     .split(ESCAPED_SURROGATE)
     .map((part, i) =>
-      i % 2 === 1 ? String.fromCharCode(Number.parseInt(part.slice(2), 16)) : decodeURIComponent(part),
+      i % 2 === 1
+        ? String.fromCharCode(Number.parseInt(part.slice(2), 16))
+        : decodeURIComponent(part),
     )
     .join('');
 }

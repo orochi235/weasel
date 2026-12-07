@@ -68,7 +68,7 @@ describe('remoteState', () => {
     expect(next.savedSnapshots?.map((s) => s.id)).toEqual(['early', 'late']);
   });
 
-  it('takes nothing from a batch that carries a newer labkit\'s meta, and stops writing', () => {
+  it("takes nothing from a batch that carries a newer labkit's meta, and stops writing", () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { state, hooks, records } = lab('a');
     const next = remoteState(
@@ -76,7 +76,11 @@ describe('remoteState', () => {
       hooks,
       records,
       [
-        { name: META_RECORD, value: { version: CURRENT_DOCUMENT_VERSION + 1, mode: 'dark' }, origin: 'remote' },
+        {
+          name: META_RECORD,
+          value: { version: CURRENT_DOCUMENT_VERSION + 1, mode: 'dark' },
+          origin: 'remote',
+        },
         { name: trialRecord('b'), value: trial('b'), origin: 'remote' },
       ],
       new Map([['a', 0]]),

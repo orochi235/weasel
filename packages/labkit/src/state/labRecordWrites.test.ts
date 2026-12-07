@@ -1,7 +1,7 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it } from 'vitest';
-import { type PersistedState, writeStoreChanges } from './labRecordWrites';
 import { trialRecord } from './labRecords';
+import { type PersistedState, writeStoreChanges } from './labRecordWrites';
 import type { TrialRecord, UnreadableRecord } from './types';
 
 const VIEW = { zoom: 1, pan: { x: 0, y: 0 } };

@@ -45,14 +45,7 @@ describe('record names', () => {
   });
 
   it('answers null for a name no lab writes', () => {
-    for (const name of [
-      'doc',
-      'meta:x',
-      'trial:a:b',
-      'value:lab',
-      'value:x:y',
-      'trial:%E0%A4%A',
-    ]) {
+    for (const name of ['doc', 'meta:x', 'trial:a:b', 'value:lab', 'value:x:y', 'trial:%E0%A4%A']) {
       expect(parseRecordName(name)).toBeNull();
     }
   });
