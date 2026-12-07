@@ -10,18 +10,7 @@ import type { Paint, PaintUnits } from '@weasel-js/core';
 import { stopsXml } from './gradientStops';
 import { trimNumber } from './transform';
 
-/**
- * The namespace weasel's own paint servers are written in, and the prefix they
- * are written under. A conic gradient has no SVG element to target — SVG has
- * `linearGradient` and `radialGradient` and nothing else — so it goes out as a
- * foreign-namespaced def that this package reads back and every other renderer
- * skips in favor of the paint fallback color beside the reference.
- *
- * A registered paint kind's own `toSvg` may use this prefix too: the root
- * declares it whenever any paint in the document lacks a native SVG form.
- */
-export const WEASEL_NS = 'urn:weasel-js:svg';
-export const WEASEL_NS_PREFIX = 'wzl';
+export { WEASEL_NS, WEASEL_NS_PREFIX } from './svgTag';
 
 /**
  * The spaces `interpolate` can name, as SVG spells them. SVG's own

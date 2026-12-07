@@ -54,6 +54,13 @@ describe('conic gradient serialization', () => {
     expect(paint.paint).toEqual(CONIC);
   });
 
+  it('reads the gradient back under any prefix bound to the namespace', () => {
+    const svg = serializeSvg(conicSquare()).replaceAll('wzl:', 'w:').replace('xmlns:wzl=', 'xmlns:w=');
+    const paint = (parseSvg(svg).nodes[0] as { fill: { kind: string; paint: typeof CONIC } }).fill;
+    expect(paint.kind).toBe('gradient');
+    expect(paint.paint).toEqual(CONIC);
+  });
+
   it('reads world units back', () => {
     const svg = serializeSvg([{
       kind: 'path',

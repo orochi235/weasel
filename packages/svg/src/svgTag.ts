@@ -3,14 +3,29 @@
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
+ * The namespace weasel's own paint servers are written in, and the prefix they
+ * are written under. A conic gradient has no SVG element to target — SVG has
+ * `linearGradient` and `radialGradient` and nothing else — so it goes out as a
+ * foreign-namespaced def that this package reads back and every other renderer
+ * skips in favor of the paint fallback color beside the reference.
+ *
+ * A registered paint kind's own `toSvg` may use this prefix too: the root
+ * declares it whenever any paint in the document lacks a native SVG form.
+ */
+export const WEASEL_NS = 'urn:weasel-js:svg';
+export const WEASEL_NS_PREFIX = 'wzl';
+
+/**
  * The name `el` is dispatched by: its local name, lowercased, when it is in the SVG namespace or in
  * none (a document without `xmlns`), so `<s:rect>` bound to SVG is a `rect`. Outside the SVG
- * namespace, its lowercased prefix and local name (`weasel:conicgradient`, or `:rect` with no
- * prefix), which no SVG tag matches.
+ * namespace, its lowercased prefix and local name (`:rect` with no prefix), which no SVG tag matches;
+ * one in weasel's own namespace takes {@link WEASEL_NS_PREFIX} whatever prefix it was written with
+ * (`wzl:conicgradient`).
  */
 export function tagOf(el: Element): string {
   const ns = el.namespaceURI;
-  return (ns == null || ns === SVG_NS ? el.localName : `${el.prefix ?? ''}:${el.localName}`).toLowerCase();
+  if (ns == null || ns === SVG_NS) return el.localName.toLowerCase();
+  return `${ns === WEASEL_NS ? WEASEL_NS_PREFIX : (el.prefix ?? '')}:${el.localName}`.toLowerCase();
 }
 
 /** Every element below `root` whose {@link tagOf} is `tag`, in document order. */
