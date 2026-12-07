@@ -1,4 +1,4 @@
-import { DOUBLE_CLICK_MAX_MS } from '@weasel-js/gestures';
+import { DOUBLE_CLICK_MAX_MS, DOUBLE_CLICK_MAX_PX } from '@weasel-js/gestures';
 import { useKitSetting } from '@weasel-js/react';
 import { movedIndex, nudgeOf } from '@weasel-js/ui-input';
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
@@ -46,8 +46,11 @@ export function usePageTabs<P extends PageTabItem>(props: PageTabsProps<P>, line
   const [editing, setEditing] = useState<string | null>(null);
   // A hold ends a rename under way, as does its page leaving; lifting the hold or the page returning must not reopen it.
   if (editing !== null && (!onRename || !pages.some((p) => p.id === editing))) setEditing(null);
-  const lastPress = useRef<{ id: string; at: number } | null>(null);
+  const lastPress = useRef<{ id: string; at: number; x: number; y: number } | null>(null);
+  /** Where the press under way went down, which a double press's two must lie close by. */
+  const pressPoint = useRef({ x: 0, y: 0 });
   const doubleMs = useKitSetting('gestures.doubleClickMs') ?? DOUBLE_CLICK_MAX_MS;
+  const doublePx = useKitSetting('gestures.doubleClickPx') ?? DOUBLE_CLICK_MAX_PX;
   /** The tab React Aria selected during the press under way, which the press must not report again. */
   const selectedByPress = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -56,15 +59,16 @@ export function usePageTabs<P extends PageTabItem>(props: PageTabsProps<P>, line
   const onPress = useCallback((id: string) => {
     const prev = lastPress.current;
     const now = performance.now();
-    lastPress.current = { id, at: now };
-    if (onRename && prev?.id === id && now - prev.at < doubleMs) {
+    const { x, y } = pressPoint.current;
+    lastPress.current = { id, at: now, x, y };
+    if (onRename && prev?.id === id && now - prev.at < doubleMs && Math.hypot(x - prev.x, y - prev.y) < doublePx) {
       lastPress.current = null;
       setEditing(id);
       return;
     }
     if (selectedByPress.current !== id) onSelect(id);
     selectedByPress.current = null;
-  }, [onRename, onSelect, doubleMs]);
+  }, [onRename, onSelect, doubleMs, doublePx]);
 
   const items = pages.map((p, i) => ({ id: p.id, label: labelOf(p, i) }));
   const drag = useReorderDragList({
@@ -113,7 +117,11 @@ export function usePageTabs<P extends PageTabItem>(props: PageTabsProps<P>, line
         key={page.id}
         id={page.id}
         className={cls.join(' ')}
-        onPointerDown={(e) => { if (editing !== page.id) drag.rowProps(page.id, i).onPointerDown(e); }}
+        onPointerDown={(e) => {
+          if (editing === page.id) return;
+          pressPoint.current = { x: e.clientX, y: e.clientY };
+          drag.rowProps(page.id, i).onPointerDown(e);
+        }}
         onContextMenu={(e) => onTabContextMenu?.(page.id, e)}
       >
         {editing === page.id && onRename

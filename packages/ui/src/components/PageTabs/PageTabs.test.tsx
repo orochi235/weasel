@@ -112,6 +112,19 @@ describe('PageTabs', () => {
     expect(onRename).toHaveBeenCalledWith('b', 'Body');
   });
 
+  it('takes two presses far apart on one tab as two presses, not a double press', () => {
+    const { onSelect, onRename } = setup();
+    const pressAt = (el: HTMLElement, clientX: number) => {
+      fireEvent.pointerDown(el, { pointerId: 1, button: 0, clientX, clientY: 5 });
+      fireEvent.pointerUp(document, { pointerId: 1, button: 0, clientX, clientY: 5 });
+    };
+    pressAt(tab('Page 2'), 5);
+    pressAt(tab('Page 2'), 100);
+    expect(screen.queryByLabelText('Page name')).toBeNull();
+    expect(onSelect).toHaveBeenLastCalledWith('b');
+    expect(onRename).not.toHaveBeenCalled();
+  });
+
   it('renames nothing when the name is left as it was, so an unnamed page keeps its numbered label', () => {
     const { onRename } = setup();
     press(tab('Page 2'));
