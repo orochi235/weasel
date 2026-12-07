@@ -15,6 +15,12 @@ describe('describeRoute — keyHeld', () => {
     );
   });
 
+  it('names a literal asterisk key whichever case the route spells it in', () => {
+    expect(describeRoute(parseRoute('[initial] keyHeld(asterisk)'))).toBe(
+      'Fires when the user holds Asterisk, while the tool is idle.',
+    );
+  });
+
   it('combines modifiers into the keyHeld phrase', () => {
     expect(describeRoute(parseRoute('[initial] keyHeld(Space) +mod'))).toBe(
       'Fires when the user holds Mod and holds Space, while the tool is idle.',

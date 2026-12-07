@@ -4,7 +4,7 @@ import { Code } from '@weasel-js/ui/components/Code';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { KeySequence } from '@weasel-js/ui/components/Keycaps';
-import { keyLegendsFromMods, keyLegendsFromShortcut, type LogicalModSpec } from '@weasel-js/gestures';
+import { keyLegendsFromMods, keyLegendsFromShortcut, keyRouteName, type LogicalModSpec } from '@weasel-js/gestures';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { type ReactElement, type ReactNode, useMemo } from 'react';
 import { panelClassFor } from './gridCells';
@@ -95,7 +95,7 @@ function renderSpec(spec: GestureSpec): ReactNode {
   let label: string = spec.kind;
   if (spec.kind === 'drag' && spec.button && spec.button !== 'primary') label = `drag:${spec.button}`;
   if (spec.kind === 'key' || spec.kind === 'keyHeld') {
-    label = `${label}(${[spec.key].flat().map((k) => (k === ' ' ? 'Space' : k)).join(' | ')})`;
+    label = `${label}(${[spec.key].flat().map(keyRouteName).join(' | ')})`;
   } else if ('target' in spec) {
     const t = spec.target;
     if (typeof t === 'string') label = `${label}(${t})`;

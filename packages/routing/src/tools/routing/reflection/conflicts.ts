@@ -9,6 +9,7 @@ import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
 import { bindingKeyOf, findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
 import { shadowsOf } from './shadows';
+import { routeArgShown } from './registry';
 import { heldModifierOf } from '../../../contributions/heldModifier';
 import type { HotkeyTrigger } from '../../../contributions/types';
 import { ownsAffordance } from '../../../contributions/eligibility';
@@ -229,7 +230,7 @@ export function formatConflict(conflict: Conflict): string {
       ? { channel: '*', phase: '*' }
       : { channel: '&', phase: conflict.phase }],
     gesture: conflict.gesture,
-    arg: conflict.arg,
+    arg: routeArgShown(conflict.gesture, conflict.arg),
     target: conflict.target,
     modifiers: conflict.modifiers,
   });

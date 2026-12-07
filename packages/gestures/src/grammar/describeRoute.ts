@@ -1,5 +1,5 @@
 import { getGestureDescriptor, type GestureName } from './gestures';
-import { eventKeyName, parseKeyRoute, type ParsedKeyRoute } from './keyRouteGrammar';
+import { eventKeyName, keyRouteName, parseKeyRoute, type ParsedKeyRoute } from './keyRouteGrammar';
 import type { ParsedRoute, PhaseAtom, ParsedModifiers, ModifierKey } from './routeGrammar';
 import { parseTargetSpec } from '../ui/matchTarget';
 import type { TargetSpec } from '../ui/spec';
@@ -145,7 +145,8 @@ export function foldKeyRoute(parsed: ParsedRoute): { arg: string | undefined; mo
   try { keyRoute = parseKeyRoute(arg); } catch { return { arg, modifiers: parsed.modifiers }; }
   const modifiers: ParsedModifiers = { ...parsed.modifiers };
   for (const m of keyRoute.optionalMods) modifiers[m] ??= 'optional';
-  return { arg: eventKeyName(keyRoute.key) === ' ' ? 'Space' : keyRoute.key, modifiers };
+  const named = keyRouteName(eventKeyName(keyRoute.key));
+  return { arg: named === eventKeyName(keyRoute.key) ? keyRoute.key : named, modifiers };
 }
 
 function actionClause(parsed: ParsedRoute, arg: string | undefined, required: readonly string[]): string {

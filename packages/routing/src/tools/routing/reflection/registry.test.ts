@@ -208,6 +208,12 @@ describe('routesForSpec', () => {
     expect(parseRoute(route!).arg).toBe('5');
   });
 
+  it('names a literal asterisk key, which the grammar would read as no key, so the route rebuilds it', () => {
+    const [route] = routesForSpec({ kind: 'key', key: '*' } as GestureSpec);
+    expect(route).toBe('[*:*] keyDown(Asterisk)');
+    expect(routeToSpec(parseRoute(route!))).toMatchObject({ kind: 'key', key: '*' });
+  });
+
   it('routes an empty phase list as the unrestricted phase, as the matcher reads it', () => {
     expect(routesForSpec({ kind: 'click', phase: [] } as GestureSpec)).toEqual(['[*:*] click']);
   });

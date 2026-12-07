@@ -45,7 +45,7 @@ export type {
 } from './grammar/routeGrammar';
 
 // Key-route grammar
-export { parseKeyRoute, formatKeyRoute, keyRouteToSpec } from './grammar/keyRouteGrammar';
+export { parseKeyRoute, formatKeyRoute, keyRouteName, keyRouteToSpec } from './grammar/keyRouteGrammar';
 export type { ParsedKeyRoute, OptionalMod } from './grammar/keyRouteGrammar';
 
 // Route → GestureSpec

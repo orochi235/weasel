@@ -1,5 +1,5 @@
 import type { Contribution } from '../../../contributions/types';
-import { routeGestureForSpecKind, specKindForRouteGesture } from '@weasel-js/gestures';
+import { keyRouteName, routeGestureForSpecKind, specKindForRouteGesture } from '@weasel-js/gestures';
 import type { GestureSpec, ModSpec, TargetSpec, PhaseSpec } from '@weasel-js/gestures';
 import type { ParsedModifiers, ModifierKey, PhaseAtom } from '../routeGrammar';
 import { formatRoute } from '../routeGrammar';
@@ -125,7 +125,13 @@ export function routesForSpec(spec: GestureSpec): readonly string[] {
   const held = spec.kind === 'hover' && spec.held !== undefined
     ? { held: spec.held === true ? ('required' as const) : ('optional' as const) }
     : {};
-  return args.map((arg) => formatRoute({ phases, gesture, arg, target, modifiers, ...held }));
+  return args.map((arg) => formatRoute({ phases, gesture, arg: routeArgShown(gesture, arg), target, modifiers, ...held }));
+}
+
+/** A row's `arg` as a route writes it: a key gesture's key by the name the grammar reads back (`Space`, `Asterisk`). */
+export function routeArgShown(gesture: GestureName, arg: string | undefined): string | undefined {
+  const key = gesture === 'keyDown' || gesture === 'keyUp' || gesture === 'keyHeld';
+  return key && arg !== undefined ? keyRouteName(arg) : arg;
 }
 
 function entryFor(
