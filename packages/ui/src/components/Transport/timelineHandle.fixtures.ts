@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { TimelineHandle, Track } from '@weasel-js/animator';
+import { loopsAgain } from './Transport';
 
 /** A stand-in with the live-array semantics `createTimeline` actually has:
  *  `tracks()` returns the same array object every call, and `edit` runs the
@@ -34,8 +35,10 @@ export function fakeHandle(over: Partial<TimelineHandle> = {}): TimelineHandle &
     subscribePlayback: (cb: () => void) => { playback.add(cb); return () => { playback.delete(cb); }; },
     setLoop: vi.fn((next: boolean | number) => { loop = next; changed(); }),
     loop: () => loop,
-    // Loops aside: a looping fake reads as stopped at its end, as a real one does on its last pass.
-    advancing: () => !paused && !canceled && scale !== 0 && (scale < 0 ? handle.time() > 0 : handle.time() < handle.duration()),
+    // Read through the handle, so a test overriding `isPaused`, `time`, or `loop` moves it too. A fake on its
+    // last pass reads as stopped at its end, as a real one does.
+    advancing: () => !handle.isPaused() && !handle.isCanceled() && handle.timeScale() !== 0
+      && (handle.timeScale() < 0 ? handle.time() > 0 : loopsAgain(handle.loop()) || handle.time() < handle.duration()),
     ...over,
   } as TimelineHandle & { live: Track[] };
   return handle;
