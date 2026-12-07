@@ -51,7 +51,12 @@ function ChoiceRow<T extends string | number>({
   );
 }
 
-/** One capture at a time, with what went wrong if it failed; `onDone` runs after one succeeds. */
+/** Which settings a capture ran with, so its failure is shown against those and no others. */
+const requestKey = (target: string, opts: CaptureOptions): string =>
+  JSON.stringify([target, opts.format, opts.scale]);
+
+/** One capture at a time, with what went wrong if the one for the settings held now failed; `onDone` runs after
+ *  one succeeds. */
 function useCaptureRun(
   marks: AnnotationsApi | null,
   target: string | null,
@@ -59,22 +64,27 @@ function useCaptureRun(
   onDone: () => void,
 ) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ key: string; message: string } | null>(null);
   /** Starts the capture inside the click and hands `then` the pending result, so a step the browser
    *  allows only during the click, a clipboard write, can start before the capture finishes. */
   const run = async (then: (r: Promise<CaptureResult>) => void | Promise<void>): Promise<void> => {
     if (!marks || target === null) return;
+    const key = requestKey(target, opts);
     setBusy(true);
-    setError(null);
+    setFailed(null);
     try {
       await then(marks.capture(target, opts));
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setFailed({ key, message: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusy(false);
     }
   };
+  const error =
+    failed !== null && target !== null && failed.key === requestKey(target, opts)
+      ? failed.message
+      : null;
   return { busy, error, run };
 }
 

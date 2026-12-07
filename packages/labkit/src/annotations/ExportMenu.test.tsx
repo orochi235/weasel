@@ -208,3 +208,39 @@ describe('<ExportMenu> with a target whose id is the empty string', () => {
     await waitFor(() => expect(capture).toHaveBeenCalledWith('', { format: 'png', scale: 2 }));
   });
 });
+
+describe('<ExportMenu> with a slow capture', () => {
+  function slow() {
+    const { store, capture } = spied();
+    const pending: { resolve: () => void; reject: (e: Error) => void }[] = [];
+    capture.mockImplementation(
+      (target: string) =>
+        new Promise((resolve, reject) => {
+          pending.push({
+            resolve: () =>
+              resolve({ target, blob: new Blob(['x']), format: 'png', width: 1, height: 1 }),
+            reject,
+          });
+        }),
+    );
+    return { store, pending };
+  }
+  const targetBox = () => screen.queryByRole('combobox', { name: /target/i });
+
+  it('shows a failure only against the settings the failed export used', async () => {
+    const { store, pending } = slow();
+    mount(store);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
+    fireEvent.change(screen.getByRole('combobox', { name: /target/i }), {
+      target: { value: 'shaded' },
+    });
+    pending[0]?.reject(new Error('the capture canvas is tainted'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /download/i })).toBeEnabled());
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: /target/i }), {
+      target: { value: 'flat' },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(/tainted/);
+  });
+});
