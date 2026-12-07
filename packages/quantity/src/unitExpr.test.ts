@@ -117,6 +117,12 @@ describe('a fraction written onto its unit', () => {
     expect(resolveUnitExpr('6/2')).toBe(3);
   });
 
+  it('reads one written onto a unit the system names, an operator in its name included', () => {
+    const RATE: UnitSystem = { base: 'Hz', units: { Hz: 1, '/min': 1 / 60 } };
+    expect(resolveUnitExpr('2/min', { unitSystem: RATE })).toBeCloseTo(2 / 60);
+    expect(resolveUnitExpr('1/2/min', { unitSystem: RATE })).toBeCloseTo(1 / 120);
+  });
+
   it('throws on a zero denominator', () => {
     expect(() => resolveUnitExpr('3/0in', inches)).toThrow(/^unitExpr: cannot divide by zero/);
   });
