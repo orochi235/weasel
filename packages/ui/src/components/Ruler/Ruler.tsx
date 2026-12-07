@@ -177,7 +177,8 @@ export interface RulerMarkProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'c
   at: number;
   /** Always shown; tick labels near it give way. */
   label?: ReactNode;
-  /** The mark closes the ruler at this end: it is drawn just inside it, and its label hangs inward. */
+  /** The mark closes the ruler at this end: it is drawn just inside it, and its label hangs inward. A cursor at the
+   *  ruler's end closes it unless told otherwise, so it stays in view there. */
   side?: 'start' | 'end';
   /** A full-height accent line, as a playhead or a pointer reading is drawn, rather than an emphasized tick. */
   cursor?: boolean;
@@ -192,7 +193,7 @@ export function RulerMark({ at, label, side, cursor, className, style, ...rest }
       {...rest}
       className={[s.tick, cursor ? s.cursor : s.mark, className].filter(Boolean).join(' ')}
       data-ruler-mark={at}
-      data-side={side}
+      data-side={side ?? (cursor && scale.position(at) >= 1 ? 'end' : undefined)}
       style={{ ...style, left: place(scale, at) }}
     >
       <span className={s.label} data-ruler-label="">{label}</span>

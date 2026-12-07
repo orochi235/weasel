@@ -93,3 +93,8 @@
   border: 0;
   background: var(--wzl-accent-strong);
 }
+
+/* At the ruler's end it is drawn inside, where the ruler's clip would otherwise hide it. */
+.ruler .cursor[data-side='end'] {
+  translate: -100% 0;
+}

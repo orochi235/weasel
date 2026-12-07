@@ -144,6 +144,17 @@ describe('Ruler', () => {
     expect(getByTestId('head').style.left).toBe('30%');
   });
 
+  it('draws a cursor at the ruler’s end as closing it, so it sits inside rather than past it', () => {
+    const { getByTestId } = render(
+      <Ruler scale={scale}>
+        <RulerMark at={100} cursor data-testid="end" />
+        <RulerMark at={30} cursor data-testid="mid" />
+      </Ruler>,
+    );
+    expect(getByTestId('end').getAttribute('data-side')).toBe('end');
+    expect(getByTestId('mid').hasAttribute('data-side')).toBe(false);
+  });
+
   it('refuses a mark outside a ruler', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<RulerMark at={0} />)).toThrow(/child of a Ruler/);
