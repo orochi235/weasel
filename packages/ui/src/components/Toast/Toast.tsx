@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useCallback, useLayoutEffect, type RefCallback } from 'react';
 import { useKitSettings } from '@weasel-js/react';
 import {
   UNSTABLE_ToastRegion as RACToastRegion,
@@ -70,7 +70,9 @@ function ToastItem({ toast: t, queue }: { toast: QueuedToast<ToastContent>; queu
  *
  * With no container given, it portals into the nearest themed ancestor, as
  * the other overlays do, so it draws in that root's theme, and sits fixed in a
- * corner of the viewport, since that ancestor is usually a page-tall app root.
+ * corner of the viewport. Where the browser has the popover API it is shown in
+ * the top layer, so an ancestor with a `transform`, `filter`, or `will-change`
+ * cannot become its containing block and pull it off that corner.
  * Given a container, by `portalContainer` or an `OverlayPortalProvider`, the
  * stack renders inside it, absolutely positioned in the container's corner, so
  * the container must be a containing block.
@@ -88,8 +90,10 @@ export function ToastRegion(props: ToastRegionProps) {
 
   const doc = assigned?.ownerDocument;
   const contained = assigned && assigned !== doc?.body && assigned !== doc?.documentElement;
+  const topLayer = useTopLayer(!contained);
   const region = (
     <RACToastRegion
+      ref={topLayer}
       queue={racQueueOf(queue)}
       className={[...classes, contained && s.contained].filter(Boolean).join(' ')}
     >
@@ -102,4 +106,17 @@ export function ToastRegion(props: ToastRegionProps) {
       {ready && provide(region)}
     </>
   );
+}
+
+/** A ref that shows its element as a manual popover, in the top layer, while `on` and the browser has the API. */
+function useTopLayer(on: boolean): RefCallback<HTMLDivElement> {
+  return useCallback((el: HTMLDivElement | null) => {
+    if (!el || typeof el.showPopover !== 'function') return;
+    if (!on) {
+      el.removeAttribute('popover');
+      return;
+    }
+    el.setAttribute('popover', 'manual');
+    if (!el.matches(':popover-open')) el.showPopover();
+  }, [on]);
 }

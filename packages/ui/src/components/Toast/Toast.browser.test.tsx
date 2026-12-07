@@ -22,7 +22,8 @@ afterEach(() => {
 const hostStyle = document.createElement('style');
 hostStyle.textContent =
   '.toast-host { position: absolute; left: 400px; top: 300px; width: 480px; height: 260px; }' +
-  '.toast-host.narrow { width: 200px; }';
+  '.toast-host.narrow { width: 200px; }' +
+  '.toast-moved { transform: translateZ(0); margin-top: 200px; height: 3000px; }';
 document.head.append(hostStyle);
 
 type Via = 'provider' | 'prop';
@@ -121,5 +122,26 @@ test('a stack taller than its container scrolls inside it, every dismiss button 
   for (const button of [dismiss[0]!, dismiss.at(-1)!]) {
     button.scrollIntoView({ block: 'nearest' });
     expect(within(button.getBoundingClientRect(), host)).toBe(true);
+  }
+});
+
+test('with no container, a transformed themed root in a scrolled page leaves the stack in the viewport corner', async () => {
+  const queue = createToastQueue();
+  renderWithIcons(
+    <div className="toast-moved" data-testid="themed" data-wzl-theme="default">
+      <ToastRegion queue={queue} />
+    </div>,
+  );
+  window.scrollTo(0, 400);
+  try {
+    act(() => queue.add('info', 'Page level', { ttlMs: null }));
+    const region = await screen.findByRole('region', { name: /notification/i });
+    expect(region.parentElement).toBe(screen.getByTestId('themed'));
+    const toast = (await screen.findByRole('alertdialog')).getBoundingClientRect();
+    const view = document.documentElement;
+    expect(view.clientWidth - toast.right).toBeCloseTo(16, 0);
+    expect(view.clientHeight - toast.bottom).toBeCloseTo(16, 0);
+  } finally {
+    window.scrollTo(0, 0);
   }
 });

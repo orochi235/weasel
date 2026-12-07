@@ -21,6 +21,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   outline: none;
+  /* Shown as a popover in the top layer, it takes none of the browser's popover box. */
+  inset: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
 }
 
 .bottomRight { bottom: 16px; right: 16px; }
