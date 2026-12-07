@@ -66,7 +66,9 @@ export function seedOverlay(
     wrote(el, caret) {
       const shown = runsToPlainText(domToRuns(el));
       if (caret !== shown.length || !endsInBreak(shown)) return;
+      // The text now ends in a holder, so coming back to the seeded text no longer gives the break back.
       ownBreak = false;
+      ownText = null;
       appendOverlayText(el.lastElementChild ?? el, '\n');
     },
     trim: (read) => (ownBreak ? read : trimCaretHolder(read)),
