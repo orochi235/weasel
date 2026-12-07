@@ -1,0 +1,657 @@
+{
+ "area": "geom.paths.contours",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/paths/arcRun.ts",
+  "packages/geom/src/paths/bendAlongPath.ts",
+  "packages/geom/src/paths/bendSegment.ts",
+  "packages/geom/src/paths/bounds.ts",
+  "packages/geom/src/paths/boundsOfPaths.ts",
+  "packages/geom/src/paths/builder.ts",
+  "packages/geom/src/paths/compose.ts",
+  "packages/geom/src/paths/contourSamples.ts",
+  "packages/geom/src/paths/contourSides.ts",
+  "packages/geom/src/paths/cornerCarry.ts",
+  "packages/geom/src/paths/cornerOffset.ts",
+  "packages/geom/src/paths/cornerRestore.ts",
+  "packages/geom/src/paths/cornerSegments.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0150156,
+   "minutes": 0.14945,
+   "at": "2026-12-05T21:10:19.356Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.382612,
+   "minutes": 2.7848333333333333,
+   "at": "2026-12-05T21:13:07.613Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.30026559999999997,
+   "minutes": 2.5567333333333337,
+   "at": "2026-12-05T21:15:41.317Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.32349920000000004,
+   "minutes": 2.4411833333333335,
+   "at": "2026-12-05T21:18:08.075Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.24620200000000003,
+   "minutes": 2.0057333333333336,
+   "at": "2026-12-05T21:20:08.751Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Bending along a disconnected spine can draw a curve across the gap between its subpaths.",
+   "where": "packages/geom/src/paths/bendAlongPath.ts (bendAlongPath, appendBent); packages/geom/src/paths/pathMeasure.ts (measurePath)",
+   "severity": "medium",
+   "scenario": "When a source edge spans a boundary between disconnected spine subpaths, its mapped samples jump across the gap and are fitted as one continuous curve.",
+   "cause": "Path measurement assigns no distance to gaps, and the warp fits samples across subpath boundaries as one run.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Bending can erase a spine feature that falls between samples.",
+   "where": "packages/geom/src/paths/bendAlongPath.ts:100 (appendBent)",
+   "severity": "medium",
+   "scenario": "Stretch a horizontal line across the spine `M0 0 L100 0 L103 4 L106 0 L10000 0` at tolerance 0.5. The spike occupies stations 100–110 of 10004, between consecutive sample stations near 97.7 and 117.2. All sampled points lie on y=0, so the fit omits the peak at y=4 even though the baseline should follow it within 0.5.",
+   "size": "design",
+   "cause": "capped uniform sampling ignores spine feature stations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Contours discarded by the bend still affect its stretch and baseline.",
+   "where": "packages/geom/src/paths/bendAlongPath.ts:52 (bendAlongPath)",
+   "severity": "medium",
+   "scenario": "Bend `M0 0 L10 0 L10 4 L0 4 Z M1000 1000` along a horizontal 100-unit spine. The isolated move is omitted from the output but contributes to the source bounds. The rectangle therefore spans just 1 unit along the spine and sits about 500 units off it. Adding an isolated move should leave the drawn rectangle's bend unchanged.",
+   "size": "function",
+   "cause": "bounds and warp use different contour sets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Changing the builder's storage origin moves an implicit first anchor.",
+   "where": "packages/geom/src/paths/builder.ts:74 (setOrigin)",
+   "severity": "medium",
+   "scenario": "Build `new PathBuilder().lineTo(20, 0).setOrigin(10, 0).build()`. The command walk starts the line at local zero, which now bounds and draws at x=10. The line originally started at x=0 and changing coordinate storage should preserve it. Auto-origin has the same effect on a far-away initial endpoint.",
+   "size": "function",
+   "cause": "rebasing skips the implicit initial pen",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Bounds of a signed-size rectangle can return inverted extents.",
+   "where": "packages/geom/src/paths/bounds.ts:17 (drawnBoundsOf)",
+   "severity": "medium",
+   "scenario": "`boundsOfPath(rectPath(10, 20, -4, -5))` returns x=10, y=20, width=-4, height=-5 and disagrees with the bounds of the equivalent polygon from `asPolygonPath`. The drawn rectangle occupies x=6–10 and y=15–20. The same inverted extents can shrink the union in `boundsOfPaths`.",
+   "size": "function",
+   "cause": "rectangle fast path returns signed dimensions without normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A thin hole can be classified as filled on both sides and grown in the wrong direction.",
+   "where": "packages/geom/src/paths/contourSides.ts:61 (outsideSide)",
+   "severity": "medium",
+   "scenario": "Inside a positive 2000×100 rectangle, put the reversed rectangular hole `M10 10 L10 10.05 L1010 10.05 L1010 10 Z`. The probe offset for its longest edge is 0.1, larger than the hole's thickness, so both probes land in the surrounding fill. `growRegion` falls back to the outer contour's sign and expands this hole instead of shrinking it.",
+   "fix": [
+    "packages/geom/src/paths/growRegion.ts"
+   ],
+   "size": "function",
+   "cause": "probe distance ignores nearby boundaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Corner restoration replaces a straight bevel with a round corner when their cut endpoints coincide.",
+   "where": "packages/geom/src/paths/cornerRestore.ts:120 (findRun)",
+   "severity": "medium",
+   "scenario": "Take the round radius-10 trace at the elbow of `M0 0 L100 0 L100 100` and restore it onto `M0 0 L90 0 L100 10 L100 100`. The straight chamfer is accepted solely because its endpoints match, then replaced with an arc over 2 units away at its midpoint. The 0.001 tolerance should reject that chamfer.",
+   "size": "function",
+   "cause": "matching checks no interior points of a line",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Restoring a corner can silently delete a corner spec already present on the result.",
+   "where": "packages/geom/src/paths/cornerRestore.ts:160 (foldContour)",
+   "severity": "medium",
+   "scenario": "Restore the bevel radius-10 trace of `M0 0 L100 0 L100 100` onto `M0 0 L90 0 L100 10 L100 100` with an existing round radius-2 spec at (90,0). Matching reads the bare coordinates, then folds away (90,0) and its spec. The result loses its existing rounded transition despite the documented preservation of existing specs.",
+   "size": "function",
+   "cause": "fold candidates can consume already decorated anchors",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A successful fold on one contour can hide a failed fold of the same trace on another contour.",
+   "where": "packages/geom/src/paths/cornerRestore.ts:218 (failedTraces)",
+   "severity": "medium",
+   "scenario": "Restore a radius-10 bevel at (100,0), cut endpoints (90,0) and (100,10), onto two open contours `M0 0 L90 0 L100 10 L100 100 M94 0 L90 0 L100 10 L100 100`. Both bare runs match. After folding, the second contour turns 90 degrees at the restored anchor with just 6 units of incoming edge, so its cut clamps to 6. The first contour's successful cut clears the shared trace from the set and the invalid second fold survives.",
+   "size": "function",
+   "cause": "validation tracks a trace globally instead of each folded occurrence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Offset corner traces treat unfilled open outlines as concave.",
+   "where": "packages/geom/src/paths/cornerOffset.ts:43 (offsetCornerTraces)",
+   "severity": "medium",
+   "scenario": "Offset `M0 0 L100 0 L100 100 L0 100` with `openFill: 'none'` and a radius-10 round corner at (100,0) by +2. Offset closes every contour before growing it, so the corner is convex and should give anchor (102,-2), radius 12. The trace's fill test uses the unclosed input's fill setting and generates anchor (98,2), radius 8, so restoration misses the editable corner.",
+   "fix": [
+    "packages/stroke/src/offsetPath.ts"
+   ],
+   "size": "function",
+   "cause": "trace classification uses different closure rules from offset geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A corner probe can cross the opposite edge of a shallow convex wedge.",
+   "where": "packages/geom/src/paths/cornerOffset.ts:42 (offsetCornerTraces)",
+   "severity": "medium",
+   "scenario": "Take the triangle `M-100 0 L0 0.2 L100 0 Z` and put a radius-50 round spec on its apex. The probe moves 0.5 down its bisector, landing below the opposite edge at y=0. A positive offset classifies the apex as concave and moves it down instead of up.",
+   "size": "function",
+   "cause": "probe distance is derived from setback without checking other edges",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An implicit start in one contour disables corner rendering throughout the path.",
+   "where": "packages/geom/src/paths/cornerSegments.ts:59 (decodeContours)",
+   "severity": "medium",
+   "scenario": "Build `lineTo(10,0).moveTo(20,0).lineTo(40,0).lineTo(40,20).close()` and add a round radius-4 corner at flat anchor 2, (40,0). The initial L is supported by the path walker, and the separate triangle's corner has an unambiguous anchor index. The decoder aborts at the initial L, so expansion drops the valid triangle corner and the triangle draws sharp.",
+   "fix": [
+    "packages/geom/src/paths/corners.ts",
+    "packages/geom/src/paths/cornerRestore.ts"
+   ],
+   "size": "design",
+   "cause": "contour decoding rejects the entire stream at an implicit start",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Duplicate points at a run endpoint erase its heading.",
+   "where": "packages/geom/src/paths/arcRun.ts:107 (locate)",
+   "severity": "medium",
+   "scenario": "Measure the run through (0,0), (20,0), (20,0) and ask for its heading at length 20. Departure lookup skips the nonzero segment and returns (0,0) from the zero-length tail even though the run approaches its endpoint heading (1,0). Arriving lookup has the mirror problem at a zero-length head.",
+   "size": "function",
+   "cause": "station lookup lets zero-length segments supply directions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Explicitly setting the builder's origin to zero leaves automatic origin selection active.",
+   "where": "packages/geom/src/paths/builder.ts:82 (setOrigin)",
+   "severity": "low",
+   "scenario": "Call `new PathBuilder().autoOrigin().setOrigin(0, 0).moveTo(20000, 0).lineTo(20010, 0).build()`. It returns an origin of (20005,0) and local x coordinates of -5 and 5, even though the caller explicitly requested storage relative to (0,0). `autoOrigin` says it only picks an origin if one was never set.",
+   "size": "function",
+   "cause": "zero origin is also used as the unset state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Adjacent intact corners compete for their shared cut endpoint during restoration.",
+   "where": "packages/geom/src/paths/cornerRestore.ts:251 (restoreCorners)",
+   "severity": "medium",
+   "scenario": "Give both top corners of a 20×100 rectangle round radius-10 specs. Expand it and pass it unchanged to `keepCorners([original], expanded)`. The two cuts touch at the midpoint of the top edge, so their valid runs share exactly that anchor. The first run marks it used and the second is excluded, leaving at least one intact corner expanded.",
+   "size": "design",
+   "cause": "overlap detection treats a shared endpoint as overlapping cut geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Zigzag sampling uses the backward tangent at some cubic reversals.",
+   "where": "packages/geom/src/paths/cornerSegments.ts:151 (tangentAt)",
+   "severity": "low",
+   "scenario": "Zigzag the open cubic `M0 0 C4 0 -24 0 108 0` with three ridges. At its first interior sample t=1/4, the derivative is exactly zero and travel immediately afterward is along +x. The endpoint fallback uses c2−p0, pointing along −x, so that ridge is displaced to the opposite side from the outgoing direction and from the limit approached just after the reversal.",
+   "size": "function",
+   "cause": "interior stationary points use an endpoint tangent fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An isolated move enlarges the bounds of drawn geometry.",
+   "where": "packages/geom/src/paths/bounds.ts:36 (drawnBoundsOf)",
+   "severity": "medium",
+   "scenario": "`M0 0 L10 0 M1000 1000` has only the first line as drawn geometry, but the final move expands its bounds to 1000 × 1000. A move-only path likewise contributes a point to boundsOfPaths despite its documented promise to skip paths that draw nothing.",
+   "size": "function",
+   "cause": "move commands counted as drawn points",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The predicted bevel moves less than the offset distance.",
+   "where": "packages/geom/src/paths/cornerOffset.ts:45 (offsetCornerTraces)",
+   "severity": "medium",
+   "scenario": "Grow a square with a setback-10 bevel at (0,0) by 2 with miter joins. The old bevel lies on x+y=10, so its offset lies on x+y=10−2√2. The trace moves the sharp vertex to (−2,−2) and uses a setback of 12, placing its bevel on x+y=8 instead. The trace misses the exact bevel and the offset loses its editable corner.",
+   "fix": [
+    "packages/geom/src/paths/cornerOffset.test.ts"
+   ],
+   "size": "function",
+   "cause": "circular-corner setback formula applied to a straight bevel",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "One unextendable edge prevents restoration of an unrelated intact corner.",
+   "where": "packages/geom/src/paths/cornerRestore.ts:259 (restoreCorners)",
+   "severity": "medium",
+   "scenario": "Start with two separated right-angle corners on the same open contour, both fully drawn as bevels. Replace the incoming line of the first with a cubic whose polynomial ends at the bevel start but never passes through the sharp vertex, such as a vertical cubic ending at (7,0) for a trace whose vertex is (10,0). Both runs match, but extending the first fails. The rejection loop also blacklists the second trace, even though that corner still has its two original straight edges and can be restored independently.",
+   "size": "function",
+   "cause": "a local extension failure rejects all runs on the contour",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A retained spine corner can push the bent curve outside the requested tolerance.",
+   "where": "packages/geom/src/paths/bendAlongPath.ts:81 (stationOff), packages/geom/src/paths/bendAlongPath.ts:102 (appendBent)",
+   "severity": "medium",
+   "scenario": "Bend a horizontal line 10 units above the baseline of a shape along the spine (0, 0) → (50, 0) → (50, 50). At the corner a point on the line jumps from the limit (50, -10) to (60, 0), because the heading switches abruptly. The fitter connects the two sides with a continuous curve, putting the output several units from the exact warped outline even at a tolerance of 0.5.",
+   "size": "design",
+   "cause": "discontinuous normal field fit as continuous geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Building a partial path freezes the automatically selected origin for geometry added later.",
+   "where": "packages/geom/src/paths/builder.ts:159 (build)",
+   "severity": "low",
+   "scenario": "Call `build()` after `autoOrigin().moveTo(32768.00075, 0)`, then append `lineTo(0.00075, 0)` and build again. The snapshot has assigned the builder an origin of 32768, so the new endpoint's offset rounds to -32768 in Float32 and reads back as 0. Building the same complete path in one go picks 16384 and the endpoint reads back as 0.0009765625.",
+   "size": "function",
+   "cause": "automatic origin committed to mutable builder state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Probing a covered edge can fail to identify the outside of a partially overlapping contour.",
+   "where": "packages/geom/src/paths/contourSides.ts:55 (outsideSide)",
+   "severity": "medium",
+   "scenario": "Put a counterclockwise 100×10 rectangle at (0, 0) and a positively wound 200×200 square at (25, -100). The longest-edge midpoint of the rectangle is inside the other contour, where the opposite windings cancel on the rectangle's interior side. The probe votes for growing toward its interior, so the exposed part left of x=25 shrinks when `growRegion` is called.",
+   "fix": [
+    "packages/geom/src/paths/growRegion.ts"
+   ],
+   "size": "design",
+   "cause": "one contour-wide side inferred from one sample despite changing winding across intersections",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Sampling at a cusp can return a direction perpendicular to the curve.",
+   "where": "packages/geom/src/paths/cornerSegments.ts:151 (tangentAt)",
+   "severity": "low",
+   "scenario": "Sample the cubic with control points (3, -1), (-5, 3), (3, -9), (27, 27) at t=0.25. The derivative vanishes at the cusp and the limiting travel directions lie along the x-axis. The fallback returns (0, -1) from the start and second control points, turning a contour effect's normal sideways at the cusp.",
+   "size": "function",
+   "cause": "endpoint tangent fallback reused at interior stationary points",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "geom.paths.part1",
+ "carried": {
+  "area": "geom.paths.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1678634,
+    "minutes": 0.13768333333333332,
+    "at": "2026-11-25T21:18:50.499Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.9741027999999998,
+    "minutes": 3.6587666666666667,
+    "at": "2026-11-26T17:39:53.935Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.985687,
+    "minutes": 3.8448166666666665,
+    "at": "2026-11-26T17:43:44.843Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.0808258,
+    "minutes": 4.59345,
+    "at": "2026-11-26T17:48:20.612Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.2992912,
+    "minutes": 4.489116666666667,
+    "at": "2026-11-26T22:56:43.659Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ]
+ },
+ "lines": 1435,
+ "firstArea": "geom.paths.part1_2"
+}

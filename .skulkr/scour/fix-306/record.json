@@ -1,0 +1,328 @@
+{
+ "run": 306,
+ "area": "geom.paths.contours",
+ "commit": "cbc2cf29762eb7acb7637d1e76131a13646b6d3f",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 22,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-06T23:18:53.206Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cbc2cf29762eb7acb7637d1e76131a13646b6d3f",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/corners.ts",
+      "packages/geom/src/paths/cornerRestore.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/bendAlongPath.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/bendAlongPath.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/bendAlongPath.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/bendAlongPath.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/builder.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/builder.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/builder.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/bounds.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/bounds.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/arcRun.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerSegments.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerSegments.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/growRegion.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerOffset.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/offsetPath.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/cornerOffset.test.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 9599b26f51 (guided)",
+     "sha": "9599b26f51"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 7ee1344069 (guided)",
+     "sha": "7ee1344069"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 60c9b36525 (guided)",
+     "sha": "60c9b36525"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 60c9b36525 (guided)",
+     "sha": "60c9b36525"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 60c9b36525 (guided)",
+     "sha": "60c9b36525"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 593bcceaf3 (guided)",
+     "sha": "593bcceaf3"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 6f83f7bb1d (guided)",
+     "sha": "6f83f7bb1d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 071ee87918 (guided)",
+     "sha": "071ee87918"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 6f83f7bb1d (guided)",
+     "sha": "6f83f7bb1d"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 6f83f7bb1d (guided)",
+     "sha": "6f83f7bb1d"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed cb6d84c37e (guided)",
+     "sha": "cb6d84c37e"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed cb6d84c37e (guided)",
+     "sha": "cb6d84c37e"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed cb6d84c37e (guided)",
+     "sha": "cb6d84c37e"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f70f26744b (guided)",
+     "sha": "f70f26744b"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed e03b4a1f95 (guided)",
+     "sha": "e03b4a1f95"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 2b489d7e18 (guided)",
+     "sha": "2b489d7e18"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 998a73a98b (guided)",
+     "sha": "998a73a98b"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 998a73a98b (guided)",
+     "sha": "998a73a98b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 575592b7c6 (guided)",
+     "sha": "575592b7c6"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 0c6c5eb5be (guided)",
+     "sha": "0c6c5eb5be"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 12edc0952e (guided)",
+     "sha": "12edc0952e"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed cb9e363327 (guided)",
+     "sha": "cb9e363327"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour306-geom.paths.contours-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5042,
+     "total": 5042
+    },
+    "gui": true,
+    "tip": "0b94f68bec55496b6962ad9a2027cea252bbd142"
+   },
+   "repairs": 0,
+   "costUsd": 0,
+   "minutes": 84.20206666666667,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-07T00:43:13.320Z"
+}
