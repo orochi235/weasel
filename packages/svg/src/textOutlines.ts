@@ -11,7 +11,8 @@ import type { SvgGroupNode, SvgPathNode, SvgTextNode } from './types';
  * `transform` baked in, as `textToPathsByPaint` lays them out. A box-relative
  * paint is resolved into the node's box and carried through its frame.
  *
- * The group keeps the node's `opacity`, `hidden` and `meta`. Every face the
+ * The group keeps the node's `id`, which animations and `decorate` name it
+ * by, and its `opacity`, `hidden` and `meta`. Every face the
  * text is set in must have its outlines loaded (`loadTextOutlines`); throws
  * `TextOutlinesError` when one cannot supply them.
  */
@@ -27,6 +28,7 @@ export function svgTextOutlines(node: SvgTextNode): SvgGroupNode {
     return path;
   });
   const out: SvgGroupNode = { kind: 'group', children };
+  if (node.id !== undefined) out.id = node.id;
   if (node.opacity != null && node.opacity !== 1) out.opacity = node.opacity;
   if (node.hidden) out.hidden = true;
   if (node.meta) out.meta = node.meta;

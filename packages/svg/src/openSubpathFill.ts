@@ -6,9 +6,11 @@
 
 import { paintToLocalUnits } from '@weasel-js/core';
 import {
-  boundsOfPath, fillsOpenSubpaths, forEachSegment, PATH_M, PATH_Z, rotateAboutPoint, splitByClosure, splitSubpaths, worldCoords,
-  type Path, type PolygonPath,
+  boundsOfPath, fillsOpenSubpaths, forEachSegment, PATH_M, PATH_Z, pathLengthTable, rotateAboutPoint, splitByClosure, splitSubpaths,
+  worldCoords, type Path, type PolygonPath,
 } from '@weasel-js/geom';
+import type { StrokeTrim } from '@weasel-js/paint';
+import { resolveTrim } from '@weasel-js/stroke';
 import { pathBounds } from './serializeBounds';
 import { withoutInherited } from './resolvedDashes';
 import type { SvgGroupNode, SvgPaint, SvgPathNode, SvgStroke } from './types';
@@ -46,10 +48,13 @@ interface Piece {
   fill: SvgPaint;
   stroke: SvgStroke | undefined;
   anchors?: readonly number[];
+  /** The subpaths of the whole, by index, it is made of. */
+  subs?: readonly number[];
 }
 
-/** A part of the node's path and the anchors of the whole it holds, as {@link Piece} counts them. */
-interface Part { path: PolygonPath; anchors: readonly number[] }
+/** A part of the node's path, the anchors of the whole it holds, as {@link Piece} counts them, and the subpaths
+ *  of the whole it is made of. */
+interface Part { path: PolygonPath; anchors: readonly number[]; subs: readonly number[] }
 
 /** For each subpath `splitSubpaths` cuts `path` into, the anchor of `path` each of its anchor commands
  *  stands for. An `M` the cut adds, where a subpath opens at the pen, stands for the anchor the pen is
@@ -75,11 +80,12 @@ function anchorsBySubpath(path: PolygonPath): number[][] {
  *  every closed one comes before every open one, so stroking the two joins in turn keeps the path's order. */
 function partsOf(path: PolygonPath): { subs: Part[]; closed: Part | null; open: Part | null; closedFirst: boolean } {
   const anchors = anchorsBySubpath(path);
-  const subs = splitSubpaths(path).map((sub, i) => ({ path: sub, anchors: anchors[i] ?? [] }));
+  const subs = splitSubpaths(path).map((sub, i) => ({ path: sub, anchors: anchors[i] ?? [], subs: [i] }));
   const { closed, open } = splitByClosure(path);
-  const joined = (side: PolygonPath | null, closes: boolean): Part | null => side && {
-    path: side,
-    anchors: subs.filter((p) => p.anchors.length > 0 && isClosed(p.path) === closes).flatMap((p) => p.anchors),
+  const joined = (side: PolygonPath | null, closes: boolean): Part | null => {
+    if (!side) return null;
+    const held = subs.filter((p) => p.anchors.length > 0 && isClosed(p.path) === closes);
+    return { path: side, anchors: held.flatMap((p) => p.anchors), subs: held.flatMap((p) => p.subs) };
   };
   const held = subs.filter((p) => p.anchors.length > 0);
   const firstOpen = held.findIndex((p) => !isClosed(p.path));
@@ -100,7 +106,7 @@ function strokeParts(
 ): Piece[] {
   const none: SvgPaint = { kind: 'none' };
   if (marked(stroke) && subs.length > 1) {
-    return subs.map(({ path: sub, anchors }) => ({ path: sub, anchors, fill: none, stroke: isClosed(sub) ? closedStroke(stroke) : stroke }));
+    return subs.map(({ path: sub, anchors, subs: of }) => ({ path: sub, anchors, subs: of, fill: none, stroke: isClosed(sub) ? closedStroke(stroke) : stroke }));
   }
   if (closed && open && filled === closed.path && closedFirst) {
     return [{ ...closed, fill: none, stroke: closedStroke(stroke) }, { ...open, fill: none, stroke }];
@@ -108,11 +114,41 @@ function strokeParts(
   return [{ path, fill: none, stroke: open ? stroke : closedStroke(stroke) }];
 }
 
-/** `stroke`'s vertex widths, the whole path's, as the part holding `anchors` reads them. */
-function strokeOnPart(stroke: SvgStroke | undefined, anchors: readonly number[] | undefined): SvgStroke | undefined {
+/** `stroke`'s vertex widths and trim, the whole path's, as the part holding `anchors` and the subpaths
+ *  `subs` of `whole` reads them. */
+function strokeOnPart(
+  stroke: SvgStroke | undefined, anchors: readonly number[] | undefined, subs: readonly number[] | undefined, whole: PolygonPath,
+): SvgStroke | undefined {
   const widths = stroke?.vertexWidths;
-  if (!widths || !anchors) return stroke;
-  return { ...stroke, vertexWidths: anchors.map((i) => (i >= 0 ? widths[i] : undefined) ?? NaN) };
+  const widthed = !widths || !anchors ? stroke : { ...stroke!, vertexWidths: anchors.map((i) => (i >= 0 ? widths[i] : undefined) ?? NaN) };
+  return widthed?.trim === undefined || !subs ? widthed : { ...widthed, trim: trimOnPart(widthed.trim, subs, whole) };
+}
+
+const NOTHING_DRAWN = { start: 1, end: 0 } as const;
+
+/** `trim`, which runs over the whole of `whole`, as the lengths it draws along the part made of the subpaths
+ *  `subs`: their stretches of the window, joined in order, so the part is not trimmed again from its own start. */
+function trimOnPart(trim: StrokeTrim, subs: readonly number[], whole: PolygonPath): StrokeTrim {
+  const span = resolveTrim(pathLengthTable(whole), trim);
+  if (!span) return NOTHING_DRAWN;
+  let at = 0;
+  let own = 0;
+  let from: number | undefined;
+  let to = 0;
+  const lengths = splitSubpaths(whole).map((sub) => pathLengthTable(sub).total);
+  lengths.forEach((length, i) => {
+    if (subs.includes(i)) {
+      const lo = Math.max(span.from, at);
+      const hi = Math.min(span.to, at + length);
+      if (hi > lo) {
+        from ??= own + lo - at;
+        to = own + hi - at;
+      }
+      own += length;
+    }
+    at += length;
+  });
+  return from === undefined ? NOTHING_DRAWN : { start: { length: from }, end: { length: to } };
 }
 
 /**
@@ -137,7 +173,7 @@ export function pathAsSvgDraws(node: SvgPathNode): SvgPathNode | SvgGroupNode {
   // With no stroke to trace them, open subpaths the fill leaves empty draw nothing.
   const parts = filled && !stroke ? [] : strokeParts(path, stroke, filled, split);
   const pieces = (filled ? withFill(parts, filled, fill) : parts)
-    .map((p) => (p.path === path ? p : framedOn({ ...p, stroke: strokeOnPart(p.stroke, p.anchors) }, path)));
+    .map((p) => (p.path === path ? p : framedOn({ ...p, stroke: strokeOnPart(p.stroke, p.anchors, p.subs, path) }, path)));
   if (pieces.length === 1) {
     const only = pieces[0];
     if (only.path === path && only.fill === fill && only.stroke === stroke) return node;

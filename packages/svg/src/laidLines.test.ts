@@ -86,6 +86,21 @@ describe('serializeSvg with a text layout', () => {
     expect(readBack(svg).text).toBe('AB AB AB\nAB');
   });
 
+  it.each(['AB\n', 'AB\n\n'])('keeps the breaks ending %j, which sit on the last line\'s baseline', (text) => {
+    expect(readBack(laidSvg(node(text))).text).toBe(text);
+  });
+
+  it.each(['AB\rAB', 'AB\r\n\u2028AB', 'AB\u2029', 'AB\n\rAB'])('reads %j back with the break characters it was laid out at', (text) => {
+    expect(readBack(laidSvg(node(text))).text).toBe(text);
+  });
+
+  it('frames an unwrapped line that runs past a narrow box when no layout is given', () => {
+    const n = node('AB AB AB AB', { width: 20 });
+    const [x, , w] = /viewBox="([^"]+)"/.exec(serializeSvg([n]))![1].split(' ').map(Number);
+    expect(x).toBeLessThanOrEqual(n.x);
+    expect(x + w).toBeGreaterThanOrEqual(n.x + 4 * 44 + 3 * 8 - 1e-6);
+  });
+
   it('places each word of a justified line at its own x', () => {
     const n = node('AB AB AB AB', { width: 100, style: { wrap: true, align: 'justify' } });
     const layout = layoutTextPose(n);

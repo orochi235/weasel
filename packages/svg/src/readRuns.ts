@@ -3,6 +3,7 @@
 import { resolveScreenLength } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import { holdsOnlyText, joinLines, LineTracker, statesLines } from './tspanLines';
+import { breaksOf } from './hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
 import { type Piece, placeTspanRun, readList, TextShifts } from './glyphShifts';
 import { type Moves, movesOf, NO_MOVES, raiseRuns, risesOver, TextMoves } from './glyphRises';
@@ -57,6 +58,8 @@ export function readRuns(
   const raise = (text: string, own: Moves, inherited: Moves, placed: boolean): void =>
     raiseRuns(runLines[runLines.length - 1], risesOver(Array.from(text), own, inherited, tracker, placed), fontSize, textStyle);
   let leading = 0;
+  /** The break characters of the lines opened, in order. */
+  const seps: string[] = [];
   let lead = 0;
   let firstX: number | undefined;
   if (holdsOnlyText(el) && (el.hasAttribute('dx') || el.hasAttribute('x'))) {
@@ -93,12 +96,14 @@ export function readRuns(
         turn(run.text);
         continue;
       }
+      const x = moves.placesNext;
       const inherited = moves.take(glyphCount(run.text));
       const afterText = runLines.some((line) => line.some((r) => r.text.trim() !== ''));
-      const lines = tracker.startsLine(sp, afterText, { y: inherited.y[0], dy: inherited.dy[0] });
+      const lines = tracker.startsLine(sp, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, run.text !== '');
       // A tspan opening the text steps down from nothing, so it breaks no
       // line unless it says how many it stepped.
-      if (runLines.length === 1 && runLines[0].length === 0 && statesLines(sp)) leading = lines;
+      seps.push(...breaksOf(sp, lines));
+      if (runLines.length === 1 && runLines[0].every((r) => r.text === '') && statesLines(sp)) leading += lines;
       else for (let n = 0; n < lines; n++) runLines.push([]);
       const inheritedDx = shifts.take(run);
       if (!afterText && runLines.length === 1 && !inheritedDx.merged) firstX ??= readList(sp, 'x', () => {})[0];
@@ -112,7 +117,7 @@ export function readRuns(
   if (fontSizeOf(leafStyle) === 0) {
     for (const line of runLines) for (const r of line) if (r.fontSize == null && r.fontScale == null) r.fontScale = 0;
   }
-  return { runs: joinLines(runLines, leading), lead, ...(firstX !== undefined ? { firstX } : {}) };
+  return { runs: joinLines(runLines, leading, seps), lead, ...(firstX !== undefined ? { firstX } : {}) };
 }
 
 /** `run`, marked to keep its white space where `xml:space` on `from` or around it says to. */
@@ -132,9 +137,10 @@ function lineOpenings(el: Element, pieces: readonly Piece[], fontSize: number): 
   let afterText = false;
   return pieces.map(({ tspan, run }) => {
     const glyphs = Array.from(run.text);
+    const x = moves.placesNext;
     const inherited = moves.take(glyphs.length);
     const from = tracker.baseline;
-    if (tspan) tracker.startsLine(tspan, afterText, { y: inherited.y[0], dy: inherited.dy[0] });
+    if (tspan) tracker.startsLine(tspan, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, glyphs.length > 0);
     const opens = tracker.baseline !== from;
     risesOver(glyphs, tspan ? movesOf(tspan, quiet) : NO_MOVES, inherited, tracker, tspan !== null);
     if (run.text.trim() !== '') afterText = true;

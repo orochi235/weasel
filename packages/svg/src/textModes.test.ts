@@ -153,11 +153,38 @@ describe("text: 'embed'", () => {
     expect(atob(b64).length).toBe(interBytes().byteLength);
   });
 
-  it('names the family a node set in the default face is written in', async () => {
+  it('names the family a node set in the default face is written in, its drawn face ahead of the generic', async () => {
     registerFontOutlines('sans-serif', {}, interBytes());
     const { svg } = await warmed([{ ...text('x'), style: { fontSize: 20 } }], 'embed');
-    expect(svg).toContain('font-family="sans-serif"');
+    // Quoted, it names the embedded face; bare, it is the generic, which never resolves to a declared one.
+    expect(svg).toContain('font-family="&quot;sans-serif&quot;, sans-serif"');
     expect(svg).toContain('@font-face{font-family:"sans-serif"');
+  });
+
+  it('declares the face drawn for a family list under the list\'s first family', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    setDefaultFontFamily('svg-inter');
+    try {
+      const { svg } = await warmed([text('svg-missing, svg-inter')], 'embed');
+      expect(svg).toContain('font-family="svg-missing, svg-inter"');
+      expect(svg).toContain('@font-face{font-family:"svg-missing"');
+      expect(svg).not.toContain('@font-face{font-family:"svg-missing, svg-inter"');
+    } finally {
+      _resetFallbackForTests();
+    }
+  });
+
+  it('declares the face drawn for a generic family under its own name, at the head of the list', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    setDefaultFontFamily('svg-inter');
+    try {
+      const { svg } = await warmed([text('monospace')], 'embed');
+      expect(svg).toContain('font-family="&quot;svg-inter&quot;, monospace"');
+      expect(svg).toContain('@font-face{font-family:"svg-inter"');
+      expect(svg).not.toContain('@font-face{font-family:"monospace"');
+    } finally {
+      _resetFallbackForTests();
+    }
   });
 
   it('declares a substituted face under the family the text names', async () => {
@@ -218,5 +245,32 @@ describe('a text node that shrinks to fit its box', () => {
     await warmSvg([leaf]);
     const size = Number(/font-size="([\d.]+)"/.exec(serializeSvg([leaf]))![1]);
     expect(size).toBeCloseTo(100 * textFitScale(leaf), 3);
+  });
+});
+
+describe('a stroked text node that shrinks to fit its box', () => {
+  it('is written with its stroke scaled with its glyphs', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    const node = text('svg-inter', {
+      text: 'HEADLINE', width: 300, height: 200, style: { fontFamily: 'svg-inter', fontSize: 100 }, fit: 'shrink',
+      stroke: { paint: { kind: 'solid', color: '#00c' }, width: 10 },
+    });
+    await warmSvg([node]);
+    const k = textFitScale(node);
+    expect(k).toBeLessThan(1);
+    const width = Number(/<text[^>]* stroke-width="([\d.]+)"/.exec(serializeSvg([node]))![1]);
+    expect(width).toBeCloseTo(10 * k, 3);
+  });
+});
+
+describe("text: 'outline' on a node with an id", () => {
+  it('keeps the id on the outline group, with what decorate adds for it', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    const node = text('svg-inter', { id: 'caption', text: 'outline' });
+    await warmSvg([node], { text: 'outline' });
+    const svg = serializeSvg([node], { text: 'outline', decorate: { attrsOf: (id) => (id === 'caption' ? { 'data-x': '1' } : undefined) } });
+    expect(svg).not.toContain('<text');
+    expect(svg).toContain('id="caption"');
+    expect(svg).toContain('data-x="1"');
   });
 });

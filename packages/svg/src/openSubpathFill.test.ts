@@ -28,6 +28,10 @@ describe('svg import: an open subpath fills, as SVG fills it', () => {
     expect(pathOf(`<path d="${MIXED}" fill="red"/>`).openFill).toBe('close');
   });
 
+  it('stamps a line as the open path it is written back as', () => {
+    expect(pathOf('<line x1="0" y1="0" x2="10" y2="0" stroke="red"/>').openFill).toBe('close');
+  });
+
   it('leaves a path with no open subpath naming no rule', () => {
     expect(pathOf('<path d="M0 0L10 0L10 15Z" fill="red"/>').openFill).toBeUndefined();
     expect(pathOf('<polygon points="0,0 10,0 10,15" fill="red"/>').openFill).toBeUndefined();

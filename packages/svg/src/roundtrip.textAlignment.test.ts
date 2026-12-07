@@ -108,3 +108,33 @@ describe('text vertical alignment', () => {
     }
   });
 });
+
+describe('auto-direction text whose paragraphs read in different directions', () => {
+  const VIEW = { viewBox: { x: 0, y: 0, width: 200, height: 100 } };
+  const hebrew = (cp: number): boolean => cp >= 0x0590 && cp <= 0x05ff;
+  /** Stands in for a bidi engine that reads a paragraph right to left where it holds Hebrew. */
+  const ENGINE = {
+    analyze: (cps: readonly number[]) => ({ cps }),
+    reorder: (_a: unknown, start: number, end: number) => ({
+      order: Array.from({ length: end - start }, (_, i) => start + i),
+      levels: new Uint8Array(end - start),
+    }),
+    mirror: () => null,
+    paragraphLevel: (a: { cps: readonly number[] }) => (a.cps.some(hebrew) ? 1 : 0),
+  };
+
+  it('anchors each paragraph at the edge its own direction puts its start', () => {
+    const unregister = registerBidi(ENGINE as never);
+    try {
+      const out = serializeSvg(
+        [{ kind: 'text', x: 0, y: 0, width: 100, height: 40, text: 'AB\nאב', style: { align: 'start' } }] as unknown as SvgNode[],
+        VIEW,
+      );
+      expect(/<text[^>]*>/.exec(out)![0]).not.toContain('direction=');
+      expect(out).toMatch(/<tspan x="100" dy="[\d.]+" direction="rtl" text-anchor="start">אב<\/tspan>/);
+      expect(out).toMatch(/<text x="0"/);
+    } finally {
+      unregister();
+    }
+  });
+});

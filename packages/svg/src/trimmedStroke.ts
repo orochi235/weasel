@@ -4,23 +4,25 @@
  * where the canvas cuts it, so markers land at the window's ends.
  */
 import {
-  lengthAtCurve, pathLengthTable, type Path,
+  lengthAtCurve, pathLengthTable, rotateAboutPoint, transformPath, type Path,
 } from '@weasel-js/geom';
 import { trimSpan, trimmedPath, trimmedRuns, type TrimmedPath } from '@weasel-js/stroke';
 import { drawsAsGroup, paintOnWhole, withoutEndMarkers } from './openSubpathFill';
-import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke } from './types';
+import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgPathNode, type SvgStroke } from './types';
+import { isIdentity, multiply } from './transform';
+import { pathBounds } from './serializeBounds';
 import { writesOutline } from './strokeOutlineSvg';
 
 const NONE = { kind: 'none' } as const;
 
 /**
- * `node` with its stroke's `trim` drawn into the geometry. Untrimmed, and
+ * `node`, under `ctm` from the root, with its stroke's `trim` drawn into the geometry. Untrimmed, and
  * written as an outline, which the trim cuts itself, it is `node` as it is;
  * `null` when it then draws nothing at all. The result states its paint
  * outright rather than inheriting it, so the fill and the cut stroke each
  * keep their own.
  */
-export function withTrimDrawn(node: SvgPathNode): SvgPathNode | SvgGroupNode | null {
+export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX): SvgPathNode | SvgGroupNode | null {
   const { stroke, inherits: _inherits, ...rest } = node;
   if (!stroke || stroke.trim === undefined || writesOutline(stroke)) return node;
   const { trim, ...own } = stroke;
@@ -29,24 +31,39 @@ export function withTrimDrawn(node: SvgPathNode): SvgPathNode | SvgGroupNode | n
   const cut = trimmedPath(node.path, trim);
   const children: SvgPathNode[] = [
     ...(node.fill.kind === 'none' ? [] : [{ kind: 'path', path: node.path, fill: node.fill } as const]),
-    ...(cut ? strokeRuns(cut, bare) : []),
+    ...(cut ? strokeRuns(phasedForRoot(cut, stroke, node.path, ctm, node.rotation), bare) : []),
   ];
   if (children.length === 0) return null;
   if (children.length === 1 && !node.rotation) return { ...rest, ...children[0] };
   return drawsAsGroup(node, children);
 }
 
-/** `nodes` with every trimmed stroke drawn by {@link withTrimDrawn}, and what then draws
+/** `nodes`, under `ctm` from the root, with every trimmed stroke drawn by {@link withTrimDrawn}, and what then draws
  *  nothing left out: the tree the serializer registers paints from and writes, so a stroke an
  *  empty window hides registers no marker. */
-export function withTrimsDrawn(nodes: readonly SvgNode[]): SvgNode[] {
+export function withTrimsDrawn(nodes: readonly SvgNode[], ctm: Matrix = IDENTITY_MATRIX): SvgNode[] {
   const out: SvgNode[] = [];
   for (const n of nodes) {
-    const drawn = n.kind === 'path' ? withTrimDrawn(n)
-      : n.kind === 'group' ? { ...n, children: withTrimsDrawn(n.children) } : n;
+    const drawn = n.kind === 'path' ? withTrimDrawn(n, ctm)
+      : n.kind === 'group' ? { ...n, children: withTrimsDrawn(n.children, n.transform ? multiply(ctm, n.transform) : ctm) } : n;
     if (drawn) out.push(drawn);
   }
   return out;
+}
+
+/**
+ * `cut` with its runs' dash phases measured in the root's user space, where `ctm` maps `local` turned by `turn`
+ * about its center, as the node is written, for a dashed `{ px }` stroke: SVG reads a non-scaling stroke's dash
+ * pattern and offset there, which is exact when the document is shown at its `viewBox` size. Any other stroke's
+ * phases are in its own user space already.
+ */
+function phasedForRoot(cut: TrimmedPath, stroke: SvgStroke, local: Path, ctm: Matrix, turn: number | undefined): TrimmedPath {
+  if (typeof stroke.width !== 'object' || !(stroke.dash?.length)) return cut;
+  const m = turn ? multiply(ctm, turnAboutCenter(local, turn)) : ctm;
+  if (isIdentity(m)) return cut;
+  const drawn = transformPath(local, m);
+  const there = trimmedPath(drawn, strokeTrimOnPath(stroke, local, drawn).trim);
+  return there && there.dashPhases.length === cut.dashPhases.length ? { ...cut, dashPhases: there.dashPhases } : cut;
 }
 
 /** The elements `cut` is stroked in: one, unless its runs differ in dash phase
@@ -73,4 +90,10 @@ export function strokeTrimOnPath(stroke: SvgStroke, local: Path, drawn: Path): S
   if (!span) return { ...stroke, trim: NOTHING };
   const table = pathLengthTable(drawn);
   return { ...stroke, trim: { start: { length: lengthAtCurve(table, span.from) }, end: { length: lengthAtCurve(table, span.to) } } };
+}
+
+/** The turn by `angle` about `path`'s center that a node's `rotation` is written as. */
+function turnAboutCenter(path: Path, angle: number): Matrix {
+  const b = pathBounds(path);
+  return rotateAboutPoint((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, angle);
 }

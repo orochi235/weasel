@@ -39,12 +39,20 @@ export function movesOf(el: Element, onWarn: (m: string) => void, fontSize?: num
 export class TextMoves {
   private readonly moves: Moves;
   private at = 0;
+  /** How many glyphs, from the first, the text's own `x` list places. */
+  private readonly placed: number;
 
   /** `fontSize` is the text's, which its `em` values are of. */
   constructor(text: Element, onWarn: (m: string) => void, fontSize?: number) {
     const { y, dy } = movesOf(text, onWarn, fontSize);
     this.moves = { y: [undefined, ...y.slice(1)], dy: [writtenByWeasel(text) ? 0 : dy[0] ?? 0, ...dy.slice(1)] };
+    const xs = text.getAttribute('x')?.trim();
+    const listed = xs ? xs.split(/[\s,]+/).length : 0;
+    this.placed = collapses(text) ? Math.min(listed, 1) : listed;
   }
+
+  /** Whether the text's `x` list places the next glyph, as a tspan's own `x` would. */
+  get placesNext(): boolean { return this.at < this.placed; }
 
   /** The values over the next `n` glyphs. */
   take(n: number): Moves {

@@ -197,3 +197,17 @@ describe('svg export bakes a stroke trim', () => {
     }
   });
 });
+
+describe('a trimmed, dashed pixel-width stroke under a scaled group', () => {
+  it('starts its dash at the phase the root sees, where SVG reads its pattern', () => {
+    const leaf = svgLeafFromKit({ path: pathFromD('M0 0 L100 0'), stroke: { paint: INK, width: { px: 1 }, dash: [10, 10], trim: { start: 0.15 } }, fill: null }, poseOf(pathFromD('M0 0 L100 0')))!;
+    const svg = serializeSvg([{ kind: 'group', transform: [2, 0, 0, 2, 0, 0], children: [leaf] }]);
+    expect(svg).toContain('vector-effect="non-scaling-stroke"');
+    expect(svg).toContain('stroke-dashoffset="30"');
+  });
+
+  it('keeps the local phase for a stroke in user units', () => {
+    const leaf = svgLeafFromKit({ path: pathFromD('M0 0 L100 0'), stroke: { paint: INK, width: 1, dash: [10, 10], trim: { start: 0.15 } }, fill: null }, poseOf(pathFromD('M0 0 L100 0')))!;
+    expect(serializeSvg([{ kind: 'group', transform: [2, 0, 0, 2, 0, 0], children: [leaf] }])).toContain('stroke-dashoffset="15"');
+  });
+});

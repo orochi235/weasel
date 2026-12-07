@@ -5,9 +5,10 @@
  * the input — only the parsed shape must round-trip.
  *
  * Every field a node carries is compared, with geometry in world coordinates.
- * Floats are rounded to 3 decimals during normalization so that the
- * trimNumber serializer (6 decimals) plus the arc→cubic conversion
- * (transcendental math) don't trip equality.
+ * A number within half a thousandth of the first parse's counts as equal to
+ * it, and both are then rounded to 3 decimals, so that the trimNumber
+ * serializer (6 decimals) plus the arc→cubic conversion (transcendental math)
+ * don't trip equality.
  */
 
 import { parseSvg, serializeSvg, type SvgNode } from '../index';
@@ -72,67 +73,89 @@ export function round(n: number): number {
   return Math.round(n * 1000) / 1000 + 0;
 }
 
-/** `v` with every number rounded and every typed array made a plain one, so floats compare loosely. */
-function roundDeep(v: unknown): unknown {
-  if (typeof v === 'number') return round(v);
-  if (ArrayBuffer.isView(v)) return Array.from(v as unknown as ArrayLike<number>, round);
-  if (Array.isArray(v)) return v.map(roundDeep);
+/** How far apart two numbers may be and still read as one: half the step `round` keeps. */
+const TOLERANCE = 5e-4;
+
+/** `v` with every number through `num` and every typed array made a plain one. */
+function mapDeep(v: unknown, num: (n: number) => number): unknown {
+  if (typeof v === 'number') return num(v);
+  if (ArrayBuffer.isView(v)) return Array.from(v as unknown as ArrayLike<number>, num);
+  if (Array.isArray(v)) return v.map((x) => mapDeep(x, num));
   if (v && typeof v === 'object') {
-    return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, roundDeep(x)]));
+    return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, mapDeep(x, num)]));
   }
   return v;
 }
 
-/** A bare outline in world coordinates: a polygon's `coords` are measured from its `origin`. */
+/** `b` with each number within {@link TOLERANCE} of the one at the same place in `a` replaced by it. */
+function snapped(a: unknown, b: unknown): unknown {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= TOLERANCE ? a : b;
+  if (Array.isArray(a) && Array.isArray(b)) return b.map((x, i) => snapped(a[i], x));
+  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+    return Object.fromEntries(Object.entries(b).map(([k, x]) => [k, snapped((a as Record<string, unknown>)[k], x)]));
+  }
+  return b;
+}
+
+/** The fields of an outline its commands and coordinates do not stand for. */
+const OUTLINE_FIELDS = new Set(['kind', 'commands', 'coords', 'origin', 'fillRule', 'x', 'y', 'width', 'height']);
+
+/** A bare outline in world coordinates, a polygon's `coords` measured from its `origin`, beside every other field
+ *  the path carries (`openFill`, corners), which change what it paints. */
 function normalizeOutline(path: Path): { commands: number[]; coords: number[]; fillRule: string } {
+  const rest = Object.fromEntries(Object.entries(path).filter(([k]) => !OUTLINE_FIELDS.has(k)));
   if (path.kind === 'rect') {
     // M h v h Z lowering — matches what the serializer emits for rects.
     return {
+      ...rest,
       commands: [0, 1, 1, 1, 4], // PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z
       coords: [
         path.x, path.y,
         path.x + path.width, path.y,
         path.x + path.width, path.y + path.height,
         path.x, path.y + path.height,
-      ].map(round),
+      ],
       fillRule: 'nonzero',
     };
   }
-  return {
-    commands: Array.from(path.commands as Uint8Array),
-    coords: Array.from(worldCoords(path), round),
-    fillRule: path.fillRule,
-  };
+  return { ...rest, commands: Array.from(path.commands as Uint8Array), coords: Array.from(worldCoords(path)), fillRule: path.fillRule };
 }
 
-/** Every field the node carries, its geometry in world coordinates and its numbers rounded. */
-function normalize(node: SvgNode): NormalizedNode {
+/** Every field the node carries, its geometry in world coordinates, its numbers unrounded. */
+function normalizeRaw(node: SvgNode): NormalizedNode {
   if (node.kind === 'group') {
     const { children, clip, ...rest } = node;
     return {
-      ...(roundDeep(rest) as Omit<NormalizedGroup, 'children'>),
-      children: children.map(normalize),
-      ...(clip ? { clip: normalizeOutline(clip) } : {}),
+      ...(mapDeep(rest, (n) => n) as Omit<NormalizedGroup, 'children'>),
+      children: children.map(normalizeRaw),
+      ...(clip ? { clip: mapDeep(normalizeOutline(clip), (n) => n) } : {}),
     } as NormalizedGroup;
   }
   if (node.kind === 'path') {
     const { path, ...rest } = node;
-    return { ...(roundDeep(rest) as Omit<NormalizedPath, 'commands' | 'coords' | 'fillRule'>), ...normalizeOutline(path) } as NormalizedPath;
+    return mapDeep({ ...rest, ...normalizeOutline(path) }, (n) => n) as NormalizedPath;
   }
-  return roundDeep(node) as NormalizedNode;
+  return mapDeep(node, (n) => n) as NormalizedNode;
 }
 
+/** Every field the node carries, its geometry in world coordinates and its numbers rounded. */
 export function normalizeAll(nodes: SvgNode[]): NormalizedNode[] {
-  return nodes.map(normalize);
+  return mapDeep(nodes.map(normalizeRaw), round) as NormalizedNode[];
+}
+
+/**
+ * Both lists normalized as {@link normalizeAll} does, with each number of `b` within serializer precision of
+ * `a`'s taken as `a`'s first: values either side of a rounding step no longer compare unequal.
+ */
+export function normalizePair(a: SvgNode[], b: SvgNode[]): { a: NormalizedNode[]; b: NormalizedNode[] } {
+  const rawA = a.map(normalizeRaw);
+  const rawB = snapped(rawA, b.map(normalizeRaw));
+  return { a: mapDeep(rawA, round) as NormalizedNode[], b: mapDeep(rawB, round) as NormalizedNode[] };
 }
 
 export function roundTrip(svg: string): { a: NormalizedNode[]; b: NormalizedNode[]; warnings: string[] } {
   const first = parseSvg(svg);
   const out = serializeSvg(first.nodes);
   const second = parseSvg(out);
-  return {
-    a: normalizeAll(first.nodes),
-    b: normalizeAll(second.nodes),
-    warnings: [...first.warnings, ...second.warnings],
-  };
+  return { ...normalizePair(first.nodes, second.nodes), warnings: [...first.warnings, ...second.warnings] };
 }

@@ -218,7 +218,7 @@ function lastPlacedOnLine(pieces: readonly Piece[], opens: readonly boolean[], o
   let last = -1;
   for (let k = 0, glyphs = 0; k < pieces.length; k++) {
     const { tspan, run } = pieces[k]!;
-    if (tspan && glyphs > 0 && !opens[k] && readList(tspan, 'x', onWarn).length > 0) last = k;
+    if (tspan && glyphs > 0 && run.text !== '' && !opens[k] && readList(tspan, 'x', onWarn).length > 0) last = k;
     glyphs += Array.from(run.text).length;
   }
   return last;
