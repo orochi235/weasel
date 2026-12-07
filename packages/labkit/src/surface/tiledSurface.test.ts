@@ -59,6 +59,19 @@ describe('TiledSurface', () => {
     expect(clear).toHaveBeenCalledTimes(1);
   });
 
+  it("runs a released clear on the retile its tile's leaving brings, and on none after", () => {
+    const { surface } = settled();
+    const clear = vi.fn();
+    const release = surface.holdClear('a', clear);
+    release();
+    surface.placeTile('a', null);
+    while (surface.step(() => {}));
+    expect(clear).toHaveBeenCalledTimes(1);
+    surface.setScope(div());
+    while (surface.step(() => {}));
+    expect(clear).toHaveBeenCalledTimes(1);
+  });
+
   it('retiles and repaints every tile when the container is swapped for one at the same place', () => {
     const { surface, frames } = settled();
     frames.length = 0;
