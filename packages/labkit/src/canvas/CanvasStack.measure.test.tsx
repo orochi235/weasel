@@ -4,8 +4,10 @@
  */
 
 import { act, fireEvent, render } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CanvasStack } from './CanvasStack';
+import { Stage } from './Stage';
 import type { CanvasLayerDescriptor } from './useLayerScheduler';
 
 beforeAll(() => {
@@ -150,5 +152,37 @@ describe('<CanvasStack> measurement', () => {
     clientRect(0, 0);
     act(() => observer.report({ contentRect: new DOMRect(0, 0, 0, 0) }));
     expect(onResize).toHaveBeenLastCalledWith({ width: 0, height: 0 });
+  });
+
+  it('redraws sharp when the stage it sits in zooms', () => {
+    let shown = 1;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 0, 300 * shown, 200 * shown),
+    );
+    stubObserver({ contentRect: new DOMRect(0, 0, 300, 200) });
+    vi.stubGlobal('devicePixelRatio', 1);
+    let zoomTo: (zoom: number) => void = () => {};
+    function Host() {
+      const [zoom, setZoom] = useState(1);
+      zoomTo = setZoom;
+      return (
+        <Stage
+          size={{ width: 300, height: 200 }}
+          view={{ zoom, pan: { x: 0, y: 0 } }}
+          onViewChange={() => {}}
+        >
+          <CanvasStack
+            layers={LAYERS}
+            view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+            onViewChange={() => {}}
+          />
+        </Stage>
+      );
+    }
+    const canvas = render(<Host />).container.querySelector('canvas');
+    expect(canvas?.width).toBe(300);
+    shown = 2;
+    act(() => zoomTo(2));
+    expect(canvas?.width).toBe(600);
   });
 });

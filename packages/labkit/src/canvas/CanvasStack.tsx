@@ -106,7 +106,10 @@ function useStackRegion(
 /** Stacks one `<canvas>` per layer and drives them from a shared view, so a
  *  layer that changes rarely is not redrawn with one that changes every frame.
  *  Handles sizing and device pixel ratio; pan and zoom route through weasel's
- *  gesture dispatcher (`<CameraInput>`). */
+ *  gesture dispatcher (`<CameraInput>`). Its canvases are as sharp as the
+ *  transforms around it magnify them: a `<Stage>` it sits in says when it
+ *  zooms, and a page that changes any other ancestor transform says so with a
+ *  window `resize` event. */
 export function CanvasStack({
   layers,
   view: viewProp,

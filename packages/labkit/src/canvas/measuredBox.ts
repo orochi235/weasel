@@ -1,7 +1,8 @@
 import { watchDevicePixelRatio } from '@weasel-js/core';
 import { watchResize } from '@weasel-js/react';
-import { type RefObject, useEffect, useState } from 'react';
+import { type RefObject, useContext, useEffect, useState } from 'react';
 import { bordersOf, embedScale } from './hostBox';
+import { TransformChangesContext } from './transformChanges';
 
 /** The most backing pixels one layer's canvas is given, whatever magnifies it: 4096², 64 MB of RGBA. */
 const MAX_BACKING_PIXELS = 4096 * 4096;
@@ -38,6 +39,7 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
   dpr: number;
 } {
   const [size, setSize] = useState({ width: 0, height: 0, dpr: 1 });
+  const transformChanges = useContext(TransformChangesContext);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -71,15 +73,18 @@ export function useMeasuredBox(ref: RefObject<HTMLElement | null>): {
     update();
     // A window moved to a display of another density keeps its CSS box, so no observer fires.
     const unwatchDensity = watchDevicePixelRatio(() => update(), win);
-    // Nor does a page changing the transform it shows this frame at; it says so with a resize.
+    // Nor does a transform: a `<Stage>` around says when it zooms, and a page changing any other, or the transform
+    // it shows this frame at, says so with a resize.
     const remeasure = () => update();
     win?.addEventListener('resize', remeasure);
+    const unwatchTransform = transformChanges?.(remeasure);
     const unwatchResize = watchResize(el, update, { box: 'border-box' });
     return () => {
       unwatchDensity();
       win?.removeEventListener('resize', remeasure);
+      unwatchTransform?.();
       unwatchResize();
     };
-  }, [ref]);
+  }, [ref, transformChanges]);
   return size;
 }

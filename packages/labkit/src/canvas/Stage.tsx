@@ -15,6 +15,7 @@ import {
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { layoutSize } from './hostBox';
 import { LinkedCursor } from './LinkedCursor';
+import { TransformChangesContext, useTransformSource } from './transformChanges';
 import { DEFAULT_FRAME, type ViewportSize } from './worldSpec';
 
 /** Props for `<Stage>`. */
@@ -130,6 +131,12 @@ export function Stage({
     surface?.invalidateRects();
   }, [surface, view.zoom, view.pan.x, view.pan.y]);
 
+  // A zoom rescales everything inside without resizing it: a canvas stack in the content measures its density again.
+  const transform = useTransformSource();
+  useEffect(() => {
+    transform.changed();
+  }, [transform, view.zoom]);
+
   // The camera changes every frame of a pan, and a transform has nowhere to
   // live but the element's own style: set as custom properties the stylesheet
   // reads.
@@ -162,7 +169,9 @@ export function Stage({
           data-lk-touch={touchMode(resolveGestures(gestures))}
         >
           <div className="lk-stage__content" style={cameraVars}>
-            {children}
+            <TransformChangesContext.Provider value={transform.changes}>
+              {children}
+            </TransformChangesContext.Provider>
           </div>
           <LinkedCursor />
           {overlay}
