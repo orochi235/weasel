@@ -7,19 +7,20 @@ import { buildRouteRegistry, getGestureDescriptor, phaseAtomsOf, type RegistryEn
  * How `action`, a hotkey-tier entry, shadows `lower`, an entry of a lower tier: one conflict for each of the action's
  * bindings that takes a press one of `lower`'s also matches, which then fires only when the action declines. Tier
  * ranks before specificity, so any press both match counts, whatever either binding's target, modifiers or rank.
- * `skip(i, j)` leaves out the action's `i`th route-registry row against `lower`'s `j`th, a pair already reported.
+ * `skip(i, j, a, b)` leaves out the action's `i`th route-registry row, `a`, against `lower`'s `j`th, `b`: a pair already
+ * reported, or one whose rules never hold together.
  */
 export function shadowsOf(
   action: Contribution<unknown>,
   lower: Contribution<unknown>,
-  skip: (i: number, j: number) => boolean = () => false,
+  skip: (i: number, j: number, a: RegistryEntry, b: RegistryEntry) => boolean = () => false,
 ): Conflict[] {
   const below = buildRouteRegistry([lower]);
   const out: Conflict[] = [];
   buildRouteRegistry([action]).forEach((a, i) => {
     // A binding that yields is ordered ahead of the one it yields to on purpose.
     if (a.gesture === 'hover' || a.yields) return;
-    if (!below.some((b, j) => b.gesture !== 'hover' && !skip(i, j) && bothMatch(a, b))) return;
+    if (!below.some((b, j) => b.gesture !== 'hover' && !skip(i, j, a, b) && bothMatch(a, b))) return;
     const { phase, gesture, arg, target, modifiers } = a;
     out.push({ phase, phaseAtoms: phaseAtomsOf(a), gesture, arg, target, modifiers, ownerIds: [action.id, lower.id], shadows: true });
   });

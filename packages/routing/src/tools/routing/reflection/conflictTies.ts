@@ -33,8 +33,7 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, modes, reorderable, heldOn, together } = opts;
-  // Only actions carry a rule, so a tool's or contribution's bindings count as eligible always.
+  const { rules, actionRules, modes, reorderable, heldOn, together } = opts;
   const rows: RegistryEntry[] = [];
   const rowRules = new Map<RegistryEntry, Rule>();
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
@@ -47,7 +46,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       rows.push(row);
       rowOwners.set(row, owner);
       if (held) rowHeld.set(row, held);
-      rowRules.set(row, rules?.get(owner) ?? ALWAYS);
+      rowRules.set(row, bindingRuleFor(rules?.get(owner), actionRules?.get(row.actionId)));
       rowIds.set(row, bindingKeyOf(owner, i));
     });
   }
@@ -86,8 +85,10 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     const b = rowOwners.get(f)!;
     return a === b || together === undefined || together(a, b);
   };
+  // A binding of a gated action outranks every ungated one of its tier while its rule holds (`preferContextual`).
+  const gated = (e: RegistryEntry): boolean => actionRules?.has(e.actionId) === true;
   const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f)
-    && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
+    && gated(e) === gated(f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
   // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose, unless the
   // dispatcher can walk the two owners either way round: then only a pair that both yield is.
   const swappable = (e: RegistryEntry, f: RegistryEntry): boolean => {
@@ -109,6 +110,13 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     // action binds a key that `mod` covers there and not on the other.
     .filter(([, c]) => c.platforms.size === PLATFORMS.length || !sameOutcome(c.bucket))
     .map(([, { ids, conflict }]) => ({ ids, conflict }));
+}
+
+/** The rule a binding is live under: its owner's, and the `eligible` rule of the action it fires, as dispatch filters
+ *  and ranks each binding by the action its `actionId` names. Always, with neither. */
+export function bindingRuleFor(ownerRule: Rule | undefined, actionRule: Rule | undefined): Rule {
+  if (ownerRule === undefined || ownerRule === actionRule) return actionRule ?? ownerRule ?? ALWAYS;
+  return actionRule === undefined ? ownerRule : { all: [ownerRule, actionRule] };
 }
 
 /** The id a conflict keys `owner`'s `i`th route-registry row by, the same in every pass. */
@@ -135,6 +143,9 @@ export interface TieOptions {
   modes: readonly ActiveMode[];
   /** Each entry's eligibility rule; absent, it is always eligible. */
   rules?: ReadonlyMap<Contribution<unknown>, Rule>;
+  /** The `eligible` rule of each gated action, by id. A binding firing one is live only under it as well, and ties
+   *  only with other such bindings. */
+  actionRules?: ReadonlyMap<string, Rule>;
   /** Entries held on a modifier key, by the key: their bindings take it as the dispatcher reads them while held
    *  (`withHeldModifier`), and only a press with it down reaches them. */
   heldOn?: ReadonlyMap<Contribution<unknown>, HeldModifier>;
