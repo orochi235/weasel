@@ -54,17 +54,22 @@ const flat = (a: number, p: number, b: number, tol: number): boolean =>
 /**
  * Which pixels of `img` are a blend: 1 where a pixel lies strictly between its
  * two opposite neighbors, on either axis, by more than `tolerance`, in every
- * color channel that differs between them. A channel the neighbors agree on
+ * channel that differs between them: alpha, and each color premultiplied by it. A channel the neighbors agree on
  * counts as met, so a blend of two colors sharing one is still found. A pixel
  * on the image's edge has no neighbors on that axis.
  */
 export function softEdgeMask(img: ImageData, tolerance = 8): Uint8Array {
   const { width, height, data } = img;
   const mask = new Uint8Array(width * height);
-  const at = (x: number, y: number, c: number) => data[(y * width + x) * 4 + c] as number;
+  // Color premultiplied by alpha, and alpha itself, so an edge antialiased only in alpha is a blend too.
+  const at = (x: number, y: number, c: number) => {
+    const i = (y * width + x) * 4;
+    const alpha = data[i + 3] as number;
+    return c === 3 ? alpha : ((data[i + c] as number) * alpha) / 255;
+  };
   const blended = (x: number, y: number, dx: number, dy: number): boolean => {
     let strict = false;
-    for (let c = 0; c < 3; c += 1) {
+    for (let c = 0; c < 4; c += 1) {
       const a = at(x - dx, y - dy, c);
       const p = at(x, y, c);
       const b = at(x + dx, y + dy, c);

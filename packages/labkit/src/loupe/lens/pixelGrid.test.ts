@@ -17,6 +17,15 @@ function image(width: number, height: number, rgb: (x: number, y: number) => Rgb
 const gray = (v: number): Rgb => [v, v, v];
 
 describe('softEdgeMask', () => {
+  it('marks a pixel antialiased only in alpha, black on transparency', () => {
+    const rgba = (alphas: number[], rgb: Rgb) => {
+      const data = new Uint8ClampedArray(alphas.flatMap((a) => [...rgb, a]));
+      return { data, width: alphas.length, height: 1, colorSpace: 'srgb' } as ImageData;
+    };
+    expect(Array.from(softEdgeMask(rgba([0, 128, 255], [0, 0, 0])))).toEqual([0, 1, 0]);
+    expect(Array.from(softEdgeMask(rgba([0, 128, 255], [255, 255, 255])))).toEqual([0, 1, 0]);
+  });
+
   it('marks a blended pixel between two flat runs, and not the runs', () => {
     const img = image(7, 1, (x) => gray([0, 0, 0, 128, 255, 255, 255][x] as number));
     expect(Array.from(softEdgeMask(img))).toEqual([0, 0, 0, 1, 0, 0, 0]);
