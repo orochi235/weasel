@@ -20,6 +20,13 @@ describe('actionShortcuts', () => {
     expect(actionShortcuts(action, { side: 'left' })).toEqual([{ key: 'l', mod: false, alt: false, shift: false }]);
   });
 
+  it('shows bindings that differ only in the key letter case once, as the matcher hears them', () => {
+    expect(of([
+      { spec: { kind: 'key', key: 'z', mods: { mod: true } }, opts: {} },
+      { spec: { kind: 'key', key: 'Z', mods: { mod: true } }, opts: {} },
+    ])).toEqual([{ key: 'z', mod: true, alt: false, shift: false }]);
+  });
+
   it('reads a bare single spec', () => {
     expect(of({ kind: 'key', key: 'd', mods: { mod: true } }))
       .toEqual([{ key: 'd', mod: true, alt: false, shift: false }]);
