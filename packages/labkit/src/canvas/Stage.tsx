@@ -5,7 +5,13 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef } from '
 import type { ViewTransform2D } from '../instrument/types';
 import { normalize2DView } from '../state/view';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
-import { CameraContext, CameraInput, CameraScope, useCameraView } from './CameraInput';
+import {
+  CameraContext,
+  CameraInput,
+  CameraScope,
+  useCameraView,
+  useCameraViewId,
+} from './CameraInput';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { layoutSize } from './hostBox';
 import { LinkedCursor } from './LinkedCursor';
@@ -91,14 +97,16 @@ export function Stage({
     minZoom,
     maxZoom,
   });
+  const viewId = useCameraViewId();
   const cameraCtx = useMemo(
     () => ({
       view: camera,
       frame: DEFAULT_FRAME,
       element: () => host.current,
       content: { x: 0, y: 0, width: size.width, height: size.height },
+      viewId,
     }),
-    [camera, size.width, size.height],
+    [camera, size.width, size.height, viewId],
   );
 
   const onResizeRef = useLatest(onResize);
@@ -143,6 +151,7 @@ export function Stage({
           gestures={gestures}
           onHome={onHome}
           contributions={contributions}
+          viewId={viewId}
         />
         <div
           ref={(el) => {

@@ -25,7 +25,15 @@ import {
   viewToTransform,
   worldToScreen,
 } from '@weasel-js/core';
-import { type RefObject, useContext, useEffect, useInsertionEffect, useMemo, useRef } from 'react';
+import {
+  type RefObject,
+  useContext,
+  useEffect,
+  useId,
+  useInsertionEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import type {} from '../actionParamSchema';
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { LabContextMenusContext } from '../lab/labContextMenus';
@@ -38,8 +46,13 @@ import { clampZoomAbout, frameLocalToWorld, fromCameraView, toCameraView } from 
 import { clientToHost, hostBox, hostToClient } from './hostBox';
 import type { ViewportSize, WorldFrame } from './worldSpec';
 
-/** The view id the stage publishes its pointer under. */
+/** What the view id a 2D camera publishes its pointer under starts with; each camera adds its own suffix. */
 export const STAGE_VIEW_ID = 'stage';
+
+/** A view id of this camera's own, so two cameras under one pointer store tell their pointers apart. */
+export function useCameraViewId(): string {
+  return `${STAGE_VIEW_ID}:${useId()}`;
+}
 
 export { CameraContext, type CameraContextValue, CameraScope } from './cameraScope';
 
@@ -176,7 +189,9 @@ export interface CameraInputProps {
   onHome?: () => void;
   /** Weasel contributions whose input the camera's dispatcher routes: their actions, deps, bindings, and the
    *  affordances their layers' `hitTest`s claim, in the frame-local world. Nothing of them is painted. */
-  contributions?: readonly SurfaceContribution[];
+  contributions?: readonly SurfaceContribution[] /** The view id the pointer over the camera is published under, as its `CameraContext` gives it. Omitted, one of its
+   *  own. */;
+  viewId?: string;
 }
 
 /**
@@ -198,8 +213,11 @@ function CameraDispatch({
   onHome,
   gestures,
   contributions,
+  viewId: givenViewId,
   registry,
 }: CameraInputProps & { registry: ActionsRegistry }) {
+  const ownViewId = useCameraViewId();
+  const viewId = givenViewId ?? ownViewId;
   const frameRef = useLatest(frame);
   const onTapRef = useLatest(onTap);
   const onHomeRef = useLatest(onHome);
@@ -307,7 +325,7 @@ function CameraDispatch({
     channels,
   });
 
-  usePublishPointer(hostRef, clientToWorld, frame, STAGE_VIEW_ID);
+  usePublishPointer(hostRef, clientToWorld, frame, viewId);
   usePublishCamera(camera);
 
   // Input that lands outside the camera's element — an annotation target's

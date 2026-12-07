@@ -16,7 +16,13 @@ import { useFrameSchedule } from '../loupe/lens/useFrameSchedule';
 import { LensRegionsContext, useLensRegion } from '../loupe/regions/lensRegionContext';
 import { createStackSource } from '../loupe/sources/stackSource';
 import { normalize2DView } from '../state/view';
-import { CameraContext, CameraInput, CameraScope, useCameraView } from './CameraInput';
+import {
+  CameraContext,
+  CameraInput,
+  CameraScope,
+  useCameraView,
+  useCameraViewId,
+} from './CameraInput';
 import { CanvasStackContext, type CanvasStackContextValue } from './CanvasStackContext';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { embedScale } from './hostBox';
@@ -215,9 +221,10 @@ export function CanvasStack({
     minZoom,
     maxZoom,
   });
+  const viewId = useCameraViewId();
   const cameraCtx = useMemo(
-    () => ({ view: camera, frame, element: () => containerRef.current }),
-    [camera, frame],
+    () => ({ view: camera, frame, element: () => containerRef.current, viewId }),
+    [camera, frame, viewId],
   );
   useLayerScheduler({
     layers,
@@ -262,6 +269,7 @@ export function CanvasStack({
             gestures={gestures}
             onHome={onHome}
             contributions={contributions}
+            viewId={viewId}
           />
           <div
             ref={containerRef}

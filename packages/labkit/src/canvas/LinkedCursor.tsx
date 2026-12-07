@@ -15,7 +15,7 @@ export function LinkedCursor() {
   const camera = useContext(CameraContext);
   const pointer = usePointerPosition();
   if (!camera) return null;
-  const local = pointerElsewhere(pointer, STAGE_VIEW_ID, camera.frame);
+  const local = pointerElsewhere(pointer, camera.viewId ?? STAGE_VIEW_ID, camera.frame);
   if (!local) return null;
   // `pointerElsewhere` hands back the point frame-local, the space the camera's view works in.
   const { x, y } = viewWorldToScreen(camera.view.get(), local);

@@ -22,6 +22,9 @@ export interface CameraContextValue {
   element: () => HTMLElement | null;
   /** The content's own rect, frame-local, when it has one — a `<Stage>`'s. */
   content?: Rect;
+  /** The view id the camera publishes the pointer over it under, its own among every camera's. Omitted,
+   *  `STAGE_VIEW_ID`. */
+  viewId?: string;
 }
 
 /** The camera around the caller, or `null` outside one. */
