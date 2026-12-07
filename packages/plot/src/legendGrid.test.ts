@@ -16,6 +16,7 @@ describe('legendGridFor', () => {
     expect(legendGridFor(3, 50, 14, 6, 90)).toMatchObject({ columns: 1, rows: 3 });
     expect(legendGridFor(3, 50, 14, 6, 0)).toMatchObject({ columns: 3, rows: 1 });
     expect(legendGridFor(0, 50, 14, 6, 90)).toMatchObject({ columns: 0, width: 0, height: 0 });
+    expect(legendGridFor(3, 50, 14, 6, Number.NaN)).toMatchObject({ columns: 1, rows: 3 });
   });
 
   it('keeps a tall pie or radar legend within the chart\'s height', () => {

@@ -17,8 +17,9 @@ export interface LegendGrid {
  *  takes one row a column. */
 export function legendGridFor(count: number, column: number, row: number, gap: number, height: number): LegendGrid {
   if (count <= 0) return { columns: 0, rows: 0, column, row, gap, width: 0, height: 0 };
-  const fit = Math.max(1, Math.floor((height + gap) / (row + gap)));
-  const columns = Math.ceil(count / Math.min(count, fit));
+  const fit = Math.floor((height + gap) / (row + gap));
+  // A height that is not a finite number of rows, unbounded or unknown, keeps one column.
+  const columns = Math.ceil(count / (Number.isFinite(fit) ? Math.min(count, Math.max(1, fit)) : count));
   const rows = Math.ceil(count / columns);
   return { columns, rows, column, row, gap, width: columns * column + (columns - 1) * gap, height: rows * row + (rows - 1) * gap };
 }
