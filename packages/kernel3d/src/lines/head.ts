@@ -28,6 +28,13 @@ export const HEAD: HeadShape = { lenRatio: 8, maxShare: 0.5, aspect: 7 / 16 };
  */
 export const HEAD_OVERDRAW = 0.1;
 
+/**
+ * The shortest head drawn, in pixels. A shorter one cannot be seen, and its shaft runs to the end rather than stopping
+ * under it: where the tip's segment is foreshortened to nearly nothing, the cap leaves such a head, and the shaft cut
+ * for it would be half the line.
+ */
+export const HEAD_MIN_PX = 0.5;
+
 /** The head a shaft carries, in pixels, and the shaft that goes under it. */
 export interface HeadSize {
   /** The head's length. */
@@ -60,15 +67,44 @@ export interface LineLayout extends HeadSize {
   shaftEnd: number;
 }
 
+/** A line's last segment as the camera sees it, which lays its head out exactly under perspective. */
+export interface TipSegment {
+  /** Its length on screen, in pixels. */
+  px: number;
+  /** Its length in the line's own units. */
+  reach: number;
+  /** The clip-space `w` at the tip. */
+  wTip: number;
+  /** The clip-space `w` at the segment's start. */
+  wBack: number;
+}
+
+/**
+ * How far back along a line from its tip, in the line's own units, lies the point `d` pixels back on screen. On
+ * `tip`'s segment perspective is inverted exactly; past it, or with no `tip`, it is `d / pxPerUnit`.
+ */
+export function backFromTip(d: number, pxPerUnit: number, tip?: TipSegment): number {
+  if (tip && tip.px > 0 && d <= tip.px) {
+    const s = d / tip.px;
+    return (tip.reach * s * tip.wTip) / (tip.wBack * (1 - s) + s * tip.wTip);
+  }
+  return d / pxPerUnit;
+}
+
 /**
  * How a line `length` long in its own units, drawn at `pxPerUnit` pixels per
  * unit near its tip, splits between shaft and head. A line with no head
- * (`head` null) or no known scale runs its shaft to the end.
+ * (`head` null), no known scale, or a head under half a pixel runs its shaft
+ * to the end. Given `tip`, its
+ * last segment on screen (whose `px / reach` is `pxPerUnit`), a head that fits
+ * on that segment stops the shaft where perspective puts it, as the line pass
+ * does.
  */
 export function layoutLine(
-  shaftHalf: number, length: number, pxPerUnit: number, head: HeadShape | null,
+  shaftHalf: number, length: number, pxPerUnit: number, head: HeadShape | null, tip?: TipSegment,
 ): LineLayout {
   if (!head || !(pxPerUnit > 0)) return { headLen: 0, headHalf: 0, shaftHalf, shaftEnd: length };
   const size = headFor(shaftHalf, pxPerUnit * length, head);
-  return { ...size, shaftEnd: length - (size.headLen / pxPerUnit) * (1 - HEAD_OVERDRAW) };
+  if (size.headLen < HEAD_MIN_PX) return { headLen: 0, headHalf: 0, shaftHalf, shaftEnd: length };
+  return { ...size, shaftEnd: length - backFromTip(size.headLen * (1 - HEAD_OVERDRAW), pxPerUnit, tip) };
 }

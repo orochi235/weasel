@@ -17,27 +17,33 @@ export interface LogDepth {
   far: number;
 }
 
-/** The depth, 0 at the eye to 1 at the far plane, that log depth writes at view distance `w`. */
+/**
+ * The depth, 0 at the eye to 1 at the far plane, that log depth writes at view distance `w`:
+ * `log(1 + w / knee) / log(1 + far / knee)`, taken through `log1p` so neither a knee far past the far plane nor a
+ * distance far inside the knee is lost to rounding.
+ */
 export function logDepthAt(w: number, depth: LogDepth): number {
   const { knee, far } = depth;
-  return 1 + Math.log2((w + knee) / (far + knee)) / Math.log2((far + knee) / knee);
+  return Math.log1p(w / knee) / Math.log1p(far / knee);
 }
 
 /** The `vec3` that {@link LOG_DEPTH_GLSL}'s `weaselLogDepth` takes, as a uniform. */
 export function logDepthUniform(depth: LogDepth): [number, number, number] {
   const { knee, far } = depth;
-  return [knee, far + knee, 1 / Math.log2((far + knee) / knee)];
+  return [1 / knee, 1 / Math.log1p(far / knee), 0];
 }
 
 /**
  * GLSL ES 3.00, for a host's fragment shader: `weaselLogDepth(p)` is
  * {@link logDepthAt} for the fragment, with `p` from {@link logDepthUniform}.
- * Write it to `gl_FragDepth` under `precision highp float`. Measured as a ratio
- * to the far plane, the log stays small out there, so float32 keeps the steps
- * between far surfaces.
+ * Write it to `gl_FragDepth` under `precision highp float`. GLSL has no
+ * `log1p`, and `1.0 + x` drops a small `x` in float32, so a distance under a
+ * hundredth of the knee takes the series instead.
  */
 export const LOG_DEPTH_GLSL = `
 float weaselLogDepth(vec3 p) {
-  return 1.0 + log2((1.0 / gl_FragCoord.w + p.x) / p.y) * p.z;
+  float x = p.x / gl_FragCoord.w;
+  float l = x < 0.01 ? x * (1.0 - x * (0.5 - x * (1.0 / 3.0 - x * 0.25))) : log(1.0 + x);
+  return l * p.y;
 }
 `;

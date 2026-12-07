@@ -1,4 +1,4 @@
-import type { PoseDescriptor } from '@weasel-js/core/engine';
+import { poseDescriptorForNode, type PoseDescriptor } from '@weasel-js/core/engine';
 import {
   cross, dot, len, lerpPoint, normalize, pointAtLength, quatFromBasis, quatMultiply, quatRotate, quatSlerp,
   scale, sub, type LengthTable, type Quat, type Vec3,
@@ -58,7 +58,11 @@ export function pathMotion3<TNode = unknown>(table: LengthTable, opts: PathMotio
     let y = across(up);
     // Running along `up`, any up across the path will do: keep the one the pose had.
     if (len(y) < 1e-9) y = across(quatRotate(fallback, { x: 0, y: 1, z: 0 }));
-    if (len(y) < 1e-9) return fallback;
+    // Running along the pose's own +y too, turn +x onto the path the short way, which takes +y to -x or +x.
+    if (len(y) < 1e-9) {
+      const poseY = quatRotate(fallback, { x: 0, y: 1, z: 0 });
+      y = across(scale(quatRotate(fallback, { x: 1, y: 0, z: 0 }), dot(poseY, x) > 0 ? -1 : 1));
+    }
     y = normalize(y);
     const turn = quatFromBasis(x, y, cross(x, y));
     return opts.rotationOffset ? quatMultiply(turn, opts.rotationOffset) : turn;
@@ -72,12 +76,28 @@ export function pathMotion3<TNode = unknown>(table: LengthTable, opts: PathMotio
     return { ...pose, rotation, position: sub(point, quatRotate(rotation, local)) };
   };
 
-  const { forNode, ...rest } = opts.descriptor;
+  const descriptor = opts.descriptor;
   return {
-    ...rest,
+    ...delegateTo(descriptor),
     table,
     at,
     lerp: (a, b, t) => at(lerp(a, b, t), t),
-    ...(forNode ? { forNode: (node: TNode) => pathMotion3(table, { ...opts, descriptor: forNode(node) }) } : {}),
+    ...(descriptor.forNode
+      ? { forNode: (node: TNode) => pathMotion3(table, { ...opts, descriptor: poseDescriptorForNode(descriptor, node) }) }
+      : {}),
   };
+}
+
+/** Every member of `descriptor`, inherited ones included, its methods bound to it so a class instance keeps working. */
+function delegateTo<T extends object>(descriptor: T): T {
+  const out = {};
+  for (let o: object | null = descriptor; o && o !== Object.prototype; o = Object.getPrototypeOf(o) as object | null) {
+    for (const key of Reflect.ownKeys(o)) {
+      if (key === 'constructor' || Object.hasOwn(out, key)) continue;
+      const value: unknown = Reflect.get(descriptor, key);
+      const own = typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(descriptor) : value;
+      Object.defineProperty(out, key, { value: own, enumerable: true, writable: true, configurable: true });
+    }
+  }
+  return out as T;
 }

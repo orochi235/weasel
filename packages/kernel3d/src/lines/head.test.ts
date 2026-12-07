@@ -57,6 +57,21 @@ describe('layoutLine', () => {
     expect(layoutLine(3, 50, Number.NaN, HEAD).headLen).toBe(0);
   });
 
+  it('stops the shaft where perspective puts the head’s base, given the last segment’s depths', () => {
+    // 100 px of a 10-unit segment coming from w 2 to w 1 at the tip: 14.4 px back on screen is 0.144 of the screen
+    // length, which perspective puts at 0.144 / (2 * 0.856 + 0.144) of the segment's length.
+    const l = layoutLine(2, 10, 10, HEAD, { px: 100, reach: 10, wTip: 1, wBack: 2 });
+    expect(l.shaftEnd).toBeCloseTo(10 - 10 * (0.144 / 1.856), 9);
+  });
+
+  it('keeps the scale estimate for a head longer than its last segment', () => {
+    expect(layoutLine(2, 10, 10, HEAD, { px: 10, reach: 1, wTip: 1, wBack: 2 }).shaftEnd).toBeCloseTo(10 - 1.44, 9);
+  });
+
+  it('draws no head under half a pixel, and runs the shaft to the end', () => {
+    expect(layoutLine(2, 10, 1e-4, HEAD)).toEqual({ headLen: 0, headHalf: 0, shaftHalf: 2, shaftEnd: 10 });
+  });
+
   it('caps against the whole line, however it is cut into segments', () => {
     // 30 units at 2 px a unit is 60 px of line, so the 48 px a 6 px shaft asks for is cut to 30.
     expect(layoutLine(6, 30, 2, HEAD).headLen).toBeCloseTo(30);

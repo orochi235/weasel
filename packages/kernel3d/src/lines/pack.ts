@@ -4,7 +4,7 @@
  * once the camera is known.
  */
 
-import { curveSpan, lengthTable, type CurveSpan, wrapPositive } from '@weasel-js/geom';
+import { curveSpan, lengthAtCurve, lengthTable, type CurveSpan, wrapPositive } from '@weasel-js/geom';
 import { lerpPoint, transformPoint, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
 import type { StrokeTrim } from '@weasel-js/paint';
 import { resolveTrim } from '@weasel-js/stroke';
@@ -49,13 +49,17 @@ export const ROLE_BACK = 0;
 export const ROLE_SHAFT_END = 1;
 export const ROLE_HEAD_BASE = 2;
 export const ROLE_TIP = 3;
+/** A vertex of the bevel at a joint: side -1 the incoming segment's outer corner, 0 the joint, 1 the outgoing's. */
+export const ROLE_JOIN = 4;
 
-/** `[role, side]` per vertex: two triangles of shaft, then the head's one. */
+/** `[role, side]` per vertex: two triangles of shaft, then, on every segment of a headed run, the head's one. */
 const SHAFT_CORNERS = [
   [ROLE_BACK, -1], [ROLE_BACK, 1], [ROLE_SHAFT_END, 1],
   [ROLE_BACK, -1], [ROLE_SHAFT_END, 1], [ROLE_SHAFT_END, -1],
 ] as const;
 const HEAD_CORNERS = [[ROLE_HEAD_BASE, -1], [ROLE_HEAD_BASE, 1], [ROLE_TIP, 0]] as const;
+/** The bevel at a joint, which the pass draws only where the miter is let go. */
+const JOIN_CORNERS = [[ROLE_JOIN, -1], [ROLE_JOIN, 0], [ROLE_JOIN, 1]] as const;
 
 const flat = (points: readonly Vec3[]): number[] => points.flatMap((p) => [p.x, p.y, p.z]);
 const dist = (a: Vec3, b: Vec3): number => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
@@ -66,47 +70,64 @@ const dist = (a: Vec3, b: Vec3): number => Math.hypot(b.x - a.x, b.y - a.y, b.z 
  * as a closed subpath takes no marker, carries no head.
  */
 export function visibleRuns(line: Line3): VisibleRun3[] {
-  const runs = line.runs.filter((r) => r.points.length >= 2);
-  if (runs.length === 0) return [];
+  // Every subpath goes in, drawable or not, so a trim's subpath positions count them as authored.
+  const { runs } = line;
+  if (!runs.some((r) => r.points.length >= 2)) return [];
   const table = lengthTable(runs.map((r) => ({ points: flat(r.points), closed: !!r.closed })), 3);
   const span = resolveTrim(table, line.trim);
   const cut = span && curveSpan(table, span);
   if (!cut) return [];
   const out: VisibleRun3[] = [];
   for (let r = cut.from.run; r <= cut.to.run; r++) {
-    const run = windowRun(runs[r], r, cut);
+    if (runs[r].points.length < 2) continue;
+    const whole = (r !== cut.from.run || lengthAtCurve(table, cut.from) <= table.runStart[r])
+      && (r !== cut.to.run || lengthAtCurve(table, cut.to) >= table.runStart[r + 1]);
+    const run = windowRun(runs[r], r, cut, whole);
     if (run) out.push({ ...run, headed: !run.closed && !runs[r].closed && line.head !== null });
   }
   return out;
 }
 
-function windowRun(run: LineRun3, r: number, cut: CurveSpan): { points: Vec3[]; closed: boolean } | null {
+/** `points` less each point that repeats the one before it, and for a closed run, a last that repeats the first. */
+function distinct(points: readonly Vec3[], closed: boolean): Vec3[] {
+  const kept = points.filter((p, i) => i === 0 || dist(points[i - 1], p) > 0);
+  while (closed && kept.length > 1 && dist(kept[kept.length - 1], kept[0]) === 0) kept.pop();
+  return kept;
+}
+
+/** The stretch of `run` that `cut` keeps; `whole` when the cut covers all of its length. */
+function windowRun(
+  run: LineRun3, r: number, cut: CurveSpan, whole: boolean,
+): { points: Vec3[]; closed: boolean } | null {
   const pts = run.points;
+  if (run.closed && whole) {
+    const kept = distinct(pts, true);
+    return kept.length >= 2 ? { points: kept, closed: true } : null;
+  }
   const n = pts.length;
   const segments = run.closed ? n : n - 1;
   const at = (i: number) => pts[i % n];
   const from = r === cut.from.run ? cut.from : { segment: 0, t: 0 };
   const to = r === cut.to.run ? cut.to : { segment: segments - 1, t: 1 };
-  if (run.closed && from.segment === 0 && from.t === 0 && to.segment === segments - 1 && to.t === 1) {
-    return { points: [...pts], closed: true };
-  }
   const out: Vec3[] = [lerpPoint(at(from.segment), at(from.segment + 1), from.t)];
   for (let k = from.segment + 1; k <= to.segment; k++) out.push(at(k));
   out.push(lerpPoint(at(to.segment), at(to.segment + 1), to.t));
-  const kept = out.filter((p, i) => i === 0 || dist(out[i - 1], p) > 0);
+  const kept = distinct(out, false);
   return kept.length >= 2 ? { points: kept, closed: false } : null;
 }
 
 /**
- * `lines` as the line pass draws them: six vertices a segment, three more for
- * a head, `LINE_FLOATS` floats each, laid out as
+ * `lines` as the line pass draws them: six vertices a segment, three more on
+ * each segment of a headed run for the head, which the segment holding the
+ * head's base draws, and three after each segment that meets another for the
+ * bevel there, `LINE_FLOATS` floats each, laid out as
  *
  * | floats | holds |
  * |---|---|
  * | 0–2, 3–5 | the segment's two ends, in the world less `origin` |
- * | 6–8 | the point past this vertex's own end, so the shaft can miter |
+ * | 6–8 | the point past this vertex's own end, so the shaft can miter; for a bevel, the point after the joint |
  * | 9, 10 | role and side |
- * | 11–13 | the segment's start and end along its run, and the run's length, in the line's own units |
+ * | 11–13 | the segment's length, its end's distance from the run's end, and the run's length, in the line's own units |
  * | 14–17 | half the shaft's width in pixels, then the head's `lenRatio`, `maxShare` and `aspect` (`lenRatio` 0: no head) |
  * | 18–20, 21–23, 24 | the run's tip, the start of its last segment, and that segment's length: one screen scale for every vertex of the run |
  * | 25–28 | straight RGBA |
@@ -133,8 +154,10 @@ export function packLines(lines: readonly Line3[], origin: Vec3 = { x: 0, y: 0, 
     };
     for (const run of visibleRuns(line)) {
       const headed = run.headed ? head : null;
-      vertices += (run.closed ? run.points.length : run.points.length - 1) * SHAFT_CORNERS.length
-        + (headed ? HEAD_CORNERS.length : 0);
+      const segments = run.closed ? run.points.length : run.points.length - 1;
+      const joints = run.closed ? segments : segments - 1;
+      vertices += segments * (SHAFT_CORNERS.length + (headed ? HEAD_CORNERS.length : 0))
+        + joints * JOIN_CORNERS.length;
       runs.push({ run, placed: run.points.map(placed), shaftHalf, head: headed, color: line.color });
     }
   }
@@ -157,33 +180,43 @@ function packRun(out: Float32Array, k: number, { run, placed, shaftHalf, head, c
   const n = placed.length;
   const segments = run.closed ? n : n - 1;
   const at = (i: number) => placed[wrapPositive(i, n)];
-  const along = [0];
-  for (let i = 0; i < segments; i++) along.push(along[i] + dist(run.points[i], run.points[(i + 1) % n]));
-  const total = along[segments];
+  // Each length is taken in doubles, and neither is a difference of two run lengths, which float32 rounds alike.
+  const lengths = Array.from({ length: segments }, (_, i) => dist(run.points[i], run.points[(i + 1) % n]));
+  const toEnd = new Array<number>(segments);
+  let total = 0;
+  for (let i = segments - 1; i >= 0; i--) {
+    toEnd[i] = total;
+    total += lengths[i];
+  }
   const apex = at(segments);
   const apexBack = at(segments - 1);
-  const reach = total - along[segments - 1];
+  const reach = lengths[segments - 1];
   const [lenRatio, maxShare, aspect] = head ? [head.lenRatio, head.maxShare, head.aspect] : [0, 0, 0];
   const [r, g, bl, alpha] = color;
+  const put = (a: Vec3, b: Vec3, adj: Vec3, role: number, side: number, i: number) => {
+    out[k++] = a.x; out[k++] = a.y; out[k++] = a.z;
+    out[k++] = b.x; out[k++] = b.y; out[k++] = b.z;
+    out[k++] = adj.x; out[k++] = adj.y; out[k++] = adj.z;
+    out[k++] = role; out[k++] = side;
+    out[k++] = lengths[i]; out[k++] = toEnd[i]; out[k++] = total;
+    out[k++] = shaftHalf; out[k++] = lenRatio; out[k++] = maxShare; out[k++] = aspect;
+    out[k++] = apex.x; out[k++] = apex.y; out[k++] = apex.z;
+    out[k++] = apexBack.x; out[k++] = apexBack.y; out[k++] = apexBack.z; out[k++] = reach;
+    out[k++] = r; out[k++] = g; out[k++] = bl; out[k++] = alpha;
+  };
   for (let i = 0; i < segments; i++) {
     const a = at(i);
     const b = at(i + 1);
+    const meets = run.closed || i + 2 <= n - 1;
     // A free end has no neighbor; pointing at itself, it keeps its own perpendicular.
     const before = run.closed || i > 0 ? at(i - 1) : a;
-    const after = run.closed || i + 2 <= n - 1 ? at(i + 2) : b;
-    const corners = head && i === segments - 1 ? [...SHAFT_CORNERS, ...HEAD_CORNERS] : SHAFT_CORNERS;
+    const after = meets ? at(i + 2) : b;
+    const corners = head ? [...SHAFT_CORNERS, ...HEAD_CORNERS] : SHAFT_CORNERS;
     for (const [role, side] of corners) {
-      const adj = role === ROLE_BACK ? before : role === ROLE_SHAFT_END ? after : b;
-      out[k++] = a.x; out[k++] = a.y; out[k++] = a.z;
-      out[k++] = b.x; out[k++] = b.y; out[k++] = b.z;
-      out[k++] = adj.x; out[k++] = adj.y; out[k++] = adj.z;
-      out[k++] = role; out[k++] = side;
-      out[k++] = along[i]; out[k++] = along[i + 1]; out[k++] = total;
-      out[k++] = shaftHalf; out[k++] = lenRatio; out[k++] = maxShare; out[k++] = aspect;
-      out[k++] = apex.x; out[k++] = apex.y; out[k++] = apex.z;
-      out[k++] = apexBack.x; out[k++] = apexBack.y; out[k++] = apexBack.z; out[k++] = reach;
-      out[k++] = r; out[k++] = g; out[k++] = bl; out[k++] = alpha;
+      put(a, b, role === ROLE_BACK ? before : role === ROLE_SHAFT_END ? after : b, role, side, i);
     }
+    // The bevel at b carries the segment coming into it, so it is cut under the head where that segment's end is.
+    if (meets) for (const [role, side] of JOIN_CORNERS) put(a, b, after, role, side, i);
   }
   return k;
 }

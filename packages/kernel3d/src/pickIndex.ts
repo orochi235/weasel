@@ -2,7 +2,7 @@
  * The 3D world's pick index: core's reach tree over every node's world box as
  * shown, in three dimensions, updated from the scene's touched-ids feed and
  * built whole again only when the feed cannot say what changed or the world
- * takes a new `bounds` function. A node whose box the tree refuses
+ * takes a new `bounds` function or a new `scene`. A node whose box the tree refuses
  * (non-finite or inverted) is tested on every pick, the way the scan did; one
  * that occupies nothing is never picked.
  */
@@ -17,7 +17,7 @@ import {
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
 import { padQuery } from './snap/boxIndex';
-import { boxAt, boxIndexable, inWorld, worldBoxes, worldPoseOf, type Node3d, type World3d } from './world';
+import { boxIndexable, inWorld, worldBoxes, type Node3d, type World3d } from './world';
 
 /** Whether the asking view draws `layer`. */
 type LayerGate = (layer: string) => boolean;
@@ -41,8 +41,7 @@ export function screenBoxOf<TData, TLayer extends string>(
   viewport: Viewport3d,
 ): ScreenRect | null {
   const node = world.scene.get(id) as Node3d<TData, TLayer> | undefined;
-  const pose = node && worldPoseOf(world.scene, id);
-  const box = node && pose && boxAt(world, node, pose);
+  const box = node && worldBoxes(world, 'shown')(node);
   const vp = inWorld(world, viewport);
   return box ? projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp)) : null;
 }
@@ -79,7 +78,7 @@ function sidePlanes(vp: Viewport3d, rect: ScreenRect): HalfSpace[] {
   ];
 }
 
-/** Every node is tag 1: a layer gate is the caller's, applied to each hit. */
+/** Every node carries tag bit 0, mask 1: a layer gate is the caller's, applied to each hit. */
 const EVERY = 1;
 
 class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
@@ -136,7 +135,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     let best: string | null = null;
     let bestRank = Infinity;
     let bestT = Infinity;
-    const q: ReachQuery = { wanted: EVERY, regions: [undefined, { ray: probe }] };
+    const q: ReachQuery = { wanted: EVERY, regions: [{ ray: probe }] };
     this.tree.collect(q, (id) => {
       const box = this.exact.get(id);
       const node = this.world.scene.get(id as NodeId);
@@ -157,7 +156,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
 
   inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate): NodeId[] {
     const found: string[] = [];
-    this.tree.collect({ wanted: EVERY, regions: [undefined, { planes: sidePlanes(vp, rect) }] }, (id) => {
+    this.tree.collect({ wanted: EVERY, regions: [{ planes: sidePlanes(vp, rect) }] }, (id) => {
       found.push(id);
     });
     const m = viewProjectionOf(vp);
@@ -175,15 +174,21 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
   }
 }
 
-const CACHE = new WeakMap<object, { bounds: unknown; index: WorldIndex<never, never> }>();
+interface Cached<TData, TLayer extends string> {
+  bounds: unknown;
+  scene: unknown;
+  index: WorldIndex<TData, TLayer>;
+}
+
+const CACHE = new WeakMap<object, Cached<never, never>>();
 
 /** The index for `world`, current as of this call. */
 export function worldPickIndex<TData, TLayer extends string>(
   world: World3d<TData, TLayer>,
 ): WorldPickIndex {
-  let hit = CACHE.get(world) as { bounds: unknown; index: WorldIndex<TData, TLayer> } | undefined;
-  if (hit === undefined || hit.bounds !== world.bounds) {
-    hit = { bounds: world.bounds, index: new WorldIndex(world) };
+  let hit = CACHE.get(world) as Cached<TData, TLayer> | undefined;
+  if (hit === undefined || hit.bounds !== world.bounds || hit.scene !== world.scene) {
+    hit = { bounds: world.bounds, scene: world.scene, index: new WorldIndex(world) };
     CACHE.set(world, hit as never);
   }
   hit.index.tree.ensure();

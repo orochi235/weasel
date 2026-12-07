@@ -204,18 +204,19 @@ pass.draw(
 
 - **Widths are pixels.** Each line is widened after projection, so its shaft and
   head are the same size near the camera and far from it. Corners miter along
-  the bisector, up to a limit past which a hairpin keeps a notch.
+  the bisector, up to a limit past which they bevel, as canvas and SVG do.
 - **A trim is a `StrokeTrim`, measured in the line's own space** before `model`
   places it, through geom's length table and stroke's `resolveTrim`, as a 2D
   stroke's is. It is applied when packing, so an animated trim repacks.
 - **A head caps each open run's end**: `HEAD` by default, a `HeadShape` to set
   one, `null` for none. It is capped at a share of the line's length on screen,
-  and the shaft narrows by what the cap took. It stands back from the tip along
-  its own segment's direction on screen, so a head longer than its segment
-  stays on that segment's line. A closed subpath, or a run cut from one, has no
-  head.
-- **A segment with an end behind the eye is dropped**, not drawn across the
-  screen.
+  and the shaft narrows by what the cap took. It is aimed at the tip from the
+  point a head's length back along the run, so at a bend near the tip it
+  covers the bend and meets the shaft, where a 2D marker follows the last
+  segment alone. A closed subpath, or a run cut from one, has no head.
+- **A segment crossing the near plane is cut there**, and only its stretch in
+  front of the eye is drawn, never a line across the screen; a segment wholly
+  behind the near plane is dropped.
 
 Depth is tested against the bound buffer by default and never written; pass
 `{ depthTest: false }` to draw over everything. The pass puts back the GL state
