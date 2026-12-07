@@ -72,12 +72,11 @@ function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration): boolea
   return behavior === 'contain' || behavior === 'none';
 }
 
-/** The wheel's pixels at `el`. A Shift+wheel with no horizontal delta scrolls sideways, as a platform turns it. */
-function pixelsAt(wheel: WheelEvent, el: Element): { x: number; y: number } {
-  if (!wheel.shiftKey || wheel.deltaX !== 0) {
-    return wheelPixels(wheel, { x: el.clientWidth, y: el.clientHeight });
-  }
-  const { y } = wheelPixels(wheel, { x: el.clientHeight, y: el.clientWidth });
+/** The wheel's pixels over a box of `page` size. A Shift+wheel with no horizontal delta scrolls sideways, as a
+ *  platform turns it. */
+function pixelsFor(wheel: WheelEvent, page: { x: number; y: number }): { x: number; y: number } {
+  if (!wheel.shiftKey || wheel.deltaX !== 0) return wheelPixels(wheel, page);
+  const { y } = wheelPixels(wheel, { x: page.y, y: page.x });
   return { x: y, y: 0 };
 }
 
@@ -89,12 +88,13 @@ function pixelsAt(wheel: WheelEvent, el: Element): { x: number; y: number } {
  */
 export function scrollByWheel(from: Element, wheel: WheelEvent): boolean {
   if (wheel.ctrlKey) return false;
-  const first = pixelsAt(wheel, from);
+  // Which axes the wheel moves, whatever page size the first hit has: an inline span's is zero.
+  const first = pixelsFor(wheel, { x: 1, y: 1 });
   let wantX = first.x !== 0;
   let wantY = first.y !== 0;
   let spent = false;
   for (let el: Element | null = from; el && (wantX || wantY); el = parentOf(el)) {
-    const { x: dx, y: dy } = pixelsAt(wheel, el);
+    const { x: dx, y: dy } = pixelsFor(wheel, { x: el.clientWidth, y: el.clientHeight });
     const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
     const roomX = el.scrollWidth - el.clientWidth;
     const roomY = el.scrollHeight - el.clientHeight;

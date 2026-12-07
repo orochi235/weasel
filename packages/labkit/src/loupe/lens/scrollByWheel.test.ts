@@ -259,3 +259,22 @@ it('spends the wheel at a contained scroller whose content fits, leaving the pag
     el.remove();
   }
 });
+
+it('scrolls the scroller around an inline span by its own page for a page-mode wheel', () => {
+  const el = scroller({
+    clientWidth: 100,
+    scrollWidth: 100,
+    clientHeight: 100,
+    scrollHeight: 300,
+    scrollTop: 0,
+  });
+  el.style.overflowY = 'auto';
+  const span = document.createElement('span');
+  el.append(span);
+  try {
+    expect(scrollByWheel(span, new WheelEvent('wheel', { deltaY: 1, deltaMode: 2 }))).toBe(true);
+    expect(el.scrollBy).toHaveBeenCalledWith({ left: 0, top: 100 });
+  } finally {
+    el.remove();
+  }
+});
