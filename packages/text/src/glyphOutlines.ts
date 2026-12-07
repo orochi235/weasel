@@ -6,7 +6,7 @@
 import { fillHasInk, paintKey, strokeKey, type Stroke, type Fill } from '@weasel-js/paint';
 import { loadFontOutlines, outlineStatus, cachedFontVariant, type FontStyle } from '@weasel-js/font';
 import { pathFromD, pathSignedArea, reversePath, transformPath, type Affine, type PolygonPath } from '@weasel-js/geom';
-import type { LaidOutLineBox, PlacedGlyph } from './layout/layoutRuns';
+import type { PlacedGlyph } from './layout/layoutRuns';
 import { hasGlyphQuad } from './layout/glyphQuads';
 import { faceOutlineD } from './layout/paintRuns';
 import type { ResolvedRun } from './runs/resolveRuns';
@@ -84,19 +84,16 @@ export function assertOutlinable(run: ResolvedRun, caller: string): void {
   }
 }
 
-/** Throws {@link TextOutlinesError} for `caller` unless every run that sets a
- *  glyph on `lines` has outlines loaded. A run with none there, an empty one or
- *  one on a line left out, needs none. */
-export function assertLinesOutlinable(
-  runs: readonly ResolvedRun[], lines: readonly LaidOutLineBox[], caller: string,
-): void {
-  const checked: boolean[] = [];
-  for (const line of lines) {
-    for (const g of line.glyphs) {
-      if (checked[g.run]) continue;
-      checked[g.run] = true;
-      assertOutlinable(runs[g.run]!, caller);
-    }
+/** Throws {@link TextOutlinesError} for `caller` unless every run with text
+ *  before source offset `end` has outlines loaded. An empty run, or one past
+ *  the lines a caller keeps, needs none. */
+export function assertRunsOutlinable(runs: readonly ResolvedRun[], end: number, caller: string): void {
+  let start = 0;
+  for (const run of runs) {
+    if (start >= end) return;
+    const length = run.srcMap ? run.srcMap.length : run.text.length;
+    if (length > 0) assertOutlinable(run, caller);
+    start += length;
   }
 }
 

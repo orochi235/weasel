@@ -12,7 +12,7 @@ import {
   PATH_L, PATH_M, PATH_Z, coordsFrom, joinPaths, originFor, poseFrameOf, transformPath, type PathInWorldPose, type PolygonPath, type Rect,
 } from '@weasel-js/geom';
 import {
-  assertLinesOutlinable, colorGlyphError, paintsOf, placedGlyphOutline,
+  assertRunsOutlinable, colorGlyphError, paintsOf, placedGlyphOutline,
 } from './glyphOutlines';
 import { lineDecorations } from './layout/decorationMetrics';
 import { layoutRuns } from './layout/layoutRuns';
@@ -127,8 +127,8 @@ function walkOutlines(
   caller: 'textToPath' | 'textToPathsByPaint',
 ): { paints: { fill: Fill | null; stroke?: Stroke }[]; paths: PolygonPath[] } {
   const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts);
+  assertRunsOutlinable(runs, Infinity, caller);
   const laid = layoutRuns(runs, layoutOpts);
-  assertLinesOutlinable(runs, laid.lines, caller);
   const { paints, paintOf, ruleOf } = paintsOf(runs);
   const dx = pose.x;
   const dy = pose.y + verticalAlignOffset(data.verticalAlign, pose.height, laid.bounds.height);
@@ -172,7 +172,7 @@ function walkOutlines(
  * renderer's field shift moves its edge, curves kept (`emboldenGlyph`).
  *
  * `pose` is the node's box, rotation, and `transform`. Throws
- * {@link TextOutlinesError} when the face of any run that sets a glyph cannot
+ * {@link TextOutlinesError} when the face of any run with text cannot
  * supply outlines — never returns a partial or empty path for that; an empty
  * run needs none. Text with nothing to draw (empty, or only spaces with no
  * decoration rule under them) returns an empty path.

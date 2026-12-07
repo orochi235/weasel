@@ -6,10 +6,12 @@
 import { faceMetricsOf, glyphGeneration } from '@weasel-js/font';
 import { joinPaths, type PolygonPath } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
-import { assertLinesOutlinable, paintsOf, placedGlyphOutline } from './glyphOutlines';
+import { assertRunsOutlinable, paintsOf, placedGlyphOutline } from './glyphOutlines';
 import { lineDecorations, type DecorationKind, type DecorationRule } from './layout/decorationMetrics';
 import { layoutRuns, type PlacedGlyph } from './layout/layoutRuns';
 import { textEngineGeneration } from './layout/engineGeneration';
+import { isHardLineBreak } from './layout/lineBreak/lineBreaks';
+import type { ResolvedRun } from './runs/resolveRuns';
 import { rulePaintOf, runFaces } from './layout/paintRuns';
 import {
   outlineLayoutInput, type TextOutlineSource, type TextPaintPath, type TextToPathOptions,
@@ -73,8 +75,8 @@ const MIDDLE_FALLBACK = 0.25;
  * the slots it crosses (`rules`), each stretch of it in one slot only, the
  * first to reach it, where tracking sets a slot back over the one before.
  *
- * Throws `TextOutlinesError` as `textToPath` does for the runs on the first
- * line, and only those, except that a color
+ * Throws `TextOutlinesError` as `textToPath` does, but only for runs before
+ * the text's first line break, except that a color
  * glyph, or one drawn by a fallback face with no outlines, keeps its slot
  * with no `paths`. Only a code point that inks its slot is drawn, so a color
  * cluster's leading code points stay blank too.
@@ -132,6 +134,19 @@ function ruleCutter(rules: readonly DecorationRule[]): (left: number, right: num
 
 interface RulePiece { rule: DecorationRule; x0: number; x1: number }
 
+/** The source offset of the first hard line break in `runs`, which no glyph of the first line reaches past;
+ *  `Infinity` for text with none. */
+function firstBreakAt(runs: readonly ResolvedRun[]): number {
+  let base = 0;
+  for (const { text, srcMap } of runs) {
+    for (let at = 0; at < text.length; at++) {
+      if (isHardLineBreak(text.charCodeAt(at))) return base + (srcMap ? srcMap.starts[at]! : at);
+    }
+    base += srcMap ? srcMap.length : text.length;
+  }
+  return Infinity;
+}
+
 /** The item of `items`, which has one, that `key` puts first. */
 function minBy<T>(items: readonly T[], key: (item: T) => number): T {
   let best = items[0]!;
@@ -143,10 +158,10 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
   const opts = { scale };
   const box = { x: 0, y: 0, width, height };
   const { runs, opts: layoutOpts } = outlineLayoutInput(data, box, opts);
+  // Checked before layout, which warns of a face it cannot measure.
+  assertRunsOutlinable(runs, firstBreakAt(runs), 'textClusters');
   const line = layoutRuns(runs, layoutOpts).lines[0];
   if (!line || line.cells.length === 0) return [];
-  // The lines dropped need no outlines.
-  assertLinesOutlinable(runs, [line], 'textClusters');
   const { paints, paintOf } = paintsOf(runs);
   const deco = lineDecorations(runs, runFaces(runs), rulePaintOf(runs));
   for (const g of line.glyphs) deco.add(g);
