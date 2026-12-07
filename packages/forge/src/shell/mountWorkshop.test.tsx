@@ -65,4 +65,22 @@ describe('mountWorkshop', () => {
     act(() => workshop?.unmount());
     container.remove();
   });
+
+  it('loads a framed story’s frame afresh when its file is reloaded', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    let workshop: MountedWorkshop | undefined;
+    act(() => {
+      workshop = mountWorkshop({ container, index: [a], frameUrl: '/frame.html', storage: createMemoryAdapter() });
+    });
+    const frameOf = () => container.querySelector<HTMLIFrameElement>('iframe.fg-frame-view');
+    await waitFor(() => expect(frameOf()).not.toBeNull());
+    const first = frameOf()!;
+    act(() => workshop?.reloadStory('/x.stories.tsx'));
+    await waitFor(() => expect(frameOf()).not.toBe(first));
+    expect(first.isConnected).toBe(false);
+    expect(frameOf()?.getAttribute('src')).toBe('/frame.html#x--a');
+    act(() => workshop?.unmount());
+    container.remove();
+  });
 });

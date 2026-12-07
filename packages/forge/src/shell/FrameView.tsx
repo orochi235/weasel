@@ -42,6 +42,8 @@ export interface FrameViewProps {
   setup?: FrameSetup;
   /** Where the story's action buttons send a press; this view takes the ones its trial makes. */
   actions?: FrameActions;
+  /** Bumped when the story's file is loaded again: the view drops its frame and loads a new one. */
+  generation?: number;
 }
 
 interface FrameMount {
@@ -109,7 +111,7 @@ function mountFrame(m: FrameMount): (() => void) | undefined {
 const NO_ARGS: Readonly<Record<string, unknown>> = {};
 
 export function FrameView(props: FrameViewProps) {
-  const { entry, frameUrl, answers, descriptionKey, ctx: trialCtx, copy } = props;
+  const { entry, frameUrl, answers, descriptionKey, ctx: trialCtx, copy, generation = 0 } = props;
   const own = useTrialGlobals((trialCtx.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
   const globals = copy ? copy.globals : own;
   const { config: laidConfig, setConfig: laidSetConfig } = useCopyConfig(trialCtx.config, trialCtx.setConfig, copy?.args ?? NO_ARGS);
@@ -151,7 +153,8 @@ export function FrameView(props: FrameViewProps) {
   const connectRef = useLatest(connect);
 
   const handedOn = useKeptFrame<Link>({
-    key: trialId && !copy ? `${trialId} ${src}` : null,
+    // A frame loaded before its story was loaded again is not one to hand on.
+    key: trialId && !copy ? `${trialId} ${src} ${generation}` : null,
     slot: slotRef,
     frame: iframeRef,
     link,
@@ -161,12 +164,12 @@ export function FrameView(props: FrameViewProps) {
 
   useEffect(
     () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, setPending }),
-    [inView, src, connectRef, latestRef, handedOn, link],
+    [inView, src, connectRef, latestRef, handedOn, link, generation],
   );
 
   useEffect(() => {
     iframeRef.current?.toggleAttribute('data-pending', pending && !fault);
-  }, [pending, fault, inView, src]);
+  }, [pending, fault, inView, src, generation]);
 
   useEffect(() => {
     if (iframeRef.current) iframeRef.current.title = title;

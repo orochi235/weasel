@@ -23,11 +23,13 @@ export interface StoryInstrumentOptions {
   globals?: GlobalDeclarations;
   /** The workshop's frame setup, which applies the globals to a lens copy's host. */
   setup?: FrameSetup;
+  /** How many times the story's file was loaded again; each one loads its frame afresh. */
+  generation?: number;
 }
 
 /** A story as a lab instrument. Its frame reads the lab's globals from the surrounding `StoryGlobalsContext`. */
 export function storyInstrument(options: StoryInstrumentOptions): Instrument<unknown, unknown> {
-  const { entry, ready, answers, frameUrl, onReady, globals = {}, setup } = options;
+  const { entry, ready, answers, frameUrl, onReady, globals = {}, setup, generation = 0 } = options;
   const frames = createFrameActions();
   const config = withGlobals(
     ready
@@ -52,6 +54,7 @@ export function storyInstrument(options: StoryInstrumentOptions): Instrument<unk
           descriptionKey={descriptionKey}
           ctx={ctx}
           actions={frames}
+          generation={generation}
           {...(setup ? { setup } : {})}
         />
         <CaptureInputs entry={entry} layout={ready?.layout ?? DEFAULT_LAYOUT} config={ctx.config} state={ctx.state} />
