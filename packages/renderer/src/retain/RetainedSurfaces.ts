@@ -2,6 +2,7 @@ import { boxWithin, covers, tilesOf, type DeviceBox } from './contentBounds';
 import { keepKey, keyShift, sameKey, sameStamp, type RetainedKey } from './retainedKey';
 import type { GpuDevice, GpuTarget, GpuTexture } from '../gpu/types';
 import type { Rect } from '@weasel-js/geom';
+import { RetainScratches } from './retainScratches';
 
 export type { RetainedClip, RetainedKey } from './retainedKey';
 
@@ -84,7 +85,7 @@ export interface RetainedDraw {
  * The budget counts the surfaces, which are what is kept. The scratch buffer
  * they are drawn in is transient, at most `tile` on a side: a surface larger
  * than that is drawn a tile at a time, each tile resolved into its place.
- * It is freed after the first frame that redraws nothing. A surface
+ * It is freed after the first frame that redraws nothing in it. A surface
  * composited into a single-sampled buffer is drawn single-sampled, to match
  * what drawing it there leaves, in a second scratch buffer kept the same way.
  */
@@ -93,8 +94,7 @@ export class RetainedSurfaces {
   private budget: number;
   private readonly samples: number;
   private readonly surfaces = new Map<string, Surface>();
-  /** By sample count. Shared: retained draws never nest. */
-  private readonly scratches = new Map<number, GpuTarget>();
+  private readonly scratches: RetainScratches;
   private width = 0;
   private height = 0;
   private frame = 0;
@@ -110,13 +110,12 @@ export class RetainedSurfaces {
     this.budget = budget;
     const samples = gpu.limits.samples;
     this.samples = samples !== undefined && samples > 1 ? samples : 0;
+    this.scratches = new RetainScratches(gpu);
   }
 
   /** GPU memory held now, scratch buffer included. */
   get bytes(): number {
-    let n = this.keptBytes();
-    for (const held of this.scratches.values()) n += held.bytes;
-    return n;
+    return this.keptBytes() + this.scratches.bytes;
   }
 
   /** Change the budget. Lowered below what the surfaces hold, every surface
@@ -235,9 +234,6 @@ export class RetainedSurfaces {
     const existing = this.surfaces.get(id);
     const empty = rect.width === 0 || rect.height === 0;
     const samples = multisample ? this.samples : 0;
-    const held = this.scratches.get(samples);
-    const scratchW = Math.max(held?.width ?? 0, empty ? 0 : Math.min(rect.width, this.tile));
-    const scratchH = Math.max(held?.height ?? 0, empty ? 0 : Math.min(rect.height, this.tile));
     if (!this.room(id, rect, true)) {
       this.declined++;
       return null;
@@ -255,7 +251,9 @@ export class RetainedSurfaces {
     surface.frame = this.frame;
     surface.samples = samples;
     this.redrawn++;
-    const scratch = surface.target ? this.scratchFor(samples, scratchW, scratchH) : null;
+    const scratch = surface.target && !empty
+      ? this.scratches.targetFor(samples, Math.min(rect.width, this.tile), Math.min(rect.height, this.tile))
+      : null;
     const at = surface.rect;
     return {
       target: scratch,
@@ -280,25 +278,15 @@ export class RetainedSurfaces {
     this.declined++;
   }
 
-  /** Free every surface no group asked for this frame, and a scratch buffer
-   *  once this frame redrew nothing or it is larger than every surface drawn
-   *  in it that is left needs. */
+  /** Free every surface no group asked for this frame, and each scratch
+   *  buffer this frame's redraws did not need at its size (`RetainScratches`). */
   endFrame(): void {
-    const need = new Map<number, { width: number; height: number }>();
     for (const [id, surface] of this.surfaces) {
-      if (surface.frame === this.frame) {
-        const n = need.get(surface.samples) ?? { width: 0, height: 0 };
-        const { width: w, height: h } = surface.rect;
-        need.set(surface.samples, { width: Math.max(n.width, Math.min(w, this.tile)), height: Math.max(n.height, Math.min(h, this.tile)) });
-        continue;
-      }
+      if (surface.frame === this.frame) continue;
       this.deleteSurface(surface);
       this.surfaces.delete(id);
     }
-    for (const [samples, held] of this.scratches) {
-      const n = need.get(samples) ?? { width: 0, height: 0 };
-      if (this.redrawn === 0 || held.width > n.width || held.height > n.height) this.dropScratch(samples);
-    }
+    this.scratches.endFrame();
   }
 
   /** Drop everything: on dispose, and on context loss, where the handles are
@@ -306,7 +294,7 @@ export class RetainedSurfaces {
   releaseAll(): void {
     for (const surface of this.surfaces.values()) this.deleteSurface(surface);
     this.surfaces.clear();
-    for (const samples of [...this.scratches.keys()]) this.dropScratch(samples);
+    this.scratches.releaseAll();
   }
 
   private fitTo(width: number, height: number): void {
@@ -343,19 +331,6 @@ export class RetainedSurfaces {
     return n;
   }
 
-  /** The scratch buffer with `samples` at `width × height`, reallocated if
-   *  it is not. */
-  private scratchFor(samples: number, width: number, height: number): GpuTarget {
-    const held = this.scratches.get(samples);
-    if (held && held.width === width && held.height === height) return held;
-    this.dropScratch(samples);
-    // Multisampled as the canvas is, so a surface's edges match what drawing
-    // it on the canvas would have produced.
-    const scratch = this.gpu.createTarget({ width, height, samples, stencil: true });
-    this.scratches.set(samples, scratch);
-    return scratch;
-  }
-
   /** Give `surface` a texture the size of `rect`, or none for an empty one,
    *  keeping one that is already that size. */
   private fitSurface(surface: Surface, rect: Rect): void {
@@ -372,12 +347,6 @@ export class RetainedSurfaces {
   private deleteSurface(surface: Surface): void {
     if (surface.target) this.gpu.deleteTarget(surface.target);
     surface.target = null;
-  }
-
-  private dropScratch(samples: number): void {
-    const held = this.scratches.get(samples);
-    if (held) this.gpu.deleteTarget(held);
-    this.scratches.delete(samples);
   }
 }
 

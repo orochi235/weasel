@@ -170,3 +170,33 @@ describe('contentBounds', () => {
     expect(contentBounds([line], I, [], 1, 100, 100)).toEqual({ x: 1, y: 1, width: 28, height: 18 });
   });
 });
+
+describe('RetainedSurfaces, scratch buffers of each sample count', () => {
+  it('frees the multisampled scratch buffer once only single-sampled surfaces redraw', () => {
+    const live = new Set<{ samples: number }>();
+    const gpu = {
+      limits: { samples: 4 },
+      createTarget: (d: { width: number; height: number; samples?: number }) => {
+        const t = { width: d.width, height: d.height, samples: d.samples ?? 0, color: {}, bytes: d.width * d.height * 4 };
+        live.add(t);
+        return t;
+      },
+      deleteTarget: (t: { samples: number }) => { live.delete(t); },
+      resolve: () => {},
+    } as unknown as ConstructorParameters<typeof RetainedSurfaces>[0];
+    const store = new RetainedSurfaces(gpu, Infinity);
+    const k = key();
+    const multisampled = () => [...live].filter((t) => t.samples === 4).length;
+    store.beginFrame([]);
+    store.reserve('big', W, H, { x: 0, y: 0, width: 200, height: 200 })!.commit(k);
+    store.reserve('small', W, H, { x: 0, y: 0, width: 10, height: 10 }, false)!.commit({ ...k, alpha: 0.5 });
+    store.endFrame();
+    expect(multisampled()).toBe(1);
+
+    store.beginFrame([]);
+    expect(store.lookup('big', W, H, k)).toMatchObject({ kind: 'kept' });
+    store.reserve('small', W, H, { x: 0, y: 0, width: 10, height: 10 }, false)!.commit({ ...k, alpha: 0.25 });
+    store.endFrame();
+    expect(multisampled()).toBe(0);
+  });
+});
