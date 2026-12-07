@@ -109,3 +109,11 @@ describe('weights near the largest a number holds', () => {
     expect(round(next)).toEqual({ a: [0.25], b: [0.25], c: [0.5] });
   });
 });
+
+describe('setJointWeights: point indexes', () => {
+  it('leaves the skin alone for an index that is not a whole point', () => {
+    const next = setJointWeights({ a: [1, 1] }, 2, 'a', new Map([[1.5, 0.25], [Number.NaN, 0.25]]));
+    expect(next).toEqual({ a: [1, 1] });
+    expect(Object.keys(next.a!)).toEqual(['0', '1']);
+  });
+});

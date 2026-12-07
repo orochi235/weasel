@@ -4,7 +4,8 @@ import { peakWeights, type Skin } from './skin';
 
 /**
  * `skin` with `joint`'s weight set on some points: `weights` maps a point's index to the new
- * weight, clamped to 0..1, with NaN taken as 0. On each of those points the other joints are scaled to share what
+ * weight, clamped to 0..1, with NaN taken as 0. An index that is no whole point below `count` is
+ * left out. On each of those points the other joints are scaled to share what
  * is left, so the point still sums to 1; a point no other joint weighs goes wholly to `joint`,
  * as it would when the skin is applied. Every array comes back `count` long, and a joint left
  * weighing nothing is dropped.
@@ -21,7 +22,7 @@ export function setJointWeights(
   const own = getOwn(next, joint)!;
   const others = Object.entries(next).filter(([name]) => name !== joint).map(([, arr]) => arr);
   for (const [i, raw] of weights) {
-    if (i < 0 || i >= count) continue;
+    if (!Number.isInteger(i) || i < 0 || i >= count) continue;
     // `> 0` rather than `Math.max`, which passes NaN through.
     const w = raw > 0 ? Math.min(1, raw) : 0;
     const rest = shareOut(others, i, 1 - w);
