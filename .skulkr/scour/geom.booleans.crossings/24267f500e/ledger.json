@@ -1,0 +1,636 @@
+{
+ "area": "geom.booleans.crossings",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/booleans/curvePieces.ts",
+  "packages/geom/src/booleans/curveShapes.fixtures.ts",
+  "packages/geom/src/booleans/curveTrace.ts",
+  "packages/geom/src/booleans/cutCrossings.ts",
+  "packages/geom/src/booleans/cutLoops.ts",
+  "packages/geom/src/booleans/cutPolyline.ts",
+  "packages/geom/src/booleans/cutRegions.ts",
+  "packages/geom/src/booleans/edgeCrossings.ts",
+  "packages/geom/src/booleans/faceArrangement.bench.ts",
+  "packages/geom/src/booleans/faceCycles.ts",
+  "packages/geom/src/booleans/glyphCell.fixture.ts",
+  "packages/geom/src/booleans/index.ts",
+  "packages/geom/src/booleans/meshJunctions.ts",
+  "packages/geom/src/booleans/meshOutline.ts",
+  "packages/geom/src/booleans/ops.ts",
+  "packages/geom/src/booleans/ringFill.ts",
+  "packages/geom/src/booleans/snipAtCrossings.ts",
+  "packages/geom/src/booleans/splitBySegment.ts",
+  "packages/geom/src/booleans/trianglesToPath.ts",
+  "packages/geom/src/booleans/vertexFans.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2357206,
+   "minutes": 0.3411166666666667,
+   "at": "2026-12-06T11:09:32.892Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4482402,
+   "minutes": 2.1291166666666665,
+   "at": "2026-12-06T11:11:54.279Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4664262,
+   "minutes": 5.218216666666667,
+   "at": "2026-12-06T11:17:13.255Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.506021,
+   "minutes": 3.3785333333333334,
+   "at": "2026-12-06T11:21:20.869Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5087582,
+   "minutes": 2.3150666666666666,
+   "at": "2026-12-06T11:23:47.917Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "pathMerge groups NaN keys together via Map despite documenting === key equality, uniting inputs that should stay separate",
+   "where": "packages/geom/src/booleans/ops.ts:210 (pathMerge)",
+   "severity": "low",
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "geom.booleans",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "scenario": "Merge two disjoint visible paths with a numeric key callback that yields NaN for both, for example through parsing absent metadata. Both the curved and flattened paths group the inputs into one piece because Map identifies NaN keys, while the documented strict comparison gives NaN === NaN as false.",
+   "cause": "SameValueZero map keys implement different equality from the public contract",
+   "fix": [
+    "packages/geom/src/booleans/curvePieces.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Snipping loses an explicit openFill 'none', so cut pieces and rebuilt uncut subpaths can gain a fill",
+   "where": "packages/geom/src/booleans/splitBySegment.ts:182",
+   "severity": "medium",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "geom.booleans",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "scenario": "A curved or bent run cut from an openFill: 'none' path fills back to its start; an untouched open contour returned with the results changes appearance and hit behavior",
+   "cause": "fill rule copied but openFill not carried",
+   "fix": [
+    "packages/geom/src/booleans/splitBySegment.ts",
+    "packages/geom/src/booleans/cutRegions.ts"
+   ],
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "A loop that closes at an intermediate cut vertex is not detected",
+   "where": "packages/geom/src/booleans/cutPolyline.ts:56 (splitLoops)",
+   "severity": "medium",
+   "scenario": "Inside a rectangle enclosing the entire cut, draw through (1,1), (2,2), (6,2), (4,6), (2,2), (1,5). The triangle closes at the second visit to (2,2), but the endpoint hit is excluded and the full run ends away from its start. The cut yields no interior piece where it should cut out the triangle.",
+   "size": "function",
+   "cause": "self-crossing detection excludes endpoint hits and only checks closure at the end of the spine",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A thin triangle that has been translated can vanish during junction insertion",
+   "where": "packages/geom/src/booleans/meshJunctions.ts:88 (junctionRings)",
+   "severity": "medium",
+   "scenario": "A Float32 mesh with one triangle at (1000000,0), (1000010,0), (1000005,0.5) has area 2.5. The coordinate-scaled tolerance is about 0.95, so its apex is inserted into its own base. The resulting ring walks each of the two sides both ways and has zero fill.",
+   "size": "function",
+   "cause": "proximity test accepts the triangle's own opposite vertex as a junction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Arrangement winding wraps around to zero after 65,536 coincident passes",
+   "where": "packages/geom/src/booleans/faceCycles.ts:89 (cycleWindings)",
+   "severity": "low",
+   "scenario": "One nonzero path can contain 65,536 equally oriented copies of a square. The aggregated edge count is 65,536 and the winding propagated inside the square wraps to zero in the Int16Array, so the arrangement can label the filled square as outside.",
+   "fix": [
+    "packages/geom/src/booleans/curveFaces.ts"
+   ],
+   "size": "line",
+   "cause": "winding accumulator narrower than edge multiplicities",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A crossing at a cut joint drops repeated visits by the target path",
+   "where": "packages/geom/src/booleans/cutCrossings.ts:100 (jointCrossings)",
+   "severity": "medium",
+   "scenario": "Snip the open path M -1 -1 L 1 1 L 1 -1 L -1 1 with the cut (-0.5,0), (0,0), (0.5,0). The first and last target segments both cross at the cut joint (0,0). Grouping by cut position alone consumes detections for both target stations and emits only one, leaving one crossing unsnipped.",
+   "size": "function",
+   "cause": "joint candidates keyed by position without target station identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A cut that doubles back at a stroke produces a snip on mere contact",
+   "where": "packages/geom/src/booleans/cutCrossings.ts:143 (jointSide)",
+   "severity": "medium",
+   "scenario": "Snip the vertical segment (0,-2) to (0,2) with (-5,0), (0,0), (-3,0). The cut approaches the stroke and reverses along the same ray. The zero-turn branch classifies the two stroke probes by the outgoing line and declares a crossing, splitting a stroke that the cut only touches.",
+   "size": "function",
+   "cause": "a reversal is classified as a straight-through joint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Repeated cut passes at the same stroke station duplicate closed runs",
+   "where": "packages/geom/src/booleans/splitBySegment.ts:196 (snipStations)",
+   "severity": "medium",
+   "scenario": "Snip a rectangle from (0,0) to (10,10) with (-2,5), (3,5), (-3,5). Both passes through its left edge produce the same target station. Each pair of equal stations wraps all the way around in arcBetween, so two copies of the opened rectangle are returned where there should be one.",
+   "size": "function",
+   "cause": "crossing stations are sorted without deduplication",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An interior stroke crossing is discarded when it revisits an endpoint",
+   "where": "packages/geom/src/booleans/splitBySegment.ts:197 (snipStations)",
+   "severity": "medium",
+   "scenario": "Snip M 0 0 L 2 2 L -2 2 L -2 -2 L 2 2 with the cut (0,-0.5) to (0,0.5). The final diagonal crosses at (0,0) in its interior. The coordinate match with the initial move point removes the station, so the stroke remains unsplit.",
+   "size": "function",
+   "cause": "endpoint exclusion compares coordinates instead of contour positions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Knife chords that cross at a polyline vertex are traced together instead of separately",
+   "where": "packages/geom/src/booleans/cutPolyline.ts:166 (polylinesCross)",
+   "severity": "medium",
+   "scenario": "Cut a rectangle from (0,0) to (10,10) along (-1,5), (5,5), (11,5), (11,-1), (5,-1), (5,11). The horizontal and vertical chords cross at the horizontal chord's middle vertex. The proper-interior test misses the crossing, so the knife accepts both in one pass without a junction, traces a single boundary walk through the alternating endpoints, and fails to return four pieces.",
+   "size": "function",
+   "cause": "polyline crossing predicate excludes crossings at segment endpoints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/splitBySegment.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Splitting a curved region can fill a hole that lies close to its rim",
+   "where": "packages/geom/src/booleans/cutRegions.ts:17 (assembleRegions)",
+   "severity": "medium",
+   "scenario": "Start with M 0 0 L 32 0 Q 16 32 0 0 Z and a clockwise rectangular hole spanning x=0.748 to 0.752 and y=1.440 to 1.450. Cut vertically through x=24. At x=0.75 the left piece's quadratic reaches y=1.46484, but its first sampled chord reaches only y=1.42969. The hole midpoint is inside the true left piece and outside its sampled boundary, so the hole is omitted.",
+   "size": "function",
+   "cause": "hole ownership uses a fixed polygonal approximation of curved boundaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An empty face arrangement skips the documented tolerance validation",
+   "where": "packages/geom/src/booleans/ops.ts:145 (pathFaceArrangement)",
+   "severity": "low",
+   "scenario": "Calling pathFaceArrangement([], { flattenTolerance: 0 }) returns an empty result. The same option with a rectangle throws RangeError, as documented for any tolerance that is not positive and finite.",
+   "size": "line",
+   "cause": "empty-input return precedes option validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A cut joint can hide a crossing when a second crossing falls within the probe step",
+   "where": "packages/geom/src/booleans/cutCrossings.ts:107 (jointCrossings)",
+   "severity": "medium",
+   "scenario": "Use a straight horizontal cut with a vertex at x=0 and a quadratic contour with x=1000(t-0.5), y=100000(t-0.5)(t-0.50005). The contour crosses at the cut vertex and again at x=0.05. The probes at t=0.5±0.0001 both see positive y, so the first crossing is discarded even though the second is retained.",
+   "size": "function",
+   "cause": "fixed parameter probe can pass another crossing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A knife chord from a hole back to the same hole produces a filled hole",
+   "where": "packages/geom/src/booleans/splitBySegment.ts:128 (knife)",
+   "severity": "medium",
+   "scenario": "In a square annulus with outer bounds [0,10]² and hole [3,7]², cut along (4,4) → (4,2) → (6,2) → (6,4). The chord should isolate the cap above the hole and leave an enlarged hole in the other piece. The traced cap is positive and the enlarged hole is negative, but both are treated as outer contours. The negative loop fills on its own and the untouched outer is also returned solid.",
+   "size": "function",
+   "cause": "traced hole cycles are classified as outer cycles",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A translated mesh can join triangles across a genuine gap",
+   "where": "packages/geom/src/booleans/meshJunctions.ts:71 (junctionRings)",
+   "severity": "medium",
+   "scenario": "Pass float32 vertices for triangles (0,0),(8,0),(0,-8) and (4,0.25),(3,3),(5,3), with all X coordinates translated by 2^20. The gap is still representable, but the edge tolerance exceeds 1. The second triangle's tip is inserted into the first triangle's horizontal edge, adding a wedge of area in the gap and joining two disconnected components.",
+   "size": "function",
+   "cause": "global coordinate magnitude supplies a broad snapping tolerance",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Mesh winding orientation is lost to cancellation at large offsets",
+   "where": "packages/geom/src/booleans/meshOutline.ts:53 (meshEdgeCounts)",
+   "severity": "low",
+   "scenario": "For X=2^30, pass double coordinates for a clockwise unit triangle (X,X),(X,X+1),(X+1,X), with a duplicate counterclockwise triangle using the same vertices. The trianglesToPath area test accepts both. The unshifted shoelace products round away the unit area, so the clockwise triangle is left reversed and all its edges cancel the duplicate's. The union is empty instead of one triangle.",
+   "size": "function",
+   "cause": "shoelace products calculated before translating to a local origin",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "curveMerge combines NaN paint keys despite documenting strict equality",
+   "where": "packages/geom/src/booleans/curvePieces.ts:37 (curveMerge)",
+   "severity": "low",
+   "scenario": "Call pathMerge with two disjoint visible shapes and a key callback returning NaN for each. The documented === comparison leaves them separate, but Map groups them into one piece naming both sources. The polygon fallback groups them the same way.",
+   "fix": [
+    "packages/geom/src/booleans/ops.ts"
+   ],
+   "size": "function",
+   "cause": "Map uses SameValueZero equality",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A long mesh contour can exceed the engine's function-argument limit",
+   "where": "packages/geom/src/booleans/meshOutline.ts:110 (bridge)",
+   "severity": "low",
+   "scenario": "If a mesh boundary reaches the outline fallback with a contour of several hundred thousand vertices, `ring.push(...loop, loop[0])` passes every vertex as a separate function argument and throws a RangeError on engines such as V8. An incremental append can produce the closed ring at that size.",
+   "size": "line",
+   "cause": "unbounded argument spread",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A cut that retraces itself emits duplicate copies of an opened contour",
+   "where": "packages/geom/src/booleans/cutLoops.ts:60 (arcBetween)",
+   "severity": "medium",
+   "scenario": "Snip the closed rectangle from (0,0) to (10,10) with (-1,5) → (11,5) → (-1,5). Each side's station is recorded twice. An equal-station pair takes the wraparound branch and emits a full lap. Scissors returns four runs, two of which are overlapping full laps, instead of the two runs between the distinct cuts.",
+   "fix": [
+    "packages/geom/src/booleans/splitBySegment.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate contour stations are treated as a full wrap",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Two identical triangles with opposite index orders cancel each other out",
+   "where": "packages/geom/src/booleans/meshOutline.ts:115 (ringArea)",
+   "severity": "medium",
+   "scenario": "With B = 2^27, submit the triangle (B,B), (B+1,B), (B,B+1) twice, once in each orientation. The translated area check in trianglesToPath retains both. The absolute-coordinate shoelace products lose the unit determinant, so both ring areas appear zero. Their edges cancel and the union is empty instead of one triangle.",
+   "size": "function",
+   "cause": "cancellation in unshifted shoelace products",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Rebuilding an endpoint can create a mesh crossing that is not there",
+   "where": "packages/geom/src/booleans/edgeCrossings.ts:74 (crossingsOf)",
+   "severity": "low",
+   "scenario": "Compare the edge (0,-0.25) → (2,0.75) with (1,10^16) → (1,0.5). At x=1 the first edge is at y=0.25, below the second edge. The bounding boxes still overlap. Subtracting 10^16 from 0.5 rounds to -10^16, so reconstructing the endpoint makes its y appear to be 0. The side tests then emit a crossing and winding step for disjoint edges.",
+   "size": "function",
+   "cause": "lossy endpoint reconstruction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Trim returns a visible piece for a zero-width rectangle",
+   "where": "packages/geom/src/booleans/ops.ts:196 (pathTrim)",
+   "severity": "low",
+   "scenario": "Call `pathTrim({ kind: 'rect', x: 0, y: 0, width: 0, height: 20 })` with a collapsed shape from an editor. The straight-path fallback forwards the first polygon without clipping it. The adapter represents the rectangle as a nonempty polygon array even though it encloses nothing, so trim returns a piece naming input 0 instead of no pieces.",
+   "fix": [
+    "packages/geom/src/booleans/adapter.ts"
+   ],
+   "size": "line",
+   "cause": "unnormalized degenerate polygon passes the visibility test",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A mesh vertex that no triangle uses is still inserted as a junction and moves a triangle's boundary",
+   "where": "packages/geom/src/booleans/meshJunctions.ts:71 (junctionRings)",
+   "severity": "medium",
+   "scenario": "Union the Float32 mesh with triangles [(0,0),(100,0),(0,100)] and [(50,10),(52,30),(48,30)]. Add an unreferenced vertex at (16777216,0). It raises eps to 16, causing (50,10) to be inserted into the outer triangle's bottom edge. The outline now excludes points such as (50,5) that the indexed triangles cover.",
+   "size": "function",
+   "cause": "snap tolerance depends on unreferenced vertices",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "geom.booleans",
+ "carried": {
+  "area": "geom.booleans",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1712534,
+    "minutes": 0.16153333333333333,
+    "at": "2026-11-25T21:18:36.348Z",
+    "findings": 3
+   }
+  ]
+ },
+ "firstArea": "geom.booleans_2",
+ "lines": 2084
+}
