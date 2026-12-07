@@ -8,7 +8,7 @@
  * or a strength also gets step actions for them (`toolOptionSteps`).
  */
 import type { PrefGroup, PrefLeaf, PrefNumber } from '@weasel-js/prefs-schema';
-import { prefClampNumber, prefValueAbsent, repairPrefValue } from '@weasel-js/prefs-schema';
+import { prefBoundedNumber, prefClampNumber, prefValueAbsent, repairPrefValue } from '@weasel-js/prefs-schema';
 import { endlessAllows } from '@weasel-js/quantity';
 import { createEmitter, deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 
@@ -228,22 +228,34 @@ function heldAt(toolId: string, options: ToolOptionsSpec, values: ToolOptionValu
   return held ? readHeld(leaf, held.value) : undefined;
 }
 
+const boundBySiblings = (leaf: PrefLeaf): leaf is PrefNumber =>
+  leaf.kind === 'number' && ((leaf as PrefNumber).minAt !== undefined || (leaf as PrefNumber).maxAt !== undefined);
+
+/** `leaf` with the bounds it reads from its sibling options (`minAt`, `maxAt`) read from `params`, a tool's options'
+ *  values by path. */
+export function boundedLeafFor(leaf: PrefNumber, params: Readonly<Record<string, unknown>>): PrefNumber {
+  return prefBoundedNumber(leaf, (path) => entryAt(params, path)?.value);
+}
+
 /** The options `values` holds for `toolId`, each read from its slot and a leaf in a group nested in it: only those
- *  held, so an option it does not hold leaves whatever else sets it in place. */
+ *  held, so an option it does not hold leaves whatever else sets it in place. A number is held inside the bounds it
+ *  reads from its sibling options. */
 export function heldToolOptions(
   toolId: string, options: ToolOptionsSpec, values: ToolOptionValues | undefined,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (!values) return out;
+  let all: Record<string, unknown> | undefined;
   for (const [path, leaf] of optionKeys(options)) {
-    const v = heldAt(toolId, options, values, path, leaf);
+    let v = heldAt(toolId, options, values, path, leaf);
+    if (v !== undefined && boundBySiblings(leaf)) v = entryAt((all ??= toolOptionParams(toolId, options, values)), path)?.value;
     if (v !== undefined) putAt(out, path, v);
   }
   return out;
 }
 
 /** Every option's value for `toolId`, a leaf in a group nested in it: what its slot in `values` holds, else its
- *  default. */
+ *  default, a number held inside the bounds it reads from its sibling options. */
 export function toolOptionParams(
   toolId: string, options: ToolOptionsSpec, values: ToolOptionValues | undefined,
 ): Record<string, unknown> {
@@ -251,6 +263,12 @@ export function toolOptionParams(
   for (const [path, leaf] of optionKeys(options)) {
     const v = values ? heldAt(toolId, options, values, path, leaf) : undefined;
     putAt(out, path, v !== undefined ? v : (leaf as { default?: unknown }).default);
+  }
+  for (const [path, leaf] of optionKeys(options)) {
+    const held = boundBySiblings(leaf) ? entryAt(out, path)?.value : undefined;
+    if (typeof held !== 'number') continue;
+    const v = prefClampNumber(boundedLeafFor(leaf as PrefNumber, out), held);
+    if (!Object.is(v, held)) putAt(out, path, v);
   }
   return out;
 }
