@@ -243,3 +243,24 @@ describe('beforeClose', () => {
     expect(calls).toEqual(['set b', 'close', 'go']);
   });
 });
+
+describe('collapse', () => {
+  it('closes the panels past a level and keeps its highlight', () => {
+    const entries: MenuEntry[] = [
+      { kind: 'submenu', key: 'more', label: 'More', entries: [
+        { kind: 'submenu', key: 'deep', label: 'Deep', entries: [{ kind: 'item', key: 'a', label: 'A', run: () => {} }] },
+      ] },
+    ];
+    const c = createMenuController({ entries, onClose: () => {} });
+    c.key('ArrowDown');
+    c.key('ArrowRight');
+    c.key('ArrowRight');
+    expect(c.stack()).toEqual([0, 0, 0]);
+    c.collapse(1);
+    expect(c.stack()).toEqual([0, 0]);
+    c.collapse(0);
+    expect(c.stack()).toEqual([0]);
+    c.collapse(0);
+    expect(c.stack()).toEqual([0]);
+  });
+});

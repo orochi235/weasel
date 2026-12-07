@@ -66,3 +66,20 @@ it('keeps the browser menu on a row\'s field, for cut, copy, and paste, and bloc
   expect(fireEvent.contextMenu(screen.getByRole('spinbutton', { name: 'Zoom' }))).toBe(true);
   expect(fireEvent.contextMenu(screen.getByRole('menuitem', { name: 'Cut' }))).toBe(false);
 });
+
+it('closes a submenu once its row scrolls wholly out of the panel it hangs from', () => {
+  const entries: MenuEntry[] = [
+    { kind: 'item', key: 'cut', label: 'Cut', run: () => {} },
+    { kind: 'submenu', key: 'more', label: 'More', entries: [{ kind: 'item', key: 'a', label: 'A', run: () => {} }] },
+  ];
+  render(<OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 0 }, source: 'keyboard' }} close={() => {}} />);
+  const root = screen.getByRole('menu');
+  act(() => { fireEvent.keyDown(root, { key: 'End' }); });
+  act(() => { fireEvent.keyDown(root, { key: 'ArrowRight' }); });
+  expect(screen.getAllByRole('menu')).toHaveLength(2);
+  root.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
+  screen.getByRole('menuitem', { name: 'More' }).getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 130, width: 200, height: 30 });
+  act(() => { fireEvent.scroll(root); });
+  expect(screen.getAllByRole('menu')).toHaveLength(1);
+  expect(root.getAttribute('aria-activedescendant')).toBe(screen.getByRole('menuitem', { name: 'More' }).id);
+});

@@ -44,6 +44,9 @@ export interface MenuController {
   /** The pointer is over row `index` of `level`, or over none of its rows. */
   hover(level: number, index: number | null, point?: Point): void;
   press(level: number, index: number): void;
+  /** Close every panel past `level`, keeping `level`'s highlight: what a host does when the row a submenu hangs
+   *  from is scrolled out of sight. */
+  collapse(level: number): void;
   /** Where `level`'s panel is, for the diagonal allowance. */
   setPanel(level: number, rect: MenuRect): void;
   /** What a number row holds now: the last value set while the menu is open, else the one it opened with. */
@@ -191,6 +194,12 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       cancel();
       if (entryAt(level, index)?.kind === 'item') choose(level, index);
       else openAt(level, index);
+    },
+    collapse(level) {
+      if (closed || level < 0 || level >= stack.length - 1) return;
+      cancel();
+      deferred = null;
+      set(stack.slice(0, level + 1));
     },
     setPanel(level, rect) { panels.set(level, rect); },
     setEntries(entries) {

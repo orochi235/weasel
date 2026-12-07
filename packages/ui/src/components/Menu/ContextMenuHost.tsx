@@ -155,10 +155,14 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
   const onPanel = focused !== null && [...panels.current.values()].includes(focused as HTMLElement);
   const focusable = onPanel || (inMenu(focused) ? !staysInMenu(focused) : takeFocus);
   const rowId = (level: number) => `${idBase}-${level}-${stack[level]}`;
+  // Null for a row scrolled wholly out of its panel's box, which leaves a submenu nothing to hang from.
   const rowRect = (level: number): MenuRect | null => {
-    const el = stack[level] == null ? null : byIdNear(panels.current.get(level), rowId(level));
+    const box = panels.current.get(level);
+    const el = stack[level] == null ? null : byIdNear(box, rowId(level));
     if (!el) return null;
     const r = el.getBoundingClientRect();
+    const b = box?.getBoundingClientRect();
+    if (b && b.height > 0 && (r.bottom <= b.top || r.top >= b.bottom)) return null;
     return { x: r.left, y: r.top, width: r.width, height: r.height };
   };
 
