@@ -29,18 +29,28 @@ export function infinityParts(value: number, display: Display | undefined): Part
   return [{ type: 'infinity', value: infinityWord(display, value > 0 ? 1 : -1).text }];
 }
 
+/** ±Infinity when `typed` is one of the display's words for it. The closest match wins whatever its sign: as
+ *  written, then folded by `locale`, then folded as English; and within each, the shown text before the spoken. */
+function wordMatch(typed: string, display: Display | undefined, locale: string): number | undefined {
+  const folds = [(s: string) => s, (s: string) => s.toLocaleLowerCase(locale), (s: string) => s.toLowerCase()];
+  const signs = [[Infinity, infinityWord(display, 1)], [-Infinity, infinityWord(display, -1)]] as const;
+  for (const fold of folds) {
+    const want = fold(typed);
+    for (const field of ['text', 'spoken'] as const) {
+      for (const [value, w] of signs) if (fold(w[field].trim()) === want) return value;
+    }
+  }
+  return undefined;
+}
+
 /** Typed text as ±Infinity when it names it — the display's own words, `∞`,
  *  `inf`, `infinity` or `infinite`, signed or not — else `undefined`. */
 export function readInfinity(text: string, display: Display | undefined, locale: string): number | undefined {
   const trimmed = text.trim();
-  const typed = trimmed.toLocaleLowerCase(locale);
+  const word = wordMatch(trimmed, display, locale);
+  if (word !== undefined) return word;
   // The built-in spellings are English, so `INF` in `tr-TR` lowers to `inf` and not to `ınf`.
-  const english = trimmed.toLowerCase();
-  const same = (word: string) => word.trim().toLocaleLowerCase(locale) === typed || word.trim().toLowerCase() === english;
-  const is = (w: Word) => same(w.text) || same(w.spoken);
-  if (is(infinityWord(display, 1))) return Infinity;
-  if (is(infinityWord(display, -1))) return -Infinity;
-  const m = /^([+\-−]?)\s*(.*)$/s.exec(english)!;
+  const m = /^([+\-−]?)\s*(.*)$/s.exec(trimmed.toLowerCase())!;
   if (!SPELLINGS.includes(m[2]!)) return undefined;
   return m[1] === '-' || m[1] === MINUS_SIGN ? -Infinity : Infinity;
 }
