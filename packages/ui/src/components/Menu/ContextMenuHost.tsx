@@ -79,6 +79,7 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
   useLayoutEffect(() => { edge.current = onEdge; latest.current = { open, close }; });
   // The menu's `seq` is a dependency so a new menu arms again while the prop stays true; a redraw does not.
   useLayoutEffect(() => { release.current = releaseRuns; }, [releaseRuns, open.seq]);
+  const disarm = useCallback(() => { release.current = false; }, []);
   const [drafts] = useState(() => createEmitter());
   // Each panel's answer to Enter or Space on a value row, by level.
   const [editors] = useState(() => new Map<number, (index: number) => void>());
@@ -110,16 +111,18 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
   return controller
     ? (
       <MenuDraftsContext.Provider value={drafts}>
-        <Panels controller={controller} open={open} close={close} takeFocus={takeFocus} labelledBy={labelledBy} inside={inside} release={release} editors={editors} />
+        <Panels controller={controller} open={open} close={close} takeFocus={takeFocus} labelledBy={labelledBy} inside={inside} release={release} disarm={disarm} editors={editors} />
       </MenuDraftsContext.Provider>
     )
     : null;
 }
 
-function Panels({ controller, open, close, takeFocus, labelledBy, inside, release, editors }: {
+function Panels({ controller, open, close, takeFocus, labelledBy, inside, release, disarm, editors }: {
   controller: MenuController; open: OpenMenu; close: () => void; takeFocus: boolean; labelledBy: string | undefined;
   inside: ((target: EventTarget | null) => boolean) | undefined;
-  release: { current: boolean };
+  release: { readonly current: boolean };
+  /** Ends `release`'s arming. */
+  disarm: () => void;
   editors: Map<number, (index: number) => void>;
 }) {
   const idBase = useId();
@@ -143,7 +146,6 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
   useDismiss(isInside, close, firstPanel);
   // The first release anywhere disarms: one outside the menu as it starts, so a surface that consumes it still does,
   // and one over a row once the row has read it.
-  const disarm = () => { release.current = false; };
   useViewEvent(firstPanel, 'pointerup', (e) => { if (!inMenu(pressedElementOf(e))) disarm(); }, { capture: true });
   useViewEvent(firstPanel, 'pointerup', disarm);
   useViewEvent(firstPanel, 'pointercancel', disarm, { capture: true });
