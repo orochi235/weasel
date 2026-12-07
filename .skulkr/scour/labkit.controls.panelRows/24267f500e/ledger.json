@@ -1,0 +1,689 @@
+{
+ "area": "labkit.controls.panelRows",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/controls/matrixTarget.ts",
+  "packages/labkit/src/controls/panelAuto.ts",
+  "packages/labkit/src/controls/panelHeadings.tsx",
+  "packages/labkit/src/controls/panelNode.tsx",
+  "packages/labkit/src/controls/panelPaths.ts",
+  "packages/labkit/src/controls/panelRows.tsx",
+  "packages/labkit/src/controls/rowAuto.ts",
+  "packages/labkit/src/controls/rows.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008404799999999999,
+   "minutes": 0.11555,
+   "at": "2026-12-05T22:11:42.077Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.40460080000000004,
+   "minutes": 2.78985,
+   "at": "2026-12-05T22:14:30.536Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.33909279999999997,
+   "minutes": 2.4203,
+   "at": "2026-12-05T22:16:56.063Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3427772,
+   "minutes": 2.415833333333333,
+   "at": "2026-12-05T22:19:21.314Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.46180039999999994,
+   "minutes": 2.4875,
+   "at": "2026-12-05T22:21:50.847Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Resettable toolbar groups render without a group reset control.",
+   "where": "packages/labkit/src/controls/panelNode.tsx:155",
+   "severity": "medium",
+   "scenario": "When a group is configured as both a toolbar and resettable, the rendered toolbar provides no group reset action.",
+   "cause": "The toolbar branch bypasses the resettable check, and its renderer supplies no reset action.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Replacing the schema leaves old auto draft snapshots live",
+   "where": "packages/labkit/src/controls/panelAuto.ts:95 (draftPinning)",
+   "severity": "medium",
+   "scenario": "Start drafting an auto number displayed as 10 with stored value 3. Replace the panel schema with one that keeps the same path as a pinned number and adds a different field. Draft 10 in the new schema. The old snapshot still matches, so the panel restores 3 and marks the new row auto instead of applying the new draft.",
+   "size": "function",
+   "cause": "draft snapshots outlive the schema shape that owns them",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A group write leaves superseded child draft snapshots live",
+   "where": "packages/labkit/src/controls/panelAuto.ts:88 (usePanelWrites)",
+   "severity": "medium",
+   "scenario": "Draft an initially auto child that shows 10 over stored value 3, then reset its resettable group before committing the draft, for example from a pointer-driven editor. The group write deletes only the group key. A later draft of 10 on the child consumes the old snapshot and restores 3 from before the reset instead of applying the current edit.",
+   "size": "function",
+   "cause": "settled subtree writes invalidate only the exact path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Row reset can unpin a resolver whose auto toggle is blocked to prevent a crash",
+   "where": "packages/labkit/src/controls/rowAuto.ts:98 (useRowAuto)",
+   "severity": "high",
+   "scenario": "A starts auto and computes B + 1. B starts pinned and computes A + 1 when unpinned. Pin A, then unpin B. A's toggle is correctly withheld because unpinning it would form a cycle, but A's reset still sends AUTO. Resolving the panel's next render throws for the cycle. A resettable group containing A but outside B can trigger the same crash. Reset should respect the same restriction.",
+   "fix": [
+    "packages/labkit/src/controls/labSource.ts",
+    "packages/labkit/src/controls/panelAuto.ts"
+   ],
+   "size": "design",
+   "cause": "reset bypasses the unpin cycle check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Lifted fields silently lose their validation messages",
+   "where": "packages/labkit/src/controls/panelHeadings.tsx:33 (liftedControl)",
+   "severity": "medium",
+   "scenario": "Mark an enum as a heading control and pass errors for its path. The body removes its ordinary row and the heading renders a bare control without the error. The same path also drops its changed marker. The panel should preserve the supplied field state when lifting the control.",
+   "fix": [
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "function",
+   "cause": "heading rendering drops row error state during promotion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An unframed section ignores the panel's one-up packing",
+   "where": "packages/labkit/src/controls/panelNode.tsx:110 (groupRow)",
+   "severity": "medium",
+   "scenario": "On a wide panel with pack=\"one-up\", put two numeric fields in a named group drawn as a section. The surrounding list stacks numbers, but the Subpanel body uses its default two-column grid and puts those two numbers beside each other. The section should honor the panel's packing.",
+   "size": "function",
+   "cause": "section branch discards the grid pack without supplying it to a body list",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/Subpanel.tsx",
+    "packages/ui/src/components/Properties/Subpanel.css"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A section label and a group path can control the same fold",
+   "where": "packages/labkit/src/controls/panelHeadings.tsx:69 (sectionKey)",
+   "severity": "medium",
+   "scenario": "Mount a panel with a loose group keyed grid and a separate root section labeled grid, with controlled collapsed state. Toggling either heading reports grid and changes both folds. The headings should have independent fold state.",
+   "fix": [
+    "packages/labkit/src/controls/panelNode.tsx",
+    "packages/labkit/src/controls/ControlPanel.tsx",
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "design",
+   "cause": "fold keys share an unescaped namespace for paths and labels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Visibility and enablement conditions see stale pinned values for auto settings",
+   "where": "packages/labkit/src/controls/panelRows.tsx:73 (conditionsAt)",
+   "severity": "medium",
+   "scenario": "Mode is stored as manual, but is auto and resolves to automatic. A second row with showIf checking mode for automatic stays hidden, even while the mode control and the instrument both use automatic. An enableIf or bar action activeIf reading the same setting likewise sees manual.",
+   "fix": [
+    "packages/labkit/src/controls/labSource.ts",
+    "packages/labkit/src/controls/ControlRow.tsx"
+   ],
+   "size": "function",
+   "cause": "panel predicates read raw config instead of the effective config",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A hidden group can still open from a bar",
+   "where": "packages/labkit/src/controls/panelNode.tsx:91 (barRow)",
+   "severity": "medium",
+   "scenario": "Give a bar a visible button and a nested panel group whose showIf is false. The bar still offers the nested group's popover trigger, and opening it shows an empty body. The group should be absent until its condition passes.",
+   "fix": [
+    "packages/labkit/src/controls/ControlBar.tsx",
+    "packages/ui/src/components/PrefsBar/barNodes.tsx"
+   ],
+   "size": "function",
+   "cause": "bar subgroup triggers bypass the panel's path predicates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Show hidden controls does not apply to leaves inside a bar",
+   "where": "packages/labkit/src/controls/panelNode.tsx:78 (barRow)",
+   "severity": "low",
+   "scenario": "Render a panel with showHidden and a bar with one ordinary leaf and one leaf marked hidden. The hidden leaf can satisfy the panel's visibility predicate, but the bar's group walk drops it before it asks that predicate. The same hidden control is shown when moved outside the bar.",
+   "fix": [
+    "packages/labkit/src/controls/ControlBar.tsx",
+    "packages/ui/src/components/PrefsBar/barNodes.tsx"
+   ],
+   "size": "function",
+   "cause": "bar walker filters static hidden flags before the panel can apply its override",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Unframed section groups discard their help text",
+   "where": "packages/labkit/src/controls/panelNode.tsx:112 (groupRow)",
+   "severity": "low",
+   "scenario": "Add describe(\"Only affects the preview\") to a group drawn as a section. Its title and fields appear, but the documented help under the heading is missing. The framed branch renders the same description.",
+   "size": "line",
+   "cause": "section branch never renders the group description",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Promoting an auto field to a heading removes its auto control",
+   "where": "packages/labkit/src/controls/panelHeadings.tsx:33 (liftedControl)",
+   "severity": "medium",
+   "scenario": "Lift a boolean with heading() and initial(AUTO). Editing the switch pins the field, but the header has no auto state or way to unpin it again. The same field in an ordinary row can toggle auto through its label.",
+   "fix": [
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "function",
+   "cause": "lifted control carries value and writes without the row's auto state and toggle",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An absent encoded auto value is replaced with a decoded default",
+   "where": "packages/labkit/src/controls/rowAuto.ts:21 (autoRowValue)",
+   "severity": "medium",
+   "scenario": "Import an encoded auto boolean whose stored value is an array when on and undefined when off, with encoding.read checking whether a stored value exists. With no auto resolver or report, the effective stored value is absent. The normal row substitutes the decoded default false and feeds it to encoding.read, which sees a present value and checks the box. The row should pass undefined through the encoding and show it unchecked.",
+   "fix": [
+    "packages/labkit/src/controls/labSource.ts"
+   ],
+   "size": "function",
+   "cause": "auto fallback bypasses the encoded leaf's stored-value policy",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A provisional edit back through the initial value restores an unrelated stored value.",
+   "where": "packages/labkit/src/controls/panelAuto.ts:96 (draftPinning)",
+   "severity": "medium",
+   "scenario": "An uncontrolled panel has an auto number displaying 10 with a stored value of 2. During one live drag the value reaches 11 and then passes back through 10 before release. The second draft is treated as cancellation and sends 2 to draftConfig, even though the edit is still in progress and the draft callback should receive 10.",
+   "fix": [
+    "packages/labkit/src/controls/fields.tsx",
+    "packages/labkit/src/controls/ControlPanel.tsx",
+    "packages/labkit/src/controls/ControlRow.tsx"
+   ],
+   "size": "design",
+   "cause": "value equality used as the cancellation signal",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A framed section uses only half of a two-column panel.",
+   "where": "packages/labkit/src/controls/panelRows.tsx:147 (body)",
+   "severity": "medium",
+   "scenario": "In the default pairs layout, put two number fields in a named section. Its PropertyGroup lacks span, so the outer grid gives the frame one column while the frame packs those fields into two columns of its own. The section should occupy the full outer grid width, as a normal framed group does.",
+   "size": "line",
+   "cause": "section frame omits the full-width grid prop",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An outer section label can suppress a grandchild group's own heading.",
+   "where": "packages/labkit/src/controls/panelNode.tsx:158 (nodeRow)",
+   "severity": "medium",
+   "scenario": "A section named Advanced contains a named group Camera, which contains its own group named Advanced. The inner Advanced group is rendered as a fragment with no heading or reset button because Camera passes the outer section's heading down even after drawing its own heading.",
+   "size": "function",
+   "cause": "stale enclosing heading carried into nested groups",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/panelRows.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Hiding the first tab can switch away from a still-visible selected tab.",
+   "where": "packages/labkit/src/controls/panelRows.tsx:122 (rowsFor)",
+   "severity": "medium",
+   "scenario": "Three adjacent tabs A, B, and C are visible. Select C, then change a setting that hides A while B and C stay visible. The strip remounts under B's key and opens B, losing C's selection even though C still exists.",
+   "size": "function",
+   "cause": "tab strip identity depends on its first visible tab",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An auto leaf with no resolver can still trigger an unchecked cycle in another leaf.",
+   "where": "packages/labkit/src/controls/rowAuto.ts:87 (useRowAuto)",
+   "severity": "medium",
+   "scenario": "A is already auto and resolves to B when B has a value. If B is absent, A reads the result of auto C, whose resolver reads A. With A and C initially auto and B pinned, resolution works. Clicking B's auto toggle removes B and closes A → C → A. B itself has no resolver or fallback, so the check is skipped and the next render throws.",
+   "size": "function",
+   "cause": "cycle check gated on whether the edited leaf computes a value",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Pair eligibility runs a leaf's encoding on fabricated input.",
+   "where": "packages/labkit/src/controls/panelPaths.ts:49 (pairableAt)",
+   "severity": "medium",
+   "scenario": "A panel has an encoded enum whose reader calls a method on its stored object, and the caller supplies a valid stored object. The row planner calls labField with undefined to check eligibility before it draws the actual field. The reader throws on that artificial input even for an enum with no pair annotation.",
+   "fix": [
+    "packages/labkit/src/controls/fields.tsx"
+   ],
+   "size": "function",
+   "cause": "eligibility probe constructs a live field from dummy values",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Pairing changes the sibling data a pinned encoding writes against.",
+   "where": "packages/labkit/src/controls/rows.tsx:103 (PairedRow)",
+   "severity": "medium",
+   "scenario": "A pinned encoded boolean writes a representation based on a sibling's value. That sibling is auto and resolves to a value different from its stored value. The standalone row sends raw siblings to the encoding, but adding a pair annotation makes the same click encode against the resolved siblings and write different data.",
+   "fix": [
+    "packages/labkit/src/controls/panelNode.tsx"
+   ],
+   "size": "function",
+   "cause": "paired cells always pass resolved siblings to encodings",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Reordering schema fields resets the panel's auto pins",
+   "where": "packages/labkit/src/controls/panelAuto.ts:19 (schemaShape)",
+   "severity": "medium",
+   "scenario": "In an uncontrolled panel, pin an initially auto width, then supply a schema with the same leaves and auto defaults in a different display order. The ordered path strings differ and the panel restores the initial auto set, overriding the user’s pin even though no leaf or auto default changed.",
+   "size": "function",
+   "cause": "order-sensitive key for a set of paths",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Lifting a control removes its changed marker.",
+   "where": "packages/labkit/src/controls/panelHeadings.tsx:33 (liftedControl)",
+   "severity": "medium",
+   "scenario": "Declare a boolean with .heading() and pass an error and a changed path for it to ControlPanel. The leaf is removed from the body, and the heading renders only the control. Its alert and changed marker disappear even though the field remains editable.",
+   "fix": [
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "function",
+   "cause": "heading scope drops row status",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A section that shares a group's title removes the group's reset button.",
+   "where": "packages/labkit/src/controls/panelNode.tsx:158 (nodeRow)",
+   "severity": "medium",
+   "scenario": "Declare a named Advanced group with .resettable().section('Advanced') and change one of its settings. The group is flattened to avoid a repeated heading, and its reset action is discarded. The remaining Advanced heading should offer the group's reset.",
+   "fix": [
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "function",
+   "cause": "heading deduplication discards actions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A controlled Auto mark affects a leaf that never opted into Auto.",
+   "where": "packages/labkit/src/controls/rowAuto.ts:71 (useRowAuto)",
+   "severity": "medium",
+   "scenario": "Reuse saved controlled auto paths after removing .auto() from a numeric leaf. The row still shows an auto readout and can display its default in place of its stored setting. A stale mark for a leaf without auto must be ignored.",
+   "fix": [
+    "packages/labkit/src/config/autoConfig.ts",
+    "packages/labkit/src/controls/ControlPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "auto membership is used without an opt-in check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Pairing removes the per-field reset for edited settings.",
+   "where": "packages/labkit/src/controls/rows.tsx:100 (PairedRow)",
+   "severity": "medium",
+   "scenario": "Put two ordinary numeric settings in a pair and change only one. The paired row renders only a bare control for each setting, with no Reset action for the changed setting. The same setting rendered alone can be reset to its default.",
+   "fix": [
+    "packages/labkit/src/controls/panelNode.tsx"
+   ],
+   "size": "function",
+   "cause": "paired cells bypass reset wiring",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.controls",
+ "carried": {
+  "area": "labkit.controls",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17541840000000003,
+    "minutes": 0.20093333333333332,
+    "at": "2026-11-26T05:09:46.372Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 899,
+ "firstArea": "labkit.controls_5"
+}
