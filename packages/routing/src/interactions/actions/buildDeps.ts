@@ -36,7 +36,7 @@ export function createActionDeps(action: Action, depRegistry: DepRegistry): Acti
         if (typeof prop === 'string' && !declared.has(prop) && !probed(prop)) {
           const message =
             `[weasel:dispatcher] action "${action.id}" read deps.${prop} but did not declare it in \`requires\`. ` +
-            `Add \`requires: [...'${prop}']\` to the descriptor or the dep will be undefined at runtime.`;
+            `Add \`'${prop}'\` to the descriptor's \`requires\` list, or the dep will be undefined at runtime.`;
           // Warn first so the console trail survives even when the throw is
           // swallowed by a caller, then throw so the gesture fails visibly
           // instead of silently running without the dep.
