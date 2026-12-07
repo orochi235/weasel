@@ -23,26 +23,30 @@ function Root({ children }: { children: ReactNode }): ReactNode {
 type Kind = 'wheel' | 'contextMenu' | 'click' | 'pinch' | 'drop';
 
 /** A dispatcher on `surface` whose `kind` binding calls `run`, or binds nothing when `run` is absent. */
-function WheelOn({ surface, run, kind }: { surface: RefObject<HTMLElement | null>; run?: () => void; kind: Kind }): null {
+function WheelOn({ surface, run, kind, spec }: {
+  surface: RefObject<HTMLElement | null>; run?: () => void; kind: Kind; spec?: Action['defaultBinding'];
+}): null {
   const registry = useActionsRegistry()!;
   useEffect(() => (run ? registry.register({
     id: `test.${kind}`,
     label: kind,
-    defaultBinding: { kind },
+    defaultBinding: spec ?? { kind },
     invoker: { timing: 'immediate', run: () => run() },
-  } satisfies Action) : undefined), [registry, run, kind]);
+  } satisfies Action) : undefined), [registry, run, kind, spec]);
   useGestureDispatcher({ canvasRef: surface, actions: registry, entriesById: NO_ENTRIES });
   return null;
 }
 
-function Nested({ outer, inner, kind = 'wheel' }: { outer: () => void; inner?: () => void; kind?: Kind }): ReactNode {
+function Nested({ outer, inner, kind = 'wheel', innerSpec }: {
+  outer: () => void; inner?: () => void; kind?: Kind; innerSpec?: Action['defaultBinding'];
+}): ReactNode {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLCanvasElement | null>(null);
   return (
     <div ref={outerRef}>
       <WheelOn surface={outerRef} run={outer} kind={kind} />
       <Root>
-        <WheelOn surface={innerRef} kind={kind} {...(inner ? { run: inner } : {})} />
+        <WheelOn surface={innerRef} kind={kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
         <canvas ref={innerRef} />
       </Root>
     </div>
@@ -117,6 +121,25 @@ describe('a click on a surface nested in another', () => {
     render(<Root><Nested outer={outer} inner={inner} kind="click" /></Root>);
     click();
     expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([0, 1]);
+  });
+});
+
+describe('a WebKit pinch the outer surface claimed at its start', () => {
+  it('stays the outer surface\'s to its end, though the inner one binds a direction a later change takes', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const OUTWARD = { kind: 'pinch', direction: 'out' } as const;
+    render(<Root><Nested outer={outer} inner={inner} kind="pinch" innerSpec={OUTWARD} /></Root>);
+    const c = document.querySelector('canvas')!;
+    const gesture = (type: string, scale: number): Event =>
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, rotation: 0, clientX: 0, clientY: 0 });
+    act(() => {
+      c.dispatchEvent(gesture('gesturestart', 1));
+      c.dispatchEvent(gesture('gesturechange', 0.9));
+      c.dispatchEvent(gesture('gesturechange', 1.2));
+      c.dispatchEvent(gesture('gestureend', 1.2));
+    });
+    expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([2, 0]);
   });
 });
 
