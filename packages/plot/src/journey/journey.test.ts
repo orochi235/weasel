@@ -109,6 +109,13 @@ describe('journey edits', () => {
     expect(drag({ x: handle.at.x, y: layout.score.position(1.8) }).sections[0]!.tasks[1]!.score).toBe(2);
   });
 
+  it('the editor drags only a step\'s score dot, not its name or stem', () => {
+    const { get } = byKey(DAY);
+    for (const key of ['task:label:0:1', 'task:rule:0:1']) {
+      expect(journeyEditor.drag(DAY, get(key)!.data.plotMark, SIZE, PLOT_THEME, measure)).toBeNull();
+    }
+  });
+
   it('the editor sets text typed in place', () => {
     const text = journeyEditor.text!;
     expect(text(DAY, { edit: 'title' }, 'Day').title).toBe('Day');

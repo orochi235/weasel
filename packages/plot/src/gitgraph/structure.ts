@@ -1,7 +1,8 @@
 /** Edits to a gitgraph's commands as a collection, each command's fields, and the graph's options, as plain data in and
  *  out. */
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
-import { replayGitGraph } from './replay';
+import { withPicksKept } from './picks';
+import { gitBranchHead, gitCommitAt, replayGitGraph } from './replay';
 import type { GitCommand, GitCommitType, GitGraphData } from './types';
 
 /** The kinds of command a graph runs. */
@@ -25,17 +26,26 @@ const mainOf = (data: GitGraphData): string => data.mainBranch ?? 'main';
 export const gitBranchNames = (data: GitGraphData): string[] =>
   [mainOf(data), ...data.commands.flatMap((c) => (c.kind === 'branch' && c.name !== mainOf(data) ? [c.name] : []))];
 
-/** `data` with `command` inserted before command `at`; absent, a plain commit. */
+/** `data` with `command` inserted before command `at`; absent, a plain commit. Each cherry-pick after it keeps the
+ *  commit it named, as with {@link removeGitCommand}, {@link moveGitCommand}, and {@link setGitCommandKind}. */
 export const insertGitCommand = (data: GitGraphData, at: number, command: GitCommand = { kind: 'commit' }): GitGraphData =>
-  ({ ...data, commands: insertAt(data.commands, at, command, 'insertGitCommand') });
+  withPicksKept(data, { ...data, commands: insertAt(data.commands, at, command, 'insertGitCommand') }, (k) => (k < at ? k : k + 1));
 
 /** `data` without command `command`. Throws on a command it does not hold. */
 export const removeGitCommand = (data: GitGraphData, command: number): GitGraphData =>
-  ({ ...data, commands: removeAt(data.commands, command, 'removeGitCommand') });
+  withPicksKept(data, { ...data, commands: removeAt(data.commands, command, 'removeGitCommand') },
+    (k) => (k === command ? undefined : k < command ? k : k - 1));
 
 /** `data` with command `from` moved to index `to`, counted once it is taken out. */
-export const moveGitCommand = (data: GitGraphData, from: number, to: number): GitGraphData =>
-  (from === to ? data : { ...data, commands: moveAt(data.commands, from, to, 'moveGitCommand') });
+export function moveGitCommand(data: GitGraphData, from: number, to: number): GitGraphData {
+  if (from === to) return data;
+  const moved = { ...data, commands: moveAt(data.commands, from, to, 'moveGitCommand') };
+  return withPicksKept(data, moved, (k) => {
+    if (k === from) return to;
+    const r = k > from ? k - 1 : k;
+    return r >= to ? r + 1 : r;
+  });
+}
 
 /** `data` with command `at` replaced by `command`. Throws on a command it does not hold. */
 export const setGitCommand = (data: GitGraphData, at: number, command: GitCommand): GitGraphData =>
@@ -61,7 +71,7 @@ export function setGitCommandKind(data: GitGraphData, at: number, kind: GitComma
     : kind === 'merge' ? { branch: mergeable(data, at) }
     : kind === 'cherry-pick' ? { id: pickable(data, at) }
     : {};
-  return setGitCommand(data, at, { ...needs, ...kept, kind } as GitCommand);
+  return withPicksKept(data, setGitCommand(data, at, { ...needs, ...kept, kind } as GitCommand), (k) => (k === at ? undefined : k));
 }
 
 /** What replaying the commands before `at` leaves: its history, and the branch checked out. */
@@ -72,13 +82,17 @@ function replayedBefore(data: GitGraphData, at: number) {
   return { history, current };
 }
 
-/** The latest branch made before `at` that a merge there can take in: not the one checked out, and holding a commit. */
+/** The latest branch made before `at` that a merge there can take in: not the one checked out, and with a head of its
+ *  own that is not the checked-out branch's. */
 function mergeable(data: GitGraphData, at: number): string {
   const { history, current } = replayedBefore(data, at);
+  const own = history.branches.find((b) => b.name === current);
+  const ours = own === undefined ? undefined : gitBranchHead(own);
   const others = history.branches.filter((b) => b.name !== current);
   const order = data.commands.slice(0, at).flatMap((c) => (c.kind === 'branch' ? [c.name] : []));
   others.sort((a, b) => order.lastIndexOf(b.name) - order.lastIndexOf(a.name));
-  return (others.find((b) => b.commits.length > 0 || b.fork !== undefined) ?? others[0])?.name ?? mainOf(data);
+  const merges = (b: (typeof others)[number]) => { const head = gitBranchHead(b); return head !== undefined && head !== ours; };
+  return (others.find(merges) ?? others[0])?.name ?? mainOf(data);
 }
 
 /** The latest commit before `at`, named by an id of its own, that a cherry-pick there can take: not a merge, and on
@@ -110,7 +124,7 @@ export function setGitCommandField(data: GitGraphData, at: number, field: GitCom
   if (cmd.kind === 'branch' && field === 'name' && gitBranchNames(data).includes(value as string)) {
     throw new Error(`setGitCommandField: a branch is already called "${value}"`);
   }
-  if ((cmd.kind === 'commit' || cmd.kind === 'merge') && field === 'id' && value !== undefined && commitIds(data).includes(value as string)) {
+  if ((cmd.kind === 'commit' || cmd.kind === 'merge') && field === 'id' && value !== undefined && idsBesides(data, at).has(value as string)) {
     throw new Error(`setGitCommandField: a commit already has id "${value}"`);
   }
   const next = setGitCommand(data, at, withOptional(cmd as Record<string, unknown>, field, value) as GitCommand);
@@ -122,8 +136,8 @@ export function setGitCommandField(data: GitGraphData, at: number, field: GitCom
     });
   }
   if ((cmd.kind === 'commit' || cmd.kind === 'merge') && field === 'id') {
-    const old = madeBy(data, at) ?? cmd.id;
-    const now = madeBy(next, at) ?? (value as string | undefined);
+    const old = gitCommitAt(data, at)?.id ?? cmd.id;
+    const now = gitCommitAt(next, at)?.id ?? (value as string | undefined);
     if (old === undefined || now === undefined || old === now) return next;
     return renameAfter(next, at, (c) => (c.kind !== 'cherry-pick' || (c.id !== old && c.parent !== old) ? c
       : { ...c, ...(c.id === old ? { id: now } : {}), ...(c.parent === old ? { parent: now } : {}) }));
@@ -131,12 +145,12 @@ export function setGitCommandField(data: GitGraphData, at: number, field: GitCom
   return next;
 }
 
-/** The ids the graph's commits and merges are given. */
-const commitIds = (data: GitGraphData): string[] =>
-  data.commands.flatMap((c) => ((c.kind === 'commit' || c.kind === 'merge') && c.id !== undefined ? [c.id] : []));
+/** The ids every command but `at` holds: those given in the commands, and those the replay gives the rest. */
+const idsBesides = (data: GitGraphData, at: number): Set<string> => new Set([
+  ...data.commands.flatMap((c, k) => ((c.kind === 'commit' || c.kind === 'merge') && c.id !== undefined && k !== at ? [c.id] : [])),
+  ...replayGitGraph(data).commits.flatMap((c) => (c.command === at ? [] : [c.id])),
+]);
 
-/** The id of the commit command `at` makes when the graph replays, if the replay reaches it. */
-const madeBy = (data: GitGraphData, at: number): string | undefined => replayGitGraph(data).commits.find((c) => c.command === at)?.id;
 
 /** `data` with every command after `at` run through `rename`. */
 const renameAfter = (data: GitGraphData, at: number, rename: (c: GitCommand) => GitCommand): GitGraphData =>

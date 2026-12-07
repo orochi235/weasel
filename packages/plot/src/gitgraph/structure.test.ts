@@ -94,4 +94,53 @@ describe('gitgraph structure', () => {
       expect(replayGitGraph(setGitCommandKind(d, at, kind)).error).toBeUndefined();
     }
   });
+
+  it('fills a new merge with an older branch over a newer one whose head is the checked-out branch\'s', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit' }, { kind: 'branch', name: 'old' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' }, { kind: 'commit' },
+      { kind: 'branch', name: 'fresh' }, { kind: 'checkout', name: 'main' }, { kind: 'commit' },
+    ] };
+    const merged = setGitCommandKind(d, 7, 'merge');
+    expect(merged.commands[7]).toEqual({ kind: 'merge', branch: 'old' });
+    expect(replayGitGraph(merged).error).toBeUndefined();
+  });
+
+  it('refuses a commit id the replay gives another commit', () => {
+    const anon: GitGraphData = { kind: 'gitgraph', commands: [{ kind: 'commit' }, { kind: 'commit' }] };
+    expect(() => setGitCommandField(anon, 1, 'id', '#0')).toThrow(/already has id "#0"/);
+    const picked: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit', id: 'A' }, { kind: 'branch', name: 'dev' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'cherry-pick', id: '#1' },
+    ] };
+    expect(replayGitGraph(picked).error).toBeUndefined();
+    expect(() => setGitCommandField(picked, 0, 'id', '#1')).toThrow(/already has id "#1"/);
+    expect(setGitCommandField(anon, 1, 'id', '#1').commands[1]).toEqual({ kind: 'commit', id: '#1' });
+  });
+
+  it('keeps a later commit\'s explicit id valid when an earlier commit\'s id is cleared', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [{ kind: 'commit', id: 'A' }, { kind: 'commit', id: '#0' }] };
+    const cleared = setGitCommandField(d, 0, 'id', undefined);
+    expect(cleared.commands[0]).toEqual({ kind: 'commit' });
+    expect(replayGitGraph(cleared).error).toBeUndefined();
+  });
+
+  it('keeps a cherry-pick on the commit it named when a command is inserted, removed, moved, or changes kind', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit', id: 'A' }, { kind: 'branch', name: 'dev' }, { kind: 'commit' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'cherry-pick', id: '#2' },
+    ] };
+    const sourceOf = (g: GitGraphData) => {
+      const h = replayGitGraph(g);
+      expect(h.error).toBeUndefined();
+      const pick = h.commits.find((c) => c.source !== undefined)!;
+      return h.commits.find((c) => c.id === pick.source)!.command;
+    };
+    expect(sourceOf(d)).toBe(3);
+    expect(sourceOf(insertGitCommand(d, 1))).toBe(4);
+    expect(sourceOf(insertGitCommand(d, 3))).toBe(4);
+    expect(sourceOf(removeGitCommand(d, 2))).toBe(2);
+    expect(sourceOf(moveGitCommand(d, 3, 2))).toBe(2);
+    expect(sourceOf(setGitCommandKind(d, 2, 'branch'))).toBe(3);
+    expect(insertGitCommand(d, 6)).toEqual({ ...d, commands: [...d.commands, { kind: 'commit' }] });
+  });
 });

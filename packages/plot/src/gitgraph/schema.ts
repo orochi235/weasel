@@ -1,5 +1,5 @@
 /** A gitgraph as its options and one table of commands, each column applying to the kinds of command that hold it. */
-import { choiceOf, integerOf, textOf, titleField } from '../editing/schemaKit';
+import { choiceOf, numberOf, textOf, titleField } from '../editing/schemaKit';
 import type { PlotColumn, PlotSchema, PlotValueType } from '../editing/schemaTypes';
 import {
   GIT_COMMAND_FIELDS, GIT_COMMAND_KINDS, insertGitCommand, moveGitCommand, removeGitCommand, setGitCommandField, setGitCommandKind,
@@ -29,7 +29,7 @@ function column(key: string, label: string, type: PlotValueType, field: GitComma
     set: (d, _, r, v) => {
       const f = fieldOf(d, r);
       if (f === null) return d;
-      const value = f === 'order' ? integerOf(v) : textOf(v)?.trim() || undefined;
+      const value = f === 'order' ? numberOf(v) : textOf(v)?.trim() || undefined;
       if (value === undefined && (v !== undefined || !optional)) return d;
       if (f === 'type' && value !== undefined && type.kind === 'enum' && !type.options.includes(String(value))) return d;
       return setGitCommandField(d, r, f, value);
@@ -50,8 +50,7 @@ export const gitgraphSchema: PlotSchema<GitGraphData> = {
       get: (d) => d.mainBranch ?? 'main',
       set: (d, v) => {
         const name = textOf(v)?.trim();
-        if (!name) return d;
-        try { return setGitMainBranch(d, name); } catch { return d; }
+        return name ? setGitMainBranch(d, name) : d;
       },
     },
   ],
@@ -69,7 +68,7 @@ export const gitgraphSchema: PlotSchema<GitGraphData> = {
       column('type', 'Type', { kind: 'enum', options: ['NORMAL', 'REVERSE', 'HIGHLIGHT'] }, 'type', true),
       column('tag', 'Tag', { kind: 'string' }, 'tag', true),
       column('message', 'Message', { kind: 'string' }, 'message', true),
-      column('order', 'Order', { kind: 'number', step: 1 }, 'order', true),
+      column('order', 'Order', { kind: 'number' }, 'order', true),
       column('parent', 'Parent', { kind: 'string' }, 'parent', true),
     ],
     insert: (d, _, at) => insertGitCommand(d, at),

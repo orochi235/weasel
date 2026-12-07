@@ -40,19 +40,23 @@ interface ReplayState {
   byId: Map<string, GitCommit>;
   branches: Map<string, GitBranch & { created: number }>;
   current: string;
+  /** The ids the commands give their commits, which no commit given none takes. */
+  given: ReadonlySet<string>;
 }
 
 /** A branch's latest commit, else the one it forked from. */
+export const gitBranchHead = (b: GitBranch): string | undefined => b.commits.at(-1) ?? b.fork;
+
 const headOf = (s: ReplayState, branch: string): string | undefined => {
   const b = s.branches.get(branch);
-  return b?.commits.at(-1) ?? b?.fork;
+  return b === undefined ? undefined : gitBranchHead(b);
 };
 
 /** Adds a commit to the current branch. Returns why it cannot, or `null`. */
 function add(s: ReplayState, command: number, id: string | undefined, rest: Omit<GitCommit, 'command' | 'id' | 'branch' | 'seq'>): string | null {
   const seq = s.history.commits.length;
-  // A commit given no id takes the first `#n` from its place on that no commit holds.
-  const name = id ?? freshId('#', s.byId, { sep: '', from: seq });
+  // A commit given no id takes the first `#n` from its place on that no commit holds and no command gives.
+  const name = id ?? freshId('#', { has: (n) => s.byId.has(n) || s.given.has(n) }, { sep: '', from: seq });
   if (s.byId.has(name)) return `a commit "${name}" already exists`;
   const commit: GitCommit = { command, id: name, branch: s.current, seq, ...rest };
   s.history.commits.push(commit);
@@ -117,6 +121,7 @@ export function replayGitGraph(data: GitGraphData): GitHistory {
   const main = data.mainBranch ?? 'main';
   const s: ReplayState = {
     history: { commits: [], branches: [] }, byId: new Map(), current: main,
+    given: new Set(data.commands.flatMap((c) => ((c.kind === 'commit' || c.kind === 'merge') && c.id !== undefined ? [c.id] : []))),
     branches: new Map([[main, { name: main, created: 0, commits: [] }]]),
   };
   for (let k = 0; k < data.commands.length; k++) {
@@ -134,3 +139,8 @@ export function replayGitGraph(data: GitGraphData): GitHistory {
     .map(({ created: _, ...b }) => b);
   return s.history;
 }
+
+/** The commit command `command` makes when `data` replays; none for one that makes no commit or that the replay does
+ *  not reach. */
+export const gitCommitAt = (data: GitGraphData, command: number): GitCommit | undefined =>
+  replayGitGraph(data).commits.find((c) => c.command === command);
