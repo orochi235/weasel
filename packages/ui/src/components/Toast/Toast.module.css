@@ -11,6 +11,15 @@
   flex-direction: column-reverse;
   gap: var(--wzl-space-4);
   max-width: min(420px, 100% - 32px);
+  /* A stack taller than its containing block scrolls, so every toast's dismiss button stays in reach. The padding
+     keeps each toast's shadow inside the scroller, and the margin gives it back so the stack keeps its corner. */
+  --_bleed: 16px;
+  box-sizing: content-box;
+  max-height: calc(100% - 32px);
+  padding: var(--_bleed);
+  margin: calc(-1 * var(--_bleed));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   outline: none;
 }
 
@@ -42,6 +51,10 @@
 .toast[data-focus-visible] {
   outline: 2px solid var(--wzl-focus-ring);
   outline-offset: 1px;
+}
+
+.region[data-focus-visible] {
+  outline-offset: calc(1px - var(--_bleed));
 }
 
 .content {

@@ -103,3 +103,23 @@ test('a long unbroken title and description wrap inside a narrow container', asy
     expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
   }
 });
+
+test('a stack taller than its container scrolls inside it, every dismiss button in reach', async () => {
+  const queue = createToastQueue();
+  renderWithIcons(<Hosted via="prop" queue={queue} />);
+  act(() => {
+    for (let i = 0; i < 8; i++) queue.add('danger', `Sticky ${i}`, { ttlMs: null, description: 'Stays until dismissed.' });
+  });
+  await screen.findAllByRole('alertdialog');
+  const host = screen.getByTestId('host').getBoundingClientRect();
+  const region = screen.getByRole('region', { name: /notification/i });
+  const box = region.getBoundingClientRect();
+  expect(box.top).toBeGreaterThanOrEqual(host.top - 0.5);
+  expect(box.bottom).toBeLessThanOrEqual(host.bottom + 0.5);
+  expect(region.scrollHeight).toBeGreaterThan(region.clientHeight);
+  const dismiss = screen.getAllByRole('button', { name: 'Dismiss notification' });
+  for (const button of [dismiss[0]!, dismiss.at(-1)!]) {
+    button.scrollIntoView({ block: 'nearest' });
+    expect(within(button.getBoundingClientRect(), host)).toBe(true);
+  }
+});
