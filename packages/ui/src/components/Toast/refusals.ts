@@ -6,19 +6,20 @@ import type { ToastQueue } from './queue';
 export const REFUSAL_TOAST_ID = 'wzl-refusal';
 
 // The mounted regions that tell refusals, each by its own hold, the latest last: only it tells one.
-const tellers: { queue: ToastQueue }[] = [];
+const tellers: { queueOf: () => ToastQueue }[] = [];
 let unsubscribe: (() => void) | null = null;
 
 function tell({ action, reason }: Refusal): void {
-  tellers.at(-1)?.queue.add('info', action.label, { description: reasonLabel(reason), id: REFUSAL_TOAST_ID });
+  tellers.at(-1)?.queueOf().add('info', action.label, { description: reasonLabel(reason), id: REFUSAL_TOAST_ID });
 }
 
 /**
- * Have `queue` tell why a command its key reached would not run, while it is the latest queue held for this, until
- * the returned release. Folder-internal: `ToastRegion` holds its queue here.
+ * Have the queue `queueOf` reads tell why a command its key reached would not run, while its hold is the latest, until
+ * the returned release. Folder-internal: `ToastRegion` holds here once while mounted, reading its current queue, so a
+ * new queue keeps its place in mount order.
  */
-export function holdRefusals(queue: ToastQueue): () => void {
-  const hold = { queue };
+export function holdRefusals(queueOf: () => ToastQueue): () => void {
+  const hold = { queueOf };
   tellers.push(hold);
   unsubscribe ??= subscribeRefusals(tell);
   return () => {

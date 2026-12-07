@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, type RefCallback } from 'react';
+import { useCallback, useLayoutEffect, useRef, type RefCallback } from 'react';
 import { useKitSettings } from '@weasel-js/react';
 import {
   UNSTABLE_ToastRegion as RACToastRegion,
@@ -83,7 +83,9 @@ export function ToastRegion(props: ToastRegionProps) {
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const settings = useKitSettings();
   useLayoutEffect(() => holdRegion(queue, () => settings.get('toast.ttlMs')), [queue, settings]);
-  useLayoutEffect(() => (refusals ? holdRefusals(queue) : undefined), [queue, refusals]);
+  const current = useRef(queue);
+  useLayoutEffect(() => { current.current = queue; });
+  useLayoutEffect(() => (refusals ? holdRefusals(() => current.current) : undefined), [refusals]);
   const classes = [s.region, placementClass[placement], className];
 
   const renderToast = (t: QueuedToast<ToastContent>) => <ToastItem toast={t} queue={queue} />;
