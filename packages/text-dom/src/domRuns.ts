@@ -10,7 +10,7 @@ import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor,
 import { cssFontFamily } from '@weasel-js/font';
 import { deepEqual } from '@weasel-js/registry';
 import {
-  BOLD_ATTR, EMPTY_STYLE, FILL_ATTR, FONT_SCALE_ATTR, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, ROTATE_ATTR, STROKE_ATTR, styleEquals,
+  BOLD_ATTR, EMPTY_STYLE, FACE_ATTR, FILL_ATTR, FONT_SCALE_ATTR, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, ROTATE_ATTR, STROKE_ATTR, styleEquals,
   styleStateFromElement, toRun, type StyleState,
 } from './runStyle';
 import { nodeEms, writeRise } from './runSizeCss';
@@ -100,10 +100,7 @@ export function runsToDom(
     if (run.fontSize != null) setLength(span, 'fontSize', [FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR], run.fontSize);
     else if (run.fontScale != null) span.style.fontSize = nodeEms(run.fontScale);
     if (run.fontScale != null) span.setAttribute(FONT_SCALE_ATTR, String(run.fontScale));
-    if (run.fontFamily != null) {
-      span.style.fontFamily = cssFontFamily(run.fontFamily, face.fontWeight, face.fontStyle);
-      span.setAttribute('data-font-family', run.fontFamily);
-    }
+    writeFace(span, run, face, base);
     const color = solidColor(run.fill?.paint);
     if (color != null) span.style.color = color;
     // The CSS color carries the fill only where `domToRuns` reads it back as the very same one: it drops an
@@ -137,6 +134,24 @@ export function runsToDom(
     if (run.textTransform != null) span.style.textTransform = run.textTransform;
     parent.appendChild(span);
   }
+}
+
+/**
+ * A run's face as CSS: the family it names, or else the face the canvas draws its weight and style in where that is
+ * not the node's, as a substitute for a style the node's family lacks can be. That one is presentation only, which
+ * `FACE_ATTR` tells `domToRuns`.
+ */
+function writeFace(span: HTMLElement, run: StyledRun, face: ReturnType<typeof resolveRunFace>, base: OverlayRunBase): void {
+  if (run.fontFamily != null) {
+    span.style.fontFamily = cssFontFamily(run.fontFamily, face.fontWeight, face.fontStyle);
+    span.setAttribute('data-font-family', run.fontFamily);
+    return;
+  }
+  const css = cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle);
+  const node = resolveRunFace({ text: '' }, base);
+  if (css === cssFontFamily(node.fontFamily, node.fontWeight, node.fontStyle)) return;
+  span.style.fontFamily = css;
+  span.setAttribute(FACE_ATTR, '');
 }
 
 /** The overlay's screen pixels per world unit, which `placeOverlay` sets. */

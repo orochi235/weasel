@@ -26,3 +26,17 @@ describe('domRuns — a run naming its own family', () => {
     expect(cssFontFamily).toHaveBeenCalledWith('Serif X', 300, 'normal');
   });
 });
+
+describe('domRuns — a run setting only its style', () => {
+  it('sets the face the canvas draws that style in where it is not the node\'s, and reads no family back', async () => {
+    const { domToRuns } = await import('./domRuns');
+    cssFontFamily.mockImplementation((family: string, _w?: number, style?: string) => (style === 'italic' ? 'Default Italic' : family));
+    const parent = document.createElement('div');
+    runsToDom([{ text: 'a' }, { text: 'b', italic: true }], parent, resolveTextStyle({ fontFamily: 'Custom' }));
+    const [plain, italic] = parent.querySelectorAll<HTMLElement>('[data-run]');
+    expect(plain.style.fontFamily).toBe('');
+    expect(italic.style.fontFamily).toContain('Default Italic');
+    expect(domToRuns(parent)).toEqual([{ text: 'a' }, { text: 'b', italic: true }]);
+    cssFontFamily.mockImplementation((family: string) => family);
+  });
+});

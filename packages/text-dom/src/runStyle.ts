@@ -27,6 +27,9 @@ export const LETTER_SPACING_ATTR = 'data-letter-spacing';
 /** A run's `bold` beside its own `fontWeight`, which wins the CSS `font-weight` but must not lose the flag. */
 export const BOLD_ATTR = 'data-bold';
 
+/** Marks a run span's CSS family as the face its weight and style draw in, not a family the run names. */
+export const FACE_ATTR = 'data-face';
+
 /** A run's `script`, whose CSS is its preset's size and rise rather than a `vertical-align` keyword. */
 export const SCRIPT_ATTR = 'data-script';
 
@@ -289,7 +292,7 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   // The attribute holds the run's family; the CSS holds the face it maps to.
   const runFamily = el.getAttribute('data-font-family');
   if (runFamily !== null) next.fontFamily = runFamily;
-  else if (el.style.fontFamily) next.fontFamily = el.style.fontFamily;
+  else if (el.style.fontFamily && !el.hasAttribute(FACE_ATTR)) next.fontFamily = el.style.fontFamily;
   readPaintAndSpacing(el, next);
   return next;
 }
