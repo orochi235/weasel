@@ -45,6 +45,10 @@ function opensAt(src: string, p: number, len: number, refuse: (c: string) => boo
   return next === '`' || next === '<' || next === '\\' || !PUNCTUATION.test(next);
 }
 
+/** What ends the punctuation after a closer short of a word: a code span, a `<kbd>` span, an escape, or a link
+ *  label's end, none of which a glob reads on into. */
+const PLAIN_STOP = '`<\\]';
+
 const spaceRefused = (c: string): boolean => SPACE.test(c);
 const spaceOrStarRefused = (c: string): boolean => c === '*' || SPACE.test(c);
 
@@ -54,6 +58,8 @@ export class InlineScan {
   private readonly src: string;
   /** Where each `</kbd>` starts, in order, found on the first `<kbd>`. */
   private kbdCloses: number[] | undefined;
+  /** For each place, the first place from it that is not glob punctuation, found on the first closer after some. */
+  private plainFrom: Int32Array | undefined;
 
   constructor(src: string) {
     this.src = src;
@@ -169,7 +175,7 @@ export class InlineScan {
         break;
       }
       passed.push(i);
-      if (body.close && this.src.startsWith(body.close, i) && !SPACE.test(this.src[i - 1])) {
+      if (body.close && this.src.startsWith(body.close, i) && this.closesAt(i, body)) {
         answer = body.last ? this.runEnd(i) - body.close.length : i;
         break;
       }
@@ -182,6 +188,34 @@ export class InlineScan {
     }
     for (const at of passed) memo.set(at, answer);
     return answer;
+  }
+
+  /**
+   * Whether `body`'s close at `i` closes it: after a non-space, and after punctuation only where no word follows the
+   * punctuation after it, so the star in `*.ts;*.js` or `src/*.ts` stays part of the glob. A code span or a `<kbd>`
+   * span before it counts as no punctuation, as one after an opener does.
+   */
+  private closesAt(i: number, body: Body): boolean {
+    const src = this.src;
+    const before = src[i - 1];
+    if (SPACE.test(before)) return false;
+    if (!PUNCTUATION.test(before) || before === '`' || before === '>') return true;
+    const after = this.plainAt(body.last ? this.runEnd(i) : i + body.close.length);
+    return after >= src.length || SPACE.test(src[after]) || PLAIN_STOP.includes(src[after]);
+  }
+
+  /** The first place at or after `i` that is not punctuation, or is one of {@link PLAIN_STOP}. */
+  private plainAt(i: number): number {
+    const src = this.src;
+    if (this.plainFrom === undefined) {
+      const from = new Int32Array(src.length + 1);
+      from[src.length] = src.length;
+      for (let j = src.length - 1; j >= 0; j--) {
+        from[j] = PUNCTUATION.test(src[j]) && !PLAIN_STOP.includes(src[j]) ? from[j + 1] : j;
+      }
+      this.plainFrom = from;
+    }
+    return this.plainFrom[i];
   }
 
   /** Where the run of the character at `i` ends. */

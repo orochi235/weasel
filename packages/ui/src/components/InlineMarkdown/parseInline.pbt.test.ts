@@ -61,17 +61,23 @@ function run(leaves: InlineToken[], edged: boolean): InlineToken[] {
   return out;
 }
 
-/** A space before each mark that opens on punctuation after a non-space, where the syntax reads a glob's `*` instead. */
+/** A space before each mark that opens on punctuation after a non-space, and after each that closes on punctuation
+ *  before a word, where the syntax reads a glob's `*` instead. */
 function spaced(tokens: readonly InlineToken[]): InlineToken[] {
   const out: InlineToken[] = [];
-  for (const t of tokens) {
+  tokens.forEach((t, i) => {
     const before = write(out).at(-1);
     const opening = 'children' in t && t.type !== 'link' ? write(t.children)[0] : undefined;
     if (before !== undefined && /\S/.test(before) && opening !== undefined && /[^`<\\\p{L}\p{N}\s]/u.test(opening)) {
       out.push({ type: 'text', text: ' ' });
     }
     out.push(t);
-  }
+    const closing = 'children' in t && t.type !== 'link' ? write(t.children).at(-1) : undefined;
+    const word = write(tokens.slice(i + 1)).replace(/^[^`<\\\]\p{L}\p{N}\s]+/u, '')[0];
+    if (closing !== undefined && /[^`>\p{L}\p{N}\s]/u.test(closing) && word !== undefined && /[^`<\\\]\s]/.test(word)) {
+      out.push({ type: 'text', text: ' ' });
+    }
+  });
   return out;
 }
 

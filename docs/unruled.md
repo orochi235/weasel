@@ -5096,3 +5096,9 @@ Calls the lanes made without a ruling:
   the scroll folded into their stored poses, rather than carrying the scroll offset onto the replacement group as
   D30's ruling directed: the replacement derives its pose from its children, so it is no frame and a scroll offset on
   it moves nothing (`definesFrame`).
+## Audit scour fix 357 (2026-12-07): ui's inline markdown, foundations, history list, and icons
+
+- 2026-12-07 (the fixer's call): An `InlineMarkdown` mark closes after punctuation only where a space, the line's end,
+  or more punctuation running to one follows, so the second star of `*.ts;*.js` or `src/*.ts` stays part of its glob.
+  `*"this"*s` is therefore literal; a code span or `<kbd>` span before the close counts as no punctuation.
+  CommonMark's flanking rule, which closes there, was the alternative.

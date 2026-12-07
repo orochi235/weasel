@@ -8,6 +8,20 @@ describe('parseInline', () => {
     }
   });
 
+  it('leaves a glob that follows punctuation as written', () => {
+    expect(parseInline('Match *.ts;*.js')).toEqual([{ type: 'text', text: 'Match *.ts;*.js' }]);
+  });
+
+  it('still closes a mark after punctuation before a space, punctuation, or the end', () => {
+    expect(parseInline('say *"this"*. Or *"that"*, then')).toEqual([
+      { type: 'text', text: 'say ' },
+      { type: 'em', children: [{ type: 'text', text: '"this"' }] },
+      { type: 'text', text: '. Or ' },
+      { type: 'em', children: [{ type: 'text', text: '"that"' }] },
+      { type: 'text', text: ', then' },
+    ]);
+  });
+
   it('still opens a mark before punctuation after a space', () => {
     expect(parseInline('say *"this"* now')).toEqual([
       { type: 'text', text: 'say ' },
