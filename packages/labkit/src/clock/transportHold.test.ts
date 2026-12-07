@@ -53,3 +53,19 @@ describe('transportHoldOf', () => {
     expect(hold.get()).toMatchObject({ speed: 0.5, backward: true });
   });
 });
+
+describe('transportHoldOf over a ramping clock', () => {
+  it('plays a declared speed the hold already follows when a ramp has moved the live rate', () => {
+    const handle = createTrialClock({ duration: 10_000, rate: 2, speed: 1 });
+    const { clock } = handle;
+    const hold = transportHoldOf(clock);
+    clock.sync(0);
+    clock.ramp(4, 100);
+    clock.sync(50);
+    expect(clock.rate).not.toBe(2);
+    expect(hold.get().speed).toBe(2);
+    handle.declare({ duration: 10_000, rate: 2, speed: 2 });
+    expect(clock.rate).toBe(2);
+    expect(clock.ramping).toBe(false);
+  });
+});

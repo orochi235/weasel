@@ -34,9 +34,11 @@ export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStor
   clock.subscribe(() => {
     if (!Object.is(clock.speed, declared)) {
       declared = clock.speed;
-      if (!chosen && !Object.is(declared, hold.speed)) {
-        replace({ ...hold, speed: declared });
-        if (clock.rate !== 0) clock.rate = Math.sign(clock.rate) * declared;
+      if (!chosen) {
+        if (!Object.is(declared, hold.speed)) replace({ ...hold, speed: declared });
+        // Against the live rate, which a ramp moves between notifications.
+        if (clock.rate !== 0 && (clock.ramping || !Object.is(Math.abs(clock.rate), declared)))
+          clock.rate = Math.sign(clock.rate) * declared;
       }
     }
     const rate = clock.rate;
