@@ -1,9 +1,4 @@
-import {
-  registerNodeShape,
-  SceneCanvas,
-  useActiveToolContext,
-  WeaselProvider,
-} from '@weasel-js/core';
+import { SceneCanvas, useActiveToolContext, WeaselProvider } from '@weasel-js/core';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -18,7 +13,6 @@ import { useMarkTools } from './markTools';
 import { useOverlayCanvas } from './overlayCanvas';
 import { useOverlayPlacement, useOverlayView } from './overlayPlacement';
 import { useOverlayTile } from './overlayTile';
-import { POINT_MARK_SHAPE } from './paint';
 import type { MarkScene } from './store';
 import { annotationToolInfo } from './toolMap';
 import type { AnnotationData, AnnotationMeaning, AnnotationTarget } from './types';
@@ -72,7 +66,6 @@ export function AnnotationOverlay({
   const surface = useSurfaceOptional();
   const canvas = useSurfaceCanvas();
   const [input, setInput] = useState<HTMLDivElement | null>(null);
-  useEffect(() => registerNodeShape(POINT_MARK_SHAPE, { priority: 'high' }), []);
 
   const markTools = useMarkTools(target, activeToolId, config);
 

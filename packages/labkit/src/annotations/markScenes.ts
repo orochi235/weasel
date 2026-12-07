@@ -1,8 +1,9 @@
-import { createScene, loadScene, type Scene } from '@weasel-js/core';
+import { createScene, loadScene, nodeShapesOf, type Scene } from '@weasel-js/core';
 import { ownAt } from '../config/path';
 import type { WorldRect } from './frac';
 import { type MarkHistory, restoreSceneHistory } from './history';
 import { migrateLegacyPoints, type SerializedMarks } from './markShape';
+import { POINT_MARK_SHAPE } from './paint';
 import type { AnnotationData } from './types';
 
 /** A mark's box in its target's world. Matches weasel's default `RectPose`. */
@@ -106,6 +107,8 @@ export function createMarkScenes(opts: MarkScenesOptions): MarkScenes {
         )
       : createMarkScene();
     if (raw) restoreSceneHistory(scene, target, opts.historyJSON);
+    // In this scene's own shapes, so another scene's point-shaped nodes keep their own painter.
+    nodeShapesOf(scene).register(POINT_MARK_SHAPE, { priority: 'high' });
     scenes.set(target, scene);
     history.track(target, scene);
     lastSelection.set(target, selectionKey(scene));
