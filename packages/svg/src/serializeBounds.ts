@@ -39,9 +39,9 @@ export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
  *  grows the path after `ctm` moves it, at its own width in root units. */
 function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?: TextLayoutOf): Box {
   const ink = n.kind === 'text' ? textInkBox(n, layoutOf) : null;
-  const b = ink ? ink.box
-    : n.kind === 'image' ? { minX: n.x, minY: n.y, maxX: n.x + n.width, maxY: n.y + n.height }
-    : pathBounds(n.path);
+  const b = n.kind === 'path' ? pathBounds(n.path)
+    : ink ? ink.box
+    : { minX: n.x, minY: n.y, maxX: n.x + n.width, maxY: n.y + n.height };
   const frame = n.kind === 'path' ? null : poseFrameOf(n);
   const local = frame ? multiply(ctm, frame)
     : n.rotation ? rotateAboutCenter(ctm, b, n.rotation) : ctm;

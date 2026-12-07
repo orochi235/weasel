@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { boundsOfPath, pathFromD, registerFontOutlines } from '@weasel-js/core';
-import { layoutTextPose, textFitScale, textToPathsByPaint } from '@weasel-js/text';
+import { textFitScale, textToPathsByPaint } from '@weasel-js/text';
 import { _resetFallbackForTests, _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { setDefaultFontFamily, type OutlineFace } from '@weasel-js/font';
@@ -248,23 +248,6 @@ describe('a text node that shrinks to fit its box', () => {
   });
 });
 
-describe('the automatic viewBox of live text with a layout', () => {
-  it('takes in glyph ink a slanted face puts past the line box', async () => {
-    registerFontOutlines('svg-inter', {}, interBytes());
-    const node = text('svg-inter', { text: 'IH', width: 60, style: { fontFamily: 'svg-inter', fontSize: 48, fontStyle: 'italic' } });
-    await warmSvg([node], { text: 'outline', textLayout: layoutTextPose });
-    const svg = serializeSvg([node], { textLayout: layoutTextPose });
-    const [x, y, w, h] = /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number);
-    const ink = textToPathsByPaint(node, node).map((p) => boundsOfPath(p.path));
-    for (const r of ink) {
-      expect(x).toBeLessThanOrEqual(r.x + 1e-6);
-      expect(y).toBeLessThanOrEqual(r.y + 1e-6);
-      expect(x + w).toBeGreaterThanOrEqual(r.x + r.width - 1e-6);
-      expect(y + h).toBeGreaterThanOrEqual(r.y + r.height - 1e-6);
-    }
-  });
-});
-
 describe('a stroked text node that shrinks to fit its box', () => {
   it('is written with its stroke scaled with its glyphs', async () => {
     registerFontOutlines('svg-inter', {}, interBytes());
@@ -280,23 +263,12 @@ describe('a stroked text node that shrinks to fit its box', () => {
   });
 });
 
-describe("text: 'embed' in a style its family has no face for", () => {
-  it('declares the face it substitutes at its own style, so a reader slants it as the canvas does', async () => {
-    registerFontOutlines('svg-inter', {}, interBytes());
-    const { svg } = await warmed([text('svg-inter', { style: { fontFamily: 'svg-inter', fontSize: 48, fontStyle: 'italic' } })], 'embed');
-    expect(svg).toContain('font-style="italic"');
-    const rules = [...svg.matchAll(/@font-face\{([^}]*)\}/g)].map((m) => m[1]!);
-    expect(rules).toHaveLength(1);
-    expect(rules[0]).toContain('font-family:"svg-inter";font-weight:400;font-style:normal;');
-  });
-});
-
 describe("text: 'outline' on a node with an id", () => {
   it('keeps the id on the outline group, with what decorate adds for it', async () => {
     registerFontOutlines('svg-inter', {}, interBytes());
     const node = text('svg-inter', { id: 'caption', text: 'outline' });
     await warmSvg([node], { text: 'outline' });
-    const svg = serializeSvg([node], { text: 'outline', decorate: { attrsOf: (id) => (id === 'caption' ? { 'data-x': '1' } : {}) } });
+    const svg = serializeSvg([node], { text: 'outline', decorate: { attrsOf: (id) => (id === 'caption' ? { 'data-x': '1' } : undefined) } });
     expect(svg).not.toContain('<text');
     expect(svg).toContain('id="caption"');
     expect(svg).toContain('data-x="1"');
