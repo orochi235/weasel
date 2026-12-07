@@ -5021,3 +5021,7 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): `curvatureComb` and `combTeeth` throw a `RangeError` for a `samplesPerSegment` that is
   not a finite number, as `measureAnchorPath` does for its `samples`. `Infinity` stood teeth until memory ran out, and
   `NaN` gave none.
+- 2026-12-07 (the fixer's call): geom's `withCorner` throws a `RangeError` for an index that numbers none of the
+  path's anchors: not a whole number, negative, or past the last. `Infinity` padded the corner list until memory ran
+  out, and a finite index past the end stored a spec no anchor reads. Returning the path unchanged was the
+  alternative.

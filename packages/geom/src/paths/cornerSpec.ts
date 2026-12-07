@@ -3,6 +3,7 @@
  * them in `PolygonPath.corners`, indexed by flat anchor index, and every
  * reader of its geometry sees them expanded (`resolveCorners`).
  */
+import { PATH_C, PATH_L, PATH_M, PATH_Q } from '../commands';
 import type { PolygonPath } from '../path';
 import type { CornerShape } from './cornerShape';
 import { lerp } from '../scalar';
@@ -56,14 +57,25 @@ export function withoutCorners(path: PolygonPath): PolygonPath {
 
 /** `path` with the corner at flat anchor `index` set to `spec`, or cleared
  *  when `spec` is null. A zero radius keeps the shape and cuts nothing.
- *  Never mutates `path`. */
+ *  Never mutates `path`. An `index` that numbers none of the path's anchors
+ *  throws a `RangeError`. */
 export function withCorner(path: PolygonPath, index: number, spec: CornerSpec | null): PolygonPath {
+  if (!Number.isInteger(index) || index < 0 || index >= anchorCount(path)) {
+    throw new RangeError(`withCorner: no anchor at index ${index}`);
+  }
   const next: (CornerSpec | null)[] = path.corners ? [...path.corners] : [];
   while (next.length <= index) next.push(null);
   next[index] = spec ? { shape: spec.shape, radius: Math.max(0, spec.radius) } : null;
   const corners = compactCorners(next);
   const bare = withoutCorners(path);
   return corners ? { ...bare, corners } : bare;
+}
+
+/** The anchors of `path`, as `countPathAnchors` counts them: each M, L, C, and Q. */
+function anchorCount(path: PolygonPath): number {
+  let n = 0;
+  for (const c of path.commands) if (c === PATH_M || c === PATH_L || c === PATH_C || c === PATH_Q) n++;
+  return n;
 }
 
 /** `path` with every corner radius multiplied by `factor`, as a uniform
