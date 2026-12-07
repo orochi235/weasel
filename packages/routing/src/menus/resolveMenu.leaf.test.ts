@@ -12,6 +12,7 @@ const settings: Action['settings'] = {
 };
 const actions: Action[] = [
   { id: 'tune', label: 'Tune', icon: toIconRef('test:generic')!, invoker: immediate, settings },
+  { id: 'snap', label: 'Snap', invoker: immediate, active: () => true },
   { id: 'a', label: 'A', group: 'g', invoker: immediate },
   { id: 'b', label: 'B', group: 'g', invoker: immediate },
   { id: 'c', label: 'C', group: 'g', invoker: immediate },
@@ -37,7 +38,8 @@ describe('an action leaf', () => {
     const on = pref.action('cut', { activeIf: { path: 'on', is: true } });
     const off = pref.action('cut', { activeIf: { path: 'on', is: false } });
     expect(rows({ on, off }, src).map((r) => (r as { checked?: boolean }).checked)).toEqual([true, false]);
-    expect(rows({ cut: pref.action('cut') }, src)[0]).toMatchObject({ checked: false });
+    expect(rows({ snap: pref.action('snap') }, src)[0]).toMatchObject({ checked: true });
+    expect(rows({ snap: pref.action('snap', { activeIf: { path: 'on', is: false } }) }, src)[0]).toMatchObject({ checked: false });
   });
 });
 
