@@ -63,3 +63,16 @@ it('focuses the lens pressed in a portal in another window', () => {
     frame.remove();
   }
 });
+
+it('focuses the lens a scene comes with selected', () => {
+  const scene = createLensScene<null>();
+  for (const lensId of ['a', 'b'])
+    sceneToAdapter(scene).applyOps(
+      addLensOps(scene, lensId, { body: { x: 100, y: 300 }, reticle: { x: 100, y: 100 } }),
+      'lens',
+    );
+  scene.setSelection([asNodeId('a:body')]);
+  const focused: (string | null)[] = [];
+  renderHook(() => useFocusReports(scene, (id) => focused.push(id)));
+  expect(focused).toEqual(['a']);
+});
