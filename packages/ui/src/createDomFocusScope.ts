@@ -5,6 +5,10 @@ import { isRendered } from './isRendered';
 const EDITABLE = '[contenteditable]:not([contenteditable="false"])';
 const TABBABLE = `a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], ${EDITABLE}`;
 
+/** Whether `n` is an HTML element from any window: a same-origin iframe's elements fail this window's `instanceof`. */
+const isHtmlElement = (n: unknown): n is HTMLElement =>
+  (n as Node | null)?.nodeType === Node.ELEMENT_NODE && (n as Element).namespaceURI === 'http://www.w3.org/1999/xhtml';
+
 const closedAbove = (el: Element): Element | null => el.parentElement?.closest('details:not([open])') ?? null;
 
 /** Whether a closed `<details>` hides `el`: everything in one but its own summary, and never the details itself. */
@@ -35,9 +39,9 @@ const isTabbable = (el: HTMLElement): boolean =>
 function oneRadioPerGroup(els: readonly HTMLElement[], direction: 'next' | 'prev'): HTMLElement[] {
   const groups = new Map<string, HTMLInputElement[]>();
   const keyOf = (el: HTMLElement): string | null => {
-    if (!(el instanceof HTMLInputElement) || el.type !== 'radio' || el.name === '') return null;
-    const form = el.form;
-    return `${form ? [...el.ownerDocument.forms].indexOf(form) : -1}\u0000${el.name}`;
+    const r = el as HTMLInputElement;
+    if (r.localName !== 'input' || r.type !== 'radio' || r.name === '') return null;
+    return `${r.form ? [...r.ownerDocument.forms].indexOf(r.form) : -1}\u0000${r.name}`;
   };
   for (const el of els) {
     const key = keyOf(el);
@@ -70,7 +74,7 @@ const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUM
 export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> {
   const focusedIn = (): HTMLElement | null => {
     const a = activeIn(root);
-    return a instanceof HTMLElement && root.contains(a) ? a : null;
+    return isHtmlElement(a) && root.contains(a) ? a : null;
   };
   const focusEl = (el: HTMLElement, visible: boolean): boolean => {
     el.focus({ focusVisible: visible });
@@ -103,10 +107,10 @@ export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> 
     },
     tabOrder: (direction = 'next') => orderFor(direction),
     subscribeFocus(fn) {
-      const onIn = (e: FocusEvent) => { if (e.target instanceof HTMLElement) fn(e.target); };
+      const onIn = (e: FocusEvent) => { if (isHtmlElement(e.target)) fn(e.target); };
       const onOut = (e: FocusEvent) => {
-        const to = e.relatedTarget;
-        if (!(to instanceof Node) || !root.contains(to)) fn(null);
+        const to = e.relatedTarget as Node | null;
+        if (to?.nodeType === undefined || !root.contains(to)) fn(null);
       };
       root.addEventListener('focusin', onIn);
       root.addEventListener('focusout', onOut);

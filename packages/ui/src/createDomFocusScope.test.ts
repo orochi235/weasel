@@ -129,6 +129,24 @@ describe('createDomFocusScope', () => {
     expect(scope.focused).toBeNull();
   });
 
+  it('reads, moves, and reports focus in a same-origin iframe, grouping its radios', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument!;
+    const root = doc.body.appendChild(doc.createElement('div'));
+    root.innerHTML = `<button id="a">a</button><button id="b">b</button>
+      <input type="radio" name="g" id="g1"><input type="radio" name="g" id="g2">`;
+    const el = (id: string) => doc.getElementById(id)!;
+    const scope = createDomFocusScope(root);
+    const fn = vi.fn();
+    const off = scope.subscribeFocus(fn);
+    expect(scope.tabOrder().map((e) => e.id)).toEqual(['a', 'b', 'g1']);
+    expect(scope.focus(el('a'))).toBe(true);
+    expect(scope.focused).toBe(el('a'));
+    expect(scope.moveFocus('next')).toBe(el('b'));
+    off();
+    expect(fn.mock.calls).toEqual([[el('a')], [el('b')]]);
+  });
+
   it('tells a subscriber what took focus, and null when focus leaves', () => {
     const { el, scope } = mount('<button id="a">a</button>');
     const outside = document.createElement('button');
