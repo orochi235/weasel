@@ -299,8 +299,11 @@ export class TiledSurface {
     }
     // After the owner, which is what resized the buffer this frame — and
     // whatever it just dirtied paints now rather than a frame later.
-    const painting = new Set(frame.dirty);
-    for (const id of this.dirty) painting.add(id);
+    // In registration order, so where tiles overlap, the later one paints over the earlier every time.
+    const painting = new Set<string>();
+    for (const id of this.tiles.keys()) {
+      if (frame.dirty.has(id) || this.dirty.has(id)) painting.add(id);
+    }
     this.dirty.clear();
     paintTiles({ ...frame, dirty: painting }, this.painters);
   }

@@ -32,7 +32,7 @@ function cameraFor(target: AnnotationTarget, { rect, visible }: Placement): View
 export function useOverlayPlacement(
   surface: ReturnType<typeof useSurfaceOptional>,
   tileId: string,
-  redraw: () => void,
+  repaintFor: (visible: ReadonlyMap<string, Rect>) => void,
   registered: boolean,
 ): Placement | null {
   const [placement, setPlacement] = useState<Placement | null>(null);
@@ -49,9 +49,9 @@ export function useOverlayPlacement(
         // tile where it was — after this frame's clear, which leaves a ghost.
         // The shared buffer was cleared if it resized this frame; this pane's
         // own loop has no way to know that.
-        return redraw;
+        return () => repaintFor(frame.visible);
       }),
-    [surface, tileId, redraw],
+    [surface, tileId, repaintFor],
   );
   return registered ? placement : null;
 }

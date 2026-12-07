@@ -1,12 +1,17 @@
 import { type SceneCanvasApi, useLatest } from '@weasel-js/core';
 import { useCallback, useEffect, useInsertionEffect, useRef } from 'react';
+import type { Rect } from '../surface/rect';
 import type { useSurfaceOptional } from '../surface/useSurfaceTile';
+import { annotationTilesOf, overlapGroup } from './overlayOverlap';
 
 /** The pane's hold on its `<SceneCanvas>`: the ref callback that attaches it, and a stable way to ask it to
  *  repaint. */
 export interface OverlayCanvas {
   attach: (api: SceneCanvasApi | null) => void;
+  /** Repaint for a reason of the pane's own: a scroll, a mark changed. */
   redraw: () => void;
+  /** Repaint for a surface frame, which says where every tile shows. */
+  repaintFor: (visible: ReadonlyMap<string, Rect>) => void;
 }
 
 /**
@@ -19,6 +24,10 @@ export interface OverlayCanvas {
  * Only once this pane has painted: a bare `getContext` on a buffer no
  * renderer has opened creates the context without the stencil buffer marks
  * need, and every later request gets that context back.
+ *
+ * A paint of the pane's own clears its rect, erasing what an overlapping pane drew there, so it asks the surface to
+ * repaint every pane overlapping it, which the surface does in registration order: a later-declared target paints
+ * over an earlier one.
  */
 export function useOverlayCanvas(
   surface: ReturnType<typeof useSurfaceOptional>,
@@ -35,15 +44,37 @@ export function useOverlayCanvas(
     painted.current = false;
   }, [canvas]);
   const unsubscribeFrame = useRef<(() => void) | null>(null);
-  const attach = useCallback((api: SceneCanvasApi | null) => {
-    sceneCanvas.current = api;
-    unsubscribeFrame.current?.();
-    unsubscribeFrame.current = api
-      ? api.subscribeFrame(() => {
-          painted.current = true;
-        })
-      : null;
-  }, []);
+  const visible = useRef<ReadonlyMap<string, Rect>>(new Map());
+  const fromSurface = useRef(false);
+  const where = useLatest({ surface, tileId });
+  const attach = useCallback(
+    (api: SceneCanvasApi | null) => {
+      sceneCanvas.current = api;
+      unsubscribeFrame.current?.();
+      unsubscribeFrame.current = api
+        ? api.subscribeFrame(() => {
+            painted.current = true;
+            if (fromSurface.current) {
+              fromSurface.current = false;
+              return;
+            }
+            const { surface: s, tileId: id } = where.current;
+            if (!s) return;
+            const group = overlapGroup(id, visible.current, annotationTilesOf(s));
+            if (group.length > 1) for (const other of group) s.invalidate(other);
+          })
+        : null;
+    },
+    [where],
+  );
+  useEffect(() => {
+    if (!surface) return;
+    const tiles = annotationTilesOf(surface);
+    tiles.add(tileId);
+    return () => {
+      tiles.delete(tileId);
+    };
+  }, [surface, tileId]);
   useEffect(() => {
     if (!surface) return;
     return surface.registerClear(tileId, (size, dpr) => {
@@ -57,5 +88,10 @@ export function useOverlayCanvas(
     });
   }, [canvasRef, surface, tileId]);
   const redraw = useCallback(() => sceneCanvas.current?.requestRedraw(), []);
-  return { attach, redraw };
+  const repaintFor = useCallback((next: ReadonlyMap<string, Rect>) => {
+    visible.current = next;
+    fromSurface.current = true;
+    sceneCanvas.current?.requestRedraw();
+  }, []);
+  return { attach, redraw, repaintFor };
 }

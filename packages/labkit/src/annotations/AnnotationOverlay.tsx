@@ -78,9 +78,9 @@ export function AnnotationOverlay({
   // then, and its box would sit over the expanded one.
   const inScope = useTileInScope(tileId);
   const registered = useOverlayTile(surface, tileId, target.ref);
-  const { attach, redraw } = useOverlayCanvas(surface, tileId, canvas);
+  const { attach, redraw, repaintFor } = useOverlayCanvas(surface, tileId, canvas);
   useWheelHandOff(input, target.ref);
-  const placement = useOverlayPlacement(surface, tileId, redraw, registered);
+  const placement = useOverlayPlacement(surface, tileId, repaintFor, registered);
   const view = useOverlayView(target, placement, redraw);
 
   // A rail tool that makes no marks leaves the pane out of input altogether: no press, no tab stop, no keymap.
