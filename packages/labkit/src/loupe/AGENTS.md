@@ -59,6 +59,9 @@ aims, many at once (at most `MAX_LENSES`, 8). The host owns the `LensScene`
 (`createLensScene`), so it decides whether lenses outlive the overlay, and
 passes a `LensAttachment` saying what they are attached to;
 `VIEWPORT_ATTACHMENT` keeps them still in lab-body px.
+The api the lens actions drive (`createLensApi`) holds Follow reticles and listens to the scene while it does, so a
+host whose scene outlives the api calls `api.dispose()` when it drops it; `useLensApi` builds one for a component's
+life and disposes it on unmount, as `<LabLoupe>` and forge's `ForgeLoupe` do.
 
 A lens is three nodes on the scene's `lenses` layer: the **body** (the bubble,
 whose data carries the lens's `LensSettings`), the **reticle** (the spot it

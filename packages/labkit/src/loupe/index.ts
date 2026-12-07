@@ -37,6 +37,7 @@ export {
 } from './lens/lensActionDefs';
 export type { LensApi, LensApiRefs } from './lens/lensApi';
 export { createLensApi, lensClient, useLensFocus } from './lens/lensApi';
+export { useLensApi } from './lens/useLensApi';
 export {
   addLensOps,
   createLensScene,

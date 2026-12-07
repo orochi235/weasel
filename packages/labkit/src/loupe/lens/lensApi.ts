@@ -145,6 +145,10 @@ export interface LensApi<C> extends LensActionApi<C> {
   latchGlass(on: boolean): void;
   latched(): string | null;
   heldPose(lensId: string): { id: string; pose: RectPose } | null;
+  /** Lets go of every Follow hold and every listener this api put on the scene, leaving the scene's lenses as they
+   *  are; after it, calls that would write or hold do nothing. A host whose scene outlives the api calls it when it
+   *  drops the api. */
+  dispose(): void;
 }
 
 /**
@@ -155,7 +159,8 @@ function createLatch<C>(
   scene: LensScene<C>,
   open: () => string | null,
   close: (lensId: string) => void,
-): Pick<LensApi<C>, 'latched' | 'latchGlass'> {
+): Pick<LensApi<C>, 'latched' | 'latchGlass'> & { dispose(): void } {
+  let disposed = false;
   let latched: string | null = null;
   let unwatch: (() => void) | null = null;
   const setLatched = (lensId: string | null) => {
@@ -172,6 +177,7 @@ function createLatch<C>(
   return {
     latched: up,
     latchGlass(on) {
+      if (disposed) return;
       const lensId = up();
       if (on && lensId === null) setLatched(open());
       else if (!on && lensId !== null) {
@@ -179,12 +185,20 @@ function createLatch<C>(
         close(lensId);
       }
     },
+    dispose() {
+      disposed = true;
+      setLatched(null);
+    },
   };
 }
 
-/** The lens API the lens actions drive, in client px at its edges and the scene's px, through its camera, inside. */
-export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): LensApi<C> {
-  let next = 0;
+/** The Follow holds an api keeps: each held lens's pose override, published again as its aim, size or camera moves. */
+function createFollowHolds<C>(
+  scene: LensScene<C>,
+  attachment: LensAttachment | undefined,
+  frameOf: () => HTMLElement | null,
+  toScene: (client: LoupePoint, frame: HTMLElement) => LoupePoint,
+) {
   // Each held lens, and the aim it was held under: the hold is on the node that aim moves. The pointer is kept in
   // client px, so a camera move re-projects a pointer that has not moved.
   const holds = new Map<
@@ -197,9 +211,7 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       set?: { id: string; pose: RectPose };
     }
   >();
-  const frameOf = () => refs.frame?.current ?? refs.body.current;
-  const toScene = (client: LoupePoint, frame: HTMLElement) =>
-    clientToScene(frame, refs.attachment?.view(), client);
+  let disposed = false;
   // Subscribed only while a lens is held, so an api a host drops leaves no listener on a scene that outlives it.
   let unsubscribe: (() => void) | null = null;
   const release = (lensId: string) => {
@@ -223,7 +235,7 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     const offs = [
       scene.subscribe(refresh),
       scene.overrides.subscribe(refresh),
-      refs.attachment?.subscribe(refresh),
+      attachment?.subscribe(refresh),
     ];
     unsubscribe = () => {
       for (const off of offs) off?.();
@@ -239,8 +251,40 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     held.set = aimed;
     held.hold.set([[aimed.id as never, aimed.pose]]);
   };
+  return {
+    follow(lensId: string, client: LoupePoint) {
+      const frame = frameOf();
+      if (disposed || !frame || aimAt(scene, lensId, toScene(client, frame)) === null) return;
+      const held = holds.get(lensId);
+      if (held) held.client = client;
+      else
+        holds.set(lensId, {
+          hold: scene.overrides.hold(),
+          aim: settingsOf(scene, lensId)?.aim,
+          client,
+        });
+      watch();
+      hold(lensId);
+    },
+    release,
+    heldPose: (lensId: string) => holds.get(lensId)?.set ?? null,
+    dispose() {
+      disposed = true;
+      for (const lensId of [...holds.keys()]) release(lensId);
+    },
+  };
+}
+
+/** The lens API the lens actions drive, in client px at its edges and the scene's px, through its camera, inside. */
+export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): LensApi<C> {
+  let next = 0;
+  let disposed = false;
+  const frameOf = () => refs.frame?.current ?? refs.body.current;
+  const toScene = (client: LoupePoint, frame: HTMLElement) =>
+    clientToScene(frame, refs.attachment?.view(), client);
+  const holds = createFollowHolds(scene, refs.attachment, frameOf, toScene);
   const apply = (ops: readonly Op[]) => {
-    if (ops.length > 0) sceneToAdapter(scene).applyOps([...ops], 'lens');
+    if (!disposed && ops.length > 0) sceneToAdapter(scene).applyOps([...ops], 'lens');
   };
   // A host's scene may outlive an api built over it, so an id is minted past the lenses it already holds.
   const mint = () => {
@@ -257,6 +301,11 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     if (focused !== null && settingsOf(scene, focused)) return focused;
     return lensesOf(scene).at(-1)?.lensId ?? null;
   };
+  const latch = createLatch(
+    scene,
+    () => openGlass(api),
+    (lensId) => closeLens(api, lensId),
+  );
   const api: LensApi<C> = {
     scene,
     current,
@@ -265,7 +314,7 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       const body = refs.body.current;
       const frame = frameOf();
       const count = lensesOf(scene).length;
-      if (!body || !frame || count >= MAX_LENSES) return null;
+      if (disposed || !body || !frame || count >= MAX_LENSES) return null;
       const region = regionOf(body, frame, refs.attachment?.view());
       const client = at ?? refs.pointer.current;
       const reticle = client
@@ -278,22 +327,10 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
     },
     follow(client, named) {
       const lensId = named ?? current();
-      const frame = frameOf();
-      if (lensId === null || !frame) return;
-      if (aimAt(scene, lensId, toScene(client, frame)) === null) return;
-      const held = holds.get(lensId);
-      if (held) held.client = client;
-      else
-        holds.set(lensId, {
-          hold: scene.overrides.hold(),
-          aim: settingsOf(scene, lensId)?.aim,
-          client,
-        });
-      watch();
-      hold(lensId);
+      if (lensId !== null) holds.follow(lensId, client);
     },
-    heldPose: (lensId) => holds.get(lensId)?.set ?? null,
-    unfollow: release,
+    heldPose: holds.heldPose,
+    unfollow: holds.release,
     sourceAvailable: (kind: LensSourceKind) => sourceStatus(refs.sources.current[kind]),
     readoutAvailable: (readout: LensReadout) =>
       readoutStatus(readout, refs.readouts ?? false, refs.sources.current),
@@ -303,11 +340,13 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
         ? (lensId: string) => refs.compare?.current?.(lensId)
         : undefined;
     },
-    ...createLatch(
-      scene,
-      () => openGlass(api),
-      (lensId) => closeLens(api, lensId),
-    ),
+    latched: latch.latched,
+    latchGlass: latch.latchGlass,
+    dispose() {
+      disposed = true;
+      holds.dispose();
+      latch.dispose();
+    },
   };
   return api;
 }

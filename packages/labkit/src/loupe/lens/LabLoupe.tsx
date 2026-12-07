@@ -11,12 +11,13 @@ import type { LensSource } from '../sources/lensSource';
 import { createCloneSource } from './cloneSource';
 import { LensActions } from './LensActions';
 import { LensOverlay } from './LensOverlay';
-import { createLensApi, useLensFocus } from './lensApi';
+import { useLensFocus } from './lensApi';
 import { addLensOps, applyLensOps, createLensScene } from './lensScene';
 import type { LensScene, LensSettings, LoupePoint } from './lensTypes';
 import { useFrameSchedule } from './useFrameSchedule';
 import { useLabBody } from './useLabBody';
 import { useLabSwitch } from './useLabSwitch';
+import { useLensApi } from './useLensApi';
 import { type Remeasurable, useLensRemeasure } from './useLensRemeasure';
 
 /** A plain lab compares nothing, so the opposite preset clears a lens's comparison. */
@@ -72,9 +73,13 @@ export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
     createLabLoupeSources(regions ?? createLensRegions<null>(), clone),
   );
   const sourcesRef = useLatest(sources);
-  const [api] = useState(() =>
-    createLensApi(scene, { body: bodyRef, frame: frameRef, pointer, focus, sources: sourcesRef }),
-  );
+  const api = useLensApi(scene, {
+    body: bodyRef,
+    frame: frameRef,
+    pointer,
+    focus,
+    sources: sourcesRef,
+  });
   useLabSwitch(lab, api, sources);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // Routing comes first, so a lens handed to the clone source is placed before the clone looks again.
