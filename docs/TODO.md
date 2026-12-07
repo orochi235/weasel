@@ -544,8 +544,16 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 - **(P3) [agent] `assignRef` drops what a callback ref returns** (2026-12-06, found fixing scour 254
   `ui.components.part7` D15). `packages/react/src/assignRef.ts` calls a React 19 callback ref and throws its cleanup
-  away, so the ref's cleanup never runs; ActionButton, MenuButton, ItemList, and several of core's canvas components
-  forward refs through it. Closes when the returned cleanup runs on detach, checked beside `assignRef`'s tests.
+  away, so the ref's cleanup never runs. Scour 317 (`ui.components.part5_2` D2) added `attachRef` to
+  `@weasel-js/react`, which keeps the cleanup, and moved ActionButton, ItemList, ReorderHandle, and Ruler onto it.
+  Still on `assignRef`: core's DrawCanvas, SceneViewCanvas, SurfaceCanvas, WorkerSceneView, the scene canvas handle,
+  and BareCanvas, and minimap's MinimapCanvas. Closes when those forward refs with `attachRef` and a forwarded callback
+  ref's cleanup runs on detach.
+
+- **(P3) [agent] BarAlong measures its reorder without `about`** (2026-12-06, found fixing scour 317
+  `ui.components.part5_2` D17). Its reorder calls `positionAt` with no `about`, so a pointer on a closed seam may jump
+  rows the way D17's `ReorderLine.pointer` did before it took `about`. Closes when BarAlong passes `about` and a drag
+  across a seam keeps its row, with a test.
 
 - **(P3) [agent] `useClockLoop` counts an unreported target as on screen** (2026-12-06, found fixing scour 264
   `react.hooks` D6). `packages/clock/src/useClockLoop.ts` treats a target its IntersectionObserver hasn't reported on
