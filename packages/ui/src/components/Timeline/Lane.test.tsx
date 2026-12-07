@@ -392,6 +392,14 @@ describe('Lane in graph mode', () => {
     expect(onInsert).toHaveBeenCalledTimes(1);
   });
 
+  it('takes graphed keys and segments wholly outside the window out of the tab order', () => {
+    const four = { kind: 'sampled', label: 'x', keys: [0, 100, 600, 900].map((t) => ({ t, value: 0 })), onTick: () => {} } as Track;
+    render(<Lane {...base} mode="graph" window={{ from: 300, to: 800 }} row={laneOf(four)} />);
+    expect([...graphKeys()].map((k) => k.getAttribute('tabindex'))).toEqual(['-1', '-1', '0', '-1']);
+    const segments = [...document.querySelectorAll('[data-segment-index]')].map((k) => k.getAttribute('tabindex'));
+    expect(segments).toEqual(['-1', '0', '0']);
+  });
+
   it('draws a curve for a numeric sampled track', () => {
     render(<Lane {...base} mode="graph" row={laneOf(sampled)} />);
     expect(document.querySelector('[data-curve-element="curve"]')).toBeInTheDocument();

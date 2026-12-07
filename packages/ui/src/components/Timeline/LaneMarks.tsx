@@ -8,7 +8,7 @@ import type { LaneRow } from './lanes';
 export type { MarkHold };
 
 /** One focusable segment per pair of neighboring keys, named by the key it runs into, cut to the window so no part of it
- *  hangs into the label column. */
+ *  hangs into the label column. One wholly outside the window leaves the tab order. */
 export function SegmentMarks({ times, label, offset, win, mark, selectedSegment, onSelectSegment }: {
   /** The row's key times, the same list its key marks are drawn from. */
   times: readonly number[];
@@ -25,17 +25,19 @@ export function SegmentMarks({ times, label, offset, win, mark, selectedSegment,
     <>
       {times.slice(1).map((t, idx) => {
         const i = idx + 1;
+        const from = times[i - 1] + offset;
         return (
           <div
             key={`seg-${i}`}
             role="button"
             {...mark}
+            tabIndex={t + offset < win.from || from > win.to ? -1 : mark.tabIndex}
             aria-label={`${label} segment into ${markTimeText(t + offset, locale)}`}
             aria-current={selectedSegment === i ? 'true' : undefined}
             data-testid="timeline-segment"
             data-segment-index={i}
             className={s.segment}
-            style={windowRun(win, times[i - 1] + offset, t + offset)}
+            style={windowRun(win, from, t + offset)}
             onClick={() => onSelectSegment?.(i)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectSegment?.(i); } }}
           />
@@ -45,8 +47,8 @@ export function SegmentMarks({ times, label, offset, win, mark, selectedSegment,
   );
 }
 
-/** One focusable mark per key or event on a row, at its time. One outside the window takes no presses: the part the
- *  track's clip margin still draws hangs over the label column or past the track's end. */
+/** One focusable mark per key or event on a row, at its time. One outside the window takes no presses and leaves the tab
+ *  order: the part the track's clip margin still draws hangs over the label column or past the track's end. */
 export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, onKeyPointerDown, onKeyDown }: {
   row: LaneRow;
   times: readonly number[];
@@ -67,6 +69,7 @@ export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, 
           key={i}
           role="button"
           {...mark}
+          tabIndex={inWindow(win, t + row.offset) ? mark.tabIndex : -1}
           aria-label={`${row.label} ${event ? 'event' : 'key'} at ${markTimeText(t + row.offset, locale)}`}
           aria-current={selection === i ? 'true' : undefined}
           data-testid={event ? 'timeline-event' : 'timeline-key'}

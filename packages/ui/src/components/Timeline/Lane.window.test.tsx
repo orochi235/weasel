@@ -28,6 +28,12 @@ describe('Lane marks at the window edges', () => {
     expect(off).toEqual(['true', null, null, null, 'true']);
   });
 
+  it('takes keys and segments wholly outside the window out of the tab order', () => {
+    render(<Lane {...base} row={buildLanes([sampled([200, 500, 1500, 2500, 2600])], new Set())[0]!} />);
+    expect(screen.getAllByTestId('timeline-key').map((k) => k.tabIndex)).toEqual([-1, -1, 0, -1, -1]);
+    expect(screen.getAllByTestId('timeline-segment').map((k) => k.tabIndex)).toEqual([-1, 0, 0, -1]);
+  });
+
   it('cuts a segment that starts before the window at its start', () => {
     render(<Lane {...base} row={buildLanes([sampled([500, 1500, 2500])], new Set())[0]!} />);
     const [into, out] = screen.getAllByTestId('timeline-segment');

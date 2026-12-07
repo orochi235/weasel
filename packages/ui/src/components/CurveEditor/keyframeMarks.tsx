@@ -30,10 +30,19 @@ function segmentBand(keys: readonly Keyframe<number>[], seg: number, ctx: LayerR
   );
 }
 
-/** One focusable target over each segment, named by the key it runs into. */
+/** Whether `x` lies in the plot's span of x, either end included. */
+function shownX(ctx: LayerRenderCtx, x: number): boolean {
+  const { xMin, xMax } = ctx.modelRange;
+  return x >= Math.min(xMin, xMax) && x <= Math.max(xMin, xMax);
+}
+
+/** One focusable target over each segment, named by the key it runs into; one wholly off the plot leaves the tab order. */
 function segmentTargets(
   segments: readonly PlotPoint[][], keys: readonly Keyframe<number>[], seg: number | null, names: KeyframeNames, mark: MarkHold,
+  ctx: LayerRenderCtx,
 ): ReactNode[] {
+  const { xMin, xMax } = ctx.modelRange;
+  const [lo, hi] = [Math.min(xMin, xMax), Math.max(xMin, xMax)];
   return segments.map((pts, i) => (
     <path
       key={`seg-${i + 1}`}
@@ -41,6 +50,7 @@ function segmentTargets(
       d={pathThrough(pts)}
       role="button"
       {...mark}
+      tabIndex={Math.max(keys[i].t, keys[i + 1].t) < lo || Math.min(keys[i].t, keys[i + 1].t) > hi ? -1 : mark.tabIndex}
       aria-label={`${names.label} segment into ${names.formatX(keys[i + 1].t)}`}
       aria-current={seg === i + 1 ? 'true' : undefined}
       data-segment-index={i + 1}
@@ -77,7 +87,8 @@ function bezierHandles(state: KeyframeLayerState, bezier: Bezier, ctx: LayerRend
   );
 }
 
-/** One focusable diamond per committed key, the one being dragged marked so, and one outside `played` marked past. */
+/** One focusable diamond per committed key, the one being dragged marked so, one outside `played` marked past, and one
+ *  off the plot out of the tab order. */
 function keyMarks(
   state: KeyframeLayerState, ctx: LayerRenderCtx, names: KeyframeNames, mark: MarkHold, played: readonly [number, number] | undefined,
 ): ReactNode[] {
@@ -90,6 +101,7 @@ function keyMarks(
       half={ctx.handleHalf('--wzl-handle-size')}
       role="button"
       {...mark}
+      tabIndex={shownX(ctx, k.t) ? mark.tabIndex : -1}
       aria-label={`${names.label} key at ${names.formatX(k.t)}`}
       aria-keyshortcuts={ARROW_KEYSHORTCUTS}
       aria-current={state.selectedKey === i ? 'true' : undefined}
@@ -131,7 +143,7 @@ export function keyframeMarks(
     <>
       {seg !== null && seg >= 1 && seg < shown.length ? segmentBand(shown, seg, ctx) : null}
       {curve.length > 1 ? <path data-curve-element="curve" className={s.curve} d={pathThrough(curve)} /> : null}
-      {segmentTargets(segments, shown, seg, names, mark)}
+      {segmentTargets(segments, shown, seg, names, mark, ctx)}
       {bezier ? bezierHandles(preview, bezier, ctx, names, mark) : null}
       {keyMarks(state, ctx, names, mark, played)}
       {state.drag?.kind === 'key' ? keyGhost(state.drag, ctx) : null}
