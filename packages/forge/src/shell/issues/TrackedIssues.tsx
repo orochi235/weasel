@@ -56,6 +56,8 @@ export function TrackedIssues({
     setListedFor(asking);
     setListing(LISTING);
   }
+  const [asked, setAsked] = useState(0);
+  const askAgain = () => setAsked((n) => n + 1);
   useEffect(() => {
     const abort = new AbortController();
     fetchIssues(base, component, abort.signal).then(
@@ -71,7 +73,20 @@ export function TrackedIssues({
       },
     );
     return () => abort.abort();
-  }, [base, component]);
+  }, [base, component, asked]);
+
+  // The checkout moves under an open panel (a commit, a branch switch), so it is asked again on coming back to the page.
+  useEffect(() => {
+    const again = () => {
+      if (document.visibilityState === 'visible') setAsked((n) => n + 1);
+    };
+    window.addEventListener('focus', again);
+    document.addEventListener('visibilitychange', again);
+    return () => {
+      window.removeEventListener('focus', again);
+      document.removeEventListener('visibilitychange', again);
+    };
+  }, []);
 
   const report = (made: IssueReport): string | undefined => {
     if (!answer?.repo) return undefined;
@@ -101,6 +116,7 @@ export function TrackedIssues({
         ? { issues: listing.issues, ...(listing.more ? { moreHref: listing.more } : {}) }
         : { listNote: listing.note })}
       {...(answer?.repo ? { onReport: report } : {})}
+      onOpenReport={askAgain}
     />
   );
 }

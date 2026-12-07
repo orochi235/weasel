@@ -1,6 +1,6 @@
 import { LabContext, type LabContextValue } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { IssuesAnswer } from '../../vite/issues/answer';
@@ -133,6 +133,29 @@ describe('TrackedIssues', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
     expect(screen.getByRole('button', { name: 'Report' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('names the commit checked out when the report opens, not when the panel first listed', async () => {
+    serve({ ...CHECKOUT, issues: [] });
+    const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window);
+    mount();
+    await screen.findByText('No open issues for Slider.');
+    const later = serve({ ...CHECKOUT, commit: 'def5678', issues: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue…' }));
+    await waitFor(() => expect(later).toHaveBeenCalled());
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Thumb drifts' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    expect(new URL(open.mock.calls[0]![0] as string).searchParams.get('body')).toContain('**Commit:** def5678');
+  });
+
+  it('asks for the checkout again when the page regains focus', async () => {
+    serve({ ...CHECKOUT, issues: [] });
+    mount();
+    await screen.findByText('No open issues for Slider.');
+    const later = serve({ ...CHECKOUT, issues: [] });
+    fireEvent.focus(window);
+    await waitFor(() => expect(later).toHaveBeenCalled());
   });
 
   it('keeps Report disabled when the checkout names no GitHub repository', async () => {
