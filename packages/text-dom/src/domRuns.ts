@@ -10,9 +10,10 @@ import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor,
 import { cssFontFamily } from '@weasel-js/font';
 import { deepEqual } from '@weasel-js/registry';
 import {
-  BOLD_ATTR, EMPTY_STYLE, FILL_ATTR, FONT_SCALE_ATTR, fontScalePercent, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, ROTATE_ATTR, STROKE_ATTR, styleEquals,
-  styleStateFromElement, toRun, writeRise, type StyleState,
+  BOLD_ATTR, EMPTY_STYLE, FILL_ATTR, FONT_SCALE_ATTR, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, ROTATE_ATTR, STROKE_ATTR, styleEquals,
+  styleStateFromElement, toRun, type StyleState,
 } from './runStyle';
+import { nodeEms, writeRise } from './runSizeCss';
 
 import { appendOverlayText } from './overlayBreaks';
 import { walkOverlayNodes } from './overlayLines';
@@ -95,9 +96,9 @@ export function runsToDom(
       if (run.bold) span.setAttribute(BOLD_ATTR, '');
     } else if (run.bold) span.style.fontWeight = '700';
     if (run.italic != null) span.style.fontStyle = run.italic ? 'italic' : 'normal';
-    // An absolute size wins over a relative one, as it does in `resolveRuns`.
+    // An absolute size wins over a relative one, as it does in `resolveRuns`, and a relative one scales the node's.
     if (run.fontSize != null) setLength(span, 'fontSize', [FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR], run.fontSize);
-    else if (run.fontScale != null) span.style.fontSize = fontScalePercent(run.fontScale);
+    else if (run.fontScale != null) span.style.fontSize = nodeEms(run.fontScale);
     if (run.fontScale != null) span.setAttribute(FONT_SCALE_ATTR, String(run.fontScale));
     if (run.fontFamily != null) {
       span.style.fontFamily = cssFontFamily(run.fontFamily, face.fontWeight, face.fontStyle);
