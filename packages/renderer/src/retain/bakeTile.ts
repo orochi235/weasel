@@ -28,12 +28,12 @@ function drawTile(
   const renderTarget = { pass, fragOrigin: [0, 0] as const, window };
   gpu.beginFrame();
   gpu.beginPass({ ...pass, ...(clear ? { clear: { color: true, stencil: true } } : {}) });
-  const ctx: DrawContext = {
-    ...contextFor(renderTarget),
-    widthCss: size, heightCss: size, deviceWidth: size, deviceHeight: size,
-    projection: windowProjection(window, 1),
-  };
   try {
+    const ctx: DrawContext = {
+      ...contextFor(renderTarget),
+      widthCss: size, heightCss: size, deviceWidth: size, deviceHeight: size,
+      projection: windowProjection(window, 1),
+    };
     drawStream(ctx, commands, [], [], ctx.stats ?? { drawCalls: 0 });
   } finally {
     gpu.endPass();
