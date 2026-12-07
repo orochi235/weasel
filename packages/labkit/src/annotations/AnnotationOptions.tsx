@@ -3,12 +3,12 @@ import { useToolOptionParams } from '@weasel-js/routing/react';
 import { ToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { useDeferredValue } from 'react';
 import { useLabChromeContext } from '../chrome/LabChrome';
+import { useLabCommandsOptional } from '../lab/LabContext';
 import { PersistedFloatingPanel } from '../primitives/PersistedFloatingPanel';
 import type { TrialTool } from '../tools/types';
 import { useLabMarkStores } from './labMarkStores';
 import { useMarkGesture } from './markGesture';
-import { type MarkStyleField, markHasField, selectionStyle } from './selectionStyle';
-import type { Annotation, AnnotationsApi } from './types';
+import { selectionBar, selectionToRestyle } from './paletteSelection';
 import { useLabToolOptionValues } from './useLabToolOptions';
 
 /** Props for `<AnnotationOptions>`. */
@@ -17,31 +17,16 @@ export interface AnnotationOptionsProps {
   tools: readonly TrialTool[];
 }
 
-interface Selected {
-  store: AnnotationsApi;
-  mark: Annotation;
-}
-
-function selectedMarks(stores: readonly AnnotationsApi[]): Selected[] {
-  const out: Selected[] = [];
-  for (const store of stores) {
-    for (const id of store.selection()) {
-      const mark = store.get(id);
-      if (mark) out.push({ store, mark });
-    }
-  }
-  return out;
-}
-
 /**
  * The lab's floating options palette. With a tool that declares options, it draws them: the style the next mark is
- * drawn in. With Select and marks selected, in any trial, it draws their style and restyles them. Otherwise it is
- * not there.
+ * drawn in. With Select and marks selected, it draws their style and restyles them: in one trial, the focused one
+ * where several have a selection. Otherwise it is not there.
  */
 export function AnnotationOptions({ tools }: AnnotationOptionsProps) {
   const { activeToolId } = useLabChromeContext();
   const values = useLabToolOptionValues();
   const stores = useLabMarkStores();
+  const focusedTrialId = useLabCommandsOptional()?.focusedTrialId ?? null;
   const tool = tools.find((t) => t.id === activeToolId);
   const options = tool?.options;
   const params = useToolOptionParams(options && tool, values);
@@ -57,7 +42,10 @@ export function AnnotationOptions({ tools }: AnnotationOptionsProps) {
           onChange: (path: string, value: unknown) =>
             setToolOption(tool.id, options, values, path, value),
         }
-      : selectionBar(activeToolId === 'select' ? selectedMarks(stores) : [], gesture);
+      : selectionBar(
+          activeToolId === 'select' ? selectionToRestyle(stores, focusedTrialId) : null,
+          gesture,
+        );
   // Mounted a render late: a tool or a selection set while a trial lays out arrives inside that layout's
   // ResizeObserver callback, and the panel's own observer begun there is reported as a loop.
   const shown = useDeferredValue(bar !== null);
@@ -71,25 +59,4 @@ export function AnnotationOptions({ tools }: AnnotationOptionsProps) {
       <ToolOptionsBar {...bar} />
     </PersistedFloatingPanel>
   );
-}
-
-/** The bar for Select's selection: its marks' style, restyling every mark that has the field edited. */
-function selectionBar(selected: Selected[], gesture: (field: string, ids: string) => string) {
-  const style = selectionStyle(selected.map((s) => s.mark));
-  if (!style) return null;
-  const ids = selected.map((s) => s.mark.id).join(' ');
-  return {
-    label: selected.length === 1 ? 'Mark' : `${selected.length} marks`,
-    schema: style.schema,
-    values: style.values,
-    mixed: style.mixed,
-    onChange: (path: string, value: unknown) => {
-      const field = path as MarkStyleField;
-      const coalesceKey = gesture(field, ids);
-      for (const { store, mark } of selected) {
-        if (markHasField(mark.kind, field))
-          store.update(mark.id, { [field]: value }, { coalesceKey });
-      }
-    },
-  };
 }
