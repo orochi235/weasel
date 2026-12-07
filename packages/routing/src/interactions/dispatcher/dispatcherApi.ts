@@ -207,7 +207,9 @@ export interface Dispatcher {
    * but returns an empty handle at `start()` (runtime bail) makes the real
    * dispatch fall through to the next candidate; prediction cannot see that
    * and reports the bailing action. Keep `enabled()` accurate on actions
-   * that rely on prediction (hover cursors).
+   * that rely on prediction (hover cursors). Likewise a wheel that a gesture
+   * in flight claims through its handle's `onWheel` is predicted as the
+   * bindings alone would take it: asking `onWheel` would run it.
    */
   resolveOnly(event: InputEvent, ctx: DispatcherContext): ResolveOnlyResult | null;
 
