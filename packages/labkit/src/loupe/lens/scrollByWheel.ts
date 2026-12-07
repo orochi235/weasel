@@ -34,9 +34,16 @@ function canMove(
   } else if (!SCROLLS.has(style[axis])) return false;
   // A body whose overflow went to the viewport is no scroll container itself.
   else if (el === doc.body && bodyLendsOverflow(doc)) return false;
-  // An RTL box's scrollLeft runs from -room at its left end to 0 at its right.
-  const from = axis === 'overflowX' && style.direction === 'rtl' ? at + room : at;
+  const from = endsAtOrigin(style, axis) ? at + room : at;
   return delta > 0 ? from < room - 0.5 : from > 0.5;
+}
+
+/** Whether `axis` scrolls from its far end, its offset running from -room to 0: an RTL box's sideways, a
+ *  `row-reverse` flex box's sideways (both together cancel), and a `column-reverse` flex box's down. */
+function endsAtOrigin(style: CSSStyleDeclaration, axis: Axis): boolean {
+  const flex = style.display === 'flex' || style.display === 'inline-flex';
+  if (axis === 'overflowY') return flex && style.flexDirection === 'column-reverse';
+  return (style.direction === 'rtl') !== (flex && style.flexDirection === 'row-reverse');
 }
 
 /** The next element out in the flat tree, through a slot, a shadow root's host and out of a same-origin frame, as a
