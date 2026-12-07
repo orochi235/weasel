@@ -10,10 +10,17 @@ import {
   normalizeDocument,
   parseStored,
   quarantineDocument,
+  quarantineKey,
   readLegacyDocument,
   runMigrations,
 } from './document';
-import { documentOfRecords, type LabMeta, META_RECORD, recordsOfDocument } from './labRecords';
+import {
+  documentOfRecords,
+  type LabMeta,
+  META_RECORD,
+  parseRecordName,
+  recordsOfDocument,
+} from './labRecords';
 import type { OpenLabStoreOptions } from './openLabStore';
 import type { LabDocument, LabMode } from './types';
 
@@ -64,14 +71,22 @@ async function foldOldStorage(
 
   let raw: unknown;
   let oldKeys: string[];
+  let theirs: Set<string>;
   try {
-    const stored = await storage.get(labDocumentKey(storageKey));
+    theirs = await othersRecords(
+      storage,
+      [labDocumentKey(storageKey), quarantineKey(storageKey), ...legacyKeys(storageKey)],
+      records.prefix,
+    );
+    const get = (key: string): Promise<unknown> =>
+      theirs.has(key) ? Promise.resolve(undefined) : storage.get(key);
+    const stored = await get(labDocumentKey(storageKey));
     if (stored !== undefined) {
       raw = stored;
       oldKeys = [labDocumentKey(storageKey)];
     } else {
-      raw = await readLegacyDocument((key) => storage.get(key), storageKey, mode);
-      oldKeys = legacyKeys(storageKey);
+      raw = await readLegacyDocument(get, storageKey, mode);
+      oldKeys = legacyKeys(storageKey).filter((key) => !theirs.has(key));
       if (raw === null) return emptyLab(mode);
     }
   } catch (error) {
@@ -84,7 +99,10 @@ async function foldOldStorage(
   }
 
   const setAside = async (value: unknown, why: string, error?: unknown): Promise<ReadLab> => {
-    if (await quarantineDocument(storage, storageKey, value)) {
+    const quarantined =
+      !theirs.has(quarantineKey(storageKey)) &&
+      (await quarantineDocument(storage, storageKey, value));
+    if (quarantined) {
       console.warn(`[labkit] ${why}; quarantined it and starting empty`, error);
       await deleteConfirmed(storage, oldKeys);
       records.set(META_RECORD, { version: CURRENT_DOCUMENT_VERSION, mode } satisfies LabMeta);
@@ -138,6 +156,25 @@ async function foldOldStorage(
     records.stopWriting();
   }
   return { doc, orders: ordersOf(doc) };
+}
+
+/** Which of `keys`, a lab's keys from before records, are another lab's live records: `lk:<E>:<name>`,
+ *  where `E` is not this lab's encoded key, `name` is a record name, and `lk:<E>:meta` is stored. The
+ *  old keys were never encoded, so a storage key holding `:` or `%` can name one. */
+async function othersRecords(
+  storage: StorageAdapter,
+  keys: string[],
+  prefix: string,
+): Promise<Set<string>> {
+  const theirs = new Set<string>();
+  for (const key of keys) {
+    const end = key.indexOf(':', 'lk:'.length);
+    if (!key.startsWith('lk:') || end < 0) continue;
+    const owner = key.slice(0, end + 1);
+    if (owner === prefix || !parseRecordName(key.slice(owner.length))) continue;
+    if ((await storage.get(owner + META_RECORD)) !== undefined) theirs.add(key);
+  }
+  return theirs;
 }
 
 /** Write `entries` and read every one back; `meta`, which says the records are whole, goes down

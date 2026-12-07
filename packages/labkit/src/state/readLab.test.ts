@@ -50,3 +50,39 @@ describe('folding old storage — a record that does not land', () => {
     await again.close();
   });
 });
+
+describe("folding old storage — keys that are another lab's records", () => {
+  it('leaves lab a\'s trial "layout" alone when lab a:trial looks for its old layout there', async () => {
+    const backing = new Map<string, unknown>();
+    const a = await openLabStore({ storageKey: 'a', storage: createMemoryAdapter(backing) });
+    a.store.getState().addTrial(trial('layout', { state: { n: 1 } }));
+    await a.close();
+    const key = labPrefix('a') + trialRecord('layout');
+    const kept = structuredClone(backing.get(key));
+
+    const other = await openLabStore({
+      storageKey: 'a:trial',
+      storage: createMemoryAdapter(backing),
+    });
+    expect(other.store.getState().layout).toEqual({});
+    await other.close();
+    expect(backing.get(key)).toEqual(kept);
+  });
+
+  it("leaves lab a:b's layout alone when lab a%3Ab looks for its old layout there", async () => {
+    const backing = new Map<string, unknown>();
+    const ab = await openLabStore({ storageKey: 'a:b', storage: createMemoryAdapter(backing) });
+    ab.store.getState().setLayout({ x: { h: 2 } });
+    await ab.close();
+    const key = `${labPrefix('a:b')}layout`;
+    expect(key).toBe('lk:a%3Ab:layout');
+
+    const other = await openLabStore({
+      storageKey: 'a%3Ab',
+      storage: createMemoryAdapter(backing),
+    });
+    expect(other.store.getState().layout).toEqual({});
+    await other.close();
+    expect(backing.get(key)).toEqual({ x: { h: 2 } });
+  });
+});
