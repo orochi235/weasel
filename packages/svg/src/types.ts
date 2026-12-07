@@ -15,33 +15,7 @@ import type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom } from './animat
 
 export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint } from './animationTypes';
 
-/**
- * Opaque pass-through bag for namespaced XML content. The package does not
- * interpret it; attributes and child elements in a *declared* XML namespace
- * round-trip losslessly through parse → serialize.
- *
- * Keyed by namespace prefix. The URI is the canonical identifier and is
- * supplied via `ParseOptions.namespaces` / `SerializeOptions.namespaces`.
- */
-export interface NamespaceMeta {
-  [prefix: string]: {
-    /** Local-name → string-value map for attributes in this namespace. */
-    attrs?: Record<string, string>;
-    /** Child elements in this namespace, keyed by local name. An array
-     *  because siblings can share a tag. */
-    elements?: Record<string, NamespacedElement[]>;
-  };
-}
-
-/** Opaque structured representation of a namespaced element. */
-export interface NamespacedElement {
-  /** Attribute name → string-value: the local name, or `prefix:local` for one in a declared namespace or `xml`. */
-  attrs: Record<string, string>;
-  /** Text content, when the element contains only text (no child elements). */
-  text?: string;
-  /** Nested namespaced children, keyed by local name, or `prefix:local` for one in another namespace than this element's (recursive). */
-  children?: Record<string, NamespacedElement[]>;
-}
+export type { NamespaceMeta, NamespacedContent, NamespacedElement } from './namespaceMeta';
 
 /**
  * 2x3 affine matrix in SVG's `matrix(a b c d e f)` order, mapping

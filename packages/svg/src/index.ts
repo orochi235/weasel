@@ -59,6 +59,7 @@ export {
 } from './fromKit';
 export type {
   NamespaceMeta,
+  NamespacedContent,
   NamespacedElement,
   ParseOptions,
   ParseResult,

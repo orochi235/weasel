@@ -2,7 +2,7 @@
 
 import { getOwn, setOwn } from '@weasel-js/registry';
 
-import type { NamespaceMeta, NamespacedElement } from './types';
+import type { NamespaceMeta, NamespacedContent, NamespacedElement } from './types';
 import { NESTING_LIMIT } from './nestingLimit';
 
 /** `record[key]` as an own entry, made with `make` where it holds none: a name read from the file may be
@@ -13,6 +13,53 @@ function ownSlot<V>(record: Record<string, V>, key: string, make: () => NoInfer<
   const made = make();
   setOwn(record, key, made);
   return made;
+}
+
+/** Put `el` under `key` in `record`, and say where: a reference {@link NamespacedContent} can hold. */
+function pushChild(record: Record<string, NamespacedElement[]>, key: string, el: NamespacedElement): NamespacedContent {
+  const list = ownSlot(record, key, () => []);
+  list.push(el);
+  return { child: key, index: list.length - 1 };
+}
+
+/** `pieces`, where grouping them as `text` and children keyed by name would lose their order: text between
+ *  elements, or elements of one name with another between them. */
+function orderedContent(pieces: readonly NamespacedContent[]): NamespacedContent[] | undefined {
+  const refs = pieces.flatMap((p) => ('child' in p ? [p.child] : []));
+  const mixed = refs.length > 0 && pieces.some((p) => 'text' in p && p.text.trim() !== '');
+  const seen = new Set<string>();
+  const apart = refs.some((name, i) => {
+    const back = i > 0 && refs[i - 1] !== name && seen.has(name);
+    seen.add(name);
+    return back;
+  });
+  return mixed || apart ? [...pieces] : undefined;
+}
+
+/** Each bucket of `meta` given its `content`, where its elements' order is not theirs grouped by name. */
+function withBucketOrder(meta: NamespaceMeta, order: Map<string, NamespacedContent[]>): NamespaceMeta {
+  for (const [prefix, pieces] of order) {
+    const content = orderedContent(pieces);
+    if (content) ownSlot(meta, prefix, () => ({})).content = content;
+  }
+  return meta;
+}
+
+/** Read `el`'s child elements in a declared namespace into `meta`'s buckets, in order. */
+function collectChildElements(
+  el: Element, meta: NamespaceMeta, uriToPrefix: Map<string, string>, onWarn: (m: string) => void,
+): void {
+  const order = new Map<string, NamespacedContent[]>();
+  for (let i = 0; i < el.children.length; i++) {
+    const c = el.children[i];
+    if (!c.namespaceURI) continue;
+    const prefix = uriToPrefix.get(c.namespaceURI);
+    if (!prefix) continue;
+    const bucket = ownSlot(meta, prefix, () => ({}));
+    const at = pushChild((bucket.elements ??= {}), c.localName, collectNamespacedElement(c, uriToPrefix, onWarn));
+    order.set(prefix, [...(order.get(prefix) ?? []), at]);
+  }
+  withBucketOrder(meta, order);
 }
 
 export function collectDocumentMeta(
@@ -36,20 +83,15 @@ export function collectDocumentMeta(
   // Root-level namespaced child elements. The body of these is collected
   // recursively as a generic XML-element tree; geometry inside them is NOT
   // promoted to SvgNodes (that's the consumer's job if they want it).
-  for (let i = 0; i < root.children.length; i++) {
-    const c = root.children[i];
-    if (!c.namespaceURI) continue;
-    const prefix = uriToPrefix.get(c.namespaceURI);
-    if (!prefix) continue;
-    const bucket = ownSlot(meta, prefix, () => ({}));
-    const list = ownSlot((bucket.elements ??= {}), c.localName, () => []);
-    list.push(collectNamespacedElement(c, uriToPrefix, onWarn));
-  }
+  collectChildElements(root, meta, uriToPrefix, onWarn);
 
   return Object.keys(meta).length > 0 ? meta : undefined;
 }
 
 const XML_NS = 'http://www.w3.org/XML/1998/namespace';
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+const CDATA_NODE = 4;
 
 /** `el` and what it holds, `depth` levels down from the metadata's top, which is 1. */
 function collectNamespacedElement(
@@ -73,9 +115,14 @@ function collectNamespacedElement(
   }
 
   let hasChildElements = false;
-  for (let i = 0; i < el.children.length; i++) {
-    const c = el.children[i];
-    if (!c.namespaceURI) continue;
+  const pieces: NamespacedContent[] = [];
+  for (let node = el.firstChild; node; node = node.nextSibling) {
+    if (node.nodeType === TEXT_NODE || node.nodeType === CDATA_NODE) {
+      pieces.push({ text: node.nodeValue ?? '' });
+      continue;
+    }
+    const c = node as Element;
+    if (node.nodeType !== ELEMENT_NODE || !c.namespaceURI) continue;
     const prefix = uriToPrefix.get(c.namespaceURI);
     if (!prefix) continue;  // child in undeclared NS: drop
     hasChildElements = true;
@@ -85,13 +132,14 @@ function collectNamespacedElement(
     }
     // A child in another namespace than its parent's keeps its prefix, so it is written back in its own.
     const key = c.namespaceURI === el.namespaceURI ? c.localName : `${prefix}:${c.localName}`;
-    const list = ownSlot((result.children ??= {}), key, () => []);
-    list.push(collectNamespacedElement(c, uriToPrefix, onWarn, depth + 1));
+    pieces.push(pushChild((result.children ??= {}), key, collectNamespacedElement(c, uriToPrefix, onWarn, depth + 1)));
   }
 
   if (!hasChildElements && el.textContent != null && el.textContent.trim() !== '') {
     result.text = el.textContent;
   }
+  const content = orderedContent(pieces);
+  if (content) result.content = content;
 
   return result;
 }
@@ -114,14 +162,6 @@ export function collectElementMeta(
   }
   // Namespaced child elements on a *standard* SVG element (e.g. a <g>) are
   // also surfaced under elements[] in the same shape used at the root.
-  for (let i = 0; i < el.children.length; i++) {
-    const c = el.children[i];
-    if (!c.namespaceURI) continue;
-    const prefix = uriToPrefix.get(c.namespaceURI);
-    if (!prefix) continue;
-    const bucket = ownSlot(meta, prefix, () => ({}));
-    const list = ownSlot((bucket.elements ??= {}), c.localName, () => []);
-    list.push(collectNamespacedElement(c, uriToPrefix, onWarn));
-  }
+  collectChildElements(el, meta, uriToPrefix, onWarn);
   return Object.keys(meta).length > 0 ? meta : undefined;
 }

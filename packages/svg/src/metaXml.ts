@@ -2,7 +2,7 @@
 
 import { getOwn, escapeAttr, escapeText } from '@weasel-js/registry';
 
-import type { NamespaceMeta, NamespacedElement } from './types';
+import type { NamespaceMeta, NamespacedContent, NamespacedElement } from './types';
 
 /** Whether `prefix` is bound in the document written: one of `namespaces`, or `xml`, which is always bound. */
 function isBound(prefix: string, namespaces: Record<string, string>): boolean {
@@ -21,18 +21,35 @@ function namespacedElementXml(
     attrs.push(`${name}="${escapeAttr(value)}"`);
   }
   const head = attrs.length > 0 ? `<${prefix}:${localName} ${attrs.join(' ')}>` : `<${prefix}:${localName}>`;
+  const child = (key: string, one: NamespacedElement): string => {
+    const colon = key.indexOf(':');
+    const [childPrefix, childLocal] = colon < 0 ? [prefix, key] : [key.slice(0, colon), key.slice(colon + 1)];
+    return isBound(childPrefix, namespaces) ? namespacedElementXml(childPrefix, childLocal, one, namespaces) : '';
+  };
   let body = '';
-  if (el.children) {
-    for (const [childName, list] of Object.entries(el.children)) {
-      const colon = childName.indexOf(':');
-      const [childPrefix, childLocal] = colon < 0 ? [prefix, childName] : [childName.slice(0, colon), childName.slice(colon + 1)];
-      if (!isBound(childPrefix, namespaces)) continue;
-      for (const child of list) body += namespacedElementXml(childPrefix, childLocal, child, namespaces);
-    }
+  if (el.content) body = contentXml(el.content, el.children, child);
+  else if (el.children) {
+    for (const [key, list] of Object.entries(el.children)) for (const one of list) body += child(key, one);
   } else if (el.text != null) {
     body = escapeText(el.text);
   }
   return `${head}${body}</${prefix}:${localName}>`;
+}
+
+/** `content` as XML: its text escaped, and each element it references in `children` written by `child`. */
+function contentXml(
+  content: readonly NamespacedContent[], children: Record<string, NamespacedElement[]> | undefined,
+  child: (key: string, el: NamespacedElement) => string,
+): string {
+  let out = '';
+  for (const piece of content) {
+    if ('text' in piece) out += escapeText(piece.text);
+    else {
+      const el = children && getOwn(children, piece.child)?.[piece.index];
+      if (el) out += child(piece.child, el);
+    }
+  }
+  return out;
 }
 
 /** Each `prefix:name="value"` attribute `meta` holds, in `namespaces`' order. */
@@ -60,9 +77,9 @@ export function metaElementsXml(meta: NamespaceMeta | undefined, namespaces: Rec
   for (const prefix of Object.keys(namespaces)) {
     const bucket = getOwn(meta, prefix);
     if (!bucket?.elements) continue;
-    for (const [localName, list] of Object.entries(bucket.elements)) {
-      for (const el of list) out += namespacedElementXml(prefix, localName, el, namespaces);
-    }
+    const element = (localName: string, el: NamespacedElement): string => namespacedElementXml(prefix, localName, el, namespaces);
+    if (bucket.content) out += contentXml(bucket.content, bucket.elements, element);
+    else for (const [localName, list] of Object.entries(bucket.elements)) for (const el of list) out += element(localName, el);
   }
   return out;
 }
