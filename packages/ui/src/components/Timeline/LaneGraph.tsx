@@ -110,9 +110,12 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
   const edited = useRef(false);
   const state = live ?? committed;
   const stateRef = useLatest(state);
+  // Whether the last press took a key or handle, by the layer's own hit test, which reaches past the mark's element.
+  const pressedMark = useRef(false);
 
   const onLayerChange = (next: KeyframeLayerState): void => {
     const prev = stateRef.current;
+    if (next.drag) pressedMark.current = true;
     // A refused drag's release re-sorts keys that never moved, and its selection with them.
     if (!edits && !deepEqual(next.keys, prev.keys)) { setLive(null); return; }
     // An edit's settled keys arrive here ahead of its commit, which reports their selection: an index into them, not
@@ -161,7 +164,14 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
   const ticks = windowScale(win, size.width).spacedTicks({ minSpacing: TICK_SPACING_PX }).values;
 
   return (
-    <div ref={hostRef} className={s.graphHost} onKeyDownCapture={edits ? undefined : refuseSteps}>
+    <div
+      ref={hostRef}
+      className={s.graphHost}
+      onKeyDownCapture={edits ? undefined : refuseSteps}
+      onPointerDownCapture={() => { pressedMark.current = false; }}
+      // A double-click on a key inserts no key beside it.
+      onDoubleClick={(e) => { if (pressedMark.current) e.stopPropagation(); }}
+    >
       {size.width > 0 && size.height > 0 ? (
         <LayeredCurveEditor
           className={s.graph}

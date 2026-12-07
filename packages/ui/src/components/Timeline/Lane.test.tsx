@@ -369,6 +369,29 @@ describe('Lane in graph mode', () => {
     expect(onInsert).not.toHaveBeenCalled();
   });
 
+  it('does not insert on a double-click inside a graphed key\'s hit area, off its mark', () => {
+    const onInsert = vi.fn();
+    render(<Lane {...base} mode="graph" row={laneOf(sampled)} onInsert={onInsert} />);
+    const plot = document.querySelector('svg[role="group"]')!;
+    // 6 px right of the key at (250, 1.6), inside its 8 px hit radius but on the bare plot.
+    for (let i = 0; i < 2; i++) {
+      fireEvent.pointerDown(plot, { clientX: 256, clientY: 1.6, button: 0 });
+      fireEvent.pointerUp(document, { clientX: 256, clientY: 1.6 });
+    }
+    fireEvent.doubleClick(plot, { clientX: 256, clientY: 1.6 });
+    expect(onInsert).not.toHaveBeenCalled();
+  });
+
+  it('inserts on a double-click on the plot away from any key', () => {
+    const onInsert = vi.fn();
+    render(<Lane {...base} mode="graph" row={laneOf(sampled)} onInsert={onInsert} />);
+    const plot = document.querySelector('svg[role="group"]')!;
+    fireEvent.pointerDown(plot, { clientX: 400, clientY: 18, button: 0 });
+    fireEvent.pointerUp(document, { clientX: 400, clientY: 18 });
+    fireEvent.doubleClick(plot, { clientX: 400, clientY: 18 });
+    expect(onInsert).toHaveBeenCalledTimes(1);
+  });
+
   it('draws a curve for a numeric sampled track', () => {
     render(<Lane {...base} mode="graph" row={laneOf(sampled)} />);
     expect(document.querySelector('[data-curve-element="curve"]')).toBeInTheDocument();
