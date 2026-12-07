@@ -53,3 +53,11 @@ describe('createDispatchTrace', () => {
     expect(trace.live()).toBeNull();
   });
 });
+
+describe('a trace limit', () => {
+  it('refuses a limit that would keep every entry', () => {
+    expect(() => createTraceRing<number>(Number.NaN, true)).toThrow(RangeError);
+    expect(() => createTraceRing<number>(Number.POSITIVE_INFINITY, true)).toThrow(RangeError);
+    expect(() => createDispatchTrace(-1, true)).toThrow(RangeError);
+  });
+});
