@@ -22,12 +22,16 @@ import {
   useCameraView,
   useCameraViewId,
 } from './CameraInput';
-import { CanvasStackContext, type CanvasStackContextValue } from './CanvasStackContext';
+import {
+  CanvasStackContext,
+  type CanvasStackContextValue,
+  type CanvasStackSurface,
+} from './CanvasStackContext';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { LinkedCursor } from './LinkedCursor';
 import { useMeasuredBox, useReportSize } from './measuredBox';
 import { type CanvasLayerDescriptor, useLayerScheduler } from './useLayerScheduler';
-import { resolveFrame, type ViewportSize, type WorldSpec } from './worldSpec';
+import { resolveFrame, type ViewportSize, type WorldFrame, type WorldSpec } from './worldSpec';
 
 export { backingDensity } from './measuredBox';
 
@@ -104,6 +108,45 @@ function useStackRegion(
   useLensRegion(element, sources);
 }
 
+/** Paints the stack's layers and publishes its surface to its children and the lab's lens regions. */
+function useStackSurface({
+  layers,
+  view,
+  frame,
+  canvases,
+  size,
+  element,
+  ticks,
+  worldSpec,
+}: Omit<CanvasStackSurface, 'paints' | 'layers'> & {
+  layers: CanvasLayerDescriptor[];
+  view: ViewTransform2D;
+  frame: WorldFrame;
+  canvases: RefObject<Map<string, HTMLCanvasElement>>;
+}): CanvasStackContextValue {
+  const [paints] = useState(() => createEmitter());
+  useLayerScheduler({
+    layers,
+    view,
+    frame,
+    canvasRefs: canvases,
+    size,
+    host: element,
+    ticks,
+    onPaint: paints.emit,
+  });
+  const value = useMemo(
+    () => ({
+      view,
+      frame,
+      surface: { element, size, canvases, layers, worldSpec, ticks, paints: paints.subscribe },
+    }),
+    [view, frame, element, size, canvases, layers, worldSpec, ticks, paints],
+  );
+  useStackRegion(element, value);
+  return value;
+}
+
 /** Stacks one `<canvas>` per layer and drives them from a shared view, so a
  *  layer that changes rarely is not redrawn with one that changes every frame.
  *  Handles sizing and device pixel ratio; pan and zoom route through weasel's
@@ -160,36 +203,16 @@ export function CanvasStack({
     () => ({ view: camera, frame, element: () => containerRef.current, viewId }),
     [camera, frame, viewId],
   );
-  const [paints] = useState(() => createEmitter());
-  useLayerScheduler({
+  const ctxValue = useStackSurface({
     layers,
     view,
     frame,
-    canvasRefs: canvasMap,
+    canvases: canvasMap,
     size,
-    host: containerRef,
+    element: containerRef,
     ticks,
-    onPaint: paints.emit,
+    worldSpec: spec,
   });
-
-  const ctxValue = useMemo(
-    () => ({
-      view,
-      frame,
-      surface: {
-        element: containerRef,
-        size,
-        canvases: canvasMap,
-        layers,
-        worldSpec: spec,
-        ticks,
-        paints: paints.subscribe,
-      },
-    }),
-    [view, frame, size, layers, spec, ticks, paints],
-  );
-
-  useStackRegion(containerRef, ctxValue);
 
   const containerStyle: CSSProperties = { width, height };
   const canvasPx = {
