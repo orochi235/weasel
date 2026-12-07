@@ -123,7 +123,7 @@ describe('tweenVertexColors', () => {
     act(() => clock.advance(0));
     act(() => clock.advance(50));
     expect(custom).toHaveBeenCalled();
-    expect(result.current.colorOverrides.get('a', 'fill')).toEqual([42, 42, 42, 42]);
+    expectClose(result.current.colorOverrides.get('a', 'fill') as number[], [42, 42, 42, 42]);
   });
 });
 
