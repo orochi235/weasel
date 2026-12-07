@@ -149,6 +149,10 @@ export function Stage({
     ['--lk-stage-h' as string]: `${size.height}px`,
   } as CSSProperties;
 
+  // On what the camera draws, not the host: `touch-action` intersects down the tree, so a policy on the host would
+  // reach every overlay control too.
+  const touch = touchMode(resolveGestures(gestures));
+
   return (
     <CameraScope yoke={yoke} own>
       <CameraContext.Provider value={cameraCtx}>
@@ -167,9 +171,9 @@ export function Stage({
             if (hostRef) hostRef.current = el;
           }}
           className="lk-stage"
-          data-lk-touch={touchMode(resolveGestures(gestures))}
         >
-          <div className="lk-stage__content" style={cameraVars}>
+          <div className="lk-stage__underlay" data-lk-touch={touch} />
+          <div className="lk-stage__content" data-lk-touch={touch} style={cameraVars}>
             <TransformChangesContext.Provider value={transform.changes}>
               {children}
             </TransformChangesContext.Provider>

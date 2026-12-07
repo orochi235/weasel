@@ -142,9 +142,9 @@ a pinch (`true`, or `'trackpad'` or `'touch'` alone — two fingers are pointers
 so a camera leaving every press to its content keeps the trackpad's), a tap,
 and `home`, a double click
 back to where the camera opened. A gesture the camera does not bind is never
-claimed, so the page gets it: an unbound wheel scrolls, and the host's
-`touch-action` (from `data-lk-touch`) hands one finger to the page once the
-camera does not take a drag. `home` defaults on only for an orbit; a 2D
+claimed, so the page gets it: an unbound wheel scrolls, and the `touch-action`
+(from `data-lk-touch`) on what the camera draws, never its overlay, hands one
+finger to the page once the camera does not take a drag. `home` defaults on only for an orbit; a 2D
 camera's double clicks usually belong to its content.
 
 ## Contributions
