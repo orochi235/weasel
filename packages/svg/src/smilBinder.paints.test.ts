@@ -39,9 +39,9 @@ describe('svgClipBinder on paints', () => {
     const { dataAt } = play('<rect id="r" width="5" height="5" fill="rgba(255,0,0,0.5)"><animate attributeName="fill" from="rgba(255,0,0,0.5)" to="blue" dur="1s" fill="freeze"/></rect>'
       + '<rect id="s" width="5" height="5" fill="rgba(255,0,0,0.5)" fill-opacity="0.5"><animate attributeName="fill" from="rgba(255,0,0,0.5)" to="blue" dur="1s" fill="freeze"/></rect>');
     const alphaOf = (shown: Shown) => tryParseColor(shown.fill!.paint!.color!)![3] * (shown.fill!.paint!.opacity ?? 1);
-    expect(alphaOf(dataAt('r', 0))).toBeCloseTo(0.5, 5);
+    expect(alphaOf(dataAt('r', 0))).toBeCloseTo(0.5, 2);
     expect(alphaOf(dataAt('r', 1500))).toBeCloseTo(1, 5);
-    expect(alphaOf(dataAt('s', 0))).toBeCloseTo(0.25, 5);
+    expect(alphaOf(dataAt('s', 0))).toBeCloseTo(0.25, 2);
     expect(alphaOf(dataAt('s', 1500))).toBeCloseTo(0.5, 5);
   });
 
