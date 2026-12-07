@@ -1,7 +1,7 @@
 import type { Behind, TargetState } from '../target';
 import type { Codec, Own } from './codec';
 import { bump, bumpOn, runsOn, seat } from './offsets';
-import { composeOffsets, composeVelocities, velocityUnder, zeroOffset } from './offsetMath';
+import { composeOffsets, composeVelocities, rotationBlocks, scaleOffsetBy, velocityUnder, zeroOffset } from './offsetMath';
 
 /** What {@link createSpringVoices} takes. */
 export interface SpringVoicesOptions {
@@ -34,6 +34,9 @@ export interface SpringVoices {
   move(delta: readonly number[]): void;
   /** Stops the move's voice, where the committed value has taken what was left of it. */
   settleMove(): void;
+  /** Starts the move over at its offset and velocity scaled axis by axis by `ws`, a rotation by
+   *  its first axis's: a spring is linear, so it moves on as that share of itself would. */
+  scaleMove(ws: readonly number[]): void;
   /** Starts the rest over at `from` and `velocity`, toward nothing left or, for a coast, free.
    *  Cued afresh with `replaces`, it takes over that tag's voices on the target at their velocity. */
   rest(from: readonly number[], velocity: readonly number[], coast: boolean, replaces?: string): void;
@@ -109,6 +112,13 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
       cue(moving, composeOffsets(ax, delta, m.value), m.velocity, rest());
     },
     settleMove: () => drop(moving),
+    scaleMove(ws) {
+      if (moving.id < 0) return;
+      const m = of(moving);
+      const velocity = m.velocity.map((x, i) => x * ws[i]!);
+      for (const at of rotationBlocks(ax) ?? []) for (let i = at; i < at + 4; i++) velocity[i] = m.velocity[i]! * ws[at]!;
+      cue(moving, scaleOffsetBy(ax, m.value, ws), velocity, rest());
+    },
     rest(from, velocity, coast, replaces) {
       coasting = coast;
       cue(resting, from, velocity, coast ? null : rest(), replaces);

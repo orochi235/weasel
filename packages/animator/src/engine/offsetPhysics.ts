@@ -135,6 +135,15 @@ export function startOffsetPhysics<T>(
     move, start, carried ?? zeros(), dest == null, replaces,
   );
 
+  /** Folds into the move the share of it a released hold kept, so a later destination's shift
+   *  shows whole rather than at that share. */
+  const unkeep = (): void => {
+    voices.scaleMove(behind.kept!);
+    behind.kept = null;
+    behind.move?.kept(new Array<number>(ax.count).fill(1));
+    s.dimmed = s.behind.some((b) => b.kept !== null);
+  };
+
   let left = false;
   const leave = (commit: boolean): void => {
     if (left) return;
@@ -210,6 +219,7 @@ export function startOffsetPhysics<T>(
       if (s.beside) setBeside(s as never, null);
       if (dest == null) voices.rest(own.value, own.velocity, false);
       dest = to;
+      if (behind.kept) unkeep();
       voices.move(shift);
       waits.moved();
       ctx.targets.showNow(s as never);
