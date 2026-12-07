@@ -560,6 +560,17 @@ describe('TokenPanel', () => {
     expect(editor.querySelector('span')?.textContent).not.toMatch(/wzl/);
   });
 
+  it('labels a family’s picked step by its own name when the group is no part of it', () => {
+    renderWithIcons(
+      <TokenPanel
+        tokens={['primary', 'secondary', 'accent'].map((step) => ({ name: `--brand-${step}`, type: 'color', group: 'palette', value: '#808080' }))}
+        onChange={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '--brand-primary' }));
+    expect(screen.getByRole('group', { name: '--brand-primary' }).querySelector('span')?.textContent).toBe('brand-primary');
+  });
+
   it('shows the group on a run’s row named as the group, wherever it stands', () => {
     renderWithIcons(
       <TokenPanel

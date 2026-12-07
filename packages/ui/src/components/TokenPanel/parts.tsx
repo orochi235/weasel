@@ -14,6 +14,13 @@ export function stepLabels(names: readonly string[]): string[] {
   return labels;
 }
 
+/** A family step's name: its group and its label where the segments the label leaves off end with the group, and
+ *  otherwise the whole short name, since the group is no part of it. */
+export function familyStepName(group: string, short: string, label: string): string {
+  const left = short.slice(0, short.length - label.length);
+  return left === `${group}-` || left.endsWith(`-${group}-`) ? `${group} ${label}` : short;
+}
+
 /** `name` as the panel draws it: without its `--`, and without `prefix`, which may be written with or without one. */
 export function shortName(name: string, prefix: string): string {
   const bare = name.replace(/^--/, '');

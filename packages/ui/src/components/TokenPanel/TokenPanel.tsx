@@ -4,7 +4,7 @@ import { Focusable } from '../Tooltip/Focusable';
 import { DisclosureRow } from '../Disclosure';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
-import { Reset, shortName, stepLabels, tipOf } from './parts';
+import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
 import { Scale } from './Scale';
 import { TokenControl } from './TokenControl';
 import s from './TokenPanel.module.css';
@@ -213,7 +213,9 @@ function Family({
           }}
         />
       ) : null}
-      {token ? <TokenRow token={token} label={`${shortName(group, prefix)} ${labels[at] ?? ''}`.trim()} onChange={onChange} /> : null}
+      {token ? (
+        <TokenRow token={token} label={familyStepName(shortName(group, prefix), shortName(token.name, prefix), labels[at] ?? '')} onChange={onChange} />
+      ) : null}
     </div>
   );
 }
