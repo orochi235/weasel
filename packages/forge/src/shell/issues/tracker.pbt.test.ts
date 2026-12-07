@@ -49,7 +49,8 @@ describe('reportBody', () => {
           expect(codeSpan(after('Branch'))).toBe(c.branch);
           if (c.branch.includes('`')) seen.count('backtick');
         } else expect(body).not.toContain('**Branch:**');
-        if (r.body.trim() !== '') expect(body.startsWith(`${r.body.trim()}\n\n---\n\n`)).toBe(true);
+        // A fence or comment the text leaves open is closed after it.
+        if (r.body.trim() !== '') expect(body.startsWith(r.body.trim()) && body.includes('\n\n---\n\n')).toBe(true);
         else expect(body.startsWith('---\n\n')).toBe(true);
         expect(body).toContain(`**Reopen:** <${c.link}>`);
       }),
