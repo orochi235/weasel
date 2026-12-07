@@ -66,7 +66,8 @@ const MIDDLE_FALLBACK = 0.25;
 /**
  * The first laid line of `data` as its grapheme clusters, in visual order,
  * laid at the node's box origin with no pose applied; the lines after it are
- * dropped. The slots tile the
+ * dropped. A ligature spanning several grapheme clusters is one cluster,
+ * since its outline is one glyph. The slots tile the
  * line: each cluster's `advance` runs to the next one's `x`, so the kerning
  * between two clusters belongs to the left one. A decoration rule is cut into
  * the slots it crosses (`rules`).
@@ -128,7 +129,10 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
   const groups: PlacedGlyph[][] = [];
   let open: PlacedGlyph[] = [];
   line.cells.forEach((cell, i) => {
-    open.push(glyphOf[i]!);
+    const g = glyphOf[i]!;
+    // A grapheme inside a ligature another one opens shares that one's slot, which places the ligature whole.
+    if (open.length === 0 && groups.length > 0 && g.shaped?.text === '') open = groups.pop()!;
+    open.push(g);
     if (cell.clusterEnd || i === line.cells.length - 1) { groups.push(open); open = []; }
   });
 

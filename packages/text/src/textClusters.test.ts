@@ -5,14 +5,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { registerFontOutlines, loadFontOutlines, type OutlineFace } from '@weasel-js/font';
+import { registerFontOutlines, loadFontOutlines, type FaceEmbedding, type OutlineFace } from '@weasel-js/font';
 import {
   _resetFontRegistryForTests, _resetFontOutlinesForTests, _resetDynamicFontsForTests, __setGlyphRasterizerForTests,
 } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { bidi } from '@weasel-js/bidi';
 import { boundsOfPath } from '@weasel-js/geom';
-import { layoutTextPose, registerBidi } from '@weasel-js/text';
+import { layoutTextPose, registerBidi, registerShaper } from '@weasel-js/text';
 import { textClusters, type TextCluster } from './textClusters';
 import { textToPath, textToPathsByPaint, TextOutlinesError, type TextOutlineSource } from './textToPath';
 
@@ -80,6 +80,28 @@ describe('textClusters', () => {
     // The Inter subset has no combining marks.
     await registerAll();
     expect(textClusters(text('e\u0301x', 'all'))).toHaveLength(2);
+  });
+
+  it('a ligature over two letters is one cluster, its outline placed whole', async () => {
+    const sfnt = new ArrayBuffer(8);
+    registerFontOutlines('lig', {}, new ArrayBuffer(4), {
+      parser: () => ({ ...ALL, embedding: () => ({ sfnt } as unknown as FaceEmbedding) }),
+    });
+    await loadFontOutlines('lig');
+    const unregister = registerShaper({
+      shape: () => [{ gid: 7, cluster: 0, advance: 1, dx: 0, dy: 0, rtl: false }],
+      glyphD: (_face, _gid, dx = 0, dy = 0) => `M${dx} ${dy}L${dx + 0.9} ${dy}L${dx + 0.9} ${dy - 0.5}Z`,
+      hasFeature: () => false,
+    });
+    try {
+      const cs = textClusters(text('fi', 'lig'));
+      expect(cs).toHaveLength(1);
+      expect(cs[0]!.advance).toBeCloseTo(100, 6);
+      const [b] = inkBounds(cs[0]!);
+      expect([b!.x, b!.width]).toEqual([expect.closeTo(0, 6), expect.closeTo(90, 6)]);
+    } finally {
+      unregister();
+    }
   });
 
   it('a space is a cluster with no paths', () => {
