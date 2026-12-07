@@ -227,6 +227,20 @@ describe('<ExportMenu> with a slow capture', () => {
   }
   const targetBox = () => screen.queryByRole('combobox', { name: /target/i });
 
+  it('leaves a panel opened while an earlier export ran open when that export finishes', async () => {
+    const { store, pending } = slow();
+    mount(store);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
+    open();
+    await waitFor(() => expect(targetBox()).toBeNull());
+    open();
+    expect(targetBox()).not.toBeNull();
+    pending[0]?.resolve();
+    await waitFor(() => expect(screen.getByRole('button', { name: /download/i })).toBeEnabled());
+    expect(targetBox()).not.toBeNull();
+  });
+
   it('shows a failure only against the settings the failed export used', async () => {
     const { store, pending } = slow();
     mount(store);

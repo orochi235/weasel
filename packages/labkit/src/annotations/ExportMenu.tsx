@@ -1,6 +1,7 @@
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { Callout } from '@weasel-js/ui/components/Callout';
 import { Icon } from '@weasel-js/ui/components/Icon';
+import { useLatest } from '@weasel-js/core';
 import { useId, useState } from 'react';
 import { icon } from '../icons.gen';
 import { useAnnotationsOptional } from './AnnotationsContext';
@@ -101,15 +102,22 @@ export function ExportMenu() {
   const marks = useAnnotationsOptional();
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
   const [open, setOpen] = useState(false);
+  // Counts openings, so a capture finishing after its panel closed leaves a panel opened since alone.
+  const [opening, setOpening] = useState(0);
+  const openingNow = useLatest(opening);
+  const showOpen = (next: boolean): void => {
+    if (next && !open) setOpening((n) => n + 1);
+    setOpen(next);
+  };
   const [target, setTarget] = useState<string | null>(null);
   const [format, setFormat] = useState<Format>('png');
   const [scale, setScale] = useState<number>(2);
   const titleId = useId();
   const targets = marks?.targets() ?? [];
   const chosen = targets.some((t) => t.id === target) ? target : (targets[0]?.id ?? null);
-  const { busy, error, run } = useCaptureRun(marks, chosen, { format, scale }, () =>
-    setOpen(false),
-  );
+  const { busy, error, run } = useCaptureRun(marks, chosen, { format, scale }, () => {
+    if (openingNow.current === opening) setOpen(false);
+  });
 
   if (!marks) return null;
   return (
@@ -118,12 +126,12 @@ export function ExportMenu() {
         icon={<Icon name={icon('ui:export')} size={16} />}
         label="Export"
         active={open}
-        onPress={() => setOpen((was) => !was)}
+        onPress={() => showOpen(!open)}
       />
       <Callout
         triggerRef={{ current: anchor }}
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={showOpen}
         onDismiss={() => setOpen(false)}
         placement="bottom end"
         aria-labelledby={titleId}
