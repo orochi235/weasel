@@ -8,9 +8,12 @@
  */
 
 import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
-import { type Path, type PolygonPath, boundsOfPath } from '@weasel-js/geom';
-import { markerHeads, type MarkerEntry, type MarkerHead, type MarkerPaint, type StrokeSpaces } from '@weasel-js/stroke';
-import type { PathDrawCommand } from './DrawCommand';
+import { type Affine, mat3, type Path, type PolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
+import {
+  markerHeads, markerPlacementMap, markerPlacements, markerShape, type MarkerEntry, type MarkerHead, type MarkerPaint,
+  type MarkerPlacement, type StrokeSpaces,
+} from '@weasel-js/stroke';
+import type { GroupDrawCommand, PathDrawCommand } from './DrawCommand';
 import { commandPaint } from './patterns/commandPaint';
 
 /** A marker's own paint is resolved against its head's box, as a node's is
@@ -98,4 +101,41 @@ export function markerDrawCommands(
   spaces: StrokeSpaces = {},
 ): PathDrawCommand[] {
   return headCommands(markerHeads(path, stroke, strokeWidth, flattenTolerance, spaces), stroke);
+}
+
+/**
+ * Every marker head for `path` under `stroke` as the renderer draws it. A draw in a head's own paint is
+ * the head's shape at its anchor in a group that places it, so that paint, resolved against the unplaced
+ * shape, turns with the head; a draw in the line's paint is the placed shape, its paint left in the
+ * line's frame. `paints: 'own'` leaves out the draws in the line's paint, which `strokeToPath` holds
+ * under `markers: 'line'`.
+ */
+export function placedMarkerCommands(
+  path: Path,
+  stroke: CommandStroke,
+  strokeWidth: number,
+  flattenTolerance: number | undefined,
+  spaces: StrokeSpaces = {},
+  paints: 'all' | 'own' = 'all',
+): (PathDrawCommand | GroupDrawCommand)[] {
+  const origin = path.kind === 'polygon' ? path.origin : undefined;
+  const out: (PathDrawCommand | GroupDrawCommand)[] = [];
+  for (const at of markerPlacements(path, stroke, strokeWidth, flattenTolerance, spaces)) {
+    const shape = markerShape(at.entry, at.size, stroke, flattenTolerance);
+    const [a, b, c, d, tx, ty] = markerPlacementMap(at);
+    const map: Affine = [a, b, c, d, tx + (origin?.x ?? 0), ty + (origin?.y ?? 0)];
+    for (const { cmd, inLineFrame } of shapeDraws(at.entry, shape, at.size, stroke)) {
+      if (!inLineFrame) out.push({ kind: 'group', transform: mat3.fromAffine(map), children: [cmd] });
+      else if (paints === 'all') out.push(placedDraw(cmd, map, at.space));
+    }
+  }
+  return out;
+}
+
+/** A draw in the line's paint with its shape placed by `map`. An outline placed out of a screen space
+ *  goes out as the screen width it stands for, as `headCommands` writes it. */
+function placedDraw(cmd: PathDrawCommand, map: Affine, space: MarkerPlacement['space']): PathDrawCommand {
+  const placed = { ...cmd, path: transformPath(cmd.path, map) };
+  if (!cmd.stroke || !space) return placed;
+  return { ...placed, stroke: { ...cmd.stroke, width: { px: (cmd.stroke.width as number) * space.pxPerUnit } } };
 }

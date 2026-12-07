@@ -2,7 +2,7 @@ import { joinPaths, type Path, type PolygonPath, splitByClosure, splitSubpaths }
 import {
   type CommandPaint, type CommandStroke, dashPattern, hasMarker, dashPhase, isSolidPaint, type Stroke,
 } from '@weasel-js/paint';
-import { markerDrawCommands, resolveStrokeLengths } from '@weasel-js/renderer';
+import { placedMarkerCommands, resolveStrokeLengths } from '@weasel-js/renderer';
 import {
   dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns,
 } from '@weasel-js/stroke';
@@ -111,7 +111,7 @@ export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandSt
     // SVG draws a stroke's heads whatever its line paints.
     if (!hasMarker(rawStroke)) return;
     const { stroke, width, spaces } = resolveStroke(path, rawStroke, state);
-    const heads = width > 0 ? markerDrawCommands(path, stroke, width, undefined, spaces) : [];
+    const heads = width > 0 ? placedMarkerCommands(path, stroke, width, undefined, spaces) : [];
     if (heads.length) await writeCommands(ctx, heads, state);
     return;
   }
@@ -119,7 +119,7 @@ export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandSt
   if (!(width > 0)) return;
   let heads =
     stroke.markerStart || stroke.markerMid || stroke.markerEnd
-      ? markerDrawCommands(path, stroke, width, undefined, spaces)
+      ? placedMarkerCommands(path, stroke, width, undefined, spaces)
       : [];
   if (isNative(stroke) && isSolidPaint(stroke.paint)) writeNative(ctx, path, stroke, state, width);
   else {

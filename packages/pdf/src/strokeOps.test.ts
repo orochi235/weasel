@@ -257,5 +257,25 @@ describe('writeStroke', () => {
       dispose();
     }
   });
+
+  it('turns a head\'s own gradient with the head, resolved against its unplaced shape', async () => {
+    const dispose = registerMarker({
+      id: 'test-pdf-gradient-head',
+      fill: { kind: 'linear-gradient', from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 }, stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }] },
+      path: ({ size }) => ({
+        kind: 'polygon', commands: Uint8Array.from([PATH_M, PATH_L, PATH_L, 4]),
+        coords: Float32Array.from([0, 0, -size, -size, -size, size]), fillRule: 'nonzero',
+      }),
+    });
+    try {
+      const down: Path = { ...line, coords: Float32Array.from([0, 0, 0, 50]) };
+      const c = await content([{ kind: 'path', path: down, stroke: { paint: ink, width: 2, markerEnd: 'test-pdf-gradient-head' } }]);
+      // The head's frame: turned a quarter, at the line's end.
+      expect(c).toContain('\n0 1 -1 0 0 50 cm\n');
+      expect(c).toMatch(/ sh\n/);
+    } finally {
+      dispose();
+    }
+  });
 });
 
