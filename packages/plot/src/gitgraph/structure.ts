@@ -1,6 +1,7 @@
 /** Edits to a gitgraph's commands as a collection, each command's fields, and the graph's options, as plain data in and
  *  out. */
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
+import { withPicksKept } from './picks';
 import { gitBranchHead, gitCommitAt, replayGitGraph } from './replay';
 import type { GitCommand, GitCommitType, GitGraphData } from './types';
 
@@ -25,17 +26,26 @@ const mainOf = (data: GitGraphData): string => data.mainBranch ?? 'main';
 export const gitBranchNames = (data: GitGraphData): string[] =>
   [mainOf(data), ...data.commands.flatMap((c) => (c.kind === 'branch' && c.name !== mainOf(data) ? [c.name] : []))];
 
-/** `data` with `command` inserted before command `at`; absent, a plain commit. */
+/** `data` with `command` inserted before command `at`; absent, a plain commit. Each cherry-pick after it keeps the
+ *  commit it named, as with {@link removeGitCommand}, {@link moveGitCommand}, and {@link setGitCommandKind}. */
 export const insertGitCommand = (data: GitGraphData, at: number, command: GitCommand = { kind: 'commit' }): GitGraphData =>
-  ({ ...data, commands: insertAt(data.commands, at, command, 'insertGitCommand') });
+  withPicksKept(data, { ...data, commands: insertAt(data.commands, at, command, 'insertGitCommand') }, (k) => (k < at ? k : k + 1));
 
 /** `data` without command `command`. Throws on a command it does not hold. */
 export const removeGitCommand = (data: GitGraphData, command: number): GitGraphData =>
-  ({ ...data, commands: removeAt(data.commands, command, 'removeGitCommand') });
+  withPicksKept(data, { ...data, commands: removeAt(data.commands, command, 'removeGitCommand') },
+    (k) => (k === command ? undefined : k < command ? k : k - 1));
 
 /** `data` with command `from` moved to index `to`, counted once it is taken out. */
-export const moveGitCommand = (data: GitGraphData, from: number, to: number): GitGraphData =>
-  (from === to ? data : { ...data, commands: moveAt(data.commands, from, to, 'moveGitCommand') });
+export function moveGitCommand(data: GitGraphData, from: number, to: number): GitGraphData {
+  if (from === to) return data;
+  const moved = { ...data, commands: moveAt(data.commands, from, to, 'moveGitCommand') };
+  return withPicksKept(data, moved, (k) => {
+    if (k === from) return to;
+    const r = k > from ? k - 1 : k;
+    return r >= to ? r + 1 : r;
+  });
+}
 
 /** `data` with command `at` replaced by `command`. Throws on a command it does not hold. */
 export const setGitCommand = (data: GitGraphData, at: number, command: GitCommand): GitGraphData =>
@@ -61,7 +71,7 @@ export function setGitCommandKind(data: GitGraphData, at: number, kind: GitComma
     : kind === 'merge' ? { branch: mergeable(data, at) }
     : kind === 'cherry-pick' ? { id: pickable(data, at) }
     : {};
-  return setGitCommand(data, at, { ...needs, ...kept, kind } as GitCommand);
+  return withPicksKept(data, setGitCommand(data, at, { ...needs, ...kept, kind } as GitCommand), (k) => (k === at ? undefined : k));
 }
 
 /** What replaying the commands before `at` leaves: its history, and the branch checked out. */

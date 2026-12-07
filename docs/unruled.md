@@ -1482,6 +1482,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-07 (my call, scour fix 349): inserting, removing, or moving a git graph command, or changing its kind, keeps
+  each cherry-pick on the commit it named, renaming it to the id the replay now gives that commit. A pick naming a
+  commit the edit takes out keeps the old id, which may then name another commit.
 - 2026-12-07 (my call, scour fix 349): a git graph commit with no id skips every `#n` a commit or merge command gives
   as its id, later ones too, so clearing or adding an id never makes a later explicit id collide. A graph whose later
   explicit `#n` used to stop the replay now runs, and its anonymous commits before that point can take other ids.

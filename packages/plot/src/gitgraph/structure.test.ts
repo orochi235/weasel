@@ -123,4 +123,24 @@ describe('gitgraph structure', () => {
     expect(cleared.commands[0]).toEqual({ kind: 'commit' });
     expect(replayGitGraph(cleared).error).toBeUndefined();
   });
+
+  it('keeps a cherry-pick on the commit it named when a command is inserted, removed, moved, or changes kind', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit', id: 'A' }, { kind: 'branch', name: 'dev' }, { kind: 'commit' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'cherry-pick', id: '#2' },
+    ] };
+    const sourceOf = (g: GitGraphData) => {
+      const h = replayGitGraph(g);
+      expect(h.error).toBeUndefined();
+      const pick = h.commits.find((c) => c.source !== undefined)!;
+      return h.commits.find((c) => c.id === pick.source)!.command;
+    };
+    expect(sourceOf(d)).toBe(3);
+    expect(sourceOf(insertGitCommand(d, 1))).toBe(4);
+    expect(sourceOf(insertGitCommand(d, 3))).toBe(4);
+    expect(sourceOf(removeGitCommand(d, 2))).toBe(2);
+    expect(sourceOf(moveGitCommand(d, 3, 2))).toBe(2);
+    expect(sourceOf(setGitCommandKind(d, 2, 'branch'))).toBe(3);
+    expect(insertGitCommand(d, 6)).toEqual({ ...d, commands: [...d.commands, { kind: 'commit' }] });
+  });
 });
