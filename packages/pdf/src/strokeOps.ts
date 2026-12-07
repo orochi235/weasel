@@ -3,7 +3,9 @@ import {
   type CommandPaint, type CommandStroke, dashPattern, hasMarker, dashPhase, isSolidPaint, type Stroke,
 } from '@weasel-js/paint';
 import { markerDrawCommands, resolveStrokeLengths } from '@weasel-js/renderer';
-import { dashRunLength, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns } from '@weasel-js/stroke';
+import {
+  dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns,
+} from '@weasel-js/stroke';
 import { solidColor } from './color';
 import { type DrawState, type PageCtx, skip, writeCommands } from './drawCommands';
 import { NonFiniteNumber, num } from './num';
@@ -54,12 +56,12 @@ export function resolveStroke<S extends CommandStroke>(
   path: Path,
   raw: S,
   state: DrawState,
-): { stroke: S; width: number } {
-  const { cmd } = resolveStrokeLengths(state.transform, { kind: 'path', path, stroke: raw }, { quantize: false });
+): { stroke: S; width: number; spaces: StrokeSpaces } {
+  const { cmd, spaces } = resolveStrokeLengths(state.transform, { kind: 'path', path, stroke: raw }, { quantize: false });
   const width = typeof cmd.stroke.width === 'number' ? cmd.stroke.width : 1;
   // Dropped and reported with its command, as any other number PDF cannot write.
   if (!Number.isFinite(width)) throw new NonFiniteNumber(`pdf: cannot write non-finite stroke width ${width}`);
-  return { stroke: cmd.stroke, width };
+  return { stroke: cmd.stroke, width, spaces };
 }
 
 function writeNative(ctx: PageCtx, path: Path, stroke: CommandStroke, state: DrawState, width: number): void {
@@ -108,16 +110,16 @@ export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandSt
   if (!rawStroke.paint) {
     // SVG draws a stroke's heads whatever its line paints.
     if (!hasMarker(rawStroke)) return;
-    const { stroke, width } = resolveStroke(path, rawStroke, state);
-    const heads = width > 0 ? markerDrawCommands(path, stroke, width, undefined) : [];
+    const { stroke, width, spaces } = resolveStroke(path, rawStroke, state);
+    const heads = width > 0 ? markerDrawCommands(path, stroke, width, undefined, spaces) : [];
     if (heads.length) await writeCommands(ctx, heads, state);
     return;
   }
-  const { stroke, width } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
+  const { stroke, width, spaces } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
   if (!(width > 0)) return;
   let heads =
     stroke.markerStart || stroke.markerMid || stroke.markerEnd
-      ? markerDrawCommands(path, stroke, width, undefined)
+      ? markerDrawCommands(path, stroke, width, undefined, spaces)
       : [];
   if (isNative(stroke) && isSolidPaint(stroke.paint)) writeNative(ctx, path, stroke, state, width);
   else {

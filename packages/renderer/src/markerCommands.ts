@@ -9,7 +9,7 @@
 
 import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
 import { type Path, type PolygonPath, boundsOfPath } from '@weasel-js/geom';
-import { markerHeads, type MarkerEntry, type MarkerHead, type MarkerPaint } from '@weasel-js/stroke';
+import { markerHeads, type MarkerEntry, type MarkerHead, type MarkerPaint, type StrokeSpaces } from '@weasel-js/stroke';
 import type { PathDrawCommand } from './DrawCommand';
 import { commandPaint } from './patterns/commandPaint';
 
@@ -88,12 +88,14 @@ export function shapeDraws(entry: MarkerEntry, shape: PolygonPath, size: number,
   }];
 }
 
-/** Every marker command for `path` under `stroke`; see `markerHeads`. */
+/** Every marker command for `path` under `stroke`; see `markerHeads`. A head `spaces` puts in a
+ *  screen space is built there, as `resolveStrokeLengths` reports the spaces for a `{ px }` size. */
 export function markerDrawCommands(
   path: Path,
   stroke: CommandStroke,
   strokeWidth: number,
   flattenTolerance: number | undefined,
+  spaces: StrokeSpaces = {},
 ): PathDrawCommand[] {
-  return headCommands(markerHeads(path, stroke, strokeWidth, flattenTolerance), stroke);
+  return headCommands(markerHeads(path, stroke, strokeWidth, flattenTolerance, spaces), stroke);
 }
