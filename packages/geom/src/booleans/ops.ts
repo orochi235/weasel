@@ -22,7 +22,7 @@
 import { clipper } from './clipper';
 import { pathToMultiPolygon, multiPolygonToPath, type MultiPolygon } from './adapter';
 import { curveBoolean, writeLoops } from './curveBoolean';
-import { curveFaces, type FaceNeighbor } from './curveFaces';
+import { curveFaces, requireTolerance, type FaceNeighbor } from './curveFaces';
 import { curveMerge, curveTrim, strictKey, type CurvePiece } from './curvePieces';
 import type { Path, PolygonPath } from '../path';
 import { keepCorners } from '../paths/cornerRestore';
@@ -142,6 +142,7 @@ export interface FaceArrangementOptions {
  * their subsets.
  */
 export function pathFaceArrangement(paths: readonly Path[], options: FaceArrangementOptions = {}): FaceArrangement {
+  requireTolerance(options.flattenTolerance);
   if (paths.length === 0) return { faces: [], neighbors: [] };
   const { faces, neighbors, clockwise } = curveFaces(paths, options.flattenTolerance);
   return {

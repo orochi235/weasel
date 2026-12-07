@@ -222,6 +222,13 @@ export function curveFaces(paths: readonly Path[], tolerance?: number, polish = 
   return contourFaces(paths.map((p) => parseContours(p)), rules, tolerance, polish);
 }
 
+/** Throws a `RangeError` unless `tolerance` is absent or a positive finite number. */
+export function requireTolerance(tolerance: number | undefined): void {
+  if (tolerance !== undefined && !(tolerance > 0 && tolerance < Infinity)) {
+    throw new RangeError(`flattenTolerance must be a positive number, not ${tolerance}`);
+  }
+}
+
 /** {@link curveFaces} on operands already read into contours, each filled by its own rule. */
 export function contourFaces(
   operands: readonly Contour[][],
@@ -231,9 +238,7 @@ export function contourFaces(
 ): CurveFaceSet {
   const clockwise = operands.map(clockwiseFirst);
   const extent = extentOf(operands.flat()) || 1;
-  if (tolerance !== undefined && !(tolerance > 0 && tolerance < Infinity)) {
-    throw new RangeError(`flattenTolerance must be a positive number, not ${tolerance}`);
-  }
+  requireTolerance(tolerance);
   const tol = tolerance ?? extent * 1e-5;
   const flat = flatten(operands, tol);
   const arr = arrangeLines(flat.lines);

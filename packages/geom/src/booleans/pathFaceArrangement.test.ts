@@ -152,6 +152,7 @@ describe('pathFaceArrangement flattenTolerance', () => {
   it('refuses a tolerance that is not a positive number', () => {
     for (const t of [0, -1, Number.NaN, Infinity]) {
       expect(() => pathFaceArrangement([circle(0, 0, 10)], { flattenTolerance: t })).toThrow(RangeError);
+      expect(() => pathFaceArrangement([], { flattenTolerance: t })).toThrow(RangeError);
     }
   });
 });
