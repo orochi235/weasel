@@ -45,14 +45,15 @@ export function stackIndex(stacks: ReadonlyArray<readonly string[]>): Map<string
   return index;
 }
 
-const warnedStacks = new Set<string>();
-
-/** Warn once per id, in dev, of a stacked id that names no tool in `registry`. */
-export function warnStacks(stacks: ReadonlyArray<readonly string[]>, registry: Readonly<Record<string, Tool>>): void {
+/** Warn once per id, in dev, of a stacked id that names no tool in `registry`; `warned` holds the ids already warned
+ *  of, one set per palette, so it goes with the palette. */
+export function warnStacks(
+  stacks: ReadonlyArray<readonly string[]>, registry: Readonly<Record<string, Tool>>, warned: Set<string>,
+): void {
   if (!isDev()) return;
   for (const id of stacks.flat()) {
-    if (Object.hasOwn(registry, id) || warnedStacks.has(id)) continue;
-    warnedStacks.add(id);
+    if (Object.hasOwn(registry, id) || warned.has(id)) continue;
+    warned.add(id);
     console.warn(`weasel: ToolPalette stacks name "${id}", which no registered tool has as its id, so it is left out. Check the id for a typo.`);
   }
 }

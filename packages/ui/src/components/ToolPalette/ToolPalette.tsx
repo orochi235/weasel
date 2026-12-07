@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
 import { useScopedTools, type ToolsApi } from '@weasel-js/routing/react';
 import { toolIdsOf, toolSetHas, toolStacksOf, type CarryPayload, type ToolSet, type Tool } from '@weasel-js/routing';
 import { isContributionEligible, type ModeRegistry } from '@weasel-js/modes';
@@ -123,7 +123,8 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
   const shown = new Map(list.map((t) => [t.id, t]));
   const stacked = paletteStacks(stacks, include);
   const stackOf = stackIndex(stacked);
-  useEffect(() => warnStacks(stacked, tools.registry));
+  const [warned] = useState(() => new Set<string>());
+  useEffect(() => warnStacks(stacked, tools.registry, warned));
   const placed = new Set<readonly string[]>();
   const disabledReason = modeRegistry ? `disabled in ${modeRegistry.current().id} mode` : undefined;
 

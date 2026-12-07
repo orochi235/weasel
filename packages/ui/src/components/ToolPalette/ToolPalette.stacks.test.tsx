@@ -160,4 +160,13 @@ describe('ToolPalette stacks', () => {
     ]);
     warn.mockRestore();
   });
+
+  it('forgets the ids it warned of when it unmounts', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stacks = [['rect', 'gone']];
+    renderWithIcons(<Palette stacks={stacks} />).unmount();
+    renderWithIcons(<Palette stacks={stacks} />);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
 });
