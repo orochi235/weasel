@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { PrefNumber, PrefObject, PrefString } from '../schema';
-import { admits, valueOf } from './pbt.fixture';
+import { admits, sameValue, valueOf } from './pbt.fixture';
 
 const sample = (arbitrary: fc.Arbitrary<unknown>) => fc.sample(arbitrary, { numRuns: 200, seed: 1 });
 
@@ -11,6 +11,12 @@ describe('the property fixture', () => {
     expect(admits(short, 'abc')).toBe(false);
     expect(admits(short, 'ab')).toBe(true);
     expect(sample(valueOf(short)).every((text) => (text as string).length <= 2)).toBe(true);
+  });
+
+  it('tells a list from one with a hole where it held an entry, either way round', () => {
+    const holed = new Array<unknown>(1);
+    expect(sameValue(holed, [5])).toBe(false);
+    expect(sameValue([5], holed)).toBe(false);
   });
 
   it('makes numbers for a leaf bounded on one side past a million', () => {

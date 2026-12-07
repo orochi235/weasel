@@ -255,7 +255,8 @@ const fieldsOf = (leaf: PrefObject): fc.Arbitrary<Record<string, unknown>> =>
 export function sameValue(a: unknown, b: unknown): boolean {
   if (typeof a === 'number' && typeof b === 'number') return a === b || (Number.isNaN(a) && Number.isNaN(b));
   if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
+    // Indexed rather than `every`, which skips a hole in `a`.
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && Array.from(a, (v, i) => sameValue(v, b[i])).every(Boolean);
   }
   if (isPlainObject(a) && isPlainObject(b)) {
     const ka = Object.keys(a).filter((k) => a[k] !== undefined);
