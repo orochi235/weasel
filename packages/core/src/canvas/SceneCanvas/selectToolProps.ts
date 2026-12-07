@@ -16,6 +16,8 @@ export interface SceneCanvasSelectTool<TPose> {
   /** Override the body-pick used on click/pointerdown. Alt-aware: receives
    *  the live alt state + current selection so consumers can implement
    *  alt-cycling through an overlapping stack. Default: top-most hit
-   *  (alt ignored). */
+   *  (alt ignored). It chooses only among the nodes the canvas's hit test
+   *  puts under the pointer: a press that test finds empty never reaches it.
+   *  For bigger targets, widen the hit test (`geometry.pickTolerancePx`). */
   pickBest?: (world: WorldPoint, alt: boolean, sel: readonly string[], viewId?: string | null) => string | null;
 }

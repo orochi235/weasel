@@ -25,7 +25,9 @@ export interface UseSelectToolOptions<TPose> {
    *  landed in, where the host routes views. */
   pickEvery?: (world: WorldPoint, viewId?: string | null) => string[];
   /** Optional alt-aware selection-update hit returning the single id the
-   *  click should act on. */
+   *  click should act on. It chooses only among the nodes the hit test puts
+   *  under the pointer: a press the dispatcher classifies as empty never
+   *  reaches it. For bigger targets, widen the hit test (`pickTolerance`). */
   pickBest?: (world: WorldPoint, alt: boolean, selection: readonly string[], viewId?: string | null) => string | null;
   /** How to read poses for the default `pickEvery` and `between`. Default
    *  `AUTO_POSE_DESCRIPTOR`. */
