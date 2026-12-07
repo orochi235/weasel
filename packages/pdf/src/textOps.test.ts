@@ -439,6 +439,15 @@ describe('writeText', () => {
     expect(content).not.toMatch(/\nS\n/);
   });
 
+  it('fills a glyph as text when its stroke needs an outline the face has none of', async () => {
+    const inner = { paint: { color: '#ff0000' }, width: 2, align: 'inner' as const };
+    const { content, skipped } = await render(textCmd([run('H', { stroke: inner })]), { ...registryFontSource, outline: () => null });
+    expect(content).not.toContain('\n3 Tr\n');
+    expect(content).toContain('0.2 0.4 0.6 rg\n');
+    expect(tjOf(content)).toHaveLength(1);
+    expect(skipped.map((k) => k.detail)).toEqual([expect.stringContaining('U+0048')]);
+  });
+
   it('reports no skip for a space when the text is drawn from outlines', async () => {
     const inner = { paint: { color: '#ff0000' }, width: 2, align: 'inner' as const };
     const outlined = await render(textCmd([run('Hi There', { stroke: inner })]));
