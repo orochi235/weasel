@@ -3,6 +3,7 @@ import { getOwn } from '@weasel-js/registry';
 import { Focusable } from '../Tooltip/Focusable';
 import { DisclosureRow } from '../Disclosure';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
+import { Unheld } from '../Disabled/Disabled';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
 import { itemsOf, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
@@ -195,9 +196,12 @@ function Section({
   }, []);
   return (
     <section className={s.section} aria-label={title} data-token-category={id}>
-      <DisclosureRow className={s.sectionHead} open={open} onOpenChange={onToggle} label={title}>
-        <span aria-hidden="true">{title}</span>
-      </DisclosureRow>
+      {/* The panel's hold keeps its values, not its layout: a held panel still folds. */}
+      <Unheld>
+        <DisclosureRow className={s.sectionHead} open={open} onOpenChange={onToggle} label={title}>
+          <span aria-hidden="true">{title}</span>
+        </DisclosureRow>
+      </Unheld>
       {open ? (
         <div className={s.sectionBody}>
           {items.map((item) =>
