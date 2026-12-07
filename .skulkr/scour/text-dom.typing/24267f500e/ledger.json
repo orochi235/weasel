@@ -1,0 +1,803 @@
+{
+ "area": "text-dom.typing",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/text-dom/src/overlayScroll.ts",
+  "packages/text-dom/src/overlaySeed.ts",
+  "packages/text-dom/src/overlaySelection.ts",
+  "packages/text-dom/src/overlaySmallCaps.ts",
+  "packages/text-dom/src/overlayStyle.ts",
+  "packages/text-dom/src/overlayTyping.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0086328,
+   "minutes": 0.15143333333333334,
+   "at": "2026-12-06T01:54:28.377Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.35167400000000004,
+   "minutes": 3.0551166666666667,
+   "at": "2026-12-06T01:57:32.951Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.29366439999999994,
+   "minutes": 2.7357333333333336,
+   "at": "2026-12-06T02:00:19.449Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3546796,
+   "minutes": 2.831183333333333,
+   "at": "2026-12-06T02:03:10.793Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2637372,
+   "minutes": 1.76,
+   "at": "2026-12-06T02:04:56.778Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3110132,
+   "minutes": 2.4657,
+   "at": "2026-12-06T02:07:26.073Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Selection restoration and typing checks use the wrong window's selection for a same-origin iframe overlay.",
+   "where": "packages/text-dom/src/overlaySelection.ts:32 and packages/text-dom/src/overlayTyping.ts:130",
+   "severity": "",
+   "scenario": "In a same-origin iframe overlay, rewriting runs can leave the caret unrestored, and typing can skip behavior that depends on the current selection.",
+   "cause": "Selection reads and writes use the ambient window.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Reflow-driven scroll clamping overwrites the user's scroll offset.",
+   "where": "packages/text-dom/src/overlayScroll.ts:65 (overlayScroll.rebase)",
+   "severity": "medium",
+   "scenario": "Open bottom-aligned clipped text with a vertical scroll range of 100 and scroll up to 40. Resize the box so the scroll range shrinks to 20. The requested scroll position of −40 clamps to zero and is saved as an offset of −20. Restore the original box size and the overlay scrolls to 80 instead of returning to 40, even though the user did not scroll in between.",
+   "fix": [
+    "packages/text-dom/src/overlayScroll.ts"
+   ],
+   "size": "function",
+   "cause": "programmatic scroll clamping is recorded as user scroll",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "At an element boundary, caret reveal uses the center of the entire run.",
+   "where": "packages/text-dom/src/overlayScroll.ts:138 (caretRect)",
+   "severity": "medium",
+   "scenario": "In a clipped overlay with one run wrapping across many lines, select all after interacting with the overlay. A forward selection can end at the overlay's last child boundary. A collapsed range there has no glyph rect, so the fallback uses the midpoint of the wrapped run's bounding box. Reveal can scroll to the middle of the text while the selection focus at the end stays offscreen.",
+   "fix": [
+    "packages/text-dom/src/overlayScroll.ts"
+   ],
+   "size": "function",
+   "cause": "element bounding-box center substitutes for a boundary point",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Pasting one fewer trailing newline can leave the document unchanged.",
+   "where": "packages/text-dom/src/overlaySeed.ts:63 (seedOverlay.edited)",
+   "severity": "medium",
+   "scenario": "Open text containing `a\\n\\n`, select all, and paste plain text containing `a\\n`. The paste rewrite appends a caret holder and correctly sets ownBreak false. Its subsequent edited callback sees the same raw string as the seed and resets ownBreak to true, so the draft keeps both newlines instead of saving the pasted single newline.",
+   "fix": [
+    "packages/text-dom/src/overlaySeed.ts"
+   ],
+   "size": "function",
+   "cause": "source and caret-holder provenance inferred from raw text equality",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Applying styling from a native dialog can steal focus from its controls.",
+   "where": "packages/text-dom/src/overlaySelection.ts:83 (restoreOverlayFocus)",
+   "severity": "medium",
+   "scenario": "A consumer uses an open non-modal HTML dialog as editor chrome. A focused slider inside it applies a style. With no explicit role on the dialog, the focus check misses its implicit dialog role and focuses the overlay, so subsequent arrow keys move the text caret instead of stepping the slider.",
+   "fix": [
+    "packages/text-dom/src/overlaySelection.ts"
+   ],
+   "size": "line",
+   "cause": "dialog detection relies on an explicit ARIA role",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Synthetic small caps can incorrectly undo a run's lowercase transform.",
+   "where": "packages/text-dom/src/overlaySmallCaps.ts:58 (writeSmallCaps)",
+   "severity": "medium",
+   "scenario": "In a German run with lowercase and synthetic small caps, a source capital sharp S (`ẞ`) lowers to `ß` and then becomes two small capitals (`SS`) on the canvas. The overlay correctly assigns the source character to a small piece, but CSS uppercases the original `ẞ` directly and draws a single `ẞ`.",
+   "fix": [
+    "packages/text-dom/src/overlaySmallCaps.ts",
+    "packages/text-dom/src/domOffsets.ts",
+    "packages/text-dom/src/domRuns.ts"
+   ],
+   "size": "design",
+   "cause": "the piece's uppercase declaration replaces the source transform",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The overlay ignores solid text paint opacity.",
+   "where": "packages/text-dom/src/overlayStyle.ts:21 (applyOverlayStyle)",
+   "severity": "medium",
+   "scenario": "Edit a label with solid black paint at opacity 0.5. The canvas applies the paint alpha, while the overlay assigns opaque black to CSS color and the label darkens as soon as editing starts.",
+   "fix": [
+    "packages/text-dom/src/overlayStyle.ts"
+   ],
+   "size": "function",
+   "cause": "only the color field of solid paint is used",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The host page's language changes casing for an untagged text node.",
+   "where": "packages/text-dom/src/overlayStyle.ts:34 (applyOverlayStyle)",
+   "severity": "medium",
+   "scenario": "On a Turkish host page, edit an untagged text node containing `i` with uppercase enabled. The canvas's untagged case mapping yields `I`. Removing the overlay's lang attribute lets CSS inherit Turkish and display `İ`, so the label can change glyph and width on entry to editing.",
+   "fix": [
+    "packages/text-dom/src/overlayStyle.ts"
+   ],
+   "size": "function",
+   "cause": "unset content language inherits the host locale in CSS",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Inserting a line break consumes armed formatting only inside a break stand-in.",
+   "where": "packages/text-dom/src/overlayTyping.ts:133 (typingHandlers.onBeforeInput)",
+   "severity": "medium",
+   "scenario": "Arm bold at a caret in an ordinary unbolded text run and press Shift+Enter. The browser inserts the line break without the armed style, moving the caret so the following input no longer receives it either. Pressing Shift+Enter with the caret inside a hard-break stand-in uses typeThrough and gives the inserted newline the armed style.",
+   "fix": [
+    "packages/text-dom/src/overlayTyping.ts"
+   ],
+   "size": "function",
+   "cause": "the armed line-break path is gated on the DOM representation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Copying and pasting an overlay hard break loses its source character.",
+   "where": "packages/text-dom/src/overlayTyping.ts:110 (typingHandlers.onPaste)",
+   "severity": "low",
+   "scenario": "Copy text spanning a U+2028 line separator from the overlay and paste it at another caret in the same edit. The browser copies a stand-in that displays LF, and the paste path uses the general clipboard parser, which ignores the stand-in's source code. The pasted text cannot recover U+2028, though reading the original edited runs restores it.",
+   "fix": [
+    "packages/text-dom/src/pasteRuns.ts",
+    "packages/text-dom/src/overlayListeners.ts"
+   ],
+   "size": "design",
+   "cause": "clipboard round trip bypasses the break stand-in decoder",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Caret reveal can leave larger styled text clipped.",
+   "where": "packages/text-dom/src/overlayScroll.ts:79 (overlayScroll.reveal)",
+   "severity": "medium",
+   "scenario": "Move into a 48px run inside a clipped text node with a 16px base font. When the center of the actual caret is near the bottom edge, the estimated caret based on the node's line height can fit entirely in the box while the actual caret extends below it. The scroll stays still even though there is room to reveal the caret.",
+   "fix": [
+    "packages/text-dom/src/overlayScroll.ts"
+   ],
+   "size": "function",
+   "cause": "visibility is tested against the node's line height instead of the caret rectangle",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Rewriting the selection steals focus from a native dialog before focus restoration runs.",
+   "where": "packages/text-dom/src/overlaySelection.ts:65 (writeRunsPreservingSelection)",
+   "severity": "medium",
+   "scenario": "Select a word and apply a live color change from a focused button in a modeless `role=\"dialog\"` picker. The run rewrite calls `selectOffsets`, and Chromium can focus the contenteditable when its range is added. The later dialog check sees the overlay already focused. The picker should retain focus while the selection is restyled.",
+   "size": "function",
+   "cause": "selection restoration bypasses the dialog focus exemption",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "IME input can join the wrong run at a style boundary.",
+   "where": "packages/text-dom/src/overlayTyping.ts:181 (typingHandlers, onCompositionStart)",
+   "severity": "medium",
+   "scenario": "Place the caret at text offset zero inside a bold run immediately following a regular run. Plain typing at that DOM position is routed through the regular run to the left. Start a Japanese IME composition at the same position without arming a style. The browser can insert in the bold span, and composition end only normalizes caps because no armed style was captured. The committed characters should join the same run as ordinary typing at that caret.",
+   "size": "function",
+   "cause": "composition only captures a style when a patch is armed",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An internal drag move can take two undo steps.",
+   "where": "packages/text-dom/src/overlayTyping.ts:129 (typingHandlers, onBeforeInput)",
+   "severity": "medium",
+   "scenario": "Drag a selected word from one end of the editable text to the other. For a browser that emits `deleteByDrag` followed by `insertFromDrop`, the deletion records one history step and the drop records another. The first Undo only removes the dropped word, leaving it absent until a second Undo restores it at the source. The drag should undo as one move.",
+   "fix": [
+    "packages/text-dom/src/overlayHistory.ts",
+    "packages/text-dom/src/overlayTyping.ts"
+   ],
+   "size": "design",
+   "cause": "source deletion and destination insertion are recorded independently",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An undo-created caret holder can collapse a standalone carriage return.",
+   "where": "packages/text-dom/src/overlaySmallCaps.ts:108 (normalizeSmallCaps, normalizeText)",
+   "severity": "low",
+   "scenario": "Start with text ending in a lone CR and the caret at the end, type a letter, and undo. The history rewrite restores the standalone CR and appends a display-only LF as a caret holder. Next type into the first line. Normalization reads that holder as source text, sees CRLF, and replaces the CR's visible break with a zero-width space. The standalone CR should still break before the separate holder.",
+   "fix": [
+    "packages/text-dom/src/overlaySeed.ts",
+    "packages/text-dom/src/overlaySmallCaps.ts"
+   ],
+   "size": "function",
+   "cause": "CRLF lookahead also consumes the display-only LF",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Synthetic small caps shrink the first capital of a titlecase expansion.",
+   "where": "packages/text-dom/src/overlaySmallCaps.ts:33 (smallCapsPieces)",
+   "severity": "low",
+   "scenario": "Use synthetic small caps with `capitalize` on a word beginning with `ß` or an `ﬁ` ligature. The canvas titlecases the first source character to `Ss` or `Fi`, then draws the first resulting capital at full size and the second at small size. Both outputs map to one source offset. The overlay marks that entire character small and shows two small capitals.",
+   "size": "design",
+   "cause": "mixed-size expansion collapsed to one flag per source character",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Synthetic small caps split decomposed accents from their base letters.",
+   "where": "packages/text-dom/src/overlaySmallCaps.ts:39 (smallCapsPieces)",
+   "severity": "low",
+   "scenario": "Edit `cafe\\u0301` with a shaped font that lacks native small caps. The lower-case `e` goes into the reduced-size span, but the combining acute accent has no uppercase mapping and goes outside that span at the normal size. The font cannot position the accent with the same cluster and size as the canvas, which shapes the transformed `E` plus accent together.",
+   "size": "function",
+   "cause": "font-size boundaries computed per code point instead of per grapheme",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Inserting a line break inside a break stand-in can retain the separator it replaced.",
+   "where": "packages/text-dom/src/overlayTyping.ts:133 (onBeforeInput)",
+   "severity": "medium",
+   "scenario": "Select the displayed line feed inside a `data-break` span for a source U+2028 and press Shift+Enter. The stand-in guard applies only to a collapsed caret, leaving the browser to replace the selected line feed with a break in the existing span. When the browser inserts a text line feed there, the next DOM read decodes it as U+2028 again instead of writing the requested LF.",
+   "size": "function",
+   "cause": "break stand-in guard excludes noncollapsed replacement",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Seeding a caret holder can turn a lone carriage return into part of a CRLF pair.",
+   "where": "packages/text-dom/src/overlaySeed.ts:70 (seedOverlay)",
+   "severity": "low",
+   "scenario": "Open text ending in a lone CR with the caret at the source end, type a character through an armed style, then undo. The rewrite restores the CR and adds a synthetic LF for the caret. Move earlier in the text and type. The normalizer now sees CR followed by LF and converts the CR stand-in to zero width, dropping the extra visible line the caret holder was intended to provide for the lone CR.",
+   "fix": [
+    "packages/text-dom/src/overlaySmallCaps.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic LF participates in source CRLF detection",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Caret reveal can alternate between scroll positions for a line taller than the viewport.",
+   "where": "packages/text-dom/src/overlayScroll.ts:83 (reveal)",
+   "severity": "medium",
+   "scenario": "In a clipped box 25 pixels tall with a 60-pixel line and more text below it, move the caret to a middle line. Revealing an overflowing top aligns that edge, so the next reveal sees only the bottom overflow and aligns the other edge. Each later reveal at the same caret can jump between those positions.",
+   "size": "function",
+   "cause": "competing edge corrections when the line cannot fit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A caret holder can be committed as an extra newline after a seeded trailing break",
+   "where": "packages/text-dom/src/overlaySeed.ts:63 (seedOverlay)",
+   "severity": "medium",
+   "scenario": "Open a node containing `abc\\n`, put the caret on its existing trailing break, and insert another newline through native editing. When the browser represents the result as `abc\\n\\n\\n` including its final caret holder, `edited` leaves `ownBreak` true because the result still ends in a break. The draft keeps all three newlines instead of the two belonging to the node.",
+   "fix": [
+    "packages/text-dom/src/overlayEdits.ts"
+   ],
+   "size": "design",
+   "cause": "trailing-break ownership tracks the seed instead of the current holder",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Each keystroke re-segments the same word prefixes across all capitalized small-caps runs",
+   "where": "packages/text-dom/src/overlaySmallCaps.ts:30 (smallCapsPieces)",
+   "severity": "medium",
+   "scenario": "Edit a long text node with synthetic small caps and capitalize, after pasting formatted text with thousands of alternating emphasis spans. Every input normalizes all those spans. For each one it sends the full text before that span through word segmentation again, so doubling the run count at the same run size makes roughly four times as much text pass through segmentation on the input path.",
+   "fix": [
+    "packages/text-dom/src/domRuns.ts",
+    "packages/text/src/runs/textTransform.ts"
+   ],
+   "size": "design",
+   "cause": "per-run capitalization recomputes every preceding word boundary",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Opening the editing overlay changes the line count of wrapped Thai text.",
+   "where": "packages/text-dom/src/overlayStyle.ts:52 (applyOverlayStyle)",
+   "severity": "medium",
+   "scenario": "Open a wrapped Thai note such as \"ภาษาไทยภาษาไทย\" in a box narrower than the whole string but wide enough for a word. The canvas uses default UAX #14 with no dictionary tailoring and keeps the unspaced letters together. The browser's normal CSS wrapping uses Thai word segmentation, so the overlay can show multiple lines where the canvas has one.",
+   "size": "design",
+   "cause": "different line-break algorithms",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Cancelling an IME composition can erase redo history.",
+   "where": "packages/text-dom/src/overlayTyping.ts:102 (typingHandlers.edited)",
+   "severity": "medium",
+   "scenario": "Undo an edit, then start a Japanese IME composition that inserts provisional text and cancel it so the overlay returns to the post-Undo text. Each composing input still calls onEdited, which records the provisional content and clears redo. Cancelling leaves the previous edit unavailable for Redo even though the composition changed no committed text.",
+   "fix": [
+    "packages/text-dom/src/overlayEdits.ts",
+    "packages/text-dom/src/overlayHistory.ts"
+   ],
+   "size": "design",
+   "cause": "provisional composition mutations recorded as edits",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "text-dom",
+ "carried": {
+  "area": "text-dom",
+  "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 2.1059358000000006,
+    "minutes": 9.255666666666666,
+    "at": "2026-11-26T11:04:37.693Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4827703999999997,
+    "minutes": 8.034216666666667,
+    "at": "2026-11-26T11:12:39.959Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1157916,
+    "minutes": 5.478266666666666,
+    "at": "2026-11-26T11:18:08.813Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.5948238,
+    "minutes": 8.216416666666667,
+    "at": "2026-11-26T11:26:21.963Z",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.7627875999999998,
+    "minutes": 7.937833333333334,
+    "at": "2026-11-26T11:34:18.396Z",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8089164,
+    "minutes": 3.6856500000000003,
+    "at": "2026-11-26T11:37:59.685Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1241202000000001,
+    "minutes": 4.8122,
+    "at": "2026-11-26T11:42:48.577Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.69002,
+    "minutes": 8.577083333333333,
+    "at": "2026-11-26T11:51:23.334Z",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.3068204,
+    "minutes": 6.6327,
+    "at": "2026-11-26T11:58:01.430Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.425241,
+    "minutes": 7.17895,
+    "at": "2026-11-26T12:05:12.310Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.5140104,
+    "minutes": 7.8829,
+    "at": "2026-11-26T12:13:05.418Z",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0957248,
+    "minutes": 4.832233333333333,
+    "at": "2026-11-26T12:17:55.501Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.8176888,
+    "minutes": 9.401083333333334,
+    "at": "2026-11-26T12:27:19.705Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.7071269999999998,
+    "minutes": 5.470866666666667,
+    "at": "2026-11-26T12:32:48.086Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.2983836,
+    "minutes": 0.38408333333333333,
+    "at": "2026-11-26T23:19:24.790Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ]
+ },
+ "lines": 753,
+ "firstArea": "text-dom_3"
+}
