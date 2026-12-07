@@ -50,6 +50,18 @@ export function toSkinPolygon(path: Path): PolygonPath {
   };
 }
 
+/** Each of `count` points' largest weight above 0, or 0 where none weighs it. A point's weights are
+ *  divided by it before they are summed, so weights near the largest a number holds do not
+ *  overflow: an average by weight is the same at any scale. */
+export function peakWeights(skin: Skin, count: number): Float64Array {
+  const peak = new Float64Array(count);
+  for (const weights of Object.values(skin)) {
+    const n = Math.min(count, weights.length);
+    for (let i = 0; i < n; i++) if (weights[i]! > peak[i]!) peak[i] = weights[i]!;
+  }
+  return peak;
+}
+
 /**
  * Bend `path` by linear blend skinning: each point goes where its joints' motions since the
  * bind pose would carry it, averaged by weight. `path` is the shape at the bind pose, in the
@@ -63,6 +75,7 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
   const count = from.length >> 1;
   const sum = new Float64Array(from.length);
   const total = new Float64Array(count);
+  const peak = peakWeights(skin, count);
   for (const [joint, weights] of Object.entries(skin)) {
     const n = Math.min(count, weights.length);
     // A joint that weighs no point, as a saved skin keeps for a joint since removed, needs no motion.
@@ -72,8 +85,8 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
     const m = motions.get(joint);
     if (!m) throw new Error(`skinPath: the skin weighs joint "${joint}", which has no motion.`);
     for (let i = 0; i < n; i++) {
-      const w = weights[i];
-      if (!(w > 0)) continue;
+      if (!(weights[i]! > 0)) continue;
+      const w = weights[i]! / peak[i]!;
       const x = from[2 * i];
       const y = from[2 * i + 1];
       sum[2 * i] += w * (m[0] * x + m[3] * y + m[6]);

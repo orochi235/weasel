@@ -125,6 +125,13 @@ describe('skinPath', () => {
     expect(() => skinPath(line, { knee: [1, 1, 1] }, motions({}))).toThrow(/knee/);
   });
 
+  it('stays finite under weights near the largest a number holds', () => {
+    const out = points(skinPath(line, { shoulder: [1e308, 0, 1e308], elbow: [0, 1e308, 1e308] }, motions(QUARTER)));
+    close(out[0], [50, 0]);
+    close(out[1], [100, 0]);
+    close(out[2], [125, 25]);
+  });
+
   it('needs no motion for a joint that weighs no point', () => {
     const elbow = new Map([['elbow', motions(QUARTER).get('elbow')!]]);
     for (const gone of [[], [0, 0, 0], [0, -1, Number.NaN]]) {

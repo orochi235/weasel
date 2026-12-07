@@ -98,3 +98,14 @@ describe('inherited joints', () => {
     expect(round(setJointWeights(withInherited(), 2, 'arm', new Map([[1, 1]])))).toEqual({ arm: [1, 1] });
   });
 });
+
+describe('weights near the largest a number holds', () => {
+  it('jointShares answers each joint\'s share', () => {
+    expect(jointShares({ a: [1e308, 1e308], b: [1e308, 0] }, 'a', 2)).toEqual([0.5, 1]);
+  });
+
+  it('setJointWeights splits what is left between the other joints by their weights', () => {
+    const next = setJointWeights({ a: [1e308], b: [1e308] }, 1, 'c', new Map([[0, 0.5]]));
+    expect(round(next)).toEqual({ a: [0.25], b: [0.25], c: [0.5] });
+  });
+});
