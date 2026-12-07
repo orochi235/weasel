@@ -52,7 +52,8 @@ export function selectOffsets(overlay: HTMLElement, { start, end, backward }: Te
  * the range restored, the Enter that commits a number field also runs
  * `insertParagraph` over it — replacing the text that was just styled with a
  * line break. (Observed in Chrome.) Focus on a *button*, a checkbox or a slider still restores: those turn
- * keystrokes into clicks and steps, not into editing commands.
+ * keystrokes into clicks and steps, not into editing commands. A control in a dialog keeps focus through the
+ * restore.
  */
 export function writeRunsPreservingSelection(
   overlay: HTMLElement,
@@ -63,7 +64,12 @@ export function writeRunsPreservingSelection(
   const active = docOf(overlay).activeElement;
   const inTextEntry = active !== overlay && !overlay.contains(active) && isEditableTarget(active);
   runsToDom(runs, overlay, base);
-  if (!inTextEntry) selectOffsets(overlay, range);
+  if (inTextEntry) return;
+  selectOffsets(overlay, range);
+  // Chromium can focus the overlay as the range is added; a control in a dialog keeps it, as `restoreOverlayFocus` leaves it.
+  if (active !== overlay && inDialog(active) && docOf(overlay).activeElement !== active) {
+    (active as HTMLElement).focus({ preventScroll: true });
+  }
 }
 
 /**
