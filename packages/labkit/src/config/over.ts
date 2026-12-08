@@ -17,7 +17,9 @@ export interface LabOver {
 
 /** What an instrument is handed of the schema its config is drawn over. */
 export interface OverAccess {
-  /** The value at a path of that schema as its controls show it: the lab's, or the leaf's default. */
+  /** The value at a path of that schema as the app's store holds it: the lab's, or what the leaf holds with
+   *  nothing stored, its default. An encoded leaf's value comes in its stored form, the one `set` takes, which
+   *  `prefDecodedValue` reads as its control shows it. */
   read: (path: string) => unknown;
   /** Writes one, through the lab's `over`. */
   set: (path: string, value: unknown) => void;

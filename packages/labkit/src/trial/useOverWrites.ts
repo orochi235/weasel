@@ -31,7 +31,7 @@ export function useOverWrites(schema: ResolvedConfig): OverWrites {
   const committed = useCallback(
     (path: string): unknown => {
       const values = over.current?.values;
-      // What the setting's control shows, as an instrument's `ctx.over.read` gives it.
+      // What the app's store holds for the setting, as an instrument's `ctx.over.read` gives it.
       return schema.over
         ? prefReader(schema.over, values ?? {})(path)
         : configValueAt(values, path);
