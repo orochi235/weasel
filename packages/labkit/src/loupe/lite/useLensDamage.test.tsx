@@ -1,9 +1,10 @@
-import { renderHook } from '@testing-library/react';
+import { fireEvent, render, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SurfaceContext } from '../../surface/SurfaceContext';
 import type { SurfaceHandle } from '../../surface/useTiledSurface';
 import { hostPointOf } from './hostLoupe';
+import { LiteLoupe } from './LiteLoupe';
 import type { LoupeLens } from './types';
 import { useLensDamage } from './useLensDamage';
 
@@ -16,8 +17,12 @@ const lensAt = (x: number, y: number): LoupeLens => ({
   shape: 'circle',
 });
 
+afterEach(() => document.body.replaceChildren());
+
+/** A 200 px host in the page at the origin, which `scroll` moves, and a surface recording its damage. */
 function hosted() {
   const el = document.createElement('div');
+  document.body.append(el);
   Object.defineProperty(el, 'offsetWidth', { value: 200 });
   Object.defineProperty(el, 'offsetHeight', { value: 200 });
   let top = 0;
@@ -82,7 +87,6 @@ describe('a hollow lens on a bordered host', () => {
   it('damages the client box around the point the pointer was read at, inside the border', () => {
     const { el, invalidateBox, wrapper } = hosted();
     el.style.border = '4px solid';
-    document.body.append(el);
     const { result } = renderHook(
       () => useLensDamage(true, undefined, { current: { current: el } }),
       { wrapper },
@@ -95,6 +99,45 @@ describe('a hollow lens on a bordered host', () => {
     expect(at).toEqual({ x: 50, y: 50 });
     result.current?.(lensAt(at?.x ?? 0, at?.y ?? 0));
     expect(invalidateBox).toHaveBeenCalledWith({ left: 44, top: 44, width: 20, height: 20 });
-    el.remove();
+  });
+});
+
+describe('a hollow lens whose host changes', () => {
+  it('redraws the box it left through the host it was drawn over, and the new one through the new host', () => {
+    const a = hosted();
+    const b = document.createElement('div');
+    document.body.append(b);
+    b.getBoundingClientRect = () => new DOMRect(0, 100, 200, 200);
+    const ref = { current: a.el as HTMLElement | null };
+    const { result } = renderHook(() => useLensDamage(true, undefined, { current: ref }), {
+      wrapper: a.wrapper,
+    });
+    result.current?.(lensAt(50, 50));
+    ref.current = b;
+    a.invalidateBox.mockClear();
+    result.current?.(lensAt(60, 50));
+    expect(a.invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40, width: 20, height: 20 });
+    expect(a.invalidateBox).toHaveBeenCalledWith({ left: 50, top: 140, width: 20, height: 20 });
+  });
+});
+
+describe('a hollow loupe unmounted from a surface that stays', () => {
+  it('redraws the tiles its last box covered, though its own wrapper is gone', () => {
+    const { invalidateBox, wrapper: Surface } = hosted();
+    function Page({ shown }: { shown: boolean }) {
+      return (
+        <Surface>
+          <div data-testid="page">
+            {shown && <LiteLoupe hollow enabled />}
+          </div>
+        </Surface>
+      );
+    }
+    const { rerender, getByTestId } = render(<Page shown />);
+    const wrap = getByTestId('page').querySelector('.lk-loupe-host') as HTMLElement;
+    fireEvent.pointerMove(wrap, { clientX: 40, clientY: 25 });
+    invalidateBox.mockClear();
+    rerender(<Page shown={false} />);
+    expect(invalidateBox).toHaveBeenCalledWith({ left: -60, top: -75, width: 200, height: 200 });
   });
 });

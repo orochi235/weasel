@@ -16,15 +16,26 @@ function clientBoxOf(host: HTMLElement, lens: LoupeLens): Box {
   };
 }
 
-/** Redraws the tiles under each lens box, in `host`'s px. */
+/** A lens box as drawn: in the px of the host it was drawn over, and in client px when it was. */
+interface Drawn {
+  lens: LoupeLens;
+  host: HTMLElement;
+  at: Box;
+}
+
+/** Redraws the tiles under each drawn lens box, each converted through its own host while that is in the page, and
+ *  where it was drawn once an unmount has taken the host out. */
 function invalidate(
   damage: { invalidateBox: (box: Box) => void },
-  host: HTMLElement | null,
-  lenses: readonly (LoupeLens | null)[],
+  drawn: readonly (Drawn | null)[],
 ): void {
-  if (!host) return;
-  for (const lens of lenses) if (lens) damage.invalidateBox(clientBoxOf(host, lens));
+  for (const d of drawn)
+    if (d) damage.invalidateBox(d.host.isConnected ? clientBoxOf(d.host, d.lens) : d.at);
 }
+
+/** `lens` as drawn over `host` now, or null with either missing. */
+const drawnOf = (lens: LoupeLens | null, host: HTMLElement | null): Drawn | null =>
+  lens && host ? { lens, host, at: clientBoxOf(host, lens) } : null;
 
 /**
  * The `onLens` a loupe reports through: the host's own, and for a hollow lens on a tiled surface, the damage each move
@@ -36,8 +47,9 @@ export function useLensDamage(
   host: RefObject<RefObject<HTMLElement | null>>,
 ): (lens: LoupeLens | null) => void {
   const tiles = useSurfaceOptional();
-  // Kept in the host's px and converted when it is invalidated: the host may have scrolled since it was drawn.
-  const was = useRef<LoupeLens | null>(null);
+  // Kept in the host's px with the host it was drawn over, and converted when it is invalidated: the host may have
+  // scrolled since, been replaced by another, or been detached from its ref by an unmount.
+  const was = useRef<Drawn | null>(null);
   // Every report is heard even while solid, so a lens turned hollow where it stands knows where it is.
   const last = useRef<LoupeLens | null>(null);
   const damage = hollow ? tiles : null;
@@ -49,8 +61,9 @@ export function useLensDamage(
       last.current = lens;
       const d = damageLatest.current;
       if (!d) return;
-      invalidate(d, host.current.current, [was.current, lens]);
-      was.current = lens;
+      const now = drawnOf(lens, host.current.current);
+      invalidate(d, [was.current, now]);
+      was.current = now;
     },
     [onLens, damageLatest, host],
   );
@@ -58,8 +71,8 @@ export function useLensDamage(
   // drawing unless they redraw now.
   useEffect(() => {
     if (!damage) return;
-    const redraw = () => invalidate(damage, host.current.current, [was.current]);
-    was.current = last.current;
+    const redraw = () => invalidate(damage, [was.current]);
+    was.current = drawnOf(last.current, host.current.current);
     redraw();
     return () => {
       redraw();
