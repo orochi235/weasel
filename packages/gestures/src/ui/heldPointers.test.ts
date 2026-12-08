@@ -109,6 +109,21 @@ describe('heldPointers', () => {
   });
 });
 
+describe('heldPointers, for an element moved to another document', () => {
+  it('reads the releases of a press made after the move from the new document', () => {
+    const el = mount();
+    const held = read(el);
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument!;
+    doc.body.appendChild(el);
+    send(el, 'pointerdown');
+    expect(held.count()).toBe(1);
+    send(doc.body, 'pointerup');
+    expect(held.count()).toBe(0);
+  });
+});
+
 describe('heldPointers subscribe', () => {
   it('reports each change of count, and stops once unsubscribed or released', () => {
     const el = mount();

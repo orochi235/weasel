@@ -25,55 +25,71 @@ interface Tracker {
 
 const trackers = new WeakMap<Element, Tracker>();
 
-function attach(element: Element): Tracker {
-  const doc = element.ownerDocument;
+/** Listen for `handlers` on `doc` and its window, until the returned function is called. */
+function listenOn(doc: Document, handlers: { up: EventListener; move: EventListener; blur: EventListener }): () => void {
   const win = doc.defaultView;
+  doc.addEventListener('pointerup', handlers.up, true);
+  doc.addEventListener('pointercancel', handlers.up, true);
+  doc.addEventListener('pointermove', handlers.move, true);
+  win?.addEventListener('blur', handlers.blur);
+  return () => {
+    doc.removeEventListener('pointerup', handlers.up, true);
+    doc.removeEventListener('pointercancel', handlers.up, true);
+    doc.removeEventListener('pointermove', handlers.move, true);
+    win?.removeEventListener('blur', handlers.blur);
+  };
+}
+
+function attach(element: Element): Tracker {
   const held = new Map<number, boolean>();
   const changes = createEmitter();
   const changed = (was: number): void => {
     if (held.size !== was) changes.emit();
-  };
-  const down = (e: Event): void => {
-    const p = e as PointerEvent;
-    const was = held.size;
-    held.set(p.pointerId, !!p.buttons);
-    changed(was);
   };
   const drop = (id: number): void => {
     const was = held.size;
     held.delete(id);
     changed(was);
   };
-  const up = (e: Event): void => { drop((e as PointerEvent).pointerId); };
-  // A move with nothing held is the release this document never saw. Read
-  // only for a press that reported buttons: synthesized events carry none.
-  const move = (e: Event): void => {
-    const p = e as PointerEvent;
-    if (held.get(p.pointerId) && p.buttons === 0) drop(p.pointerId);
+  const handlers = {
+    up: (e: Event): void => { drop((e as PointerEvent).pointerId); },
+    // A move with nothing held is the release this document never saw. Read
+    // only for a press that reported buttons: synthesized events carry none.
+    move: (e: Event): void => {
+      const p = e as PointerEvent;
+      if (held.get(p.pointerId) && p.buttons === 0) drop(p.pointerId);
+    },
+    // A window that loses focus may never deliver the release.
+    blur: (): void => {
+      const was = held.size;
+      held.clear();
+      changed(was);
+    },
   };
-  // A window that loses focus may never deliver the release.
-  const blur = (): void => {
+  // The element can move to another document, whose releases bubble only there.
+  let doc = element.ownerDocument;
+  let unlisten = listenOn(doc, handlers);
+  const down = (e: Event): void => {
+    if (element.ownerDocument !== doc) {
+      unlisten();
+      doc = element.ownerDocument;
+      unlisten = listenOn(doc, handlers);
+    }
+    const p = e as PointerEvent;
     const was = held.size;
-    held.clear();
+    held.set(p.pointerId, !!p.buttons);
     changed(was);
   };
 
   // Capture phase, so nothing that stops propagation can hide a press or its release.
   element.addEventListener('pointerdown', down, true);
-  doc.addEventListener('pointerup', up, true);
-  doc.addEventListener('pointercancel', up, true);
-  doc.addEventListener('pointermove', move, true);
-  win?.addEventListener('blur', blur);
   return {
     readers: 0,
     held,
     changes,
     detach() {
       element.removeEventListener('pointerdown', down, true);
-      doc.removeEventListener('pointerup', up, true);
-      doc.removeEventListener('pointercancel', up, true);
-      doc.removeEventListener('pointermove', move, true);
-      win?.removeEventListener('blur', blur);
+      unlisten();
     },
   };
 }
