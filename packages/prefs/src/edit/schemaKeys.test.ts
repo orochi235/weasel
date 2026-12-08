@@ -184,4 +184,12 @@ describe('keyFromName', () => {
     expect(keyFromName('É')).toBe('e');
     expect(keyFromName('Line width')).toBe('lineWidth');
   });
+
+  it('makes a key of a name in a non-Latin script that the key check takes', () => {
+    expect(keyFromName('颜色')).toBe('颜色');
+    expect(keyFromName('Цвет линии')).toBe('цветЛинии');
+    expect(keyFromName('रंग')).toBe('रंग');
+    for (const name of ['颜色', 'Цвет линии', 'रंग']) expect(keyProblem({}, keyFromName(name))).toBeNull();
+    expect(keyFromName('— !')).toBe('');
+  });
 });

@@ -2,9 +2,10 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, VERSION_RECORD } from '../index';
 import { branchUnder, childrenOf, joinPath, nodeAt, parentPath, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
-const KEY = /^[A-Za-z_$][\w$]*$/;
+const KEY = /^[\p{ID_Start}_$][\p{ID_Continue}$‌‍]*$/u;
 
-/** A key is one path segment, so it can hold no `.`; an identifier also prints bare in the exported literal. */
+/** A key is one path segment, so it can hold no `.`; it is an identifier, in any script, so it prints bare in the
+ *  exported literal. */
 export function isValidKey(key: string): boolean {
   return KEY.test(key);
 }
@@ -20,10 +21,12 @@ export function keyFor(parent: SchemaNode, node: SchemaNode, key: string): strin
   return key.includes('.') && !takesDottedKey(parent, node) ? key.replaceAll('.', '_') : key;
 }
 
-/** `name` as a camelCase key: `'Line width'` gives `'lineWidth'`, and an accented letter its base (`'Café'`, `'cafe'`).
- *  Empty when the name holds no letter or digit; prefixed with `_` when it would start with a digit. */
+/** `name` as a camelCase key: `'Line width'` gives `'lineWidth'`, an accented Latin letter its base (`'Café'`,
+ *  `'cafe'`), and a name in another script its own letters (`'Цвет линии'`, `'цветЛинии'`). Empty when the name holds
+ *  no letter or digit; prefixed with `_` when it would start with a digit. */
 export function keyFromName(name: string): string {
-  const words = name.normalize('NFD').replace(/\p{M}/gu, '').match(/[A-Za-z0-9]+/g) ?? [];
+  const bare = name.normalize('NFD').replace(/(?<=\p{Script=Latin})\p{M}+/gu, '').normalize('NFC');
+  const words = bare.match(/[\p{L}\p{Nl}\p{Nd}][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}]*/gu) ?? [];
   const key = words
     .map((w, i) => (i === 0 ? w.charAt(0).toLowerCase() + w.slice(1) : w.charAt(0).toUpperCase() + w.slice(1)))
     .join('');
