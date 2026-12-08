@@ -80,7 +80,7 @@ export class GLImageCache {
   /** Every texture `map` holds, so `dispose` can reach them — a WeakMap
    *  cannot be enumerated. */
   private readonly textures = new Set<GpuTexture>();
-  private readonly finalizer: FinalizationRegistry<GpuTexture>;
+  private finalizer: FinalizationRegistry<GpuTexture>;
   private readonly pendingDeletes: GpuTexture[] = [];
   /** Under `'auto'`, the sources whose mipmaps are built. */
   private mipped = new WeakSet<object>();
@@ -100,11 +100,15 @@ export class GLImageCache {
   ) {
     this.drawn = replacing?.drawn ?? { frame: 0, at: new WeakMap() };
     this.maxTextureSide = gpu.limits.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIDE;
-    this.finalizer = new FinalizationRegistry<GpuTexture>((tex) => {
-      if (this.textures.delete(tex)) this.pendingDeletes.push(tex);
-    });
+    this.finalizer = this.watchCollections();
     pruneLive();
     live.add(this.ref);
+  }
+
+  private watchCollections(): FinalizationRegistry<GpuTexture> {
+    return new FinalizationRegistry<GpuTexture>((tex) => {
+      if (this.textures.delete(tex)) this.pendingDeletes.push(tex);
+    });
   }
 
   /** Open a frame: what {@link drewInLatestFrame} answers about from here on.
@@ -159,6 +163,8 @@ export class GLImageCache {
     this.map = new WeakMap();
     this.mipped = new WeakSet();
     this.pendingDeletes.length = 0;
+    // A registry that is dropped drops its registrations, which would hold every live source's texture record.
+    this.finalizer = this.watchCollections();
     live.delete(this.ref);
   }
 
