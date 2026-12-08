@@ -10,6 +10,7 @@ import { configFromPrefs } from './fromPrefs';
 import { resolveConfigSchema } from './resolve';
 import { prefsFromConfig } from './toPrefs';
 import type { LeafRenderer } from './types';
+import { isRowVisible } from './visible';
 
 const swatch: LeafRenderer = () => null;
 const listBody: LeafRenderer = () => null;
@@ -108,6 +109,23 @@ describe('an exported group holding an encoded leaf', () => {
       dialogs: {},
     });
     expect((out.members.door as PrefLeaf).default).toEqual({ width: 2 });
+  });
+});
+
+describe('an exported group whose rows read from the group', () => {
+  it('reads back reading the same settings', () => {
+    const grid = resolveConfigSchema(
+      f.schema({
+        grid: f.group({
+          enabled: f.boolean(true),
+          size: f.number(8).showIf({ from: 'group', path: 'enabled' }),
+        }),
+      }),
+      [],
+    );
+    const again = resolveConfigSchema(configFromPrefs(prefsFromConfig(grid)), []);
+    expect(isRowVisible(again, 'grid.size', { grid: { enabled: true, size: 8 } })).toBe(true);
+    expect(isRowVisible(again, 'grid.size', { grid: { enabled: false, size: 8 } })).toBe(false);
   });
 });
 

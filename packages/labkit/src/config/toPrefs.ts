@@ -4,6 +4,7 @@ import {
   type PrefLeaf,
   type PrefObject,
   type PrefSection,
+  resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
 import { entryAt } from './drawsOwn';
 import { setOwn } from './path';
@@ -147,7 +148,10 @@ function membersOf(
  * `dialog`, `showWhen`, `enableWhen` and `validate`). The root's `admits` rides on the section returned.
  */
 export function prefsFromConfig(resolved: ResolvedConfig): PrefSection {
-  const out = { name: resolved.group.name, members: membersOf(resolved, resolved.group, '') };
+  // A group becomes an object leaf, whose fields read a test from the group the leaf sits in, so each test reads
+  // from the root before the group changes form.
+  const group = resolvePrefGroupConditions(resolved.group);
+  const out = { name: group.name, members: membersOf(resolved, group, '') };
   const { admits } = resolved.group;
   return (admits?.length ? { ...out, admits } : out) as PrefSection;
 }
