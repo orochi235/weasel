@@ -187,6 +187,12 @@ describe('repairPrefValue', () => {
     });
   });
 
+  it('reads a list or a map with no item, an app\'s own to draw, as stored', () => {
+    const bare = { kind: 'list', name: 'L', description: '', default: [] } as unknown as PrefLeaf;
+    expect(repairPrefValue(bare, [1, 'x'])).toEqual([1, 'x']);
+    expect(repairPrefValue({ ...bare, kind: 'map', default: {} } as unknown as PrefLeaf, { a: 'x' })).toEqual({ a: 'x' });
+  });
+
   describe('object fields', () => {
     const box = {
       kind: 'object', name: 'Box', description: '', default: { w: 1 },

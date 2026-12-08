@@ -16,7 +16,8 @@ export type PrefValidator = (stored: unknown, leaf: PrefLeaf) => unknown;
 
 /** What `stored` reads as for `leaf`. Never writes anything back: a schema
  *  rolled back finds the original still in storage. A clearable leaf holding
- *  nothing, `null` included, reads as cleared: `undefined`. */
+ *  nothing, `null` included, reads as cleared: `undefined`. A `list` or `map` with no `item`, which an app's own
+ *  renderer draws, reads as stored, as an app-defined kind does. */
 export function repairPrefValue(
   leaf: PrefLeaf,
   stored: unknown,
@@ -59,13 +60,13 @@ export function repairPrefValue(
       if (isPlainObject(stored)) return repairFields(leaf as PrefObject, stored as Record<string, unknown>, validators);
       return repairScalar(leaf as PrefObject, stored, validators);
     case 'map':
-      return repairMap(leaf as PrefMap, stored, validators);
+      return (leaf as Partial<PrefMap>).item === undefined ? stored : repairMap(leaf as PrefMap, stored, validators);
     case 'union': {
       const variant = prefVariantOf(leaf as PrefUnion, stored);
       return variant ? repairFields(variant[1], stored as Record<string, unknown>, validators) : leaf.default;
     }
     case 'list':
-      return repairList(leaf as PrefList, stored, validators);
+      return (leaf as Partial<PrefList>).item === undefined ? stored : repairList(leaf as PrefList, stored, validators);
     default:
       return stored;
   }
