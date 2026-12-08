@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActionDeps, AffordanceHit, ImmediateInvoker, InvocationCtx } from '@weasel-js/routing';
-import { cornerAt, cornerSpecAt, polygonFromPoints, resolveCorners, withCorner, type PolygonPath } from '@weasel-js/geom';
+import { cornerAt, cornerFrames, cornerSpecAt, polygonFromPoints, resolveCorners, withCorner, type PolygonPath } from '@weasel-js/geom';
 import type { EditAnchorsDep } from '@weasel-js/core';
 import { createEditAnchorsDepForTests as makeEditAnchorsDep } from '@weasel-js/core/test-seams';
 import { editFilletAction } from './editFillet';
@@ -55,7 +55,7 @@ describe('editFilletAction', () => {
     expect(handle.previewIds!()).toEqual(['node-a']);
     handle.onMove!({ ...ctx, world: { x: 90 - 2 * s, y: 10 + 2 * s } });
     expect(edits).toHaveLength(0);
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!({ ...ctx, world: { x: 90 - 2 * s, y: 10 + 2 * s } }, 'commit');
     expect(edits).toHaveLength(1);
     const corner = cornerAt(edits[0], 1)!;
     expect(corner.shape).toBe('round');
@@ -67,7 +67,7 @@ describe('editFilletAction', () => {
     const { dep, edits } = editing(square());
     const { handle, ctx } = start(dep, 'fillet:1', { x: 90, y: 10 });
     handle.onMove!({ ...ctx, world: { x: -500, y: 600 } });
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!({ ...ctx, world: { x: -500, y: 600 } }, 'commit');
     expect(cornerAt(edits[0], 1)!.radius).toBeCloseTo(100, 4);
   });
 
@@ -75,7 +75,7 @@ describe('editFilletAction', () => {
     const { dep, edits } = editing(square(), [1, 2]);
     const { handle, ctx } = start(dep, 'fillet:1', { x: 90, y: 10 });
     handle.onMove!({ ...ctx, world: { x: -500, y: 600 } });
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!({ ...ctx, world: { x: -500, y: 600 } }, 'commit');
     expect(cornerAt(edits[0], 1)!.radius).toBeCloseTo(50, 4);
     expect(cornerAt(edits[0], 2)!.radius).toBeCloseTo(50, 4);
   });
@@ -84,7 +84,7 @@ describe('editFilletAction', () => {
     const { dep, edits } = editing(square(), [1, 2]);
     const { handle, ctx } = start(dep, 'fillet:1', { x: 90, y: 10 });
     handle.onMove!({ ...ctx, world: { x: 80, y: 20 } });
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!({ ...ctx, world: { x: 80, y: 20 } }, 'commit');
     expect(cornerAt(edits[0], 1)!.radius).toBeCloseTo(cornerAt(edits[0], 2)!.radius, 6);
     expect(cornerAt(edits[0], 0)).toBeNull();
   });
@@ -93,12 +93,34 @@ describe('editFilletAction', () => {
     const { dep, edits } = editing(withCorner(square(), 2, { shape: 'scoop', radius: 5 }), [1, 2]);
     const { handle, ctx } = start(dep, 'fillet:1', { x: 90, y: 10 });
     handle.onMove!({ ...ctx, world: { x: 80, y: 20 } });
-    handle.onEnd!(ctx, 'commit');
+    handle.onEnd!({ ...ctx, world: { x: 80, y: 20 } }, 'commit');
     handle.replay!({ shape: 'bevel' });
     expect(edits).toHaveLength(2);
     expect(cornerAt(edits[1], 1)!.shape).toBe('bevel');
     expect(cornerAt(edits[1], 1)!.radius).toBeCloseTo(cornerAt(edits[0], 1)!.radius, 6);
     expect(cornerAt(edits[1], 2)!.shape).toBe('scoop');
+  });
+
+  it('commits the radius at the release point, past the last move', () => {
+    const { dep, edits } = editing(square());
+    const { handle, ctx } = start(dep, 'fillet:1', { x: 90, y: 10 });
+    const s = Math.SQRT1_2 * 10;
+    handle.onMove!({ ...ctx, world: { x: 90 - s, y: 10 + s } });
+    handle.onEnd!({ ...ctx, world: { x: 90 - 2 * s, y: 10 + 2 * s } }, 'commit');
+    expect(cornerAt(edits[0], 1)!.radius).toBeCloseTo(20 / Math.SQRT1_2, 4);
+  });
+
+  it('commits nothing when the drag leaves every corner as it was', () => {
+    const capped = editing(withCorner(square(), 1, { shape: 'round', radius: 100 }));
+    const past = start(capped.dep, 'fillet:1', { x: 90, y: 10 });
+    past.handle.onMove!({ ...past.ctx, world: { x: -500, y: 600 } });
+    past.handle.onEnd!({ ...past.ctx, world: { x: -500, y: 600 } }, 'commit');
+    expect(capped.edits).toHaveLength(0);
+    const bare = editing(square());
+    const sharp = start(bare.dep, 'fillet:1', { x: 90, y: 10 });
+    sharp.handle.onMove!({ ...sharp.ctx, world: { x: 200, y: -100 } });
+    sharp.handle.onEnd!({ ...sharp.ctx, world: { x: 200, y: -100 } }, 'commit');
+    expect(bare.edits).toHaveLength(0);
   });
 
   it('commits nothing on cancel', () => {
@@ -135,6 +157,12 @@ describe('cycleFilletAction', () => {
     const { dep, edits } = editing(square(), [3]);
     (cycleFilletAction.invoker as ImmediateInvoker).run(stubDeps({ editAnchors: dep }), { share: 0.5 });
     expect(cornerSpecAt(edits[0], 3)?.radius).toBeCloseTo(50, 6);
+  });
+
+  it('cuts a sharp corner selected beside a cut one, the two sharing their edge', () => {
+    const { dep, edits } = editing(withCorner(square(), 1, { shape: 'round', radius: 100 }), [1, 2]);
+    run(dep);
+    expect(cornerSpecAt(edits[0], 2)!.radius).toBeGreaterThan(0);
   });
 
   it('is disabled with no corner anchor selected', () => {
@@ -178,6 +206,15 @@ describe('setFilletsAction', () => {
     expect(cornerSpecAt(edits[0], 1)).toEqual({ shape: 1.5, radius: 5 });
     run(dep, { shape: Infinity });
     expect(edits).toHaveLength(1);
+  });
+
+  it('keeps every drawn radius when only the shape changes', () => {
+    const path = withCorner(withCorner(square(), 0, { shape: 'round', radius: 80 }), 1, { shape: 'round', radius: 80 });
+    const { dep, edits } = editing(path, [0]);
+    run(dep, { shape: 'bevel' });
+    const drawn = cornerFrames(edits[0]);
+    expect(drawn.find((f) => f.index === 0)!.trim).toBeCloseTo(50, 6);
+    expect(drawn.find((f) => f.index === 1)!.trim).toBeCloseTo(50, 6);
   });
 
   it('keeps the shape when only a radius is given', () => {

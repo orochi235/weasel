@@ -6,17 +6,17 @@ import { type ActionDeps, ActionDisabledReason, defineAction } from '@weasel-js/
 import {
   cornerFrames,
   isCornerShape,
+  withCorners,
   nextCornerShape,
   type CornerFrame,
   type CornerShape,
-  type CornerSpec,
   type PolygonPath,
 } from '@weasel-js/geom';
 import { pref } from '@weasel-js/prefs-schema';
 import { pathOperationTags, type EditAnchorsDep } from '@weasel-js/core';
 import { openPathEditOf, requiresAnchorSelection } from '../pathEdit/anchorEditing';
 import { DEFAULT_FILLET_SHAPE, editedPath } from './editFillet';
-import { framesByIndex, isFrameSelected, withCornerRadii } from './cornerRadii';
+import { isFrameSelected, sameCorners, withCornerRadii } from './cornerRadii';
 import { icon } from '../icons.gen';
 import type { SetFilletsParams } from '../actionParamSchema';
 import { isFiniteNumber } from '@weasel-js/registry';
@@ -61,20 +61,25 @@ interface CornerChange {
 
 /**
  * `path` with `change` made to every corner in `frames`, each radius clamped
- * to the room its corner has. A shape given to a sharp corner, with no
- * radius, cuts `change.share` of its room: every shape looks alike at no
- * radius.
+ * to the room its corner has. A shape change alone keeps every corner's
+ * drawn radius, and gives a sharp corner `change.share` of the room it has
+ * beside the others changed: every shape looks alike at no radius.
  */
 function changeCorners(path: PolygonPath, frames: readonly CornerFrame[], change: CornerChange): PolygonPath {
-  return withCornerRadii(path, frames.map((f) => {
-    const { spec } = f;
-    const shape = change.shape ?? spec?.shape ?? DEFAULT_FILLET_SHAPE;
-    let radius = Math.max(0, change.radius ?? spec?.radius ?? 0);
-    if (change.shape !== undefined && change.radius === undefined && radius <= 0) {
-      radius = (change.share ?? DEFAULT_FILLET_TRIM_SHARE) * f.maxTrim;
+  const { shape } = change;
+  if (change.radius === undefined && shape !== undefined) {
+    // Only a shape changes, and no corner is sharp: every cut stays as drawn.
+    if (frames.every((f) => f.trim > 0)) {
+      return withCorners(path, frames.map((f) => ({ index: f.index, spec: { shape, radius: f.spec!.radius } })));
     }
-    return { index: f.index, shape, radius };
-  }));
+    const share = change.share ?? DEFAULT_FILLET_TRIM_SHARE;
+    return withCornerRadii(path, frames.map((f) => ({
+      index: f.index, shape, radius: f.trim > 0 ? f.trim : { share },
+    })), DEFAULT_FILLET_SHAPE);
+  }
+  return withCornerRadii(path, frames.map((f) => ({
+    index: f.index, ...(shape !== undefined ? { shape } : {}), radius: Math.max(0, change.radius ?? f.trim),
+  })), DEFAULT_FILLET_SHAPE);
 }
 
 function commitChange(deps: ActionDeps | undefined, label: string, change: (frames: CornerFrame[]) => CornerChange): void {
@@ -137,12 +142,7 @@ function setFilletsEdit(
   const frames = selectedCorners(dep, path);
   if (frames.length === 0) return null;
   const next = changeCorners(path, frames, { ...(shape !== undefined ? { shape } : {}), ...(radius !== undefined ? { radius } : {}) });
-  const after = framesByIndex(cornerFrames(next));
-  return frames.some((f) => !sameCorner(f.spec, after.get(f.index)?.spec ?? null)) ? { dep, path: next } : null;
-}
-
-function sameCorner(a: CornerSpec | null, b: CornerSpec | null): boolean {
-  return (a?.shape ?? null) === (b?.shape ?? null) && (a?.radius ?? 0) === (b?.radius ?? 0);
+  return sameCorners(path, next) ? null : { dep, path: next };
 }
 
 /**

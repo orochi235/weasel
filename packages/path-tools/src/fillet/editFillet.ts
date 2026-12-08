@@ -21,7 +21,7 @@ import {
 import { editingLayer, inPlane, pathOperationTags, type EditAnchorsDep } from '@weasel-js/core';
 import { createPathEditPreview } from '../pathEdit/editAnchors/preview';
 import { icon } from '../icons.gen';
-import { framesByIndex, withCornerRadii } from './cornerRadii';
+import { framesByIndex, sameCorners, withCornerRadii } from './cornerRadii';
 import type {} from '../actionParamSchema';
 
 /** The shape a corner with no spec yet takes. */
@@ -66,14 +66,10 @@ export function editedPath(dep: EditAnchorsDep): PolygonPath | null {
   return p && p.kind === 'polygon' ? p : null;
 }
 
-interface CornerTarget {
-  frame: CornerFrame;
-  shape: CornerShape;
-}
-
-/** `path` with `radius` on every target, each clamped to the room it has. */
-function withRadius(path: PolygonPath, targets: readonly CornerTarget[], radius: number): PolygonPath {
-  return withCornerRadii(path, targets.map(({ frame, shape }) => ({ index: frame.index, shape, radius })));
+/** `path` with `radius` on every corner in `frames`, each clamped to the room it has. A corner with no shape yet
+ *  takes `shape`, and keeps none when it is left with no radius. */
+function withRadius(path: PolygonPath, frames: readonly CornerFrame[], radius: number, shape: CornerShape): PolygonPath {
+  return withCornerRadii(path, frames.map((f) => ({ index: f.index, radius })), shape);
 }
 
 /** Enabled while a path is open. */
@@ -107,42 +103,37 @@ export const editFilletAction = inPlane(defineAction({
       const pressed = frames.get(index);
       if (!pressed) return {};
       const indices = dep.selectedAnchors.has(index) ? [...dep.selectedAnchors] : [index];
-      const targetsFor = (params: Readonly<EditFilletParams> | undefined): CornerTarget[] => {
-        const fresh = newShapeOf(params);
-        const out: CornerTarget[] = [];
-        const seen = new Set<CornerFrame>();
-        for (const i of indices) {
-          const frame = frames.get(i);
-          if (!frame || seen.has(frame)) continue;
-          seen.add(frame);
-          out.push({ frame, shape: frame.spec?.shape ?? fresh });
-        }
-        return out;
-      };
+      const targets = [...new Set(indices.map((i) => frames.get(i)).filter((f): f is CornerFrame => f !== undefined))];
       const press = ctx.drag?.start ?? ctx.world;
+      const trimAt = (at: { x: number; y: number }): number => {
+        const along = (at.x - press.x) * pressed.bisector.x + (at.y - press.y) * pressed.bisector.y;
+        return Math.max(0, pressed.trim + along / Math.cos(pressed.halfAngle));
+      };
+      const id = dep.editingId;
+      // Committed only when it stores corners other than the origin's.
+      const commit = (path: PolygonPath): void => {
+        if (!sameCorners(path, origin)) dep.applyEdit(id, path, LABEL);
+      };
       let current: PolygonPath = origin;
       let trim = pressed.trim;
       let active = false;
       const preview = createPathEditPreview(dep, dep.editingId, () => (active ? { path: current } : null));
       if (!preview) return {};
-      const id = dep.editingId;
       return {
         kind: 'edit-corner',
         onMove(move): void {
-          const along = (move.world.x - press.x) * pressed.bisector.x
-            + (move.world.y - press.y) * pressed.bisector.y;
-          trim = Math.max(0, pressed.trim + along / Math.cos(pressed.halfAngle));
-          current = withRadius(origin, targetsFor(resolveParams(opts?.params)), trim);
+          trim = trimAt(move.world);
+          current = withRadius(origin, targets, trim, newShapeOf(resolveParams(opts?.params)));
           active = true;
         },
-        onEnd(_end, reason): void {
+        onEnd(end, reason): void {
           active = false;
-          if (reason === 'cancel' || current === origin) return;
-          dep.applyEdit(id, current, LABEL);
+          if (reason === 'cancel') return;
+          trim = trimAt(end.world);
+          commit(withRadius(origin, targets, trim, newShapeOf(resolveParams(opts?.params))));
         },
         replay(params): void {
-          const again = withRadius(origin, targetsFor(params), trim);
-          if (again !== origin) dep.applyEdit(id, again, LABEL);
+          commit(withRadius(origin, targets, trim, newShapeOf(params)));
         },
         previewIds: preview.previewIds,
         previewPose: preview.previewPose,
