@@ -10,9 +10,8 @@ export const packetEditor: PlotEditor<PacketData> = {
   drag: () => null,
   text(data, datum, text) {
     if (datum.edit === 'title') return withTitle(data, text);
-    const label = text.trim();
     const field = datum.field;
-    if (datum.edit !== 'label' || typeof field !== 'number' || data.fields[field] === undefined || label === '') return data;
-    return setPacketLabel(data, field, label);
+    if (datum.edit !== 'label' || typeof field !== 'number' || data.fields[field] === undefined) return data;
+    return setPacketLabel(data, field, text);
   },
 };

@@ -18,6 +18,7 @@ export interface PacketLayout {
   /** The top of row `row`'s field boxes, under its bit numbers. */
   boxTop(row: number): number;
   boxHeight: number;
+  rowScale: number;
 }
 
 /** One row's share of a field: its first and last bit there. */
@@ -76,13 +77,22 @@ export function packetLayout(data: PacketData, size: { width: number; height: nu
     domain: Array.from({ length: bitsPerRow }, (_, i) => String(i)),
     range: [PAD, Math.max(PAD + 1, size.width - PAD)], paddingInner: 0, paddingOuter: 0,
   });
-  return { bits, bitsPerRow, rows, boxTop: (row) => top + row * (line + INSET + BOX + GAP) + line + INSET, boxHeight: BOX };
+  const pitch = line + INSET + BOX + GAP;
+  const wantedHeight = rows * pitch - GAP;
+  const rowScale = rows > 0 ? Math.min(1, Math.max(0, size.height - top - PAD) / wantedHeight) : 1;
+  return {
+    bits, bitsPerRow, rows, rowScale,
+    boxTop: (row) => top + (row * pitch + line + INSET) * rowScale,
+    boxHeight: BOX * rowScale,
+  };
 }
 
 function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
-  const { bits, bitsPerRow, boxHeight } = layout;
+  const { bits, bitsPerRow, boxHeight, rowScale } = layout;
   const marks: PlotMark[] = [];
-  const font = { font: theme.font, color: theme.text, measure };
+  if (rowScale === 0) return marks;
+  const face = rowScale === 1 ? theme.font : { ...theme.font, fontSize: theme.font.fontSize * rowScale };
+  const font = { font: face, color: theme.text, measure };
   let widest: { x0: number; x1: number; y: number } | null = null;
   for (const { row, lo, hi } of packetPieces(field, bitsPerRow)) {
     const x0 = bits.start(String(lo % bitsPerRow));
@@ -92,13 +102,16 @@ function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: 
     box.data.stroke = { paint: { color: theme.axis }, width: 1 };
     marks.push(box);
     if (widest === null || x1 - x0 > widest.x1 - widest.x0) widest = { x0, x1, y };
-    const numberAt = { y: y - INSET, baseline: 'bottom' } as const;
-    if (hi === lo) {
-      marks.push(textMark({ ...font, ...numberAt, key: `bit:${i}:${row}:start`, text: String(lo), x: (x0 + x1) / 2 }));
-      continue;
+    const numberAt = { y: y - INSET * rowScale, baseline: 'bottom' } as const;
+    const first = String(lo), last = String(hi);
+    const firstWidth = measure(first, face).width, lastWidth = measure(last, face).width;
+    const room = x1 - x0;
+    if (hi !== lo && firstWidth + lastWidth + 3 * INSET <= room) {
+      marks.push(textMark({ ...font, ...numberAt, key: `bit:${i}:${row}:start`, text: first, x: x0 + INSET, anchor: 'start' }));
+      marks.push(textMark({ ...font, ...numberAt, key: `bit:${i}:${row}:end`, text: last, x: x1 - INSET, anchor: 'end' }));
+    } else if (firstWidth <= room) {
+      marks.push(textMark({ ...font, ...numberAt, key: `bit:${i}:${row}:start`, text: first, x: (x0 + x1) / 2 }));
     }
-    marks.push(textMark({ ...font, ...numberAt, key: `bit:${i}:${row}:start`, text: String(lo), x: x0 + INSET, anchor: 'start' }));
-    marks.push(textMark({ ...font, ...numberAt, key: `bit:${i}:${row}:end`, text: String(hi), x: x1 - INSET, anchor: 'end' }));
   }
   if (widest !== null) {
     marks.push(textMark({

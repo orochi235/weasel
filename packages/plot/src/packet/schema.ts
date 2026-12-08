@@ -8,6 +8,13 @@ import {
 } from './structure';
 import type { PacketData } from './types';
 
+/** Refuse table edits that create or increase overflow, while allowing imported diagrams to be repaired. */
+function drawableEdit(before: PacketData, after: PacketData): PacketData {
+  const end = (data: PacketData) => data.fields.reduce((max, field) => Math.max(max, field.end), -1);
+  const next = end(after);
+  return next <= PACKET_MAX_BIT || next < end(before) ? after : before;
+}
+
 export const packetSchema: PlotSchema<PacketData> = {
   fields: [
     titleField(),
@@ -27,7 +34,7 @@ export const packetSchema: PlotSchema<PacketData> = {
       {
         key: 'label', label: 'Label', type: { kind: 'string' },
         get: (d, _, r) => d.fields[r]?.label,
-        set: (d, _, r, v) => (typeof v === 'string' ? setPacketLabel(d, r, v.trim()) : d),
+        set: (d, _, r, v) => (typeof v === 'string' ? setPacketLabel(d, r, v) : d),
       },
       {
         key: 'start', label: 'Start', type: { kind: 'number', min: 0, max: PACKET_MAX_BIT, step: 1 },
@@ -35,7 +42,7 @@ export const packetSchema: PlotSchema<PacketData> = {
         set: (d, _, r, v) => {
           const n = integerOf(v);
           const floor = r === 0 ? 0 : (d.fields[r - 1]?.end ?? -1) + 1;
-          return n !== undefined && n >= floor ? setPacketStart(d, r, Math.max(floor, Math.min(n, PACKET_MAX_BIT))) : d;
+          return n !== undefined && n >= floor && floor <= PACKET_MAX_BIT ? drawableEdit(d, setPacketStart(d, r, Math.min(n, PACKET_MAX_BIT))) : d;
         },
       },
       {
@@ -43,7 +50,7 @@ export const packetSchema: PlotSchema<PacketData> = {
         get: (d, _, r) => { const f = d.fields[r]; return f && f.end - f.start + 1; },
         set: (d, _, r, v) => {
           const n = integerOf(v);
-          return n !== undefined && n >= 1 ? setPacketBits(d, r, Math.min(n, PACKET_MAX_BIT + 1)) : d;
+          return n !== undefined && n >= 1 ? drawableEdit(d, setPacketBits(d, r, Math.min(n, PACKET_MAX_BIT + 1))) : d;
         },
       },
       {
@@ -57,7 +64,7 @@ export const packetSchema: PlotSchema<PacketData> = {
         set: (d, _, r, v) => (typeof v === 'boolean' ? setPacketRelative(d, r, v) : d),
       },
     ],
-    insert: (d, _, at) => insertPacketField(d, at),
+    insert: (d, _, at) => drawableEdit(d, insertPacketField(d, at)),
     remove: (d, _, r) => removePacketField(d, r),
     move: (d, _, from, to) => movePacketField(d, from, to),
     rowLabel: (d, _, r) => d.fields[r]?.label ?? '',
