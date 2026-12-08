@@ -15,8 +15,13 @@ const KINDS: Record<AnnotationKind, true> = {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
 /** Whether a copied node is a mark: its data names a kind of mark. */
-const isMark = (item: unknown): item is Record<string, unknown> & { data: Record<string, unknown> } =>
-  isRecord(item) && isRecord(item.data) && typeof item.data.kind === 'string' && getOwn(KINDS, item.data.kind) === true;
+const isMark = (
+  item: unknown,
+): item is Record<string, unknown> & { data: Record<string, unknown> } =>
+  isRecord(item) &&
+  isRecord(item.data) &&
+  typeof item.data.kind === 'string' &&
+  getOwn(KINDS, item.data.kind) === true;
 
 /**
  * The reviver a pane's paste reads copied nodes through: it keeps the marks, each moved onto `target`, and drops

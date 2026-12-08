@@ -19,7 +19,13 @@ export function rescaledPose(pose: MarkPose, from: Size, to: Size): MarkPose {
   const sx = to.width / from.width;
   const sy = to.height / from.height;
   if (sx === 1 && sy === 1) return pose;
-  return { ...pose, x: pose.x * sx, y: pose.y * sy, width: pose.width * sx, height: pose.height * sy };
+  return {
+    ...pose,
+    x: pose.x * sx,
+    y: pose.y * sy,
+    width: pose.width * sx,
+    height: pose.height * sy,
+  };
 }
 
 /**

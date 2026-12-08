@@ -1,5 +1,5 @@
-import { useActiveToolContext, WeaselProvider } from '@weasel-js/core';
 import { act, render } from '@testing-library/react';
+import { useActiveToolContext, WeaselProvider } from '@weasel-js/core';
 import { expect, it, vi } from 'vitest';
 import { ToolBridge } from './toolBridge';
 

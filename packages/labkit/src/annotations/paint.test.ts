@@ -110,7 +110,9 @@ describe('markCommands', () => {
     const [current] = markCommands(mark('text'));
     const [stale] = markCommands(mark('text'), { stale: true });
     expect(stale).toMatchObject({ stroke: { dash: [6, 4] } });
-    expect((stale as { stroke?: unknown }).stroke).not.toEqual((current as { stroke?: unknown }).stroke);
+    expect((stale as { stroke?: unknown }).stroke).not.toEqual(
+      (current as { stroke?: unknown }).stroke,
+    );
   });
 
   it('draws a point as a small unfilled ring centered on its position', () => {

@@ -75,7 +75,8 @@ export function createMarkWrites(o: MarkWritesOptions): MarkWrites {
           () => {
             if (rewrites) found.scene.update(nid, { data });
             // Over the pose it has, so a rotation or transform the canvas gave it stays.
-            if (frac) found.scene.setPose(nid, { ...found.node.pose, ...fracToWorld(bounds, content) });
+            if (frac)
+              found.scene.setPose(nid, { ...found.node.pose, ...fracToWorld(bounds, content) });
           },
           sceneKey === undefined ? undefined : { coalesceKey: sceneKey },
         );

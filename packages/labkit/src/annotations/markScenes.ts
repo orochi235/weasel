@@ -76,7 +76,8 @@ export function createMarkScenes(opts: MarkScenesOptions): MarkScenes {
   /** Each scene's selection as last seen, to tell a selection change from any
    *  other change arriving on the same channel. */
   const lastSelection = new Map<string, string>();
-  const selectionKey = (scene: MarkScene): string => JSON.stringify(scene.getSelection().map(String));
+  const selectionKey = (scene: MarkScene): string =>
+    JSON.stringify(scene.getSelection().map(String));
 
   const clearOthers = (keep: string): void => {
     for (const [target, scene] of scenes) {
@@ -108,7 +109,10 @@ export function createMarkScenes(opts: MarkScenesOptions): MarkScenes {
     if (known) return known;
     const raw = restore ? ownAt(restore, target) : undefined;
     const scene = raw
-      ? loadScene<AnnotationData, 'marks', MarkPose>(raw as SerializedScene<AnnotationData, 'marks', MarkPose>, {})
+      ? loadScene<AnnotationData, 'marks', MarkPose>(
+          raw as SerializedScene<AnnotationData, 'marks', MarkPose>,
+          {},
+        )
       : createMarkScene();
     if (raw) restoreSceneHistory(scene, target, opts.historyJSON);
     // Before anything listens: what it changes is the units the marks are held in, not the marks.

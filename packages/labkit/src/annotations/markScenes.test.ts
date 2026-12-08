@@ -65,7 +65,8 @@ it('clears other targets when an exclusive selection moves to a node whose id jo
   const scenes = scenesWith(vi.fn(), () => exclusive);
   const [a, b] = [scenes.openScene('a'), scenes.openScene('b')];
   const data = { target: 'a', kind: 'point' } as const;
-  for (const id of ['x', 'y', 'x y']) a.add({ id: asNodeId(id), kind: 'mark', layer: 'marks', pose, data });
+  for (const id of ['x', 'y', 'x y'])
+    a.add({ id: asNodeId(id), kind: 'mark', layer: 'marks', pose, data });
   const other = b.add({ kind: 'mark', layer: 'marks', pose, data: { ...data, target: 'b' } });
   a.setSelection([asNodeId('x'), asNodeId('y')]);
   b.setSelection([other]);

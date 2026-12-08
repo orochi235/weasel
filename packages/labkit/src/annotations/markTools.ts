@@ -107,7 +107,10 @@ export function useMarkTools(
   const configRef = useLatest(config);
   const optionValues = useLabToolOptionValues();
   const pencil = usePencilTool();
-  const ingestion = useMemo(() => ({ clipboard: { reviver: pastedMarksReviver(target.id) } }), [target.id]);
+  const ingestion = useMemo(
+    () => ({ clipboard: { reviver: pastedMarksReviver(target.id) } }),
+    [target.id],
+  );
   return {
     features: MARK_FEATURES,
     ingestion,
