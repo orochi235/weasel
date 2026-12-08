@@ -515,6 +515,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] routing: settings menus sort an actions leaf's rows with a sort of their own** (2026-12-08).
+  `groupItems` in `packages/routing/src/menus/resolveMenu.ts` puts the keys an actions leaf's `order` names first, the
+  same ordering `resolveOrder` in `packages/prefs/src/order.ts` owns (the preferences renderer calls it with `'end'`);
+  they differ on duplicate keys. Routing depends only on `prefs-schema`, so one definition means moving `resolveOrder`
+  down into it (found beside guided fix 413's D18).
 - **(P3) [agent] labkit: an abandoned unstored `<Lab>` render leaks an `onLeave` listener** (2026-12-08).
   `openUnstoredLab` still runs in a `useState` initializer during render, and its record cache registers an `onLeave`
   listener that a render React throws away never removes (found beside guided fix 399's D4, which covered the stored
@@ -1315,6 +1320,11 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
+- **(P3) [agent] svg, paint: take only a whole positive `WEASEL_PBT_RUNS` in their property tests** (2026-12-08).
+  An overflowed count such as `1e309` reads as Infinity, making the run count and its timeout infinite. Guided fix 416
+  fixed it in quantity (b7680f8eac, `packages/quantity/src/pbt.fixture.ts`); the same read is in
+  `packages/svg/src/pbt.fixture.ts`, `packages/paint/src/pbt.fixture.ts`, and their `*.pbt.test.ts` files. Closes when
+  `grep -rn WEASEL_PBT_RUNS packages` finds no read that takes a non-integer or non-finite count.
 - **(P3) [agent] svg: clear biome's errors in textModes and fromKit.trim's test** (2026-12-07).
   `npx biome lint` reports errors predating guided fix 328: `noControlCharactersInRegex` five times at
   `packages/svg/src/textModes.ts:152` (6606d909f3), and `useIterableCallbackReturn` at
