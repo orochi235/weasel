@@ -5,7 +5,7 @@ import { ActionDisabledReason } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/core';
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { simplifyPathAction, offsetPathAction } from './simplifyOffset';
-import { joinPathsAction, snipAtCrossingsAction } from './cutJoin';
+import { createJoinPathsAction, joinPathsAction, snipAtCrossingsAction } from './cutJoin';
 
 interface StubNode { id: NodeId; kind: 'mark'; layer: string; pose: unknown; data: unknown; parent: NodeId | null }
 
@@ -182,6 +182,15 @@ describe('joinPathsAction', () => {
     expect(joinPathsAction.enabled!(three.deps)).toBe(ActionDisabledReason.NotApplicable);
     const editing = setup({ a: line(0, 0, 1, 0) }, ['a'], { editAnchors: { editingId: 'a' } });
     expect(joinPathsAction.enabled!(editing.deps)).toBe(ActionDisabledReason.NotApplicable);
+  });
+});
+
+describe('createJoinPathsAction', () => {
+  it('answers enabled from the params a run would get', () => {
+    const options = vi.fn(() => ({}));
+    const join = createJoinPathsAction({ id: 'join', label: 'Join' }, options);
+    join.enabled!(setup({ a: line(0, 0, 10, 0), b: line(12, 0, 30, 0) }, ['a', 'b']).deps, undefined, undefined, { tension: 2 });
+    expect(options).toHaveBeenCalledWith({ tension: 2 });
   });
 });
 
