@@ -2,6 +2,8 @@ import { transformPoint, type Affine } from '../affine';
 import { anchorAt, anchorCount, flatAnchorIndex, translateAnchorBy, type AnchorSet } from './anchorEdits';
 import { isAnchorSmooth, type PenAnchor } from './anchors';
 import { bendSegment, type BendGrip } from './bendSegment';
+import { cornerShapeK } from './cornerShape';
+import type { CornerSpec } from './cornerSpec';
 import type { Point } from './cubicMath';
 
 type Side = 'in' | 'out';
@@ -36,11 +38,21 @@ function linear(m: Affine, d: Point): Point {
   return { x: m[0] * d.x + m[2] * d.y, y: m[1] * d.x + m[3] * d.y };
 }
 
+/** Whether the corner cut at `a` lands on the one cut at `b` under `m`: the
+ *  same shape, its setback scaled as `m` scales lengths. A zero radius cuts nothing. */
+function cornerLands(m: Affine, a: CornerSpec | undefined, b: CornerSpec | undefined, tol: number): boolean {
+  const ca = a && a.radius > 0 ? a : undefined;
+  const cb = b && b.radius > 0 ? b : undefined;
+  if (!ca || !cb) return ca === cb;
+  const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+  return cornerShapeK(ca.shape) === cornerShapeK(cb.shape) && Math.abs(ca.radius * scale - cb.radius) <= tol;
+}
+
 /** How `a` lands on `b` under `m`: `false` with the handles side for side,
  *  `true` with them swapped, `null` when it is not `b`'s image. Side for side
  *  is tried first, so an anchor with no handles is never a flip. */
 function landing(m: Affine, a: PenAnchor, b: PenAnchor, tol: number): boolean | null {
-  if (!near(image(m, a), b, tol)) return null;
+  if (!near(image(m, a), b, tol) || !cornerLands(m, a.corner, b.corner, tol)) return null;
   const i = image(m, a.inHandle);
   const o = image(m, a.outHandle);
   if (near(i, b.inHandle, tol) && near(o, b.outHandle, tol)) return false;
@@ -50,8 +62,8 @@ function landing(m: Affine, a: PenAnchor, b: PenAnchor, tol: number): boolean | 
 
 /**
  * The pairing that makes `set` its own image under `m`, or `null` when it is
- * not one: every anchor, handles included, must land on a distinct anchor
- * within `tolerance` on each axis, and every segment on a segment.
+ * not one: every anchor, handles and corner included, must land on a distinct
+ * anchor within `tolerance` on each axis, and every segment on a segment.
  */
 export function anchorSymmetry(set: AnchorSet, m: Affine, tolerance = 1e-6): AnchorSymmetry | null {
   const n = anchorCount(set);

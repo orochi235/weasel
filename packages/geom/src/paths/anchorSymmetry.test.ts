@@ -37,6 +37,18 @@ describe('anchorSymmetry', () => {
     expect(anchorSymmetry(set, ACROSS_50)).toBeNull();
   });
 
+  it('answers null when a corner cut does not land on a matching one', () => {
+    const square = (): AnchorSet => ({
+      anchors: [[{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]],
+      closed: [true],
+    });
+    const rounded = square();
+    rounded.anchors[0][0].corner = { shape: 'round', radius: 10 };
+    expect(anchorSymmetry(rounded, ACROSS_50)).toBeNull();
+    rounded.anchors[0][1].corner = { shape: 'round', radius: 10 };
+    expect(anchorSymmetry(rounded, ACROSS_50)?.partners).toEqual([1, 0, 3, 2]);
+  });
+
   it('pairs within the tolerance it is given', () => {
     const set = lobes();
     set.anchors[0][3].x = 90.001;
