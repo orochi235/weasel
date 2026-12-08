@@ -129,15 +129,22 @@ export function useFloatingPlacement({
   useLayoutEffect(() => {
     if (!boxes) return;
     const { el, parent } = boxes;
-    return watchResize([parent, el], (entries) => {
-      for (const entry of entries) {
-        if (entry.target === parent) {
-          setContainer(paddingBoxOf(parent, entry.contentRect));
-        } else {
-          setSize(borderBoxOf(entry));
-        }
-      }
-    });
+    const onPanel = (entries: readonly ResizeObserverEntry[]) => {
+      for (const entry of entries) setSize(borderBoxOf(entry));
+    };
+    const onContainer = (entries: readonly ResizeObserverEntry[]) => {
+      for (const entry of entries) setContainer(paddingBoxOf(parent, entry.contentRect));
+    };
+    // Each box observed is the one that moves when what places the panel does: the panel's border box, and the
+    // container's padding box, which changes with its content box or, at a fixed content size, its border box.
+    const stops = [
+      watchResize(el, onPanel, { box: 'border-box' }),
+      watchResize(parent, onContainer),
+      watchResize(parent, onContainer, { box: 'border-box' }),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
   }, [boxes]);
 
   const rect = STRATEGY

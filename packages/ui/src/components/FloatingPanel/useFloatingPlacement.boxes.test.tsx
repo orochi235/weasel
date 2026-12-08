@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { type CSSProperties, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Corner } from 'windease';
@@ -8,7 +8,8 @@ import { useFloatingPlacement } from './useFloatingPlacement';
 // effect, before a test could name the element. `border` is the panel's border box in logical sizes.
 interface Report { w: number; h: number; border?: { inline: number; block: number } }
 const reports: Record<string, Report> = {};
-const observers = new Set<{ cb: ResizeObserverCallback; targets: Set<Element> }>();
+interface Observed { cb: ResizeObserverCallback; targets: Map<Element, ResizeObserverBoxOptions> }
+const observers = new Set<Observed>();
 const realRO = globalThis.ResizeObserver;
 
 function entryFor(target: Element): ResizeObserverEntry {
@@ -23,13 +24,13 @@ beforeEach(() => {
   reports.host = { w: 400, h: 300 };
   reports.panel = { w: 100, h: 40 };
   globalThis.ResizeObserver = class {
-    #self: { cb: ResizeObserverCallback; targets: Set<Element> };
+    #self: Observed;
     constructor(cb: ResizeObserverCallback) {
-      this.#self = { cb, targets: new Set() };
+      this.#self = { cb, targets: new Map() };
       observers.add(this.#self);
     }
-    observe(target: Element) {
-      this.#self.targets.add(target);
+    observe(target: Element, options?: ResizeObserverOptions) {
+      this.#self.targets.set(target, options?.box ?? 'content-box');
       this.#self.cb([entryFor(target)], this as unknown as ResizeObserver);
     }
     unobserve() {}
@@ -38,6 +39,14 @@ beforeEach(() => {
     }
   } as unknown as typeof ResizeObserver;
 });
+
+/** Reports `key`'s element as resized to every observer watching the box that changed. */
+function resize(el: Element, key: string, report: Report, box: ResizeObserverBoxOptions) {
+  reports[key] = report;
+  for (const { cb, targets } of [...observers]) {
+    if (targets.get(el) === box) act(() => cb([entryFor(el)], {} as ResizeObserver));
+  }
+}
 
 afterEach(() => {
   globalThis.ResizeObserver = realRO;
@@ -61,5 +70,21 @@ describe('useFloatingPlacement measuring', () => {
     const { panel } = renderIn(<Panel anchor="bottom-right" panelStyle={{ writingMode: 'vertical-rl' }} />);
     expect(panel.style.left).toBe('308px'); // 400 - 80 - 12
     expect(panel.style.top).toBe('128px'); // 300 - 160 - 12
+  });
+
+  it('moves a right-snapped panel whose border grows while its content box holds still', () => {
+    const { panel } = renderIn(<Panel anchor="top-right" />);
+    expect(panel.style.left).toBe('288px'); // 400 - 100 - 12
+    resize(panel, 'panel', { w: 100, h: 40, border: { inline: 120, block: 40 } }, 'border-box');
+    expect(panel.style.left).toBe('268px'); // 400 - 120 - 12
+  });
+
+  it('follows a container whose padding grows while its content box holds still', () => {
+    const { container, panel } = renderIn(<Panel anchor="bottom-right" />);
+    const host = container.querySelector('[data-box="host"]') as HTMLElement;
+    host.style.padding = '10px';
+    resize(host, 'host', { w: 400, h: 300 }, 'border-box');
+    expect(panel.style.left).toBe('308px'); // 420 - 100 - 12
+    expect(panel.style.top).toBe('248px'); // 320 - 40 - 12
   });
 });
