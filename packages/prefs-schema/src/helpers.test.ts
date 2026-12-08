@@ -49,6 +49,12 @@ const SCHEMA: PrefGroup = {
 const degrees = prefUnit(ANGLE_RADIANS, 'deg', { places: 1, suffix: '°' });
 
 describe('filterPrefSubtree', () => {
+  it('finds an alias that shows nothing by the name it is drawn under', () => {
+    const lost = { kind: 'alias', of: 'gone', name: '', description: '', default: undefined } as PrefLeaf;
+    const schema: PrefGroup = { name: 'S', children: { grid: lost } };
+    expect(filterPrefSubtree(schema, 'alias')).toEqual(schema);
+  });
+
   it('keeps only matching leaves and prunes the groups left empty', () => {
     const filtered = filterPrefSubtree(SCHEMA, 'author');
     expect(Object.keys(filtered?.children ?? {})).toEqual(['io']);

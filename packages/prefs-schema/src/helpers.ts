@@ -1,6 +1,6 @@
 import type { Endless } from '@weasel-js/quantity';
 import { getOwn, matchQuery, setOwn } from '@weasel-js/registry';
-import { prefAliasedLeaf, prefAliasTarget, type PrefAlias } from './alias';
+import { prefAliasedLeaf, prefAliasName, prefAliasTarget, type PrefAlias } from './alias';
 import type { PrefGroup, PrefSection } from './groups';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
@@ -330,7 +330,7 @@ function prefLeafMatches(pref: PrefLeaf, path: string, query: string): boolean {
  * whitespace query matches everything.
  *
  * An alias answers as the row it draws: its target's name and description
- * where it gives none. That target is looked for in `over`, and in `node`
+ * where it gives none, and `Alias` where it gives no name and shows nothing. That target is looked for in `over`, and in `node`
  * without it; pass the whole schema when `node` is a part of it.
  */
 export function filterPrefSubtree<T extends PrefLeaf | PrefGroup>(
@@ -344,8 +344,9 @@ export function filterPrefSubtree<T extends PrefLeaf | PrefGroup>(
   const within = over ?? (isPrefLeaf(node) ? undefined : (node as PrefGroup));
   const find = (p: string): PrefLeaf | undefined => within && prefLeafAt(within, p);
   if (isPrefLeaf(node)) {
-    const target = node.kind === 'alias' ? prefAliasTarget(node as PrefAlias, find) : undefined;
-    const drawn = target ? prefAliasedLeaf(node as PrefAlias, target.leaf) : node;
+    const alias = node.kind === 'alias' ? (node as PrefAlias) : undefined;
+    const target = alias && prefAliasTarget(alias, find);
+    const drawn = alias === undefined ? node : target ? prefAliasedLeaf(alias, target.leaf) : { ...alias, name: prefAliasName(alias) };
     return prefLeafMatches(drawn, path, q) ? node : null;
   }
   const group = node as PrefGroup;
