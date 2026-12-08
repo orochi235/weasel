@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   IDENTITY_POSE_COMPOSITION, createScene, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
+import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
 import { createPoseDescriptor, createSnap3dDep } from '../deps';
 import { pose3, type Pose3 } from '../pose3';
 import { projectPoint, type Viewport3d } from '../project';
+import { subjectOf } from '../snap/probes3d';
 import { alignPlaneSource, groundGridSource } from '../snap/sources';
 import type { Scene3d, World3d } from '../world';
 import { AXIS_DIRECTIONS, type WorldAxis } from './handles';
@@ -16,8 +18,10 @@ type W = World3d<object, 'solids'>;
 const KEYS = { alt: false, ctrl: false, meta: false, shift: false };
 const Z_UP: Vec3 = { x: 0, y: 0, z: 1 };
 
-function rig(poses: readonly Pose3[], up?: Vec3) {
-  const camera = createCamera({ distance: 12, pitch: 0.45, yaw: 0.6, target: { x: 0, y: 0, z: 0 } });
+function rig(
+  poses: readonly Pose3[], up?: Vec3,
+  camera = createCamera({ distance: 12, pitch: 0.45, yaw: 0.6, target: { x: 0, y: 0, z: 0 } }),
+) {
   const vp: Viewport3d = { camera, width: 800, height: 600 };
   const scene: Scene3d<object, 'solids'> = createScene<object, 'solids', Pose3>({
     composition: IDENTITY_POSE_COMPOSITION,
@@ -38,13 +42,21 @@ type Rig = ReturnType<typeof rig>;
 function dragAlong(r: Rig, axis: WorldAxis, by: number, deps: Record<string, unknown> = {}): void {
   const handle = r.move.handles(r.vp).find((h) => h.axis === axis)!;
   const press = { x: (handle.from.x + handle.to.x) / 2, y: (handle.from.y + handle.to.y) / 2 };
+  expect(axisOfHit(r.move.handleAt(press))).toBe(axis);
+  const center = centerOf(r);
+  const a = projectPoint(center, r.vp)!;
+  const b = projectPoint(add(center, scale(AXIS_DIRECTIONS[axis], by)), r.vp)!;
+  dragFrom(r, press, { x: press.x + b.x - a.x, y: press.y + b.y - a.y }, deps);
+}
+
+/** The middle of the selection's box, where its handles are drawn. */
+function centerOf(r: Rig): Vec3 {
+  const { box } = subjectOf(r.world, r.selection.get(), r.world.up ?? { x: 0, y: 1, z: 0 })!;
+  return scale(add(box.min, box.max), 0.5);
+}
+
+function dragFrom(r: Rig, press: Point, to: Point, deps: Record<string, unknown> = {}): void {
   const hit = r.move.handleAt(press);
-  expect(axisOfHit(hit)).toBe(axis);
-  const pose = r.world.scene.get(r.ids[0]!)!.pose;
-  const shift = scale(AXIS_DIRECTIONS[axis], by);
-  const a = projectPoint(pose.position, r.vp)!;
-  const b = projectPoint(add(pose.position, shift), r.vp)!;
-  const to = { x: press.x + b.x - a.x, y: press.y + b.y - a.y };
   const all = {
     operands: r.selection, scene: r.world.scene, poseDescriptor: createPoseDescriptor(r.world), ...deps,
   };
@@ -124,6 +136,15 @@ describe('the axis move', () => {
     expect(second.y).toBeCloseTo(2.3, 6);
     expect(second.x).toBe(2);
     expect(second.z).toBe(-1);
+  });
+
+  it('keeps the handle under the pointer when the lead is nearer the camera than the selection’s middle', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 }), pose3({ x: 0, y: 0, z: -10 })], undefined, createCamera({}));
+    r.selection.set([...r.ids]);
+    const before = r.move.handles(r.vp).find((h) => h.axis === 'x')!;
+    const press = { x: (before.from.x + before.to.x) / 2, y: before.from.y };
+    dragFrom(r, press, { x: press.x + 20, y: press.y });
+    expect(r.move.handles(r.vp).find((h) => h.axis === 'x')!.from.x).toBeCloseTo(before.from.x + 20, 6);
   });
 
   it('declines a drag that did not start on a handle', () => {

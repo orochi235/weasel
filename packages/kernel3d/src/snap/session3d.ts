@@ -137,7 +137,8 @@ function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TD
   const from = () => subject.anchor.position;
   const along = alongOf(req.along);
   if (along) {
-    const center = scale(add(subject.anchor.box.min, subject.anchor.box.max), 0.5);
+    // Where `axisHandles` draws the handle, so the drag is measured at its depth.
+    const center = scale(add(subject.box.min, subject.box.max), 0.5);
     return {
       along,
       plane(vp) {
