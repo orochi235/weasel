@@ -124,7 +124,7 @@ function cornerGlyph(c: Point, toward: Point, k: number): PolygonPath {
  * corner with no spec draws as {@link DEFAULT_FILLET_SHAPE}, the shape an
  * untuned drag gives it.
  */
-export function filletWidgetCommands(path: PolygonPath, viewiew, style: FilletWidgetStyle = {}): DrawCommand[] {
+export function filletWidgetCommands(path: PolygonPath, view: View, style: FilletWidgetStyle = {}): DrawCommand[] {
   const out: DrawCommand[] = [];
   const fill = { paint: { kind: 'solid' as const, color: style.fill ?? DEFAULT_OVERLAY_STYLE.anchorFill } };
   const stroke = { paint: { kind: 'solid' as const, color: style.stroke ?? DEFAULT_OVERLAY_STYLE.anchorStroke }, width: 1 };
