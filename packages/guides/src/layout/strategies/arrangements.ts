@@ -95,6 +95,13 @@ export interface RingSlotsOptions {
   inset?: number;
 }
 
+/** The direction from an ellipse's center to its point at parameter `t`, within half a turn of `t`. */
+function outwardAt(rx: number, ry: number, t: number): number {
+  if (rx === ry) return t;
+  const off = Math.atan2(ry * Math.sin(t), rx * Math.cos(t)) - t;
+  return t + off - 2 * Math.PI * Math.round(off / (2 * Math.PI));
+}
+
 /** Slots around the ellipse inscribed in the container, each facing outward. */
 export function ringSlots(opts: RingSlotsOptions = {}): Arrangement {
   const start = opts.start ?? -Math.PI / 2;
@@ -108,11 +115,11 @@ export function ringSlots(opts: RingSlotsOptions = {}): Arrangement {
     const steps = closed ? count : Math.max(count - 1, 1);
     const out: Slot[] = [];
     for (let i = 0; i < count; i++) {
-      const angle = start + (sweep * i) / steps;
+      const t = start + (sweep * i) / steps;
       out.push({
-        x: bounds.x + bounds.width / 2 + rx * Math.cos(angle),
-        y: bounds.y + bounds.height / 2 + ry * Math.sin(angle),
-        angle,
+        x: bounds.x + bounds.width / 2 + rx * Math.cos(t),
+        y: bounds.y + bounds.height / 2 + ry * Math.sin(t),
+        angle: outwardAt(rx, ry, t),
       });
     }
     return out;
