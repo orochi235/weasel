@@ -22,18 +22,25 @@ export function headingLeaf(
   };
   const fits = (path: string, leaf: PrefLeaf): boolean =>
     prefFitsHeading(leaf) && !drawsOwn(resolved, renderers, path, leaf);
-  const marks = paths.filter((p) => leafAt(p)?.heading === true);
+  const marks = paths.flatMap((p) => {
+    const leaf = leafAt(p);
+    return leaf?.heading === true ? [{ path: p, leaf }] : [];
+  });
   if (marks.length > 0) {
-    const path = marks.find((p) => prefFitsHeading(leafAt(p)!));
-    for (const p of marks) {
-      if (p === path && fits(p, leafAt(p)!)) continue;
+    const first = marks.find((m) => prefFitsHeading(m.leaf));
+    for (const m of marks) {
+      if (m === first && fits(m.path, m.leaf)) continue;
       const why =
-        path !== undefined && p !== path && prefFitsHeading(leafAt(p)!)
-          ? `${path}, marked before it, takes the heading`
+        first !== undefined && m !== first && prefFitsHeading(m.leaf)
+          ? `${first.path}, marked before it, takes the heading`
           : 'only a boolean or enum with a built-in control and no auto can sit in a heading';
-      warnOnce(resolved, `heading|${p}`, `${p} is marked .heading(), but ${why}; it stays a row.`);
+      warnOnce(
+        resolved,
+        `heading|${m.path}`,
+        `${m.path} is marked .heading(), but ${why}; it stays a row.`,
+      );
     }
-    return path !== undefined && fits(path, leafAt(path)!) ? { path, leaf: leafAt(path)! } : undefined;
+    return first !== undefined && fits(first.path, first.leaf) ? first : undefined;
   }
   const path = paths[0];
   const leaf = path === undefined ? undefined : leafAt(path);

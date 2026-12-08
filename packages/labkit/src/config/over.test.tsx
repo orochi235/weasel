@@ -26,7 +26,10 @@ describe('useOverAccess', () => {
 
 describe('withOverValues', () => {
   it('keeps a value the trial cleared over the lab’s', () => {
-    const out = withOverValues({ size: undefined, view: { a: 1 } }, { size: 20, view: { a: 2, b: 3 } });
+    const out = withOverValues(
+      { size: undefined, view: { a: 1 } },
+      { size: 20, view: { a: 2, b: 3 } },
+    );
     expect(Object.hasOwn(out, 'size')).toBe(true);
     expect(out.size).toBeUndefined();
     expect(out.view).toEqual({ a: 1, b: 3 });

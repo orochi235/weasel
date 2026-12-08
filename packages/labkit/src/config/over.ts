@@ -55,7 +55,10 @@ export function withOverValues(
   return beside(isRecord(config) ? config : {}, values) as Record<string, unknown>;
 }
 
-function beside(own: Record<string, unknown>, lab: Record<string, unknown>): Record<string, unknown> {
+function beside(
+  own: Record<string, unknown>,
+  lab: Record<string, unknown>,
+): Record<string, unknown> {
   const out: Record<string, unknown> = { ...own };
   for (const [key, value] of Object.entries(lab)) {
     if (!Object.hasOwn(own, key)) setOwn(out, key, value);

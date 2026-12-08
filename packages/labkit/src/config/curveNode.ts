@@ -10,7 +10,9 @@ export class CurveNode extends BaseNode<number[]> {
   range(min: number, max: number): this {
     const bounds = checkedBounds('range', min, max, 'curve');
     if (min === max)
-      throw new Error(`labkit: f.curve().range() was given ${min} for both ends; a curve's y needs a span.`);
+      throw new Error(
+        `labkit: f.curve().range() was given ${min} for both ends; a curve's y needs a span.`,
+      );
     return this.ann(bounds);
   }
 

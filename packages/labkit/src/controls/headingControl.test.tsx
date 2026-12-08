@@ -95,7 +95,12 @@ describe('<ControlPanel> heading controls', () => {
       }),
     );
     render(
-      <ControlPanel schema={schema} title="Pump" config={{ size: 8, on: true }} setConfig={vi.fn()} />,
+      <ControlPanel
+        schema={schema}
+        title="Pump"
+        config={{ size: 8, on: true }}
+        setConfig={vi.fn()}
+      />,
     );
     expect(screen.getByRole('checkbox', { name: 'Pump' })).toBeInTheDocument();
     expect(screen.getByText('Size')).toBeInTheDocument();
@@ -111,7 +116,9 @@ describe('<ControlPanel> heading controls', () => {
           .heading(),
       }),
     );
-    render(<ControlPanel schema={schema} title="Look" config={{ mode: 'a' }} setConfig={vi.fn()} />);
+    render(
+      <ControlPanel schema={schema} title="Look" config={{ mode: 'a' }} setConfig={vi.fn()} />,
+    );
     expect(screen.getByText('Mode')).toBeInTheDocument();
     expect(warn.mock.calls[0][0]).toMatch(/mode is marked \.heading\(\)/);
   });
