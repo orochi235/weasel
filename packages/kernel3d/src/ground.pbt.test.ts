@@ -133,7 +133,10 @@ describe('aimSpace3d, property', () => {
 
 function footprintOf(vp: Viewport3d, u: Vec3, minExtent: number, ...commit: Parameters<ReturnType<typeof createInsert3dDep>['commit']>): Footprint | null {
   let seen: Footprint | null = null;
-  createInsert3dDep({ world: { viewport: () => vp, up: u }, minExtent, mint: (f) => ((seen = f), 'n' as NodeId) }).commit(...commit);
+  createInsert3dDep({ world: { viewport: () => vp, up: u }, minExtent, mint: (f) => {
+    seen = f;
+    return 'n' as NodeId;
+  } }).commit(...commit);
   return seen;
 }
 

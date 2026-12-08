@@ -164,8 +164,8 @@ describe('a z-up camera as an aim', () => {
       const fy = aimOf3d({ camera: yUp(init), ...PANE }, null).extent;
       const fz = aimOf3d({ camera: zUp(init), ...PANE }, null, { up: Z }).extent;
       expectNear(fz.eye, turn(fy.eye));
-      fy.far.forEach((p, i) => expectNear(fz.far[i]!, turn(p), 1e-8));
-      fy.near.forEach((p, i) => expectNear(fz.near[i]!, turn(p), 1e-8));
+      for (const [i, p] of fy.far.entries()) expectNear(fz.far[i]!, turn(p), 1e-8);
+      for (const [i, p] of fy.near.entries()) expectNear(fz.near[i]!, turn(p), 1e-8);
     }
   });
 });

@@ -85,8 +85,8 @@ describe('aimOf3d', () => {
   it('lays its corners on the near and far planes, top-left first, clockwise', () => {
     const { eye, near, far } = aimOf3d(VP, 'p').extent;
     expect(eye).toEqual({ x: 0, y: 0, z: 10 });
-    near.forEach((c) => expect(10 - c.z).toBeCloseTo(VP.camera.near, 6));
-    far.forEach((c) => expect(10 - c.z).toBeCloseTo(VP.camera.far, 6));
+    for (const c of near) expect(10 - c.z).toBeCloseTo(VP.camera.near, 6);
+    for (const c of far) expect(10 - c.z).toBeCloseTo(VP.camera.far, 6);
     for (const quad of [near, far]) {
       const [tl, tr, br, bl] = quad;
       expect(tl.x).toBeLessThan(0); expect(tl.y).toBeGreaterThan(0);
