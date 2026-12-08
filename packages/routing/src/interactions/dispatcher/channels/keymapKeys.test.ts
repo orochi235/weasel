@@ -31,6 +31,17 @@ it('releases a leader held before Cmd went down when Cmd comes up', () => {
   expect(released).toEqual(['key:KeyA']);
 });
 
+it('keeps a leader held while the other Cmd key is still down', () => {
+  const released: string[] = [];
+  const stack = { open: () => [], holdOpened: () => true, release: (by: string) => released.push(by) } as unknown as KeymapStack;
+  const keys = keymapKeys(() => stack);
+  keys.press(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', metaKey: true }), 'KeyA', () => {});
+  keys.up(new KeyboardEvent('keyup', { key: 'Meta', code: 'MetaLeft', metaKey: true }), 'MetaLeft');
+  expect(released).toEqual([]);
+  keys.up(new KeyboardEvent('keyup', { key: 'Meta', code: 'MetaRight' }), 'MetaRight');
+  expect(released).toEqual(['key:KeyA']);
+});
+
 it('keeps the repeats of a keystroke made inside a held keymap that stays open', () => {
   const stack = createKeymapStack();
   stack.push('nudge', 'Nudge', { heldBy: 'key:KeyA' });

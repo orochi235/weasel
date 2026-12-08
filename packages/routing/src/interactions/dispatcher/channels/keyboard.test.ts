@@ -100,6 +100,17 @@ describe('keyboardInput', () => {
     input.onKeyUp(new KeyboardEvent('keyup', { key: 'Meta', code: 'MetaLeft' }));
     expect(inFlight.size).toBe(0);
   });
+
+  it('keeps that key held while the other Cmd key is still down', () => {
+    const { input, inFlight } = channel({ takes: holdsSpace });
+    input.onKeyDown(keydown({ key: 'Meta', code: 'MetaLeft', metaKey: true }));
+    input.onKeyDown(keydown({ key: 'Meta', code: 'MetaRight', metaKey: true }));
+    input.onKeyDown(keydown({ ...SPACE, metaKey: true }));
+    input.onKeyUp(new KeyboardEvent('keyup', { key: 'Meta', code: 'MetaLeft', metaKey: true }));
+    expect(inFlight.size).toBe(1);
+    input.onKeyUp(new KeyboardEvent('keyup', { key: 'Meta', code: 'MetaRight' }));
+    expect(inFlight.size).toBe(0);
+  });
 });
 
 describe('keyboardInput replaying a key as the pointer arrives', () => {

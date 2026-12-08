@@ -56,7 +56,8 @@ export function keysDown(core: Pick<DispatchCore, 'dispatch' | 'routedView' | 's
       const physical = physicalKey(e);
       keymaps.up(e, physical);
       keyUp(physical, e);
-      if (e.key !== 'Meta') return;
+      // The other Cmd key still down holds back their keyups as this one did.
+      if (e.key !== 'Meta' || e.metaKey) return;
       for (const [k, key] of [...down, ...held]) if (key.withCmd) keyUp(k, e);
     },
     releaseAll: () => {

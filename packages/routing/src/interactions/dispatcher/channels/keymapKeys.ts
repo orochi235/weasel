@@ -46,7 +46,7 @@ export function keymapKeys(stack: () => KeymapStack | undefined): KeymapKeys {
       quiet.delete(physical);
       release(physical);
       // macOS sends no keyup for a key released while Cmd is down, so Cmd's own keyup releases it.
-      if (e.key !== 'Meta') return;
+      if (e.key !== 'Meta' || e.metaKey) return;
       for (const [k, withCmd] of [...leaders]) if (withCmd) release(k);
       for (const [k, withCmd] of [...quiet]) if (withCmd) quiet.delete(k);
     },
