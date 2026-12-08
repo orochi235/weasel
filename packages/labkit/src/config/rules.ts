@@ -80,9 +80,21 @@ export function applyRules(
     if (patch === null) continue;
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined && acc[k as keyof LeafPatch] === undefined) {
-        setOwn(acc as Record<string, unknown>, k, v);
+        setOwn(acc as Record<string, unknown>, k, k === 'item' ? ruledItem(v, ctx, rules) : v);
       }
     }
   }
   return acc;
+}
+
+/** An item a rule supplied, put through the chain as an item the author built is: the leaf a list holds answers to
+ *  the lab's rules wherever it came from. */
+function ruledItem(
+  item: unknown,
+  ctx: Omit<ConfigRuleContext, 'leaf'>,
+  rules: readonly ConfigRule[],
+): unknown {
+  if (typeof item !== 'object' || item === null) return item;
+  const { default: def } = item as { default?: unknown };
+  return { ...applyRules(item as LeafPatch, { key: '', path: ctx.path, default: def }, rules), default: def };
 }
