@@ -154,6 +154,24 @@ function untake<V>(
   if (live) store.release(id, live);
 }
 
+/** Frees a released id's place in `since` on the next tick unless `holds` it again by then. Only the latest release of
+ *  an id frees it, so an earlier one's cleanup never drops a place a later one reserved. */
+function createFreeing(since: Map<string, number>, holds: (id: string) => boolean) {
+  const latest = new Map<string, object>();
+  return {
+    free(id: string): void {
+      const mine = {};
+      latest.set(id, mine);
+      queueMicrotask(() => {
+        if (latest.get(id) !== mine) return;
+        latest.delete(id);
+        if (!holds(id)) since.delete(id);
+      });
+    },
+    clear(): void { latest.clear(); },
+  };
+}
+
 /** Bring `seen` up to the ids `parent` resolves: drop the gone, and order the new after everything so far. */
 function see(parent: Reflection<unknown>, seen: Map<string, number>): void {
   const ids = new Set(parent.entries().map((e) => e.key));
@@ -208,6 +226,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
   const held = new Map<string, Holding>();
   /** When this registry's store came to hold each id it holds. */
   const since = new Map<string, number>();
+  const freeing = createFreeing(since, (id) => held.has(id));
   const knownOrder = parent ? orderOfRegistry.get(parent) : undefined;
   const foreignParent = parent !== null && knownOrder === undefined;
   /** For a parent this module did not make, which keeps no order to read: when this registry first saw each id. */
@@ -243,8 +262,6 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     notify();
   };
 
-  /** The release whose cleanup may free each released id's `since`: a later release of the id takes the slot over. */
-  const reserved = new Map<string, object>();
   function createRelease(id: string, holding: Holding): () => void {
     let done = false;
     return () => {
@@ -257,13 +274,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       held.delete(id);
       const live = store.stack(id).at(-1);
       if (live) store.release(id, live);
-      const mine = {};
-      reserved.set(id, mine);
-      queueMicrotask(() => {
-        if (reserved.get(id) !== mine) return;
-        reserved.delete(id);
-        if (!held.has(id)) since.delete(id);
-      });
+      freeing.free(id);
     };
   }
 
@@ -313,7 +324,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     },
     clear() {
       held.clear();
-      reserved.clear();
+      freeing.clear();
       const leaned = leans?.clear() ?? false;
       since.clear();
       const version = store.getVersion();
