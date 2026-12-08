@@ -1,0 +1,435 @@
+{
+ "run": 383,
+ "area": "audio.voices",
+ "commit": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 18,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T16:00:03.280Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/param.ts",
+      "packages/audio/src/voices.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/worklet/voiceProcessor.gen.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/worklet/voiceProcessor.gen.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/worklet/voiceProcessor.gen.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voicePool.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/liveVoice.ts",
+      "packages/audio/src/worklet/voiceMixer.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voices.ts",
+      "packages/audio/src/worklet/workletVoices.ts",
+      "packages/audio/src/liveVoice.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voices.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voices.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voices.ts",
+      "packages/audio/src/voicePool.ts",
+      "packages/audio/src/liveVoice.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voices.ts",
+      "packages/audio/src/voiceChains.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voices.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/audio/src/worklet/voiceMixer.ts",
+      "packages/audio/src/worklet/protocol.ts",
+      "packages/audio/src/worklet/voiceProcessor.gen.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/worklet/workletVoices.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/types.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/types.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voiceKernel.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/audio/src/voiceKernel.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 6a8b5841eb (guided)",
+     "sha": "6a8b5841eb"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 6a8b5841eb (guided)",
+     "sha": "6a8b5841eb"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed ec09b2ed80 (guided)",
+     "sha": "ec09b2ed80"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed ef18fe25bd (guided)",
+     "sha": "ef18fe25bd"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 6a8b5841eb (guided)",
+     "sha": "6a8b5841eb"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 6a8b5841eb (guided)",
+     "sha": "6a8b5841eb"
+    }
+   ],
+   "commits": 30,
+   "branch": "scour383-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 240,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5314,
+     "total": 5314
+    },
+    "gui": true,
+    "tip": "355f5df6e0fe9624782334a8a261497aca8f2c31"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 78.15561666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 383,
+   "area": "audio.voices"
+  },
+  {
+   "run": 384,
+   "area": "forge.shell.loupe.lenses"
+  },
+  {
+   "run": 385,
+   "area": "geom.paths.fairing"
+  },
+  {
+   "run": 386,
+   "area": "geom.paths.corners"
+  },
+  {
+   "run": 387,
+   "area": "prefs.store"
+  },
+  {
+   "run": 388,
+   "area": "prefs.edit.conditions"
+  },
+  {
+   "run": 389,
+   "area": "renderer.text"
+  },
+  {
+   "run": 390,
+   "area": "plot.marks"
+  },
+  {
+   "run": 391,
+   "area": "path-tools.pen.tool"
+  },
+  {
+   "run": 392,
+   "area": "path-tools.constraintLinks"
+  }
+ ],
+ "groupFiles": [
+  "packages/audio/src/param.ts",
+  "packages/audio/src/voices.ts",
+  "packages/audio/src/worklet/voiceProcessor.gen.ts",
+  "packages/audio/src/voicePool.ts",
+  "packages/audio/src/liveVoice.ts",
+  "packages/audio/src/worklet/voiceMixer.ts",
+  "packages/audio/src/worklet/workletVoices.ts",
+  "packages/audio/src/voiceChains.ts",
+  "packages/audio/src/worklet/protocol.ts",
+  "packages/audio/src/types.ts",
+  "packages/audio/src/voiceKernel.ts",
+  "packages/forge/src/shell/loupe/capturePayload.ts",
+  "packages/forge/src/shell/loupe/pixelsLens.ts",
+  "packages/forge/src/shell/loupe/trialAt.ts",
+  "packages/forge/src/shell/loupe/conditions.ts",
+  "packages/forge/src/shell/loupe/pixelsSource.ts",
+  "packages/geom/src/paths/extremaAnchors.ts",
+  "packages/geom/src/paths/anchors.ts",
+  "packages/geom/src/paths/anchorEdits.ts",
+  "packages/geom/src/paths/fairing.ts",
+  "packages/geom/src/paths/kneadPath.ts",
+  "packages/geom/src/paths/fitHandles.ts",
+  "packages/geom/src/paths/contourSides.ts",
+  "packages/geom/src/paths/handleEdits.ts",
+  "packages/geom/src/paths/crossingsAmong.ts",
+  "packages/geom/src/paths/cornerSpec.ts",
+  "packages/geom/src/paths/cornerSegments.ts",
+  "packages/geom/src/paths/corners.ts",
+  "packages/geom/src/paths/cubicContours.ts",
+  "packages/geom/src/paths/cubicMath.ts",
+  "packages/geom/src/paths/curvature.ts",
+  "packages/geom/src/paths/drape.ts",
+  "packages/prefs/src/store.ts",
+  "packages/prefs/src/snapshot.ts",
+  "packages/prefs/src/storeWrites.ts",
+  "packages/storage/src/records.ts",
+  "packages/prefs/src/usePrefsStore.ts",
+  "packages/prefs/src/autoReset.ts",
+  "packages/prefs/src/pair.ts",
+  "packages/prefs/src/prefBindings.ts",
+  "packages/prefs/src/edit/kindSchemas.ts",
+  "packages/ui/src/components/Prefs/prefField.tsx",
+  "packages/ui/src/components/Properties/fieldControls.tsx",
+  "packages/ui/src/components/PaintInput/PaintInput.tsx",
+  "packages/prefs/src/edit/conditionLeaves.ts",
+  "packages/prefs/src/edit/draft.ts",
+  "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx",
+  "packages/prefs/src/edit/schemaEdit.ts",
+  "packages/prefs/src/edit/layoutEdit.ts",
+  "packages/prefs/src/edit/assetSetEdit.ts",
+  "packages/prefs/src/edit/schemaExport.ts",
+  "packages/prefs/src/edit/nodeOrigins.ts",
+  "packages/prefs/src/conditionCheck.ts",
+  "packages/prefs/src/edit/schemaTree.ts",
+  "packages/prefs/src/edit/conditionMarks.ts",
+  "packages/prefs-editor/src/PrefSchemaEditor/useAssetView.ts",
+  "packages/prefs/src/edit/folds.ts",
+  "packages/renderer/src/textBounds.ts",
+  "packages/renderer/src/textCommand.ts",
+  "packages/renderer/src/draw/retained.ts",
+  "packages/renderer/src/retain/contentBounds.ts",
+  "packages/renderer/src/retain/tileCull.ts",
+  "packages/renderer/src/state/colorMatrix.ts",
+  "packages/renderer/src/targetRect.ts",
+  "packages/renderer/src/textLayout.ts",
+  "packages/renderer/src/draw/text.ts",
+  "packages/text/src/layout/layoutLines.ts",
+  "packages/renderer/src/textures/registerTexture.ts",
+  "packages/renderer/src/warmPrograms.ts",
+  "packages/plot/src/journey/schema.ts",
+  "packages/plot/src/journey/edit.ts",
+  "packages/plot/src/journey/structure.ts",
+  "packages/plot/src/packet/compile.ts",
+  "packages/diagram-formats/src/mermaid/packet/read.ts",
+  "packages/plot/src/marks/clip.ts",
+  "packages/plot/src/marks/paths.ts",
+  "packages/plot/src/measure.ts",
+  "packages/plot/src/packet/editor.ts",
+  "packages/plot/src/packet/schema.ts",
+  "packages/plot/src/packet/structure.ts",
+  "packages/plot/src/packet/packet.test.ts",
+  "packages/path-tools/src/pen/penActions.ts",
+  "packages/path-tools/src/pen/penContinuation.ts",
+  "packages/path-tools/src/pen/penJoin.ts",
+  "packages/core/src/canvas/SceneCanvas/PointerProviderIfRoot.tsx",
+  "packages/routing/src/ambient/PointerContext.tsx",
+  "packages/path-tools/src/pen/testing/penHarness.ts",
+  "packages/path-tools/src/pen/usePenTool.finish.test.tsx",
+  "packages/path-tools/src/pen/penTrail.ts",
+  "packages/path-tools/src/pen/penTargets.ts",
+  "packages/path-tools/src/pen/usePenTool.ts",
+  "packages/path-tools/src/constraints/constraintLinks.ts",
+  "packages/core/src/canvas/deps/editAnchors.ts",
+  "packages/path-tools/src/constraints/pathConstraints.ts",
+  "packages/path-tools/src/constraints/constraintLinkMarks.ts",
+  "packages/path-tools/src/constraints/linkAnchor.ts",
+  "packages/core/src/domains/paths/editablePath.ts",
+  "packages/core/src/canvas/deps/pathEditCommits.ts",
+  "packages/core/src/domains/paths/pathEditExtension.ts",
+  "packages/geom/src/constraints/pathsEdit.ts",
+  "packages/geom/src/constraints/solve.ts",
+  "packages/path-tools/src/pathEdit/editAnchors/preview.ts",
+  "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts",
+  "packages/path-tools/src/constraints/constraintsExtension.ts",
+  "packages/path-tools/src/drape/drape.ts",
+  "packages/path-tools/src/pathEdit/anchorEditing.ts"
+ ],
+ "stopped": true,
+ "relanded": "2026-12-08T17:18:13.257Z"
+}

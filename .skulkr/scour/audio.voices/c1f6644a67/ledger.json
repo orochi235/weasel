@@ -1,0 +1,796 @@
+{
+ "area": "audio.voices",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/audio/src/types.ts",
+  "packages/audio/src/voiceChains.ts",
+  "packages/audio/src/voiceDrops.ts",
+  "packages/audio/src/voiceKernel.ts",
+  "packages/audio/src/voicePool.ts",
+  "packages/audio/src/voices.ts",
+  "packages/audio/src/worklet/loadVoiceProcessor.ts",
+  "packages/audio/src/worklet/protocol.ts",
+  "packages/audio/src/worklet/voiceMixer.ts",
+  "packages/audio/src/worklet/voiceProcessor.gen.ts",
+  "packages/audio/src/worklet/voiceProcessor.ts",
+  "packages/audio/src/worklet/workletVoices.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.3207626000000001,
+   "minutes": 3.161383333333333,
+   "at": "2026-11-29T17:15:29.239Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9417746,
+   "minutes": 3.94525,
+   "at": "2026-11-29T17:19:26.154Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9858828000000001,
+   "minutes": 3.566866666666667,
+   "at": "2026-11-29T17:23:00.360Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.8188564000000002,
+   "minutes": 3.1481166666666667,
+   "at": "2026-11-29T17:26:09.439Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.2037082000000001,
+   "minutes": 4.604216666666667,
+   "at": "2026-11-29T17:30:45.974Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-04T04:39:58.286Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.13765400000000003,
+   "minutes": 0.11515,
+   "at": "2026-12-05T00:20:21.539Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2854928,
+   "minutes": 1.9787000000000001,
+   "at": "2026-12-05T19:13:11.104Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2629532,
+   "minutes": 2.1646,
+   "at": "2026-12-05T19:15:21.279Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "stop(), cancelKey() and stopAll() on a voice started inside the lookahead but not yet heard report onDone, where release() reports onDrop('stopped')",
+   "where": "packages/audio/src/voices.ts:173 (voiceHandle.stop)",
+   "severity": "medium",
+   "scenario": "`engine.play(sound, { when: engine.now() + 50, onDone, onDrop })` with the default 100 ms lookahead. The scheduler's microtask flush runs startVoice, so the voice has a source but nothing is audible yet. Then `handle.stop()` goes to `teardown`: the source is stopped before its start time, its `onended` fires, and `onDone` runs. `handle.release()` at the same moment clears `onended`, tears down, and calls `onDrop('stopped')`. The same `stop()` on a voice booked 150 ms out, past the lookahead, also gives `onDrop('stopped')`. So whether the owner hears \"played\" or \"never played\" depends on which method it called and on the lookahead, not on whether the voice sounded. `VoiceDropReason` says `stopped` covers \"stopped, released or cancelKeyed before it came due\". `stop`, `cancelKey` and `stopAll` (through `teardownVoice`) should take the not-yet-heard branch that `release` takes.",
+   "fix": [
+    "packages/audio/src/voices.ts"
+   ],
+   "size": "function",
+   "cause": "the \"started ahead, not heard\" check lives only in release()",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "catchUp() on a voice being torn down can steal an unrelated sounding voice",
+   "where": "packages/audio/src/voices.ts:174 (voiceHandle.stop)",
+   "severity": "medium",
+   "scenario": "Run `synthVoices: 'worklet'` with a bus at its voice limit. The main thread stalls, which is the case worklet voices exist for, so a booked voice's time passes before its scheduler pass. Calling `handle.stop()`, `release()` or `engine.cancelKey(k)` on that voice first runs `voice.catchUp()` → `begin` → `startVoice`. That calls `slots.pool.acquire`, which takes the bus's oldest or quietest voice and tears it down, and then the caught-up voice is torn down too. Stopping one voice silences another, unrelated one. `cancelKey` does the same for every keyed voice it catches up. Catch-up should mark the voice started without acquiring a slot, or skip the steal when teardown follows at once.",
+   "fix": [
+    "packages/audio/src/voices.ts"
+   ],
+   "size": "function",
+   "cause": "catch-up reuses the full start path, slot acquisition and steal included",
+   "confidence": "sure",
+   "sightings": [
+    3,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3
+    ],
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     2,
+     4,
+     7
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D3",
+   "claim": "A voice pan past float32's range throws during launch and leaks a voice chain still wired to the bus",
+   "where": "packages/audio/src/voiceChains.ts:46 (createChainPool.take), packages/audio/src/voices.ts:270 (launch)",
+   "severity": "low",
+   "scenario": "`engine.play(sound, { pan: 1e39 })`: `checkVoice` → `checkFinite('voice pan')` passes, and `chains.take` writes the gain, then sets `panner.pan.value = 1e39`, which throws a TypeError (WebIDL `float`). On the step-gain path `amp.connect(bus)` comes after that line, so a fresh chain is merely lost. A chain reused from `idle` was popped first and is never pushed back. Later, on a live voice, `handle.setPan(1e39)` clears `voice.position` and sets `spatialGain = 1` in `place()`, then throws from `out.pan` before the level is rewritten. The voice keeps its old distance gain at the sound level while its state says it has no position and a gain of 1. The worklet path takes the same pan and clamps it (`voiceMixer` render).",
+   "fix": [
+    "packages/audio/src/param.ts",
+    "packages/audio/src/voices.ts"
+   ],
+   "size": "line",
+   "cause": "finiteness check where the param needs a float32 range check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "createNoiseKernel/renderNoise index past the table when random returns 1 or a negative, writing NaN",
+   "where": "packages/audio/src/voiceKernel.ts:186 (createNoiseKernel)",
+   "severity": "low",
+   "scenario": "`renderNoise({ noise: 'white', duration: 50 }, 48000, () => 1)`. `at = floor(1 * loop.length) = loop.length`, `loop[at]` is undefined, and the first sample is NaN. A negative return does the same at every sample until `%` brings it back in range. The `random` parameter's doc states no range, and the node path (`random() * duration` as a start offset) plays fine with 1, so the two paths disagree.",
+   "size": "line",
+   "cause": "start index not wrapped into the loop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D15",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The 'quietest' steal policy never sees a fading or releasing voice's level fall, so it ranks voices by a stale gain",
+   "where": "packages/audio/src/voices.ts:184 (voiceHandle.setGain), packages/audio/src/voices.ts:173 (stop fade path)",
+   "severity": "medium",
+   "scenario": "The bus is full and uses `steal: 'quietest'`. One voice is fading out after `stop(500)`, or running its release after `release()`, and goes to silence while still holding its slot. Its pool record keeps the gain from before the fade, because `stop(fadeMs)` and `release()` never call `poolGain`, and `setGain` returns early while fading. The next play therefore steals the voice with the lowest recorded gain. That can be an audible quiet voice, while the one already on its way to silence keeps its slot.",
+   "fix": [
+    "packages/audio/src/voices.ts",
+    "packages/audio/src/voicePool.ts",
+    "packages/audio/src/liveVoice.ts"
+   ],
+   "size": "design",
+   "cause": "pool gain not updated on fade/release",
+   "confidence": "sure",
+   "sightings": [
+    3,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3
+    ],
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D17",
+    "sightings": [
+     6,
+     9
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D6",
+   "claim": "A worklet voice that ended before the scheduler reached it still takes a pool slot and can steal a live voice",
+   "where": "packages/audio/src/voices.ts:128 (startVoice), packages/audio/src/worklet/workletVoices.ts:36 (workletSource onended setter)",
+   "severity": "medium",
+   "scenario": "With `synthVoices: 'worklet'`, a short note (50 ms) is booked and then the main thread stalls for 300 ms. The processor plays the note and posts `ended`, and `source.end()` sets `ended`. When the stalled pass finally runs `begin`, `startVoice` acquires a slot on a full bus and tears down the stolen victim. Only after that does the `onended` setter queue the teardown of a voice that is already over. After a stall, a backlog of finished worklet notes evicts voices that are still sounding.",
+   "fix": [
+    "packages/audio/src/voices.ts",
+    "packages/audio/src/worklet/workletVoices.ts",
+    "packages/audio/src/liveVoice.ts"
+   ],
+   "size": "design",
+   "cause": "no \"already ended\" check before acquire",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    5,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     1,
+     5
+    ],
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D18",
+    "sightings": [
+     6
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D7",
+   "claim": "A voice whose start throws has already stolen a sounding voice",
+   "where": "packages/audio/src/voices.ts:133 (startVoice)",
+   "severity": "medium",
+   "scenario": "on a full bus, `startVoice` acquires a slot and tears down the victim (line 133) before calling `starter.start`. If the start then throws, the new voice is torn down as `failed` and the stolen voice stays dead, so a play that never sounded silences one that was playing. Ways a start can throw: a stream whose element is already routed into another AudioContext (`createMediaElementSource` throws), or a stream `rate` the element refuses (see the next finding).",
+   "fix": [
+    "packages/audio/src/voices.ts"
+   ],
+   "size": "function",
+   "cause": "steal is committed before the start succeeds",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    4,
+    5,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     5
+    ],
+    "codex": [
+     9
+    ]
+   },
+   "carried": {
+    "area": "audio",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D20",
+    "sightings": [
+     9,
+     10
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D8",
+   "claim": "A worklet voice's second stop(fadeMs) with a longer fade cuts the voice at a nonzero level, where a node voice takes the later stop",
+   "where": "packages/audio/src/worklet/voiceMixer.ts:91 (receive, stop branch)",
+   "severity": "medium",
+   "scenario": "worklet synth voice, `h.stop(50)` then 10 ms later `h.stop(500)`. voices.ts:165 posts a new level ramp to 0 over 500 ms and `source.stop(now + 0.5)`. The mixer keeps `Math.min(v.stop, …)`, so the voice is silenced at the first stop (≈40 ms later) while the level ramp is only ~8% of the way down → audible click. On a node voice the Web Audio spec applies the last `stop()` call, so the same calls fade out cleanly over 500 ms. `synthVoices` doc promises the handle behaves as a node voice's does. (The min is right for teardown's `stop()` at 0, since that is never later than a pending stop; it is wrong for a replaced fade.)",
+   "fix": [
+    "packages/audio/src/worklet/voiceMixer.ts",
+    "packages/audio/src/worklet/protocol.ts",
+    "packages/audio/src/worklet/workletSource",
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "size": "function",
+   "cause": "stop events combined by min instead of last-wins",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ],
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A node voice holds a connected gain/panner chain from play() until it starts, so these chains are not counted against the voice limit",
+   "where": "packages/audio/src/voices.ts:318 (createVoices.launch)",
+   "severity": "low",
+   "scenario": "`engine.play(snd, { when: engine.now() + 10_000 })` repeated for 500 events booked ahead. Each takes a chain at the call (`chains.take(deps.busInput(busName), …)`), connected to the bus, and keeps it for the whole wait. `voiceChains.ts` keeps idle chains off the bus because a chain wired to the destination \"costs the audio thread every render quantum\". The voice pool deliberately takes no slot until start for the same reason (`startVoice`'s comment), but the chain bypasses that, so 500 booked voices run 1000 live nodes and none of them counts toward `voiceLimit`.",
+   "fix": [
+    "packages/audio/src/voices.ts",
+    "packages/audio/src/voiceChains.ts"
+   ],
+   "size": "design",
+   "cause": "chain taken at booking, not at start",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A future voice can steal a currently sounding voice before the future voice is due to play.",
+   "where": "packages/audio/src/voices.ts:123 (startVoice)",
+   "severity": "medium",
+   "scenario": "With voiceLimit 1 and the default 100 ms lookahead, play a held voice and book its replacement 80 ms ahead. The scheduler flushes the replacement in the current task, takes the slot and tears down the held voice immediately. The bus goes silent for 80 ms instead of switching when the replacement starts.",
+   "fix": [
+    "packages/audio/src/liveVoice.ts",
+    "packages/audio/src/worklet/voiceMixer.ts"
+   ],
+   "size": "design",
+   "cause": "voice eviction runs at lookahead dispatch",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Worklet polyphony can exceed the configured bus limit during a stall.",
+   "where": "packages/audio/src/worklet/workletVoices.ts:108 (createWorkletVoices.starter.book)",
+   "severity": "medium",
+   "scenario": "Set voiceLimit to 1, hold a worklet note and book a second note beyond the lookahead. Stall the main thread across the second note's start. The mixer plays both until the scheduler catches up and sends a stop, although the bus has a one-voice limit. A scheduled worklet start needs to enforce the limit even while the scheduler is stalled.",
+   "fix": [
+    "packages/audio/src/voices.ts",
+    "packages/audio/src/worklet/voiceMixer.ts",
+    "packages/audio/src/worklet/protocol.ts",
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "size": "design",
+   "cause": "audio-thread starts bypass main-thread slot arbitration",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Offline rendering can truncate a note whose end falls between samples.",
+   "where": "packages/audio/src/voiceKernel.ts:199 (renderWhole)",
+   "severity": "low",
+   "scenario": "Render a 440 Hz note at 48 kHz with a 10.005 ms duration and zero release. The block renderer includes sample 480 because its time is 10 ms, while renderNote allocates only 480 samples and loses that sample. For a positive duration below half a sample, renderNoise can even return an empty buffer although its kernel emits the first sample.",
+   "size": "line",
+   "cause": "rounded buffer length disagrees with the sample inclusion test",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A zero sample rate produces NaN noise samples.",
+   "where": "packages/audio/src/voiceKernel.ts:182 (createNoiseKernel)",
+   "severity": "low",
+   "scenario": "Call createNoiseKernel with valid white noise and a sample rate of 0, for example when a caller's external sample-rate setting has not been initialized. The cache builds a zero-length loop and rendering reads undefined and takes a remainder by zero. The public kernel should reject an invalid rate before making a loop or returning a voice. The note constructor also accepts invalid sample rates.",
+   "fix": [
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "size": "function",
+   "cause": "missing sample-rate validation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Extreme finite glide endpoints can introduce NaN into a bus.",
+   "where": "packages/audio/src/voiceKernel.ts:139 (createNoteKernel)",
+   "severity": "low",
+   "scenario": "Glide exponentially from 1e-308 Hz to 440 Hz with a zero-length glide. Both endpoints pass pitch validation, but the ratio overflows and the voice remains silent above Nyquist instead of arriving at 440 Hz. With an underflowed tuning multiplier, the resulting infinite frequency times zero instead produces NaN. Interpolate the endpoint logarithms or otherwise avoid the overflowing ratio.",
+   "fix": [
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "size": "line",
+   "cause": "exponential glide forms an unbounded quotient",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Changing a pool's options after creation can make voice acquisition throw.",
+   "where": "packages/audio/src/voicePool.ts:84 (createVoicePool.acquire)",
+   "severity": "low",
+   "scenario": "Create a pool with a mutable options object containing limit 1, then set that object's limit to 0 while preparing options for another pool. The first pool's next acquisition tries to steal from its empty map and dereferences an absent record. It should keep the limit validated at creation, as it already does for the steal policy.",
+   "size": "line",
+   "cause": "acquisition rereads an unvalidated mutable option",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The lateness callback documentation omits the worklet fallback.",
+   "where": "packages/audio/src/types.ts:208 (AudioEngineOptions.onLate)",
+   "severity": "low",
+   "scenario": "Request worklet synthesis in a page that blocks the worklet blob, then schedule a note beyond the lookahead and stall the main thread past its start. The engine falls back to a node and reports that note through onLate despite the stated exemption for the worklet option. The exemption applies only to voices actually booked on the processor.",
+   "size": "line",
+   "cause": "documentation conflates configuration with the selected backend",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Worklet playback rejects otherwise valid patches with function-valued metadata.",
+   "where": "packages/audio/src/worklet/workletVoices.ts:108 (createWorkletVoices.starter.book)",
+   "severity": "medium",
+   "scenario": "Define a reusable filter as an object with frequency 800 and an own method used by the caller to edit the patch. Pass the object as a note's filter. It satisfies VoiceFilter and works on nodes, but worklet booking posts the entire nested filter and throws DataCloneError on its method. Only the filter and envelope fields consumed by the processor need to cross the port.",
+   "size": "function",
+   "cause": "nested patch objects cross the message port without projection",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Catch-up loses the cancellation handle for the scheduled start.",
+   "where": "packages/audio/src/voices.ts:330 (createVoices.begin)",
+   "severity": "low",
+   "scenario": "Book a worklet voice beyond the lookahead, let the audio clock reach its time before the next scheduler pass, and stop it from the main thread. catchUp runs begin, which clears unqueue without calling it. Teardown then leaves the redundant start queued with its voice and options until the scheduler drains it. A canceled start should leave the queue immediately.",
+   "size": "line",
+   "cause": "manual and scheduled starts share a callback that assumes dequeue already happened",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Mutating a reused filter patch can change or poison an existing kernel.",
+   "where": "packages/audio/src/voiceKernel.ts:75 (filterStage)",
+   "severity": "low",
+   "scenario": "Create a noise kernel with a cutoff envelope, render a block, then change the filter object's frequency while preparing the next voice. The first kernel reads the new frequency on the next sample and jumps cutoff. Writing NaN after construction bypasses its validation and can poison the filter state permanently. Each kernel should keep the validated filter values it was created with, as it already does for filter type and envelope amount.",
+   "fix": [
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "size": "function",
+   "cause": "filter closure mixes captured and live patch fields",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The documented onDrop contract incorrectly makes the callback depend on whether a source was built.",
+   "where": "packages/audio/src/types.ts:28 (PlayOptions.onDrop)",
+   "severity": "low",
+   "scenario": "Schedule a note 80 ms ahead, let the end-of-task lookahead create its source, and stop the handle before the audio clock reaches the note. The implementation deliberately clears onended and calls onDrop('stopped') even though the voice already had a source. The public callback documentation should describe audible start as the boundary so clients can use it without depending on internal node creation.",
+   "size": "line",
+   "cause": "callback documentation uses source creation as the lifecycle boundary",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "audio",
+ "carried": {
+  "area": "audio",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16816839999999997,
+    "minutes": 0.1338,
+    "at": "2026-11-25T21:13:27.854Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.3863499999999997,
+    "minutes": 6.116066666666667,
+    "at": "2026-11-26T05:28:17.753Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 3.0219802,
+    "minutes": 9.281933333333333,
+    "at": "2026-11-26T05:37:34.975Z",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.0060608,
+    "minutes": 7.37835,
+    "at": "2026-11-26T05:45:10.773Z",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.0196268,
+    "minutes": 7.37385,
+    "at": "2026-11-26T05:52:33.347Z",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 2.0493624,
+    "minutes": 8.117966666666666,
+    "at": "2026-11-26T06:00:40.591Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.2751308000000001,
+    "minutes": 5.93885,
+    "at": "2026-11-26T06:06:37.055Z",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.7917024,
+    "minutes": 6.4774,
+    "at": "2026-11-26T06:13:05.859Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 2.2202702000000003,
+    "minutes": 8.637233333333333,
+    "at": "2026-11-26T06:21:44.217Z",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.9661474,
+    "minutes": 7.7089,
+    "at": "2026-11-26T06:29:26.876Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 2.2310878000000005,
+    "minutes": 8.388616666666666,
+    "at": "2026-11-26T06:37:50.316Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1398,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "274d1af119362423869593efef990ac9bc4d26b5"
+  }
+ ],
+ "reviewAt": "274d1af119362423869593efef990ac9bc4d26b5",
+ "firstArea": "audio_4"
+}
