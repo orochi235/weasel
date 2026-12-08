@@ -94,6 +94,20 @@ describe('fontFamilyOptions', () => {
     expect(resolveFontVariant).toHaveBeenCalledWith('Inter', 700, 'italic');
   });
 
+  it('names the substitute for a listed family with no face for the variant the text renders at', () => {
+    listAtlasFonts.mockReturnValue([]);
+    listFontOutlines.mockReturnValue([
+      { family: 'A', weight: 400, style: 'normal', status: 'ready' },
+      { family: 'B', weight: 700, style: 'italic', status: 'ready' },
+    ]);
+    resolveFontVariant.mockImplementation((family: string) =>
+      family === 'A' ? { entry: null, substituted: { requested: 'A', resolved: 'B' } } : { entry: null });
+    expect(fontFamilyOptions({ value: 'A', weight: 700, fontStyle: 'italic' })).toEqual([
+      { value: 'A', label: 'A — no 700 Bold italic face, showing B' },
+      { value: 'B', label: 'B' },
+    ]);
+  });
+
   it('offers canvas-served families alongside baked ones', () => {
     listAtlasFonts.mockReturnValue([{ family: 'sans-serif', variants: [] }]);
     listCanvasFonts.mockReturnValue([
