@@ -97,4 +97,11 @@ describe('writeAnchorField under a symmetry', () => {
     expect(writeAnchorField(set, [1], 'x', { to: 5 }, [mirror])).toBe(false);
     expect(set.anchors[0][1]).toEqual({ x: 0, y: 0 });
   });
+
+  it('sets every selected anchor to a typed position, one already there included', () => {
+    const set = { anchors: [[{ x: -10, y: 0 }, { x: 0, y: 10 }, { x: 10, y: 0 }]], closed: [false] };
+    const mirror = anchorSymmetry(set, [-1, 0, 0, 1, 0, 0])!;
+    expect(writeAnchorField(set, [0, 2], 'x', { to: 10 }, [mirror])).toBe(true);
+    expect(set.anchors[0].map((a) => a.x)).toEqual([10, 0, 10]);
+  });
 });

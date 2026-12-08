@@ -74,17 +74,18 @@ export function writeAnchorField(
 ): boolean {
   if (!Number.isFinite('to' in entry ? entry.to : entry.by)) return false;
   if (field === 'x' || field === 'y') {
+    // An anchor already at the value stays in `deltas` with a zero move, so no image overrides it.
     const deltas = new Map<number, Point>();
     for (const flat of new Set(flatIndexes)) {
       const a = anchorAt(set, flat);
       if (!a) continue;
-      const next = apply(a[field], entry);
-      if (next !== a[field]) deltas.set(flat, field === 'x' ? { x: next - a.x, y: 0 } : { x: 0, y: next - a.y });
+      const by = apply(a[field], entry) - a[field];
+      deltas.set(flat, field === 'x' ? { x: by, y: 0 } : { x: 0, y: by });
     }
-    if (deltas.size === 0) return false;
     if (syms.length > 0) return translateEachSymmetric(set, deltas, syms);
-    for (const [flat, d] of deltas) translateAnchorBy(set, flat, d.x, d.y);
-    return true;
+    let moved = false;
+    for (const [flat, d] of deltas) if (d.x !== 0 || d.y !== 0) moved = translateAnchorBy(set, flat, d.x, d.y) || moved;
+    return moved;
   }
   const side = field.startsWith('in') ? 'in' : 'out';
   // Every target is read before any handle moves: under `syms` one anchor's move also moves its images.
