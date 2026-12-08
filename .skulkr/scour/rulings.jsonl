@@ -1489,3 +1489,4 @@
 {"area":"labkit.config.resolve","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D19","ruling":"fixed","why":"already fixed: conditionReader reads through prefReader","in":"d0c11e403f","date":"2026-12-08T19:04:59.819Z"}
 {"area":"labkit.config.nodes","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D7","ruling":"fixed","why":"already fixed: ControlRow asks drawsOwn before forwarding an alias","in":"15d44d8f4b","date":"2026-12-08T19:05:40.558Z"}
 {"area":"labkit.config.nodes","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D18","ruling":"fixed","why":"already fixed: prefReader's unsetValue reads an empty clearable leaf as undefined","in":"d8b9fbd71a","date":"2026-12-08T19:05:47.478Z"}
+{"area":"guides.layout.strategies","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"dismiss","why":"docs/unruled.md rules it: quadtree gives an oversized child the whole container, left as is","date":"2026-12-08T19:23:37.758Z"}
