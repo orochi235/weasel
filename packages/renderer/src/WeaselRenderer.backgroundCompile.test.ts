@@ -48,6 +48,18 @@ describe('WeaselRenderer where programs compile in the background', () => {
     expect(renderer.programsReady()).toBe(true);
   });
 
+  it('counts the id composite program an id frame started as not ready until it compiles', () => {
+    const renderer = new WeaselRenderer({ gl: ctx.gl, width: 100, height: 100, dpr: 1 });
+    ctx.state.done = true;
+    expect(renderer.programsReady()).toBe(true);
+    ctx.state.done = false;
+    // A rect off the canvas reads nothing, but the frame starts the program first.
+    renderer.renderIds([], undefined, { rect: { x: -50, y: -50, width: 1, height: 1 } });
+    expect(renderer.programsReady()).toBe(false);
+    ctx.state.done = true;
+    expect(renderer.programsReady()).toBe(true);
+  });
+
   it('draws a frame asked for before then, waiting for the program it draws with', () => {
     const renderer = new WeaselRenderer({ gl: ctx.gl, width: 100, height: 100, dpr: 1 });
     renderer.render([{ kind: 'path', path: rectPath(10, 10, 50, 50), fill: { paint: { kind: 'solid', color: '#f00' } } }]);

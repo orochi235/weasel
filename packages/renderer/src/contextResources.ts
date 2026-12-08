@@ -88,7 +88,7 @@ export class ContextResources {
 
   /** Whether every program started so far has finished compiling, asked without waiting. */
   programsReady(): boolean {
-    return this.batchFill.ready() && this.lazyPrograms().every((lazy) => lazy.ready());
+    return this.batchFill.ready() && (this.idComposite?.ready() ?? true) && this.lazyPrograms().every((lazy) => lazy.ready());
   }
 
   private lazyPrograms(): LazyProgram[] {
