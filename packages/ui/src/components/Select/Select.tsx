@@ -203,6 +203,8 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           id={triggerId}
           ref={triggerRef}
           className={`${f.frame} ${s.trigger}`}
+          // Held disabled, the trigger keeps its focus to say why, and says it is disabled, as a held button does.
+          aria-disabled={held && hold.access.state === 'disabled' ? true : undefined}
           onPointerDown={onPress}
         >
           <TriggerValue placeholder={placeholder} />

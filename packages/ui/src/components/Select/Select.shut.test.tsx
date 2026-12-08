@@ -42,4 +42,11 @@ describe('a Select held or disabled while its list is open', () => {
     fireEvent.click(green);
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('marks a trigger held disabled for a reason as disabled, and keeps it focusable', () => {
+    render(<Select aria-label="Color" options={OPTIONS} disabled disabledReason="Locked" />);
+    const trigger = screen.getByRole('button', { name: /Color/ });
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    expect(trigger).not.toBeDisabled();
+  });
 });
