@@ -110,7 +110,9 @@ export function tileLanding<TPose>(
   const picks = landedFollowers<number>(target, followers.length)
     ?? pickFollowers(snap, followers, [leadCell], tileOffers(shape, cellToPose, container.id, td)) ?? [];
   const out = new Map<string, TPose>([[lead.id, target.pose]]);
-  picks.forEach((cell, i) => out.set(followers[i]!.id, cellToPose(td.grid.rectAt(cell), followers[i]!.pose)));
+  picks.forEach((cell, i) => {
+    out.set(followers[i]!.id, cellToPose(td.grid.rectAt(cell), followers[i]!.pose));
+  });
   const displaced = displacedBy(shape, td, drop.members, container.id, [leadCell, ...picks]) ?? new Map<string, number>();
   for (const [id, cell] of displaced) {
     const resident = children.find((c) => c.id === id)!;

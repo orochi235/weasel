@@ -131,6 +131,11 @@ function freeCells(taken: Taken, depth: number): Cell[] {
   return out;
 }
 
+function defaultSizeOf(pose: unknown): number {
+  const { width = 0, height = 0 } = pose as { width?: number; height?: number };
+  return Math.max(width, height);
+}
+
 function defaultCellToPose<TPose>(cell: Rect, pose: TPose): TPose {
   const { width = 0, height = 0 } = pose as { width?: number; height?: number };
   return {
@@ -157,12 +162,7 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
   const snap = opts.snap ?? containedThenNearest<TPose>();
   const cellToPose = opts.cellToPose ?? defaultCellToPose;
   const centerOf = opts.centerOf ?? defaultCenterOf;
-  const sizeOf =
-    opts.sizeOf ??
-    ((pose: TPose) => {
-      const { width = 0, height = 0 } = pose as { width?: number; height?: number };
-      return Math.max(width, height);
-    });
+  const sizeOf = opts.sizeOf ?? defaultSizeOf;
 
   /** The deepest level whose cells still hold a child of this pose. */
   function depthOf(bounds: ContainerBounds, pose: TPose): number {
@@ -215,7 +215,9 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
     const out = new Map<string, TPose>([[lead.id, target.pose]]);
     const cells =
       landedFollowers<Cell>(target, followers.length) ?? pickFollowers(snap, followers, [target.meta as Cell], offersIn(container, children));
-    cells?.forEach((cell, i) => out.set(followers[i]!.id, cellToPose(rectOf(container.bounds, cell), followers[i]!.pose)));
+    cells?.forEach((cell, i) => {
+      out.set(followers[i]!.id, cellToPose(rectOf(container.bounds, cell), followers[i]!.pose));
+    });
     return out;
   };
 
