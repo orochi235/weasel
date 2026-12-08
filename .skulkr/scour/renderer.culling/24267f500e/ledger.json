@@ -1,0 +1,621 @@
+{
+ "area": "renderer.culling",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/contextResources.ts",
+  "packages/renderer/src/cullDrawCommands.ts",
+  "packages/renderer/src/cullTree.fixture.ts",
+  "packages/renderer/src/draw.ts",
+  "packages/renderer/src/drawBatch.ts",
+  "packages/renderer/src/drawStream.ts",
+  "packages/renderer/src/dropShadow.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0084748,
+   "minutes": 0.17351666666666668,
+   "at": "2026-12-06T00:51:25.556Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.33817080000000005,
+   "minutes": 2.14505,
+   "at": "2026-12-06T00:53:36.251Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.38818480000000005,
+   "minutes": 2.20195,
+   "at": "2026-12-06T00:55:51.126Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.34475480000000003,
+   "minutes": 2.609366666666667,
+   "at": "2026-12-06T00:58:28.089Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4152112,
+   "minutes": 2.4476,
+   "at": "2026-12-06T01:00:55.297Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4962426,
+   "minutes": 2.0463666666666667,
+   "at": "2026-12-07T01:48:26.503Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5478542,
+   "minutes": 2.201633333333333,
+   "at": "2026-12-07T01:50:39.455Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5717854,
+   "minutes": 2.8270166666666667,
+   "at": "2026-12-07T01:53:30.913Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Blurring a translucent box shadow can increase its peak opacity.",
+   "where": "packages/renderer/src/dropShadow.ts:79",
+   "severity": "medium",
+   "scenario": "Where all seven blur layers overlap, a shadow color with 50% alpha reaches about 79% alpha. The hard-edge path paints it once at 50%.",
+   "cause": "Overlapping blur layers repeatedly composite the shadow color's alpha.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/text-tools/src/node/textFrame.ts",
+    "packages/svg/src/fromKit.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "A throwing paint cleanup interrupts renderer disposal",
+   "where": "packages/renderer/src/contextResources.ts:146 (ContextResources.dispose)",
+   "severity": "medium",
+   "scenario": "A registered paint's onRelease callback throws during disposal on a shared live WebGL context. The paint-resource owner runs its callbacks and rethrows, and disposal exits before freeing the programs, image textures, quad, batch buffers and white texture. Built-in cleanup should finish even if the error is propagated.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "teardown stops at extension callback error",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A throwing paint cleanup prevents context restoration",
+   "where": "packages/renderer/src/contextResources.ts:111 (ContextResources.restore)",
+   "severity": "medium",
+   "scenario": "A registered paint cleanup throws when a lost WebGL context is restored. The restore handler exits before making a fresh paint-resource owner or rebuilding GPU resources, leaving subsequent rendering without a rebuilt context generation.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "restoration gates reconstruction on extension cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The culling oracle misses shapes that cover the view with every vertex outside",
+   "where": "packages/renderer/src/cullTree.fixture.ts:86 (painted)",
+   "severity": "medium",
+   "scenario": "An image quad spans (0, 0) to (100, 100) and the view spans (40, 40) to (60, 60). All four sampled corners miss, so checkCull accepts an output that dropped the whole image even though every pixel in the view should be painted. Mesh triangles with edges crossing the view have the same blind spot.",
+   "size": "function",
+   "cause": "corner and vertex sampling in place of intersection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The culling oracle accepts removal of empty destination-clearing groups",
+   "where": "packages/renderer/src/cullTree.fixture.ts:121 (paintsInside)",
+   "severity": "medium",
+   "scenario": "A generated destination-in group with no children follows a visible sibling. Its empty source can clear the destination throughout the view, but children.some returns false, so checkCull would accept dropping the group.",
+   "size": "function",
+   "cause": "destination changes inferred solely from child geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Nested effects overwrite the oracle's earlier clip stage",
+   "where": "packages/renderer/src/cullTree.fixture.ts:119 (paintsInside)",
+   "severity": "low",
+   "scenario": "An outer effect reaches 40 pixels into the view from a plain clipped group 20 pixels away. An inner effect and an image both lie inside that clip. The inner effect assigns the intervening clip to outer, then the oracle intersects it with the view and declares that nothing must stay. The outer effect runs after the intervening clip and can spread the clipped result into the view.",
+   "size": "design",
+   "cause": "summed effect reaches share one output clip stage",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Culling can remove an isolated group's visible transparent-pixel tint",
+   "where": "packages/renderer/src/cullDrawCommands.ts:67 (cullOne)",
+   "severity": "medium",
+   "scenario": "In a 128-by-128 frame, an isolated group's only child is a small rect at (20, 20), and its color matrix adds red and positive alpha to transparent input. The composite shader applies that bias throughout the effect surface, whose sides round up to 64 device pixels. Culling to a view near (40, 40) removes the rect and drops its group even though the uncropped composite colors those pixels.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts",
+    "packages/renderer/src/draw/groupEffects.ts"
+   ],
+   "size": "design",
+   "cause": "isolated output assumed to occupy child geometry only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A fixed CSS-pixel cull pad misses ID pixels on low-resolution surfaces",
+   "where": "packages/renderer/src/cullDrawCommands.ts:40 (cullDrawCommands)",
+   "severity": "medium",
+   "scenario": "At DPR 0.25, renderIds for a point at (3.75, 3.75) reads device pixel (0, 0), centered at CSS (2, 2). A pickable filled rect from (1.75, 1.75) to (2.25, 2.25) paints that pixel in a full-frame read, but culling around the requested point with one CSS pixel of slack drops the rect and the partial read returns 0.",
+   "fix": [
+    "packages/renderer/src/draw/idRender.ts"
+   ],
+   "size": "function",
+   "cause": "cull rectangle omits the rounded device-pixel read footprint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A trailing empty span is charged for another span's final draw",
+   "where": "packages/renderer/src/drawStream.ts:23 (drawStream)",
+   "severity": "low",
+   "scenario": "Render a single batchable rect with ordered spans [0, 1) for the rect and [1, 1) for an empty trailing layer. The empty layer dispatches nothing, yet the closing flush runs inside its timer and gives it the draw call. Removing the empty span credits the rect's span for the same draw.",
+   "size": "function",
+   "cause": "closing flush attributed to last declared span",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A small blurred shadow can lose its fully covered center",
+   "where": "packages/renderer/src/dropShadow.ts:63 (dropShadowLayers)",
+   "severity": "low",
+   "scenario": "A 4 by 4 box with zero spread and blur 8 produces five nonempty layers. The two remaining layers are skipped, including the layer with alpha 1, so the deepest overlap reaches 5/7 despite the documented full interior coverage.",
+   "size": "function",
+   "cause": "opacity ramp indexed by nominal layers after inner layers disappear",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Clip-generated vertices can exceed the per-flush batch limit",
+   "where": "packages/renderer/src/drawBatch.ts:125 (DrawBatch.pushQuad)",
+   "severity": "low",
+   "scenario": "In a target using CPU slanted cuts, stage 8,191 quads fully inside a clip, followed by a quad with exactly one corner clipped off. The caller's four-vertex overflow check accepts the last quad, but the cut replaces it with a five-vertex polygon. The next flush uploads 32,769 vertices and can grow a buffer tier and retain that larger allocation despite the 32,768-vertex cap. Mesh cuts can expand by many more vertices in one push.",
+   "fix": [
+    "packages/renderer/src/batchStage.ts",
+    "packages/renderer/src/draw/batch.ts"
+   ],
+   "size": "design",
+   "cause": "capacity check uses the input vertex count before clipping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Readiness ignores a pending id composite program",
+   "where": "packages/renderer/src/contextResources.ts:89 (ContextResources.programsReady)",
+   "severity": "low",
+   "scenario": "On WebGL with background compilation, wait for startup programs, then call renderIds with a read rect outside the canvas. The renderer starts compiling idComposite before the empty read returns and never draws with it. A poll can report true while that compilation is still pending, contrary to the readiness API's promise to include every program started so far.",
+   "size": "line",
+   "cause": "idComposite omitted from the readiness check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A failed child draw leaves a stencil clip active on a shared target",
+   "where": "packages/renderer/src/draw.ts:74 (drawGroup)",
+   "severity": "medium",
+   "scenario": "A caller clears a shared target once, then renders with clear disabled for several co-tenants. A paint extension throws under a stencil-backed clip after its bit has been written. The child loop exits before leaveClip, and the frame's finally only ends the pass. A subsequent co-tenant draw in the same shared frame can reuse that clip bit and paint through the stale region. The group should unwind the clip or the failed frame should clear the stencil it touched.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/renderer/src/retain/bakeTile.ts"
+   ],
+   "size": "function",
+   "cause": "clip teardown only runs on successful dispatch",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Changing minification while WebGL is lost re-registers the lost renderer's image cache.",
+   "where": "packages/renderer/src/contextResources.ts:136 (ContextResources.setImageMinification)",
+   "severity": "medium",
+   "scenario": "A renderer with a smaller maximum texture size loses its context, then its host changes image minification while waiting for recovery. Context loss removes its image cache from the global live set, but the setter creates and registers a replacement immediately. The lost renderer again limits maxImageTextureSide and can report stale latest-frame image usage until recovery or disposal.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "cache replacement ignores context loss",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Culling can drop a command even when one axis of its bounds is unknown.",
+   "where": "packages/renderer/src/cullDrawCommands.ts:112 (boxMisses)",
+   "severity": "low",
+   "scenario": "A renderer caller supplies a transform whose x scale is temporarily NaN while the y scale and offscreen y translation are finite. The x bounds become NaN and the y bounds still reject the command. The documented NaN-keeps contract says any NaN bound should keep it.",
+   "size": "line",
+   "cause": "separating-axis comparisons lack a NaN guard",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A stale profiling span aborts drawing a shorter frame.",
+   "where": "packages/renderer/src/drawStream.ts:21 (drawStream)",
+   "severity": "low",
+   "scenario": "Reuse an ordered, nonoverlapping profiling span from a two-command frame after filtering that layer down to one command. The span still ends at 2; drawStream dispatches undefined at index 1 and throws before the closing flush, so an otherwise valid frame can be blank. Span bounds should be validated before drawing or clamped to account for the commands still present.",
+   "size": "function",
+   "cause": "profiling ranges are used as unchecked dispatch bounds",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "When allocating the quad index buffer fails, the vertex buffer and batch program already created are never released",
+   "where": "packages/renderer/src/contextResources.ts:99 (uploadQuadGeometry)",
+   "severity": "low",
+   "scenario": "While constructing a renderer, the GPU creates the batch program and the quad vertex buffer, then fails to create the quad index buffer. The object assignment never completes, the constructor throws, and neither the buffer nor the program is deleted. This can occur on an allocation failure with an externally owned GPU device that survives the rejected renderer construction.",
+   "size": "function",
+   "cause": "resource acquisition has no rollback on constructor failure",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Frames that only draw IDs never release per-frame resources, so offscreen targets pile up without limit",
+   "where": "packages/renderer/src/contextResources.ts:167 (startFrame)",
+   "severity": "medium",
+   "scenario": "An offscreen caller repeatedly invokes renderIds while resizing or changing the bounds of an isolated group. Each distinct allocation size leaves a target in the pool, since ID frames borrow and release targets but never run the reclaim step that evicts unused sizes. A nested draw error also leaves its target out on loan across ID calls. The shared frame setup should reclaim these targets for ID-only callers as well.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "pool reclamation lives only in the color-frame path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Color frames that fail leave temporary GPU meshes unreleased, and they build up across frames",
+   "where": "packages/renderer/src/contextResources.ts:167 (startFrame)",
+   "severity": "medium",
+   "scenario": "A color render uploads a transient mesh and later throws, for example when it reaches a clipped group beyond the stencil nesting limit. A caller that corrects the scene later or keeps retrying can enter another frame, but startFrame only drains deferred persistent deletes. The throwing render skipped freeTransient, so repeated failures can accumulate fresh uploads until a successful frame or disposal.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "transient cleanup is outside the color-frame finally block",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.part1",
+ "carried": {
+  "area": "renderer.part1",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17935339999999997,
+    "minutes": 0.21721666666666667,
+    "at": "2026-11-26T05:22:02.073Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 945,
+ "firstArea": "renderer.part1_3"
+}
