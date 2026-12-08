@@ -4,6 +4,7 @@ import {
   outlineMesh, OUTLINE_MESH_CACHE_LIMIT, _resetOutlineMeshCacheForTests,
 } from './outlineMeshCache';
 import { registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
+import { registerShaper, type TextShaper } from '@weasel-js/text';
 
 // A unit square with a square hole — the shape of every glyph with a counter,
 // and the case a fill rule has to get right.
@@ -47,6 +48,12 @@ describe('outline mesh cache', () => {
     const first = outlineMesh('k|tri', TRI);
     registerFontOutlines('outline-mesh-cache-test', {}, () => new ArrayBuffer(0));
     unregisterFontOutlines('outline-mesh-cache-test');
+    expect(outlineMesh('k|tri', RING).indices.length).toBeGreaterThan(first.indices.length);
+  });
+
+  it('drops what it holds once a shaper is registered, which can hand the same key other paths', () => {
+    const first = outlineMesh('k|tri', TRI);
+    registerShaper({} as TextShaper)();
     expect(outlineMesh('k|tri', RING).indices.length).toBeGreaterThan(first.indices.length);
   });
 

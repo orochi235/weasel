@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { setDefaultOpenFill } from '@weasel-js/geom';
 import { outlineStrokeMesh, quantizeEmWidth, _resetOutlineStrokeMeshCacheForTests } from './outlineStrokeMeshCache';
 import { registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
+import { registerShaper, type TextShaper } from '@weasel-js/text';
 
 const SQUARE = 'M0 0L1 0L1 -1L0 -1Z';
 const LINE = 'M0 0L1 -1';
@@ -35,6 +36,12 @@ describe('outline stroke mesh cache', () => {
     expect(outlineStrokeMesh('k|g', SQUARE, 0.1, {})).not.toBe(line);
   });
 
+  it('drops its ribbons once a shaper is registered, which can hand the same key other paths', () => {
+    const line = outlineStrokeMesh('k|g', LINE, 0.1, {});
+    registerShaper({} as TextShaper)();
+    expect(outlineStrokeMesh('k|g', SQUARE, 0.1, {})).not.toBe(line);
+  });
+
   it('keys a trim, so a trimmed outline does not reuse the whole ribbon', () => {
     const whole = outlineStrokeMesh('k|line', LINE, 0.1, {});
     const half = outlineStrokeMesh('k|line', LINE, 0.1, { trim: { start: 0, end: 0.5 } });
@@ -51,6 +58,28 @@ describe('outline stroke mesh cache', () => {
     };
     expect(extent('center')).toEqual([-0.025, 1.025, -1.1, 0.1]);
     expect(extent('outer')).toEqual([-0.05, 1.05, -1.2, 0.2]);
+  });
+
+  it('reads an aligned stroke\'s trim along the glyph under a metric, as a centered one does', () => {
+    const metric = { p: 2, q: 0, r: 0.5 };
+    const reach = (align: 'center' | 'outer') => {
+      const stroke = { align, trim: { start: 0, end: { length: 0.5 } } };
+      const xs = Array.from(outlineStrokeMesh('k|sq', SQUARE, 0.1, stroke, metric)!.vertices).filter((_, i) => i % 2 === 0);
+      return Math.round(Math.max(...xs) * 1e4) / 1e4;
+    };
+    expect(reach('center')).toBe(0.5);
+    expect(reach('outer')).toBe(0.5);
+  });
+
+  it('reads an aligned stroke\'s vertex widths in world under a metric, as a centered one does', () => {
+    const metric = { p: 2, q: 0, r: 0.5 };
+    const top = (align: 'center' | 'outer') => {
+      const stroke = { align, vertexWidths: [0.2, 0.2, 0.2, 0.2] };
+      const ys = Array.from(outlineStrokeMesh('k|sq', SQUARE, 0.1, stroke, metric)!.vertices).filter((_, i) => i % 2 === 1);
+      return Math.round(Math.max(...ys) * 1e4) / 1e4;
+    };
+    expect(top('center')).toBe(0.1);
+    expect(top('outer')).toBe(0.2);
   });
 
   it('quantizes a thin width relative to itself, so it never rounds to nothing', () => {

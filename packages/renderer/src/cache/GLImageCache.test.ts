@@ -266,4 +266,16 @@ describe('a cache never disposed', () => {
     cache.dispose();
     expect(rec.calls.filter((c) => c.name === 'deleteTexture').map((c) => c.args[0])).toEqual([glOf(after)]);
   });
+
+  it('answers releaseImageSource again once it uploads after dispose', () => {
+    const rec = createGLRecorder();
+    const cache = new GLImageCache(webglDevice(rec.gl));
+    cache.upload(fakeImg1, fakeImgData);
+    cache.dispose();
+    const after = cache.upload(fakeImg2, fakeImgData);
+    rec.reset();
+    releaseImageSource(fakeImg2);
+    expect(rec.calls.filter((c) => c.name === 'deleteTexture').map((c) => c.args[0])).toEqual([glOf(after)]);
+    cache.dispose();
+  });
 });

@@ -49,7 +49,9 @@ export class GLMeshCache {
   private map = new WeakMap<Mesh, PersistentUpload>();
   /** Meshes this context has drawn at least once; see `uploadRecurring`. */
   private seen = new WeakSet<Mesh>();
-  private readonly finalizer: FinalizationRegistry<MeshResources>;
+  /** The meshes `uploadRecurring` first saw this frame, each with the transient upload it took. */
+  private readonly sightedThisFrame = new Map<Mesh, { handle: GLMeshHandle; attribute?: MeshAttribute }>();
+  private finalizer: FinalizationRegistry<MeshResources>;
   /** Every persistent upload not yet freed, so `dispose` can reach them. */
   private readonly persistent = new Set<MeshResources>();
   private readonly pendingDeletes: MeshResources[] = [];
@@ -59,7 +61,11 @@ export class GLMeshCache {
   constructor(
     private readonly gpu: GpuDevice,
   ) {
-    this.finalizer = new FinalizationRegistry<MeshResources>((resources) => {
+    this.finalizer = this.watchCollections();
+  }
+
+  private watchCollections(): FinalizationRegistry<MeshResources> {
+    return new FinalizationRegistry<MeshResources>((resources) => {
       // Defer the actual delete until the renderer's next render(): GC can
       // fire mid-draw inside dispatch().
       if (!this.persistent.delete(resources)) return;
@@ -74,11 +80,12 @@ export class GLMeshCache {
   handleFor(mesh: Mesh, attribute?: MeshAttribute): GLMeshHandle {
     const cached = this.map.get(mesh);
     if (cached && sameAttribute(cached.attribute, attribute)) return cached.handle;
+    // Uploaded before the old entry is retired: if this throws, the old entry and its resources stay intact.
+    const { handle, resources } = this.upload(mesh, attribute);
     if (cached && this.persistent.delete(cached.resources)) {
       this.finalizer.unregister(mesh);
       this.transientThisFrame.push(cached.resources);
     }
-    const { handle, resources } = this.upload(mesh, attribute);
     this.map.set(mesh, { handle, resources, attribute });
     this.persistent.add(resources);
     this.finalizer.register(mesh, resources, mesh);
@@ -97,17 +104,23 @@ export class GLMeshCache {
   }
 
   /**
-   * Upload a Mesh that may or may not recur across frames. Its first sight in
-   * *this* context takes `uploadTransient`; every later one takes the
-   * persistent handle. One transient upload to find out is cheaper than
+   * Upload a Mesh that may or may not recur across frames. Its first frame in
+   * *this* context takes `uploadTransient`, which a repeat within that frame
+   * shares; a sight in any later frame takes the persistent handle. One transient upload to find out is cheaper than
    * stranding a persistent VAO on a mesh that never returns, whose release
    * would wait on GC. The transient upload does not populate the persistent
    * map, so steady-state reuse begins on the third frame.
    */
   uploadRecurring(mesh: Mesh, attribute?: MeshAttribute): GLMeshHandle {
+    const sighted = this.sightedThisFrame.get(mesh);
+    if (sighted) {
+      return sameAttribute(sighted.attribute, attribute) ? sighted.handle : this.uploadTransient(mesh, attribute);
+    }
     if (this.seen.has(mesh)) return this.handleFor(mesh, attribute);
     this.seen.add(mesh);
-    return this.uploadTransient(mesh, attribute);
+    const handle = this.uploadTransient(mesh, attribute);
+    this.sightedThisFrame.set(mesh, { handle, attribute });
+    return handle;
   }
 
   /**
@@ -115,6 +128,7 @@ export class GLMeshCache {
    * the renderer at the end of each `render()`. Safe under context loss.
    */
   freeTransient(): void {
+    this.sightedThisFrame.clear();
     if (this.transientThisFrame.length === 0) return;
     const gpu = this.gpu;
     if (gpu.isContextLost()) {
@@ -156,6 +170,8 @@ export class GLMeshCache {
     this.freeTransient();
     for (const r of this.persistent) this.pendingDeletes.push(r);
     this.persistent.clear();
+    // A registry that is dropped drops its registrations, which would hold every live mesh's resource record.
+    this.finalizer = this.watchCollections();
     this.map = new WeakMap();
     this.seen = new WeakSet();
     this.drainPendingDeletes();

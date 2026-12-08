@@ -39,6 +39,11 @@ interface DrawnRecord {
  *  textures with it. */
 const live = new Set<WeakRef<GLImageCache>>();
 
+/** Drop the refs of collected caches, so `live` is bounded by the caches alive rather than by every one made. */
+function pruneLive(): void {
+  for (const ref of live) if (ref.deref() === undefined) live.delete(ref);
+}
+
 function* liveCaches(): Generator<GLImageCache> {
   for (const ref of live) {
     const cache = ref.deref();
@@ -76,7 +81,7 @@ export class GLImageCache {
   /** Every texture `map` holds, so `dispose` can reach them — a WeakMap
    *  cannot be enumerated. */
   private readonly textures = new Set<GpuTexture>();
-  private readonly finalizer: FinalizationRegistry<GpuTexture>;
+  private finalizer: FinalizationRegistry<GpuTexture>;
   private readonly pendingDeletes: GpuTexture[] = [];
   /** Under `'auto'`, the sources whose mipmaps are built. */
   private mipped = new WeakSet<object>();
@@ -96,10 +101,15 @@ export class GLImageCache {
   ) {
     this.drawn = replacing?.drawn ?? { frame: 0, at: new WeakMap() };
     this.maxTextureSide = gpu.limits.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIDE;
-    this.finalizer = new FinalizationRegistry<GpuTexture>((tex) => {
+    this.finalizer = this.watchCollections();
+    pruneLive();
+    live.add(this.ref);
+  }
+
+  private watchCollections(): FinalizationRegistry<GpuTexture> {
+    return new FinalizationRegistry<GpuTexture>((tex) => {
       if (this.textures.delete(tex)) this.pendingDeletes.push(tex);
     });
-    live.add(this.ref);
   }
 
   /** Open a frame: what {@link drewInLatestFrame} answers about from here on.
@@ -139,7 +149,7 @@ export class GLImageCache {
     this.mipped.delete(key);
   }
 
-  /** Delete every texture this cache uploaded, forget them, and stop answering
+  /** Delete every texture this cache uploaded, forget them, and, until it uploads again, stop answering
    *  {@link releaseImageSource} and {@link maxImageTextureSide}. Idempotent. */
   dispose(): void {
     for (const tex of this.textures) this.gpu.deleteTexture(tex);
@@ -154,6 +164,8 @@ export class GLImageCache {
     this.map = new WeakMap();
     this.mipped = new WeakSet();
     this.pendingDeletes.length = 0;
+    // A registry that is dropped drops its registrations, which would hold every live source's texture record.
+    this.finalizer = this.watchCollections();
     live.delete(this.ref);
   }
 
@@ -171,6 +183,8 @@ export class GLImageCache {
 
     this.map.set(key, tex);
     this.textures.add(tex);
+    // A disposed cache uploading again answers the module-level queries again.
+    live.add(this.ref);
     this.finalizer.register(key, tex, key);
     return tex;
   }

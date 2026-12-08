@@ -37,4 +37,19 @@ describe('GLTextureCache — an id naming both a glyph page and an image', () =>
     cache.uploadR8('image-then-page', 8, 8, page.subarray(0, 64));
     expect(warn.mock.calls.some(([m]) => String(m).includes('image-then-page'))).toBe(true);
   });
+
+  it.each([
+    ['subImageR8', (c: GLTextureCache, id: string) => c.subImageR8(id, 0, 0, 2, 2, page.subarray(0, 4))],
+    ['subImageRGBA', (c: GLTextureCache, id: string) => c.subImageRGBA(id, 0, 0, 2, 2, page.subarray(0, 16))],
+  ])('warns, and writes nothing, when %s patches an image\'s id', (name, patch) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { gl, calls, reset } = createGLRecorder();
+    const cache = new GLTextureCache(webglDevice(gl));
+    const id = `image-then-patch-${name}`;
+    cache.uploadRegistered(id, image);
+    reset();
+    patch(cache, id);
+    expect(calls.some((c) => c.name === 'texSubImage2D' || c.name === 'generateMipmap')).toBe(false);
+    expect(warn.mock.calls.some(([m]) => String(m).includes(id))).toBe(true);
+  });
 });

@@ -35,6 +35,8 @@ export class GLTextureCache {
   private readonly wraps = new Map<string, TextureWrap>();
   /** The source each image-backed id was last uploaded from. */
   private readonly sources = new Map<string, TexSource>();
+  /** What an image element under each id showed when uploaded; see `shownPixels`. */
+  private readonly shown = new Map<string, string>();
   /** Whether each image-backed id's texels were last written premultiplied. */
   private readonly premultiplied = new Map<string, boolean>();
   /** The ids that came from the texture registry, which a sweep may drop. */
@@ -75,8 +77,7 @@ export class GLTextureCache {
       }
       if (this.rewrites(id, source, premultiply)) {
         this.gpu.writeTexture(cached, { source, premultiply, bitmapAlpha });
-        this.sources.set(id, source);
-        this.premultiplied.set(id, premultiply);
+        this.remember(id, source, premultiply);
       }
       if (this.wraps.get(id) !== wrap) this.applyWrap(id, cached, wrap);
       return id;
@@ -85,9 +86,16 @@ export class GLTextureCache {
     const tex = this.gpu.createTexture('rgba8', sampled(wrap), { source, premultiply, bitmapAlpha });
     this.map.set(id, tex);
     this.wraps.set(id, wrap);
+    this.remember(id, source, premultiply);
+    return id;
+  }
+
+  private remember(id: string, source: TexSource, premultiply: boolean): void {
     this.sources.set(id, source);
     this.premultiplied.set(id, premultiply);
-    return id;
+    const pixels = shownPixels(source);
+    if (pixels === undefined) this.shown.delete(id);
+    else this.shown.set(id, pixels);
   }
 
   /** `upload` for an id from the texture registry, which a sweep deletes once
@@ -111,7 +119,10 @@ export class GLTextureCache {
   }
 
   private rewrites(id: string, source: TexSource, premultiply: boolean): boolean {
-    return this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply;
+    if (this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
+    // An image element loads a new src in place; it is re-read once the load completes.
+    const pixels = shownPixels(source);
+    return pixels !== undefined && (source as HTMLImageElement).complete && pixels !== this.shown.get(id);
   }
 
   /**
@@ -130,6 +141,7 @@ export class GLTextureCache {
       this.map.delete(id);
       this.wraps.delete(id);
       this.sources.delete(id);
+      this.shown.delete(id);
       this.premultiplied.delete(id);
       this.registered.delete(id);
     }
@@ -142,14 +154,27 @@ export class GLTextureCache {
     return true;
   }
 
-  /** Claims `id` for a page made from bytes; false when it is already taken. */
-  private claimPage(id: string): boolean {
-    if (!this.map.has(id)) {
-      this.pages.add(id);
-      return true;
-    }
+  /** Whether `id` is free for a page made from bytes; warns when an image holds it. */
+  private pageIdFree(id: string): boolean {
+    if (!this.map.has(id)) return true;
     if (!this.pages.has(id)) warnPageCollision(id);
     return false;
+  }
+
+  /** Records `tex`, made, as the page under `id`: claimed only once made, so a failed allocation claims nothing. */
+  private keepPage(id: string, tex: GpuTexture): void {
+    this.map.set(id, tex);
+    this.wraps.set(id, 'clamp');
+    this.pages.add(id);
+  }
+
+  /** The page under `id`; `undefined`, warned, when an image holds the id, so a glyph patch never writes an image. */
+  private pageTexture(id: string): GpuTexture | undefined {
+    if (this.map.has(id) && !this.pages.has(id)) {
+      warnPageCollision(id);
+      return undefined;
+    }
+    return this.texture(id);
   }
 
   private applyWrap(id: string, tex: GpuTexture, wrap: TextureWrap): void {
@@ -160,31 +185,31 @@ export class GLTextureCache {
   /** Create a single-channel R8 texture from raw bytes (full upload).
    *  No-op if `id` already exists. Same LINEAR/CLAMP sampling as `upload`. */
   uploadR8(id: string, width: number, height: number, data: Uint8Array): void {
-    if (!this.claimPage(id)) return;
-    this.map.set(id, this.gpu.createTexture('r8', CLAMPED, { width, height, data }));
-    this.wraps.set(id, 'clamp');
+    if (!this.pageIdFree(id)) return;
+    this.keepPage(id, this.gpu.createTexture('r8', CLAMPED, { width, height, data }));
   }
 
-  /** Patch a rect of an existing R8 texture with tightly-packed w×h bytes. */
+  /** Patch a rect of an existing R8 page with tightly-packed w×h bytes. An image under `id` is left alone. */
   subImageR8(id: string, x: number, y: number, w: number, h: number, data: Uint8Array): void {
-    this.gpu.writeSubTexture(this.texture(id), x, y, w, h, data);
+    const tex = this.pageTexture(id);
+    if (tex) this.gpu.writeSubTexture(tex, x, y, w, h, data);
   }
 
   /** Create a texture from premultiplied RGBA bytes that are a color: a page
    *  of color glyphs. Mipmapped, as a font atlas must never be, because one is
    *  drawn well below the size it was baked at. No-op if `id` already exists. */
   uploadRGBA(id: string, width: number, height: number, data: Uint8Array): void {
-    if (!this.claimPage(id)) return;
+    if (!this.pageIdFree(id)) return;
     const gpu = this.gpu;
     const tex = gpu.createTexture('rgba8', { ...CLAMPED, mipmap: true }, { width, height, data });
     gpu.generateMipmaps(tex);
-    this.map.set(id, tex);
-    this.wraps.set(id, 'clamp');
+    this.keepPage(id, tex);
   }
 
-  /** Patch a rect of an existing RGBA texture with tightly-packed w×h texels. */
+  /** Patch a rect of an existing RGBA page with tightly-packed w×h texels. An image under `id` is left alone. */
   subImageRGBA(id: string, x: number, y: number, w: number, h: number, data: Uint8Array): void {
-    const tex = this.texture(id);
+    const tex = this.pageTexture(id);
+    if (!tex) return;
     this.gpu.writeSubTexture(tex, x, y, w, h, data);
     this.gpu.generateMipmaps(tex);
   }
@@ -205,10 +230,18 @@ export class GLTextureCache {
     this.map.clear();
     this.wraps.clear();
     this.sources.clear();
+    this.shown.clear();
     this.premultiplied.clear();
     this.registered.clear();
     this.pages.clear();
   }
+}
+
+/** What an image element shows, which changes when it loads a new src; `undefined` for any other source, whose
+ *  pixels its identity fixes. */
+function shownPixels(source: TexSource): string | undefined {
+  if (typeof HTMLImageElement === 'undefined' || !(source instanceof HTMLImageElement)) return undefined;
+  return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}`;
 }
 
 function warnPageCollision(id: string): void {

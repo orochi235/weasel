@@ -10,14 +10,14 @@
  *
  * Eviction is wholesale rather than LRU because the refill cost is bounded by
  * what is actually on screen. A key names a glyph by its face's name, which a
- * registration can point at other outlines, so the cache is also dropped
- * whenever `faceGeneration()` moves. A glyph's open contours fill by
+ * registration can point at other outlines, and a shaper hands out the paths,
+ * so the cache is also dropped whenever `outlineGeneration()` moves. A glyph's open contours fill by
  * `defaultOpenFill()`, so that rule is in the key too.
  */
 
-import { faceGeneration } from '@weasel-js/font';
 import { defaultOpenFill, pathFromD } from '@weasel-js/geom';
 import { tessellate, type Mesh } from '@weasel-js/geom/tessellate';
+import { outlineGeneration } from './outlineGeneration';
 
 /** Curve flattening tolerance for glyph outlines, in em. See the header. */
 export const OUTLINE_FLATTEN_TOLERANCE = 1 / 4096;
@@ -26,7 +26,7 @@ export const OUTLINE_FLATTEN_TOLERANCE = 1 / 4096;
 export const OUTLINE_MESH_CACHE_LIMIT = 2048;
 
 let cache = new Map<string, Mesh>();
-let faces = faceGeneration();
+let generation = outlineGeneration();
 
 /**
  * The em-space tessellation of one glyph. `glyphKey` identifies the glyph — face
@@ -34,8 +34,8 @@ let faces = faceGeneration();
  */
 export function outlineMesh(glyphKey: string, d: string): Mesh {
   const key = `${glyphKey}|${defaultOpenFill()}`;
-  if (faces !== faceGeneration()) {
-    faces = faceGeneration();
+  if (generation !== outlineGeneration()) {
+    generation = outlineGeneration();
     cache = new Map();
   }
   const cached = cache.get(key);

@@ -17,7 +17,7 @@
 import { mat3, type GlMat3, type Path, type PolygonPath } from '@weasel-js/geom';
 import type { Polyline } from '@weasel-js/geom/tessellate';
 import { strokeTrimKey, type CommandPaint, type MarkerRef, type CommandStroke } from '@weasel-js/paint';
-import { shapeDraws, type ShapeDraw } from '../markerCommands';
+import { shapeDrawsFor, type ShapeDraw } from '../markerCommands';
 import {
   markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerShape, type MarkerPlacement,
 } from '@weasel-js/stroke';
@@ -133,7 +133,12 @@ export function cachedMarkerHeads(
   const out: PlacedHead[] = [];
   for (const { at, transform } of entry.placements) {
     let draws = entry.draws.get(at.role);
-    if (draws === undefined) entry.draws.set(at.role, (draws = shapeDraws(at.entry, shapeOf(entry, at, stroke, flattenTolerance), at.size, stroke)));
+    if (draws === undefined) {
+      const made = shapeDrawsFor(at.entry, shapeOf(entry, at, stroke, flattenTolerance), at.size, stroke);
+      draws = made.draws;
+      // A paint that could not resolve yet, a tile before its canvas exists, is asked for again next draw.
+      if (made.resolved) entry.draws.set(at.role, draws);
+    }
     if (draws.length > 0) out.push({ draws, transform });
   }
   return out;

@@ -6,10 +6,9 @@
  * in the key, and a document that animates stroke width or font size will miss
  * every frame. The width is quantized before it reaches the key: neighboring
  * sub-quantum widths would otherwise each get their own entry and evict each
- * other. Dropped when `faceGeneration()` moves, as `outlineMeshCache` is.
+ * other. Dropped when `outlineGeneration()` moves, as `outlineMeshCache` is.
  */
 
-import { faceGeneration } from '@weasel-js/font';
 import { defaultOpenFill, pathFromD, type Path } from '@weasel-js/geom';
 import { alignedRibbonStroke, strokeToPath, tessellateStroke } from '@weasel-js/stroke';
 import { metricKey, type StrokeMetric } from '@weasel-js/stroke';
@@ -17,6 +16,7 @@ import { strokeTrimKey, type Stroke } from '@weasel-js/paint';
 import { tessellate, type Mesh } from '@weasel-js/geom/tessellate';
 import { OUTLINE_FLATTEN_TOLERANCE, outlineMesh } from './outlineMeshCache';
 import { alignedRibbon } from '../draw/alignedRibbon';
+import { outlineGeneration } from './outlineGeneration';
 
 /** Cached ribbons before the cache is dropped wholesale. */
 export const OUTLINE_STROKE_MESH_CACHE_LIMIT = 2048;
@@ -31,7 +31,7 @@ const WIDTH_QUANTUM = 1 / 1024;
 const RELATIVE_BITS = 8;
 
 let cache = new Map<string, Mesh>();
-let faces = faceGeneration();
+let generation = outlineGeneration();
 
 /** Quantized em width, exported so the key builder and the tessellator agree
  *  on the number rather than each rounding for themselves. */
@@ -67,8 +67,8 @@ export function outlineStrokeMesh(
     (stroke.align ?? 'center') === 'center' ? '' : defaultOpenFill(),
   ].join('|');
 
-  if (faces !== faceGeneration()) {
-    faces = faceGeneration();
+  if (generation !== outlineGeneration()) {
+    generation = outlineGeneration();
     cache = new Map();
   }
   const cached = cache.get(key);
@@ -90,18 +90,15 @@ export function outlineStrokeMesh(
  * An aligned glyph ribbon, built as an aligned path stroke is: the centered
  * ribbon twice as wide, measured on the em-space contour as the centered one
  * is, cut to the glyph's fill on its side. Where only a stencil could cut it,
- * the stroke's outline is cut instead, built in the metric's space (its frame
- * is P⁻¹), where lengths measure on the transformed contour.
+ * the stroke's outline is cut instead, built in the metric as the centered
+ * one is, so a trim and vertex widths read along the glyph either way.
  */
 function alignedGlyphRibbon(glyph: Path, fill: Mesh, sized: Stroke, inner: boolean, metric?: StrokeMetric): Mesh {
   const ribbon = tessellateStroke(glyph, alignedRibbonStroke(sized), { flattenTolerance: OUTLINE_FLATTEN_TOLERANCE, metric });
   const cut = alignedRibbon(ribbon, fill, inner);
   if (cut !== null) return cut;
   return tessellate(
-    strokeToPath(glyph, sized, {
-      flattenTolerance: OUTLINE_FLATTEN_TOLERANCE,
-      frame: metric && [metric.r, -metric.q, -metric.q, metric.p, 0, 0],
-    }),
+    strokeToPath(glyph, sized, { flattenTolerance: OUTLINE_FLATTEN_TOLERANCE, metric }),
     { flattenTolerance: OUTLINE_FLATTEN_TOLERANCE },
   );
 }

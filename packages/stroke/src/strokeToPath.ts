@@ -13,6 +13,7 @@ import { strokeInsets } from './markerInset';
 import { strokeAtScale } from './strokeAtScale';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
 import { ribbonAligns, strokeOutlineRings, widthHasInk } from './tessellate/stroke';
+import type { StrokeMetric } from './tessellate/metric';
 import { markerHeads } from './markerHeads';
 import type { MarkerPaint } from './strokeMarkers';
 
@@ -31,6 +32,12 @@ export interface StrokeToPathOptions {
    * screen: the inverse of the view's scale, with `scale` left at 1.
    */
   frame?: Affine;
+  /**
+   * Build the ribbon in this metric's space, as `tessellateStroke`'s `metric` does: width and dash are lengths
+   * there, while a trim and `vertexWidths` stay measured along the path as given. Unlike `frame`, which moves the
+   * whole path, it leaves those where they were. Marker heads are not built in it.
+   */
+  metric?: StrokeMetric;
   /**
    * Which marker heads' ink the outline holds: `'all'` (the default), or `'line'`, only the fills
    * and outlines painted in the line's own paint, for a caller drawing the rest as their own commands.
@@ -72,10 +79,10 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
   const align = stroke.align ?? 'center';
   // A rect's aligned ribbon is built in place. Any other path gets a centered
   // ribbon twice as wide, cut to the side of the path it belongs on.
-  const cut = !ribbonAligns(path, sized);
+  const cut = !ribbonAligns(path, sized, opts.metric);
   const ribbonStroke = cut ? alignedRibbonStroke(sized) : sized;
   let ribbon = ringsToPath(strokeOutlineRings(path, ribbonStroke, {
-    flattenTolerance: tolerance, startInset: insets.start, endInset: insets.end,
+    flattenTolerance: tolerance, startInset: insets.start, endInset: insets.end, metric: opts.metric,
   }));
   if (cut) ribbon = align === 'inner' ? pathIntersect(ribbon, path) : pathSubtract(ribbon, path);
 
