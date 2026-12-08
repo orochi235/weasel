@@ -53,6 +53,12 @@
   opacity: var(--wzl-well-title-opacity, 1);
 }
 
+/* A title with no break in it breaks anywhere, rather than running under the controls after it. */
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .well[data-label='wide'] > .head > .row > .title {
   letter-spacing: var(--wzl-params-label-tracking, var(--wzl-tracking-wide));
   text-transform: var(--wzl-params-label-case, uppercase);

@@ -60,3 +60,16 @@ it('sets a well’s inline control at the far end of its heading', () => {
   const box = screen.getByRole('checkbox').getBoundingClientRect();
   expect(heading.right - box.right).toBeLessThan(2);
 });
+
+it('keeps a long unbroken well title clear of the controls after it', () => {
+  const name = 'render.pipeline.postprocess.bloom_threshold';
+  render(
+    <div style={{ width: 180 }}>
+      <MotifFrame title={name} motif={well()} actions={<button type="button">Remove</button>}>
+        x
+      </MotifFrame>
+    </div>,
+  );
+  const title = screen.getByText(name).getBoundingClientRect();
+  expect(title.right).toBeLessThanOrEqual(screen.getByRole('button', { name: 'Remove' }).getBoundingClientRect().left);
+});
