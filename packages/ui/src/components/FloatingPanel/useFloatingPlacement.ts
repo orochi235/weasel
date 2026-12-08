@@ -5,6 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -95,15 +96,21 @@ export function useFloatingPlacement({
   // read here and not from that render's closure — a container resized
   // mid-drag would otherwise place the panel against its old box.
   const latest = useLatest({ container, options, item, placement, onPlacementChange, dragPx });
-  const drag = useRef<ThresholdDragHandle | null>(null);
+  // The press under way, and the panel it landed on.
+  const drag = useRef<{ handle: ThresholdDragHandle; el: HTMLElement | null } | null>(null);
 
-  useEffect(() => () => drag.current?.cancel(), []);
+  useEffect(() => () => drag.current?.handle.cancel(), []);
+  // A panel replaced or removed takes its press with it, though the hook stays mounted.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (drag.current && drag.current.el !== panelRef.current) drag.current.handle.cancel();
+  });
 
   const startDrag = (e: ReactPointerEvent): void => {
     if (!isPrimaryPress(e) || isInteractive(e, e.currentTarget as Element)) return;
     // The canvas stack underneath owns pan/zoom on the same pointer events.
     e.stopPropagation();
-    drag.current?.cancel();
+    drag.current?.handle.cancel();
     setLive(null);
     const press = { x: e.clientX, y: e.clientY };
     let last = press;
@@ -116,7 +123,7 @@ export function useFloatingPlacement({
       drag.current = null;
       setLive(null);
     };
-    drag.current = startThresholdDrag(e, {
+    const handle = startThresholdDrag(e, {
       threshold: latest.current.dragPx,
       captureAt: 'threshold',
       onStart: () => setLive({ at, over, dragging: true }),
@@ -135,6 +142,7 @@ export function useFloatingPlacement({
       },
       onCancel: end,
     });
+    drag.current = { handle, el: panelRef.current };
   };
 
   return {

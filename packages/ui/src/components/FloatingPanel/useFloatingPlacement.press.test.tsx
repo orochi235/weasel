@@ -1,0 +1,67 @@
+import { fireEvent, render } from '@testing-library/react';
+import { useRef } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FloatingPlacement } from 'windease';
+import { useFloatingPlacement } from './useFloatingPlacement';
+
+// Every observed element reports one size: a 100x40 panel, a 400x300 host.
+const realRO = globalThis.ResizeObserver;
+
+beforeEach(() => {
+  globalThis.ResizeObserver = class {
+    #cb: ResizeObserverCallback;
+    constructor(cb: ResizeObserverCallback) {
+      this.#cb = cb;
+    }
+    observe(target: Element) {
+      const [width, height] = target.hasAttribute('data-host') ? [400, 300] : [100, 40];
+      this.#cb([{ target, contentRect: { width, height, x: 0, y: 0, top: 0, left: 0 } } as ResizeObserverEntry], this);
+    }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
+
+afterEach(() => {
+  globalThis.ResizeObserver = realRO;
+});
+
+const HOME: FloatingPlacement = { x: 0, y: 0, anchor: 'top-left' };
+
+/** A hook host that can drop its panel, or swap it for another, while it stays mounted. */
+function Host({ panel, onChange }: { panel: string | null; onChange: (next: FloatingPlacement) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { style, startDrag } = useFloatingPlacement({ panelRef: ref, placement: HOME, onPlacementChange: onChange });
+  return panel && <div data-panel={panel} key={panel} onPointerDown={startDrag} ref={ref} style={style} />;
+}
+
+function renderHost(panel: string, onChange: (next: FloatingPlacement) => void) {
+  const result = render(<div data-host=""><Host onChange={onChange} panel={panel} /></div>);
+  const rehost = (next: string | null) => result.rerender(<div data-host=""><Host onChange={onChange} panel={next} /></div>);
+  return { ...result, rehost };
+}
+
+const pointer = { pointerId: 1, buttons: 1 };
+
+describe('a press whose panel goes before it becomes a drag', () => {
+  it('is dropped when the host removes the panel, so a later move and release report nothing', () => {
+    const onChange = vi.fn();
+    const { container, rehost } = renderHost('a', onChange);
+    fireEvent.pointerDown(container.querySelector('[data-panel="a"]') as HTMLElement, { ...pointer, clientX: 100, clientY: 100 });
+    rehost(null);
+    fireEvent.pointerMove(document, { ...pointer, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 200, clientY: 180 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('is dropped when the host replaces the panel, so it never drags the replacement', () => {
+    const onChange = vi.fn();
+    const { container, rehost } = renderHost('a', onChange);
+    fireEvent.pointerDown(container.querySelector('[data-panel="a"]') as HTMLElement, { ...pointer, clientX: 100, clientY: 100 });
+    rehost('b');
+    fireEvent.pointerMove(document, { ...pointer, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 200, clientY: 180 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect((container.querySelector('[data-panel="b"]') as HTMLElement).style.left).toBe('12px');
+  });
+});
