@@ -102,6 +102,7 @@ describe('composeSnippet', () => {
     expect(label('<NEW>')).toBe('>{"<NEW>"}</Badge>');
     expect(label('R&D')).toBe('>{"R&D"}</Badge>');
     expect(label('PLAIN TEXT')).toBe('>PLAIN TEXT</Badge>');
+    expect(label('A\tB')).toBe('>{"A\\tB"}</Badge>');
   });
 
   it("styles the label with the stage's offset and type settings, and leaves it bare at their defaults", () => {

@@ -9,8 +9,11 @@ const entries = (params: Record<string, unknown>, color: (key: string) => boolea
     .map(([k, v]) => `${k}: ${color(k) ? `cssColorLiteral(${JSON.stringify(v)})` : literal(v)}`)
     .join(', ');
 
-/** `text` as JSX children: as it is, or as a string expression where JSX would read part of it as markup. */
-const jsxText = (text: string): string => (/[{}<>&\n]/.test(text) ? `{${JSON.stringify(text)}}` : text);
+/**
+ * `text` as JSX children: as it is, or as a string expression where JSX would read part of it as markup or rewrite
+ * its whitespace (a line break or a tab).
+ */
+const jsxText = (text: string): string => (/[{}<>&\r\n\t]/.test(text) ? `{${JSON.stringify(text)}}` : text);
 
 /** The `<Badge>` JSX that reproduces the lab's badge. */
 export function composeSnippet({ shape, look, type, padding }: Pick<ComposeConfig, 'shape' | 'look' | 'type' | 'padding'>): string {
