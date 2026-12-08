@@ -31,7 +31,7 @@ export function dropSent(draftKey: string, storage?: DraftStorage): void {
 /** Where code `sent` points into its source now sits in the source that took it: each origin `sent` holds, as text,
  *  beside the one `now` holds at the same place. */
 function originsTaken(sent: unknown, now: unknown, out = new Map<string, unknown>()): Map<string, unknown> {
-  if (Array.isArray(sent) && Array.isArray(now)) sent.forEach((v, i) => originsTaken(v, now[i], out));
+  if (Array.isArray(sent) && Array.isArray(now)) for (const [i, v] of sent.entries()) originsTaken(v, now[i], out);
   if (!isPlainObject(sent) || !isPlainObject(now)) return out;
   if (Object.hasOwn(sent, FROM) && Object.hasOwn(now, FROM)) {
     const was = JSON.stringify(sent[FROM]);
