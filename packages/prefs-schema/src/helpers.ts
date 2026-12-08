@@ -16,7 +16,7 @@ import { isPrefLinearUnit, resolvePrefUnit } from './unit';
  * slider's track, a step of 1 — is a display-space number already. `min` and
  * `max` are points, so they convert the way the value does; `step` is a
  * distance, and a unit with an offset maps zero somewhere else, so converting
- * it as a point would scale it wrong; a nonlinear unit's is measured where the
+ * it as a point would scale it wrong: a linear unit's is divided by its `scale` alone; a nonlinear unit's is measured where the
  * leaf sits (`nonlinearStep`); under a unit's `places` it is rounded
  * up to the smallest step that changes the shown value; `stops` are points. Under `places`, `min` rounds up
  * and `max` down, so no shown bound stores past the leaf's, and a stop stays within the shown bounds. A decreasing conversion swaps which end is the lower
@@ -36,7 +36,7 @@ export function prefDisplayBounds(
   let max = high === undefined ? undefined : shownBound(high, places, Math.floor);
   // A range narrower than one shown place has no shown bounds inside it.
   if (min !== undefined && max !== undefined && min > max) [min, max] = [low, high];
-  const step = p.step === undefined ? 1 : displayStep(isPrefLinearUnit(p.unit) ? Math.abs(toDisplayExact(p.step) - toDisplayExact(0)) : nonlinearStep(p, p.step, toDisplayExact), places);
+  const step = p.step === undefined ? 1 : displayStep(isPrefLinearUnit(p.unit) ? Math.abs(p.step / p.unit.scale) : nonlinearStep(p, p.step, toDisplayExact), places);
   const flip = { min: 'max', max: 'min', both: 'both' } as const;
   const endless = backward && p.endless !== undefined ? flip[p.endless] : p.endless;
   const stops = p.stops && shownStops(p.stops, toDisplay, min, max);

@@ -253,6 +253,7 @@ describe('prefDisplayBounds', () => {
     expect(prefDisplayBounds(num(0.15, { scale: 1, places: 1 })).step).toBe(0.2);
     expect(prefDisplayBounds(num(1.1, { scale: 1, places: 1 })).step).toBe(1.1);
     expect(prefDisplayBounds(num(1, { scale: 3 })).step).toBeCloseTo(1 / 3, 12);
+    expect(prefDisplayBounds(num(0.1, { scale: 1, offset: 1_000_000_000, places: 2 })).step).toBe(0.1);
   });
 
   it('rounds a bound inward under places, so no shown bound stores past the stored one', () => {
