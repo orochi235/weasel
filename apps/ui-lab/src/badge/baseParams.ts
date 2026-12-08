@@ -1,5 +1,5 @@
 import { type ConfigShape, f } from '@weasel-js/labkit';
-import type { BadgeBase } from '@weasel-js/ui/components/Badge';
+import type { BadgeBase, BadgePowerlineBaseParams } from '@weasel-js/ui/components/Badge';
 import { OCTANT_SPLINE_DEFAULTS } from '@weasel-js/ui/components/Badge/geometry';
 import { head, num } from './params';
 
@@ -42,7 +42,8 @@ const splineParams = (curve: ConfigShape[string]) => ({
   samples: num(192, 48, 360, 4),
 }) satisfies ConfigShape;
 
-const EDGES = ['flat', 'chevron', 'slant', 'slant-up', 'round', 'scallop', 'concave-chevron'] as const;
+const EDGES = ['flat', 'chevron', 'slant', 'slant-up', 'round', 'scallop', 'concave-chevron', 'puzzle'] as const satisfies
+  readonly Extract<BadgePowerlineBaseParams['leftEdge'], string>[];
 const TAB = ['flat', 'out', 'in'] as const;
 const RIBBON_END = ['flat', 'inward', 'outward'] as const;
 
