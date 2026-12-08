@@ -61,6 +61,16 @@ describe('an image pattern paint', () => {
     expect(getTexture(id)?.source).toBe(bitmaps[0]);
   });
 
+  it('registers the decoded bitmap once it lands, with no lookup since, moving the registry version', async () => {
+    const id = `image:${SRC}`;
+    // A retained surface drawn now keeps its pixels and skips every later lookup.
+    expect(getTexture(id)).toBeNull();
+    const version = textureRegistry.getVersion();
+    await settle();
+    expect(textureRegistry.get(id)?.source).toBe(bitmaps[0]);
+    expect(textureRegistry.getVersion()).not.toBe(version);
+  });
+
   it('follows the image cache when it drops the bitmap and loads it again', async () => {
     const id = `image:${SRC}`;
     getTexture(id);

@@ -2,13 +2,15 @@
  * `ImagePatternPaint` → `TextureHandle`. The handle's id is the paint's `src`,
  * so it is minted synchronously before the image has decoded, and a painter
  * memoizing its commands can hold it from the first frame. The texture behind
- * it is whatever `imageCache` holds for that `src` at draw time: absent while
- * it loads, which draws nothing, and re-registered whenever the cache swaps or
- * drops its bitmap.
+ * it is whatever `imageCache` holds for that `src`: absent while it loads,
+ * which draws nothing, and re-registered whenever the cache lands, swaps, or
+ * drops its bitmap, whether or not anything has looked it up since.
  */
 
 import type { ImagePatternPaint } from '@weasel-js/paint';
-import { getImageBitmap, imageNaturalSize } from '../images/imageCache';
+import {
+  getImageBitmap, heldImageBitmapFor, imageNaturalSize, imageStatus, subscribeImageReady,
+} from '../images/imageCache';
 import {
   ownTextureIds, registerTextureAs, textureRegistry, unregisterTexture,
   type TextureHandle,
@@ -21,18 +23,38 @@ export function resolveImagePattern(paint: Pick<ImagePatternPaint, 'src'>): Text
   return { id: imagePatternTextureId(paint.src) };
 }
 
+/** Every id {@link sync} has seen whose picture the cache may still land, swap, or drop. A retained surface
+ *  drawn while one decoded skips the lookup that would sync it, so a landing has to re-register it here, moving
+ *  the registry's version that surface's stamp holds. */
+const seen = new Set<string>();
+
 /** Keep the registry entry for `id` the bitmap the image cache holds now. The
  *  cache owns that bitmap and closes it when it drops it, so an entry left
  *  pointing at the old one would upload a closed bitmap. */
 function sync(id: string): void {
+  seen.add(id);
+  // The cache's emitter is replaced on a test reset; subscribing the same listener again is a no-op otherwise.
+  subscribeImageReady(onImageReady);
   const src = id.slice(ID_PREFIX.length);
-  const bitmap = getImageBitmap(src);
+  place(id, src, getImageBitmap(src));
+}
+
+function place(id: string, src: string, bitmap: ImageBitmap | undefined): void {
   const held = textureRegistry.get(id)?.source;
   if (bitmap === held) return;
   // An image node drawing the same SVG re-rasterizes it to its own size; the
   // tile a paint with no extent repeats at stays the picture's natural size.
   if (bitmap) registerTextureAs(id, bitmap, imageNaturalSize(src));
   else unregisterTexture({ id });
+}
+
+function onImageReady(): void {
+  for (const id of seen) {
+    const src = id.slice(ID_PREFIX.length);
+    const bitmap = heldImageBitmapFor(src);
+    if (bitmap === undefined && imageStatus(src) === 'idle' && !textureRegistry.has(id)) seen.delete(id);
+    else place(id, src, bitmap);
+  }
 }
 
 ownTextureIds(ID_PREFIX, { revive: sync, touched: sync });
