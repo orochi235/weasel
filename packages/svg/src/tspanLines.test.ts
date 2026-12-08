@@ -201,3 +201,20 @@ describe('uneven pitches over several lines each', () => {
     expect(node.style?.lineHeight).toBeCloseTo(5 / 3, 5);
   });
 });
+
+describe('a nested tspan whose xml:space differs from the text\'s', () => {
+  const shifts = (node: SvgTextNode) => node.runs?.map((r) => [r.text, r.baselineShift]);
+
+  it('counts the slots an outer list indexes in each part\'s own white space mode', () => {
+    const collapsed = text('<text y="20" font-size="10" xml:space="preserve"><tspan dy="0 0 0 3">a<tspan xml:space="default">  b</tspan>c</tspan></text>');
+    expect(shifts(collapsed.node)?.at(-1)).toEqual(['c', -0.3]);
+    const kept = text('<text y="20" font-size="10"><tspan dy="0 0 0 3">a<tspan xml:space="preserve">  b</tspan>c</tspan></text>');
+    expect(shifts(kept.node)).toEqual([['a', undefined], ['  ', undefined], ['b', -0.3], ['c', -0.3]]);
+  });
+
+  it('reads the text\'s own whole list where only a preserving tspan holds white space', () => {
+    const { node, warnings } = text('<text y="20" font-size="10" dy="0 0 0 3">a<tspan xml:space="preserve">  b</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(shifts(node)?.at(-1)).toEqual(['b', -0.3]);
+  });
+});

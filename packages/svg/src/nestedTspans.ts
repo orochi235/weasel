@@ -127,7 +127,7 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void, sizeOf?
       const isTspan = child.nodeType === 1 && tagOf((child as Element)) === 'tspan';
       if (isTspan) {
         const inner = child as Element;
-        const n = kept.copy().take(text);
+        const n = keptIn(kept.copy(), inner);
         walk(inner, [...chain, inner], listsOf(inner, sliced(lists, at, n), n, sizeOf));
         at += n;
         if (text) first = false;
@@ -136,15 +136,26 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void, sizeOf?
           onWarn(`<${(child as Element).tagName}> inside a <tspan> is read as that tspan's text: its own styling and position are dropped`);
         }
         const flat = child.nodeType === 1 ? { flat: child as Element } : {};
-        const n = kept.take(text);
+        const n = child.nodeType === 1 ? keptIn(kept, child as Element) : kept.take(text, preservesSpace(el));
         if (text) out.push({ at: viewOf(el, sliced(lists, at, n), text, first), chain, text, ...flat });
         if (text) first = false;
         at += n;
       }
     }
   };
-  walk(sp, [sp], listsOf(sp, null, kept.copy().take(shownText(sp)), sizeOf));
+  walk(sp, [sp], listsOf(sp, null, keptIn(kept.copy(), sp), sizeOf));
   return out;
+}
+
+/** How many of `el`'s shown characters `kept` keeps, each text read in the `xml:space` of the element it sits in. */
+function keptIn(kept: KeptChars, el: Element): number {
+  if (undisplayed(el)) return 0;
+  let n = 0;
+  for (const child of Array.from(el.childNodes)) {
+    if (child.nodeType === 1) n += keptIn(kept, child as Element);
+    else if (isCharacterData(child)) n += kept.take(child.textContent ?? '', preservesSpace(el));
+  }
+  return n;
 }
 
 /** The count of kept characters in `sp`'s text element up to `sp`. */
@@ -153,7 +164,10 @@ function keptBefore(sp: Element): KeptChars {
   const chain: Element[] = [];
   for (let e: Element | null = sp; e?.parentElement && tagOf(e) !== 'text'; e = e.parentElement) chain.unshift(e);
   for (const e of chain) {
-    for (let n = e.parentNode?.firstChild ?? null; n && n !== e; n = n.nextSibling) kept.take(shownText(n));
+    for (let n = e.parentNode?.firstChild ?? null; n && n !== e; n = n.nextSibling) {
+      if (n.nodeType === 1) keptIn(kept, n as Element);
+      else if (isCharacterData(n)) kept.take(n.textContent ?? '', preservesSpace(e.parentElement!));
+    }
   }
   return kept;
 }

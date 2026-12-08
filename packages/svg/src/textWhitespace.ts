@@ -29,9 +29,14 @@ export function preservesSpace(el: Element): boolean {
 export class KeptChars {
   constructor(private readonly preserve: boolean, private afterSpace = true) {}
 
-  /** How many of `text`'s characters are kept, following the text counted before it. */
-  take(text: string): number {
-    if (this.preserve) return Array.from(text).length;
+  /** How many of `text`'s characters are kept, following the text counted before it; `preserve` is the
+   *  `xml:space` of the element it sits in, where that is not the one this counter was made for. */
+  take(text: string, preserve = this.preserve): number {
+    if (preserve) {
+      const n = Array.from(text).length;
+      if (n > 0) this.afterSpace = /[ \n\t\r]$/.test(text);
+      return n;
+    }
     let kept = 0;
     for (const ch of text) {
       const space = ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r';
