@@ -14,8 +14,14 @@ interface ScanConfig {
   autoBaseline: boolean;
 }
 
+/** A reading, at the sweep frame it was taken in. */
+interface Sample {
+  frame: number;
+  value: number;
+}
+
 interface ScanState {
-  samples: number[];
+  samples: Sample[];
   marks: number[];
 }
 
@@ -62,7 +68,7 @@ interface SweepSpec {
   fault?: string;
 }
 
-async function* sweep(spec: SweepSpec, signal: AbortSignal): AsyncGenerator<JobEvent<number>> {
+async function* sweep(spec: SweepSpec, signal: AbortSignal): AsyncGenerator<JobEvent<Sample>> {
   yield { kind: 'total', total: spec.count };
   for (let i = 0; i < spec.count; i++) {
     await wait(spec.everyMs, signal);
@@ -72,7 +78,7 @@ async function* sweep(spec: SweepSpec, signal: AbortSignal): AsyncGenerator<JobE
       yield { kind: 'failed', index: i, error: `Frame ${i}: detector saturated` };
       continue;
     }
-    yield { kind: 'item', item: Math.sin(i * 0.55) * 42 + 58 };
+    yield { kind: 'item', item: { frame: i, value: Math.sin(i * 0.55) * 42 + 58 } };
   }
 }
 
@@ -92,8 +98,8 @@ function scanInstrument(
   name: string,
   traceColor: string,
   spec: SweepSpec,
-): Instrument<ScanState, ScanConfig, number> {
-  return defineInstrument<ScanState, ScanConfig, number>({
+): Instrument<ScanState, ScanConfig, Sample> {
+  return defineInstrument<ScanState, ScanConfig, Sample>({
     name,
     config: scanSchema(traceColor),
     initialState: () => ({ samples: [], marks: [] }),
@@ -130,9 +136,9 @@ function scanInstrument(
             c.strokeStyle = config.traceColor;
             c.lineWidth = 2 / zoom;
             c.beginPath();
-            state.samples.forEach((sample, i) => {
-              const x = i * 10;
-              const y = PLOT.height - Math.min(PLOT.height, sample * config.gain * 0.7);
+            state.samples.forEach(({ frame, value }, i) => {
+              const x = frame * 10;
+              const y = PLOT.height - Math.min(PLOT.height, value * config.gain * 0.7);
               if (i === 0) c.moveTo(x, y);
               else c.lineTo(x, y);
             });
