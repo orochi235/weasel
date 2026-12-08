@@ -12,11 +12,11 @@ type Story = StoryObj<typeof PropertyHelp>;
 
 /** Standing alone, beside a label drawn outside a `PropertyRow`: an ⓘ button that is a tab stop, its tooltip the description. */
 export const Default: Story = {
-  render: (args) => <PropertyHelp {...args}>Corner radius</PropertyHelp>,
+  render: (args) => <PropertyHelp {...args}>{args.label}</PropertyHelp>,
 };
 
 /** With `autoValue`, the tooltip ends on what the setting reads while it is auto. */
 export const Auto: Story = {
   args: { autoValue: '4px' },
-  render: (args) => <PropertyHelp {...args}>Corner radius</PropertyHelp>,
+  render: (args) => <PropertyHelp {...args}>{args.label}</PropertyHelp>,
 };
