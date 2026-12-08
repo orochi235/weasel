@@ -115,7 +115,7 @@ export function AlignOverTrigger({
     const style = getComputedStyle(trigger);
     const align = style.getPropertyValue('--wzl-select-align').trim();
     const rtlText = style.direction === 'rtl';
-    // A list with icons sets every row from its start, so there the selected row's content lands on the value's.
+    // A list with icons sets every row from its start, so there the selected row's label lands on the value's.
     const tabled = popover.querySelector(`.${listbox.optionIcon}`) !== null;
     const centered = !tabled && align === 'center';
     const toRight = tabled ? rtlText : align === 'right' || (align === 'end' && !rtlText) || ((align === 'start' || align === '') && rtlText);
@@ -145,8 +145,8 @@ export function AlignOverTrigger({
     const row = label.getBoundingClientRect();
     const scrolled = ((list?.scrollTop ?? 0) - revealedAt.current) * scaleY;
     const shown = value.getBoundingClientRect();
-    const rowSpan = tabled ? leadRect(label) : row;
-    const shownSpan = tabled ? leadRect(value) : shown;
+    const rowSpan = tabled ? labelRect(label) : row;
+    const shownSpan = tabled ? labelRect(value) : shown;
     // React Aria holds the list inside the viewport across the trigger but not
     // along it, and `offset` moves it along: the selected row sits on the
     // trigger only as far as the rest of the list still fits on screen. A list
@@ -208,9 +208,10 @@ function revealRow(label: Element, scaleY: number): void {
   list.scrollTop += (Math.abs(start) <= Math.abs(end) ? start : end) / scaleY;
 }
 
-/** Where the first cell of `el` is drawn: its icon, or its label where it has none. */
-function leadRect(el: Element): DOMRect {
-  return (el.querySelector(`.${listbox.optionIcon}, .${listbox.optionText}`) ?? el).getBoundingClientRect();
+/** Where the label cell of `el` is drawn. A list holding icons sets each icon against the end of its column, beside its
+ *  label, as the trigger does, so matching labels lines up icons of any width too. */
+function labelRect(el: Element): DOMRect {
+  return (el.querySelector(`.${listbox.optionText}`) ?? el).getBoundingClientRect();
 }
 
 /** The vertical span a list may fill: the visual viewport, as React Aria holds it to, within `frame` if given.
