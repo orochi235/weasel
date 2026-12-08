@@ -77,7 +77,7 @@ export const ActionButton = forwardRef(function ActionButton(props: ActionButton
   const form = useControlForm(ownForm);
   const dead = missing !== undefined;
   const { disabled, reason } = useDisabled(props);
-  const { show, hide } = usePreviewWhileNear(disabled || dead ? undefined : preview);
+  const near = usePreviewWhileNear(disabled || dead ? undefined : preview);
   const appearance = useAppearance({ grade });
   // A dead button is held as one disabled for a reason is: reachable, so its tooltip can say why, and pressing nothing.
   const tip = dead ? { description: label } : { tooltip, description: description || label, shortcut };
@@ -107,15 +107,15 @@ export const ActionButton = forwardRef(function ActionButton(props: ActionButton
         className={cls.filter(Boolean).join(' ')}
         {...(dead ? { 'data-missing': missing } : {})}
         onClick={composeHandler(onClick, (e) => {
-          hide();
+          near.press();
           if (!disabled && !dead) onPress(e);
         })}
         onPointerDown={composeHandler(onPointerDown, menu?.onPointerDown)}
         draggable={props.onDragStart ? true : undefined}
-        onPointerEnter={composeHandler(onPointerEnter, show)}
-        onPointerLeave={composeHandler(onPointerLeave, hide)}
-        onFocus={composeHandler(onFocus, show)}
-        onBlur={composeHandler(onBlur, hide)}
+        onPointerEnter={composeHandler(onPointerEnter, near.pointerEnter)}
+        onPointerLeave={composeHandler(onPointerLeave, near.pointerLeave)}
+        onFocus={composeHandler(onFocus, near.focus)}
+        onBlur={composeHandler(onBlur, near.blur)}
       >
         {palette ? (
           <>
