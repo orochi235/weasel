@@ -65,6 +65,13 @@ describe('pack', () => {
     expect(layout.getDropTargets(container, full, dragged)).toEqual([]);
   });
 
+  it('fits children whose widths sum to the container width at decimal scale', () => {
+    const tight = pack<P>();
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 0.3, height: 1 } };
+    const got = tight.arrive!(box, [rect('a', 0, 0, 0.1, 1), rect('b', 0.25, 0, 0.2, 1)], new Set(['b']));
+    expect(got && xy(got.poses, ['a', 'b'])).toEqual([[0, 0], [0.1, 0]]);
+  });
+
   it('grows the container to its content and gives the height back', () => {
     const growing = pack<P>({ gap: 5, overflow: 'grow', minHeight: 30 });
     const full = [rect('a', 10, 20, 100, 30), rect('b', 10, 55, 100, 25)];

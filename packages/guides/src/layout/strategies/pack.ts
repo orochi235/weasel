@@ -4,6 +4,9 @@ import { nearestSnap } from '../snaps';
 import { sequenceLayout } from './sequence';
 
 
+/** Whether `reach` passes `limit` by more than floating-point rounding. */
+const exceeds = (reach: number, limit: number): boolean => reach - limit > Math.abs(limit) * 1e-12;
+
 /**
  * What `pack` does when its shelves run past the container's height.
  *
@@ -71,8 +74,8 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
     let shelf = 0;
     for (const c of sequence) {
       const { width, height } = rectOf(c.pose);
-      if (width > bounds.width) return null;
-      if (x > 0 && x + width > bounds.width) {
+      if (exceeds(width, bounds.width)) return null;
+      if (x > 0 && exceeds(x + width, bounds.width)) {
         y += shelf + gap;
         x = 0;
         shelf = 0;
@@ -97,7 +100,7 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
     place(container, sequence) {
       const shelved = shelve(container.bounds, sequence);
       if (!shelved) return null;
-      return overflow === 'reject' && shelved.height > container.bounds.height ? null : shelved.poses;
+      return overflow === 'reject' && exceeds(shelved.height, container.bounds.height) ? null : shelved.poses;
     },
 
     resize(container, sequence) {
