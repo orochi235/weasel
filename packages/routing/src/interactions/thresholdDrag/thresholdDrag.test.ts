@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DRAG_THRESHOLD_PX } from '@weasel-js/gestures';
 import { startThresholdDrag } from './thresholdDrag';
+import { openPointerSession } from '../pointerSession';
 
 interface FakeReactPointer {
   clientX: number;
@@ -223,6 +224,22 @@ describe('startThresholdDrag', () => {
     expect(outer).not.toHaveBeenCalled();
     fireUp(50, 50);
     expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it('leaves a second live drag running when one Escape cancels the first', () => {
+    const start = makeStart(0, 0);
+    const onCancel = vi.fn();
+    const other = vi.fn();
+    const drag = startThresholdDrag(start as unknown as React.PointerEvent, { onMove: () => {}, onEnd: () => {}, onCancel });
+    fireMove(50, 50);
+    const handle = document.createElement('div');
+    const session = openPointerSession(handle, new PointerEvent('pointerdown', { pointerId: 2 }), { onCancel: other }, { capture: false, blur: false });
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(other).not.toHaveBeenCalled();
+    expect(session.active).toBe(true);
+    session.cancel();
+    drag.cancel();
   });
 
   it('leaves an Escape that ends an IME composition to the composition', () => {

@@ -8,6 +8,7 @@
  * its caller.
  */
 import { containsComposed } from '../elementAt';
+import { claimEscape } from './claimEscape';
 
 /** The DOM event that says capture went away mid-gesture. */
 const LOST_CAPTURE_EVENT = 'lostpointercapture';
@@ -194,9 +195,7 @@ export function openPointerSession(
   }
   function onKey(ev: Event) {
     const e = ev as KeyboardEvent;
-    if (e.key !== 'Escape' || e.isComposing) return;
-    e.preventDefault();
-    e.stopPropagation();
+    if (e.key !== 'Escape' || e.isComposing || !active || !claimEscape(e)) return;
     abort('escape');
   }
   // Losing capture only ends the gesture when the origin is gone, because

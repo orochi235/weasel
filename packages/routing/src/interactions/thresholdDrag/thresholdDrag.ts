@@ -1,5 +1,6 @@
 import { pastDragThreshold } from '@weasel-js/gestures';
 import { openPointerSession } from '../pointerSession';
+import { claimEscape } from '../pointerSession/claimEscape';
 
 /**
  * A drag that does not start until the pointer has moved far enough to mean
@@ -65,9 +66,7 @@ export function startThresholdDrag(
   // Window capture, and stopped there: the Escape that ends a drag must not also close the dialog the drag is in.
   const onKey = (ev: Event) => {
     const key = ev as KeyboardEvent;
-    if (!activated || key.key !== 'Escape' || key.isComposing) return;
-    ev.preventDefault();
-    ev.stopPropagation();
+    if (!activated || !session.active || key.key !== 'Escape' || key.isComposing || !claimEscape(key)) return;
     session.cancel();
   };
   const unlisten = () => keys.removeEventListener('keydown', onKey, true);
