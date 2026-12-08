@@ -101,15 +101,19 @@ export function familyFailure(family: string): unknown {
   return failures.get(family)?.values().next().value;
 }
 
-/** Every atlas fetch running for `family`, each followed by any that replaces it. */
+/** Every atlas fetch running for a variant of `family` that has not landed, each followed by any that replaces it.
+ *  A landed variant draws while its replacement fetches, so it is not waited for. */
 export function familyLoads(family: string): Promise<void>[] {
-  return [...(loads.get(family) ?? [])].map(([key, load]) => followed(family, key, load));
+  return [...(loads.get(family) ?? [])].flatMap(([key, load]) => (
+    registry.get(family)?.has(key) ? [] : [followed(family, key, load)]
+  ));
 }
 
-/** The atlas fetch running for one variant, keyed like the registry, followed by any that replaces it. */
+/** The atlas fetch running for one variant not landed yet, keyed like the registry, followed by any that replaces
+ *  it. */
 export function variantLoad(family: string, key: string): Promise<void> | undefined {
   const load = loads.get(family)?.get(key);
-  return load && followed(family, key, load);
+  return load && !registry.get(family)?.has(key) ? followed(family, key, load) : undefined;
 }
 
 /** `load`, then the load that took its variant's place while it ran, if one did: a fetch `replace` superseded lands

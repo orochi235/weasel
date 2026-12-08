@@ -130,6 +130,17 @@ describe('registerFont starting a load', () => {
   });
 });
 
+describe('warmFonts with a replacement fetching', () => {
+  it('counts a landed variant loaded, whether it is the one asked for or the one the chain picks', async () => {
+    await registerFont('f', {}, '/a.json', '/a.png');
+    hold('/b.json');
+    void registerFont('f', {}, '/b.json', '/b.png', { replace: true });
+    expect(await settledYet(warmFonts([{ family: 'f', weight: 400 }]))).toBe(true);
+    expect(await settledYet(warmFonts([{ family: 'f', weight: 450 }]))).toBe(true);
+    expect(await settledYet(warmFonts(['f']))).toBe(true);
+  });
+});
+
 describe('registerFont failures', () => {
   it('stops counting a family pending once its replacement fails, whatever the fetch it superseded does', async () => {
     hold('/a.json');
