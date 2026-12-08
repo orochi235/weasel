@@ -1,6 +1,7 @@
 import type { DrawCommand } from './DrawCommand';
 import { dispatch, flushBatch, type DrawContext } from './draw';
 import type { RenderSpan, RenderSpanStats } from './rendererTypes';
+import type { GpuDevice, GpuPassDesc } from './gpu/types';
 
 export function now(): number {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -27,4 +28,18 @@ export function drawStream(
   // The stream ended, so whatever is still staged has nothing left that
   // could merge with it.
   flushBatch(ctx);
+}
+
+/** Run `draw` in `pass`, already begun, then end the pass. A throw clears the pass's stencil first: the
+ *  clips the failed draw entered still hold their bits, which a later draw there that clears nothing clips by. */
+export function drawInPass(gpu: GpuDevice, pass: GpuPassDesc, draw: () => void): void {
+  try {
+    draw();
+  } catch (err) {
+    gpu.endPass();
+    gpu.beginPass({ ...pass, clear: { stencil: true } });
+    throw err;
+  } finally {
+    gpu.endPass();
+  }
 }

@@ -289,6 +289,16 @@ describe('WeaselRenderer.render — frame isolation', () => {
     expect(models.some((m) => m[6] === 70)).toBe(false);
   });
 
+  it('clears its rect\'s stencil after a frame that threw, for a co-tenant that clears nothing', () => {
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+    r.setTarget({ origin: { x: 0, y: 0 }, clear: false });
+    rec.reset();
+    expect(() => r.render([tooDeep()])).toThrow(/clip nesting depth exceeded/);
+    const clears = rec.calls.filter((c) => c.name === 'clear');
+    expect(clears.at(-1)?.args[0]).toBe(rec.gl.STENCIL_BUFFER_BIT);
+  });
+
   it('frees, as the next frame starts, the transient meshes a frame that threw left behind', () => {
     const r = new WeaselRenderer({ gl: createGLRecorder().gl, width: 100, height: 100, dpr: 1 });
     const cache = rendererParts(r).meshCache;

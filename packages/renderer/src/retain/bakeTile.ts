@@ -1,6 +1,6 @@
 import type { DrawCommand } from '../DrawCommand';
 import type { DrawContext } from '../draw';
-import { drawStream } from '../drawStream';
+import { drawInPass, drawStream } from '../drawStream';
 import { windowProjection } from '../draw/effects';
 import type { GpuDevice, GpuTarget } from '../gpu/types';
 import type { TileTexture, TileTextures } from './TileTextures';
@@ -28,16 +28,14 @@ function drawTile(
   const renderTarget = { pass, fragOrigin: [0, 0] as const, window };
   gpu.beginFrame();
   gpu.beginPass({ ...pass, ...(clear ? { clear: { color: true, stencil: true } } : {}) });
-  try {
+  drawInPass(gpu, pass, () => {
     const ctx: DrawContext = {
       ...contextFor(renderTarget),
       widthCss: size, heightCss: size, deviceWidth: size, deviceHeight: size,
       projection: windowProjection(window, 1),
     };
     drawStream(ctx, commands, [], [], ctx.stats ?? { drawCalls: 0 });
-  } finally {
-    gpu.endPass();
-  }
+  });
 }
 
 /**

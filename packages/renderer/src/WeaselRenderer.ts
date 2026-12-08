@@ -10,7 +10,7 @@ import type { DrawCommand } from './DrawCommand';
 import { inCssPixels, type FlattenTolerance } from './draw/flattenTolerance';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import { OUTLINE_MIN_SCREEN_PX, type DrawContext } from './draw';
-import { drawStream, now } from './drawStream';
+import { drawInPass, drawStream, now } from './drawStream';
 import { drawIdFrame } from './draw/idRender';
 import { readPixels, readPixelsSync } from './readPixels';
 import { createIdComposite } from './draw/idComposite';
@@ -222,11 +222,7 @@ export class WeaselRenderer {
     const ctx = this.frameContext(viewMatrix, opts?.screen, counters, {
       retained: this.retained, renderTarget: null, fragOrigin: [own.x, own.y], canvasPass: canvas,
     });
-    try {
-      drawStream(ctx, commands, opts?.spans ?? [], spanStats, counters);
-    } finally {
-      gpu.endPass();
-    }
+    drawInPass(gpu, canvas, () => drawStream(ctx, commands, opts?.spans ?? [], spanStats, counters));
     // Free transient resources allocated during this frame (e.g. per-frame
     // stroke ribbons from tessellateStroke). Done after all draws complete
     // so we never delete a buffer that's still bound to a pending draw.
