@@ -52,6 +52,13 @@ describe('outlineStrokeAction', () => {
     expect(on([])).toBe(ActionDisabledReason.SelectionRequired);
   });
 
+  it('is off for a stroked node whose world path the adapter does not give, which run would leave alone', () => {
+    const { adapter } = makeAdapter({ line: STROKED });
+    adapter.getWorldPath = () => undefined;
+    const deps = stubDeps({ operands: selectionOf(['line']), createOutlinesAdapter: adapter });
+    expect(outlineStrokeAction.enabled?.(deps)).toBe(ActionDisabledReason.NotApplicable);
+  });
+
   it('is off for a stroke that covers nothing, which run would leave alone', () => {
     const { adapter, created } = makeAdapter({ hair: { fill: null, stroke: { paint: { color: '#000' }, width: 0 } } });
     const deps = stubDeps({ operands: selectionOf(['hair']), createOutlinesAdapter: adapter });

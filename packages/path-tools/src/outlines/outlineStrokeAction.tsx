@@ -1,7 +1,6 @@
 import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
-import { hasStroke } from '@weasel-js/core';
-import { applyOutlineStroke } from './outlineStroke';
+import { applyOutlineStroke, hasOutlinableStroke } from './outlineStroke';
 import { settleOutlines, withOutlines } from './createOutlinesAction';
 import type { NodeId } from '@weasel-js/core';
 import { icon } from '../icons.gen';
@@ -35,7 +34,7 @@ export const outlineStrokeAction: Action = {
     const ids = deps?.operands?.get() ?? [];
     if (ids.length === 0) return ActionDisabledReason.SelectionRequired;
     const adapter = deps?.createOutlinesAdapter;
-    return adapter && ids.some((id) => hasStroke(adapter.getPaint?.(id)?.stroke) || adapter.getOutline(id)?.stroked === true)
+    return adapter && ids.some((id) => hasOutlinableStroke(adapter, id))
       ? true
       : ActionDisabledReason.NotApplicable;
   },
