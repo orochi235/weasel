@@ -515,6 +515,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] labkit: an abandoned unstored `<Lab>` render leaks an `onLeave` listener** (2026-12-08).
+  `openUnstoredLab` still runs in a `useState` initializer during render, and its record cache registers an `onLeave`
+  listener that a render React throws away never removes (found beside guided fix 399's D4, which covered the stored
+  path).
 - **(P3) [agent] labkit: undoing a mark-scene edit recorded before a rescale restores old-scale poses** (2026-12-08).
   Guided fix 398's D9 and D12 record each mark scene's content box (`labkit:content`) and rescale its marks to it
   outside the undo history, so an undo or redo entry from before a resolution change still holds the old scale.
