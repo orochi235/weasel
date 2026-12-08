@@ -92,7 +92,8 @@ export function TokenField<T>({
   const removable = !disabled && value.length > minItems;
   const editable = (at: number): boolean => !disabled && at < value.length && locked?.(at) !== true;
   const edit = (at: number): void => { if (editable(at)) setEditing(at); };
-  const { drag, ref, idOf } = useTokenDrag(value, (next, at) => { onChange(next); focus.request(at); }, edit);
+  // A drag begun before the field was held drops nothing.
+  const { drag, ref, idOf } = useTokenDrag(value, (next, at) => { if (!movable) return; onChange(next); focus.request(at); }, edit);
   const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request, held: disabled });
 
   const remove = (at: number): void => {
