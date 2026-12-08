@@ -8,7 +8,7 @@ import { FORM_FRAMES } from './frames';
 import { HiddenBadge, hiddenAttrs } from './hidden';
 import { objectFieldContext } from './objectFieldContext';
 import { objectRows, type ObjectLeafParts } from './objectRows';
-import { offTitle } from './offTitle';
+import { offAttrs, offTitle } from './offTitle';
 import type { LeafContext } from './PrefsRow';
 import s from './Prefs.module.css';
 
@@ -74,11 +74,12 @@ export function ObjectLeaf({
             key={`panel:${key}`}
             motif={section.motif}
             fallback={FORM_FRAMES.labeled}
-            title={labeled ? section.name : undefined}
+            // The title dims and the frame keeps `data-disabled`, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
+            title={labeled ? offTitle(section.name, off(path)) : undefined}
             note={section.description || undefined}
             level={4}
             className={`${s.panePanel} ${s.objectPanel}`}
-            disabled={off(path)}
+            attrs={offAttrs(off(path))}
           >
             {inner}
           </MotifFrame>,

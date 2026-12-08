@@ -14,17 +14,17 @@
 }
 
 .headRow {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--wzl-space-4);
   margin: 0 0 var(--wzl-prop-group-title-gap, 4px);
 }
 
-/* The row takes the title's bottom margin, so the handle and actions center on the title itself. */
+/* The row holds the gap under the title, so the handle and actions center on the title itself. */
 .headRow > .title {
   flex: 1 1 auto;
   min-width: 0;
-  margin: 0;
 }
 
 .leading,
@@ -40,7 +40,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: var(--wzl-space-4);
-  margin: 0 0 var(--wzl-prop-group-title-gap, 4px);
+  margin: 0;
   font-family: var(--_s-title-font);
   font-weight: var(--_s-title-weight);
   font-size: var(--_s-title-size);
@@ -49,14 +49,14 @@
   color: var(--_s-title-color);
 }
 
-.title hr {
-  border: 0;
+/* Drawn lines rather than `hr`s: a heading holds only phrasing content, and the lines separate nothing. */
+.line {
   border-top: 1px solid var(--_s-border-color);
-  margin: 0;
 }
 
 /* The title and disclosure share the middle track so either reserves its rendered size. */
 .mid {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: var(--wzl-disclosure-gap, 4px);

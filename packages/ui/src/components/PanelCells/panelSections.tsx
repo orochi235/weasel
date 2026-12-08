@@ -10,7 +10,7 @@ import { MotifFrame } from '../MotifFrame';
 import { ResetControl } from '../Properties/ResetControl';
 import { FORM_FRAMES } from '../Prefs/frames';
 import { HiddenBadge, hiddenAttrs } from '../Prefs/hidden';
-import { offTitle } from '../Prefs/offTitle';
+import { offAttrs, offTitle } from '../Prefs/offTitle';
 import { rendererOf } from '../PrefsSource/rendererOf';
 import { prefDrawsNoControl } from '../Prefs/PrefWords';
 import { prefDrawsActionRow } from '../Prefs/registeredActions';
@@ -257,12 +257,12 @@ function placed(items: ReadonlyArray<DrawnSection | DrawnRow | undefined>, marks
           key={key}
           motif={section.motif}
           fallback={FORM_FRAMES.labeled}
-          title={framed.titled ? section.name : undefined}
+          // The title dims and the frame keeps `data-disabled`, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
+          title={framed.titled ? offTitle(section.name, off === true) : undefined}
           inline={framed.inline}
           level={depth === 0 ? 3 : 5}
           className={s.sectionPanel}
-          attrs={attrs}
-          disabled={off}
+          attrs={{ ...attrs, ...offAttrs(off === true) }}
         >
           {/* One item for the well's column, so its gap falls under the heading and not between rows. */}
           <div>{framed.rows}</div>

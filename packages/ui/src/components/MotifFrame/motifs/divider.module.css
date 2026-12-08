@@ -1,6 +1,7 @@
 /* A small title trailed by a rule, no box. It reads only the title's type
    and the rule's color from the slots of the frame it draws. */
 .title {
+  position: relative;
   font-family: var(--_s-title-font);
   font-weight: var(--_s-title-weight);
   font-size: var(--_s-title-size);

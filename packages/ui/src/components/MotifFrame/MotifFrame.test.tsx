@@ -3,9 +3,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { useDisabled } from '../Disabled';
 import { DefaultMotif, MotifFrame } from './MotifFrame';
 import { divider, notch, plaque, rule, sheet, stereo, tab, titlebar, well } from './motifs';
 import type { Motif } from './types';
+
+/** Says whether a kit control drawn where it is would be disabled. */
+function HeldProbe({ name }: { name: string }) {
+  return <span>{`${name}: ${useDisabled().disabled ? 'held' : 'live'}`}</span>;
+}
 
 const MOTIFS: readonly [string, () => Motif][] = [
   ['rule', rule],
@@ -171,9 +177,26 @@ describe('an inverted stereo frame', () => {
     expect(screen.getByRole('checkbox', { name: 'on' }).closest('[class*="_titleDisabled_"]')).toBeNull();
   });
 
+  it.each([...MOTIFS, ['sheet', sheet], ['well', () => well()]] as [string, () => Motif][])(
+    '%s: disabled disables the controls it holds and none beside its title',
+    (_, make) => {
+      render(
+        <MotifFrame title="Glow" motif={make()} disabled inline={<HeldProbe name="inline" />} actions={<HeldProbe name="actions" />}>
+          <HeldProbe name="body" />
+        </MotifFrame>,
+      );
+      expect(screen.getByText('body: held')).toBeInTheDocument();
+      expect(screen.getByText('inline: live')).toBeInTheDocument();
+      expect(screen.getByText('actions: live')).toBeInTheDocument();
+      expect(screen.getByRole('group')).not.toHaveAttribute('inert');
+    },
+  );
+
   it.each([
     ['plaque', plaque, 'content'],
     ['titlebar', titlebar, 'strip'],
+    ['stereo', stereo, 'bar'],
+    ['tab', tab, 'label'],
   ] as [string, () => Motif, string][])('%s: controls on its redrawn part take the frame’s emphasis in that part’s colors', (id, make, part) => {
     render(
       <MotifFrame title="Audio" motif={make()} emphasis="high" actions={<button type="button">Clear</button>}>
@@ -184,10 +207,14 @@ describe('an inverted stereo frame', () => {
     const redrawn = screen.getByRole('button', { name: 'Clear' }).closest('[style]');
     expect(redrawn).not.toBe(group);
     expect((redrawn as HTMLElement).style.getPropertyValue('--wzl-emphasis-fg')).toBe('var(--wzl-accent-fg)');
-    const css = readFileSync(resolve(__dirname, `motifs/${id}.module.css`), 'utf8');
-    const rule = new RegExp(`\\.${part}\\s*\\{[^}]*--wzl-emphasis-fg:\\s*initial`);
-    expect(css).toMatch(rule);
-    expect(css).toMatch(new RegExp(`\\.${part}\\s*\\{[^}]*--wzl-accent-fg:`));
+    // A part that composes the shared ink rule takes these from it.
+    const own = readFileSync(resolve(__dirname, `motifs/${id}.module.css`), 'utf8');
+    const inked = new RegExp(`\\.${part}\\s*\\{\\s*composes:\\s*inked from`).test(own);
+    const css = inked ? readFileSync(resolve(__dirname, 'motifs/ink.module.css'), 'utf8') : own;
+    const block = inked ? 'inked' : part;
+    expect(css).toMatch(new RegExp(`\\.${block}\\s*\\{[^}]*--wzl-emphasis-fg:\\s*initial`));
+    expect(css).toMatch(new RegExp(`\\.${block}\\s*\\{[^}]*--wzl-accent-fg:`));
+    expect(css).toMatch(new RegExp(`\\.${block}\\s*\\{[^}]*--wzl-fg:`));
   });
 
   it('keeps a frame inside a panel from inheriting the slots only a panel sets', () => {

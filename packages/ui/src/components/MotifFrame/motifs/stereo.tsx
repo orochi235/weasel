@@ -1,4 +1,4 @@
-import { drawn, headed, withMotifClass, twistySides } from '../root';
+import { drawn, emphasisStyle, headed, withMotifClass, twistySides } from '../root';
 import type { Motif } from '../types';
 import s from './stereo.module.css';
 
@@ -8,7 +8,8 @@ export interface StereoParams {
   side?: 'top' | 'right' | 'bottom' | 'left';
   /**
    * Where the title sits along the bar, in its reading direction: `start` is
-   * the bottom of a left bar and the top of a right one. Defaults to `'center'`.
+   * the bottom of a left bar and the top of a right one under `dir="ltr"`, and
+   * the other end of each under `dir="rtl"`. Defaults to `'center'`.
    */
   labelAlign?: 'start' | 'center' | 'end';
   /** Swaps the bar's fill and title colors, and the border takes the title's. Defaults to false. */
@@ -32,7 +33,7 @@ export function stereo(params: StereoParams = {}): Motif<StereoParams> {
       return (
         <div {...withMotifClass(root, s.stereo)} data-side={side} data-invert={invert || undefined}>
           {headed(heading) && (
-            <div className={s.bar} data-align={labelAlign}>
+            <div className={s.bar} style={emphasisStyle(root)} data-align={labelAlign}>
               {fold.start}
               {leading}
               {drawn(title) && (

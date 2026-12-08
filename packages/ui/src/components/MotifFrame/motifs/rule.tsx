@@ -23,21 +23,20 @@ export function rule(): Motif<Record<string, never>> {
       const named = drawn(title) && (drawn(twisty) || drawn(inline));
       const titled = headed(heading) && (
         <Heading className={s.title} aria-labelledby={named ? titleId : undefined}>
-          <hr />
+          <span className={s.line} aria-hidden="true" />
           <span className={s.mid}>
             {ruleTwisty(fold.start)}
             {drawn(title) && <span id={titleId}>{title}</span>}
             {inline}
             {ruleTwisty(fold.end)}
           </span>
-          <hr />
+          <span className={s.line} aria-hidden="true" />
         </Heading>
       );
       return (
         <div {...withMotifClass(root, s.rule)}>
-          {!drawn(leading) && !drawn(actions) ? (
-            titled
-          ) : (
+          {/* One row whether or not leading or actions show, so a control in the title keeps its element as they come and go. */}
+          {titled && (
             <div className={s.headRow}>
               {drawn(leading) && <span className={s.leading}>{leading}</span>}
               {titled}

@@ -48,7 +48,8 @@
 
 .sign {
   fill: none;
-  stroke: var(--wzl-fg-on-accent);
+  /* A surface that repaints the lozenge names a sign color to match. */
+  stroke: var(--_disclosure-sign, var(--wzl-fg-on-accent));
   stroke-width: 1;
 }
 

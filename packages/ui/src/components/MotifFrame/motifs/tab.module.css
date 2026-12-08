@@ -24,13 +24,15 @@
 }
 
 .label {
+  composes: inked from './ink.module.css';
+  --_ink: var(--_edge-ink);
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--wzl-space-3);
   max-width: 100%;
   padding: var(--wzl-space-1) var(--wzl-space-5);
   background: var(--_edge);
-  color: var(--_edge-ink);
   border-radius: var(--wzl-radius-md) var(--wzl-radius-md) 0 0;
   font-family: var(--_s-title-font);
   font-weight: var(--_s-title-weight);
@@ -38,7 +40,10 @@
   line-height: 1.2;
 }
 
+/* A title with no break in it breaks anywhere, rather than running past the tab's width cap. */
 .text {
+  min-width: 0;
+  overflow-wrap: anywhere;
   letter-spacing: var(--_s-title-tracking);
   text-transform: var(--_s-title-case);
 }

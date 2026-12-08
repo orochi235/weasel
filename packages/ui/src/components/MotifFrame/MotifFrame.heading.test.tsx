@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { DefaultMotif, MotifFrame } from './MotifFrame';
 import { divider, notch, plaque, rule, sheet, stereo, tab, titlebar, well } from './motifs';
@@ -41,6 +42,31 @@ describe('MotifFrame heading parts', () => {
     );
     const heading = screen.getByRole('heading', { name: 'Glow', level: 5 });
     expect(within(heading).getByRole('checkbox', { name: 'Glow on' })).toBeInTheDocument();
+  });
+
+  it('rule: draws the lines either side of its title as decoration, not as separators in the heading', () => {
+    render(
+      <>
+        <MotifFrame title="Glow">x</MotifFrame>
+        <MotifFrame inline={<input type="checkbox" aria-label="Spread on" />}>y</MotifFrame>
+      </>,
+    );
+    expect(screen.getByRole('heading', { name: 'Glow' }).querySelector('hr')).toBeNull();
+    expect(screen.queryAllByRole('separator', { hidden: true })).toHaveLength(0);
+  });
+
+  it.each(MOTIFS)('%s: keeps the inline control’s element as leading and actions come and go', (_, make) => {
+    const frame = (extra: { leading?: ReactNode; actions?: ReactNode }) => (
+      <MotifFrame title="Glow" motif={make()} inline={<input aria-label="Spread" />} {...extra}>
+        x
+      </MotifFrame>
+    );
+    const { rerender } = render(frame({}));
+    const input = screen.getByRole('textbox', { name: 'Spread' });
+    rerender(frame({ actions: <button type="button">Reset</button> }));
+    expect(screen.getByRole('textbox', { name: 'Spread' })).toBe(input);
+    rerender(frame({ leading: <span>handle</span> }));
+    expect(screen.getByRole('textbox', { name: 'Spread' })).toBe(input);
   });
 
   it('is a region on request, named by its title', () => {

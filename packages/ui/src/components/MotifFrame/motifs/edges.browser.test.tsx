@@ -98,3 +98,20 @@ it('runs a tab flush with the box edge whose corner it squares', () => {
   const end = rects('End');
   expect(end.tab.right).toBeCloseTo(end.box.right, 0);
 });
+
+it.each([
+  ['ltr', 'bottom'],
+  ['rtl', 'top'],
+] as const)('sets a start-aligned title at the %s reading start of a left stereo bar: its %s', (dir, end) => {
+  render(
+    <div dir={dir}>
+      <MotifFrame title="Jacks" motif={stereo({ side: 'left', labelAlign: 'start' })}>
+        <div style={{ height: 200 }} />
+      </MotifFrame>
+    </div>,
+  );
+  const label = screen.getByText('Jacks').getBoundingClientRect();
+  const frame = group('Jacks').getBoundingClientRect();
+  const [near, far] = end === 'top' ? [label.top - frame.top, frame.bottom - label.bottom] : [frame.bottom - label.bottom, label.top - frame.top];
+  expect(near).toBeLessThan(far);
+});

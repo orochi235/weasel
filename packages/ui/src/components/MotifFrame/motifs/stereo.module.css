@@ -33,6 +33,9 @@
 }
 
 .bar {
+  composes: inked from './ink.module.css';
+  --_ink: var(--_edge-ink);
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
@@ -40,7 +43,6 @@
   padding-block: var(--wzl-space-1);
   padding-inline: var(--wzl-space-1);
   background: var(--_edge);
-  color: var(--_edge-ink);
   font-family: var(--_s-title-font);
   font-weight: var(--wzl-font-weight-bold);
   font-size: var(--_s-title-size);
@@ -48,7 +50,11 @@
   white-space: nowrap;
 }
 
+/* A title longer than the bar clips; a side bar grows to fit it instead, since nothing caps its length. */
 .label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   letter-spacing: var(--_s-title-tracking);
   text-transform: var(--_s-title-case);
 }
@@ -90,8 +96,8 @@
 }
 
 .stereo[data-invert] > .bar {
+  --_ink: var(--_edge);
   background: var(--_edge-ink);
-  color: var(--_edge);
 }
 
 /* A heavy frame set in a tight grid of rows needs more air than the rows do. */
@@ -107,19 +113,20 @@
 }
 
 /* The rows keep a little more room on the bar's side, so they do not crowd its edge. A
-   transparent border adds it over the theme's own padding, and the body's fill shows through. */
-.stereo[data-side='left'] > .body {
+   transparent border adds it over the theme's own padding, and the body's fill shows through.
+   A frame with nothing in its heading draws no bar, and keeps no room for one. */
+.stereo[data-side='left']:has(> .bar) > .body {
   border-left: var(--wzl-space-2) solid transparent;
 }
 
-.stereo[data-side='right'] > .body {
+.stereo[data-side='right']:has(> .bar) > .body {
   border-right: var(--wzl-space-2) solid transparent;
 }
 
-.stereo[data-side='top'] > .body {
+.stereo[data-side='top']:has(> .bar) > .body {
   border-top: var(--wzl-space-2) solid transparent;
 }
 
-.stereo[data-side='bottom'] > .body {
+.stereo[data-side='bottom']:has(> .bar) > .body {
   border-bottom: var(--wzl-space-2) solid transparent;
 }

@@ -3,6 +3,8 @@
 .titlebar {
   --_strip: var(--wzl-titlebar-surface, var(--_edge));
   --_strip-ink: var(--wzl-titlebar-fg, var(--_edge-ink));
+  /* Not a tinted titlebar's around this one. */
+  --_label-patch: initial;
   background: var(--_s-fill);
   border: var(--wzl-titlebar-border, 1px solid var(--_edge));
   border-radius: var(--wzl-radius-sm);
@@ -10,26 +12,22 @@
   padding: var(--wzl-titlebar-inset, 0);
 }
 
-/* A tint says which of its peers a frame is, so it outranks the theme's strip. */
+/* A tint says which of its peers a frame is, so it outranks the theme's strip, and the label's patch with it. */
 .titlebar[data-tint] {
   --_strip: var(--_edge);
   --_strip-ink: var(--_edge-ink);
+  --_label-patch: var(--_edge);
 }
 
 .strip {
-  /* What sits on the strip is drawn in its ink: the fold mark, a ghost button. */
-  --wzl-fg: var(--_strip-ink);
-  --wzl-disclosure-fill: var(--_strip-ink);
-  /* An emphasis resolved above against other colors; the frame's own is set again here, inline. */
-  --wzl-emphasis-fg: initial;
-  --wzl-accent-fg: var(--_strip-ink);
-  --wzl-fg-muted: color-mix(in oklab, var(--_strip-ink) 78%, var(--_strip));
+  composes: inked from './ink.module.css';
+  --_ink: var(--_strip-ink);
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--wzl-space-3);
   padding: var(--wzl-space-1) var(--wzl-space-3);
   background: var(--_strip);
-  color: var(--_strip-ink);
   font-family: var(--_s-title-font);
   font-weight: var(--wzl-titlebar-weight, var(--wzl-font-weight-bold));
   font-size: var(--_s-title-size);
@@ -37,14 +35,20 @@
   white-space: nowrap;
 }
 
-/* Only the label clips, so a focused control beside it keeps its whole focus ring. */
+/* Only the label clips, so a focused control beside it keeps its whole focus ring. The label's
+   track alone can shrink to nothing, so the middle never narrows past the control and over the actions. */
 .mid {
   flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   align-items: center;
   gap: var(--wzl-space-2);
   justify-content: var(--wzl-titlebar-align, start);
+}
+
+.mid:has(> .label) {
+  grid-template-columns: minmax(0, max-content);
 }
 
 /* The patch keeps a striped strip from running through the letters. */
@@ -52,14 +56,13 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: var(--wzl-titlebar-label-surface, transparent);
+  background: var(--_label-patch, var(--wzl-titlebar-label-surface, transparent));
   padding-inline: var(--wzl-titlebar-label-pad, 0);
   letter-spacing: var(--_s-title-tracking);
   text-transform: var(--_s-title-case);
 }
 
 .inline {
-  flex: none;
   display: inline-flex;
   align-items: center;
 }

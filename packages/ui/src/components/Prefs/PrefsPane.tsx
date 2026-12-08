@@ -2,6 +2,7 @@ import { Fragment, useCallback, type ReactNode, type RefObject } from 'react';
 import { isPrefLeaf, prefDrawsAsBox, prefTabRuns, prefValueAt, type PrefAlias, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { MotifFrame } from '../MotifFrame';
 import { FORM_FRAMES, headingInline } from './frames';
+import { offAttrs } from './offTitle';
 import { groupHeading, groupOff } from './groupHeading';
 import { GroupTabs } from './GroupTabs';
 import { Bar, type BarOrientation } from '../Bar/Bar';
@@ -258,13 +259,13 @@ function PanePanel({ ctx, group, path, depth }: {
       motif={group.motif}
       fallback={FORM_FRAMES.box}
       role="region"
-      title={named ? group.name : undefined}
-      disabled={head.off}
+      // The title dims and the frame keeps `data-disabled`, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
+      title={named ? head.name : undefined}
       inline={named ? headingInline(marked, head.control) : undefined}
       note={group.description || undefined}
       level={depth === 0 ? 4 : 5}
       className={s.panePanel}
-      attrs={selectionAttrs(path, ctx)}
+      attrs={{ ...selectionAttrs(path, ctx), ...offAttrs(head.off) }}
     >
       {!named && marked && <HiddenBadge lead />}
       <div className={s.rows}>{paneChildren(ctx, head.entries, path, depth + 1)}</div>

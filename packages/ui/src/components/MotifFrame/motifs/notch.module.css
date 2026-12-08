@@ -10,6 +10,7 @@
 }
 
 .legend {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--wzl-space-3);
@@ -21,6 +22,7 @@
 }
 
 .label {
+  overflow-wrap: anywhere;
   letter-spacing: var(--_s-title-tracking);
   text-transform: var(--_s-title-case);
 }

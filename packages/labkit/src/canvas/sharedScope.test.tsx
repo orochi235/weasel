@@ -54,7 +54,9 @@ function mountTwo() {
       ))}
     </WeaselProvider>,
   );
-  const hosts = [...container.querySelectorAll<HTMLElement>('.lk-canvas-stack')];
+  const [first, second] = container.querySelectorAll<HTMLElement>('.lk-canvas-stack');
+  if (!first || !second) throw new Error('expected two canvas stacks');
+  const hosts: [HTMLElement, HTMLElement] = [first, second];
   return { hosts, views, taps };
 }
 
@@ -62,10 +64,10 @@ describe('cameras sharing a host scope', () => {
   it('pans the camera the drag began on, not the newest', () => {
     const { hosts, views } = mountTwo();
     act(() => {
-      pointer(hosts[0]!, 'pointerdown', 50, 50);
-      pointer(hosts[0]!, 'pointermove', 60, 55);
-      pointer(hosts[0]!, 'pointermove', 80, 70);
-      pointer(hosts[0]!, 'pointerup', 80, 70, 0);
+      pointer(hosts[0], 'pointerdown', 50, 50);
+      pointer(hosts[0], 'pointermove', 60, 55);
+      pointer(hosts[0], 'pointermove', 80, 70);
+      pointer(hosts[0], 'pointerup', 80, 70, 0);
     });
     expect(views[0]).toHaveBeenCalled();
     expect(views[1]).not.toHaveBeenCalled();
@@ -74,8 +76,8 @@ describe('cameras sharing a host scope', () => {
   it('reports a tap to the canvas it landed on', () => {
     const { hosts, taps } = mountTwo();
     act(() => {
-      pointer(hosts[0]!, 'pointerdown', 50, 50);
-      pointer(hosts[0]!, 'pointerup', 50, 50, 0);
+      pointer(hosts[0], 'pointerdown', 50, 50);
+      pointer(hosts[0], 'pointerup', 50, 50, 0);
     });
     expect(taps[0]).toHaveBeenCalledTimes(1);
     expect(taps[1]).not.toHaveBeenCalled();
@@ -84,9 +86,9 @@ describe('cameras sharing a host scope', () => {
   it('still drives the newest camera from its own canvas', () => {
     const { hosts, views } = mountTwo();
     act(() => {
-      pointer(hosts[1]!, 'pointerdown', 50, 50);
-      pointer(hosts[1]!, 'pointermove', 80, 70);
-      pointer(hosts[1]!, 'pointerup', 80, 70, 0);
+      pointer(hosts[1], 'pointerdown', 50, 50);
+      pointer(hosts[1], 'pointermove', 80, 70);
+      pointer(hosts[1], 'pointerup', 80, 70, 0);
     });
     expect(views[1]).toHaveBeenCalled();
     expect(views[0]).not.toHaveBeenCalled();

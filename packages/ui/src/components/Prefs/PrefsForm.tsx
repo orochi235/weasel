@@ -6,6 +6,7 @@ import { withDrop, type PrefDrop } from './drop';
 import { entryApplier } from './entry';
 import { FORM_FRAMES, headingInline } from './frames';
 import { groupHeading } from './groupHeading';
+import { offAttrs } from './offTitle';
 import { useDropMotion } from './dropMotion';
 import { formAttrs, useDropFrame } from './dropTarget';
 import { HiddenBadge, marksHidden, type MarkHiddenProps } from './hidden';
@@ -339,13 +340,13 @@ function GroupBody({ ctx, group, path, depth }: {
       kind={depth === 0 ? 'group' : 'subpanel'}
       motif={group.motif}
       fallback={depth === 0 ? FORM_FRAMES.column : FORM_FRAMES.nested}
-      title={named ? group.name : undefined}
-      disabled={head.off}
+      // The title dims and the frame keeps `data-disabled`, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
+      title={named ? head.name : undefined}
       inline={named ? headingInline(marked, head.control) : undefined}
       note={group.description || undefined}
       level={3}
       className={depth === 0 ? s.panel : s.subpanel}
-      attrs={selectionAttrs(path, ctx)}
+      attrs={{ ...selectionAttrs(path, ctx), ...offAttrs(head.off) }}
     >
       {!named && marked && <HiddenBadge lead />}
       <div className={s.rows}>

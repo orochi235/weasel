@@ -116,6 +116,17 @@ describe('titlebar', () => {
     expect(getComputedStyle(titleOf('Display')).backgroundColor).toBe('rgb(221, 221, 221)');
   });
 
+  it('patches the title in the tint, not the theme’s patch, on a tinted strip', () => {
+    render(
+      <Scope vars={{ '--wzl-titlebar-label-surface': 'rgb(221, 221, 221)' }}>
+        <MotifFrame title="Display" motif={titlebar()} tint={cssColorLiteral('rgb(10, 20, 120)')}>
+          x
+        </MotifFrame>
+      </Scope>,
+    );
+    expect(getComputedStyle(titleOf('Display')).backgroundColor).toBe('rgb(10, 20, 120)');
+  });
+
   it('draws the frame in the raised bevel, and the border and inset a theme gives it', () => {
     const vars = {
       '--wzl-bevel-raised': 'inset 1px 1px 0 rgb(255, 0, 0)',
@@ -133,6 +144,24 @@ describe('titlebar', () => {
     expect(frame.boxShadow).toBe('rgb(255, 0, 0) 1px 1px 0px 0px inset');
     expect(frame.borderTopWidth).toBe('0px');
     expect(frame.paddingTop).toBe('3px');
+  });
+
+  it('keeps a wide control beside the title clear of the actions on a narrow strip', () => {
+    render(
+      <Scope>
+        <MotifFrame
+          title="Layer blend"
+          motif={titlebar()}
+          inline={<select aria-label="Mode" style={{ width: 170 }} />}
+          actions={<button type="button">Close</button>}
+        >
+          x
+        </MotifFrame>
+      </Scope>,
+    );
+    const select = screen.getByRole('combobox', { name: 'Mode' }).getBoundingClientRect();
+    const close = screen.getByRole('button', { name: 'Close' }).getBoundingClientRect();
+    expect(select.right).toBeLessThanOrEqual(close.left);
   });
 
   it('clips a long title, and nothing round a control drawn beside it', () => {
