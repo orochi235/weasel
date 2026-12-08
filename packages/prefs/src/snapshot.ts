@@ -174,6 +174,10 @@ export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<strin
   const selectors = readSelectorsOf(source);
   const selection: Record<string, string> = { ...selectionAt(selectors, {}, at, source.admitted) };
   const visiting = new Set<string>();
+  // A selector holding no option, as an enum defaulting to `undefined` does, selects none: its scopes read their shared value.
+  const select = (path: string, option: unknown): void => {
+    if (typeof option === 'string') setOwnPrefValue(selection, path, option);
+  };
   const resolve = (path: string): void => {
     if (Object.hasOwn(selection, path)) return;
     const leaf = source.leaves.get(path);
@@ -181,19 +185,17 @@ export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<strin
     if (!leaf || !options) return;
     const value = held.get(path);
     if (!isPrefScope(value)) {
-      setOwnPrefValue(selection, path, value as string);
+      select(path, value);
       return;
     }
     if (visiting.has(path)) {
-      setOwnPrefValue(selection, path, leaf.default as string);
+      select(path, leaf.default);
       return;
     }
     visiting.add(path);
     for (const dependency of prefStoredSelectors(value)) resolve(dependency);
     const read = resolveHeld(source, leaf, value, selectionWeights(selection));
-    if (!Object.hasOwn(selection, path)) {
-      setOwnPrefValue(selection, path, (options.includes(read as string) ? read : leaf.default) as string);
-    }
+    if (!Object.hasOwn(selection, path)) select(path, options.includes(read as string) ? read : leaf.default);
     visiting.delete(path);
   };
   for (const path of selectors.keys()) resolve(path);
@@ -215,9 +217,10 @@ export function weightsUnder(
   const out: Record<string, Record<string, number>> = {};
   for (const [path, options] of selectors) {
     const own = getOwn(given, path);
-    setOwnPrefValue(out, path, own
-      ? Object.fromEntries(options.filter((option) => (getOwn(own, option) ?? 0) > 0).map((option) => [option, getOwn(own, option)!]))
-      : { [getOwn(selection, path)!]: 1 });
+    const option = getOwn(selection, path);
+    // A selector with no option selected is left out, so its scopes read their shared value.
+    if (own) setOwnPrefValue(out, path, Object.fromEntries(options.filter((o) => (getOwn(own, o) ?? 0) > 0).map((o) => [o, getOwn(own, o)!])));
+    else if (option !== undefined) setOwnPrefValue(out, path, { [option]: 1 });
   }
   for (const path of admitted) {
     if (Object.hasOwn(given, path)) setOwnPrefValue(out, path, { ...given[path] });
