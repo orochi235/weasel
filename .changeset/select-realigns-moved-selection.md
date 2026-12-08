@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-An open `Select` whose selected value changes lands the newly selected row over its trigger, however many times the value moves while the list stays open.
+An open `Select` lands its newly selected row over the trigger however many times its value moves while open.
 
 <!-- entry: fix -->

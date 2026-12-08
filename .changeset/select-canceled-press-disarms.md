@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A click on a row of an open `Select` list chooses that row after the press that opened the list was canceled, rather than being taken for the end of that press.
+A click on an open `Select` list's row chooses it after the press that opened the list was canceled.
 
 <!-- entry: fix -->

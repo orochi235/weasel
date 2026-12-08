@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A `Select` switched from `popup="over"` to `popup="below"` while its list is open gives that list the trigger's width and start-aligned rows, as any list hung below its trigger has.
+A `Select` switched to `popup="below"` while open gives its list the trigger's width and start-aligned rows.
 
 <!-- entry: fix visual -->
