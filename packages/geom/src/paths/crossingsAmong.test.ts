@@ -12,6 +12,25 @@ function parabola(x0: number, x1: number, f: (x: number) => number, df: (x: numb
 }
 
 describe('crossingsAmong', () => {
+  it('finds perpendicular crossings even when both parameters are close to distinct endpoints', () => {
+    const crossings = crossingsAmong([
+      lineSegment(-0.5, 0, 9_999_999.5, 0),
+      lineSegment(0, -0.5, 0, 9_999_999.5),
+    ]);
+    expect(crossings).toEqual([{ a: 0, b: 1, s: 5e-8, t: 5e-8 }]);
+    expect(crossingsAmong([
+      lineSegment(0, 0, 1e-10, 0),
+      lineSegment(5e-11, -5e-11, 5e-11, 5e-11),
+    ])).toEqual([{ a: 0, b: 1, s: 0.5, t: 0.5 }]);
+  });
+
+  it('keeps both crossings of a shallow or doubling-back cubic', () => {
+    const arch: CubicSegment = { c: [0, -1e-5, 33, 1e-5, 67, 1e-5, 100, -1e-5], line: false };
+    const doubled: CubicSegment = { c: [0, 0, 10, 0, 10, 0, 1, 0], line: false };
+    expect(crossingsAmong([arch, lineSegment(0, 0, 100, 0)])).toHaveLength(2);
+    expect(crossingsAmong([doubled, lineSegment(5, -1, 5, 1)])).toHaveLength(2);
+  });
+
   it('finds two crossings that fall between neighboring samples of the curve', () => {
     const dip = parabola(0, 16, (x) => (x - 8.5) ** 2, (x) => 2 * (x - 8.5));
     const xs = crossingsAmong([dip, lineSegment(8, 0.1, 9, 0.1)]).map((x) => x.s * 16);

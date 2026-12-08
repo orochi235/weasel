@@ -217,6 +217,14 @@ describe('constraint links', () => {
     expect(t.points(t.square)[0]).toEqual({ x: 0, y: 0 });
   });
 
+  it('lets the linked segment follow an anchor carried by a whole-node move', () => {
+    const t = setup();
+    t.move(t.triangle, 0, 30);
+    expect(t.points(t.triangle)[0]).toEqual({ x: 40, y: 30 });
+    expect(t.points(t.square)[0].y).toBeGreaterThan(0);
+    expect(constraintLinkConflictsOf(t.scene, t.triangle)).toEqual([]);
+  });
+
   it('moves a node whose link cannot follow, and reports the link it breaks', () => {
     const t = setup();
     t.scene.update(t.triangle, { data: { constraints: [{ kind: 'fixed', anchor: 0 }] } } as never);
