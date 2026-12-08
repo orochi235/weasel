@@ -55,4 +55,15 @@ describe('hoverReports', () => {
     expect(sent.map(({ ev, view }) => [view, 'off' in ev && ev.off === true, ev.kind === 'hover' ? ev.from?.bodyTarget : null]))
       .toEqual([['A', true, 'unselected-body']]);
   });
+
+  it('leaves from what the last hover reported when unheard moves went on before the pointer left', () => {
+    const { reports, sent, at } = twoViews(() => 1);
+    reports.hover(at(10));
+    reports.unheard();
+    sent.length = 0;
+    const out = at(80);
+    reports.leave(out);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.ev).toMatchObject({ kind: 'hover', off: true, clientX: 80, bodyTarget: 'empty', from: { bodyTarget: 'unselected-body' } });
+  });
 });
