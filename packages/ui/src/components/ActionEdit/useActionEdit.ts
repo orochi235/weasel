@@ -31,7 +31,9 @@ export function useActionEdit<Id extends string, V>(
 ): ActionEdit<V> {
   const edit = useOngoingAction(actionId);
   const map = useLatest(toParams);
-  const draft = useEditDraft<V>(value, { onChange: (v) => edit.commit(map.current(v)), onCancel: () => edit.cancel() });
+  const draft = useEditDraft<V>(
+    value, { onChange: (v) => edit.commit(map.current(v)), onCancel: () => edit.cancel() }, undefined, actionId,
+  );
   const { onInput: drawInput, onChange, onCancel } = draft;
   const callbacks = useMemo(() => ({
     onInput: (v: V) => {
