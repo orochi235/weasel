@@ -140,6 +140,15 @@ describe('aimSpace3d', () => {
     expect(hit.z).toBe(0);
   });
 
+  it('projects a point back where it unprojected from in a world whose up leans off every axis', () => {
+    const tilt = { up: { x: 0, y: 1, z: 1 } };
+    const space = aimSpace3d({ ...VP, camera: createCamera({ pitch: 1 }) }, null, tilt);
+    const at = space.unproject({ x: 120, y: 40 })!;
+    const px = space.project(at)!;
+    expect(px.x).toBeCloseTo(120, 6);
+    expect(px.y).toBeCloseTo(40, 6);
+  });
+
   it('unprojects to null where the ray runs parallel to the ground', () => {
     expect(aimSpace3d(VP, 'p').unproject(MID)).toBeNull();
   });
