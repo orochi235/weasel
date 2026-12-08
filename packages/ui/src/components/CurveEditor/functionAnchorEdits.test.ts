@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorRulesFor, pressOnCurve, withAnchorMoved, withEmptyInsert } from './functionAnchorEdits';
+import { anchorRulesFor, pressOnCurve, withAnchorMoved, withAnchorNudged, withEmptyInsert } from './functionAnchorEdits';
 import type { FunctionLayerState } from './functionLayerTypes';
 
 const state = (xs: number[]): FunctionLayerState => ({ points: xs.map((x) => ({ x, y: 0.5 })), activeIndex: null });
@@ -113,5 +113,24 @@ describe('an ordered anchor between neighbors closer than two gaps', () => {
     const next = withAnchorMoved(state([0, 0.5, 0.5005, 0.5008, 1]), 2, { x: 1, y: 0.5 }, range, rules);
     expect(next.points[2].x).toBeGreaterThanOrEqual(0.5);
     expect(next.points[2].x).toBeLessThanOrEqual(0.5008);
+  });
+});
+
+describe('a strict layer whose xClamp sets only a lower bound', () => {
+  const range = { xMin: 0, xMax: 1, yMin: 0, yMax: 1 };
+  const rules = anchorRulesFor({ constrain: 'function', xClamp: [0, Infinity] });
+
+  it('adds a point by a click in empty space between two anchors', () => {
+    expect(withEmptyInsert(state([0, 1]), { x: 0.5, y: 0.5 }, range, rules)?.points).toHaveLength(3);
+  });
+
+  it('adds a point by a press on the curve between two anchors', () => {
+    expect(pressOnCurve(state([0, 1]), 0, { x: 0.5, y: 0.5 }, range, rules)?.index).toBe(1);
+  });
+
+  it('moves an interior anchor only in y on a vertical arrow', () => {
+    const next = withAnchorNudged(state([0, 0.5, 1]), 1, { dx: 0, dy: -1 }, range, rules)!;
+    expect(next.points[1].x).toBe(0.5);
+    expect(next.points[1].y).toBeCloseTo(0.51);
   });
 });

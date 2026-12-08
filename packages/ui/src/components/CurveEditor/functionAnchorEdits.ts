@@ -38,10 +38,15 @@ export function clampToModelRange(p: ModelPoint, m: ModelRange): ModelPoint {
   };
 }
 
-/** The x range a layer's anchors stay in, low to high: its `xClamp`, else the plot's. */
+/** The x range a layer's anchors stay in, low to high: its `xClamp`, an open end of it taken from the plot's. */
 function layerXBounds(range: ModelRange, rules: AnchorRules): [number, number] {
-  const [a, b] = rules.xClamp ?? [range.xMin, range.xMax];
-  return [Math.min(a, b), Math.max(a, b)];
+  const plotLo = Math.min(range.xMin, range.xMax);
+  const plotHi = Math.max(range.xMin, range.xMax);
+  if (!rules.xClamp) return [plotLo, plotHi];
+  const [a, b] = rules.xClamp;
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  return [Number.isFinite(lo) ? lo : plotLo, Number.isFinite(hi) ? hi : plotHi];
 }
 
 /** The sliver of x a strict layer keeps between neighboring anchors, a thousandth of its x range; none otherwise. */
@@ -186,10 +191,10 @@ export function withAnchorNudged(
 ): FunctionLayerState | null {
   const p = state.points[index];
   if (!p || p.locked) return null;
-  const xSpan = rules.xClamp ? rules.xClamp[1] - rules.xClamp[0] : range.xMax - range.xMin;
+  const [xLo, xHi] = layerXBounds(range, rules);
   const next = withAnchorMoved(state, index, {
     // A step follows the screen: an inverted axis runs its model value the other way.
-    x: p.x + move.dx * Math.sign(range.xMax - range.xMin) * Math.abs(xSpan) * KEY_STEP_FRACTION,
+    x: p.x + move.dx * Math.sign(range.xMax - range.xMin) * (xHi - xLo) * KEY_STEP_FRACTION,
     y: p.y - move.dy * (range.yMax - range.yMin) * KEY_STEP_FRACTION,
   }, range, rules);
   const moved = next.points[index];
