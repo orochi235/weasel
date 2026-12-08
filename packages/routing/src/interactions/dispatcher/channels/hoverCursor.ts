@@ -66,25 +66,12 @@ function cursorOverride(
  * in-flight action's `activeCursor`.
  */
 /**
- * Whether a binding hears a hover now: always with no pointer held, and with one held only when a
- * binding hears held moves, asked once a press so a drag nothing listens to is not hit-tested on every move.
+ * Whether a binding hears a hover now: always with no pointer held, and with one held only when a binding in the
+ * routed view hears held moves, so a drag nothing listens to is not hit-tested on every move. Asked on every move,
+ * as a held shortcut can switch mid-press to a tool whose bindings do.
  */
-function hoverHeard(pointersHeld: () => number, ctxNow: DispatchCore['ctxNow']): { hears: () => boolean; forget: () => void } {
-  // Asked per view: a held pointer may move on into a view whose own bindings hear it.
-  let heldHeard: { view: string | null; heard: boolean } | null = null;
-  return {
-    hears: () => {
-      if (pointersHeld() === 0) {
-        heldHeard = null;
-        return true;
-      }
-      const ctx = ctxNow();
-      const view = ctx.viewId ?? null;
-      if (heldHeard?.view !== view) heldHeard = { view, heard: anyBinding(ctx, (s) => s.kind === 'hover' && s.held !== undefined) };
-      return heldHeard.heard;
-    },
-    forget: () => { heldHeard = null; },
-  };
+function hoverHeard(pointersHeld: () => number, ctxNow: DispatchCore['ctxNow']): () => boolean {
+  return () => pointersHeld() === 0 || anyBinding(ctxNow(), (s) => s.kind === 'hover' && s.held !== undefined);
 }
 
 /** `at`, routed to the view under it when no pointer is held: the route may still be a released drag's. A held pointer keeps the view it is pinned to. */
@@ -199,12 +186,11 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     moved(e) {
       if (away()) return;
       last = hoverOf(e);
-      if (heard.hears()) reports.hover(last);
+      if (heard()) reports.hover(last);
       else reports.unheard();
       refresh();
     },
     released(e) {
-      heard.forget();
       if (away()) return;
       last = hoverOf(e);
       reports.released(last);
@@ -222,7 +208,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       const changed = prev.altKey !== last.altKey || prev.ctrlKey !== last.ctrlKey
         || prev.metaKey !== last.metaKey || prev.shiftKey !== last.shiftKey;
       // A modifier changing over a resting pointer is a hover with new modifiers.
-      if (changed && heard.hears()) reports.hover(routeIdle(core, pointersHeld, last));
+      if (changed && heard()) reports.hover(routeIdle(core, pointersHeld, last));
       refreshSoon();
     },
     changed() {
