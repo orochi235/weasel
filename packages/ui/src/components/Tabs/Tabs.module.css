@@ -105,8 +105,9 @@
   border-radius: var(--wzl-radius-sm);
 }
 
+/* Composed with the fade a tab laid along a run takes as it slides off an end. */
 .tab[data-disabled] {
-  opacity: 0.5;
+  opacity: calc(0.5 * var(--along-shown, 1));
   filter: var(--wzl-disabled-filter);
   cursor: not-allowed;
 }

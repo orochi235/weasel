@@ -34,8 +34,9 @@
   color: var(--wzl-fg-subtle);
 }
 
+/* Composed with the fade a radio laid along a run takes as it slides off an end. */
 .radio:is([data-disabled], [data-held='disabled']) {
-  opacity: 0.5;
+  opacity: calc(0.5 * var(--along-shown, 1));
   filter: var(--wzl-disabled-filter);
   cursor: not-allowed;
 }
