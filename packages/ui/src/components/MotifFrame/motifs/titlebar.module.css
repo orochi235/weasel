@@ -3,6 +3,8 @@
 .titlebar {
   --_strip: var(--wzl-titlebar-surface, var(--_edge));
   --_strip-ink: var(--wzl-titlebar-fg, var(--_edge-ink));
+  /* Not a tinted titlebar's around this one. */
+  --_label-patch: initial;
   background: var(--_s-fill);
   border: var(--wzl-titlebar-border, 1px solid var(--_edge));
   border-radius: var(--wzl-radius-sm);
