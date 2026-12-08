@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-A `<LiteLoupe mode="pixel">` over a lab's regions shows the region's presented pixels, falling back to its live content, rather than always the live content first.
+A `<LiteLoupe mode="pixel">` over a lab's regions shows their presented pixels first, then their live content.
 
 <!-- entry: fix -->
