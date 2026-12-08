@@ -2,7 +2,7 @@
  *  tags built from user input cannot grow it for the life of the page. */
 export const LOCALE_CACHE_LIMIT = 64;
 
-/** `cache`'s entry for `key`, made by `make` when absent; past `limit` the least recently used goes. */
+/** `cache`'s entry for `key`, made by `make` when absent; past `limit`, 0 when negative, the least recently used goes. */
 export function remembered<V>(cache: Map<string, V>, key: string, make: () => V, limit = LOCALE_CACHE_LIMIT): V {
   if (cache.has(key)) {
     const known = cache.get(key) as V;
@@ -12,6 +12,6 @@ export function remembered<V>(cache: Map<string, V>, key: string, make: () => V,
   }
   const made = make();
   cache.set(key, made);
-  while (cache.size > limit) cache.delete(cache.keys().next().value!);
+  while (cache.size > Math.max(limit, 0)) cache.delete(cache.keys().next().value!);
   return made;
 }

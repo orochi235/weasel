@@ -73,6 +73,15 @@ describe('nextChangeFor', () => {
       off();
     }
   });
+
+  it('asks a replacement decimal kind about a bare value, which shows in it', () => {
+    const off = registerDisplayKind({ kind: 'decimal', format: (v) => [{ type: 'number', value: String(v) }], nextChange: () => 2 });
+    try {
+      expect(nextChangeFor(0, 1)).toBe(2);
+    } finally {
+      off();
+    }
+  });
 });
 
 describe('searchedChange', () => {

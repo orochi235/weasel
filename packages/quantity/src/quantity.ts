@@ -54,9 +54,19 @@ export function amount(q: Quantity): number {
  * its unit and display. What an editor calls when it changes a value it was
  * handed, so the presentation survives the edit.
  */
-export function retag<Q extends Quantity>(q: Q, next: number): Q {
-  return (typeof q === 'number' ? next : { ...(q as Tagged), value: next }) as Q;
+export function retag<Q extends Quantity>(q: Q, next: number): Retagged<Q> {
+  return (typeof q === 'number' ? next : { ...(q as Tagged), value: next }) as unknown as Retagged<Q>;
 }
+
+/**
+ * What {@link retag} hands back for a `Q`: `Q` itself where its value may be any number, and the same shape with the
+ * value widened to `number` where `Q` narrows it to a literal (`1`, `{ value: 1 }`), which the new value need not be.
+ */
+export type Retagged<Q extends Quantity> = Q extends number
+  ? number
+  : Q extends { value: infer V }
+    ? number extends V ? Q : Omit<Q, 'value'> & Tagged
+    : never;
 
 /** A tagged quantity. `display` and `unit` are left off when absent, so the
  *  JSON carries only what was set. */

@@ -52,9 +52,6 @@ export function parseSignedNumber(text: string): number {
 /** `text` with every {@link MINUS_SIGN} an ASCII hyphen: an exponent's sign as well as the number's. */
 const hyphenated = (text: string): string => text.replaceAll(MINUS_SIGN, '-');
 
-/** One unsigned number in the text `readNumber` sees: digits, with an optional `.` fraction. */
-const TERM_NUMBER = String.raw`\d+(?:\.\d+)?|\.\d+`;
-
 const DECIMAL_NUMBER = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?$/i;
 
 /** Powers of ten a typed magnitude suffix stands for. */
@@ -73,10 +70,10 @@ export function formatCompactIn(value: number, places: number, locale: string): 
   const beyond = of('integer').replaceAll(',', '').length > 3;
   if (beyond) parts = SCIENTIFIC_EN.formatToParts(Math.abs(value));
   const shown = of('fraction').length;
-  const mantissa = Number(`${of('integer').replaceAll(',', '')}.${of('fraction') || '0'}`)
-    .toLocaleString(locale, { minimumFractionDigits: shown, maximumFractionDigits: shown });
+  const magnitude = Number(`${of('integer').replaceAll(',', '')}.${of('fraction') || '0'}`);
+  const mantissa = numberTextIn(value < 0 ? -magnitude : magnitude, locale, { minimumFractionDigits: shown, maximumFractionDigits: shown });
   const suffix = beyond ? `e${Number(of('exponentInteger')).toLocaleString(locale, { useGrouping: false })}` : of('compact');
-  return `${value < 0 ? MINUS_SIGN : ''}${mantissa}${suffix}`;
+  return `${mantissa}${suffix}`;
 }
 
 const SIGNIFICANT_3 = { minimumSignificantDigits: 3, maximumSignificantDigits: 3 } as const;
@@ -92,7 +89,7 @@ export function belowCompact(value: number, places: number): boolean {
 /** {@link parseNumber} in a given locale. */
 export function parseNumberIn(text: string, units: Readonly<UnitTable> | undefined, locale: string): number {
   const n = readNumber(delocalized(text, locale), units);
-  return Number.isNaN(n) && locale !== 'en-US' ? readNumber(delocalized(text, 'en-US'), units) : n;
+  return Number.isNaN(n) && locale !== 'en-US' ? readNumber(delocalized(latinDigits(text, locale), 'en-US'), units) : n;
 }
 
 /** `n`, or NaN when it is infinite: an infinity reads only from a word for it, never from digits. */
@@ -145,7 +142,8 @@ function shapeOf(locale: string): NumberShape {
 
 function readShape(locale: string): NumberShape {
   const parts = new Intl.NumberFormat(locale).formatToParts(123_456_789.5);
-  const sizes = parts.filter((p) => p.type === 'integer').map((p) => p.value.length);
+  // Counted in code points: a digit outside the BMP (`𝟏` in `-u-nu-mathbold`) is two code units.
+  const sizes = parts.filter((p) => p.type === 'integer').map((p) => [...p.value].length);
   const primary = sizes.at(-1)!;
   const secondary = sizes.length > 2 ? sizes.at(-2)! : primary;
   const groupChar = parts.find((p) => p.type === 'group')?.value ?? ',';
@@ -208,10 +206,11 @@ export function numberWithin(text: string, locale: string): string {
   if (!m) return '';
   const tail = t.slice(m.index + m[0].length);
   const exponent = /^[eE][-−+]?\d+/.exec(tail)?.[0] ?? '';
-  const suffix = /^[kmbt](?!\p{L})/iu.exec(tail.slice(exponent.length))?.[0] ?? '';
-  const number = `${m[0]}${exponent}${suffix}`;
-  const around = t.slice(0, m.index) + t.slice(m.index + number.length);
-  return `${/[-\u2212]/.test(around) ? '-' : ''}${number}`;
+  // An exponent begun and left unfinished (`1e-`) is unreadable, as parseNumber finds it, not a sign.
+  if (exponent === '' && /^[eE][-−+]?(?!\p{L})/u.test(tail)) return '';
+  const suffix = /^\s*([kmbt])(?!\p{L})/iu.exec(tail.slice(exponent.length))?.[1] ?? '';
+  // Intl writes a negative amount's sign before its digits in every locale.
+  return `${/[-\u2212]/.test(t.slice(0, m.index)) ? '-' : ''}${m[0]}${exponent}${suffix}`;
 }
 
 /** The mark `locale` writes before a fraction: `.` in `en-US`, `,` in `de-DE`. */
@@ -221,31 +220,39 @@ export const decimalOf = (locale: string): string => shapeOf(locale).decimal;
 export type { UnitTable };
 
 
-/** Divided by the reciprocal below 1: 12 * 0.1 is 1.2000000000000002, 12 / 10 is 1.2. */
+/** Divided by the reciprocal below 1, where it is finite: 12 * 0.1 is 1.2000000000000002, 12 / 10 is 1.2. */
 function scaled(n: number, factor: number): number {
-  return factor < 1 ? n / (1 / factor) : n * factor;
+  const reciprocal = 1 / factor;
+  return factor < 1 && Number.isFinite(reciprocal) ? n / reciprocal : n * factor;
+}
+
+/** One `<number><unit>` term of a compound value: its unsigned number's text, and its unit. */
+interface Term {
+  number: string;
+  unit: [string, UnitEntry];
 }
 
 /**
- * The unit names in `text`, in reading order, when every one of them closes a
+ * The terms of `text`, in reading order, when every unit name in it closes a
  * `<number><unit>` term — which is what tells `5ft 3in` from a malformed
  * `5ft 3`. Undefined when the text is not a run of whole terms.
  */
-function compoundTermsOf(text: string, named: readonly [string, UnitEntry][]): [string, UnitEntry][] | undefined {
-  const names: [string, UnitEntry][] = [];
+function compoundTermsOf(text: string, named: readonly [string, UnitEntry][]): Term[] | undefined {
+  const terms: Term[] = [];
   // Walked as an index from the end, without slicing or a regex, so it runs in time linear in the text.
   let end = blankBefore(text, text.length);
   while (end > 0) {
     const unit = unitEndingAt(text, end, named);
     if (unit === undefined) return undefined;
-    names.push(unit);
-    const start = termNumberEndingAt(text, blankBefore(text, end - unit[0].length));
+    const numberEnd = blankBefore(text, end - unit[0].length);
+    const start = termNumberEndingAt(text, numberEnd);
     if (start === undefined) return undefined;
+    terms.push({ number: text.slice(start, numberEnd), unit });
     end = blankBefore(text, start);
     // A sign leads the whole value, so it ends the walk rather than a term.
     if (end === 1 && (text[0] === '-' || text[0] === '+' || text[0] === MINUS_SIGN)) end = 0;
   }
-  return names.length === 0 ? undefined : names.reverse();
+  return terms.length === 0 ? undefined : terms.reverse();
 }
 
 /** Where the run of whitespace ending at `end` starts. */
@@ -256,9 +263,17 @@ function blankBefore(text: string, end: number): number {
 
 const isDigit = (c: string | undefined) => c !== undefined && c >= '0' && c <= '9';
 
-/** Where the longest `TERM_NUMBER` ending at `end` starts, if one does. */
+/**
+ * Where the longest unsigned number ending at `end` starts, if one does: digits with an optional `.` and fraction
+ * (`5`, `5.`, `5.25`), or a fraction alone (`.25`), as a single term reads them.
+ */
 function termNumberEndingAt(text: string, end: number): number | undefined {
   let at = end;
+  if (text[at - 1] === '.') {
+    at--;
+    while (isDigit(text[at - 1])) at--;
+    return at === end - 1 ? undefined : at;
+  }
   while (isDigit(text[at - 1])) at--;
   if (at === end) return undefined;
   if (text[at - 1] !== '.') return at;
@@ -273,15 +288,13 @@ function termNumberEndingAt(text: string, end: number): number | undefined {
  * −57. Offsets have no meaning in a sum — 1K + 2degC is not a temperature —
  * so a term carrying one makes the whole value unreadable.
  */
-function compoundValue(names: [string, UnitEntry][], text: string): number {
-  const digits = text.match(new RegExp(TERM_NUMBER, 'g'));
-  if (!digits || digits.length !== names.length) return Number.NaN;
+function compoundValue(terms: readonly Term[], text: string): number {
   const sign = /^\s*[-\u2212]/.test(text) ? -1 : 1;
   let total = 0;
-  for (const [i, [, entry]] of names.entries()) {
+  for (const { number, unit: [, entry] } of terms) {
     const { factor, offset } = entryScale(entry);
     if (offset !== 0) return Number.NaN;
-    total += scaled(Number(digits[i]), factor);
+    total += scaled(Number(number), factor);
   }
   return sign * total;
 }
@@ -291,8 +304,14 @@ function unitNames(units: Readonly<UnitTable>): [string, UnitEntry][] {
   return Object.entries(units).filter(([n]) => n !== '').sort(([a], [b]) => b.length - a.length);
 }
 
-/** The longest unit name `text` ends with at `end` — exact case first, then any case. */
+/** The longest unit name `text` ends with at `end`, in any case; of names that long, one in its exact case first. */
 function unitEndingAt(text: string, end: number, named: readonly [string, UnitEntry][]): [string, UnitEntry] | undefined {
-  return named.find(([n]) => text.endsWith(n, end))
-    ?? named.find(([n]) => n.length <= end && text.slice(end - n.length, end).toLowerCase() === n.toLowerCase());
+  let folded: [string, UnitEntry] | undefined;
+  for (const entry of named) {
+    const [n] = entry;
+    if (folded !== undefined && n.length < folded[0].length) break;
+    if (text.endsWith(n, end)) return entry;
+    if (folded === undefined && n.length <= end && text.slice(end - n.length, end).toLowerCase() === n.toLowerCase()) folded = entry;
+  }
+  return folded;
 }

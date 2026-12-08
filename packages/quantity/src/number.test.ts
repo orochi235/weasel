@@ -113,7 +113,8 @@ describe('formatCompact', () => {
   it("writes the number in the locale's marks and digits, keeping a suffix parseNumber reads", () => {
     expect(formatCompact(40_000, 0, 'de-DE')).toBe('40,0K');
     expect(formatCompact(2.5, 1, 'de-DE')).toBe('2,5');
-    expect(formatCompact(-1500, 0, 'ar-EG')).toBe('−١٫٥٠K');
+    expect(formatCompact(-1500, 0, 'ar-EG')).toBe('\u061c−١٫٥٠K');
+    expect(formatCompact(-999, 0, 'ar-EG')).toBe('\u061c−٩٩٩');
     expect(parseNumber(formatCompact(-1500, 0, 'ar-EG'), undefined, 'ar-EG')).toBe(-1500);
   });
 
@@ -181,8 +182,9 @@ describe('parseNumber with units', () => {
     expect(parseNumber('2k', metricInCm)).toBe(2000);
   });
 
-  it('matches exact case first, then any case', () => {
+  it('matches the longest name in any case, exact case first among names that long', () => {
     expect(parseNumber('5CM', metricInCm)).toBe(5);
+    expect(parseNumber('2Cm', metricInCm)).toBe(2);
     expect(parseNumber('1M', { M: 1_000_000, m: 1 })).toBe(1_000_000);
     expect(parseNumber('1m', { M: 1_000_000, m: 1 })).toBe(1);
   });
@@ -205,6 +207,14 @@ describe('parseNumber with compound values', () => {
 
   it('reads a compound value with no space between terms', () => {
     expect(parseNumber('5ft3in', imperialInInches)).toBe(63);
+  });
+
+  it('reads terms whose unit names hold digits', () => {
+    expect(parseNumber('2m2 3cm2', { m2: 10_000, cm2: 1 })).toBe(20_003);
+  });
+
+  it('reads a term whose number ends in a decimal point, as a single term does', () => {
+    expect(parseNumber('5.ft 3in', imperialInInches)).toBe(63);
   });
 
   it('carries the leading sign across the whole value', () => {
@@ -244,6 +254,11 @@ describe('parseNumber with inch and foot marks', () => {
   it('reads the primes and the curly quotes a keyboard substitutes', () => {
     expect(parseNumber('5′ 3″', imperialInInches)).toBe(63);
     expect(parseNumber('5’ 3”', imperialInInches)).toBe(63);
+  });
+
+  it("reads a unit's catalog name wherever the unit is accepted", () => {
+    expect(parseNumber('2foot', imperialInInches)).toBe(24);
+    expect(parseNumber('5 foot 3 inch', imperialInInches)).toBe(63);
   });
 
   it('reads the names wherever a mark is what the field accepts', () => {
@@ -307,6 +322,8 @@ describe('parseNumber in a locale', () => {
     expect(parseNumber('۱٬۲۳۴٬۵۶۷٫۵', undefined, 'fa-IR')).toBe(1_234_567.5);
     expect(parseNumber('१२,३४,५६७.५', undefined, 'hi-IN-u-nu-deva')).toBe(1_234_567.5);
     expect(parseNumber('1234', undefined, 'ar-EG')).toBe(1234);
+    expect(parseNumber('١,٢٣٤.٥', undefined, 'ar-EG')).toBe(1234.5);
+    expect(parseNumber('𝟏,𝟐𝟑𝟒,𝟓𝟔𝟕.𝟓', undefined, 'en-US-u-nu-mathbold')).toBe(1_234_567.5);
   });
 
   it('does not take two-digit groups where the locale has none', () => {

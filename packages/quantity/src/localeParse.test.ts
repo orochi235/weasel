@@ -25,7 +25,13 @@ describe('currency text in a locale reads back', () => {
   it('honors a typed magnitude suffix', () => {
     expect(parseAs('$5k', currency('USD'))).toBe(5000);
     expect(parseAs('$2.5M', currency('USD'))).toBe(2_500_000);
+    expect(parseAs('$2.5 M', currency('USD'))).toBe(2_500_000);
     expect(parseAs('5k', currency('USD'))).toBe(5000);
+  });
+
+  it('reads an unfinished exponent as unreadable, not as a sign', () => {
+    expect(parseAs('$1e-', currency('USD'))).toBeNaN();
+    expect(parseAs('-$1e3', currency('USD'))).toBe(-1000);
   });
 
   it('reads a sign on either side of the symbol', () => {

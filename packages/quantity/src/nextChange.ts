@@ -53,9 +53,7 @@ export function nextChangeFor(q: Quantity, rate: number, fallback?: Display, opt
   const display = displayOf(q, fallback);
   const value = amount(q);
   if (rate === 0 || !Number.isFinite(value) || !Number.isFinite(rate)) return Infinity;
-  if (display !== undefined) {
-    const { kind, display: handed } = resolutionOf(display);
-    if (kind.nextChange) return kind.nextChange(value, rate, handed, contextFor(q, options));
-  }
+  const { kind, display: handed } = resolutionOf(display);
+  if (kind.nextChange) return kind.nextChange(value, rate, handed, contextFor(q, options));
   return searchedChange((v) => textOf(partsOf(retag(q, v), fallback, options)), value, rate);
 }

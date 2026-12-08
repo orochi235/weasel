@@ -191,6 +191,13 @@ export function unitSpellings(text: string): readonly string[] {
   return u === undefined ? [text] : spellingsOf(u);
 }
 
+/** Every text that finds the unit `text` names, its name included (`foot`, `ft`, `′`, …). Just `text` for a unit
+ *  the catalog does not know. */
+export function unitTexts(text: string): readonly string[] {
+  const u = catalogUnit(text);
+  return u === undefined ? [text] : [...new Set([text, ...keysOf(u)])];
+}
+
 /** Number text followed by the unit `text` names, as {@link unitSymbol} writes it: spaced when asked, unless the form attaches. */
 export function withUnit(number: string, text: string | undefined, options: UnitSymbolOptions & { space?: boolean } = {}): string {
   if (text === undefined || text === '') return number;
