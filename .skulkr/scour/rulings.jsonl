@@ -1491,3 +1491,4 @@
 {"area":"labkit.config.nodes","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D18","ruling":"fixed","why":"already fixed: prefReader's unsetValue reads an empty clearable leaf as undefined","in":"d8b9fbd71a","date":"2026-12-08T19:05:47.478Z"}
 {"area":"guides.layout.strategies","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"dismiss","why":"docs/unruled.md rules it: quadtree gives an oversized child the whole container, left as is","date":"2026-12-08T19:23:37.758Z"}
 {"area":"ui.components.actions","commit":"ed4dd0ac160240077f6f106bcdecda0cf0a67d38","id":"D3","ruling":"fixed","why":"already fixed: ActionButton forwards refs through attachRef","in":"94cee00266","date":"2026-12-08T19:39:26.756Z"}
+{"area":"ui.components.actions","commit":"ed4dd0ac160240077f6f106bcdecda0cf0a67d38","id":"D8","ruling":"fixed","why":"already fixed: itemEnabledFor asks enabled at params.world","in":"854ef696c8","date":"2026-12-08T19:39:34.382Z"}
