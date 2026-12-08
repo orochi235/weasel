@@ -132,6 +132,8 @@ Owner tags, after the priority (2026-10-26):
   the probe README and `bake.ts`, or on 2027-01-31 with no driver Safari's cursor follows, delete it.
 
 ---
+- **(P3) [agent] routing: sibling `useContributions` callers hide each other's offhand holds** (2026-12-07). Scour routing D44, ruled filed: each `useOffhandAction` caller registers its own `tool.offhand` descriptor, and the actions registry answers only the newest, so under one `<ActionsProvider>` a second canvas's L-held loupe hides the first's Space-held hand until it unmounts. Either merge every live caller's bindings into one action whose invoker engages the tool in the caller that declared it, or give each caller its own id, keeping `tool.offhand.<toolId>` as the override id. Closes when two callers under one provider both engage their hold tools, with a test.
+- **(P3) [agent] routing: `browserReservedChord` misses chords named by a non-Latin letter** (2026-12-07). Scour routing.interactions D33, ruled filed: `keysOf` in `browserReservedKeys.ts` reads a spec's `key` literally, so a Mod+`к` binding reads as free though on a Russian layout the same press is the browser's Ctrl+R. Map each letter of the common non-Latin layouts (Cyrillic, Greek, Hebrew, Arabic) to the US key on its physical position before matching. Closes when Mod+`к` reports reload, with a test.
 
 ## Paths & booleans
 
