@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
-import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { createDispatcher, type Action, type ActionItem, type ActionsRegistry } from '@weasel-js/routing';
 import { useActionSettings, type ActionSettingsForm } from './useActionSettings';
 
@@ -42,5 +42,27 @@ describe('useActionSettings', () => {
     render(<ActionsProvider><Form action={ongoingWidth(runs)} grab={(f) => { form = f; }} /></ActionsProvider>);
     act(() => form!.onChange('width', 4));
     expect(runs).toEqual(['start {"width":4}', 'commit']);
+  });
+
+  it('settles on a read that builds an equal Date each time', () => {
+    const dated: Action = {
+      id: 'stamp',
+      label: 'Stamp',
+      invoker: { timing: 'immediate', run: () => {} },
+      settings: {
+        schema: { name: 'Stamp', children: {} },
+        read: () => ({ values: { at: new Date(0) } }),
+      },
+    };
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let form: ActionSettingsForm | null = null;
+    render(
+      <ActionsProvider>
+        <DepRegistryProvider><Form action={dated} grab={(f) => { form = f; }} /></DepRegistryProvider>
+      </ActionsProvider>,
+    );
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+    expect((form!.values.at as Date).getTime()).toBe(0);
   });
 });
