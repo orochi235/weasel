@@ -79,3 +79,16 @@ describe("a group's own test that reads from its group", () => {
     expect(featureOf(renamed).enableIf).toEqual({ from: 'group', path: 'enabled' });
   });
 });
+
+describe('a moved section whose own test reads from its group', () => {
+  it('follows its member re-keyed where it lands', () => {
+    const style = (children: object): PrefLeaf => ({ kind: 'object', name: 'Style', description: '', default: {}, children } as unknown as PrefLeaf);
+    const root: PrefGroup = { name: 'R', children: {
+      g: { name: 'G', children: { style: style({ s: { name: 'S', enableIf: { from: 'group', path: 'style.on' }, members: { on: flag('On') } } }) } },
+      h: { name: 'H', children: { style: style({ on: flag('Other') }) } },
+    } };
+    const { root: next, paths } = moveNodes(root, ['g/style/s'], { parentPath: 'h/style', index: 1 });
+    expect(Object.keys((nodeAt(next, paths[0]!) as { members: object }).members)).toEqual(['on2']);
+    expect((nodeAt(next, paths[0]!) as { enableIf?: unknown }).enableIf).toEqual({ from: 'group', path: 'style.on2' });
+  });
+});

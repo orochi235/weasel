@@ -135,7 +135,7 @@ function followedInCopies<R extends SchemaRoot>(root: R, next: R, from: readonly
   };
   for (const p of to) walk(nodeAt(next, p)!, p);
   const moves = from.flatMap((f, i) => valueMoves(root, f, next, to[i]!)).filter(([, at]) => !aliased.has(at));
-  const followed = rebaseValuePaths(next, moves, root);
+  const followed = rebaseValuePaths(next, moves, root, from.map((f, i) => [f, to[i]!] as const));
   if (followed === next) return next;
   return editChildren(next, to.length > 0 ? parentPath(to[0]!) : null, (kids) => {
     const kept: ChildMap = { ...kids };

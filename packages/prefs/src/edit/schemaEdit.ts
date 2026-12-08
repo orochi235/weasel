@@ -70,7 +70,8 @@ export function removeNodes<R extends SchemaRoot>(root: R, paths: readonly strin
 /** `root` with the node at `path` keyed `next`, and every value path that named it rebased. */
 export function renameKey<R extends SchemaRoot>(root: R, path: string, next: string): R {
   const renamed = rekeyed(root, path, next);
-  return renamed === root ? root : rebaseValuePaths(renamed, valueMoves(root, path, renamed, joinPath(parentPath(path), next)), root);
+  const to = joinPath(parentPath(path), next);
+  return renamed === root ? root : rebaseValuePaths(renamed, valueMoves(root, path, renamed, to), root, [[path, to]]);
 }
 
 /** `root` with the node at `path` under the key `next`, where it sat; no value path held anywhere follows it. */
@@ -122,7 +123,8 @@ export function moveNodes<R extends SchemaRoot>(
 ): { root: R; from: string[]; paths: string[] } {
   const moved = shiftNodes(root, paths, target);
   if (moved.root === root) return moved;
-  return { ...moved, root: rebaseValuePaths(moved.root, moved.from.flatMap((f, i) => valueMoves(root, f, moved.root, moved.paths[i]!)), root) };
+  const rows = moved.from.map((f, i) => [f, moved.paths[i]!] as const);
+  return { ...moved, root: rebaseValuePaths(moved.root, rows.flatMap(([f, t]) => valueMoves(root, f, moved.root, t)), root, rows) };
 }
 
 /** {@link moveNodes} as far as the tree goes: no value path held anywhere follows a moved node. */
