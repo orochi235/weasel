@@ -318,4 +318,14 @@ describe('createExtensionRegistry', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     expect(child.get('x')).toBe('v');
   });
+
+  it('keeps the place of an id a child overrides when the parent releases it', () => {
+    const parent = make();
+    const child = make(parent);
+    const release = parent.register('x', 'p');
+    child.register('y', 'b');
+    child.register('x', 'c', { replace: true });
+    release();
+    expect(child.entries().map((e) => e.key)).toEqual(['x', 'y']);
+  });
 });

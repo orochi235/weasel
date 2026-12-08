@@ -301,11 +301,13 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
         return createRelease(id, lean.holding);
       }
       if (have !== undefined && !same(have, value) && !opts.replace) throw new ExtensionConflictError(kind, id);
+      if (foreignParent) seeParent();
+      // An id already resolved keeps the place it has, so the parent dropping it later moves nothing.
+      const place = orderOf(id);
       const next: Holding = { token: {}, count: 1 };
       held.set(id, next);
       leans?.drop(id);
-      if (foreignParent) seeParent();
-      if (!since.has(id)) since.set(id, nextOrder++);
+      if (!since.has(id)) since.set(id, place ?? nextOrder++);
       store.set(id, value, opts.source !== undefined ? { source: opts.source } : undefined);
       return createRelease(id, next);
     },
