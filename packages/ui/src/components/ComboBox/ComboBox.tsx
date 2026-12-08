@@ -133,7 +133,18 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     ...rest
   } = hold.rest;
 
-  useMemo(() => options !== undefined && assertDistinctValues('ComboBox', options.map((o) => o.value)), [options]);
+  const rows = useMemo(() => {
+    if (options === undefined) return undefined;
+    assertDistinctValues('ComboBox', options.map((o) => o.value));
+    return options.map((o) => (
+      <ComboBoxItem
+        key={elementKeyFor(o.value)} id={o.value} textValue={o.textValue} disabled={o.disabled} icon={o.icon}
+        description={o.description} disabledReason={o.disabledReason}
+      >
+        {o.label}
+      </ComboBoxItem>
+    ));
+  }, [options]);
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
   // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports
@@ -193,16 +204,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
             onClickCapture={pressing}
             renderEmptyState={() => (loadError !== null || loading ? null : <div className={s.empty}>{emptyLabel}</div>)}
           >
-            {options !== undefined
-              ? options.map((o) => (
-                  <ComboBoxItem
-                    key={elementKeyFor(o.value)} id={o.value} textValue={o.textValue} disabled={o.disabled} icon={o.icon}
-                    description={o.description} disabledReason={o.disabledReason}
-                  >
-                    {o.label}
-                  </ComboBoxItem>
-                ))
-              : children}
+            {rows ?? children}
           </RACListBox>
         </Popover>
       )}
@@ -254,23 +256,24 @@ function ComboBoxFrame({
     // React Aria commits on Tab as it does on Enter, and only on a plain press of either, never a repeat.
     if ((e.key !== 'Enter' && e.key !== 'Tab') || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (held) return;
-    const focused = state?.isOpen ? state.selectionManager.focusedKey : null;
-    // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
-    if (focused != null && isHeldKey(state!.collection, focused)) {
-      if (e.key === 'Enter') e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    if (focused != null) {
-      const row = state!.collection.getItem(focused)?.props;
+    const open = state?.isOpen ? state : null;
+    const focused = open?.selectionManager.focusedKey ?? null;
+    if (open && focused != null) {
+      // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
+      if (isHeldKey(open.collection, focused)) {
+        if (e.key === 'Enter') e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      const row = open.collection.getItem(focused)?.props;
       // React Aria runs the row's action, or follows its link, and selects nothing.
       if (row?.onAction || row?.href) return;
       pickRef.current = true;
-      if (state!.selectionManager.isSelected(focused)) repickRef.current = focused;
+      if (open.selectionManager.isSelected(focused)) repickRef.current = focused;
       return;
     }
     // React Aria commits on a Tab only while the list is open.
-    if (e.key === 'Tab' && !state?.isOpen) return;
+    if (e.key === 'Tab' && !open) return;
     const text = e.currentTarget.value;
     if (text !== '') onCommitText?.(text);
   };
