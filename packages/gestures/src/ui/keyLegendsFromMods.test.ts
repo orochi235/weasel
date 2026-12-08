@@ -144,6 +144,10 @@ describe('keyLegendFromKey — named keys', () => {
     expect(keyLegendFromKey('k', { platform: 'windows' })).toEqual({ label: 'K' });
   });
 
+  it('uppercases one character spelled with a combining mark, as its precomposed form', () => {
+    expect(keyLegendFromKey('e\u0301', { platform: 'macos' }).label.normalize('NFC')).toBe('É');
+  });
+
   it('passes unknown multi-character keys through unchanged', () => {
     expect(keyLegendFromKey('F1', { platform: 'macos' })).toEqual({ label: 'F1' });
     expect(keyLegendFromKey('NumLock', { platform: 'windows' })).toEqual({ label: 'NumLock' });
