@@ -199,6 +199,13 @@ describe('binding targets gate on the widget claim set', () => {
     expect(kindOfFor('drag')(null)).toBe(false);
   });
 
+  it('declines a hit on a widget disposed or taken off its HUD since the press', () => {
+    const widget = stubWidget([]);
+    const hud = { widgets: () => [] as Widget[] } as unknown as Hud;
+    expect(kindOfFor('drag')({ kind: HUD_AFFORDANCE_KIND, payload: { widget, hud } })).toBe(false);
+    expect(kindOfFor('click')({ kind: HUD_AFFORDANCE_KIND, payload: { widget: { ...widget, disposed: true } } })).toBe(false);
+  });
+
   it('every target declares that it reads the affordance', () => {
     for (const b of createHudContribution().bindings!) {
       const kindOf = (b.spec as { target: { kindOf: { readsAffordance?: boolean } } }).target.kindOf;

@@ -64,7 +64,7 @@ function liveWidgetIn(affordance: unknown): Widget | null {
 function hudHitClaiming(gesture: ClaimableGesture): TargetPredicate {
   return hitPredicate((hit) => {
       if (!isHudHit(hit)) return false;
-      const widget = widgetIn(hit);
+      const widget = liveWidgetIn(hit);
       return widget !== null && claimsOf(widget).includes(gesture);
   });
 }
