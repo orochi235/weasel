@@ -1213,6 +1213,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## ui, prefs, and theme
 
+- 2026-12-08 (the fixer's call, scour fix 401): a scope read's fallback (`absent`, a leaf's `default`) is read as it
+  is, never resolved as a split value, though it be a `PrefScope`: `prefScopeValue`, a store's reads, conditions, and
+  its CSS all stop there. Resolving such a fallback once under the same selection, as a secondary default, was the
+  alternative.
 - 2026-12-07 (my call, scour fix 370): a prefs schema key is any JavaScript identifier, in any script (`颜色`,
   `цвет`), not only an ASCII one, so the schema editor makes a key from a name written in a non-Latin script and
   takes one typed. Keeping keys ASCII would leave such a name with no key made from it.
