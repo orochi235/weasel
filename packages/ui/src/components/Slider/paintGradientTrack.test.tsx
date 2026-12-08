@@ -70,6 +70,14 @@ describe('paintGradientTrack', () => {
     expect(bg).not.toMatch(/left 0 \//);
   });
 
+  it('keeps the span between the ends clear when activeRange gives them high end first', () => {
+    const railed: TrackCtx = { ...ctx, fractionToPosition: (f) => `rail(${f})` };
+    const renderTrack = paintGradientTrack({ gradient: () => '#888', samples: 2, activeRange: [0.75, 0.25] });
+    const bg = (renderTrack(railed) as ReactElement<{ style: CSSProperties }>).props.style.background as string;
+    expect(bg).toMatch(/left 0 \/ rail\(0\.25\) 100%/);
+    expect(bg).toMatch(/right 0 \/ calc\(100% - rail\(0\.75\)\) 100%/);
+  });
+
   it('omits overlays when activeRange covers full range', () => {
     const renderTrack = paintGradientTrack({
       gradient: () => '#888',
