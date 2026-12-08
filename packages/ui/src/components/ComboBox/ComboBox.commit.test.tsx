@@ -39,4 +39,14 @@ describe('what a ComboBox commits', () => {
     expect(onSelectionChange).not.toHaveBeenCalled();
     expect(onCommit).not.toHaveBeenCalled();
   });
+
+  it('commits no text on a modified or repeated Enter, which React Aria does not commit', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<ComboBox label="Part" options={OPTIONS} allowsCustomValue onCommit={onCommit} />);
+    await user.tab();
+    await user.keyboard('3001{Control>}{Enter}{/Control}');
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter', repeat: true });
+    expect(onCommit).not.toHaveBeenCalled();
+  });
 });

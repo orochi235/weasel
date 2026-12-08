@@ -248,8 +248,8 @@ function ComboBoxFrame({
       if (e.key === 'Enter') e.stopPropagation();
       return;
     }
-    // React Aria commits on Tab as it does on Enter.
-    if (e.key !== 'Enter' && e.key !== 'Tab') return;
+    // React Aria commits on Tab as it does on Enter, and only on a plain press of either, never a repeat.
+    if ((e.key !== 'Enter' && e.key !== 'Tab') || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (held) return;
     const focused = state?.isOpen ? state.selectionManager.focusedKey : null;
     // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
