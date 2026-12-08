@@ -80,14 +80,14 @@ export function formOf(value: unknown): Form | undefined {
   if (value.from !== undefined && value.from !== 'item' && value.from !== 'group') return undefined;
   if (value.is !== undefined && !isValue(value.is)) return undefined;
   if (value.isNot !== undefined && !isValue(value.isNot)) return undefined;
-  if (value.in !== undefined && !(Array.isArray(value.in) && value.in.every(isValue))) return undefined;
+  if (value.in !== undefined && !(Array.isArray(value.in) && Array.from(value.in).every(isValue))) return undefined;
   return ORDERINGS.every((op) => value[op] === undefined || Number.isFinite(value[op])) ? 'test' : undefined;
 }
 
-/** The conditions directly inside a combinator; none for a test. */
+/** The conditions directly inside a combinator, a hole in its array as `undefined`; none for a test. */
 export function partsOf(condition: unknown, form: Form): readonly unknown[] {
   const held = condition as Record<string, unknown>;
-  return form === 'test' ? [] : form === 'not' ? [held.not] : (held[form] as unknown[]);
+  return form === 'test' ? [] : form === 'not' ? [held.not] : Array.from(held[form] as unknown[]);
 }
 
 /** Whether `value` is a well-formed condition, all the way down. */
