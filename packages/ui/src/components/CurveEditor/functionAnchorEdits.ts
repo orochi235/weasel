@@ -218,7 +218,11 @@ export function withAnchorNudged(
     x: p.x + move.dx * Math.sign(range.xMax - range.xMin) * (xHi - xLo) * KEY_STEP_FRACTION,
     y: p.y - move.dy * (range.yMax - range.yMin) * KEY_STEP_FRACTION,
   }, range, rules);
-  const moved = next.points[index];
-  if (moved.x === p.x && moved.y === p.y) return null;
-  return { ...next, activeIndex: null };
+  // The axis the key does not step stays put, though the drag's rules would pull it into place.
+  const x = move.dx === 0 ? p.x : next.points[index].x;
+  const y = move.dy === 0 ? p.y : next.points[index].y;
+  if (x === p.x && y === p.y) return null;
+  const points = next.points.slice();
+  points[index] = { ...points[index], x, y };
+  return { ...next, points, activeIndex: null };
 }

@@ -177,3 +177,11 @@ describe('a press on a strict curve a gap and a half from an anchor', () => {
     expect(next.points[1].x).toBe(0.0015);
   });
 });
+
+describe('a vertical arrow on a strict anchor between close neighbors', () => {
+  it('leaves its x where it was', () => {
+    const rules = anchorRulesFor({ constrain: 'function' });
+    const next = withAnchorNudged(state([0.5, 0.5002, 0.501]), 1, { dx: 0, dy: -1 }, { xMin: 0, xMax: 1, yMin: 0, yMax: 1 }, rules)!;
+    expect(next.points[1].x).toBe(0.5002);
+  });
+});
