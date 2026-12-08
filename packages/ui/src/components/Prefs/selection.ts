@@ -165,7 +165,8 @@ export interface SelectionRoot {
 
 /**
  * Props for a form's root element: they scroll `shown` into view each time the last of `selected` changes, and
- * report the row or group the reader presses or focuses into, a group's rail entry included.
+ * report the row or group the reader presses or focuses into, a group's rail entry included. `selected` names
+ * each mark by the path its row carries (a pair's row by its first leaf), as a press reports it.
  */
 export function useSelectedRow(
   selected: readonly string[],

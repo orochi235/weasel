@@ -144,13 +144,13 @@ export const PatternFillPaint: Story = {
   },
 };
 
-/** What `marked` marks: the Position row, which `pose.y` shares with `pose.x`, and the Appearance section,
- *  named by its own key. A press on a row or on a section's heading selects it, and Cmd or Ctrl on a press adds
- *  it or takes it out. */
+/** What `marked` marks: the Position row, by `pose.x`, the path `onMark` reports for the row it shares with `pose.y`,
+ *  and the Appearance section, named by its own key. A press on a row or on a section's heading selects it, and Cmd
+ *  or Ctrl on a press adds it or takes it out. */
 export const SelectedRows: Story = {
   args: Shape.args,
   render: function SelectedRowsStory(args) {
-    const [selected, setSelected] = useState<readonly string[]>(['pose.y', 'appearance']);
+    const [selected, setSelected] = useState<readonly string[]>(['pose.x', 'appearance']);
     return (
       <Panel
         {...args}

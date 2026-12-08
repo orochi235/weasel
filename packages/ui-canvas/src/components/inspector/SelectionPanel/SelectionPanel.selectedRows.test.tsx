@@ -100,6 +100,16 @@ describe('a paired row', () => {
     expect(onSelect).toHaveBeenLastCalledWith('data.stroke.cap', { toggle: true });
   });
 
+  it('counts as marked on a press when marked through its second leaf', () => {
+    const onSelect = vi.fn();
+    panel(['pose.y', 'data.tint'], onSelect);
+    // A press on one of several marked rows waits for its click, since it may start a drag of them all.
+    fireEvent.pointerDown(screen.getByText('Position'));
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Position'));
+    expect(onSelect).toHaveBeenLastCalledWith('pose.x', { toggle: false });
+  });
+
   it('is scrolled to when a leaf of it is selected from outside', () => {
     const scrolled: Array<string | null> = [];
     const original = Element.prototype.scrollIntoView;

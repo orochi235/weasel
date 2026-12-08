@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { UnitScope } from '@weasel-js/quantity';
-import { useLatest } from '@weasel-js/react';
+import { useLatest, useStableByContent } from '@weasel-js/react';
 import {
   asNodeId,
   nodeTraitsOf,
@@ -31,7 +31,7 @@ import { sectionsInScopes } from './scopes';
 import { PanelMarksContext, panelMarkedPaths, type PanelMarks } from '@weasel-js/ui/components/PanelCells';
 import s from './SelectionPanel.module.css';
 import { holdScope, type HoldProps } from '@weasel-js/ui/components/Disabled';
-import { compositeKey } from '@weasel-js/registry';
+import { compositeKey, sameList } from '@weasel-js/registry';
 
 
 
@@ -158,10 +158,14 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
   warnUnwritable(kinds, panelLeaves);
   const leaves = new Map(panelLeaves.map(({ path, leaf }) => [path, leaf] as const));
   const fields = prefFieldChoices({ name: '', members: Object.fromEntries(leaves) });
-  const shown = panelMarkedPaths(sections, props.marked ?? NO_MARKS, renderers, (path, union) => variantFor(records, path, union));
+  const shown = useStableByContent(
+    panelMarkedPaths(sections, props.marked ?? NO_MARKS, renderers, (path, union) => variantFor(records, path, union)),
+    sameList,
+  );
   const asked = (props.marked ?? NO_MARKS).at(-1) ?? null;
   const marks: PanelMarks = { selected: shown, lead: shown.at(-1) ?? null, asked, ...(props.markHidden ? { hidden: scope.hidden } : {}) };
-  const rowSelection = useSelectedRow(props.marked ?? NO_MARKS, marks.lead ?? null, props.onMark);
+  // Rows report the paths they carry, so a press is checked against the marks as rows, not as given.
+  const rowSelection = useSelectedRow(shown, marks.lead ?? null, props.onMark);
   const { settles, textWaitMs } = useParamsPolicy('panel');
 
   if (nodes.length === 0) {

@@ -240,7 +240,7 @@ function PrefsFormBody(props: PrefsFormProps) {
     [root, selected],
   );
   const lead = shown.at(-1) ?? null;
-  const selection = useSelectedRow(selected, lead, props.onSelect);
+  const selection = useSelectedRow(shown, lead, props.onSelect);
   const split = useSplitRows(props, schema, props.over);
   const { settles, textWaitMs } = useParamsPolicy('form');
   const stateAt = useMemo(
