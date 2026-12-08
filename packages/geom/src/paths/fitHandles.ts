@@ -120,18 +120,25 @@ function flatten(a: Point, cp1: Point, cp2: Point, e: Point, out: Float64Array):
  * `to`, both interleaved `x, y` and running the same way; it stops early,
  * with a figure above `bound`, once one is farther than that. Each point
  * looks forward from where the last one landed. Unevenly spaced samples
- * can skip any number of edges.
+ * can skip any number of edges, so every edge after it is in reach; a block
+ * of edges whose bounding box lies no nearer than the best so far is passed.
  */
 function worstFromPolyline(from: Float64Array, to: Float64Array, bound: number): number {
   const edges = to.length / 2 - 1;
+  const boxes = edgeBlockBoxes(to, edges);
   const limit = bound * bound;
   let hint = 0, worst = 0;
   for (let i = 2; i < from.length - 2; i += 2) {
     const px = from[i], py = from[i + 1];
     let near = Infinity, at = hint;
-    for (let j = hint; j < edges; j++) {
-      const d = pointSegmentDistance2(px, py, to[2 * j], to[2 * j + 1], to[2 * j + 2], to[2 * j + 3]);
-      if (d < near) { near = d; at = j; }
+    for (let j = hint; j < edges;) {
+      const block = (j / BLOCK) | 0;
+      const end = Math.min(edges, (block + 1) * BLOCK);
+      if (boxDistance2(px, py, boxes, block) >= near) { j = end; continue; }
+      for (; j < end; j++) {
+        const d = pointSegmentDistance2(px, py, to[2 * j], to[2 * j + 1], to[2 * j + 2], to[2 * j + 3]);
+        if (d < near) { near = d; at = j; }
+      }
     }
     hint = at;
     if (near > worst) {
@@ -140,4 +147,31 @@ function worstFromPolyline(from: Float64Array, to: Float64Array, bound: number):
     }
   }
   return Math.sqrt(worst);
+}
+
+/** Edges per bounding box {@link worstFromPolyline} tests before the edges in it. */
+const BLOCK = 8;
+
+/** Each run of {@link BLOCK} edges' bounding box, as `minX, minY, maxX, maxY`. */
+function edgeBlockBoxes(to: Float64Array, edges: number): Float64Array {
+  const blocks = Math.ceil(edges / BLOCK);
+  const boxes = new Float64Array(4 * blocks);
+  for (let b = 0; b < blocks; b++) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let k = b * BLOCK, last = Math.min(edges, (b + 1) * BLOCK); k <= last; k++) {
+      const x = to[2 * k], y = to[2 * k + 1];
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+    boxes[4 * b] = x0; boxes[4 * b + 1] = y0; boxes[4 * b + 2] = x1; boxes[4 * b + 3] = y1;
+  }
+  return boxes;
+}
+
+function boxDistance2(px: number, py: number, boxes: Float64Array, b: number): number {
+  const dx = Math.max(boxes[4 * b] - px, 0, px - boxes[4 * b + 2]);
+  const dy = Math.max(boxes[4 * b + 1] - py, 0, py - boxes[4 * b + 3]);
+  return dx * dx + dy * dy;
 }
