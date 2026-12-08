@@ -9,7 +9,7 @@ import {
   useMountedHistory,
 } from '../trial/trialHistory';
 import { REDO_SHORTCUT, UNDO_SHORTCUT } from '../undo/useUndoKeys';
-import type { ChordTarget } from './labChords';
+import type { ChordTarget, LabChord } from './labChords';
 import type { LabProps } from './labProps';
 
 const NO_INSTRUMENTS: InstrumentList = [];
@@ -60,9 +60,12 @@ function historyItems(
   ];
 }
 
+const HISTORY_CHORDS: ReadonlySet<LabChord> = new Set(['undo', 'redo']);
+
 /** The lab's Undo and Redo chords, stepping `history`. */
 function historyChords(history: TrialHistorySource): ChordTarget {
   return {
+    chords: HISTORY_CHORDS,
     can: (chord) => (chord === 'undo' ? history.canUndo() : chord === 'redo' && history.canRedo()),
     run: (chord) => {
       if (chord === 'undo') history.undo();
