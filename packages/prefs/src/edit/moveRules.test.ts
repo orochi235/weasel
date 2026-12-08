@@ -22,3 +22,18 @@ describe('moving an aliased setting', () => {
     expect(moveProblem(base, ['speed'], { parentPath: 'options', index: 0 })).toBeNull();
   });
 });
+
+describe('moving among integer keys, which an object always lists first', () => {
+  const root: PrefGroup = { name: 'R', children: { g: { name: 'G', children: { 2025: num('Then'), current: num('Now') } } } };
+
+  it('is refused where a number key would sit after a named one', () => {
+    expect(moveProblem(root, ['g/2025'], { parentPath: 'g', index: 2 })).toMatch(/"2025" cannot sit after "current"/);
+    expect(() => moveNodes(root, ['g/2025'], { parentPath: 'g', index: 2 })).toThrow(/cannot sit after/);
+    expect(() => moveNodes(root, ['g/current'], { parentPath: 'g', index: 0 })).toThrow(/cannot sit after/);
+  });
+
+  it('is taken where the order holds', () => {
+    expect(moveProblem(root, ['g/current'], { parentPath: 'g', index: 2 })).toBeNull();
+    expect(moveNodes(root, ['g/2025'], { parentPath: 'g', index: 0 }).root).toBe(root);
+  });
+});

@@ -38,4 +38,11 @@ describe('treeDropRulesFor a schema with an alias', () => {
     expect(rules.takesDrag(['speed'], 'options', 'move', null, 0)).toBe(false);
     expect(rules.takesDrag(['speed'], 'g', 'move', null, 1)).toBe(true);
   });
+
+  it('offers no place that would list a number key after a named one', () => {
+    const years = { name: 'R', children: { g: { name: 'G', children: { 2025: num('Then'), current: num('Now') } } } } as PrefGroup;
+    const yearRules = treeDropRulesFor(years, VALUE_LINKS, undefined, true);
+    expect(yearRules.takesDrag(['g/2025'], 'g', 'move', null, 2)).toBe(false);
+    expect(yearRules.takesDrag(['g/current'], 'g', 'move', null, 2)).toBe(true);
+  });
 });

@@ -1,6 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefLeaf } from '../index';
-import { aliasesOf, moveProblem } from './moveRules';
+import { aliasesOf, moveProblem, orderProblem } from './moveRules';
 import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueLeafKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, isUnder, joinPath, keyOf, nodeAt, outermost, parentPath,
@@ -103,7 +103,8 @@ export function setAttribute<R extends SchemaRoot>(root: R, path: string | null,
  * moved path travels with it. A moved key that collides with one {@link keysTakenAt} gives for the target parent is
  * renamed with {@link uniqueKey}. Returns the
  * tree, `root` itself when nothing ends up anywhere new, and each moved node's old path in `from` beside its new
- * one in `paths`. Throws where {@link moveProblem} finds the move would leave an alias showing nothing.
+ * one in `paths`. Throws where {@link moveProblem} refuses the move: it would leave an alias showing nothing, or put
+ * keys in an order no object keeps.
  */
 export function moveNodes<R extends SchemaRoot>(
   root: R, paths: readonly string[], target: SchemaTarget,
@@ -116,7 +117,8 @@ export function moveNodes<R extends SchemaRoot>(
   return { ...moved, root: rebaseValuePaths(moved.root, rows.flatMap(([f, t]) => valueMoves(root, f, moved.root, t)), root, rows) };
 }
 
-/** {@link moveNodes} as far as the tree goes: no value path held anywhere follows a moved node. */
+/** {@link moveNodes} as far as the tree goes: no value path held anywhere follows a moved node. Throws where the moved
+ *  keys would sit in an order no object keeps (see {@link orderProblem}). */
 export function shiftNodes<R extends SchemaRoot>(
   root: R, paths: readonly string[], target: SchemaTarget,
 ): { root: R; from: string[]; paths: string[] } {
@@ -153,6 +155,10 @@ export function shiftNodes<R extends SchemaRoot>(
       out.push(joinPath(dest, key));
       return [key, node];
     });
+    const wanted = Object.keys(kids);
+    wanted.splice(Math.max(0, Math.min(target.index - shift, wanted.length)), 0, ...entries.map(([key]) => key));
+    const disorder = orderProblem(wanted);
+    if (disorder !== null) throw new Error(`schemaEdit: ${disorder}`);
     return insertAt(kids, entries, target.index - shift);
   });
   const from = moving.map((m) => m.path);
