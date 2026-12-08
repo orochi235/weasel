@@ -5,7 +5,10 @@ import { TileTextures } from './TileTextures';
 import { BakedTiles } from './bakeTile';
 
 // What a bake draws is not under test: only what it holds.
-vi.mock('../drawStream', () => ({ drawStream: () => {} }));
+vi.mock('../drawStream', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../drawStream')>(),
+  drawStream: () => {},
+}));
 
 describe('BakedTiles.begin', () => {
   it('frees its own scratch buffer when the opening clear throws', () => {
