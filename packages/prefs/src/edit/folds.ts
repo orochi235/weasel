@@ -24,9 +24,10 @@ export function foldablePaths(root: SchemaRoot): string[] {
  * The open rows after an undo or redo from `before`: `open`, and each row the step brought back that was open
  * when its schema was last shown (`was`). A re-keyed or moved group comes back under a path `open` has let go of.
  */
-export function openAfterStep(open: ReadonlySet<string>, before: SchemaRoot, was: ReadonlySet<string> | undefined): Set<string> {
+export function openAfterStep(open: ReadonlySet<string>, before: SchemaRoot, was: ReadonlySet<string> | undefined, after?: SchemaRoot): Set<string> {
   const had = new Set(foldablePaths(before));
-  return new Set([...open, ...[...(was ?? [])].filter((path) => !had.has(path))]);
+  const live = after && new Set(foldablePaths(after));
+  return new Set([...open, ...[...(was ?? [])].filter((path) => !had.has(path))].filter((path) => !live || live.has(path)));
 }
 
 /** Where the rows a reader folded in each asset's structure tree are kept. */
