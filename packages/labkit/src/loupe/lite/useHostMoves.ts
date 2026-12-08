@@ -1,6 +1,8 @@
 import { useLatest } from '@weasel-js/react';
-import { type RefObject, useEffect } from 'react';
+import { type RefObject, useContext, useEffect } from 'react';
+import { LabContext } from '../../lab/LabContext';
 import { observeLater } from '../../surface/observeLater';
+import type { Remeasurable } from '../lens/useLensRemeasure';
 
 const CAPTURE = { capture: true, passive: true } as const;
 
@@ -31,4 +33,22 @@ export function useHostMoves(
       resized?.disconnect();
     };
   }, [host, on, movedRef]);
+}
+
+/**
+ * Routes a lens that is up over a lab's regions again whenever what lies under its still reticle can change: the
+ * host moving or resizing, and the lab's trials changing.
+ */
+export function useRoutedRemeasure(
+  routed: Remeasurable | null,
+  host: RefObject<HTMLElement | null>,
+  visible: boolean,
+): void {
+  const trials = useContext(LabContext)?.trials;
+  const on = visible && routed !== null;
+  useHostMoves(host, on, () => routed?.remeasure());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a change of trials can move what lies under the lens, and the effect's job is to re-run on it
+  useEffect(() => {
+    if (on) routed?.remeasure();
+  }, [on, routed, trials]);
 }

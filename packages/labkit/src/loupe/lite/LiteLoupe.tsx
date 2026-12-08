@@ -18,6 +18,7 @@ import { LoupeGestures } from './LoupeGestures';
 import { liteSourceOf } from './liteSource';
 import { useSecondLoupeWarning } from './secondLoupe';
 import { type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
+import { useRoutedRemeasure } from './useHostMoves';
 import { useLensDamage } from './useLensDamage';
 import { clientPointIn, useLitePlacement } from './useLitePlacement';
 import { useLiteSlot } from './useLiteSlot';
@@ -124,7 +125,8 @@ export function LiteLoupe({
   const reportLens = useLensDamage(liteOptions.hollow, liteOptions.onLens, hostLatest);
   const options = useResolvedLite(liteOptions, reportLens);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
-  const shows = source ?? (regions ? liteSourceOf(regions, options.mode) : null);
+  const routed = !source && regions ? liteSourceOf(regions, options.mode) : null;
+  const shows = source ?? routed;
 
   const sample = useCallback(
     (p: LoupePoint) => {
@@ -148,6 +150,7 @@ export function LiteLoupe({
     onPick: onPick ?? loupeSwitch?.pick,
   });
 
+  useRoutedRemeasure(routed, host, loupe.visible);
   const { center, width, height, factor, shape } = loupe.lens;
   const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
   const reticle = placement?.reticle ?? loupe.lens.shows;
