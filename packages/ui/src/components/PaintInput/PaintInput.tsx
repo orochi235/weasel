@@ -25,17 +25,22 @@ const NONE = 'none';
  *  in `opacity`; a hex alpha left in `color` multiplies with it when painted,
  *  so both fold in. */
 function solidHex8(paint: Paint): string {
-  const hex8 = toHex8((paint as { color: string }).color);
-  return withAlpha01(hex8.slice(0, 7), hexAlpha(hex8) * paintAlpha(paint));
+  return withAlpha01(toHex8((paint as { color: string }).color).slice(0, 7), solidAlpha(paint));
+}
+
+/** A solid paint's whole alpha, exact: its color's hex alpha times its `opacity`. */
+function solidAlpha(paint: Paint): number {
+  return hexAlpha(toHex8((paint as { color: string }).color)) * paintAlpha(paint);
 }
 
 /** `solid(color)` at the slider's own 1% resolution: the alpha arrives
- *  through a hex channel, which would turn 70% into 0.70196. */
-function solidFromField(color: string): Paint {
+ *  through a hex channel, which would turn 70% into 0.70196. An alpha byte
+ *  `prior` already shows was not moved, so `prior`'s exact alpha is kept. */
+function solidFromField(color: string, prior?: Paint): Paint {
   const paint = solid(color);
-  return paint.opacity === undefined
-    ? paint
-    : { ...paint, opacity: Math.round(paint.opacity * 100) / 100 };
+  if (paint.opacity === undefined) return paint;
+  if (prior !== undefined && paint.opacity === hexAlpha(solidHex8(prior))) return { ...paint, opacity: solidAlpha(prior) };
+  return { ...paint, opacity: Math.round(paint.opacity * 100) / 100 };
 }
 
 /** A paint's own discriminant. The solid member leaves `kind` off, and an
@@ -326,8 +331,8 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
         value={solidHex8(value)}
         alpha
         aria-label={ariaLabel}
-        onInput={(color) => onInput?.(solidFromField(color))}
-        onChange={(color) => appliedColor(onChange(solidFromField(color)))}
+        onInput={(color) => onInput?.(solidFromField(color, value))}
+        onChange={(color) => appliedColor(onChange(solidFromField(color, value)))}
         onCancel={onCancel}
       />
     );

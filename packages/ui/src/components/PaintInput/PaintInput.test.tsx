@@ -341,6 +341,15 @@ describe('PaintInput — solid opacity', () => {
     expect(opacitySlider().value).toBe('25');
   });
 
+  it('keeps an opacity finer than the slider\'s steps through a color edit that leaves it alone', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<PaintInput value={{ color: '#336699', opacity: 1 / 255 }} onChange={onChange} aria-label="Fill" />);
+    const input = screen.getByLabelText('Fill');
+    fireEvent.input(input, { target: { value: '#445566' } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenLastCalledWith({ color: '#445566', opacity: 1 / 255 });
+  });
+
   it('commits alpha into the opacity slot, not the hex', () => {
     const onChange = vi.fn();
     renderWithIcons(<PaintInput value={{ color: '#336699', opacity: 0.4 }} onChange={onChange} />);
