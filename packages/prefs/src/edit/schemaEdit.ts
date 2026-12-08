@@ -1,6 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, type PrefAlias } from '../index';
-import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueLeafKey } from './schemaKeys';
+import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueLeafKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, isUnder, joinPath, keyOf, nodeAt, outermost, parentPath,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -21,7 +21,7 @@ export function addNode<R extends SchemaRoot>(root: R, parent: string | null, ke
   const host = nodeAt(root, parent);
   checkFits(host, node);
   return editChildren(root, parent, (kids) => {
-    checkKey(keysTakenAt(root, parent, isPrefLeaf(node)), key, !!host && takesDottedKey(host, node));
+    checkKey(keysTakenAt(root, parent, isPrefLeaf(node)), key, !!host && takesDottedKey(host, node), undefined, holdsValue(node));
     checkMemberKeys(node, key, keysTakenAt(root, parent, true), panelScopeAt(root, parent));
     return insertAt(kids, [[key, node]], index ?? Object.keys(kids).length);
   });
@@ -80,7 +80,7 @@ export function rekeyed<R extends SchemaRoot>(root: R, path: string, next: strin
   const host = nodeAt(root, parentPath(path));
   const node = nodeAt(root, path);
   return editChildren(root, parentPath(path), (kids) => {
-    checkKey(keysTakenAt(root, parentPath(path), !!node && isPrefLeaf(node)), next, !!host && !!node && takesDottedKey(host, node), key);
+    checkKey(keysTakenAt(root, parentPath(path), !!node && isPrefLeaf(node)), next, !!host && !!node && takesDottedKey(host, node), key, !node || holdsValue(node));
     return Object.fromEntries(Object.entries(kids).map(([k, v]) => [k === key ? next : k, v]));
   });
 }
@@ -155,7 +155,7 @@ export function shiftNodes<R extends SchemaRoot>(
     const leafKeys: ChildMap = { ...keysTakenAt(lifted, dest, true) };
     const panel = panelScopeAt(lifted, dest);
     const entries: Array<[string, SchemaNode]> = moving.map((m) => {
-      const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, keyFor(destNode, m.node, m.key)) : claimTopSectionKey(taken, leafKeys, m.key, m.node, panel);
+      const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, keyFor(destNode, m.node, m.key), holdsValue(m.node)) : claimTopSectionKey(taken, leafKeys, m.key, m.node, panel);
       const node = claimLeafKeys(m.node, leafKeys, panel);
       setOwn(taken, key, node);
       setOwn(leafKeys, key, node);

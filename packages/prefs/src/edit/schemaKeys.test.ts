@@ -193,3 +193,16 @@ describe('keyFromName', () => {
     expect(keyFromName('— !')).toBe('');
   });
 });
+
+describe('a dotted key beside a leaf holding a value', () => {
+  const label = { kind: 'label', name: 'Stroke', description: '', default: undefined } as PrefLeaf;
+  const root: PrefSection = { name: 'R', members: {} };
+
+  it('is taken for a node that holds no value, in either order', () => {
+    const first = addNode(addNode(root, null, 'stroke', label), null, 'stroke.width', num('W'));
+    const second = addNode(addNode(root, null, 'stroke.width', num('W')), null, 'stroke', label);
+    expect(Object.keys(first.members).sort()).toEqual(Object.keys(second.members).sort());
+    expect(keyProblem({ 'stroke.width': num('W') }, 'stroke', true, undefined, false)).toBeNull();
+    expect(keyProblem({ 'stroke.width': num('W') }, 'stroke', true)).toMatch(/would hold its value inside/);
+  });
+});

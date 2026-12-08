@@ -1,6 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefAlias } from '../index';
-import { claimSectionKey, claimTopSectionKey, keyFor, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey, validKey } from './schemaKeys';
+import { claimSectionKey, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey, validKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, parentPath, pathOf,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -56,7 +56,7 @@ export function aliasNodes<R extends SchemaRoot>(root: R, paths: readonly string
   const next = editChildren(root, dest, (kids) => {
     const taken: ChildMap = { ...keysTakenAt(root, dest, true) };
     const entries: Array<[string, SchemaNode]> = made.map((m) => {
-      const key = uniqueLeafKey(taken, validKey(keyFor(destNode, m.alias, aliasKey(root, m.key))));
+      const key = uniqueLeafKey(taken, validKey(keyFor(destNode, m.alias, aliasKey(root, m.key))), holdsValue(m.alias));
       setOwn(taken, key, m.alias);
       out.push(joinPath(dest, key));
       return [key, m.alias];
@@ -93,7 +93,7 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
     const leafKeys: ChildMap = { ...keysTakenAt(root, dest, true) };
     const panel = panelScopeAt(root, dest);
     const leafKey = (key: string, node: SchemaNode, siblings: ChildMap): string => {
-      const free = uniqueLeafKey({ ...leafKeys, ...siblings }, key);
+      const free = uniqueLeafKey({ ...leafKeys, ...siblings }, key, holdsValue(node));
       setOwn(leafKeys, free, node);
       return free;
     };

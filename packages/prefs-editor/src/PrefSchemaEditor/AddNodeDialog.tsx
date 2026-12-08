@@ -17,6 +17,9 @@ export interface AddNodeDialogProps {
   taken: ChildMap;
   /** Whether the id may be a dotted path, as a pref's is where sections nest. */
   dottedKey?: boolean;
+  /** Whether a pref of the kind picker's value `kind` holds a value: one that holds none may take a dotted id around
+   *  or inside another pref's. Default: every kind holds one. */
+  holds?(kind: string): boolean;
   /** What a new pref may be: each kind, and each type by name. */
   kinds: readonly KindChoice[];
   onAdd(node: NewNode): void;
@@ -25,24 +28,24 @@ export interface AddNodeDialogProps {
 
 /** Asks for the least a new pref, group or section needs before it exists: a name, the id it is keyed by, and a pref's kind.
  *  The id follows the name until it is typed into. */
-export function AddNodeDialog({ what, taken, dottedKey, kinds, onAdd, onClose }: AddNodeDialogProps) {
+export function AddNodeDialog({ what, taken, dottedKey, holds, kinds, onAdd, onClose }: AddNodeDialogProps) {
   return (
     <Dialog open={what !== null} onOpenChange={(open) => { if (!open) onClose(); }}
       title={`Add ${what ?? 'pref'}`}>
       {what && (
-        <AddNodeForm key={what} what={what} taken={taken} dottedKey={dottedKey} kinds={kinds}
+        <AddNodeForm key={what} what={what} taken={taken} dottedKey={dottedKey} holds={holds} kinds={kinds}
           onAdd={onAdd} onClose={onClose} />
       )}
     </Dialog>
   );
 }
 
-function AddNodeForm({ what, taken, dottedKey, kinds, onAdd, onClose }: Omit<AddNodeDialogProps, 'what'> & { what: 'pref' | 'group' | 'section' }) {
+function AddNodeForm({ what, taken, dottedKey, holds, kinds, onAdd, onClose }: Omit<AddNodeDialogProps, 'what'> & { what: 'pref' | 'group' | 'section' }) {
   const [name, setName] = useState('');
   const [typedKey, setTypedKey] = useState<string | null>(null);
   const [kind, setKind] = useState<string | null>(null);
   const key = typedKey ?? keyFromName(name);
-  const problem = keyProblem(taken, key, dottedKey);
+  const problem = keyProblem(taken, key, dottedKey, undefined, kind === null || (holds?.(kind) ?? true));
   const missing = what === 'pref' && (name.trim() === '' || kind === null);
   const ready = problem === null && !missing;
   // Only once something has been typed: an empty form is not yet wrong.

@@ -4,6 +4,7 @@ import {
   addNode, blankGroup, blankSection, branchUnder, childrenOf, type CustomKinds, holdsPages, joinPath, keyOf, keysTakenAt,
   kindChoices, leafOf, nodeAt, parentPath, type PrefTypes, type SchemaNode, type SchemaRoot,
 } from '@weasel-js/prefs/edit';
+import { prefHoldsValue } from '@weasel-js/prefs';
 import type { NewNode } from './AddNodeDialog';
 import { ancestorsOf, type PaletteLanding } from './usePaletteDrop';
 
@@ -58,6 +59,7 @@ export function useNodeAdder(schema: SchemaRoot, lead: string | null, pageless: 
       onAdd: add,
       taken: keysTakenAt(schema, target.parent, adding === 'pref'),
       dottedKey: adding === 'pref' && branch === 'section',
+      holds: (kind: string) => prefHoldsValue(leafOf(kind, types, custom)),
       onClose: () => setAdding(null),
     },
   };
