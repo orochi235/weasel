@@ -86,6 +86,11 @@ function strokeFrom(deps: ActionDeps, start: Point) {
     text,
     shapes,
     dab({ to, scale }: Dab, params: KneadParams | undefined): void {
+      // A dab that moves nothing converts no text either.
+      if (strengthOf(params) === 0 || (to.x === at.x && to.y === at.y)) {
+        at = to;
+        return;
+      }
       const radius = worldRadius(scale, radiusOf(params));
       nodes.push(...text.convert((id, scene) =>
         brushMeetsBox(at, radius, drawnAabbOf(scene, id, shownNodeOf(scene, id)!.pose, scale ? { scale } : {}))));
