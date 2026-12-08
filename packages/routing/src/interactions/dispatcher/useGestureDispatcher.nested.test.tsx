@@ -23,8 +23,9 @@ function Root({ children }: { children: ReactNode }): ReactNode {
 type Kind = 'wheel' | 'contextMenu' | 'click' | 'pinch' | 'drop';
 
 /** A dispatcher on `surface` whose `kind` binding calls `run`, or binds nothing when `run` is absent. */
-function WheelOn({ surface, run, kind, spec }: {
+function WheelOn({ surface, run, kind, spec, wheelFirst }: {
   surface: RefObject<HTMLElement | null>; run?: () => void; kind: Kind; spec?: Action['defaultBinding'];
+  wheelFirst?: () => boolean;
 }): null {
   const registry = useActionsRegistry()!;
   useEffect(() => (run ? registry.register({
@@ -33,18 +34,19 @@ function WheelOn({ surface, run, kind, spec }: {
     defaultBinding: spec ?? { kind },
     invoker: { timing: 'immediate', run: () => run() },
   } satisfies Action) : undefined), [registry, run, kind, spec]);
-  useGestureDispatcher({ canvasRef: surface, actions: registry, entriesById: NO_ENTRIES });
+  useGestureDispatcher({ canvasRef: surface, actions: registry, entriesById: NO_ENTRIES, wheelFirst });
   return null;
 }
 
-function Nested({ outer, inner, kind = 'wheel', innerSpec }: {
+function Nested({ outer, inner, kind = 'wheel', innerSpec, outerFirst }: {
   outer: () => void; inner?: () => void; kind?: Kind; innerSpec?: Action['defaultBinding'];
+  outerFirst?: () => boolean;
 }): ReactNode {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLCanvasElement | null>(null);
   return (
     <div ref={outerRef}>
-      <WheelOn surface={outerRef} run={outer} kind={kind} />
+      <WheelOn surface={outerRef} run={outer} kind={kind} wheelFirst={outerFirst} />
       <Root>
         <WheelOn surface={innerRef} kind={kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
         <canvas ref={innerRef} />
@@ -220,5 +222,19 @@ describe('an OS drop on a surface nested in another', () => {
     expect((container.firstElementChild as HTMLElement).classList.contains('weasel-dropover')).toBe(true);
     act(() => { document.querySelector('canvas')!.dispatchEvent(dragEvent('drop')); });
     await waitFor(() => { expect(outer).toHaveBeenCalledTimes(1); });
+  });
+});
+
+describe('a wheel over a surface nested in one that asks for it first', () => {
+  it('goes to the outer surface alone while it asks, and to the inner one while it does not', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    let first = true;
+    render(<Root><Nested outer={outer} inner={inner} outerFirst={() => first} /></Root>);
+    wheel();
+    expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([1, 0]);
+    first = false;
+    wheel();
+    expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([1, 1]);
   });
 });

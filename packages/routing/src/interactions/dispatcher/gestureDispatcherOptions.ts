@@ -308,6 +308,13 @@ export interface UseGestureDispatcherOptions {
   channels?: DispatcherChannels;
 
   /**
+   * Whether a wheel that landed in a dispatcher surface nested inside this one is this one's to take first, asked
+   * per wheel. Omitted or false, the nested surface has it first and this one hears it only once that one has left
+   * it. A loupe whose lens is up over a nested camera answers true, so its magnify outranks the camera's zoom.
+   */
+  wheelFirst?: () => boolean;
+
+  /**
    * Routing for a canvas hosting more than one view: the non-root dispatch
    * records to choose between, read fresh per event, and the resolver that
    * chooses. Omit for a single view — then every event runs on the record the

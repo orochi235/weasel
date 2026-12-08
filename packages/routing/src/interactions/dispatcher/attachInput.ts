@@ -27,6 +27,8 @@ export interface InputSources
     Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'clicks' | 'controls'> {
   /** Every live dispatcher — what a cancel-everything has to reach. */
   dispatchers(): Dispatcher[];
+  /** Whether a wheel that landed in a nested surface is this one's to take first. */
+  wheelFirst(): boolean;
   /** Hear that `dispatchers` may answer differently. Returns the unsubscribe. */
   dispatchersChanged(listener: () => void): () => void;
   heldPointer(): ((feed: HeldPointerFeed | null) => void) | undefined;
@@ -117,7 +119,7 @@ export function attachInput(
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
   }
-  if (channels.wheel) listenWheel(listeners, canvas, wheelInput(core, pinch.live));
+  if (channels.wheel) listenWheel(listeners, canvas, wheelInput(core, pinch.live, src.wheelFirst));
   if (channels.pinch) {
     listeners.on(canvas, 'gesturestart', pinch.onGestureStart);
     listeners.on(canvas, 'gesturechange', pinch.onGestureChange);
