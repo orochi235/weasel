@@ -1,0 +1,270 @@
+{
+ "run": 391,
+ "area": "path-tools.pen.tool",
+ "commit": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T16:00:03.373Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts",
+      "packages/path-tools/src/pen/penContinuation.ts",
+      "packages/path-tools/src/pen/penJoin.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts",
+      "packages/core/src/canvas/SceneCanvas/PointerProviderIfRoot.tsx",
+      "packages/routing/src/ambient/PointerContext.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penActions.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/testing/penHarness.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/testing/penHarness.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/testing/penHarness.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/usePenTool.finish.test.tsx",
+      "packages/path-tools/src/pen/testing/penHarness.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penTrail.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penTrail.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penTrail.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/penTargets.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/path-tools/src/pen/penTargets.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pen/usePenTool.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 68bc68bf33 (guided)",
+     "sha": "68bc68bf33"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 68bc68bf33 (guided)",
+     "sha": "68bc68bf33"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 68bc68bf33 (guided)",
+     "sha": "68bc68bf33"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 68bc68bf33 (guided)",
+     "sha": "68bc68bf33"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 68bc68bf33 (guided)",
+     "sha": "68bc68bf33"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 68bc68bf33 (guided)",
+     "sha": "68bc68bf33"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 68bc68bf33 (guided)",
+     "sha": "68bc68bf33"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 68bc68bf33 (guided)",
+     "sha": "68bc68bf33"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 6a8b5841eb (guided)",
+     "sha": "6a8b5841eb"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 68bc68bf33 (guided)",
+     "sha": "68bc68bf33"
+    }
+   ],
+   "commits": 30,
+   "branch": "scour383-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 240,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5314,
+     "total": 5314
+    },
+    "gui": true,
+    "tip": "355f5df6e0fe9624782334a8a261497aca8f2c31"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 78.15603333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 383,
+   "area": "audio.voices"
+  },
+  {
+   "run": 384,
+   "area": "forge.shell.loupe.lenses"
+  },
+  {
+   "run": 385,
+   "area": "geom.paths.fairing"
+  },
+  {
+   "run": 386,
+   "area": "geom.paths.corners"
+  },
+  {
+   "run": 387,
+   "area": "prefs.store"
+  },
+  {
+   "run": 388,
+   "area": "prefs.edit.conditions"
+  },
+  {
+   "run": 389,
+   "area": "renderer.text"
+  },
+  {
+   "run": 390,
+   "area": "plot.marks"
+  },
+  {
+   "run": 391,
+   "area": "path-tools.pen.tool"
+  },
+  {
+   "run": 392,
+   "area": "path-tools.constraintLinks"
+  }
+ ],
+ "relanded": "2026-12-08T17:13:55.343Z"
+}

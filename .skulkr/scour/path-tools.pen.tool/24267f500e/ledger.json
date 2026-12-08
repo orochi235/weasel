@@ -1,0 +1,436 @@
+{
+ "area": "path-tools.pen.tool",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/path-tools/src/pen/penScratch.ts",
+  "packages/path-tools/src/pen/penTargets.ts",
+  "packages/path-tools/src/pen/penTrail.ts",
+  "packages/path-tools/src/pen/testing/penHarness.ts",
+  "packages/path-tools/src/pen/usePenTool.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0086208,
+   "minutes": 0.1392,
+   "at": "2026-12-05T22:53:21.025Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4321292,
+   "minutes": 2.7937833333333333,
+   "at": "2026-12-05T22:56:09.711Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23087000000000002,
+   "minutes": 1.4839000000000002,
+   "at": "2026-12-05T22:57:39.024Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.29363759999999994,
+   "minutes": 2.0151166666666667,
+   "at": "2026-12-05T22:59:40.230Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3515296,
+   "minutes": 2.0422,
+   "at": "2026-12-05T23:01:43.074Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Pen preview can show the draft closing while the click places the anchor on an existing path.",
+   "where": "packages/path-tools/src/pen/penTrail.ts:30",
+   "severity": "medium",
+   "scenario": "Near an eligible existing endpoint, the preview can show the rubber band and close hint at the draft’s first anchor, but placeAt lands on the existing endpoint.",
+   "cause": "The preview uses generic snapping, while placeAt prioritizes eligible existing endpoints.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/path-tools/src/pen/penTargets.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Updating pen options discards an in-progress path",
+   "where": "packages/path-tools/src/pen/usePenTool.ts:160 (usePenTool)",
+   "severity": "medium",
+   "scenario": "Place two anchors with the pen active, then rerender the host with autoCommitOnClose flipped. The new toolOptions rebuilds the tool and its inline onDeactivate. useToolLifecycle treats the changed callback identity as a replacement and runs the previous callback, wiping the draft even though the pen is still active.",
+   "size": "function",
+   "cause": "lifecycle callback recreated on option changes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Mod-click cannot fall through to anchor placement",
+   "where": "packages/path-tools/src/pen/usePenTool.ts:170 (usePenTool)",
+   "severity": "medium",
+   "scenario": "With one anchor placed, Cmd-click on macOS or Ctrl-click elsewhere. pen.finishOpen declines because there are fewer than two anchors, but the placement binding forbids Meta and Ctrl, so the same click cannot place the second anchor. The existing test simulates the promised fallback by issuing a new unmodified click.",
+   "fix": [
+    "packages/path-tools/src/pen/usePenTool.finish.test.tsx",
+    "packages/path-tools/src/pen/testing/penHarness.ts"
+   ],
+   "size": "line",
+   "cause": "strict modifier spec excludes the fallback event",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Equidistant endpoints favor the path behind",
+   "where": "packages/path-tools/src/pen/penTargets.ts:61 (pathsNear)",
+   "severity": "medium",
+   "scenario": "Leave two open paths with coincident end anchors, then click the shared endpoint with the pen idle. The built-in area dep returns the rear path first through hitTestRect and pickWalk. nearestPathAnchor keeps the first tie, so the next anchor extends the rear path instead of the front path. The harness supplies front-to-back order, hiding the reversal.",
+   "fix": [
+    "packages/path-tools/src/pen/testing/penHarness.ts"
+   ],
+   "size": "function",
+   "cause": "area hits consumed in reverse stacking order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Endpoint tests compare parallax paths in the wrong coordinate frame",
+   "where": "packages/path-tools/src/pen/penTargets.ts:39 (openEndNear)",
+   "severity": "medium",
+   "scenario": "In a 2× camera at the origin, use a parallax layer with zoom tracking set to zero, and put an open path endpoint at layer (100, 100). Clicking its visible end at camera world (50, 50) finds the node in the area query, which reprojects by layer, but nearestPathAnchor tests (100, 100) against (50, 50) and rejects it. The canvas already reprojects editable paths for anchor affordance hits.",
+   "fix": [
+    "packages/path-tools/src/pen/penActions.ts",
+    "packages/path-tools/src/pen/penContinuation.ts",
+    "packages/path-tools/src/pen/penJoin.ts"
+   ],
+   "size": "design",
+   "cause": "layer-space anchors compared with camera-space presses",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The harness cannot continue a path it just inserted",
+   "where": "packages/path-tools/src/pen/testing/penHarness.ts:134 (setup)",
+   "severity": "low",
+   "scenario": "Use setup to draw an open path with two clicks and Enter, then click its endpoint and draw another segment. The insert mock records the node in adapter.added, while the area and editable-path deps only see the initial scene record. The second drawing inserts a new node instead of continuing the first as a canvas would. An op-based insertion similarly only enters the inserted log.",
+   "size": "design",
+   "cause": "recorded insertions never update the readable scene",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Scene-backed snap sources in the harness see deleted paths",
+   "where": "packages/path-tools/src/pen/testing/penHarness.ts:142 (setup)",
+   "severity": "low",
+   "scenario": "Provide two initial paths and a snap source that reads scene geometry. Join a draft onto one path so the batch deletes its original node, then start another draft near the removed geometry. The stand-in edit scene has deleted it, while the separate scene used by the snap dep still contains the original path and can snap to it.",
+   "size": "function",
+   "cause": "snap scene is seeded once from initial paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Endpoint picking excludes hits exactly on the advertised radius",
+   "where": "packages/path-tools/src/pen/penTargets.ts:60 (pathsNear)",
+   "severity": "low",
+   "scenario": "With an 8 px radius and a 1× view, press at (0, 0) against an open polygon pose from (8, 0) to (40, 20). nearestPathAnchor would accept the endpoint exactly 8 px away, as the close-radius test does, but the area query ends at x=8 and regionTakesByBounds rejects the touching box. The harness's inclusive rectangle test lets the endpoint through.",
+   "size": "line",
+   "cause": "strict area overlap before inclusive radius test",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Close hints use the zoom of the last press after the pointer changes views",
+   "where": "packages/path-tools/src/pen/penTrail.ts:34 (createPenTrail)",
+   "severity": "medium",
+   "scenario": "Draw three anchors in a 1× CanvasView, then move into a 4× CanvasView showing the same scene. With snapping off and the pointer six world units from the first anchor, the stored 1× view lights an 8 px close hint even though the pointer is 24 px away in the current view. Clicking uses the current view's dep and adds an anchor.",
+   "fix": [
+    "packages/path-tools/src/pen/penActions.ts",
+    "packages/core/src/canvas/SceneCanvas/PointerProviderIfRoot.tsx",
+    "packages/routing/src/ambient/PointerContext.tsx"
+   ],
+   "size": "design",
+   "cause": "pointer view changes without refreshing its view dependency",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Starting a handle drag clears its first snap marks",
+   "where": "packages/path-tools/src/pen/penTrail.ts:27 (createPenTrail)",
+   "severity": "low",
+   "scenario": "With a live rubber band and a snap target at the first drag movement that crosses the threshold, start dragging out the next anchor's handle. pen.dragHandle computes the snapped handle and publishes its marks before calling trail.update. track then ends the old rubber-band session, whose end clears the same snap outcome store, leaving the snapped handle without marks until the next movement.",
+   "fix": [
+    "packages/path-tools/src/pen/penActions.ts"
+   ],
+   "size": "function",
+   "cause": "previous snap session ends after the new session publishes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The pen keeps listening to pointer moves between compound subpaths.",
+   "where": "packages/path-tools/src/pen/penTrail.ts:24 (createPenTrail)",
+   "severity": "low",
+   "scenario": "With auto-commit disabled, close a subpath and move the pointer before starting the next one. The closed outline is static and there is no active subpath, but the pointer subscription still requests a React render on every move. Following should stop until another subpath is started.",
+   "size": "line",
+   "cause": "subscription lifetime includes finished subpaths",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Changing the close hit radius leaves the close hint stale while the pointer is stationary.",
+   "where": "packages/path-tools/src/pen/usePenTool.ts:122 (usePenTool)",
+   "severity": "low",
+   "scenario": "Hover 10 px from the first anchor of a three-anchor draft with an 8 px close radius, then raise the closeHitRadius prop to 16 while keeping the pointer still. The next click uses 16 px and closes the draft, but the cursor and ring still show the result for 8 px until a pointer or scratch change triggers the trail.",
+   "fix": [
+    "packages/path-tools/src/pen/penTrail.ts"
+   ],
+   "size": "function",
+   "cause": "option updates do not invalidate the cached close decision",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The harness supplies dependencies during drag callbacks that the dispatcher leaves empty.",
+   "where": "packages/path-tools/src/pen/testing/penHarness.ts:199 (setup.drag)",
+   "severity": "medium",
+   "scenario": "Draw three anchors with the default options, then drag from the first to close the path. The harness supplies insert in the end context and the test observes a commit. The production dispatcher supplies an empty end context, so closeCurrent calls commitPen without insert, clears scratch, and loses the path.",
+   "fix": [
+    "packages/path-tools/src/pen/penActions.ts"
+   ],
+   "size": "line",
+   "cause": "synthetic move and release contexts reuse start deps",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The inactive pen retains the previous action's scene dependencies.",
+   "where": "packages/path-tools/src/pen/penTrail.ts:46 (createPenTrail.stop)",
+   "severity": "low",
+   "scenario": "A host keeps its pen hook mounted while replacing the document or canvas. Draw in the old document and deactivate the pen. The listener and snap session stop, but followed still holds the old invocation's dependency bag, including its scene, until another pen action updates it or the hook unmounts. The stopped trail no longer needs those references.",
+   "size": "line",
+   "cause": "stored deps survive trail teardown",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "path-tools.pen",
+ "carried": {
+  "area": "path-tools.pen",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1732434,
+    "minutes": 0.17658333333333334,
+    "at": "2026-11-26T05:17:15.793Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 562,
+ "firstArea": "path-tools.pen_2"
+}
