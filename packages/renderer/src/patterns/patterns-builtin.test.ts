@@ -17,12 +17,12 @@ afterEach(uninstallFakeOffscreenCanvas);
 const callsTo = (fn: string) => fake.calls.filter((c) => c.fn === fn);
 
 describe('built-in patterns', () => {
-  it('hatch strokes the diagonal and its two corner stubs on a 5px tile', () => {
+  it('hatch strokes the diagonal and the copies through its corners on a 5px tile', () => {
     expect(hatch({ color: 'red' })).toEqual({ id: expect.any(String) });
     expect(fake.last).toMatchObject({ width: 5, height: 5 });
     expect(callsTo('stroke')).toHaveLength(3);
-    expect(callsTo('moveTo')[0].args).toEqual([-1, 6]);
-    expect(callsTo('lineTo')[0].args).toEqual([6, -1]);
+    expect(callsTo('moveTo')[1].args).toEqual([-0.5, 5.5]);
+    expect(callsTo('lineTo')[1].args).toEqual([5.5, -0.5]);
   });
 
   it('crosshatch strokes both diagonals at the size it is given', () => {

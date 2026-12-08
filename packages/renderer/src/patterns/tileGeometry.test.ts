@@ -82,7 +82,7 @@ function stacks(spec: TilePatternSpec, plane: (x: number, y: number) => number):
 function diagonalsAt(v: number, size: number, width: number): number {
   let n = 0;
   for (let k = Math.floor((v - width) / size); k * size <= v + width; k++) {
-    if (near(across(v - k * size, Infinity), width)) n++;
+    if (near((v - k * size) / Math.SQRT2, width)) n++;
   }
   return n;
 }
