@@ -37,3 +37,9 @@ it('prints a legend written on two lines on two lines, measured or not', () => {
   );
   expect([...container.querySelectorAll('kbd')].map((k) => k.hasAttribute('data-wrapped'))).toEqual([true, true]);
 });
+
+it('keeps a single-line legend on one line, as the fit measures it', () => {
+  const sheet = readModuleCss(resolve(__dirname, 'Keycaps.module.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const key = /\}\s*\.key\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+  expect(key).toMatch(/white-space:\s*nowrap;/);
+});

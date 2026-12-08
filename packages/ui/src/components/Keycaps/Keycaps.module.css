@@ -109,6 +109,8 @@
   font-size: var(--key-legend-size);
   font-weight: var(--wzl-font-weight-bold);
   line-height: 1;
+  /* A single-line legend stays on one line, as the bank's fit measured it; a two-line one opts back in below. */
+  white-space: nowrap;
 }
 
 /* A two-line legend, as keycaps print Pg / Up: centered, tight enough for both
