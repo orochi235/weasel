@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { LONG_PRESS_MS, pastDragThreshold } from '@weasel-js/gestures';
 import { useLocale } from 'react-aria';
 import { useKitSetting } from '@weasel-js/react';
@@ -62,6 +62,23 @@ export function AlignOverTrigger({
   useLayoutEffect(() => () => {
     if (aligned.current) delete aligned.current.dataset.align;
   }, []);
+  // React Aria moves the popover when the viewport resizes without rendering this, and the nudge was clamped to the
+  // old viewport: measure again, from fresh passes, keeping the list's scroll.
+  const [, remeasure] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const view = triggerRef.current?.ownerDocument.defaultView;
+    if (!view) return;
+    const resized = () => {
+      passes.current = 0;
+      remeasure();
+    };
+    view.addEventListener('resize', resized);
+    view.visualViewport?.addEventListener('resize', resized);
+    return () => {
+      view.removeEventListener('resize', resized);
+      view.visualViewport?.removeEventListener('resize', resized);
+    };
+  }, [triggerRef]);
   const { direction } = useLocale();
   useLayoutEffect(() => {
     const trigger = triggerRef.current;

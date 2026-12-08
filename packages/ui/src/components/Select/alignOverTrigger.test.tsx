@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { useLayoutEffect, useRef } from 'react';
 import { I18nProvider } from 'react-aria';
 import { AlignOverTrigger, BELOW, NO_NUDGE, type Nudge } from './alignOverTrigger';
@@ -87,6 +87,16 @@ describe('AlignOverTrigger', () => {
       vi.unstubAllGlobals();
     }
     // A keyboard leaves 130px of the 1000px layout viewport visible: the list's foot stops 12px short of it.
+    expect(onMeasure).toHaveBeenCalledWith({ offset: -32, crossOffset: 1 });
+  });
+
+  it('measures a settled list again against a viewport resized while it is open', () => {
+    const onMeasure = vi.fn();
+    render(<Harness selected applied={{ offset: -28, crossOffset: 1 }} onMeasure={onMeasure} before={() => lay(document.body, 1)} />);
+    expect(onMeasure).not.toHaveBeenCalled();
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(130);
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    // The window now ends at 130: the list's foot stops 12px short of it.
     expect(onMeasure).toHaveBeenCalledWith({ offset: -32, crossOffset: 1 });
   });
 
