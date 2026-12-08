@@ -43,6 +43,11 @@ describe('arrangements', () => {
     expect(ring[1]!.angle).toBeCloseTo(0);
   });
 
+  it('ringSlots collapses an axis its inset would pull past the center', () => {
+    const flat = ringSlots({ inset: 30 })({ x: 0, y: 0, width: 100, height: 20 }, 4);
+    expect(flat.map((s) => [Math.round(s.x), Math.round(s.y)])).toEqual([[50, 10], [70, 10], [50, 10], [30, 10]]);
+  });
+
   it('ringSlots over a partial sweep puts a slot on each end', () => {
     const arc = ringSlots({ start: Math.PI, sweep: Math.PI })({ x: 0, y: 0, width: 200, height: 200 }, 3);
     expect(arc.map((s) => [Math.round(s.x), Math.round(s.y)])).toEqual([[0, 100], [100, 0], [200, 100]]);

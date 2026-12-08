@@ -90,7 +90,8 @@ export interface RingSlotsOptions {
   /** How far round the slots run. Default a full turn, which spaces them
    *  evenly; anything less puts a slot on each end of the arc. */
   sweep?: number;
-  /** Distance to pull the ring in from the container's edges. Default 0. */
+  /** Distance to pull the ring in from the container's edges. Default 0. An
+   *  axis too short for it collapses to the container's center line. */
   inset?: number;
 }
 
@@ -102,8 +103,8 @@ export function ringSlots(opts: RingSlotsOptions = {}): Arrangement {
   const closed = Math.abs(sweep) >= Math.PI * 2;
   return (bounds, asked) => {
     const count = finiteCount(asked);
-    const rx = bounds.width / 2 - inset;
-    const ry = bounds.height / 2 - inset;
+    const rx = Math.max(0, bounds.width / 2 - inset);
+    const ry = Math.max(0, bounds.height / 2 - inset);
     const steps = closed ? count : Math.max(count - 1, 1);
     const out: Slot[] = [];
     for (let i = 0; i < count; i++) {

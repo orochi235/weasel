@@ -5154,3 +5154,6 @@ Calls the lanes made without a ruling:
 - 2026-12-08 (the fixer's call): `rowSlots`, `gridSlots`, and `ringSlots` give a count that is not finite no slots, so
   `slots` refuses every child, as `gridSlots` already does for columns that are not finite. An infinite count looped
   until the array failed. Throwing a `RangeError` was the alternative; an arrangement runs on every drag frame.
+- 2026-12-08 (the fixer's call): `ringSlots` holds each radius at zero once its `inset` would pull that axis past the
+  container's center, so a ring inset 30 in a container 20 high lays its slots along the horizontal center line.
+  Declining the arrangement, which would make `slots` refuse every child, was the alternative.
