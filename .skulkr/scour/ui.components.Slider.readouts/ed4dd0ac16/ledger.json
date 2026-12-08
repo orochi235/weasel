@@ -1,0 +1,496 @@
+{
+ "area": "ui.components.Slider.readouts",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/Slider/ReadoutsAlong.tsx",
+  "packages/ui/src/components/Slider/ReadoutsBelow.tsx",
+  "packages/ui/src/components/Slider/Slider.detents.stories.module.css",
+  "packages/ui/src/components/Slider/Slider.detents.stories.tsx",
+  "packages/ui/src/components/Slider/Slider.module.css",
+  "packages/ui/src/components/Slider/Slider.stories.module.css",
+  "packages/ui/src/components/Slider/Slider.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008654799999999999,
+   "minutes": 0.13051666666666667,
+   "at": "2026-12-05T18:34:28.998Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2159424,
+   "minutes": 1.5646333333333333,
+   "at": "2026-12-05T18:36:04.579Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.26962359999999996,
+   "minutes": 1.9857333333333334,
+   "at": "2026-12-05T18:38:04.069Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.21882559999999998,
+   "minutes": 1.67625,
+   "at": "2026-12-05T18:39:44.957Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1700432,
+   "minutes": 1.4147999999999998,
+   "at": "2026-12-05T18:41:10.131Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Straight-slider readouts can overlap after their content resizes.",
+   "where": "packages/ui/src/components/Slider/ReadoutsBelow.tsx:43",
+   "severity": "medium",
+   "scenario": "A web font load or a change inside a custom readout resizes a label without resizing the row or rerendering the slider. The labels keep their old vertical positions and can overlap.",
+   "cause": "The resize observer watches only the fixed-height row, so resizing an absolutely positioned label does not trigger restacking.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/ReadoutsBelow.tsx"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Curved readouts overlap across the seam of a ring.",
+   "where": "packages/ui/src/components/Slider/ReadoutsAlong.tsx:20 (ReadoutsAlong)",
+   "severity": "medium",
+   "scenario": "Use a full-circle Along with thumbFit=\"overhang\", below-thumb readouts, and thumbs at the minimum and maximum. The two readouts are placed at the same point with the same orientation, but the row allocator treats them as an entire circumference apart. Both stay in row zero and overlap instead of being staggered.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/ReadoutsAlong.tsx"
+   ],
+   "size": "design",
+   "cause": "linear collision intervals for a circular layout",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Curved readout rows overlap when a custom readout is taller than one line.",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:358 (.readoutsAlong > .readoutAlong)",
+   "severity": "medium",
+   "scenario": "Give two coincident thumbs custom readouts with two lines each using a line break. They are assigned separate rows, but their centers are only one line height apart, so the lower line of one readout collides with the upper line of the other. Separate rows should clear the actual rendered heights.",
+   "fix": [
+    "packages/ui/src/components/Slider/ReadoutsAlong.tsx",
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "design",
+   "cause": "fixed line-height row pitch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Large straight dot thumbs cover labels below a thin track.",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:129 (.thumb.dot)",
+   "severity": "medium",
+   "scenario": "Set thumbShape=\"dot\", thumbSize={32}, trackHeight={8}, and readoutPlacement=\"below-thumb\". The centered dot extends roughly 12px below the track, while the readout starts only 4px below the row under the default spacing, so the dot paints into the readout. The label should clear the rendered thumb.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css",
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "design",
+   "cause": "label clearance ignores dot protrusion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Later regions intercept presses on the right side of idle thumbs.",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:363 (.region)",
+   "severity": "medium",
+   "scenario": "On RegionsOnALogScale, press the right half of the first idle thumb, just inside its visible border. The middle region begins at the thumb center and is painted after the thumb at the same stacking level, so it receives the press and can move both thumbs. A press on the visible thumb should move that thumb.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "line",
+   "cause": "regions and idle thumbs share a stacking level",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A multiline stop label overlaps the straight slider's readout.",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:219 (.withStopLabels .row)",
+   "severity": "medium",
+   "scenario": "Give a straight slider a stop at its thumb's value with label={<>Slow<br />motion</>} and enable below-thumb readouts. The stop-label row reserves one line regardless of the rendered label height, so the second line paints into the readout below. The reserved space should clear both lines.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css",
+    "packages/ui/src/components/Slider/SliderMarks.tsx",
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed one-line stop-label reservation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Each press of Add at startup adds a thumb at the same position.",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:355 (PlaygroundView)",
+   "severity": "medium",
+   "scenario": "Open Playground at its defaults. It starts with thumbs at 0, 0.5, and 1. Clicking Add appends another thumb at 1, directly on top of the existing maximum thumb, and further additions do the same. The extra thumbs are indistinguishable by position until dragged apart. Increasing the control directly from 3 to 5 also appends 0.75 after 1, violating the value order if Ordered is selected.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "new positions assume existing thumbs were spaced for the new count",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The playback rate story overstates how many stops crowd the start of a linear track.",
+   "where": "packages/ui/src/components/Slider/Slider.detents.stories.tsx:39 (DetentsPlaybackRate)",
+   "severity": "low",
+   "scenario": "Compare the five example rates on a linear 0.25–4 range. The first fifth ends at 1, so it includes at most the first three rates. The fourth rate, 2, sits about 47% along the track instead of in the first fifth as the story claims.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.detents.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "incorrect linear range calculation in the story description",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Bordered straight thumbs overshoot the track at its inside-fit maximum.",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:101 (.thumb)",
+   "severity": "low",
+   "scenario": "Render a default slider on a page with ordinary content-box sizing. The 14px tab is 16px wide after its borders, but the rail inset and negative margin each use 7px. The minimum tab starts at the content edge and the maximum tab extends 2px past the content edge, including 1px past the track border. The end thumbs should fit symmetrically.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "line",
+   "cause": "thumb width and inset use different box dimensions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Straight below-thumb readouts span a wider area than the thumb rail.",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:152 (.readoutsBelow)",
+   "severity": "low",
+   "scenario": "Set a below-thumb slider to overhang and move a thumb to either endpoint. The readout is centered at the outer edge of the root while the corresponding rail endpoint is inside the track's 1px border. The readout and thumb should share the same endpoint positions.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "line",
+   "cause": "readout inset omits the track border",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The log-scale story accepts domains that crash the preview.",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:258 (RegionsOnALogScale)",
+   "severity": "medium",
+   "scenario": "Set Min to 0 with the story's numeric control. The story forwards 0 to logScale, which throws because both endpoints must be positive. The controls should keep the domain valid.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "unrestricted numeric controls feed a logarithmic domain",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The log-scale story shows a grab cursor on regions that cannot move.",
+   "where": "packages/ui/src/components/Slider/Slider.stories.module.css:16 (.region)",
+   "severity": "low",
+   "scenario": "Hover the 1–10 or 100–1000 region in the default log-scale story. Both show a grab cursor, but the region drag handler returns immediately for either outer region. The cursor should invite dragging only in the middle region.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.stories.tsx",
+    "packages/ui/src/components/Slider/Slider.stories.module.css"
+   ],
+   "size": "line",
+   "cause": "shared region style advertises drag on fixed end regions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The active-range examples hatch over the selected interval after the thumbs cross.",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:237 (ActiveRangeHatchStory), packages/ui/src/components/Slider/Slider.stories.tsx:306 (HueAlongADialStory)",
+   "severity": "low",
+   "scenario": "Set the exposed Constraint control to free and drag the first thumb past the second. The examples pass the first value as the low bound even though it is now greater. The two outside overlays then cover the interval between the thumbs instead of leaving it clear.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "active range assumes thumb array order is value order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The detent examples overflow narrow preview panels.",
+   "where": "packages/ui/src/components/Slider/Slider.detents.stories.module.css:5 (.wide)",
+   "severity": "low",
+   "scenario": "Open Many Detents with 280px of usable preview width. Its block stays 320px wide, pushing the last detent and the end label outside the visible preview. The ordinary frame does the same below 260px. Both examples should fit the preview while keeping their preferred widths when space permits.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.detents.stories.module.css"
+   ],
+   "size": "line",
+   "cause": "fixed widths lack a containing-width cap",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Adding a Playground thumb can violate the ordered constraint.",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:355 (PlaygroundView)",
+   "severity": "medium",
+   "scenario": "Start with three thumbs at 0, 0.5, and 1, choose ordered, and change Thumb count directly to five → the appended values are 0.75 and 1, leaving the sequence [0, 0.5, 1, 0.75, 1]. The new thumb appears before an existing thumb that the Slider treats as its predecessor.",
+   "size": "function",
+   "cause": "append positions ignore the current final thumb",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Log-scale region labels spill out when their regions collapse.",
+   "where": "packages/ui/src/components/Slider/Slider.stories.module.css:9 (.region)",
+   "severity": "low",
+   "scenario": "In RegionsOnALogScale, drag the first thumb to the minimum → the outer region's width goes to zero but its centered label (for example “1–1”) still paints across the thumb and outside the track. Narrow regions should clip their text or omit it when it will not fit.",
+   "size": "line",
+   "cause": "centered labels paint outside a shrinking region",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Curved readouts can overlap visually even when their arc-length intervals are disjoint.",
+   "where": "packages/ui/src/components/Slider/ReadoutsAlong.tsx:20 (ReadoutsAlong)",
+   "severity": "medium",
+   "scenario": "Put two thumbs with equal readouts about 20 px wide at opposite ends of a nearly complete circular track with a 5-degree gap and a 100 px radius. Their positions along the run are more than 600 px apart, so both get row zero, but their rendered readouts are only about 10 px apart and overlap. The stagger calculation should account for where the labels actually render.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "design",
+   "cause": "arc-length separation substitutes for projected label separation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Slider",
+ "lines": 961,
+ "firstArea": "ui.components.Slider_1"
+}

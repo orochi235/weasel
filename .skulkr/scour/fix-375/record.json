@@ -1,0 +1,267 @@
+{
+ "run": 375,
+ "area": "ui.components.Slider.readouts",
+ "commit": "5f07603cdfab9a4c6a3d1eaa55bf091cef6cabd1",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T02:34:37.668Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5f07603cdfab9a4c6a3d1eaa55bf091cef6cabd1",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/SliderBody.tsx",
+      "packages/ui/src/components/Slider/ReadoutsAlong.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/SliderBody.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.module.css"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.module.css",
+      "packages/ui/src/components/Slider/SliderBody.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.module.css"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.module.css",
+      "packages/ui/src/components/Slider/SliderMarks.tsx",
+      "packages/ui/src/components/Slider/SliderBody.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/ReadoutsAlong.tsx",
+      "packages/ui/src/components/Slider/Slider.module.css"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.module.css"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.stories.module.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.stories.tsx",
+      "packages/ui/src/components/Slider/Slider.stories.module.css"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.stories.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.stories.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.stories.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.stories.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Slider/ReadoutsBelow.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.detents.stories.module.css"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.detents.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 066ffc7825 (guided)",
+     "sha": "066ffc7825"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 066ffc7825 (guided)",
+     "sha": "066ffc7825"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7bcec022e2 (guided)",
+     "sha": "7bcec022e2"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 1ae914227e (guided)",
+     "sha": "1ae914227e"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed aed06ee9d7 (guided)",
+     "sha": "aed06ee9d7"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 52fe0f74d5 (guided)",
+     "sha": "52fe0f74d5"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 066ffc7825 (guided)",
+     "sha": "066ffc7825"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 04a85e514b (guided)",
+     "sha": "04a85e514b"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 0ed515379c (guided)",
+     "sha": "0ed515379c"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed bf81ae63ff (guided)",
+     "sha": "bf81ae63ff"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed e0fba3f1c8 (guided)",
+     "sha": "e0fba3f1c8"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed a5f3b34f02 (guided)",
+     "sha": "a5f3b34f02"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e9bb99b755 (guided)",
+     "sha": "e9bb99b755"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed e9bb99b755 (guided)",
+     "sha": "e9bb99b755"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 6d7e8d1c43 (guided)",
+     "sha": "6d7e8d1c43"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 6fe3d2b910 (guided)",
+     "sha": "6fe3d2b910"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 5946b075c3 (guided)",
+     "sha": "5946b075c3"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour375-ui.components.Slider.readouts-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1197,
+     "total": 1197
+    },
+    "gui": true,
+    "tip": "4f8d2865430df4571fdf7a57f169d2427b00ee97"
+   },
+   "repairs": 0,
+   "costUsd": 4.864818999999999,
+   "minutes": 14.043833333333334,
+   "guided": true
+  }
+ ]
+}
