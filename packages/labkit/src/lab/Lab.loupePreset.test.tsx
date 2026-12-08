@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
@@ -8,6 +8,7 @@ import type { Instrument } from '../instrument/types';
 import { LOUPE_LITE } from '../loupe/lite';
 import type { LoupePreset } from '../loupe/presets';
 import { Lab } from './Lab';
+import { useLabChromeAll } from './labChromeAll';
 
 vi.mock('../loupe/lens/LabLoupe', () => {
   throw new Error('the full loupe’s module loaded');
@@ -53,4 +54,39 @@ it('mounts the lite loupe under `LOUPE_LITE`, which the trial toolbar’s Loupe 
   const body = document.querySelector('.lk-lab__body') as HTMLElement;
   fireEvent.pointerMove(body, { clientX: 40, clientY: 25 });
   expect(body.querySelector('.lk-loupe')).not.toBeNull();
+});
+
+it('warns about a dropped entry again in a lab mounted after the first unmounts', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const mine: LoupePreset = { id: 'mine', mount: () => <p>my loupe</p> };
+  const again: LabContribution = { id: 'mine', region: 'overlay', render: () => <p>again</p> };
+  const lab = () => <Lab title="T" instruments={[bare]} loupe={mine} labChrome={[again]} />;
+  const first = await renderSettled(lab(), { wrapper: withIcons });
+  first.unmount();
+  await renderSettled(lab(), { wrapper: withIcons });
+  const dropped = warn.mock.calls.filter(([m]) =>
+    /"mine" in `labChrome` is dropped/.test(String(m)),
+  );
+  expect(dropped).toHaveLength(2);
+  warn.mockRestore();
+});
+
+it('refuses a contribution in another region that shares the preset’s id', () => {
+  const inspect: LoupePreset = { id: 'inspect', mount: () => <p>my loupe</p> };
+  const footer: LabContribution = {
+    id: 'inspect',
+    region: 'footer',
+    item: { text: 'Inspect' },
+  };
+  expect(() =>
+    renderHook(() =>
+      useLabChromeAll({
+        instruments: [bare],
+        marks: false,
+        tools: undefined,
+        labChrome: [footer],
+        loupe: inspect,
+      }),
+    ),
+  ).toThrow(/duplicate contribution id "inspect"/);
 });

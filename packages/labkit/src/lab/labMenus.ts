@@ -1,8 +1,11 @@
+import type { MenuEntry } from '@weasel-js/menu';
 import { isPrefLeaf, type PrefGroup, type PrefLeaf, pref } from '@weasel-js/prefs';
+import { setOwn } from '@weasel-js/registry';
 import { mergeMenuDefs } from '@weasel-js/routing';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
 import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
-import { type LabContribution, labItemCommandId } from '../chrome/labTypes';
+import { headerMenuEntries, labMenuEntryCommandId } from '../chrome/headerMenuEntries';
+import { type LabChromeContext, type LabContribution, labItemCommandId } from '../chrome/labTypes';
 import { groupsOf } from '../chrome/regions/groupsOf';
 import type { InstrumentList } from '../instrument/types';
 import { MODES } from './labModes';
@@ -29,6 +32,9 @@ export interface LabMenuBarInput {
   declared?: PrefGroup;
   /** End the Lab menu with the shortcut sheet's row. */
   shortcuts?: boolean;
+  /** What a header menu whose entries are a function of the lab reads them with. Without it, such a menu has
+   *  no rows in the Lab menu. */
+  ctx?: LabChromeContext;
 }
 
 const isMenu = (node: PrefLeaf | PrefGroup | undefined): node is PrefGroup =>
@@ -43,26 +49,59 @@ function addRows(instruments: InstrumentList): PrefLeaf | PrefGroup {
   return pref.group('Add trial', rows, { as: 'menu' });
 }
 
+/** A header menu's rows as a schema: each row that runs something names the command `LabCommands` registers
+ *  for it, a submenu is a menu of its own, and a separator starts a new section. */
+function menuRows(id: string, entries: readonly MenuEntry[], keys: readonly string[]): Children {
+  let at: Children = {};
+  const sections = [at];
+  for (const e of entries) {
+    if (e.kind === 'separator') {
+      at = {};
+      sections.push(at);
+    } else if (e.kind === 'item')
+      setOwn(at, e.key, pref.action(labMenuEntryCommandId(id, [...keys, e.key])));
+    else if (e.kind === 'submenu') {
+      const rows = menuRows(id, e.entries, [...keys, e.key]);
+      if (Object.keys(rows).length > 0)
+        setOwn(at, e.key, pref.group(e.label, rows, { as: 'menu' }));
+    }
+  }
+  const filled = sections.filter((rows) => Object.keys(rows).length > 0);
+  if (filled.length <= 1) return filled[0] ?? {};
+  return Object.fromEntries(filled.map((rows, n) => [`~part${n}`, pref.group('', rows)]));
+}
+
 /** One section per run the header draws, in the header's order: a group, or an ungrouped item. */
-function itemSections(contributions: readonly LabContribution[]): Children {
-  const header = contributions.filter((c) => c.region === 'header');
+function itemSections(contributions: readonly LabContribution[], ctx?: LabChromeContext): Children {
+  const header = contributions.filter(
+    (c): c is LabContribution & { region: 'header' } => c.region === 'header',
+  );
   const sections: Children = {};
   groupsOf(header).forEach((g, n) => {
     const rows: Children = {};
     for (const c of g.entries) {
-      if (c.item) rows[`c-${c.id}`] = pref.action(labItemCommandId(c.id));
+      if (!c.item) continue;
+      if (c.item.kind !== 'menu') {
+        rows[`c-${c.id}`] = pref.action(labItemCommandId(c.id));
+        continue;
+      }
+      const entries = ctx ? headerMenuEntries(c.item, ctx) : c.item.entries;
+      if (typeof entries === 'function') continue;
+      const menu = menuRows(c.id, entries, []);
+      if (Object.keys(menu).length > 0)
+        rows[`c-${c.id}`] = pref.group(c.item.label, menu, { as: 'menu' });
     }
-    if (Object.keys(rows).length > 0) sections[`s${n}`] = pref.group('', rows);
+    if (Object.keys(rows).length > 0) sections[`~s${n}`] = pref.group('', rows);
   });
   return sections;
 }
 
-function labMenu({ instruments, addTrial, header, shortcuts }: LabMenuBarInput): PrefGroup {
-  const children: Children = addTrial ? { add: addRows(instruments) } : {};
+function labMenu({ instruments, addTrial, header, shortcuts, ctx }: LabMenuBarInput): PrefGroup {
+  const children: Children = addTrial ? { '~add': addRows(instruments) } : {};
   const help: Children = shortcuts
-    ? { help: pref.group('', { shortcuts: pref.action(SHORTCUT_SHEET_ID) }) }
+    ? { '~help': pref.group('', { shortcuts: pref.action(SHORTCUT_SHEET_ID) }) }
     : {};
-  return pref.group('Lab', { ...children, ...itemSections(header), ...help }, { as: 'menu' });
+  return pref.group('Lab', { ...children, ...itemSections(header, ctx), ...help }, { as: 'menu' });
 }
 
 function viewMenu(zoom: boolean, marks: boolean): PrefGroup {
@@ -72,12 +111,12 @@ function viewMenu(zoom: boolean, marks: boolean): PrefGroup {
     { as: 'menu' },
   );
   const zoomSection: Children = zoom
-    ? { zoom: pref.group('', { zoom: pref.action('lab.zoom') }) }
+    ? { '~zoom': pref.group('', { zoom: pref.action('lab.zoom') }) }
     : {};
   const marksSection: Children = marks
-    ? { marks: pref.group('', { marks: pref.action(MARKS_COMMAND) }) }
+    ? { '~marks': pref.group('', { marks: pref.action(MARKS_COMMAND) }) }
     : {};
-  return pref.group('View', { ...zoomSection, ...marksSection, theme }, { as: 'menu' });
+  return pref.group('View', { ...zoomSection, ...marksSection, '~theme': theme }, { as: 'menu' });
 }
 
 function merged(
@@ -98,13 +137,16 @@ function merged(
 /**
  * The lab's menu bar as a schema: Lab (add trial and the header's item contributions), then the
  * menus the lab declares, then View (zoom, Marks in a lab whose instruments take marks, and color mode). A declared menu keyed `lab` or `view`
- * adds its rows to the built-in one, after a separator.
+ * adds its rows to the built-in one, after a separator. The built-in menus' own rows are keyed with a leading
+ * `~`, so every declared row keeps the path the menus' `values` and `onChange` know it by.
  */
 export function labMenuBar(input: LabMenuBarInput): PrefGroup {
   const { lab, view, ...rest } = input.declared?.children ?? {};
-  return pref.group('', {
+  const children = {
     lab: merged('lab', labMenu(input), lab),
     ...rest,
     view: merged('view', viewMenu(input.zoom, takesMarks(input.instruments)), view),
-  });
+  };
+  // The declared root's own options, its conditions among them, hold over the whole bar.
+  return input.declared ? { ...input.declared, children } : pref.group('', children);
 }

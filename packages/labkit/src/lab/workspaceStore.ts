@@ -11,7 +11,20 @@ export const TRIAL_KIND = 'trial';
 /** The node id an undocked panel's tile registers under. */
 export const panelNodeId = (key: string): string => `lk-panel-${key}`;
 
-/** A tile's persisted extent, keyed by the id its caller gave it. Grid resizes
+const TRIAL_PREFIX = 'lk-trial-';
+
+/** The node id a trial's tile registers under: a namespace of its own, so no caller id can name a panel's tile or
+ *  the grid itself. */
+export const trialNodeId = (id: string): string => `${TRIAL_PREFIX}${id}`;
+
+/** The caller's id for a trial tile's node, or null for a node that is no trial's. */
+export const trialIdOf = (nodeId: string): string | null =>
+  nodeId.startsWith(TRIAL_PREFIX) ? nodeId.slice(TRIAL_PREFIX.length) : null;
+
+/** The key a tile's extent is kept under in a `TrialLayout`: a trial's caller id, or a panel's node id. */
+const layoutKeyOf = (nodeId: string): string => trialIdOf(nodeId) ?? nodeId;
+
+/** A tile's persisted extent, keyed by the id its caller gave it (a panel's by its node id). Grid resizes
  *  write `span`; `size` is here because a strategy swap would write that. */
 export type TrialLayout = Record<
   string,
@@ -78,7 +91,7 @@ export function useTileSync(
       const kind = panelIds.has(id) ? PANEL_KIND : TRIAL_KIND;
       store.registerNode(createNode({ kind, id, parentId: ZONE_ID, focus: true })); // eslint-disable-line weasel/effect-cleanup -- the store owns its tiles; this reconciles them with nodeIds
       store.showNode(id);
-      const saved = layoutRef.current && getOwn(layoutRef.current, id);
+      const saved = layoutRef.current && getOwn(layoutRef.current, layoutKeyOf(id));
       if (saved) store.patchPlacement(id, saved);
     }
     store.setChildOrder(ZONE_ID, [...nodeIds]);
@@ -110,7 +123,7 @@ export function useLayoutReport(
       const next: TrialLayout = {};
       for (const child of store.getChildren(ZONE_ID)) {
         const extent = extentOf(store, child.id);
-        if (extent) setOwn(next, child.id, extent);
+        if (extent) setOwn(next, layoutKeyOf(child.id), extent);
       }
       onLayoutChangeRef.current?.(next);
     });

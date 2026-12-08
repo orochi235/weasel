@@ -30,8 +30,10 @@ describe('labMenuBar', () => {
   });
 
   it('offers one add row for one instrument and a submenu for several', () => {
-    expect(menu(labMenuBar(base), 'lab').children.add).toEqual(pref.action('lab.add.Stub'));
-    const add = menu(labMenuBar({ ...base, instruments: TWO }), 'lab').children.add as PrefGroup;
+    expect(menu(labMenuBar(base), 'lab').children['~add']).toEqual(pref.action('lab.add.Stub'));
+    const add = menu(labMenuBar({ ...base, instruments: TWO }), 'lab').children[
+      '~add'
+    ] as PrefGroup;
     expect(add).toMatchObject({ name: 'Add trial', as: 'menu' });
     expect(add.children).toEqual({
       t0: pref.action('lab.add.a.b'),
@@ -41,14 +43,14 @@ describe('labMenuBar', () => {
 
   it('leaves out add rows with addTrial false and the zoom section with zoom false', () => {
     const bar = labMenuBar({ ...base, addTrial: false, zoom: false });
-    expect(menu(bar, 'lab').children.add).toBeUndefined();
-    expect(Object.keys(menu(bar, 'view').children)).toEqual(['theme']);
+    expect(menu(bar, 'lab').children['~add']).toBeUndefined();
+    expect(Object.keys(menu(bar, 'view').children)).toEqual(['~theme']);
     const full = labMenuBar(base);
-    expect(Object.keys(menu(full, 'view').children)).toEqual(['zoom', 'theme']);
-    expect((menu(full, 'view').children.zoom as PrefGroup).children).toEqual({
+    expect(Object.keys(menu(full, 'view').children)).toEqual(['~zoom', '~theme']);
+    expect((menu(full, 'view').children['~zoom'] as PrefGroup).children).toEqual({
       zoom: pref.action('lab.zoom'),
     });
-    expect((menu(full, 'view').children.theme as PrefGroup).children).toEqual({
+    expect((menu(full, 'view').children['~theme'] as PrefGroup).children).toEqual({
       auto: pref.action('lab.mode.auto'),
       light: pref.action('lab.mode.light'),
       dark: pref.action('lab.mode.dark'),
@@ -66,7 +68,7 @@ describe('labMenuBar', () => {
     ];
     const lab = menu(labMenuBar({ ...base, header }), 'lab');
     const sections = Object.entries(lab.children)
-      .filter(([key]) => key !== 'add')
+      .filter(([key]) => key !== '~add')
       .map(([, node]) => (node as PrefGroup).children);
     // In the header's order: an ungrouped item keeps its place.
     expect(sections).toEqual([
@@ -88,7 +90,7 @@ describe('labMenuBar', () => {
     expect(Object.keys(bar.children)).toEqual(['lab', 'view']);
     const view = menu(bar, 'view');
     expect(view.name).toBe('View');
-    expect(Object.keys(view.children)).toEqual(['zoom', 'theme', '~sep1', 'grid', 'theme~1']);
+    expect(Object.keys(view.children)).toEqual(['~zoom', '~theme', '~sep1', 'grid', 'theme']);
     expect(view.children['~sep1']).toMatchObject({ kind: 'separator' });
   });
 
@@ -98,7 +100,20 @@ describe('labMenuBar', () => {
     });
     const lab = menu(labMenuBar({ ...base, declared }), 'lab');
     expect(lab.name).toBe('Lab');
-    expect(Object.keys(lab.children)).toEqual(['add', '~sep1', 'reset']);
+    expect(Object.keys(lab.children)).toEqual(['~add', '~sep1', 'reset']);
+  });
+
+  it("keeps the declared root's conditions on the bar", () => {
+    const enableIf = { path: 'tools.on', is: true };
+    const declared = {
+      ...pref.group('', {
+        tools: pref.group('Tools', { go: pref.action('x.go') }, { as: 'menu' }),
+      }),
+      enableIf,
+    } as PrefGroup;
+    const bar = labMenuBar({ ...base, declared });
+    expect(bar.enableIf).toEqual(enableIf);
+    expect(Object.keys(bar.children)).toEqual(['lab', 'tools', 'view']);
   });
 
   it("throws on a declared 'lab' or 'view' that is not a menu", () => {
@@ -111,11 +126,11 @@ describe('labMenuBar', () => {
   });
 
   it('offers Marks in View only when an instrument takes marks', () => {
-    expect(Object.keys(menu(labMenuBar(base), 'view').children)).toEqual(['zoom', 'theme']);
+    expect(Object.keys(menu(labMenuBar(base), 'view').children)).toEqual(['~zoom', '~theme']);
     const annotating = { ...make('Marked'), annotations: { targets: () => [] } };
     const view = menu(labMenuBar({ ...base, instruments: [annotating] }), 'view');
-    expect(Object.keys(view.children)).toEqual(['zoom', 'marks', 'theme']);
-    expect((view.children.marks as PrefGroup).children).toEqual({
+    expect(Object.keys(view.children)).toEqual(['~zoom', '~marks', '~theme']);
+    expect((view.children['~marks'] as PrefGroup).children).toEqual({
       marks: pref.action('lab.marks'),
     });
   });

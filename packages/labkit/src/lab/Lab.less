@@ -32,4 +32,6 @@ body:has(.lk-shell:not(.lk-shell--bare), .lk-lab--present) {
 .lk-unreadable__what {
   flex: 1;
   min-width: 0;
+  // A record named by a long hash breaks anywhere rather than running under Discard.
+  overflow-wrap: anywhere;
 }

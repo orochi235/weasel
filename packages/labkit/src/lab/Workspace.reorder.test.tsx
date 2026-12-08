@@ -85,6 +85,23 @@ describe('Workspace reorderable', () => {
     vi.restoreAllMocks();
   });
 
+  test('keeps a child apart from a tile panel whose node id its id spells', async () => {
+    const { container } = await renderSettled(
+      <Workspace
+        ids={['lk-panel-notes', 'lk-workspace']}
+        panels={[{ key: 'notes', title: 'Notes', as: 'tile' }]}
+        viewport={VIEWPORT}
+      >
+        <span>child</span>
+        <span>other</span>
+      </Workspace>,
+      { wrapper: withIcons },
+    );
+    expect(screen.getByText('child')).toBeInTheDocument();
+    expect(screen.getByText('other')).toBeInTheDocument();
+    expect(container.querySelector('.lk-panel-tile')).not.toBeNull();
+  });
+
   test('draws a child whose id reads like a panel’s as the child', async () => {
     await renderSettled(
       <Workspace ids={['lk-panel-x']} viewport={VIEWPORT}>

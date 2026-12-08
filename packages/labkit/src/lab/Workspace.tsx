@@ -5,6 +5,8 @@ import { createTileChrome, FloatingPanels, type PanelDescriptor } from './tileCh
 import {
   panelNodeId,
   type TrialLayout,
+  trialIdOf,
+  trialNodeId,
   useLayoutReport,
   useSurfaceRetile,
   useTileSync,
@@ -70,6 +72,23 @@ export interface WorkspaceProps {
   viewport?: { w: number; h: number };
 }
 
+/** The children that draw a tile, and the place in `ids` of each. Not `Children.toArray`, which keys each child
+ *  by its position: a tile whose earlier sibling closed would see its child's key change and remount it. An empty
+ *  child (`null`, `false`) draws no tile but still holds its place in `ids`. */
+function tilesOf(children: ReactNode): { items: ReactNode[]; slots: number[] } {
+  const items: ReactNode[] = [];
+  const slots: number[] = [];
+  let slot = 0;
+  Children.forEach(children, (child) => {
+    if (child !== null && child !== undefined && typeof child !== 'boolean') {
+      slots.push(slot);
+      items.push(child);
+    }
+    slot++;
+  });
+  return { items, slots };
+}
+
 /**
  * Auto-balanced tiling of trials, `ceil(sqrt(n))` columns wide.
  *
@@ -97,14 +116,7 @@ export function Workspace({
   lightbox = true,
   expandOnDoubleClick = false,
 }: WorkspaceProps) {
-  const items = Children.toArray(children);
-  // `toArray` drops an empty child (`null`, `false`), which still holds its place in `ids`.
-  const slots: number[] = [];
-  let slot = 0;
-  Children.forEach(children, (child) => {
-    if (child !== null && child !== undefined && typeof child !== 'boolean') slots.push(slot);
-    slot++;
-  });
+  const { items, slots } = useMemo(() => tilesOf(children), [children]);
   const tilePanels = useMemo(() => (panels ?? []).filter((p) => p.as === 'tile'), [panels]);
   const floatPanels = useMemo(() => (panels ?? []).filter((p) => p.as === 'floating'), [panels]);
   // Identity has to be stable while the id *contents* are unchanged: the sync
@@ -112,7 +124,7 @@ export function Workspace({
   // every tile forever.
   const panelKey = JSON.stringify(tilePanels.map((p) => panelNodeId(p.key)));
   const idKey = JSON.stringify([
-    ...slots.map((i) => ids?.[i] ?? `lk-ws-${i}`),
+    ...slots.map((i) => trialNodeId(ids?.[i] ?? `lk-ws-${i}`)),
     ...JSON.parse(panelKey),
   ]);
   const nodeIds = useMemo(() => (JSON.parse(idKey) as string[]).map(asNodeId), [idKey]);
@@ -124,8 +136,8 @@ export function Workspace({
   useLayoutReport(store, onLayoutChange);
 
   const commitOrder = useCallback(
-    (nextIds: NodeId[]) => onReorder?.(nextIds.map(String).filter((id) => !panelIds.has(id))),
-    [onReorder, panelIds],
+    (nextIds: NodeId[]) => onReorder?.(nextIds.flatMap((id) => trialIdOf(String(id)) ?? [])),
+    [onReorder],
   );
 
   const chrome = useMemo(

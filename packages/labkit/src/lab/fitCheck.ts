@@ -52,17 +52,37 @@ function edgesOf(el: Element): Edges {
   return { top: r.top, left: r.left, bottom: r.bottom, right: r.right };
 }
 
-function clips(el: Element): boolean {
-  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
-  return !!style && (style.overflowX !== 'visible' || style.overflowY !== 'visible');
+interface Open {
+  x: boolean;
+  y: boolean;
 }
 
-/** `root`'s descendants with their edges, in document order. What a box that
- *  clips its overflow holds cannot reach past it, so its subtree is not walked. */
-function* descendants(root: Element): Iterable<{ item: Element; edges: Edges }> {
+/** Which axes of `el`'s overflow still reach past it, given which already did. */
+function openAfter(el: Element, open: Open): Open {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  if (!style) return open;
+  return { x: open.x && style.overflowX === 'visible', y: open.y && style.overflowY === 'visible' };
+}
+
+/** An edge on an axis clipped above the element cannot reach past any bound. */
+function edgesWithin(el: Element, open: Open): Edges {
+  const edges = edgesOf(el);
+  if (!open.x) edges.right = Number.NEGATIVE_INFINITY;
+  if (!open.y) edges.bottom = Number.NEGATIVE_INFINITY;
+  return edges;
+}
+
+/** `root`'s descendants with their edges, in document order. A box that clips its
+ *  overflow on an axis holds what it contains on that axis, so their edges on it do
+ *  not count, and a subtree clipped on both axes is not walked. */
+function* descendants(
+  root: Element,
+  open: Open = { x: true, y: true },
+): Iterable<{ item: Element; edges: Edges }> {
   for (const el of root.children) {
-    yield { item: el, edges: edgesOf(el) };
-    if (!clips(el)) yield* descendants(el);
+    yield { item: el, edges: edgesWithin(el, open) };
+    const inner = openAfter(el, open);
+    if (inner.x || inner.y) yield* descendants(el, inner);
   }
 }
 
@@ -71,15 +91,17 @@ function* candidates(root: Element): Iterable<{ item: Element; edges: Edges }> {
   yield* descendants(root);
 }
 
-function overflows(el: Element): boolean {
-  return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+/** The axes on which `el` scrolls. */
+function overflowsOn(el: Element): Open {
+  return { x: el.scrollWidth > el.clientWidth + 1, y: el.scrollHeight > el.clientHeight + 1 };
 }
 
-/** Why a mounted lab scrolls, or null when it fits. The document only counts
- *  when the lab is what reaches past the viewport, so a lab embedded in a long
- *  page does not report the page's own scroll. */
+/** Why a mounted lab scrolls, or null when it fits, naming a box only on an axis
+ *  that scrolls. The document only counts when the lab is what reaches past the
+ *  viewport, so a lab embedded in a long page does not report the page's own scroll. */
 export function explainLabScroll(lab: Element, shellBody: Element): string | null {
-  if (overflows(shellBody)) {
+  const shellOver = overflowsOn(shellBody);
+  if (shellOver.x || shellOver.y) {
     const r = shellBody.getBoundingClientRect();
     // Where the padding box would sit unscrolled, since its descendants' rects move with the scroll.
     const top = r.top + shellBody.clientTop - shellBody.scrollTop;
@@ -87,8 +109,8 @@ export function explainLabScroll(lab: Element, shellBody: Element): string | nul
     const bound = {
       top,
       left,
-      bottom: top + shellBody.clientHeight,
-      right: left + shellBody.clientWidth,
+      bottom: shellOver.y ? top + shellBody.clientHeight : Number.POSITIVE_INFINITY,
+      right: shellOver.x ? left + shellBody.clientWidth : Number.POSITIVE_INFINITY,
     };
     const hit = findOvershoot(bound, descendants(shellBody));
     return hit
@@ -97,13 +119,20 @@ export function explainLabScroll(lab: Element, shellBody: Element): string | nul
   }
 
   const doc = lab.ownerDocument.scrollingElement ?? lab.ownerDocument.documentElement;
-  if (!overflows(doc)) return null;
+  const over = overflowsOn(doc);
+  if (!over.x && !over.y) return null;
+  // A box counts on an axis only where the page scrolls on it, and only past both the
+  // lab's box and the page's first screen, so a long host page's own scroll is not the lab's.
   const r = lab.getBoundingClientRect();
   const bound = {
     top: r.top,
     left: r.left,
-    bottom: r.top + Math.min(r.height, doc.clientHeight),
-    right: r.left + Math.min(r.width, doc.clientWidth),
+    bottom: over.y
+      ? Math.max(r.top + Math.min(r.height, doc.clientHeight), doc.clientHeight - doc.scrollTop)
+      : Number.POSITIVE_INFINITY,
+    right: over.x
+      ? Math.max(r.left + Math.min(r.width, doc.clientWidth), doc.clientWidth - doc.scrollLeft)
+      : Number.POSITIVE_INFINITY,
   };
   const hit = findOvershoot(bound, candidates(lab));
   return hit
@@ -125,7 +154,7 @@ export function useLabFitWarning(labBody: Element | null): void {
     // A shrinking window overflows for a frame or two before the workspace
     // re-lays out, so only overflow that outlasts the resize is reported.
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const stop = watchResize([lab.ownerDocument.documentElement, lab, shellBody, labBody], () => {
+    const schedule = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         const why = explainLabScroll(lab, shellBody);
@@ -133,7 +162,23 @@ export function useLabFitWarning(labBody: Element | null): void {
         stop();
         console.warn(`[labkit] <Lab> should fit its container without scrolling, but ${why}.`);
       }, SETTLE_MS);
+    };
+    const stopResize = watchResize(
+      [lab.ownerDocument.documentElement, lab, shellBody, labBody],
+      schedule,
+    );
+    // Content can grow past the shell without resizing any watched box.
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(shellBody, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
     });
+    const stop = () => {
+      stopResize();
+      mutations.disconnect();
+    };
     return () => {
       clearTimeout(timer);
       stop();

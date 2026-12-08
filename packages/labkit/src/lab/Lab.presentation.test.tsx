@@ -87,6 +87,13 @@ describe('<Lab present>', () => {
     expect(await storage.list(labPrefix('lab'))).toEqual([]);
   });
 
+  it('refuses a storageKey ending in the suffix presentations are kept under', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => renderWithIcons(<Lab instruments={[stub]} storageKey="editor:present" />)).toThrow(
+      RangeError,
+    );
+  });
+
   it('claims the document root only inside a frame', async () => {
     const inline = await mountLab({ present: true });
     expect(root(inline.container).classList.contains('lk-lab--framed')).toBe(false);

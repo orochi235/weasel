@@ -21,7 +21,13 @@ import { LabRuntimeContexts } from './LabRuntimeContexts';
 import { LabShell } from './LabShell';
 import { useLabChromeAll } from './labChromeAll';
 import type { LabBaseProps, LabProps } from './labProps';
-import { type OpenedLab, openStoredLab, openUnstoredLab, presentStorageKey } from './openLab';
+import {
+  checkStorageKey,
+  type OpenedLab,
+  openStoredLab,
+  openUnstoredLab,
+  presentStorageKey,
+} from './openLab';
 import {
   PresentationCommands,
   type PresentationStart,
@@ -84,9 +90,10 @@ export function Lab(given: LabProps) {
   const seed = start.presenting ? (props.seed ?? {}) : undefined;
   // A still is the seed and nothing else, whoever's browser takes it. Unstored, the lab holds nothing
   // to load, so it is built at once and renders on the first pass.
-  const [unstored] = useState(() =>
-    storageKey === undefined || start.still ? openUnstoredLab(props, seed) : null,
-  );
+  const [unstored] = useState(() => {
+    checkStorageKey(storageKey);
+    return storageKey === undefined || start.still ? openUnstoredLab(props, seed) : null;
+  });
   useCloseOnUnmount(unstored);
   const stored = useOpenOnce<OpenedLab>(
     unstored || storageKey === undefined

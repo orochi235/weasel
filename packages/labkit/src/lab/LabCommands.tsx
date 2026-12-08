@@ -1,8 +1,20 @@
 import { ActionDisabledReason, useCommand } from '@weasel-js/core';
 import { formatShortcut } from '@weasel-js/gestures';
+import type { MenuItemEntry } from '@weasel-js/menu';
 import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
-import { type LabContribution, type LabHeaderItem, useLabChromeContext } from '../chrome';
+import {
+  type LabChromeContext,
+  type LabContribution,
+  type LabHeaderItem,
+  useLabChromeContext,
+} from '../chrome';
+import {
+  headerMenuEntries,
+  headerMenuRows,
+  labMenuEntryCommandId,
+} from '../chrome/headerMenuEntries';
 import { labItemCommandId } from '../chrome/labTypes';
+import type { ToolbarMenuItem } from '../chrome/types';
 import type { LabMode } from '../state/types';
 import { useLabContext } from './LabContext';
 import { MODES } from './labModes';
@@ -10,7 +22,7 @@ import { MODES } from './labModes';
 /**
  * Registers the lab header's commands on the lab's actions registry: add a
  * trial per instrument, the color modes, the Marks switch in a lab whose
- * instruments take marks, and each header item contribution.
+ * instruments take marks, each header item contribution, and each row of a header menu contribution.
  * The header's buttons stay as they are; these are the same operations by id.
  */
 export function LabCommands({
@@ -37,11 +49,14 @@ export function LabCommands({
         <ModeCommand key={m.mode} {...m} />
       ))}
       {takesMarks(lab.instruments) ? <MarksCommand /> : null}
-      {contributions.map((c) =>
-        c.region === 'header' && c.item && c.item.kind !== 'menu' ? (
+      {contributions.map((c) => {
+        if (c.region !== 'header' || !c.item) return null;
+        return c.item.kind === 'menu' ? (
+          <HeaderMenuCommands key={c.id} id={c.id} item={c.item} />
+        ) : (
           <HeaderItemCommand key={c.id} id={c.id} item={c.item} />
-        ) : null,
-      )}
+        );
+      })}
     </>
   );
 }
@@ -78,6 +93,28 @@ function HeaderItemCommand({ id, item }: { id: string; item: LabHeaderItem }) {
       item.disabled ? (item.disabledReason ?? ActionDisabledReason.NotApplicable) : true,
     ...(item.pressed === undefined ? {} : { active: () => item.pressed === true }),
     ...(item.keys === undefined ? {} : { keys: item.keys }),
+  });
+  return null;
+}
+
+function HeaderMenuCommands({ id, item }: { id: string; item: ToolbarMenuItem<LabChromeContext> }) {
+  const rows = headerMenuRows(headerMenuEntries(item, useLabChromeContext()));
+  return rows.map(({ keys, entry }) => {
+    const command = labMenuEntryCommandId(id, keys);
+    return <MenuEntryCommand key={command} id={command} entry={entry} />;
+  });
+}
+
+function MenuEntryCommand({ id, entry }: { id: string; entry: MenuItemEntry }) {
+  const shortcut =
+    typeof entry.shortcut === 'string' ? entry.shortcut : formatShortcut(entry.shortcut);
+  useCommand(id, entry.label, () => entry.run(), {
+    ...(shortcut === undefined ? {} : { shortcut }),
+    ...(entry.grade === undefined ? {} : { grade: entry.grade }),
+    ...(entry.description === undefined ? {} : { description: entry.description }),
+    enabled: () =>
+      entry.disabled ? (entry.disabledReason ?? ActionDisabledReason.NotApplicable) : true,
+    ...(entry.checked === undefined ? {} : { active: () => entry.checked === true }),
   });
   return null;
 }

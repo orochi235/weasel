@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react';
+import { type ActionsRegistry, useActionsRegistry } from '@weasel-js/core';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useMemo, useState } from 'react';
@@ -89,6 +90,24 @@ describe('a lab with no instruments', () => {
       fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true, shiftKey: true }),
     );
     expect(screen.getByRole('button', { name: 'Count 1' })).toBeTruthy();
+  });
+
+  it('registers no snapshot action for a history that answers only undo and redo', async () => {
+    const grabbed: { registry?: ActionsRegistry } = {};
+    function Grab() {
+      grabbed.registry = useActionsRegistry() as ActionsRegistry;
+      return null;
+    }
+    await renderSettled(
+      <Lab title="Counting">
+        <Counter />
+        <Grab />
+      </Lab>,
+      { wrapper: withIcons },
+    );
+    const ids = grabbed.registry?.list().map((a) => a.id) ?? [];
+    expect(ids).toContain('lab.undo');
+    expect(ids).not.toContain('lab.snapshot');
   });
 
   it('matches its chords by the letter typed, not the key position', async () => {

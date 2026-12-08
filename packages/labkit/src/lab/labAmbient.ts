@@ -6,6 +6,7 @@
 import { useActionsRegistry } from '@weasel-js/core';
 import type { Contribution } from '@weasel-js/routing';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { registerActions } from './registerActions';
 
 export interface LabAmbient {
   install(entries: readonly Contribution<never>[]): () => void;
@@ -53,11 +54,14 @@ export function useLabAmbient(entries: readonly Contribution<never>[]): void {
   const registry = useActionsRegistry();
   useEffect(() => {
     if (!ambient || !registry) return;
-    const offs = entries.flatMap((e) => (e.actions ?? []).map((a) => registry.register(a)));
+    const unregister = registerActions(
+      registry,
+      entries.flatMap((e) => e.actions ?? []),
+    );
     const uninstall = ambient.install(entries);
     return () => {
       uninstall();
-      for (const off of offs) off();
+      unregister();
     };
   }, [ambient, registry, entries]);
 }

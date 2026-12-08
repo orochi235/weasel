@@ -21,7 +21,7 @@ import { useResolvedConfig } from '../config/useResolvedConfig';
 import type { Instrument } from '../instrument/types';
 import type { JobHandle } from '../job/types';
 import { useLabCommands } from '../lab/LabContext';
-import { type ChordTarget, useLabChords } from '../lab/labChords';
+import { type ChordTarget, LAB_CHORDS, type LabChord, useLabChords } from '../lab/labChords';
 import { usePresentedTrial } from '../lab/presentation';
 import { JobProgress } from '../primitives/JobProgress';
 import type { TrialGuidesChrome } from '../rulers/types';
@@ -110,7 +110,11 @@ function trialChords(
   offered: readonly TrialContribution[],
   ctx: Pick<TrialChromeContext, 'canUndo' | 'canRedo' | 'undo' | 'redo' | 'saveSnapshot'>,
 ): ChordTarget {
+  const chords = new Set<LabChord>(
+    presented ? [] : LAB_CHORDS.filter((chord) => offered.some((c) => c.id === chord)),
+  );
   return {
+    chords,
     can: (chord) =>
       !presented &&
       offered.some((c) => c.id === chord) &&

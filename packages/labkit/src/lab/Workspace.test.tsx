@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { describe, expect, test, vi } from 'vitest';
 import { TileGrip } from './TileGrip';
@@ -38,7 +39,7 @@ describe('Workspace', () => {
       </Workspace>,
       { wrapper: withIcons },
     );
-    expect(container.querySelector('[data-node="c"]')).toHaveTextContent('c');
+    expect(container.querySelector('[data-node="lk-trial-c"]')).toHaveTextContent('c');
 
     await act(async () => {
       rerender(
@@ -48,8 +49,33 @@ describe('Workspace', () => {
         </Workspace>,
       );
     });
-    expect(container.querySelector('[data-node="c"]')).toHaveTextContent('c');
-    expect(container.querySelector('[data-node="a"]')).toBeNull();
+    expect(container.querySelector('[data-node="lk-trial-c"]')).toHaveTextContent('c');
+    expect(container.querySelector('[data-node="lk-trial-a"]')).toBeNull();
+  });
+
+  test('keeps an unkeyed child mounted when an earlier tile closes', async () => {
+    const mounted = vi.fn();
+    function Probe({ label }: { label: string }) {
+      useEffect(() => mounted(label), [label]);
+      return <div>{label}</div>;
+    }
+    const { rerender } = await renderSettled(
+      <Workspace ids={['a', 'b']} viewport={VIEWPORT}>
+        <Probe label="a" />
+        <Probe label="b" />
+      </Workspace>,
+      { wrapper: withIcons },
+    );
+    mounted.mockClear();
+    await act(async () => {
+      rerender(
+        <Workspace ids={['b']} viewport={VIEWPORT}>
+          <Probe label="b" />
+        </Workspace>,
+      );
+    });
+    expect(screen.getByText('b')).toBeInTheDocument();
+    expect(mounted).not.toHaveBeenCalled();
   });
 
   test('opens a tile on double-click only where expandOnDoubleClick says so', async () => {
@@ -60,7 +86,8 @@ describe('Workspace', () => {
       </Workspace>,
       { wrapper: withIcons },
     );
-    const box = (id: string) => container.querySelector(`[data-node="${id}"] .lk-lightbox`);
+    const box = (id: string) =>
+      container.querySelector(`[data-node="lk-trial-${id}"] .lk-lightbox`);
     expect(screen.getAllByRole('button', { name: 'Expand' })).toHaveLength(2);
     fireEvent.doubleClick(screen.getByText('b'));
     expect(box('b')).not.toHaveClass('lk-lightbox--expanded');
@@ -135,8 +162,8 @@ describe('Workspace', () => {
       </Workspace>,
       { wrapper: withIcons },
     );
-    const a = container.querySelector('[data-node="a"]') as HTMLElement;
-    const b = container.querySelector('[data-node="b"]') as HTMLElement;
+    const a = container.querySelector('[data-node="lk-trial-a"]') as HTMLElement;
+    const b = container.querySelector('[data-node="lk-trial-b"]') as HTMLElement;
     // `a` holds two columns, so it is wider than the single-column `b`.
     expect(Number.parseFloat(a.style.width)).toBeGreaterThan(Number.parseFloat(b.style.width));
   });
@@ -171,7 +198,7 @@ describe('Workspace', () => {
     const nodes = [...container.querySelectorAll('[data-node]')].map((el) =>
       el.getAttribute('data-node'),
     );
-    expect(nodes).toEqual(['a', 'b']);
+    expect(nodes).toEqual(['lk-trial-a', 'lk-trial-b']);
     vi.restoreAllMocks();
   });
 

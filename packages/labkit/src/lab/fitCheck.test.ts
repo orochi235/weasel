@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { describeElement, explainLabScroll, findOvershoot } from './fitCheck';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { describeElement, explainLabScroll, findOvershoot, useLabFitWarning } from './fitCheck';
 
 const bound = { top: 0, left: 0, bottom: 600, right: 800 };
 const box = (bottom: number, right: number) => ({ top: 0, left: 0, bottom, right });
@@ -166,5 +167,69 @@ describe('explainLabScroll', () => {
     expect(explainLabScroll(lab, shell)).toBe(
       "the page scrolls: div.lk-lab reaches 300px past the lab's box (y)",
     );
+  });
+
+  it('names what reaches past a box that clips only the other axis', () => {
+    const { lab, shell } = shellOverflowingBy6(document);
+    const wrap = child(document, shell, 'wrap', { rect: { bottom: 500 } });
+    wrap.style.overflowX = 'hidden';
+    wrap.style.overflowY = 'visible';
+    child(document, wrap, 'tall', { rect: { bottom: 606, right: 900 } });
+    expect(explainLabScroll(lab, shell)).toBe(
+      '.lk-shell-body scrolls: div.tall reaches 6px past it (y)',
+    );
+    lab.remove();
+  });
+
+  it('does not blame the lab for a long host page’s scroll', () => {
+    const other = document.implementation.createHTMLDocument('host');
+    const lab = other.createElement('div');
+    lab.className = 'lk-lab';
+    other.body.appendChild(lab);
+    place(lab, { rect: { bottom: 300, right: 400 } });
+    const shell = child(other, lab, 'lk-shell-body', {
+      rect: { bottom: 300, right: 400 },
+      client: { height: 300, width: 400 },
+      scroll: { height: 300, width: 400 },
+    });
+    child(other, shell, 'decoration', { rect: { bottom: 320, right: 420 } });
+    place(other.scrollingElement ?? other.documentElement, {
+      client: { height: 600, width: 1000 },
+      scroll: { height: 2000, width: 1000 },
+    });
+    expect(explainLabScroll(lab, shell)).toBeNull();
+  });
+});
+
+describe('useLabFitWarning', () => {
+  it('checks again when content grows without resizing any watched box', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { lab, shell } = shellOverflowingBy6(document);
+      place(shell, {
+        rect: { bottom: 600 },
+        client: { height: 600, width: 800 },
+        scroll: { height: 600, width: 800 },
+      });
+      const body = child(document, shell, 'lk-lab-body', { rect: { bottom: 600 } });
+      const { unmount } = renderHook(() => useLabFitWarning(body));
+      place(shell, {
+        rect: { bottom: 600 },
+        client: { height: 600, width: 800 },
+        scroll: { height: 700, width: 800 },
+      });
+      child(document, body, 'grown', { rect: { bottom: 700 } });
+      await Promise.resolve();
+      vi.advanceTimersByTime(300);
+      expect(warn).toHaveBeenCalledWith(
+        '[labkit] <Lab> should fit its container without scrolling, but .lk-shell-body scrolls: div.grown reaches 100px past it (y).',
+      );
+      unmount();
+      lab.remove();
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

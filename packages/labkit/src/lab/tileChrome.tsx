@@ -4,7 +4,7 @@ import type { ChromeMap } from 'windease/react';
 import { Lightbox } from '../lightbox/Lightbox';
 import { TrialDragContext } from '../trial/TrialDragContext';
 import { usePanelHosts } from './panelHost';
-import { PANEL_KIND, panelNodeId, TRIAL_KIND } from './workspaceStore';
+import { PANEL_KIND, panelNodeId, TRIAL_KIND, trialIdOf } from './workspaceStore';
 
 /** One undocked panel, as the workspace needs to know it. */
 export interface PanelDescriptor {
@@ -78,7 +78,7 @@ export function createTileChrome({
       return <PanelFrame panel={panel} />;
     },
     [TRIAL_KIND]: ({ node }) => {
-      const id = String(node.id);
+      const id = trialIdOf(String(node.id)) ?? String(node.id);
       const tile = (
         // `disabled` rather than leaving the wrapper out, so turning the
         // lightbox off cannot remount the tile.

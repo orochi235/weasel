@@ -35,10 +35,22 @@ export interface PresentationSeed<TC = Record<string, unknown>, TS = unknown, TV
   view?: TV;
 }
 
+const PRESENT_SUFFIX = ':present';
+
 /** Where a lab stored under `storageKey` keeps its presentation, apart from
  *  the full lab: an embed shares its origin's storage with the lab it shows. */
 export function presentStorageKey(storageKey: string): string {
-  return `${storageKey}:present`;
+  return `${storageKey}${PRESENT_SUFFIX}`;
+}
+
+/** Throws a `RangeError` for a `storageKey` ending in the suffix its presentation is kept under, whose records
+ *  another lab's presentation would replace. */
+export function checkStorageKey(storageKey: string | undefined): void {
+  if (storageKey?.endsWith(PRESENT_SUFFIX)) {
+    throw new RangeError(
+      `[labkit] <Lab storageKey="${storageKey}">: a storageKey may not end in '${PRESENT_SUFFIX}', which is reserved for a lab's presentation`,
+    );
+  }
 }
 
 const SEED_RECORD = valueRecord(null, 'lk-present-seed');
