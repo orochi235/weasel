@@ -25,11 +25,11 @@ import {
   RowScope,
 } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
+import { boundAction } from '../config/boundAction';
 import { drawsOwn, entryAt } from '../config/drawsOwn';
 import { configValueAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { aliasTargetsOf, isRowActive } from '../config/visible';
-import { boundAction } from './boundAction';
 import { CompoundRow } from './CompoundRow';
 import { CurveRow } from './CurveRow';
 import { type ControlPack, spansGrid } from './controlPack';

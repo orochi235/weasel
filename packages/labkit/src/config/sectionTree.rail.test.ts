@@ -1,5 +1,5 @@
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { f } from './builder';
 import { resolveConfigSchema } from './resolve';
 import { sectionTree } from './sectionTree';
@@ -60,5 +60,23 @@ describe('sectionTree slugs', () => {
     const slugOfB = (t: typeof shown) =>
       Object.keys(t.group.children).find((k) => t.pathAt(`${k}.b`) === 'b');
     expect(slugOfB(hidden)).toBe(slugOfB(shown));
+  });
+});
+
+describe('an action in the rail', () => {
+  it('runs as the panel runs it, told its config path, the config, and the writer', () => {
+    const run = vi.fn(({ setConfig }: { setConfig: (path: string, value: unknown) => void }) =>
+      setConfig('grid', false),
+    );
+    const resolved = resolveConfigSchema(
+      f.schema({ grid: f.boolean(true).section('View'), hide: f.action(run).section('View') }),
+    );
+    const setConfig = vi.fn();
+    const config = { grid: true };
+    const { group } = sectionTree(resolved, config, false, setConfig);
+    const hide = groupAt(group, 'view').children.hide as { run: (ctx: { path: string }) => void };
+    hide.run({ path: 'view.hide' });
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ path: 'hide', config }));
+    expect(setConfig).toHaveBeenCalledWith('grid', false);
   });
 });
