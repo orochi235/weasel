@@ -133,9 +133,10 @@ function mergeGlyphMeshes(
   for (const { mesh, glyph } of parts) {
     const { x, baselineY, scale } = glyph;
     const [cos, sin] = glyphTurn(glyph.rotate);
+    const ox = mesh.origin?.x ?? 0, oy = mesh.origin?.y ?? 0;
     for (let k = 0; k < mesh.vertices.length; k += 2) {
-      const ex = mesh.vertices[k];
-      const ey = mesh.vertices[k + 1];
+      const ex = ox + mesh.vertices[k];
+      const ey = oy + mesh.vertices[k + 1];
       const lx = (ex - ey * shear) * scale, ly = ey * scale;
       vertices[vi++] = x + lx * cos - ly * sin;
       vertices[vi++] = baselineY + lx * sin + ly * cos;

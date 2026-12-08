@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { Stroke } from '@weasel-js/paint';
 import type { LaidOutGroup } from '@weasel-js/text';
-import { outlineGroupStrokeMesh } from './glyphOutlineMesh';
+import { outlineGroupMesh, outlineGroupStrokeMesh } from './glyphOutlineMesh';
 import { _resetOutlineStrokeMeshCacheForTests } from './cache/outlineStrokeMeshCache';
 import { mat3 } from '@weasel-js/geom';
 
@@ -34,5 +34,19 @@ describe('glyph outline stroke lengths', () => {
   it('reads a trim edge given as a length in world units', () => {
     // The square is 50 world units a side, so 50 along it is a quarter of the way round.
     expect(extent({ width: 2, trim: { end: { length: 50 } } })).toEqual(extent({ width: 2, trim: { end: 0.25 } }));
+  });
+});
+
+describe('glyph outline placement', () => {
+  it('places a glyph whose contour lies far from the pen at its authored offset', () => {
+    const group = {
+      family: 'far', weight: 400, style: 'normal', synthetic: { bold: false, italic: false },
+      source: 'outline', page: 0, fill: null, quadData: [], quads: [], stroke: null,
+      glyphs: [{ d: 'M20000 0L20001 0L20001 1Z', key: 'far-contour', x: 5, baselineY: 0, scale: 1 }],
+    } as unknown as LaidOutGroup;
+    const mesh = outlineGroupMesh(group, 0, 0)!;
+    const xs = Array.from(mesh.vertices.filter((_, k) => k % 2 === 0));
+    expect(Math.min(...xs)).toBeCloseTo(20005, 3);
+    expect(Math.max(...xs)).toBeCloseTo(20006, 3);
   });
 });
