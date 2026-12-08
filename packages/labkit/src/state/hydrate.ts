@@ -43,8 +43,8 @@ function migratedConfig(
 function filledConfig(hydration: ConfigHydration, instrumentName: string, moved: unknown): unknown {
   const all = hydration.configDefaults;
   const defaults = all && ownAt(all, instrumentName);
-  const filled = defaults ? fillConfigDefaults(moved, defaults()) : moved;
   const schema = hydration.configSchemas && ownAt(hydration.configSchemas, instrumentName);
+  const filled = defaults ? fillConfigDefaults(moved, defaults(), schema?.group) : moved;
   return schema ? repairedConfig(schema.group, filled) : filled;
 }
 

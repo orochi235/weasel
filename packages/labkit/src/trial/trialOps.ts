@@ -28,8 +28,12 @@ export interface AddTrialOptions<TC = Record<string, unknown>> {
 
 /** The default config with `seed` written over it, down the tree: a seed naming
  *  one leaf of a group leaves that group's other leaves at their defaults. */
-function seedConfig<TC>(defaults: TC, seed: Partial<TC> | undefined): TC {
-  return seed ? fillConfigDefaults(seed, defaults) : defaults;
+function seedConfig<TC>(
+  instrument: Instrument,
+  defaults: TC,
+  seed: Partial<TC> | undefined,
+): TC {
+  return seed ? fillConfigDefaults(seed, defaults, unruledConfigSchema(instrument)?.group) : defaults;
 }
 
 /** Splits a seed config into its ordinary values and the dotted paths it wrote
@@ -113,6 +117,7 @@ export function addTrial(
   const autoPaths = openingAutoPaths(instrument, seeded.config, seeded.autoPaths);
   // No seed leaves the defaults whole, whatever shape they are: an empty seed would replace a non-record default.
   const config = seedConfig(
+    instrument,
     defaultConfigOf(instrument),
     options.config ? seeded.config : undefined,
   );
@@ -181,7 +186,7 @@ export function resetTrial(
   const current = trials[idx];
   if (!current) return trials;
   const instrument = findInstrument(instruments, current.instrumentName);
-  const config = seedConfig(defaultConfigOf(instrument), current.configSeed);
+  const config = seedConfig(instrument, defaultConfigOf(instrument), current.configSeed);
   const autoPaths = openingAutoPaths(
     instrument,
     current.configSeed as Record<string, unknown> | undefined,

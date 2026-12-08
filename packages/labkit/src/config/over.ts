@@ -45,12 +45,15 @@ export function useLabOverValues(): Readonly<Record<string, unknown>> {
 }
 
 /** A trial's config with the lab's `over` values beside it, the trial's own winning: the one record a
- *  panel drawn over another schema reads both from. */
+ *  panel drawn over another schema reads both from. `over`, that schema, keeps a value of a leaf that is
+ *  not an object (a map, a list) whole, as the trial holds it. */
 export function withOverValues(
   config: unknown,
   values: Readonly<Record<string, unknown>>,
+  over?: PrefGroup | PrefSection,
 ): Record<string, unknown> {
-  return fillConfigDefaults(config, values) as Record<string, unknown>;
+  const schema = over !== undefined && 'children' in over ? over : undefined;
+  return fillConfigDefaults(config, values, schema) as Record<string, unknown>;
 }
 
 /** Whether a write to `path` belongs to the schema `resolved` is drawn over: no leaf of its own holds the
