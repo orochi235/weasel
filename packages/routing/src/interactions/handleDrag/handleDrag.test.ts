@@ -481,6 +481,28 @@ describe('useHandleDrag — callbacks from a later render', () => {
     scroller.remove();
   });
 
+  it('leaves out the scroll a scaled sticky rect sticks in, at its parent\'s scale rather than its own', () => {
+    const onMove = vi.fn();
+    const { result } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove }));
+    const scroller = document.createElement('div');
+    scroller.style.overflow = 'auto';
+    document.body.appendChild(scroller);
+    const target = mount();
+    target.style.position = 'sticky';
+    target.style.top = '0';
+    target.style.transform = 'scale(2)';
+    mockRect(target, { left: 0, top: 0, width: 200, height: 200 });
+    Object.defineProperty(target, 'offsetWidth', { value: 100 });
+    Object.defineProperty(target, 'offsetHeight', { value: 100 });
+    scroller.appendChild(target);
+    offsetAt(target, () => scroller.scrollTop);
+    result.current.onPointerDown(press(target, 10, 10));
+    scroller.scrollTop = 20;
+    target.dispatchEvent(makePointerEvent('pointermove', { clientX: 10, clientY: 10 }));
+    expect(onMove.mock.calls[0]![0]).toEqual({ x: 5, y: 5 });
+    scroller.remove();
+  });
+
   it('sticks a sticky rect in the scroller past an overflow: clip parent, which does not scroll', () => {
     const onMove = vi.fn();
     const { result } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove }));

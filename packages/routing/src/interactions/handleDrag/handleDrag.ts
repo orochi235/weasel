@@ -141,13 +141,21 @@ function stickyScrollerOf(box: Element, scroller: Element, style: CSSStyleDeclar
   };
 }
 
+/** The nearest ancestor of `n` as laid out that has a box: the one whose space `n`'s layout offset is in. */
+function boxParentOf(n: Element): Element | null {
+  const view = n.ownerDocument.defaultView;
+  let p = flatParentOf(n);
+  while (p && p !== n.ownerDocument.documentElement && view?.getComputedStyle(p).display === 'contents') p = flatParentOf(p);
+  return p;
+}
+
 /** How far sticking has pushed `box` along, in client px and up to a constant, given the scroll `s` it sticks in. An
  *  HTML box reads it off its offset, which its own transform leaves alone, since the box is often the handle the drag
- *  moves; another reads its rect against the scroller's. */
+ *  moves, and scales it as its parent shows it; another reads its rect against the scroller's. */
 function stuckOffsetOf(box: Element, scroller: Element): (s: { x: number; y: number }) => { x: number; y: number } {
   const el = box as Partial<HTMLElement>;
   if (typeof el.offsetTop === 'number' && typeof el.offsetLeft === 'number') {
-    const scale = clientScaleOf(box);
+    const scale = clientScaleOf(boxParentOf(box) ?? box);
     return () => ({ x: el.offsetLeft! * scale.x, y: el.offsetTop! * scale.y });
   }
   // The root's own box scrolls with the page; a box stuck to the viewport sticks to the viewport's edge.
