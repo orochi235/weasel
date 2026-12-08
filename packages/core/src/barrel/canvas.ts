@@ -13,6 +13,7 @@ export { readCanvasPixels } from '../canvas/readCanvasPixels';
 export { createCanvasReader, readGl, regionAround, regionOnCanvas, type CanvasReader } from '../canvas/readback';
 export { OVERLAY_ROLE_STROKES } from '../canvas/overlayRoleStrokes';
 export {
+  AmbientContributionsBoundary, type AmbientContributionsBoundaryProps,
   AmbientContributionsProvider, type AmbientContributionsProviderProps, useProvidedAmbient,
 } from '../canvas/ambientContributions';
 export { defaultDrawOne, defaultPaintBounds } from '../canvas/defaultDrawOne';
