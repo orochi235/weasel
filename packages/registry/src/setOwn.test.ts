@@ -11,4 +11,11 @@ describe('setOwn', () => {
     setOwn(r, '__proto__', 2);
     expect(JSON.stringify(r)).toBe('{"__proto__":2}');
   });
+
+  it('writes an existing key of a sealed record', () => {
+    const r = Object.seal({ x: 1 });
+    setOwn(r, 'x', 2);
+    expect(r.x).toBe(2);
+    expect(() => setOwn(Object.freeze({ x: 1 }), 'x', 2)).toThrow(TypeError);
+  });
 });

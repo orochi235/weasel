@@ -1290,7 +1290,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   search it extends still finds a row: a letter extends it before access letters are read, and `+`, `=` and `-` are
   typed rather than stepping a number row, so "bo" reaches "Bold" past an "Open" whose access letter is `o`. A key
   that would leave the search finding nothing goes on as with no search, so a space there chooses.
-- Open (2026-11-11): `matchQuery` and typeahead lowercase rather than case-fold, so `STRASSE` does not find `Straße`.
+- 2026-12-07 (the fixer's call, scour fix 380): `foldText`, and so `matchQuery`, typeahead and menu access letters,
+  folds a letter whose capital is several letters to those letters, so `STRASSE` finds `Straße` and `fi` finds `ﬁ`.
+  Other letters lowercase as before, so the dotless `ı` stays apart from `i`.
 - Open (2026-11-11): `holderOf` and `outermost` never return on a `parentOf` whose parents loop without reaching a
   selected id.
 - Open (2026-11-11): a range whose `between` lists an id twice selects it twice; a selection store holds it once.
@@ -1399,8 +1401,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   changes the motion and now says linear stretches only. Whether an insert should split the easing, where the
   easing allows it, is open; the property draws linear tracks only.
 - Ruled 2026-11-10 (my call, overnight sweep): registry's `isPlainObject` takes a prototype from another realm
-  as its `Object.prototype` only when it holds its own `hasOwnProperty` and `isPrototypeOf`, so a bare
-  `Object.create(null)` standing in as a prototype is not one. storage's JSON check had the stricter test; the two
+  as its `Object.prototype` only when it holds its own `hasOwnProperty` and `isPrototypeOf` as non-enumerable
+  functions, so a bare `Object.create(null)` or a dictionary with entries of those names standing in as a prototype
+  is not one. storage's JSON check had the stricter test; the two
   are now one definition.
 - Ruled 2026-11-10 (my call, overnight sweep): `deepEqual` reads an array's hole as `undefined`, so `[, 1]` equals
   `[undefined, 1]`: a hole reads as `undefined`, and JSON cannot tell the two apart either.
@@ -5140,3 +5143,8 @@ Calls the lanes made without a ruling:
   changes size, even when the user had scrolled away from it; and treats entries replaced by others with the same ids
   as the same list, revealing nothing unless the geometry moves. Revealing on every new `entries` array, which a host
   that builds one per render would turn into a snap back on each render, was the alternative.
+## Audit scour fix 380 (2026-12-07): registry
+
+- 2026-12-07 (the fixer's call): a reflectable's `push` throws a `RangeError` for a `NaN` rank, which no rank orders
+  against, so a rank computed from bad input cannot put a lower tier live over a higher one. Reading `NaN` as the
+  default rank of 0 was the alternative.

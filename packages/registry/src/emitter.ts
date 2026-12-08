@@ -75,21 +75,23 @@ export interface KeyedEmitter<K, TArgs extends unknown[] = []> {
  * or after `clear` — removes only its own subscription, never the emitter a later one made.
  */
 export function createKeyedEmitter<K, TArgs extends unknown[] = []>(): KeyedEmitter<K, TArgs> {
-  /** Each key's emitter, and the unsubscribe of every subscription it holds, so `clear` can end them mid-pass. */
-  const byKey = new Map<K, { emitter: Emitter<TArgs>; offs: Set<() => void> }>();
+  type Listener = (...args: TArgs) => void;
+  /** Each key's emitter, and an unsubscribe per listener it holds, so `clear` can end them mid-pass. Every unsubscribe
+   *  of one subscription ends it alike, so the latest stands for all. */
+  const byKey = new Map<K, { emitter: Emitter<TArgs>; offs: Map<Listener, () => void> }>();
   return {
     subscribe(key, listener) {
       let mine = byKey.get(key);
       if (!mine) {
-        mine = { emitter: createEmitter<TArgs>(), offs: new Set() };
+        mine = { emitter: createEmitter<TArgs>(), offs: new Map() };
         byKey.set(key, mine);
       }
       const held = mine;
       const off = held.emitter.subscribe(listener);
-      held.offs.add(off);
+      held.offs.set(listener, off);
       return () => {
         off();
-        held.offs.delete(off);
+        if (held.offs.get(listener) === off) held.offs.delete(listener);
         if (held.emitter.size === 0 && byKey.get(key) === held) byKey.delete(key);
       };
     },
@@ -100,7 +102,7 @@ export function createKeyedEmitter<K, TArgs extends unknown[] = []>(): KeyedEmit
       const held = byKey.get(key);
       if (!held) return;
       byKey.delete(key);
-      for (const off of held.offs) off();
+      for (const off of held.offs.values()) off();
       held.offs.clear();
     },
     size(key) {
