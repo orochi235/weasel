@@ -5,8 +5,10 @@ import { usePencilTool } from '@weasel-js/path-tools';
 import type { ToolOptionValues } from '@weasel-js/routing';
 import { createTextTool } from '@weasel-js/text-tools';
 import * as textTools from '@weasel-js/text-tools/presets';
+import { useMemo } from 'react';
 import { boundsOf, toShape, type WorldRect } from './frac';
 import { markStyleFrom } from './options';
+import { pastedMarksReviver } from './pasteMarks';
 import { seenValues } from './staleness';
 import { ANNOTATION_WEASEL_TOOLS, annotationToolInfo, annotationToolOptions } from './toolMap';
 import type { AnnotationData, AnnotationKind, AnnotationTarget, FracPoint } from './types';
@@ -105,8 +107,10 @@ export function useMarkTools(
   const configRef = useLatest(config);
   const optionValues = useLabToolOptionValues();
   const pencil = usePencilTool();
+  const ingestion = useMemo(() => ({ clipboard: { reviver: pastedMarksReviver(target.id) } }), [target.id]);
   return {
     features: MARK_FEATURES,
+    ingestion,
     defaultTools: BUILTIN_ANNOTATION_TOOLS,
     tools: { pencil },
     insertNodeFactories: insertFactories(target, toolRef, configRef, optionValues),
