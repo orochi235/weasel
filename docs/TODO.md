@@ -515,6 +515,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] routing: settings menus sort an actions leaf's rows with a sort of their own** (2026-12-08).
+  `groupItems` in `packages/routing/src/menus/resolveMenu.ts` puts the keys an actions leaf's `order` names first, the
+  same ordering `resolveOrder` in `packages/prefs/src/order.ts` owns (the preferences renderer calls it with `'end'`);
+  they differ on duplicate keys. Routing depends only on `prefs-schema`, so one definition means moving `resolveOrder`
+  down into it (found beside guided fix 413's D18).
 - **(P3) [agent] labkit: an abandoned unstored `<Lab>` render leaks an `onLeave` listener** (2026-12-08).
   `openUnstoredLab` still runs in a `useState` initializer during render, and its record cache registers an `onLeave`
   listener that a render React throws away never removes (found beside guided fix 399's D4, which covered the stored
