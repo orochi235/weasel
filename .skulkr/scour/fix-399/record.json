@@ -1,0 +1,293 @@
+{
+ "run": 399,
+ "area": "labkit.lab.page",
+ "commit": "d7e4d1431a739c18a4a4adb3ad82854b91e5f35f",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T20:42:47.573Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d7e4d1431a739c18a4a4adb3ad82854b91e5f35f",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/Lab.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/Lab.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/Lab.tsx",
+      "packages/labkit/src/lab/LabProviders.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/Lab.tsx",
+      "packages/labkit/src/lab/LabProviders.tsx",
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/Lab.less"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/Lab.less"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/Lab.stories.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/Lab.stories.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/LabPage.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/LabPage.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/LabFullChrome.stories.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/LabFullChrome.stories.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/presentation.less"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/LabSurface.tsx",
+      "packages/labkit/src/lab/presentation.less"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/state/useOpenOnce.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/ambientContributions.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/labMarks.ts",
+      "packages/labkit/src/lab/storeCommands.ts",
+      "packages/labkit/src/lab/LabContext.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/LabZoom.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/lab/labMenus.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c241afce13 (guided)",
+     "sha": "c241afce13"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c241afce13 (guided)",
+     "sha": "c241afce13"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 53f03a80cd (guided)",
+     "sha": "53f03a80cd"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed e6a7b069b5 (guided)",
+     "sha": "e6a7b069b5"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed b4ac01659f (guided)",
+     "sha": "b4ac01659f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1fed74059c (guided)",
+     "sha": "1fed74059c"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 1fed74059c (guided)",
+     "sha": "1fed74059c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 4a2b4b7396 (guided)",
+     "sha": "4a2b4b7396"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed a07c473139 (guided)",
+     "sha": "a07c473139"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 62d3147c22 (guided)",
+     "sha": "62d3147c22"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed cab474ae10 (guided)",
+     "sha": "cab474ae10"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 3573eb45cc (guided)",
+     "sha": "3573eb45cc"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 3573eb45cc (guided)",
+     "sha": "3573eb45cc"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e1b402fcdf (guided)",
+     "sha": "e1b402fcdf"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 7488c24fc1 (guided)",
+     "sha": "7488c24fc1"
+    },
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed e7d414e9f5 (guided)",
+     "sha": "e7d414e9f5"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour399-labkit.lab.page-b1",
+   "verify": {
+    "ok": true,
+    "files": 41,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2607,
+     "total": 2607
+    },
+    "gui": true,
+    "tip": "5acfb1d884f201ab253327f74d3a929c2008d9b7"
+   },
+   "repairs": 0,
+   "costUsd": 8.014077999999998,
+   "minutes": 23.161266666666666,
+   "guided": true
+  }
+ ]
+}
