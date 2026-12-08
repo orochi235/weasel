@@ -140,7 +140,8 @@ export function translateAnchorsSymmetric(
 /**
  * `translateAnchorsSymmetric` with a delta of its own for each anchor:
  * `deltas` maps a flat index to how far that anchor moves. An anchor that is
- * itself in `deltas` moves as asked, not as another's image.
+ * itself in `deltas` moves as asked, not as another's image. Returns whether
+ * any anchor moved: a delta the symmetries project to nothing moves none.
  */
 export function translateEachSymmetric(
   set: AnchorSet,
@@ -158,7 +159,9 @@ export function translateEachSymmetric(
     }
   }
   let changed = false;
-  for (const [flat, d] of moves) changed = translateAnchorBy(set, flat, d.x, d.y) || changed;
+  for (const [flat, d] of moves) {
+    if (d.x !== 0 || d.y !== 0) changed = translateAnchorBy(set, flat, d.x, d.y) || changed;
+  }
   return changed;
 }
 
