@@ -102,6 +102,28 @@ describe('translucent tiles stack as the plane does', () => {
     expect(counts.filter((c) => c.drawn !== c.want)).toEqual([]);
   });
 
+  it('stacks every translucent dot that reaches a point, and raising the radius never lightens one', () => {
+    const size = 6;
+    const dotsAt = (r: number) => (x: number, y: number) => {
+      let n = 0;
+      for (let i = -4; i <= 4; i++) {
+        for (let j = -4; j <= 4; j++) if (Math.hypot(x - size / 2 - i * size, y - size / 2 - j * size) <= r) n++;
+      }
+      return n;
+    };
+    const spec = (radius: number) => ({ kind: 'dots', color: 'rgba(0,0,0,0.5)', size, radius }) as const;
+    for (const r of [4, 4.3, 7, 13]) {
+      expect(stacks(spec(r), dotsAt(r)).filter((c) => c.drawn !== c.want)).toEqual([]);
+    }
+    const before = stacks(spec(4), dotsAt(4)), after = stacks(spec(4.3), dotsAt(4.3));
+    expect(before.filter((c, i) => after[i]!.drawn < c.drawn)).toEqual([]);
+  });
+
+  it('stacks no more than MAX_CHUNKS translucent dots', () => {
+    const { shapes } = tileGeometry({ kind: 'dots', color: 'rgba(0,0,0,0.5)', size: 1, radius: 1e300 });
+    expect(shapes.length).toBe(MAX_CHUNKS);
+  });
+
   it('fills an opaque hatch wider than the tile with one rect', () => {
     expect(tileGeometry({ kind: 'crosshatch', color: '#000', size: 4, lineWidth: 1e9 }).shapes)
       .toEqual(Array.from({ length: 2 }, () => ({ kind: 'rect', x: 0, y: 0, width: 4, height: 4, color: '#000' })));

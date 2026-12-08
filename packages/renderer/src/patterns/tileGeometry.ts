@@ -73,16 +73,8 @@ export function tileGeometry(spec: TilePatternSpec): TileGeometry {
         shapes: [...diagonals(s, width, color, false), ...diagonals(s, width, color, true)],
       };
     }
-    case 'dots': {
-      const r = spec.radius ?? 1;
-      if (!(r >= 0)) return { size: s, shapes: [] };
-      if (r >= s * Math.SQRT1_2) return { size: s, shapes: [{ kind: 'rect', x: 0, y: 0, width: s, height: s, color }] };
-      const c = s / 2, shapes: TileShape[] = [];
-      for (const oy of wraps(c, r, s)) {
-        for (const ox of wraps(c, r, s)) shapes.push({ kind: 'circle', cx: c + ox, cy: c + oy, r, color });
-      }
-      return { size: s, shapes };
-    }
+    case 'dots':
+      return { size: s, shapes: dots(s, spec.radius ?? 1, color) };
     case 'chunks': {
       const density = spec.density ?? 0.35;
       const chunkSize = spec.chunkSize ?? 3;
@@ -123,13 +115,33 @@ export function tileGeometry(spec: TilePatternSpec): TileGeometry {
   }
 }
 
+/** A dot of radius `r` at the tile's middle, and every copy of it a whole number of tiles away that reaches into
+ *  the tile. Translucent copies stack where they overlap, as they do in the plane: a copy covering the whole tile
+ *  is the tile's rect, and there are at most {@link MAX_CHUNKS}; an opaque dot covering it is the only shape. */
+function dots(s: number, r: number, color: string): TileShape[] {
+  // A canvas arc throws on a negative or NaN radius.
+  if (!(r >= 0)) return [];
+  const tile: TileShape = { kind: 'rect', x: 0, y: 0, width: s, height: s, color };
+  if (r >= s * Math.SQRT1_2 && isOpaque(color)) return [tile];
+  const c = s / 2, offsets = wraps(c, r, s, MAX_CHUNKS), shapes: TileShape[] = [];
+  for (const oy of offsets) {
+    for (const ox of offsets) {
+      if (shapes.length >= MAX_CHUNKS) return shapes;
+      const cx = c + ox, cy = c + oy;
+      const far = Math.hypot(Math.max(Math.abs(cx), Math.abs(cx - s)), Math.max(Math.abs(cy), Math.abs(cy - s)));
+      shapes.push(far <= r ? tile : { kind: 'circle', cx, cy, r, color });
+    }
+  }
+  return shapes;
+}
+
 /** The offsets, whole periods of a tile `s` wide, that place a copy of something at `c` reaching `r` either
- *  side wherever a copy reaches into the tile: 0 first. */
-function wraps(c: number, r: number, s: number): number[] {
+ *  side wherever a copy reaches into the tile: 0 first, and no more than `limit`. */
+function wraps(c: number, r: number, s: number, limit = Infinity): number[] {
   const out = [0];
   if (!(s > 0) || !Number.isFinite(r)) return out;
-  for (let o = s; c + o - r < s; o += s) out.push(o);
-  for (let o = -s; c + o + r > 0; o -= s) out.push(o);
+  for (let o = s; c + o - r < s && out.length < limit; o += s) out.push(o);
+  for (let o = -s; c + o + r > 0 && out.length < limit; o -= s) out.push(o);
   return out;
 }
 
