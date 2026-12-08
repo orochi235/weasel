@@ -50,17 +50,20 @@ export function AlignOverTrigger({
   const passes = useRef(0);
   // Settled, the list is the user's to scroll: it is no longer brought back to its selected row.
   const settled = useRef(false);
-  // The rows' text as last measured: a change restarts the passes, since the rows may have moved. Read from the
-  // list itself, as a children list or inline `options` is a new object on every render of its parent.
-  const measured = useRef<string | null>(null);
+  // The rows' text and the selected row as last measured: a change to either restarts the passes, since the row to
+  // land has moved or is another. Read from the list itself, as a children list or inline `options` is a new object
+  // on every render of its parent.
+  const measured = useRef<{ rows: string | null; chosen: Element | null } | null>(null);
   const { direction } = useLocale();
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
     const popover = markerRef.current?.closest<HTMLElement>('[data-weasel-overlay]');
     if (!trigger || !popover) return;
     const rows = popover.textContent;
-    if (measured.current !== rows) {
-      measured.current = rows;
+    const chosen = popover.querySelector('[data-selected]');
+    const last = measured.current;
+    if (!last || last.rows !== rows || last.chosen !== chosen) {
+      measured.current = { rows, chosen };
       passes.current = 0;
       settled.current = false;
     }

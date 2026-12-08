@@ -36,7 +36,7 @@ function lay(root: HTMLElement, scale: number, listLeft = 100) {
   size(q('[data-testid=popover]'), 60 / scale, 40 / scale);
 }
 
-function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = [] }: { selected: boolean; applied?: Nudge; onMeasure: (n: Nudge) => void; before?: () => void; rtl?: boolean; rows?: readonly string[] }) {
+function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = [], chosen }: { selected: boolean; applied?: Nudge; onMeasure: (n: Nudge) => void; before?: () => void; rtl?: boolean; rows?: readonly string[]; chosen?: string }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const pressRef = useRef(null);
   return (
@@ -45,7 +45,7 @@ function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = 
       <div data-weasel-overlay="" data-testid="popover">
         <Before run={before} />
         <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={applied} onMeasure={onMeasure} />
-        <div {...(selected ? { 'data-selected': '' } : {})}><span className={s.optionLabel}>Green</span></div>
+        <div key={chosen} {...(selected ? { 'data-selected': '' } : {})}><span className={s.optionLabel}>Green</span></div>
         {rows.map((r) => <div key={r}>{r}</div>)}
       </div>
     </>
@@ -132,6 +132,16 @@ describe('AlignOverTrigger', () => {
     for (let i = 0; i < 6; i++) rerender(at([]));
     expect(onMeasure).toHaveBeenCalledTimes(4);
     rerender(at(['Teal']));
+    expect(onMeasure).toHaveBeenCalledTimes(5);
+  });
+
+  it('measures again once another row is selected, after its passes ran out', () => {
+    const onMeasure = vi.fn();
+    const at = (chosen: string) => <Harness selected onMeasure={onMeasure} chosen={chosen} before={() => lay(document.body, 1)} />;
+    const { rerender } = render(at('a'));
+    for (let i = 0; i < 6; i++) rerender(at('a'));
+    expect(onMeasure).toHaveBeenCalledTimes(4);
+    rerender(at('b'));
     expect(onMeasure).toHaveBeenCalledTimes(5);
   });
 
