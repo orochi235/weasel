@@ -1,0 +1,253 @@
+{
+ "run": 372,
+ "area": "apps.ui-lab.compose",
+ "commit": "5b5f43fd0a3195fee3c65db09beb5b03a66337e7",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T01:59:35.144Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5b5f43fd0a3195fee3c65db09beb5b03a66337e7",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx",
+      "apps/ui-lab/src/badge/compose/OctantSplineEditor.module.css",
+      "apps/ui-lab/src/badge/compose/splineActions.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/SplineRow.tsx",
+      "apps/ui-lab/src/badge/compose/splineActions.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/SplineRow.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/presets.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/PresetsPanel.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/PresetsPanel.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/PresetsPanel.tsx",
+      "apps/ui-lab/src/badge/compose/presets.ts",
+      "apps/ui-lab/src/badge/compose/ComposeInstrument.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/baseParams.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/baseParams.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/app.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/composeConfig.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/EffectsRow.tsx",
+      "apps/ui-lab/src/badge/effects.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/snippet.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/ui-lab/src/badge/compose/compose.test.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 323a5d84c3 (guided)",
+     "sha": "323a5d84c3"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed c0ce5c5677 (guided)",
+     "sha": "c0ce5c5677"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 02aebca625 (guided)",
+     "sha": "02aebca625"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed be8ee4db0a (guided)",
+     "sha": "be8ee4db0a"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c7afa33aa1 (guided)",
+     "sha": "c7afa33aa1"
+    },
+    {
+     "id": "D16",
+     "verdict": "not fixed",
+     "line": "[D16] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 895b6b6401 (guided)",
+     "sha": "895b6b6401"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 895b6b6401 (guided)",
+     "sha": "895b6b6401"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 4e0de834e5 (guided)",
+     "sha": "4e0de834e5"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 76d5758f7d (guided)",
+     "sha": "76d5758f7d"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 711be960d0 (guided)",
+     "sha": "711be960d0"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c0801adadb (guided)",
+     "sha": "c0801adadb"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 5dd37c5f55 (guided)",
+     "sha": "5dd37c5f55"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 4957e70fba (guided)",
+     "sha": "4957e70fba"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 6af063dc99 (guided)",
+     "sha": "6af063dc99"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed da6dde1ffa (guided)",
+     "sha": "da6dde1ffa"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour372-apps.ui-lab.compose-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 19,
+     "total": 19
+    },
+    "tip": "a1366b64e0d515f23bf654675713e2f80e3a0f42"
+   },
+   "repairs": 0,
+   "costUsd": 9.573426399999994,
+   "minutes": 22.4752,
+   "guided": true
+  }
+ ]
+}

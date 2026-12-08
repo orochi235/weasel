@@ -1,0 +1,639 @@
+{
+ "area": "apps.ui-lab.compose",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/ui-lab/src/App.tsx",
+  "apps/ui-lab/src/app.css",
+  "apps/ui-lab/src/badge/baseParams.ts",
+  "apps/ui-lab/src/badge/compose/Compose.module.css",
+  "apps/ui-lab/src/badge/compose/ComposeInstrument.tsx",
+  "apps/ui-lab/src/badge/compose/EffectsRow.tsx",
+  "apps/ui-lab/src/badge/compose/OctantSplineEditor.module.css",
+  "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx",
+  "apps/ui-lab/src/badge/compose/PresetsPanel.tsx",
+  "apps/ui-lab/src/badge/compose/SplineRow.tsx",
+  "apps/ui-lab/src/badge/compose/composeConfig.ts",
+  "apps/ui-lab/src/badge/compose/presets.ts",
+  "apps/ui-lab/src/badge/compose/snippet.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.8489776,
+   "minutes": 1.5450666666666666,
+   "at": "2026-11-29T14:37:18.776Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5795762,
+   "minutes": 1.5374666666666665,
+   "at": "2026-11-29T14:38:51.183Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7399978,
+   "minutes": 1.8992166666666668,
+   "at": "2026-11-29T14:40:45.350Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7621629999999999,
+   "minutes": 1.9685,
+   "at": "2026-11-29T14:42:43.615Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.7866084,
+   "minutes": 2.1177166666666665,
+   "at": "2026-11-29T14:44:50.854Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2193358,
+   "minutes": 0.12835,
+   "at": "2026-12-04T04:38:48.339Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.138524,
+   "minutes": 0.12306666666666667,
+   "at": "2026-12-05T00:17:42.067Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3648848,
+   "minutes": 2.0889333333333333,
+   "at": "2026-12-05T19:27:19.122Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3641344,
+   "minutes": 2.3276333333333334,
+   "at": "2026-12-05T19:29:39.076Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.36847520000000006,
+   "minutes": 2.3246666666666664,
+   "at": "2026-12-05T19:31:58.849Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.36276400000000003,
+   "minutes": 2.349683333333333,
+   "at": "2026-12-05T19:34:20.123Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The ui-lab root never clips overflow, so the page can scroll",
+   "where": "apps/ui-lab/src/app.css:1 (html, body, #root)",
+   "severity": "low",
+   "scenario": "anything positioned outside the lab shell, such as a visually hidden input inside an unpositioned label or a popover placed past the viewport, makes the document taller than the viewport, and `scrollTo(0, 5000)` moves the page. A lab root should fill the viewport exactly and never scroll. The rule sets `height: 100%; margin: 0` but leaves out `overflow: hidden`.",
+   "fix": [
+    "apps/ui-lab/src/app.css"
+   ],
+   "size": "line",
+   "cause": "missing overflow: hidden on root",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The open effect card carries over to an unrelated effect after a preset load or an undo",
+   "where": "apps/ui-lab/src/badge/compose/EffectsRow.tsx:73 (EffectsEditor)",
+   "severity": "low",
+   "scenario": "open card id \"2\" (for example a \"Bites\" effect), then load the \"rough\" preset, which rebuilds the stack with ids 1 and 2 (`presetShape` → `freshEffect(i + 1, …)`). `selected` is still \"2\", so the new preset's \"Spikes\" card opens, even though the user never picked it. The same thing happens after undoing past a removal. `selected` is local state keyed by an id the stack reuses; nothing clears it when its effect leaves the list.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/EffectsRow.tsx",
+    "apps/ui-lab/src/badge/compose/presets.ts",
+    "apps/ui-lab/src/badge/effects.ts",
+    "apps/ui-lab/src/badge/compose/PresetsPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "selection keyed by reused ids, never reconciled with stack",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The spline editor's help text misnames the far end axis in quadrant mode",
+   "where": "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx:163 (OctantSplineEditor)",
+   "severity": "low",
+   "scenario": "switch the spline base's mode to `quadrant`. The help still says \"The end anchors (cream) stay on the cardinal and diagonal axes\", but the grid labels the far end \"next cardinal (s = 1)\" and the far anchor sits on the next cardinal axis, not the diagonal. The text should follow `mode`, as `Grid`'s label does.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx"
+   ],
+   "size": "line",
+   "cause": "help text hard-codes octant mode",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Preset thumbnails draw the raw preset while loading applies lab defaults and badgeParams, so a thumbnail can differ from what pressing it loads",
+   "where": "apps/ui-lab/src/badge/compose/PresetsPanel.tsx:42 (PresetsPanel)",
+   "severity": "low",
+   "scenario": "the thumbnail passes `preset.baseParams` and `preset.effects` straight to `<Badge>`. A press runs `presetShape` (presets.ts:150), which lays each effect over `effectDefaults` via `freshEffect` and the base over the lab's base defaults, and the stage then sends it through `effectSpecs`/`composedBaseParams` (`badgeParams`, color literals, theme switches). Any param a preset leaves out (for example `sunbeams`' `color`, `offset`, `irregularity`; `rounded-rect`'s `eccentricity` for `pill`) is drawn at `<Badge>`'s internal default in the thumbnail and at the lab's `EFFECT_PARAMS` / `baseParams` default on the stage. The thumbnail and the loaded badge match only while those two default tables agree. A preset color would also reach the thumbnail without `cssColorLiteral`. This is one question answered in two places.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/PresetsPanel.tsx",
+    "apps/ui-lab/src/badge/compose/presets.ts",
+    "apps/ui-lab/src/badge/compose/ComposeInstrument.tsx"
+   ],
+   "size": "function",
+   "cause": "thumbnail bypasses presetShape/effectSpecs pathway",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2
+    ],
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A persisted effect stack holding an effect type the build no longer has crashes the lab on load",
+   "where": "apps/ui-lab/src/badge/compose/EffectsRow.tsx:20 (cardOf)",
+   "severity": "low",
+   "scenario": "the lab persists config under `storageKey` `ui-lab:badge-compose`; the `effects` leaf is an unvalidated `f.custom`. A stack saved with a type later renamed or removed reaches `badgeEffectZone(effect.type)`, which throws a `RangeError` for an unknown key (unruled.md, 2026-11-24), and `effectSpecs` reads `EFFECT_PARAMS[type]` as `undefined`. The page fails to render until storage is cleared. Expected: unknown effects are dropped (or shown as inert) when read.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/EffectsRow.tsx",
+    "apps/ui-lab/src/badge/effects.ts"
+   ],
+   "size": "function",
+   "cause": "stored custom value trusted without validation",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A late completion of an earlier clipboard write can clear the copy confirmation for a newer copy",
+   "where": "apps/ui-lab/src/badge/compose/PresetsPanel.tsx:19",
+   "severity": "low",
+   "scenario": "User copies a badge, changes it, and copies again; the first write resolves last, its recorded text no longer matches the current snippet, and the success message for the second copy disappears",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/PresetsPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "stale async clipboard completion not ignored",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Spline anchor position and weight can only be changed with a pointer; keyboard users cannot shape the curve",
+   "where": "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx:43 (OctantSplineEditor)",
+   "severity": "medium",
+   "scenario": "A keyboard-only user can change the anchor count but cannot move or weight individual anchors to shape the curve",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx",
+    "apps/ui-lab/src/badge/compose/OctantSplineEditor.module.css",
+    "apps/ui-lab/src/badge/compose/splineActions.ts"
+   ],
+   "size": "design",
+   "cause": "no keyboard-operable anchor controls",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Touch scrolling is blocked across the entire spline editor.",
+   "where": "apps/ui-lab/src/badge/compose/OctantSplineEditor.module.css:8 (.host)",
+   "severity": "medium",
+   "scenario": "On a touch screen, swipe vertically from empty space in the spline grid while scrolling through the params, or start the swipe in a disabled editor. No anchor takes the drag, but touch-action none blocks native scrolling over the entire editor anyway.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "unconditional touch suppression on the whole host",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Canceling an anchor-count drag leaves the spline's anchors redistributed.",
+   "where": "apps/ui-lab/src/badge/compose/SplineRow.tsx:40 (SplineRow)",
+   "severity": "medium",
+   "scenario": "Move an interior anchor away from its default position, start dragging the Anchors slider from five to six, and press Escape. InlineRange sends the original count back through onInput. The row calls withAnchorCount again, so the count returns to five with evenly spaced anchors and the badge's outline still changed. Dragging back to the start and releasing also loses the custom positions.",
+   "size": "function",
+   "cause": "count drafts regenerate positions without retaining the original curve",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Anchor readouts are cut off near the cardinal edge.",
+   "where": "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx:102 (AnchorDot)",
+   "severity": "low",
+   "scenario": "Drag the first anchor out to radius 71. Its readout starts at x=73.5 in a view box ending at x=82, leaving 8.5 units for the entire position and weight string. The SVG clips most of the label, including the weight.",
+   "size": "function",
+   "cause": "fixed rightward label offset without room at the viewport edge",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Small caps loses the distinction between uppercase and lowercase letters.",
+   "where": "apps/ui-lab/src/badge/compose/composeConfig.ts:115 (composedLabelStyle)",
+   "severity": "medium",
+   "scenario": "Enter a mixed-case label such as McDonald and select small-caps. The composed badge inherits Badge's text-transform uppercase, so lowercase letters reach the small-caps rendering as uppercase and the requested small capitals do not appear.",
+   "size": "line",
+   "cause": "variant caps applied while inheriting forced uppercase",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "JSX export converts tabs in the label to spaces.",
+   "where": "apps/ui-lab/src/badge/compose/snippet.ts:13 (jsxText)",
+   "severity": "low",
+   "scenario": "Paste a label with an internal tab, such as A<TAB>B, and copy its JSX. The preview passes the original string to React, but the snippet emits the tab as raw JSX text, which Babel normalizes to a space. The exported label should carry the original string just as it does for a label containing a newline.",
+   "size": "line",
+   "cause": "JSX whitespace detection omits tabs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Copy JSX gives no feedback when the clipboard write fails.",
+   "where": "apps/ui-lab/src/badge/compose/PresetsPanel.tsx:24 (PresetsPanel)",
+   "severity": "low",
+   "scenario": "Deny clipboard access, then press Copy JSX. The clipboard stays unchanged and the snippet opens without any status explaining that copying failed. The panel should report the failure so the user knows to copy from the text area.",
+   "size": "function",
+   "cause": "pending and failed clipboard results share the same state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Powerline's puzzle edge cannot be selected in Compose.",
+   "where": "apps/ui-lab/src/badge/baseParams.ts:45 (baseParams)",
+   "severity": "low",
+   "scenario": "Select the Powerline base and try to reproduce a Badge using puzzle on either edge → both edge selectors omit puzzle even though the base resolves it, so the named edge cannot be authored or exported through Compose.",
+   "size": "line",
+   "cause": "incomplete hard-coded edge choices",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The top of the Quatrefoil Lobe R slider has no effect.",
+   "where": "apps/ui-lab/src/badge/baseParams.ts:18 (QUATREFOIL_PARAMS)",
+   "severity": "low",
+   "scenario": "With the default Quatrefoil settings, move Lobe R from 71 to 75 → the displayed value and exported parameter change while the lobe stays at the same radius. The renderer clamps it to 50 times the square root of 2, so the control should reflect the effective range.",
+   "size": "line",
+   "cause": "control maximum exceeds the geometry maximum",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Two differently named pairs of presets load identical badges.",
+   "where": "apps/ui-lab/src/badge/compose/presets.ts:122 (LAB_PRESETS)",
+   "severity": "low",
+   "scenario": "Load “chevron banner”, then “arrow ←”. Both use the exact same five polygon vertices in the same order and no effects. “> sign >” likewise duplicates “arrow →”. The choices advertised as distinct outlines produce identical shapes.",
+   "size": "line",
+   "cause": "duplicated polygon vertex lists",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Copied JSX loses the stage label's inline-block layout.",
+   "where": "apps/ui-lab/src/badge/compose/snippet.ts:37 (composeSnippet)",
+   "severity": "low",
+   "scenario": "Set the label to a long multiword string and leave Label X and Label Y at zero. The stage always wraps the label in an inline-block span. The snippet emits bare text, or an inline span if a type setting is active. In a constrained layout the copied badge can lay out or fragment its label differently from the preview.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/compose.test.ts"
+   ],
+   "size": "line",
+   "cause": "exporter treats display as conditional on translation",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Editing endpoint weights has no effect on the interpolating spline's curve.",
+   "where": "apps/ui-lab/src/badge/compose/OctantSplineEditor.tsx:164 (OctantSplineEditor)",
+   "severity": "low",
+   "scenario": "In octant-spline, scroll over either pinned endpoint. Its weight label and dot size change and the lab records a config edit, but the editor curve and stage badge remain identical. The interpolating spline re-solves both endpoint derivatives without using their weights. The approximating octant-bspline does use endpoint weights, so the editor needs to distinguish the two bases.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/SplineRow.tsx",
+    "apps/ui-lab/src/badge/compose/splineActions.ts"
+   ],
+   "size": "function",
+   "cause": "shared weight controls ignore the interpolator's endpoint semantics",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.ui-lab",
+ "carried": {
+  "area": "apps.ui-lab",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1593134,
+    "minutes": 0.10476666666666666,
+    "at": "2026-11-25T21:13:24.040Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1005,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "6d62c37d4395b2fab481534a6b9794ab5451c9af"
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "6d62c37d4395b2fab481534a6b9794ab5451c9af",
+   "to": "78e4a5e43990001c390ec4a3b8380d7349f351a7"
+  }
+ ],
+ "reviewAt": "78e4a5e43990001c390ec4a3b8380d7349f351a7",
+ "firstArea": "apps.ui-lab_1"
+}
