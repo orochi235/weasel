@@ -34,8 +34,9 @@ function recordAfter(node: AnyNode, path: string, value: unknown): PanelRecord {
   };
 }
 
-/** Writes, into every node of `ids`, what `next` derives from the value that node holds at the leaf's path. A node
- *  whose properties entry has a `settle` stores what that returns, after a write to a declared field too. */
+/** Writes, into every node of `ids`, what `next` derives from the value that node holds at the leaf's path, passing
+ *  over a locked node. A node whose properties entry has a `settle` stores what that returns, after a write to a
+ *  declared field too. */
 export function writeLeaf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   ids: readonly NodeId[],
@@ -47,7 +48,7 @@ export function writeLeaf<TData, TLayer extends string, TPose>(
   const declared = declaredField(head);
   for (const id of ids) {
     const node = scene.get(id);
-    if (!node) continue;
+    if (!node || scene.isLocked(id)) continue;
     const held = nodeValueAt(node as AnyNode, leaf.path);
     const given = next(nodeLeafValue(leaf.leaf, held), siblingsOf(node as AnyNode, leaf.path));
     const value = boundAt(leaf.leaf, recordAfter(node as AnyNode, leaf.path, given), given, held);

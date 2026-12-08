@@ -112,6 +112,19 @@ describe('leafWrites', () => {
     expect(scene.get(asNodeId('b'))!.pose.opacity).toBe(0.2);
   });
 
+  it('passes over a locked node, and puts back a draft on a node locked since, keeping the lock', () => {
+    for (const end of ['cancel', 'commit'] as const) {
+      const { scene, selection, pose } = setup();
+      const w = leafWrites(scene);
+      w.draft(selection, leaf, () => 0.7);
+      scene.setLocked(asNodeId('a'), true);
+      if (end === 'cancel') w.cancel!(leaf);
+      else w.commit(selection, leaf, () => 0.9);
+      expect(pose().opacity).toBe(0.5);
+      expect(scene.isLocked(asNodeId('a'))).toBe(true);
+    }
+  });
+
   it('undoes a committed edit to where it began, before its drafts', () => {
     const { scene, selection, pose } = setup();
     const w = leafWrites(scene);

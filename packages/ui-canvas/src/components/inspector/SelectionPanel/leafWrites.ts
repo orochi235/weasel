@@ -57,9 +57,10 @@ export function leafWrites<TData, TLayer extends string, TPose>(
     if (!edit) return;
     drafted.delete(leaf.path);
     const head = leaf.path.split('.')[0];
-    scene.untracked(() => {
+    // What a draft wrote over was legal when it was written, so it goes back to a node locked since, as undo does.
+    scene.unlocked(() => scene.untracked(() => {
       for (const [id, held] of edit.held) putBack(id, head, held);
-    });
+    }));
   };
 
   return {

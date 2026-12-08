@@ -100,6 +100,7 @@ export interface SelectionPanelProps<TData, TLayer extends string, TPose> extend
 }
 
 const NO_MARKS: readonly string[] = [];
+const LOCKED = 'Locked';
 
 /** The variant a union at `path` draws over `records`: the one they all hold, or none where they differ. */
 function variantFor(records: readonly PanelRecord[], ...[path, union]: Parameters<PanelVariantAt>): string | null {
@@ -144,6 +145,8 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
     .map((id) => scene.get(asNodeId(id)))
     .filter((n): n is NonNullable<typeof n> => n != null) as readonly AnyNode[];
 
+  // A selection handed in from outside the scene's may hold locked nodes, which no edit reaches.
+  const locked = nodes.every((n) => scene.isLocked(n.id));
   const kinds = nodes.map((n) => routeKind(routing, n.data, n));
   const records = nodes.map((n) => nodeRecord(n, (node) => paintAbove(scene, node as never)));
   const selectionKey = compositeKey(nodes.map((n) => n.id));
@@ -203,7 +206,7 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
           </>
         )}
       </header>
-      {holdScope(props, panelSections(sections, cells, marks))}
+      {holdScope(locked ? { ...props, readOnly: true, readOnlyReason: props.readOnlyReason ?? LOCKED } : props, panelSections(sections, cells, marks))}
     </div>
     </PanelMarksContext.Provider>
     </PrefsSource>
