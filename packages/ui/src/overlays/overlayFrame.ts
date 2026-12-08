@@ -1,7 +1,7 @@
 import { createPart } from '@weasel-js/registry';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
-import { blockFrame, clientToBlock, containingBlock, holdsPositioned, isScaled, realRect, zoomOf } from './blockFrame';
+import { blockFrame, clientToBlock, containingBlock, holdsPositioned, isScaled, realRect, zoomOf, type BlockFrame } from './blockFrame';
 import s from './overlayFrame.module.css';
 
 /*
@@ -166,8 +166,6 @@ export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTM
   frame.classList.toggle(s.fixed, !container || !isScaled(blockFrame(blockForChildOf(container))));
   const blockEl = containingBlock(frame);
   const block = blockFrame(blockEl, frame);
-  const doc = frame.ownerDocument;
-  const root = doc.documentElement;
   const seen = visibleRegion(blockEl);
   // React Aria floors a placement in the frame's px; on a whole px of the block, that lands on the block's own grid.
   const exact = clientToBlock({ x: seen.left, y: seen.top }, block);
@@ -181,8 +179,15 @@ export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTM
   frame.style.width = `${size.width}px`;
   frame.style.height = `${size.height}px`;
   SIZES.set(frame, size);
+  return rectInFrame(rect, target, frame, block);
+}
+
+/** `el`'s client `rect` in `frame`'s px, as React Aria's placement reads a rect: the page's scroll added to one that
+ *  is not fixed. */
+function rectInFrame(rect: DOMRectReadOnly, el: Element, frame: HTMLElement, block: BlockFrame): DOMRect {
+  const root = frame.ownerDocument.documentElement;
   const at = realRect(frame);
-  const fixed = getComputedStyle(target).position === 'fixed';
+  const fixed = getComputedStyle(el).position === 'fixed';
   const shiftX = fixed ? 0 : root.clientLeft - root.scrollLeft;
   const shiftY = fixed ? 0 : root.clientTop - root.scrollTop;
   return new DOMRect(
@@ -191,4 +196,33 @@ export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTM
     rect.width / block.scaleX,
     rect.height / block.scaleY,
   );
+}
+
+const STAND_INS = new WeakMap<HTMLElement, WeakMap<Element, HTMLElement>>();
+
+/**
+ * The element to hand React Aria as the `boundaryElement` of an overlay placed in `frame` against a caller's
+ * `boundary`: one in the frame that reports `boundary`'s client rect in the frame's px, mapped as
+ * {@link targetInFrame} maps a trigger, so flipping and clipping compare a trigger and a boundary in one space.
+ * Made on first use for each pair and the same after.
+ */
+export function boundaryInFrame(boundary: Element, frame: HTMLElement): HTMLElement {
+  let byBoundary = STAND_INS.get(frame);
+  if (!byBoundary) STAND_INS.set(frame, (byBoundary = new WeakMap()));
+  let standIn = byBoundary.get(boundary);
+  if (standIn) return standIn;
+  standIn = frame.ownerDocument.createElement('div');
+  standIn.className = s.boundary;
+  standIn.setAttribute('aria-hidden', 'true');
+  Object.defineProperties(standIn, {
+    getBoundingClientRect: {
+      configurable: true,
+      value: () => rectInFrame(boundary.getBoundingClientRect(), boundary, frame, blockFrame(containingBlock(frame), frame)),
+    },
+    scrollTop: { configurable: true, get: () => boundary.scrollTop },
+    scrollLeft: { configurable: true, get: () => boundary.scrollLeft },
+  });
+  frame.appendChild(standIn);
+  byBoundary.set(boundary, standIn);
+  return standIn;
 }

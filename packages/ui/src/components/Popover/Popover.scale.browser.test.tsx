@@ -67,3 +67,39 @@ it('opens a callout against its trigger inside a static box zoomed 2×, with no 
   expect(Math.abs(popover.top - (trigger.bottom + 12 * 2))).toBeLessThanOrEqual(2);
   expect(Math.abs(popover.left + popover.width / 2 - (trigger.left + trigger.width / 2))).toBeLessThanOrEqual(2);
 });
+
+function Bounded() {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [boundary, setBoundary] = useState<HTMLDivElement | null>(null);
+  return (
+    <div ref={setBox} className="wzl-popover-test-box" data-scale={2}>
+      <div ref={setBoundary} className="wzl-popover-test-boundary" />
+      <button ref={trigger} type="button" className="wzl-popover-test-trigger" data-at="low">
+        Open
+      </button>
+      {box && boundary ? (
+        <Callout
+          triggerRef={trigger}
+          portalContainer={box}
+          boundaryElement={boundary}
+          open
+          placement="bottom"
+          offset={8}
+          showCloseButton={false}
+          aria-label="Menu"
+        >
+          <div className="wzl-popover-test-content" data-size="short" />
+        </Callout>
+      ) : null}
+    </div>
+  );
+}
+
+it('flips a callout against a boundary inside a box drawn at 2×, measured at the box\'s scale', async () => {
+  const { container } = renderWithIcons(<Bounded />);
+  await frames(3);
+  const trigger = container.querySelector('button')!.getBoundingClientRect();
+  const popover = container.querySelector('[data-weasel-overlay]')!.getBoundingClientRect();
+  expect(popover.bottom).toBeLessThanOrEqual(trigger.top);
+});
