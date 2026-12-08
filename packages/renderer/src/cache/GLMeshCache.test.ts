@@ -78,21 +78,22 @@ describe('GLMeshCache', () => {
       expect(cache._transientCount()).toBe(0);
     });
 
-    it('uploadRecurring is transient on first sight and persistent after', () => {
+    it('uploadRecurring is transient in its first frame and persistent in a later one', () => {
       const mesh: Mesh = {
         vertices: new Float32Array([0, 0, 1, 0, 1, 1]),
         indices: new Uint32Array([0, 1, 2]),
       };
       const first = cache.uploadRecurring(mesh);
       expect(cache._transientCount()).toBe(1);
+      // A repeat within the frame shares its transient upload rather than promoting.
+      expect(cache.uploadRecurring(mesh)).toBe(first);
+      expect(cache._transientCount()).toBe(1);
+      cache.freeTransient();
 
       const second = cache.uploadRecurring(mesh);
       expect(second).not.toBe(first);
-      // The promotion is its own upload; the transient list did not grow.
-      expect(cache._transientCount()).toBe(1);
-
+      expect(cache._transientCount()).toBe(0);
       expect(cache.uploadRecurring(mesh)).toBe(second);
-      expect(cache._transientCount()).toBe(1);
       expect(recorder.calls.filter((c) => c.name === 'createVertexArray').length).toBe(2);
     });
 

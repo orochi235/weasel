@@ -49,6 +49,8 @@ export class GLMeshCache {
   private map = new WeakMap<Mesh, PersistentUpload>();
   /** Meshes this context has drawn at least once; see `uploadRecurring`. */
   private seen = new WeakSet<Mesh>();
+  /** The meshes `uploadRecurring` first saw this frame, each with the transient upload it took. */
+  private readonly sightedThisFrame = new Map<Mesh, { handle: GLMeshHandle; attribute?: MeshAttribute }>();
   private readonly finalizer: FinalizationRegistry<MeshResources>;
   /** Every persistent upload not yet freed, so `dispose` can reach them. */
   private readonly persistent = new Set<MeshResources>();
@@ -98,17 +100,23 @@ export class GLMeshCache {
   }
 
   /**
-   * Upload a Mesh that may or may not recur across frames. Its first sight in
-   * *this* context takes `uploadTransient`; every later one takes the
-   * persistent handle. One transient upload to find out is cheaper than
+   * Upload a Mesh that may or may not recur across frames. Its first frame in
+   * *this* context takes `uploadTransient`, which a repeat within that frame
+   * shares; a sight in any later frame takes the persistent handle. One transient upload to find out is cheaper than
    * stranding a persistent VAO on a mesh that never returns, whose release
    * would wait on GC. The transient upload does not populate the persistent
    * map, so steady-state reuse begins on the third frame.
    */
   uploadRecurring(mesh: Mesh, attribute?: MeshAttribute): GLMeshHandle {
+    const sighted = this.sightedThisFrame.get(mesh);
+    if (sighted) {
+      return sameAttribute(sighted.attribute, attribute) ? sighted.handle : this.uploadTransient(mesh, attribute);
+    }
     if (this.seen.has(mesh)) return this.handleFor(mesh, attribute);
     this.seen.add(mesh);
-    return this.uploadTransient(mesh, attribute);
+    const handle = this.uploadTransient(mesh, attribute);
+    this.sightedThisFrame.set(mesh, { handle, attribute });
+    return handle;
   }
 
   /**
@@ -116,6 +124,7 @@ export class GLMeshCache {
    * the renderer at the end of each `render()`. Safe under context loss.
    */
   freeTransient(): void {
+    this.sightedThisFrame.clear();
     if (this.transientThisFrame.length === 0) return;
     const gpu = this.gpu;
     if (gpu.isContextLost()) {
