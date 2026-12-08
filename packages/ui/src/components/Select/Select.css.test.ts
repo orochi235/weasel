@@ -37,4 +37,9 @@ describe('Select stylesheets', () => {
     expect(rule(select, ".popover[data-align='end'] .optionBody")).toContain('align-items: flex-end');
     expect(rule(select, ".popover[data-align='center'] .optionBody")).toContain('align-items: center');
   });
+
+  it('holds the list inside the window, its label column free to shrink to an ellipsis', () => {
+    expect(rule(sheet('Select.module.css'), '.popover')).toMatch(/max-inline-size: calc\(100vw - 24px\)/);
+    expect(rule(sheet('listbox.module.css'), '.list:has(.optionIcon)')).toContain('grid-template-columns: auto auto minmax(0, 1fr)');
+  });
 });

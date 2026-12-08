@@ -58,7 +58,7 @@
 .list:has(.optionIcon) {
   --_mark-gap: var(--wzl-space-4);
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-content: start;
 }
 

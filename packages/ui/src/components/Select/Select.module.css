@@ -118,6 +118,9 @@
 
 .popover {
   max-height: inherit;
+  /* Portaled out of the trigger's box, the list is held to the window by its own cap, React Aria's 12px edge on
+     each side, so a long label ellipsizes rather than running the list off screen. */
+  max-inline-size: calc(100vw - 24px);
   outline: none;
   /* React Aria caps the popover's height to the room it has; a column lets the list shrink to that and scroll. */
   display: flex;
