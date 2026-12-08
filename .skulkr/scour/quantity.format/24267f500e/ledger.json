@@ -826,5 +826,26 @@
   ]
  },
  "lines": 899,
- "firstArea": "quantity_3"
+ "firstArea": "quantity_3",
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": true
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  }
+ ],
+ "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
 }

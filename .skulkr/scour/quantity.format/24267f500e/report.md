@@ -5,7 +5,7 @@ Repeated blind reviews of the area `quantity.format` (9 files, 899 lines) at the
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.09. `skulkr scour report quantity.format` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.08. `skulkr scour report quantity.format` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,7 +28,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       32 |       40.3 |    8.3 |     9.9% |       – |
 | all sources | Chao2     |         6 |       32 |        5.0 |    8.3 |     9.9% |       – |
 
 ## Defects
