@@ -67,9 +67,11 @@ const joined = (at: string, key: string): string => (at === '' ? key : `${at}.${
  * value under a group or a section, readouts left out. `at` is the node's path; for a section, whose key adds
  * nothing to its members' paths, the path they are relative to.
  */
-type ResetAlias = (leaf: PrefLeaf) => { path: string; leaf: PrefLeaf } | undefined;
-
-export function prefResets(node: PrefLeaf | PrefGroup | PrefSection, at: string, alias?: ResetAlias): PrefResetEntry[] {
+export function prefResets(
+  node: PrefLeaf | PrefGroup | PrefSection,
+  at: string,
+  alias?: (leaf: PrefLeaf) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
+): PrefResetEntry[] {
   if (isPrefLeaf(node)) {
     if (node.kind === 'alias') {
       const target = alias?.(node);
@@ -132,7 +134,7 @@ export function resetPlan(
   path: string,
   read: (path: string) => LeafReading | undefined,
   isAtReset?: (path: string) => boolean,
-  alias?: ResetAlias,
+  alias?: (leaf: PrefLeaf) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
 ): ResetWrite[] {
   return prefResets(node, path, alias).flatMap((r) => {
     const reading = read(r.path);
