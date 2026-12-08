@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ChangeEvent, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties, type ReactElement } from 'react';
 import {
   composePatternTransform,
   decomposePatternTransform,
@@ -11,7 +11,7 @@ import {
   type TilePaint,
   type TilePatternSpec,
 } from '@weasel-js/paint';
-import { seedTile, tilePreviewCssUrl } from '@weasel-js/paint-kinds';
+import { seedTile, tilePreviewCssUrl, type PaintKind } from '@weasel-js/paint-kinds';
 import { DEG_TO_RAD, RAD_TO_DEG, wrapAngle } from '@weasel-js/geom';
 import { useLatestOnly } from '@weasel-js/react';
 import { unit } from '@weasel-js/quantity';
@@ -22,7 +22,7 @@ import { SegmentedBar } from '../Segmented';
 import { holdScope, type HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import f from '../Field/Field.module.css';
-import { readImageFile, type ReadImage } from './readImageFile';
+import { readImageFile, readImageSize, type ReadImage } from './readImageFile';
 import s from './PatternPicker.module.css';
 
 /** Tile sizes the picker offers, coarse enough that each reads as a
@@ -108,15 +108,22 @@ export interface PatternPickerProps extends HoldProps {
    *  `data:` URI, downscaled; a consumer storing images elsewhere returns a
    *  URL of its own here. */
   readImage?: (file: File) => Promise<ReadImage>;
+  /** The kinds a pick may write, as `PaintInput`'s `kinds`: a tile kind left out has no swatch, and leaving out
+   *  `image` drops the upload swatch. Default: every tile kind and `image`. */
+  kinds?: readonly PaintKind[];
 }
 
-/** A new pattern in place of `of`, keeping what the picker's own controls don't set: its transform and opacity. */
+/** A new pattern in place of `of`, keeping the placement the picker's own controls don't set: its units, origin,
+ *  transform, and opacity, each as `of` has it, absent included. */
 function carried(next: PatternPaint, of: PatternPaint): PatternPaint {
+  const { units: _units, origin: _origin, transform: _transform, opacity: _opacity, ...tile } = next;
   return {
-    ...next,
-    ...(of.transform && { transform: of.transform }),
+    ...tile,
+    ...(of.units !== undefined && { units: of.units }),
+    ...(of.origin !== undefined && { origin: of.origin }),
+    ...(of.transform !== undefined && { transform: of.transform }),
     ...(of.opacity !== undefined && { opacity: of.opacity }),
-  };
+  } as PatternPaint;
 }
 
 /**
@@ -129,7 +136,8 @@ function carried(next: PatternPaint, of: PatternPaint): PatternPaint {
  * swatch cannot drift from the texture it selects.
  */
 export function PatternPicker(props: PatternPickerProps): ReactElement {
-  const { value, color, className, readImage = readImageFile } = props;
+  const { value, color, className, readImage = readImageFile, kinds } = props;
+  const offers = (kind: PaintKind): boolean => kinds === undefined || kinds.includes(kind);
   const hold = useControlHold(props);
   const onChange = hold.gate(props.onChange);
   // A `texture` paint names no tile, so the picker shows none selected and
@@ -137,7 +145,7 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
   const tile = isTilePaint(value) ? value : null;
   const image = isImagePatternPaint(value) ? value : null;
   const size = tile?.size ?? DEFAULT_TILE_SIZE;
-  const rotationId = useId();
+  const extent = useImageExtent(image);
   const fileInput = useRef<HTMLInputElement>(null);
   // Which file read may still commit: a later pick, of a file or a tile, or unmounting retires it.
   const reading = useLatestOnly();
@@ -147,6 +155,8 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
 
   const pick = (kind: TileKind): void => {
     reading.drop();
+    // The tile in use is kept as it is: a fresh seed would drop its own design.
+    if (tile?.kind === kind) return;
     onChange(carried(seedPattern(kind, color, size), value));
   };
 
@@ -167,14 +177,14 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
 
   const resize = (nextSize: number): void => {
     if (tile) onChange({ ...tile, size: nextSize });
-    else if (image) onChange({ ...image, ...imageExtent(imageSize(image), nextSize) });
+    else if (image && extent) onChange({ ...image, ...imageExtent(extent, nextSize) });
   };
 
   return (
     <div className={[s.root, className].filter(Boolean).join(' ')} data-held={hold.held}>
       {hold.wrap(
         <div className={s.grid}>
-          {TILE_KINDS.map((kind) => {
+          {TILE_KINDS.filter(offers).map((kind) => {
             const preview: TilePatternSpec = { ...seedTile(kind, color), size: PREVIEW_SIZE };
             const selected = tile?.kind === kind;
             return (
@@ -192,29 +202,33 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
               />
             );
           })}
-          <button
-            type="button"
-            className={[s.swatch, s.imageSwatch, image && s.swatchActive].filter(Boolean).join(' ')}
-            style={image ? { ['--tile-preview' as string]: `url(${JSON.stringify(image.src)})` } as CSSProperties : undefined}
-            title="Upload an image to tile"
-            aria-label="image"
-            aria-pressed={image !== null}
-            tabIndex={hold.tabIndex(0)}
-            {...hold.focus}
-            onClick={hold.gate(() => fileInput.current?.click())}
-          >
-            {image ? null : <Icon name={icon('add')} size={14} />}
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            className={s.fileInput}
-            tabIndex={-1}
-            aria-hidden
-            data-testid="pattern-image-file"
-            onChange={upload}
-          />
+          {offers('image') && (
+            <>
+              <button
+                type="button"
+                className={[s.swatch, s.imageSwatch, image && s.swatchActive].filter(Boolean).join(' ')}
+                style={image ? { ['--tile-preview' as string]: `url(${JSON.stringify(image.src)})` } as CSSProperties : undefined}
+                title="Upload an image to tile"
+                aria-label="image"
+                aria-pressed={image !== null}
+                tabIndex={hold.tabIndex(0)}
+                {...hold.focus}
+                onClick={hold.gate(() => fileInput.current?.click())}
+              >
+                {image ? null : <Icon name={icon('add')} size={14} />}
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                className={s.fileInput}
+                tabIndex={-1}
+                aria-hidden
+                data-testid="pattern-image-file"
+                onChange={upload}
+              />
+            </>
+          )}
         </div>,
       )}
       {holdScope(
@@ -222,39 +236,57 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
         <>
           <SegmentedBar<number>
             items={image ? IMAGE_TILE_SIZES : TILE_SIZES}
-            value={image ? longestSide(image) : tile ? size : null}
-            disabled={!tile && !image}
+            value={extent ? Math.round(Math.max(extent.width, extent.height)) : tile ? size : null}
+            disabled={!tile && !extent}
             size="sm"
             aria-label="Tile size"
             onChange={(v) => v != null && resize(v)}
           />
-          <div className={`${f.field} ${f.control} ${f.fit} ${f.row}`}>
-            <label className={f.label} htmlFor={rotationId}>Rotation</label>
-            <UnitField
-              id={rotationId}
-              width="fit"
-              steppers
-              value={toDegrees(decomposePatternTransform(value.transform).rotation)}
-              step={15}
-              display={DEGREES}
-              onChange={(deg) => onChange(withRotation(value, deg))}
-            />
-          </div>
+          <RotationField value={value} onChange={onChange} />
         </>,
       )}
     </div>
   );
 }
 
-function longestSide(paint: ImagePatternPaint): number {
-  const { width, height } = imageSize(paint);
-  return Math.round(Math.max(width, height));
+/** The rotation part of `value`'s transform, in degrees; scale and skew survive an edit. */
+function RotationField({ value, onChange }: { value: PatternPaint; onChange: (next: PatternPaint) => void }): ReactElement {
+  const id = useId();
+  return (
+    <div className={`${f.field} ${f.control} ${f.fit} ${f.row}`}>
+      <label className={f.label} htmlFor={id}>Rotation</label>
+      <UnitField
+        id={id}
+        width="fit"
+        steppers
+        value={toDegrees(decomposePatternTransform(value.transform).rotation)}
+        step={15}
+        display={DEGREES}
+        onChange={(deg) => onChange(withRotation(value, deg))}
+      />
+    </div>
+  );
 }
 
-/** An image paint's tile extent. Both sides are written on upload; a paint
- *  from elsewhere missing one is treated as square. */
-function imageSize(paint: ImagePatternPaint): { width: number; height: number } {
-  const w = paint.width ?? paint.height ?? DEFAULT_IMAGE_TILE_SIZE;
-  const h = paint.height ?? paint.width ?? DEFAULT_IMAGE_TILE_SIZE;
-  return { width: w, height: h };
+type Extent = { width: number; height: number };
+
+/**
+ * An image paint's tile extent, as the renderer draws it: each side the paint sets, and each it leaves out at the
+ * picture's natural size, which takes a decode. Null until that decode lands, or for no image paint.
+ */
+function useImageExtent(paint: ImagePatternPaint | null): Extent | null {
+  const src = paint?.src;
+  const complete = paint?.width !== undefined && paint.height !== undefined;
+  const [natural, setNatural] = useState<{ src: string; size: Extent | null } | null>(null);
+  useEffect(() => {
+    if (src === undefined || complete) return;
+    let live = true;
+    void readImageSize(src).then((size) => { if (live) setNatural({ src, size }); });
+    return () => { live = false; };
+  }, [src, complete]);
+  if (!paint) return null;
+  const size = natural?.src === paint.src ? natural.size : null;
+  const width = paint.width ?? size?.width;
+  const height = paint.height ?? size?.height;
+  return width !== undefined && height !== undefined ? { width, height } : null;
 }

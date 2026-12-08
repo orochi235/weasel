@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useMemo, useRef } from 'react';
 import { mergeRefs } from 'react-aria';
 import { Popover as RACPopover, type PopoverProps as RACPopoverProps } from 'react-aria-components';
 import { targetInBlockUnits } from '../../overlays/blockFrame';
-import { frameBoundary, targetInFrame } from '../../overlays/overlayFrame';
+import { boundaryInFrame, frameBoundary, targetInFrame } from '../../overlays/overlayFrame';
 import { useOverlayTarget, withPortalTarget } from '../../overlays/portalHost';
 import { useOverlayFrame } from '../../overlays/useOverlayFrame';
 
@@ -26,9 +26,9 @@ export type PopoverProps = Omit<RACPopoverProps, 'isOpen'> & {
  * other overlays do, so it draws in that root's theme rather than the page's.
  *
  * Every weasel popover is one of these; use it in place of React Aria's for the same reason. A
- * `getTargetRect` of the caller's is read first and converted the same way, and so is a `boundaryElement`'s
- * absence: one of the caller's is used as given. React Aria's own fallback to an opening point, used only by its
- * preview trigger, is not kept.
+ * `getTargetRect` of the caller's is read first and converted the same way, and so is a `boundaryElement` of the
+ * caller's, or its absence. React Aria's own fallback to an opening point, used only by its preview trigger, is not
+ * kept.
  */
 export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
   { getTargetRect, boundaryElement, open, ...props },
@@ -53,7 +53,7 @@ export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
           {...withPortalTarget(props, frame ?? container)}
           {...(open !== undefined ? { isOpen: open } : {})}
           ref={merged}
-          boundaryElement={boundaryElement ?? (frame ? frameBoundary(frame) : undefined)}
+          boundaryElement={frame ? (boundaryElement ? boundaryInFrame(boundaryElement, frame) : frameBoundary(frame)) : boundaryElement}
           getTargetRect={targetRect}
         />
       )}

@@ -57,6 +57,21 @@ describe('Bar menu group', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
+  it('shows a mixed flag unchecked, whatever its representative value, and a click sets it on', () => {
+    const onChange = vi.fn();
+    render(
+      <ActionsProvider>
+        <RegisterActions actions={ACTIONS} />
+        <PrefsBar schema={schema} values={{ 'view.arrange.snap': true }} mixed={new Set(['view.arrange.snap'])} onChange={onChange} label="Tools" />
+      </ActionsProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Arrange' }));
+    const snap = screen.getByRole('menuitemcheckbox', { name: /Snap/ });
+    expect(snap).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(snap);
+    expect(onChange).toHaveBeenCalledWith('view.arrange.snap', true);
+  });
+
   it('fires an action from its row', () => {
     bar({});
     fireEvent.click(screen.getByRole('button', { name: 'Arrange' }));

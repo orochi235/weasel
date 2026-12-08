@@ -137,6 +137,12 @@ describe('PaintInput', () => {
     expect(within(bar).getAllByRole('radio', { name: 'Pattern' })).toHaveLength(1);
   });
 
+  it('offers in the Pattern body only the pattern kinds `kinds` lets through', () => {
+    renderWithIcons(<PaintInput value={{ kind: 'dots', color: '#336699', units: 'bounds' }} kinds={['solid', 'dots']} onChange={() => {}} />);
+    expect(screen.getByRole('button', { name: 'dots' })).toBeDefined();
+    for (const name of ['hatch', 'crosshatch', 'chunks', 'image']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+
   it('keeps the Pattern segment lit as the picker moves between tile kinds', () => {
     const onCommit = vi.fn();
     renderWithIcons(<Host initial={{ kind: 'hatch', color: '#336699', units: 'bounds' }} onCommit={onCommit} />);
@@ -333,6 +339,15 @@ describe('PaintInput — solid opacity', () => {
     expect(opacitySlider().value).toBe('100');
     rerender(<PaintInput value={{ color: '#336699', opacity: 0.25 }} onChange={() => {}} />);
     expect(opacitySlider().value).toBe('25');
+  });
+
+  it('keeps an opacity finer than the slider\'s steps through a color edit that leaves it alone', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<PaintInput value={{ color: '#336699', opacity: 1 / 255 }} onChange={onChange} aria-label="Fill" />);
+    const input = screen.getByLabelText('Fill');
+    fireEvent.input(input, { target: { value: '#445566' } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenLastCalledWith({ color: '#445566', opacity: 1 / 255 });
   });
 
   it('commits alpha into the opacity slot, not the hex', () => {

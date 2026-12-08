@@ -50,6 +50,8 @@ export function Powerline({
       if (prev[index] === cap) return prev;
       const next = prev.slice();
       next[index] = cap;
+      // Withdrawn caps at the end leave with the segments that held them.
+      while (next.length > 0 && next.at(-1) === undefined) next.pop();
       return next;
     });
   }, []);

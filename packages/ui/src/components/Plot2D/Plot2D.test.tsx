@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { Plot2D, type Plot2DHandle } from './Plot2D';
 
 describe('Plot2D — rendering', () => {
@@ -44,6 +44,11 @@ describe('Plot2D — rendering', () => {
     expect(container.querySelectorAll('[data-plot-element="grid"]').length).toBe(10);
   });
 
+  it('draws at most one grid line a pixel, an unbounded division count included', () => {
+    const { container } = render(<Plot2D width={20} height={10} grid={{ divisions: Infinity }} />);
+    expect(container.querySelectorAll('[data-plot-element="grid"]').length).toBe(30);
+  });
+
   it('renders no grid when grid is false / null / omitted', () => {
     for (const grid of [undefined, false as const, null]) {
       const { container } = render(<Plot2D width={200} height={100} grid={grid} />);
@@ -59,6 +64,14 @@ describe('Plot2D — rendering', () => {
   it('renders no axes when axes={false}', () => {
     const { container } = render(<Plot2D width={200} height={100} axes={false} />);
     expect(container.querySelectorAll('[data-plot-element="axis"]').length).toBe(0);
+  });
+
+  it('makes the svg inert while inert is set, and live again once it is not', () => {
+    const { container, rerender } = render(<Plot2D width={200} height={100} inert />);
+    const svg = container.querySelector('svg')!;
+    expect(svg.hasAttribute('inert')).toBe(true);
+    rerender(<Plot2D width={200} height={100} />);
+    expect(svg.hasAttribute('inert')).toBe(false);
   });
 
   it('renders children inside the svg', () => {
@@ -231,6 +244,34 @@ describe('Plot2D — ticks', () => {
     const text = render(<Plot2D width={200} height={100} yRange={[0, 100]} yTicks={{ lines: false }} />);
     expect(lines(text.container, 'y').length).toBe(0);
     expect(labels(text.container, 'y').length).toBeGreaterThan(0);
+  });
+
+  it('hands the formatter the distance between descending given values as a positive step', () => {
+    const format = vi.fn((v: number) => String(v));
+    render(<Plot2D width={200} height={100} xRange={[20, 0]} xTicks={{ values: [20, 10, 0], format }} />);
+    expect(format).toHaveBeenCalledWith(10, expect.objectContaining({ step: 10 }));
+  });
+
+  it('aligns inside y labels to their width again once their drawn box resizes', () => {
+    let width = 10;
+    const resized: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { resized.push(cb); }
+      observe() {}
+      disconnect() {}
+    });
+    Object.defineProperty(SVGElement.prototype, 'getComputedTextLength', { configurable: true, value: () => width });
+    try {
+      const { container } = render(<Plot2D width={200} height={100} yRange={[0, 100]} yTicks={{ minSpacing: 20 }} />);
+      const xs = () => [...container.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"]')].map((el) => el.getAttribute('x'));
+      expect(new Set(xs())).toEqual(new Set(['14']));
+      width = 30;
+      act(() => resized.forEach((cb) => cb()));
+      expect(new Set(xs())).toEqual(new Set(['34']));
+    } finally {
+      delete (SVGElement.prototype as { getComputedTextLength?: unknown }).getComputedTextLength;
+      vi.unstubAllGlobals();
+    }
   });
 
   it('draws given values inside the range as given', () => {

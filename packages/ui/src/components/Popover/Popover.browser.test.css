@@ -93,3 +93,16 @@
 .wzl-popover-test-zoomed > button {
   margin: 30px 0 0 100px;
 }
+
+/* A boundary inside a scaled box, its lower edge near a trigger placed low in it. */
+.wzl-popover-test-boundary {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 300px;
+  height: 160px;
+}
+
+.wzl-popover-test-trigger[data-at='low'] {
+  top: 110px;
+}

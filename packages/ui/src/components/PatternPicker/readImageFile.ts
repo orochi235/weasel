@@ -27,11 +27,30 @@ function decode(src: string): Promise<HTMLImageElement> {
 }
 
 /** The size an SVG's `viewBox` gives it, for one declaring no width or height, which some engines decode at 0 by 0. */
-async function svgViewBoxSize(file: File): Promise<{ width: number; height: number } | null> {
-  if (file.type !== 'image/svg+xml') return null;
-  const root = new DOMParser().parseFromString(await file.text(), 'image/svg+xml').documentElement;
+function svgViewBoxSize(text: string): { width: number; height: number } | null {
+  const root = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
   const [, , width = 0, height = 0] = (root.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number);
   return width > 0 && height > 0 ? { width, height } : null;
+}
+
+/** The size `img` decoded to, else the `viewBox` size of the SVG `text` reads, else null. */
+async function decodedSize(
+  img: HTMLImageElement, text: () => Promise<string>,
+): Promise<{ width: number; height: number } | null> {
+  if (img.naturalWidth > 0 && img.naturalHeight > 0) return { width: img.naturalWidth, height: img.naturalHeight };
+  return svgViewBoxSize(await text());
+}
+
+/**
+ * The size an image paint's `src` is drawn at where the paint leaves a side out: the picture's natural size, or an
+ * SVG's `viewBox` where it decodes at none. Null when `src` does not load or has no size.
+ */
+export async function readImageSize(src: string): Promise<{ width: number; height: number } | null> {
+  try {
+    return await decodedSize(await decode(src), () => fetch(src).then((r) => r.text()));
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -43,9 +62,9 @@ async function svgViewBoxSize(file: File): Promise<{ width: number; height: numb
 export async function readImageFile(file: File): Promise<ReadImage> {
   const original = await readAsDataUri(file);
   const img = await decode(original);
-  const own = img.naturalWidth > 0 && img.naturalHeight > 0 ? null : await svgViewBoxSize(file);
-  const width = own?.width ?? (img.naturalWidth || 1);
-  const height = own?.height ?? (img.naturalHeight || 1);
+  const own = await decodedSize(img, async () => (file.type === 'image/svg+xml' ? file.text() : ''));
+  const width = own?.width ?? 1;
+  const height = own?.height ?? 1;
   const scale = MAX_STORED_IMAGE_SIDE / Math.max(width, height);
   if (file.type === 'image/svg+xml' || scale >= 1) return { src: original, width, height };
 

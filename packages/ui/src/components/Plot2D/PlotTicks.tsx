@@ -33,7 +33,7 @@ export function resolveTicks(
     values = settings.values.filter((v) => v >= lo - eps && v <= hi + eps);
     const gaps = values.slice(1).map((v, i) => v - values[i]);
     const even = gaps.length > 0 && gaps.every((g) => Math.abs(g - gaps[0]) <= Math.abs(gaps[0]) * 1e-9);
-    ctx = { decimals: tickDecimals(values), step: even ? gaps[0] : 0 };
+    ctx = { decimals: tickDecimals(values), step: even ? Math.abs(gaps[0]) : 0 };
   } else {
     const set = linearScale({ domain: range, range: [0, pixels] }).spacedTicks({
       minSpacing: settings.minSpacing ?? TICK_SPACING_PX[axis],
@@ -47,8 +47,9 @@ export function resolveTicks(
 }
 
 /**
- * The width of the widest label under `labelsRef`, measured whenever `labels` changes while `measuring`, and again
- * once web fonts land. An inside y column is right-aligned against it, which only the rendered text can say.
+ * The width of the widest label under `labelsRef`, measured whenever `labels` changes while `measuring`, once web
+ * fonts land, and whenever the labels' drawn box resizes: a hidden plot shown, or a theme's font size changed. An
+ * inside y column is right-aligned against it, which only the rendered text can say.
  */
 export function useLabelWidth(labelsRef: RefObject<SVGGElement | null>, measuring: boolean, labels: readonly ResolvedTick[]): number {
   const [width, setWidth] = useState(0);
@@ -66,7 +67,13 @@ export function useLabelWidth(labelsRef: RefObject<SVGGElement | null>, measurin
     let live = true;
     // A web font landing after the first measure changes every width.
     document.fonts?.ready.then(() => { if (live) measure(); });
-    return () => { live = false; };
+    const group = labelsRef.current;
+    const resized = group && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (group) resized?.observe(group);
+    return () => {
+      live = false;
+      resized?.disconnect();
+    };
   }, [measuring, key, labelsRef]);
   return width;
 }

@@ -94,6 +94,32 @@ describe('PatternPicker rotation', () => {
     expect(next.kind).toBe('dots');
     expect(next.transform).toEqual(transform);
   });
+
+  it('keeps the tile in use as it is when its pressed swatch is clicked', () => {
+    const onChange = vi.fn();
+    const value: PatternFill = { kind: 'chunks', color: '#123456', bg: '#ffffff', density: 0.7, units: 'bounds' };
+    render(<PatternPicker value={value} color="#123456" onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'chunks' }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the coordinate units and origin across a tile pick and an image upload', async () => {
+    const onChange = vi.fn();
+    const value: PatternFill = { ...seedPattern('hatch', '#123456'), units: 'world', origin: { x: 5, y: -3 } };
+    render(
+      <PatternPicker
+        value={value}
+        color="#123456"
+        onChange={onChange}
+        readImage={async () => ({ src: 'data:image/png;base64,AAAA', width: 4, height: 2 })}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'dots' }));
+    expect(onChange.mock.calls[0][0]).toMatchObject({ kind: 'dots', units: 'world', origin: { x: 5, y: -3 } });
+    fireEvent.change(screen.getByTestId('pattern-image-file'), { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+    expect(onChange.mock.calls[1][0]).toMatchObject({ kind: 'image', units: 'world', origin: { x: 5, y: -3 } });
+  });
 });
 
 describe('PatternPicker images', () => {
@@ -152,6 +178,24 @@ describe('PatternPicker images', () => {
     render(<PatternPicker value={seedImagePattern(READ)} color="#123456" onChange={onChange} />);
     fireEvent.click(screen.getByRole('radio', { name: 'S' }));
     expect(onChange.mock.calls[0][0]).toMatchObject({ kind: 'image', src: READ.src, width: 32, height: 16 });
+  });
+
+  it('scales an image with a side left out from the size it decodes to', async () => {
+    vi.stubGlobal('Image', class {
+      src = '';
+      naturalWidth = 400;
+      naturalHeight = 200;
+      decode() { return Promise.resolve(); }
+    });
+    try {
+      const onChange = vi.fn();
+      render(<PatternPicker value={{ kind: 'image', src: READ.src }} color="#123456" onChange={onChange} />);
+      await waitFor(() => expect(screen.getByRole('radio', { name: 'L' })).not.toBeDisabled());
+      fireEvent.click(screen.getByRole('radio', { name: 'L' }));
+      expect(onChange.mock.calls[0][0]).toMatchObject({ kind: 'image', width: 128, height: 64 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('warns and changes nothing when a file cannot be read', async () => {

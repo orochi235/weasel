@@ -1,6 +1,6 @@
 import type { ColorSource } from '@weasel-js/paint';
 import {
-  forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef,
+  forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -127,9 +127,6 @@ export interface Plot2DHandle {
   readonly height: number;
 }
 
-// React's SVG attributes leave out `inert`, which every element takes.
-const INERT = { inert: true };
-
 /**
  * An SVG plotting surface with an optional grid, axes and ticks. It draws the
  * frame and owns the model-space to plot-space mapping; the plotted content is
@@ -173,6 +170,9 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
     // Mount/unmount trace: re-running on a resize would log a spurious mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Set on the node: React 18 drops a boolean `inert` prop, and its SVG attributes leave the attribute out.
+  const inert = props.inert === true;
+  useLayoutEffect(() => { svgRef.current?.toggleAttribute('inert', inert); }, [inert]);
   useImperativeHandle(ref, () => ({
     get svg() { return svgRef.current; },
     plotToModel: (pt: Point) => plotToModel(pt, modelRange, plotSize),
@@ -212,7 +212,6 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
       aria-disabled={props['aria-disabled']}
       aria-describedby={props['aria-describedby']}
       data-held={props['data-held']}
-      {...(props.inert ? INERT : undefined)}
       tabIndex={tabIndex}
       onPointerDown={onPointerDown ? (e) => onPointerDown(e, coordsOf(e)) : undefined}
       onContextMenu={onContextMenu ? (e) => onContextMenu(e, coordsOf(e)) : undefined}
