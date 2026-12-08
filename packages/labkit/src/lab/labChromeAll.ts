@@ -62,7 +62,8 @@ function warnDropped(id: string, warned: Set<string>): void {
   );
 }
 
-/** `labChrome` with `loupe` mounted over the body, in place of any contribution of its id or the full loupe's. */
+/** `labChrome` with `loupe` mounted over the body, in place of any overlay of its id or the full loupe's. A
+ *  contribution of that id in another region is no loupe, so it stays, and collides with the loupe's. */
 function withLoupe(
   labChrome: readonly LabContribution[] | undefined,
   loupe: LoupePreset | false,
@@ -72,7 +73,7 @@ function withLoupe(
   const taken = new Set([LOUPE_FULL.id, loupe.id]);
   const rest: LabContribution[] = [];
   for (const c of labChrome ?? []) {
-    if (!taken.has(c.id)) rest.push(c);
+    if (c.region !== 'overlay' || !taken.has(c.id)) rest.push(c);
     else warnDropped(c.id, warned);
   }
   return [...rest, { id: loupe.id, region: 'overlay', render: () => loupe.mount() }];
