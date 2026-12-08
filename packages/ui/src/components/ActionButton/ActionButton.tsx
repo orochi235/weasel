@@ -84,7 +84,7 @@ export const ActionButton = forwardRef(function ActionButton(props: ActionButton
   const palette = form === 'palette';
   const words = palette || form === 'menu' || icon == null || (labeled ?? (form === 'row' || form === 'popover'));
   const cls = palette ? [s.tool, className]
-    : [s.action, form === 'bar' && s.cell, words && s.labeled, words && (form === 'row' || form === 'popover') && s.row, form === 'menu' && s.menu, className];
+    : [s.action, form === 'bar' && s.cell, words && s.labeled, (form === 'row' || form === 'popover') && s.row, form === 'menu' && s.menu, className];
   const shown = children ?? label;
   const menu = popup?.type === 'menu' ? popup : undefined;
   return (

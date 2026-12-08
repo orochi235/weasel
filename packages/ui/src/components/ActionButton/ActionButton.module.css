@@ -66,9 +66,10 @@
   display: block;
 }
 
-/* A form's or a popover's row: its icon and label once, across the row. */
+/* A form's or a popover's row: its icon and label once, across the row, its label hidden or not. */
 .row {
   inline-size: 100%;
+  padding: 0 var(--wzl-space-3);
   justify-content: flex-start;
   border: 1px solid var(--wzl-border);
   background: var(--wzl-surface);
