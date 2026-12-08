@@ -100,6 +100,22 @@ describe('useGestureDispatcher — yieldKeys', () => {
     expect(run.mock.calls).toEqual([['app']]);
   });
 
+  it('hears the key again once the canvas that held them unmounts', () => {
+    const run = vi.fn();
+    const tree = (canvas: boolean) => (
+      <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider>
+        <AppKeys run={run} yieldKeys />
+        {canvas ? <Canvas claim={false} /> : null}
+      </ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>
+    );
+    const r = render(tree(true));
+    fireEvent.pointerDown(r.getByTestId('canvas'), { button: 0, pointerId: 1 });
+    fireEvent.pointerUp(r.getByTestId('canvas'), { button: 0, pointerId: 1 });
+    r.rerender(tree(false));
+    press();
+    expect(run.mock.calls).toEqual([['app']]);
+  });
+
   it('without it, still hears the key while the canvas holds them', () => {
     const run = vi.fn();
     mount(false, run, true);

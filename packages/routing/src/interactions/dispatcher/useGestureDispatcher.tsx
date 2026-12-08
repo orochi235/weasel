@@ -128,7 +128,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     onSwitch: () => endOutgoingTool(allDispatchers(), registryRef.current),
   });
 
-  useKeyLease(actions, enabled && keyboard !== false);
+  useKeyLease(actions, enabled && keyboard !== false, canvasRef);
   useEffect(() => {
     if (enabled && claimKeys) actions.activate({ keys: keyboard !== false });
   }, [enabled, claimKeys, keyboard, actions]);
