@@ -32,6 +32,15 @@ describe('hoverReports', () => {
     sent.length = 0;
     reports.hover(at(150));
     expect(sent.map(({ ev, view }) => [view, 'off' in ev && ev.off === true, 'from' in ev])).toEqual([['A', true, true], ['B', false, false]]);
+    expect(sent[0]!.ev).toMatchObject({ crossed: true });
+  });
+
+  it('marks only a hover-off for crossing into another view as crossed, not one for leaving the surface', () => {
+    const { reports, sent, at } = twoViews();
+    reports.hover(at(10));
+    reports.leave(at(10));
+    expect(sent.at(-1)!.ev).toMatchObject({ off: true });
+    expect('crossed' in sent.at(-1)!.ev).toBe(false);
   });
 
   it('answers what a release found only in the view it was found in', () => {

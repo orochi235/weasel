@@ -27,13 +27,17 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
 
   const factsAt = (at: Hover): Facts => ({ at, where: underPointer(target(), at, toWorld(at.clientX, at.clientY)), view: core.routedView() });
 
-  /** Report the hover-off for what `f` found, to the view it was found in, as leaving `from`. */
-  const reportOff = (f: Facts, from: UnderPointer = f.where): void => {
+  /** Report the hover-off for what `f` found, to the view it was found in, as leaving `from`, and with `crossed`, for
+   *  another view on the surface. */
+  const reportOff = (f: Facts, how: { from?: UnderPointer; crossed?: true } = {}): void => {
     const routed = core.routedView();
     core.setRoutedView(f.view);
     try {
       const w = toWorld(f.at.clientX, f.at.clientY);
-      dispatch({ kind: 'hover', off: true, x: w.x, y: w.y, clientX: f.at.clientX, clientY: f.at.clientY, ...f.where, from: whereOf(from) });
+      dispatch({
+        kind: 'hover', off: true, ...(how.crossed ? { crossed: true } : {}), x: w.x, y: w.y, clientX: f.at.clientX, clientY: f.at.clientY,
+        ...f.where, from: whereOf(how.from ?? f.where),
+      });
     } finally { core.setRoutedView(routed); }
   };
 
@@ -45,7 +49,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
       const next = factsAt(at);
       // Crossing into another view leaves the last one, which hears its hover-off; the new one hovers from nothing.
       if (facts && facts.view !== next.view) {
-        reportOff(facts);
+        reportOff(facts, { crossed: true });
         facts = null;
       }
       const w = toWorld(at.clientX, at.clientY);
@@ -62,7 +66,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
       if (!stale) return;
       const next = factsAt(at);
       // Let go in another view: the one it last hovered in hears its hover-off, as a hover crossing into it would send.
-      if (facts && facts.view !== next.view) reportOff(facts);
+      if (facts && facts.view !== next.view) reportOff(facts, { crossed: true });
       facts = next;
       stale = false;
     },
@@ -74,7 +78,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
       stale = false;
       if (!reported) return;
       // From where it went unheard in that view, but leaving what the last hover reported, the hit its bindings heard.
-      reportOff(moved?.view === reported.view ? moved : reported, reported.where);
+      reportOff(moved?.view === reported.view ? moved : reported, { from: reported.where });
     },
     forget(): void {
       facts = null;
