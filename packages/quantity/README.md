@@ -114,13 +114,19 @@ legendary (the top tenth), in gray, green, blue, purple and orange; `toneAt` and
 ```ts
 import { registerDisplayKind, fractionKind } from '@weasel-js/quantity';
 
-registerDisplayKind({ kind: 'hex', format: (v) => [{ type: 'number', value: `0x${v.toString(16)}` }] });
+registerDisplayKind({
+  kind: 'hex',
+  format: (v) => [{ type: 'number', value: `0x${v.toString(16)}` }],
+  parse: (text) => (/^0x-?[\da-f]+$/i.test(text.trim()) ? parseInt(text.trim().slice(2), 16) : NaN),
+});
 registerDisplayKind({ ...fractionKind, speak: (v) => toWords(v) }); // replaces the built-in
 ```
 
 A kind returns parts — `{ type, value }` runs, the way `Intl`'s
 `formatToParts` does. The text is the parts joined; the HTML wraps each
 non-literal part in a `<span data-part>`, which is the whole styling surface.
+A kind that writes its own grammar gives `parse` too, so `parseAs` reads its
+text back; without one, typed text reads as a decimal amount.
 
 ## Units
 
