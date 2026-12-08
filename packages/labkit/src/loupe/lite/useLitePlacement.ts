@@ -1,9 +1,10 @@
 import { fixedSeat } from '@weasel-js/gestures';
 import { watchDevicePixelRatio } from '@weasel-js/react';
 import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
-import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
 import type { LoupePoint } from '../lens/lensTypes';
+import { useHostMoves } from './useHostMoves';
 
 /** Where a lite lens is drawn, measured off the host after each render that moves it. */
 export interface LitePlacement {
@@ -48,7 +49,7 @@ function placementOf(
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
- *  when the display's density changes under a still lens. */
+ *  when the display's density changes or the host moves under a still lens. */
 export function useLitePlacement(
   host: RefObject<HTMLElement | null>,
   visible: boolean,
@@ -57,6 +58,8 @@ export function useLitePlacement(
 ): LitePlacement | null {
   const [placement, setPlacement] = useState<LitePlacement | null>(null);
   const [density, setDensity] = useState<number | null>(null);
+  const [moves, moved] = useReducer((n: number) => n + 1, 0);
+  useHostMoves(host, visible, moved);
   const { x: cx, y: cy } = center;
   const { x: sx, y: sy } = shows;
   useEffect(() => {
@@ -68,12 +71,13 @@ export function useLitePlacement(
       setDensity(null);
     };
   }, [host, visible]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves, each of which re-places the lens
   useLayoutEffect(() => {
     const el = host.current;
     const placed =
       visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density) : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
-  }, [host, visible, cx, cy, sx, sy, density]);
+  }, [host, visible, cx, cy, sx, sy, density, moves]);
   return placement;
 }
