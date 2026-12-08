@@ -4,6 +4,54 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: selection outline speed, SVG tspan fixes, blits passAt (2026-12-07 evening)
+
+Mike's requests, word for word (2026-12-07):
+
+- "anything we can pick up to close out an arc?" → then "ok" to: blits `passAt` fix + release, and the three
+  SVG-import tspan entries.
+- "also, weaseldraw selections of paths outline the stroke, which looks really nice but is incredibly slow" /
+  "i'm actually not 100% sure it's the outline; single-select is snappy and multiselect is not"
+- On the two ways to make a path's first outline fast: "let's do both if both are useful"
+
+**Branches ready, waiting for the next batch run (not merged, not pushed):**
+
+- `svg-tspan-fixes` (`.worktrees/svg-tspan-fixes`): nested tspan baseline shifts sum; `em` in a tspan's own
+  x/y/dx/dy reads its own size (incl. one a `<use>` gives); list slots count in each part's own `xml:space`;
+  plus a timeout for `use.test.ts`'s 100k-element budget test. Its `test:fleet` was green apart from that
+  timeout, now fixed. The three TODO entries are retired on the branch.
+- `draw-selection-outline` (`.worktrees/draw-selection-outline`): cached outlines follow moved paths, banded
+  winding in `coverageBoundary`, moved handle boxes shifted not remeasured, draw's `layers` memoized, and core
+  holds `<SceneCanvas layers>` stable by content (`deepEqual`). Drag of 50 selected paths 11.4 s → 36 ms per
+  frame (teitou); raw runs in `packages/editing/src/chrome/shapeOutline.bench.runs.jsonl`. No branch fleet run.
+
+**Next: Mike said do both (2026-12-07).** Build in this order, each on its own branch:
+
+1. **A — draw the selection highlight in the renderer, no geometry.** Highlight = ink dilated by the highlight
+   width minus the ink: stroke the ink's *unmerged* ribbon edges at 2× highlight width, round joins, into an
+   isolated group, then `destination-out` the ink (`packages/renderer/src/effects/compositeOp.ts` has it).
+   Replaces `edgeOfReach`'s tracing for the overlay (`packages/editing/src/chrome/shapeOutline.ts`). Bench
+   first on the fleet: GPU/frame at 1/10/50 selected vs today's ~0.3 ms warm redraw; check the AA fringe on
+   the cut edge.
+2. **B — build stroke outlines from offset curves**, not a triangle mesh union (`coverageBoundary.ts`). Same
+   path feeds `strokeToPath` (Outline Stroke) and export, so saved outputs change; robustness at cusps, tight
+   curvature, and wide strokes on short segments is the risk. Its own arc with before/after numbers.
+
+Also open from the outline work: zoom re-measures each selected path's handle box per scale (~2 ms/path);
+reusing across scales moves the box under a pixel. Mike hasn't ruled.
+
+**blits:** the `passAt` overflow fix (`03772fc4`, returns `Number.MAX_VALUE`, `phaseAt` 0) is on blits
+`origin/main` (a scour session pushed it) but **not released**: npm has 1.8.2. Release is 1.9.0 (Unreleased
+has **Added** entries). It was held because a scour round was committing in blits `main` and `release.mjs`
+commits with `-am`; it refused on that session's untracked `scripts/scour-guided/question-brief.md`. Mike
+hasn't said who runs it. After it ships: bump weasel's blits pin, delete the guard in
+`packages/clock/src/place.ts`, and the "Timing on blits" TODO section closes.
+
+**Decision made here (2026-12-07):** scour D88 (same day) had a nested `baseline-shift="baseline"` inside a
+`super` return to the baseline. Overturned on `svg-tspan-fixes` (`9e15383ab7`): SVG measures a tspan's shift
+from its parent's shifted baseline, so it stays raised, dropping only super's size. D88's changeset was
+rewritten to match. Not yet acknowledged by Mike.
+
 ## Pushed, calls not yet acknowledged: four picks from the TODO queue (2026-12-05 night)
 
 Mike, 2026-12-05: "push. what should we pick up next?", then, of the four offered: "do 1 and 2, two agents, and
