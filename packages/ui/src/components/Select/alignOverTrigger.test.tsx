@@ -80,7 +80,7 @@ describe('AlignOverTrigger', () => {
 
   it('holds the list inside the visual viewport, as React Aria does', () => {
     const onMeasure = vi.fn();
-    vi.stubGlobal('visualViewport', { offsetTop: 0, height: 130 });
+    vi.stubGlobal('visualViewport', Object.assign(new EventTarget(), { offsetTop: 0, height: 130 }));
     try {
       render(<Harness selected onMeasure={onMeasure} before={() => lay(document.body, 1)} />);
     } finally {
@@ -90,13 +90,19 @@ describe('AlignOverTrigger', () => {
     expect(onMeasure).toHaveBeenCalledWith({ offset: -32, crossOffset: 1 });
   });
 
-  it('measures a settled list again against a viewport resized while it is open', () => {
+  it('measures a settled list again against a visual viewport resized while it is open', () => {
     const onMeasure = vi.fn();
-    render(<Harness selected applied={{ offset: -28, crossOffset: 1 }} onMeasure={onMeasure} before={() => lay(document.body, 1)} />);
-    expect(onMeasure).not.toHaveBeenCalled();
-    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(130);
-    act(() => { window.dispatchEvent(new Event('resize')); });
-    // The window now ends at 130: the list's foot stops 12px short of it.
+    const viewport = Object.assign(new EventTarget(), { offsetTop: 0, height: 1000 });
+    vi.stubGlobal('visualViewport', viewport);
+    try {
+      render(<Harness selected applied={{ offset: -28, crossOffset: 1 }} onMeasure={onMeasure} before={() => lay(document.body, 1)} />);
+      expect(onMeasure).not.toHaveBeenCalled();
+      // A keyboard opens, leaving 130px visible: the list's foot stops 12px short of it.
+      viewport.height = 130;
+      act(() => { viewport.dispatchEvent(new Event('resize')); });
+    } finally {
+      vi.unstubAllGlobals();
+    }
     expect(onMeasure).toHaveBeenCalledWith({ offset: -32, crossOffset: 1 });
   });
 

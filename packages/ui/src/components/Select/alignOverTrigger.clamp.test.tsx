@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     return rectOf(this);
   });
-  vi.stubGlobal('visualViewport', { offsetTop: 0, height: 800 });
+  vi.stubGlobal('visualViewport', Object.assign(new EventTarget(), { offsetTop: 0, height: 800 }));
 });
 afterEach(() => {
   vi.unstubAllGlobals();
