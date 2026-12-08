@@ -25,4 +25,12 @@ describe('MapEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Add/ }));
     expect(screen.getAllByRole('textbox', { name: /key$/ })).toHaveLength(2);
   });
+
+  it('holds back a key starting with $, which a stored split value uses', () => {
+    const written: Record<string, unknown>[] = [];
+    renderWithIcons(<MapEditor pref={PREF} value={{ a: { x: 1 } }} onChange={(next) => written.push(next)} renderValue={(_, __, name) => <span>{name}</span>} />);
+    fireEvent.change(screen.getByRole('textbox', { name: /key$/ }), { target: { value: '$by' } });
+    expect(written.at(-1)).toEqual({});
+    expect(screen.getByRole('textbox', { name: /key$/ })).toHaveValue('$by');
+  });
 });
