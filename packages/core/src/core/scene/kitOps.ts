@@ -68,8 +68,10 @@ export interface KitOpsEnv<TData, TLayer extends string, TPose> {
 
 /** Move a node from under `left` to `joined` at `index`, for `kit:move` either way. */
 function movesNode<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TLayer, TPose>) {
-  const { detach, attach, invalidateChildDerivedFrom, invalidateDependents } = env.store;
+  const { detach, attach, invalidateChildDerivedFrom, invalidateDependents, requireNode } = env.store;
   return (id: NodeId, left: NodeId | null, joined: NodeId | null, index: number): void => {
+    // Checked before anything moves: an op that throws partway is never logged, so nothing would take it back.
+    if (joined !== null) requireNode(joined);
     detach(id);
     attach(id, joined, index);
     // Both ends: the container it left no longer hugs it, and the one it
@@ -181,7 +183,7 @@ function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, 
   const { state, fnFields } = env;
   const {
     dependents, childDerived, invalidateDependents, invalidateChildDerivedFrom, trackChildDerived,
-    detach, attach, addedFns,
+    detach, attach, addedFns, requireNode,
   } = env.store;
   kitOpRegistrar(env)<{
     id: NodeId; kind: 'mark' | 'group'; layer: TLayer; pose: TPose; data: TData;
@@ -194,6 +196,7 @@ function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, 
       if (state.nodes.has(p.id)) {
         throw new Error(`Scene: id collision on "${p.id}"`);
       }
+      if (p.parent !== null) requireNode(p.parent);
       const node = {
         kind: p.kind, id: p.id, layer: p.layer, pose: own(p.pose), data: own(p.data), parent: p.parent,
       } as MutableNode<TData, TLayer, TPose>;
@@ -238,10 +241,11 @@ function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, 
 function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TLayer, TPose>): void {
   const { state } = env;
   const {
-    dependents, childDerived, invalidateChildDerivedFrom, trackChildDerived, detach, attach, restoreNodeFunctions,
+    dependents, childDerived, invalidateChildDerivedFrom, trackChildDerived, detach, attach, restoreNodeFunctions, requireNode,
   } = env.store;
   kitOpRegistrar(env)<RemoveSnapshot<TData, TLayer, TPose>>('kit:remove', {
     apply: (p) => {
+      for (const d of p.detached) requireNode(d.id);
       for (const d of p.detached) detach(d.id);
       for (const n of p.nodes) {
         state.nodes.delete(n.id);

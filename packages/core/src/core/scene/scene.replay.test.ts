@@ -125,6 +125,22 @@ describe('Scene.replay', () => {
     expect(b.toJSON()).toEqual(before);
   });
 
+  it('leaves the scene as it was when a kit op names a parent or node the peer does not hold', () => {
+    const b = make();
+    const x = b.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' }, id: asNodeId('x') });
+    const node = (id: string) => ({ kind: 'mark', id, layer: 'main', pose: box(0), data: { fill: 'red' }, parent: null });
+    const before = b.toJSON();
+    expect(() => b.replay([{ name: 'kit:add', args: { ...node('n'), parent: 'p', index: 0 } }])).toThrow(/"p"/);
+    expect(b.get(asNodeId('n'))).toBeUndefined();
+    expect(() => b.replay([{ name: 'kit:move', args: { id: x, fromParent: null, fromIndex: 0, toParent: 'p', toIndex: 0 } }])).toThrow(/"p"/);
+    expect(() => b.replay([{ name: 'kit:remove', args: {
+      nodes: [node('x'), node('y')], detached: [{ id: 'x', parent: null, index: 0 }, { id: 'y', parent: null, index: 1 }],
+    } }])).toThrow(/"y"/);
+    expect(b.toJSON()).toEqual(before);
+    expect([...b.roots]).toEqual([x]);
+    expect(b.get(x)?.parent).toBeNull();
+  });
+
   it('refuses inside another edit', () => {
     const b = make();
     expect(() => b.batch('Outer', () => b.replay([]))).toThrow(/inside another edit/);
