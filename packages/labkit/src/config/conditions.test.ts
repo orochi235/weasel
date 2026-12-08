@@ -1,6 +1,6 @@
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it, vi } from 'vitest';
-import { f } from './builder';
+import { f, isConfigBranch } from './builder';
 import { resolveConfigSchema } from './resolve';
 import { isConfigNodeShown, isRowEnabled, isRowVisible } from './visible';
 
@@ -161,7 +161,10 @@ describe('isConfigNodeShown', () => {
       }),
     });
     const { group } = resolveConfigSchema(grouped, []);
-    const aim = grouped.nodes.tools.children.aim;
+    const { tools } = grouped.nodes;
+    if (tools === undefined || !isConfigBranch(tools)) throw new Error('tools is a group');
+    const aim = tools.children.aim;
+    if (aim === undefined) throw new Error('aim is a leaf of tools');
     expect(isConfigNodeShown(aim, { tools: { armed: true } }, group, undefined, 'tools.aim')).toBe(
       true,
     );
