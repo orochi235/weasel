@@ -13,6 +13,9 @@
   height: 100%;
   font-size: var(--wzl-font-size-xs);
   color: var(--wzl-fg-muted);
+}
+
+.draggable {
   cursor: grab;
 }
 

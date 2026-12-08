@@ -269,7 +269,10 @@ export const RegionsOnALogScale: Story = {
       {...logDomainOf(args.min, args.max)}
       scale={logScale}
       initial={[{ value: 10 }, { value: 100 }]}
-      renderRegion={({ from, to }) => <span className={st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>}
+      renderRegion={({ index, from, to }) => (
+        // Only a region between two thumbs drags; the two outer ones are held by the track's ends.
+        <span className={index === 1 ? `${st.region} ${st.draggable}` : st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>
+      )}
     />
   ),
 };
