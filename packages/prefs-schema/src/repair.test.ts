@@ -269,5 +269,13 @@ describe('repairPrefValue', () => {
     it('reads the fields as the tagged variant\'s leaves would, keeping the tag', () => {
       expect(repairPrefValue(shape, { type: 'box', w: 900 })).toEqual({ type: 'box', w: 100 });
     });
+
+    it('keeps the tag when a field of the variant is declared at the tag', () => {
+      const tagged = {
+        ...shape,
+        variants: { box: { kind: 'object', name: 'Box', description: '', default: {}, children: { type: { ...en, default: 'round', options: [{ value: 'round', label: 'Round' }] }, w: num() } } },
+      } as unknown as PrefLeaf;
+      expect(repairPrefValue(tagged, { type: 'box', w: 3 })).toEqual({ type: 'box', w: 3 });
+    });
   });
 });

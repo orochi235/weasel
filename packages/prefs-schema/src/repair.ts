@@ -7,7 +7,7 @@ import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefLiftScalar, prefObjectField, prefObjectWithField } from './object';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
-import { prefVariantOf, type PrefUnion } from './union';
+import { prefTaggedAs, prefVariantOf, type PrefUnion } from './union';
 import type { PrefBoolean, PrefEnum, PrefLeaf, PrefNumber, PrefObject, PrefString } from './schema';
 
 /** Decides what a stored value reads as for one kind of leaf: the value to
@@ -61,10 +61,8 @@ export function repairPrefValue(
       return repairScalar(leaf as PrefObject, stored, validators);
     case 'map':
       return (leaf as Partial<PrefMap>).item === undefined ? stored : repairMap(leaf as PrefMap, stored, validators);
-    case 'union': {
-      const variant = prefVariantOf(leaf as PrefUnion, stored);
-      return variant ? repairFields(variant[1], stored as Record<string, unknown>, validators) : leaf.default;
-    }
+    case 'union':
+      return repairUnion(leaf as PrefUnion, stored, validators);
     case 'list':
       return (leaf as Partial<PrefList>).item === undefined ? stored : repairList(leaf as PrefList, stored, validators);
     default:
@@ -88,6 +86,15 @@ function repairFields(leaf: PrefObject, stored: Record<string, unknown>, validat
     if (!Object.is(read, held)) out = prefObjectWithField(leaf, out, key, read);
   }
   return out;
+}
+
+/** The fields as the tagged variant's leaves read them, under the tag they were stored with: the tag picks the
+ *  variant, so no field of it rewrites the tag. */
+function repairUnion(leaf: PrefUnion, stored: unknown, validators: Validators): unknown {
+  const variant = prefVariantOf(leaf, stored);
+  if (!variant) return leaf.default;
+  const read = repairFields(variant[1], stored as Record<string, unknown>, validators) as Record<string, unknown>;
+  return prefObjectField(read, leaf.tag) === variant[0] ? read : prefTaggedAs(leaf, read, variant[0]);
 }
 
 /**
