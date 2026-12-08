@@ -19,9 +19,14 @@
   opacity: var(--along-shown, 1);
 }
 
-/* Past either end of a scrolled run: kept focusable, so Tab reaches it and focus brings it into view. */
+/* Past either end of a scrolled run: kept focusable, so Tab reaches it and focus brings it into view. Nothing in it
+ * takes a pointer, a nested row's items and band included, which set their own. */
 .item[data-clipped='past'] {
   opacity: 0;
+}
+
+.item[data-clipped='past'],
+.item[data-clipped='past'] * {
   pointer-events: none;
 }
 
