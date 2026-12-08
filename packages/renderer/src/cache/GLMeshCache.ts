@@ -51,7 +51,7 @@ export class GLMeshCache {
   private seen = new WeakSet<Mesh>();
   /** The meshes `uploadRecurring` first saw this frame, each with the transient upload it took. */
   private readonly sightedThisFrame = new Map<Mesh, { handle: GLMeshHandle; attribute?: MeshAttribute }>();
-  private readonly finalizer: FinalizationRegistry<MeshResources>;
+  private finalizer: FinalizationRegistry<MeshResources>;
   /** Every persistent upload not yet freed, so `dispose` can reach them. */
   private readonly persistent = new Set<MeshResources>();
   private readonly pendingDeletes: MeshResources[] = [];
@@ -61,7 +61,11 @@ export class GLMeshCache {
   constructor(
     private readonly gpu: GpuDevice,
   ) {
-    this.finalizer = new FinalizationRegistry<MeshResources>((resources) => {
+    this.finalizer = this.watchCollections();
+  }
+
+  private watchCollections(): FinalizationRegistry<MeshResources> {
+    return new FinalizationRegistry<MeshResources>((resources) => {
       // Defer the actual delete until the renderer's next render(): GC can
       // fire mid-draw inside dispatch().
       if (!this.persistent.delete(resources)) return;
@@ -166,6 +170,8 @@ export class GLMeshCache {
     this.freeTransient();
     for (const r of this.persistent) this.pendingDeletes.push(r);
     this.persistent.clear();
+    // A registry that is dropped drops its registrations, which would hold every live mesh's resource record.
+    this.finalizer = this.watchCollections();
     this.map = new WeakMap();
     this.seen = new WeakSet();
     this.drainPendingDeletes();
