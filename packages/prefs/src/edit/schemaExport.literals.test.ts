@@ -18,3 +18,19 @@ describe('a symbol in an attribute', () => {
     expect((round(tree).children.n as unknown as { meta: { tag: symbol } }).meta.tag).toBe((mine as unknown as { meta: { tag: symbol } }).meta.tag);
   });
 });
+
+describe('an attribute that holds itself', () => {
+  it('prints as code and comes back from a draft as the source holds it', () => {
+    const meta: Record<string, unknown> = { kids: [] };
+    (meta.kids as unknown[]).push({ parent: meta });
+    const tree: PrefGroup = { name: 'R', children: { n: leaf(meta) } };
+    expect(containsCode(meta)).toBe(true);
+    expect(printSchema(tree)).toContain(`meta: ${KEEP}`);
+    expect((round(tree).children.n as unknown as { meta: unknown }).meta).toBe(meta);
+  });
+
+  it('is not taken for one when it holds the same plain object twice', () => {
+    const shared = { a: 1 };
+    expect(containsCode({ x: shared, y: [shared] })).toBe(false);
+  });
+});

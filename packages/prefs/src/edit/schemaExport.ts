@@ -20,10 +20,18 @@ const isPlain = isPlainObject;
 
 /** Whether `v` is or holds something a literal cannot carry: a function, a symbol, or a non-plain object. */
 export function containsCode(v: unknown): boolean {
+  return holdsCode(v, new Set());
+}
+
+/** {@link containsCode}, `within` the objects enclosing `v`: one that holds itself has no literal either. */
+function holdsCode(v: unknown, within: Set<object>): boolean {
   if (typeof v === 'function' || typeof v === 'symbol') return true;
-  if (Array.isArray(v)) return v.some(containsCode);
-  if (v !== null && typeof v === 'object') return !isPlain(v) || Object.values(v).some(containsCode);
-  return false;
+  if (v === null || typeof v !== 'object') return false;
+  if (within.has(v) || (!Array.isArray(v) && !isPlain(v))) return true;
+  within.add(v);
+  const found = (Array.isArray(v) ? v : Object.values(v)).some((x) => holdsCode(x, within));
+  within.delete(v);
+  return found;
 }
 
 function quote(s: string): string {
