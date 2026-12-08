@@ -52,15 +52,33 @@ export function outsideSide(contours: readonly (readonly CubicSegment[])[], i: n
     if (len > longest) { longest = len; seg = s; }
   }
   if (!seg) return null;
-  const [l] = splitSegment(seg, 0.5);
-  const mx = l.c[6], my = l.c[7];
-  let tx = l.c[6] - l.c[4], ty = l.c[7] - l.c[5];
-  if (tx === 0 && ty === 0) { tx = seg.c[6] - seg.c[0]; ty = seg.c[7] - seg.c[1]; }
-  const tl = Math.hypot(tx, ty);
-  if (!(tl > 0)) return null;
-  const nx = ty / tl, ny = -tx / tl;
+  const probe = midpointProbe(seg);
+  if (!probe) return null;
+  const { mx, my, nx, ny } = probe;
   const filled = filledSideAt((d) => windingOf(contours, mx + nx * d, my + ny * d) !== 0, longest * 1e-4);
   return filled === null ? null : filled === 1 ? -1 : 1;
+}
+
+function midpointProbe(seg: CubicSegment) {
+  const [left] = splitSegment(seg, 0.5);
+  const mx = left.c[6], my = left.c[7];
+  let tx = mx - left.c[4], ty = my - left.c[5];
+  if (tx === 0 && ty === 0) { tx = seg.c[6] - seg.c[0]; ty = seg.c[7] - seg.c[1]; }
+  const length = Math.hypot(tx, ty);
+  return length > 0 ? { mx, my, nx: ty / length, ny: -tx / length, length } : null;
+}
+
+/** Whether every usable midpoint of this contour has empty space on both sides. */
+export function contourBordersNoFill(contours: readonly (readonly CubicSegment[])[], i: number): boolean {
+  const probes = contours[i].map(midpointProbe);
+  return probes.some((p) => p !== null) && probes.every((p) => {
+    if (!p) return true;
+    const { mx, my, nx, ny, length } = p;
+    for (let d = length * 1e-4; d > length * 1e-11; d /= 10) {
+      if (windingOf(contours, mx + nx * d, my + ny * d) || windingOf(contours, mx - nx * d, my - ny * d)) return false;
+    }
+    return true;
+  });
 }
 
 /**

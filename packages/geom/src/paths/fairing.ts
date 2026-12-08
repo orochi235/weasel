@@ -50,17 +50,18 @@ export function fairAnchors(set: AnchorSet, flatIndexes?: Iterable<number>): boo
     if (moved <= SETTLED) break;
   }
   const changed = anchors.some((a, i) =>
-    movedFar(a, before[i].inHandle, a.inHandle) || movedFar(a, before[i].outHandle, a.outHandle));
+    movedFar(a, before[i].inHandle, a.inHandle, set.origin) || movedFar(a, before[i].outHandle, a.outHandle, set.origin));
   if (!changed) {
     anchors.forEach((a, i) => { a.inHandle = before[i].inHandle; a.outHandle = before[i].outHandle; });
   }
   return changed;
 }
 
-function movedFar(a: Point, from: Point | undefined, to: Point | undefined): boolean {
+function movedFar(a: Point, from: Point | undefined, to: Point | undefined, origin?: Point): boolean {
   if (!from || !to || from === to) return false;
   const len = Math.hypot(from.x - a.x, from.y - a.y);
-  const magnitude = Math.max(Math.abs(from.x), Math.abs(from.y), Math.abs(a.x), Math.abs(a.y));
+  const ox = origin?.x ?? 0, oy = origin?.y ?? 0;
+  const magnitude = Math.max(Math.abs(from.x - ox), Math.abs(from.y - oy), Math.abs(a.x - ox), Math.abs(a.y - oy));
   const tolerance = Math.max(UNCHANGED * len, UNCHANGED_STEPS * magnitude * 2 ** -23, 1e-9);
   return Math.hypot(to.x - from.x, to.y - from.y) > tolerance;
 }
@@ -80,12 +81,13 @@ function fairOne(set: AnchorSet, sub: number, idx: number): number {
 
   const hIn = Math.hypot(a.inHandle!.x - a.x, a.inHandle!.y - a.y);
   const hOut = Math.hypot(a.outHandle!.x - a.x, a.outHandle!.y - a.y);
-  const u = { x: (a.outHandle!.x - a.x) / hOut, y: (a.outHandle!.y - a.y) / hOut };
+  const incoming = { x: (a.x - a.inHandle!.x) / hIn, y: (a.y - a.inHandle!.y) / hIn };
+  const outgoing = { x: (a.outHandle!.x - a.x) / hOut, y: (a.outHandle!.y - a.y) / hOut };
 
   // Curvature at the anchor is 2/3 · d / h², where h is the handle's length
   // and d how far the far control of that segment sits off the tangent line.
-  const dIn = offTangent(a, u, prev.outHandle ?? prev);
-  const dOut = offTangent(a, u, next.inHandle ?? next);
+  const dIn = offTangent(a, incoming, prev.outHandle ?? prev);
+  const dOut = offTangent(a, outgoing, next.inHandle ?? next);
   if (dIn === 0 || dOut === 0 || Math.sign(dIn) !== Math.sign(dOut)) return 0;
 
   const ratio = Math.sqrt(dIn / dOut);
@@ -94,8 +96,8 @@ function fairOne(set: AnchorSet, sub: number, idx: number): number {
   const nextOut = Math.sqrt(product / ratio);
   const moved = Math.max(Math.abs(nextIn - hIn) / hIn, Math.abs(nextOut - hOut) / hOut);
   if (moved <= SETTLED) return 0;
-  a.inHandle = along(a, u, -nextIn);
-  a.outHandle = along(a, u, nextOut);
+  a.inHandle = along(a, incoming, -nextIn);
+  a.outHandle = along(a, outgoing, nextOut);
   return moved;
 }
 

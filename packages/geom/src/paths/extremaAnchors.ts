@@ -15,6 +15,15 @@ const END_SLOP = 1e-4;
 /** Which turns count as extremes: in x (furthest left and right), in y (furthest up and down), or both. */
 export type ExtremaAxes = 'xy' | 'x' | 'y';
 
+/** A repeated derivative root is stationary, with no change of direction. */
+function axisTurns(p0: number, p1: number, p2: number, p3: number): number[] {
+  const a = p1 - p0, b = p2 - p1, c = p3 - p2;
+  const quadratic = a - 2 * b + c;
+  const linear = 2 * (b - a);
+  if (quadratic !== 0 && linear * linear === 4 * quadratic * a) return [];
+  return cubicAxisExtremaTs(0, a, p2 - p0, p3 - p0);
+}
+
 /** The parameters in (0, 1) where the segment from `a` to `b` turns along
  *  `axes`, ascending, or none for a straight segment. */
 export function segmentExtremaTs(a: PenAnchor, b: PenAnchor, axes: ExtremaAxes = 'xy'): number[] {
@@ -22,8 +31,8 @@ export function segmentExtremaTs(a: PenAnchor, b: PenAnchor, axes: ExtremaAxes =
   const c1 = a.outHandle ?? a;
   const c2 = b.inHandle ?? b;
   const ts = [
-    ...(axes === 'y' ? [] : cubicAxisExtremaTs(a.x, c1.x, c2.x, b.x)),
-    ...(axes === 'x' ? [] : cubicAxisExtremaTs(a.y, c1.y, c2.y, b.y)),
+    ...(axes === 'y' ? [] : axisTurns(a.x, c1.x, c2.x, b.x)),
+    ...(axes === 'x' ? [] : axisTurns(a.y, c1.y, c2.y, b.y)),
   ].filter((t) => t > END_SLOP && t < 1 - END_SLOP).sort((p, q) => p - q);
   return ts.filter((t, i) => i === 0 || t - ts[i - 1] > END_SLOP);
 }
@@ -32,8 +41,8 @@ export function segmentExtremaTs(a: PenAnchor, b: PenAnchor, axes: ExtremaAxes =
  * Split every curved segment of `set` at its extremes along `axes`
  * ({@link segmentExtremaTs}), in place. `include(sub, segIdx)` limits it to
  * some segments, named as `segmentEnds` names them; absent, every one.
- * Returns the new anchors' flat indices in the edited set. Each new anchor is
- * smooth, and every anchor after one moves up an index.
+ * Returns the new anchors' flat indices in the edited set. New anchors
+ * preserve the curve's tangents or cusp, and later anchors move up an index.
  */
 export function addExtremaAnchors(
   set: AnchorSet,

@@ -2,10 +2,11 @@
  * `kneadPath` — one dab of the Knead brush: the outline under a round brush
  * moved along the brush's motion, most at its center and not at all at its rim.
  */
+import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import type { PolygonPath } from '../path';
 import { editAnchorSet, insertAnchorOnSegment, translateAnchorBy, type AnchorSet } from './anchorEdits';
-import { segmentEnds, type PenAnchor } from './anchors';
-import { splitCubicPoints, type Point } from './cubicMath';
+import { isStraightSegment, segmentEnds, type PenAnchor } from './anchors';
+import type { Point } from './cubicMath';
 
 /** Options for {@link kneadPath}. */
 export interface KneadPathOptions {
@@ -75,10 +76,18 @@ function refine(set: AnchorSet, c: Point, radius: number, detail: number): void 
     // split segment's first half is visited again at the same index.
     for (let seg = set.anchors[sub].length - 1; seg >= 0 && added < MAX_ADDED; seg--) {
       const ends = segmentEnds(set.anchors, set.closed, sub, seg);
-      if (!ends || controlLength(ends.a, ends.b) <= detail || !underBrush(ends.a, ends.b, c, radius)) continue;
-      insertAnchorOnSegment(set, { sub, segIdx: seg, t: 0.5 });
-      added++;
-      seg += 2;
+      if (!ends) continue;
+      const hit = nearestBrushPoint(ends.a, ends.b, c, radius);
+      if (!hit) continue;
+      if (controlLength(ends.a, ends.b) > detail) {
+        insertAnchorOnSegment(set, { sub, segIdx: seg, t: 0.5 });
+        added++;
+        seg += 2;
+      } else if (hit.t > 0 && hit.t < 1 && weight(ends.a, c, radius) === 0 && weight(ends.b, c, radius) === 0) {
+        // A grazing dab can touch a short span while missing both anchors.
+        insertAnchorOnSegment(set, { sub, segIdx: seg, t: hit.t });
+        added++;
+      }
     }
   }
 }
@@ -93,33 +102,15 @@ function controlLength(a: PenAnchor, b: PenAnchor): number {
     + Math.hypot(p3.x - p2.x, p3.y - p2.y);
 }
 
-/** Whether any of the segment from `a` to `b` lies under the brush. */
-function underBrush(a: PenAnchor, b: PenAnchor, c: Point, radius: number): boolean {
+/** Nearest point under the brush, after rejecting control boxes that miss it. */
+function nearestBrushPoint(a: PenAnchor, b: PenAnchor, c: Point, radius: number): { t: number } | null {
   const [p0, p1, p2, p3] = controls(a, b);
-  return cubicUnder(p0, p1, p2, p3, c, radius, 0);
-}
-
-/** Subdivides until the control polygon is flat to within a hundredth of `radius`, pruning
- *  halves whose control box stays clear of the brush. */
-function cubicUnder(p0: Point, p1: Point, p2: Point, p3: Point, c: Point, radius: number, depth: number): boolean {
   const xs = [p0.x, p1.x, p2.x, p3.x];
   const ys = [p0.y, p1.y, p2.y, p3.y];
   if (Math.min(...xs) - radius >= c.x || Math.max(...xs) + radius <= c.x
-    || Math.min(...ys) - radius >= c.y || Math.max(...ys) + radius <= c.y) return false;
-  const chord = Math.hypot(p3.x - p0.x, p3.y - p0.y);
-  const polygon = Math.hypot(p1.x - p0.x, p1.y - p0.y) + Math.hypot(p2.x - p1.x, p2.y - p1.y)
-    + Math.hypot(p3.x - p2.x, p3.y - p2.y);
-  if (depth >= MAX_DEPTH || polygon - chord <= radius * 0.01) return segmentDistance(p0, p3, c) < radius;
-  const { left, right } = splitCubicPoints(p0, p1, p2, p3, 0.5);
-  return cubicUnder(...left, c, radius, depth + 1) || cubicUnder(...right, c, radius, depth + 1);
-}
-
-const MAX_DEPTH = 24;
-
-function segmentDistance(a: Point, b: Point, c: Point): number {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len2 = dx * dx + dy * dy;
-  const t = len2 > 0 ? Math.min(1, Math.max(0, ((c.x - a.x) * dx + (c.y - a.y) * dy) / len2)) : 0;
-  return Math.hypot(a.x + t * dx - c.x, a.y + t * dy - c.y);
+    || Math.min(...ys) - radius >= c.y || Math.max(...ys) + radius <= c.y) return null;
+  const hit = isStraightSegment(a, b)
+    ? nearestOnSegment(c.x, c.y, a.x, a.y, b.x, b.y)
+    : nearestOnCubic(c.x, c.y, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+  return hit.distance < radius ? hit : null;
 }

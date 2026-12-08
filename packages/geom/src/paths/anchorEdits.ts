@@ -35,6 +35,8 @@ import type { Rect } from '../box';
 export interface AnchorSet {
   anchors: PenAnchor[][];
   closed: boolean[];
+  /** Origin of the path whose Float32 offsets the edit will re-encode. */
+  origin?: Readonly<Point>;
 }
 
 /** A world-space rectangle, as produced by a drag-rect gesture. */
