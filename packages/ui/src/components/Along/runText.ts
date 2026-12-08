@@ -191,8 +191,10 @@ function lay(bend: Bend, run: TrackRun, center: Point, origin: Point, turn: numb
     const y = p.y - origin.y;
     pts.push({ x: x * cos - y * sin, y: x * sin + y * cos });
   }
-  // Read left to right in the item's own frame, whichever way the run runs.
-  if (pts[pts.length - 1]!.x < pts[0]!.x) pts.reverse();
+  // Read left to right in the item's own frame, whichever way the run runs there: judged at the label's center, since
+  // on a tight curve the path's ends can lie the other way round.
+  const mid = steps >> 1;
+  if (pts[mid + 1]!.x < pts[mid - 1]!.x) pts.reverse();
   bend.path.setAttribute('d', pathThrough(pts));
   const along = bend.text.firstChild!;
   if (along.textContent !== data) along.textContent = data;

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { lineShape, trackRun } from '@weasel-js/geom';
+import { arcShape, lineShape, trackRun } from '@weasel-js/geom';
 import row from './runRow.module.css';
 import { useRunText } from './runText';
 
@@ -156,4 +156,24 @@ test("a class change inside an item, with no render of the row, draws its text a
     label.className = 'big';
   });
   expect(path()).not.toBe(was);
+});
+
+test('a label wider than half a small circle reads left to right at its center', () => {
+  const root = document.createElement('div');
+  const item = document.createElement('span');
+  item.className = row.item!;
+  item.textContent = 'Label';
+  root.append(item);
+  document.body.append(root);
+  Object.defineProperty(root, 'offsetWidth', { value: 100 });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 50 }));
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  // Centered over the top of the circle, whose run reads left to right there.
+  Range.prototype.getBoundingClientRect = () => DOMRect.fromRect({ x: 40, y: 10, width: 20, height: 10 });
+  const ring = trackRun(arcShape({ center: { x: 50, y: 25 }, radius: 10, start: 180, end: 180, direction: 'cw' }));
+  renderHook(() => useRunText({ current: root }, ring));
+  const d = root.querySelector('[data-run-text-bend]')!.shadowRoot!.querySelector('path')!.getAttribute('d')!;
+  const xs = [...d.matchAll(/[ML](-?[\d.]+),/g)].map((m) => Number(m[1]));
+  const mid = xs.length >> 1;
+  expect(xs[mid + 1]!).toBeGreaterThan(xs[mid - 1]!);
 });
