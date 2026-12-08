@@ -1,0 +1,277 @@
+{
+ "run": 407,
+ "area": "ui-canvas.inspector",
+ "commit": "3099fb7e530b3bb8e31c557945861d02e5fc6f7e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 18,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T21:06:10.931Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3099fb7e530b3bb8e31c557945861d02e5fc6f7e",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/renderLeaf.tsx",
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.stories.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.stories.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.stories.tsx",
+      "packages/ui/src/components/Prefs/selection.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/CharacterOptions/characterSchema.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/src/components/inspector/CharacterOptions/characterSchema.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/model.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/selection.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui-canvas/README.md",
+      "packages/ui-canvas/src/testing/withIcons.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed b4f3ac0cb2 (guided)",
+     "sha": "b4f3ac0cb2"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 095ca831ed (guided)",
+     "sha": "095ca831ed"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a95e263e97 (guided)",
+     "sha": "a95e263e97"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed e658e2dafa (guided)",
+     "sha": "e658e2dafa"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 25f474128e (guided)",
+     "sha": "25f474128e"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 3d54da6ccc (guided)",
+     "sha": "3d54da6ccc"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed e658e2dafa (guided)",
+     "sha": "e658e2dafa"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 314bd2fd44 (guided)",
+     "sha": "314bd2fd44"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed c9a1f88f50 (guided)",
+     "sha": "c9a1f88f50"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 728eacc1b4 (guided)",
+     "sha": "728eacc1b4"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c9a1f88f50 (guided)",
+     "sha": "c9a1f88f50"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 9332d609b9 (guided)",
+     "sha": "9332d609b9"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 9332d609b9 (guided)",
+     "sha": "9332d609b9"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 314bd2fd44 (guided)",
+     "sha": "314bd2fd44"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 3dcae5601b (guided)",
+     "sha": "3dcae5601b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 9b17dbeb69 (guided)",
+     "sha": "9b17dbeb69"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed d7a3fe219c (guided)",
+     "sha": "d7a3fe219c"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour407-ui-canvas.inspector-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1021,
+     "total": 1021
+    },
+    "gui": true,
+    "tip": "3ac8905f54d922f9b9f37ef071ca13acd8cd0cd0"
+   },
+   "repairs": 0,
+   "costUsd": 7.777439999999999,
+   "minutes": 31.04615,
+   "guided": true
+  }
+ ]
+}

@@ -1,0 +1,515 @@
+{
+ "area": "ui-canvas.inspector",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui-canvas/src/components/inspector/CharacterOptions/characterSchema.ts",
+  "packages/ui-canvas/src/components/inspector/CharacterOptions/index.ts",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.module.css",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.stories.module.css",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.stories.tsx",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/declaredFields.ts",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/index.ts",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/nodeModel.ts",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/scopes.ts",
+  "packages/ui-canvas/src/icons.gen.ts",
+  "packages/ui-canvas/src/index.ts",
+  "packages/ui-canvas/src/kitIcons.ts",
+  "packages/ui-canvas/src/pbt.fixture.ts",
+  "packages/ui-canvas/src/testing/rectScene.ts",
+  "packages/ui-canvas/src/testing/withIcons.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.012459600000000001,
+   "minutes": 0.08313333333333334,
+   "at": "2026-12-06T02:42:18.486Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3270232,
+   "minutes": 2.2438666666666665,
+   "at": "2026-12-06T02:44:35.742Z",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2870928,
+   "minutes": 1.9916833333333335,
+   "at": "2026-12-06T02:46:40.359Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.45120640000000006,
+   "minutes": 3.0223166666666663,
+   "at": "2026-12-06T02:49:46.271Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3789648,
+   "minutes": 2.3514666666666666,
+   "at": "2026-12-06T02:52:09.666Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Editing nested data throws when the node has no data object yet",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts:58 (writeLeaf)",
+   "severity": "medium",
+   "scenario": "A pose-only node with optional data has a classified kind whose schema exposes a nested metadata path such as `data.style.opacity`. The panel reads the path as unset, but entering a value throws when the path writer calls `Object.hasOwn(undefined, 'style')`. The edit should create the missing containers and save the value.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/model.ts"
+   ],
+   "size": "function",
+   "cause": "recursive path writer assumes a non-null root",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An unrelated edit prevents a canceled live edit from being restored",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts:137 (leafWrites)",
+   "severity": "medium",
+   "scenario": "Live-edit a node's position, then let an external update change its label before canceling. The label update changes the data identity, so the restore guard skips the entire node and leaves the draft position in the scene. Cancel should restore the position and preserve the new label. Committing instead also loses the pre-drag position as the undo baseline.",
+   "size": "design",
+   "cause": "rollback checks whole-node field identities instead of the changes made by the draft",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A slider gesture can commit to a different node after selection changes",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx:165 (SelectionPanel)",
+   "severity": "medium",
+   "scenario": "Drag a slider for node A and let a keyboard shortcut or a synchronized selection change select same-kind node B before releasing the pointer. The row stays mounted, its live handler reads B's selection, and the release commits A's slider value to B. The edit should stay with A or be canceled when the selection changes.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/renderLeaf.tsx",
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+   ],
+   "size": "design",
+   "cause": "live gesture reused across targets and writes resolve the current selection on every callback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Returning an unset slider to its starting position silently saves a value",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts:161 (leafWrites)",
+   "severity": "medium",
+   "scenario": "An unset optional slider field displays the minimum as its starting thumb position. Drag it higher, return to the starting position, and release. The range skips commit when the thumb returns to its starting position, leaving the minimum stored by a draft with no undo step. An unchanged gesture should leave the field unset.",
+   "fix": [
+    "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+   ],
+   "size": "function",
+   "cause": "a no-net-movement release has no terminal callback to clear scene drafts",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Rows marked through a secondary paired field behave as unmarked on press",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx:151 (SelectionPanel)",
+   "severity": "medium",
+   "scenario": "In SelectedRows, Position is marked by `pose.y` and Appearance is marked too. Press Position to begin a drag. The row emits `pose.x`, which the event hook checks against the raw marked paths, so it immediately replaces the selection instead of waiting for a click. Cmd/Ctrl-click also adds `pose.x` in the story and leaves Position marked through `pose.y`, so the documented toggle cannot take it out.",
+   "fix": [
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.stories.tsx",
+    "packages/ui/src/components/Prefs/selection.ts"
+   ],
+   "size": "function",
+   "cause": "row rendering, gesture handling, and the story compare different representations of the same marked row",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An earlier mark can override the last mark's scroll and tab target",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx:150 (SelectionPanel)",
+   "severity": "low",
+   "scenario": "Mark `pose.x`, then a section on another tab, then `pose.y` when X and Y share a row. Normalization produces Position, the section, Position, and deduplication keeps the first Position. The panel takes the section as the lead, although the last mark should open and scroll to Position.",
+   "fix": [
+    "packages/ui/src/components/PanelCells/selection.tsx"
+   ],
+   "size": "line",
+   "cause": "deduplication preserves the first occurrence before lead selection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The dev warning caches retain every distinct schema error for the session",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts:68 (warnPartial), packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts:81 (warnUnwritable)",
+   "severity": "low",
+   "scenario": "In a dev host that opens successive documents with generated schemas, render a new malformed field or attempt to edit a missing declared field at a new path on each document. The module-level sets retain all those paths and kind names after each scene and panel have been discarded.",
+   "size": "function",
+   "cause": "unbounded module-level warning deduplication",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A supported external selection can expose controls that throw on locked nodes",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx:137 (SelectionPanel)",
+   "severity": "medium",
+   "scenario": "Pass a local selection handle or an object with `current` holding a node in a locked layer. The panel renders an enabled Position control because it checks only node existence. Editing it calls the scene's guarded setter and throws. The locked node should be excluded from edits or displayed read-only.",
+   "fix": [
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+   ],
+   "size": "function",
+   "cause": "the panel accepts external selections but assumes scene selection filtering",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The character schema's documented field coverage omits valid range styles",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/characterSchema.ts:1 (CHARACTER_OPTIONS)",
+   "severity": "low",
+   "scenario": "Build a range editor using the schema's documented one-control-per-field coverage. A range carrying its own outline, glyph rotation, or language has no corresponding control, although `RangeStyle` reads `stroke`, `rotate`, and `lang` and `RunStylePatch` writes each. The public description should identify the subset the schema actually exposes if those fields are intentionally outside the strip.",
+   "size": "line",
+   "cause": "the schema description overstates its field coverage",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The Sections story discards edits when its story renderer runs again.",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.stories.tsx:187 (Sections render)",
+   "severity": "low",
+   "scenario": "Edit Width in Sections, then trigger a story rerender without remounting it. The inline scene factory supplies a new node with width 220, discarding the edit. The edited scene should survive the rerender, as in Conditions and HeadingControl.",
+   "size": "function",
+   "cause": "scene allocated during render",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Draft bookkeeping retains deleted nodes in a long-lived panel.",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts:165 (leafWrites draft)",
+   "severity": "medium",
+   "scenario": "Select successive nodes, drag the same live slider away and back so it sends drafts but no commit, then delete each node. Each ID and its before/after snapshots stay in the per-path map until a later commit, reset, or cancel of that path. The map grows with deleted nodes even though their gestures have ended.",
+   "size": "design",
+   "cause": "no cleanup for drafts that end without a commit",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Closing the inspector leaves a live typed preview in the document.",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.tsx:130 (SelectionPanel)",
+   "severity": "medium",
+   "scenario": "Configure panel number fields for live typing, type a valid new value, then programmatically close the inspector before blur or the idle commit. The typing timer is canceled on unmount, but the panel discards its write helper without restoring the draft. The document keeps the new value with no undo entry. Abandoning the control should restore its pre-edit value.",
+   "fix": [
+    "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts"
+   ],
+   "size": "function",
+   "cause": "panel teardown drops draft ownership without rollback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The SelectedRows story cannot toggle off its initially marked Position row.",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/SelectionPanel.stories.tsx:157 (SelectedRowsStory)",
+   "severity": "low",
+   "scenario": "Cmd-click or Ctrl-click Position when the story opens. The selected key is pose.y, but the panel reports the paired row as pose.x. The story adds pose.x, and future modifier clicks only toggle pose.x, leaving pose.y to keep the row marked. The first modifier click should remove the Position mark and leave Appearance marked.",
+   "size": "function",
+   "cause": "initial mark uses a different key from the row toggle",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Clip and units edits bypass the property entry's settle hook.",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts:48 (writeLeaf)",
+   "severity": "low",
+   "scenario": "Register a properties entry with a settle callback that normalizes a node's pose and data after a property edit, and expose a clip or units leaf alongside the ordinary fields. Editing or resetting the declared leaf writes it and continues before reaching settle. The documented settle hook runs on ordinary fields of the same entry.",
+   "size": "function",
+   "cause": "declared fields return before settlement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Section reset can leave a dependent property above its default depending on row order.",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts:152 (leafWrites.reset)",
+   "severity": "medium",
+   "scenario": "Give Width a default of 10 and a `minAt` that reads Minimum Width, whose own default is 5. With Width at 30 and Minimum Width at 20, reset their section with Width listed first. Width resets against the old minimum and lands at 20, then the minimum resets to 5. It takes a second reset to get Width to 10. Reversing the rows resets both in one click.",
+   "size": "design",
+   "cause": "dynamic bounds read partially reset records",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Locking a node during a draft can make cancellation throw and leave the preview in the scene.",
+   "where": "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts:138 (leafWrites.restore)",
+   "severity": "medium",
+   "scenario": "Preview a pose change, then lock the node before release. The lock can remove the node from the scene selection and unmount the slider. When cancellation reaches restore, it still finds the old node in the draft map and calls the guarded pose setter inside `untracked`. That setter throws on the locked node, after the code has deleted the draft record. The node should stay locked and return to its pre-preview pose.",
+   "size": "function",
+   "cause": "draft rollback runs through the normal edit lock guard",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The character schema documents controls it does not provide.",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/characterSchema.ts:1 (CHARACTER_OPTIONS)",
+   "severity": "low",
+   "scenario": "A host follows the schema's promise of one control per run field and passes a range with its own stroke, glyph rotation, or language. The schema emits no controls for those fields, so the host cannot read or edit them with the schema as documented.",
+   "size": "line",
+   "cause": "the schema summary overstates coverage",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The whole-kit icon description omits package icon tables that callers still need to register.",
+   "where": "packages/ui-canvas/src/kitIcons.ts:8 (kitIcons)",
+   "severity": "low",
+   "scenario": "Follow the whole-kit registry description and render a Path Tools control using `path-tools:knead` with only `kitIcons` registered. The icon cannot resolve because none of the five tables supplies that namespace. The icon guide defines the five-table bundle, so the export summary and README should state that scope.",
+   "fix": [
+    "packages/ui-canvas/README.md",
+    "packages/ui-canvas/src/testing/withIcons.tsx"
+   ],
+   "size": "line",
+   "cause": "icon bundle documentation overstates namespace coverage",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui-canvas",
+ "carried": {
+  "area": "ui-canvas",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2138836,
+    "minutes": 0.18705,
+    "at": "2026-11-27T00:15:49.334Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1065,
+ "firstArea": "ui-canvas_2"
+}
