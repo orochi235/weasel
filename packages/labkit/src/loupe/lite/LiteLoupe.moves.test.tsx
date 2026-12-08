@@ -45,3 +45,22 @@ it('re-aims the capture at the host’s new place after a scroll moves it under 
   });
   expect(requests.at(-1)?.reticle).toEqual({ x: 40, y: -5 });
 });
+
+it('places the bubble inside a bordered, scrolled lab body, where absolute positioning starts', () => {
+  const { source } = recordingSource();
+  render(
+    <div className="lk-lab__body" data-testid="body">
+      <Host source={source} />
+    </div>,
+  );
+  const body = screen.getByTestId('body');
+  Object.defineProperty(body, 'clientLeft', { value: 8 });
+  Object.defineProperty(body, 'clientTop', { value: 8 });
+  Object.defineProperty(body, 'scrollTop', { value: 50 });
+  fireEvent.pointerMove(host(), { clientX: 140, clientY: 125 });
+  const bubble = document.querySelector<HTMLElement>('.lk-loupe') as HTMLElement;
+  expect(bubble.parentElement).toBe(body);
+  // Its 200 px box centered on (140 - 8, 125 - 8 + 50).
+  expect(Number.parseFloat(bubble.style.getPropertyValue('--lk-loupe-x'))).toBe(32);
+  expect(Number.parseFloat(bubble.style.getPropertyValue('--lk-loupe-y'))).toBe(67);
+});

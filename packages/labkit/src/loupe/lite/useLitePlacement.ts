@@ -39,9 +39,10 @@ function placementOf(
   const dpr = density ?? host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
   const body = labBodyOf(host);
   if (body) {
-    // The body is a box the bubble is laid out in, not a surface drawn in, so its own corner is the origin.
+    // The bubble is positioned absolutely in the body: from inside its border, in its scrolled content.
     const [x, y] = clientToCanvasRect(layoutBoxOf(body), client.x, client.y);
-    return { into: body, fixed: false, aim: { x, y }, reticle, dpr };
+    const aim = { x: x - body.clientLeft + body.scrollLeft, y: y - body.clientTop + body.scrollTop };
+    return { into: body, fixed: false, aim, reticle, dpr };
   }
   const seat = fixedSeat(host);
   const aim = { x: (client.x - seat.left) / seat.scale.x, y: (client.y - seat.top) / seat.scale.y };
