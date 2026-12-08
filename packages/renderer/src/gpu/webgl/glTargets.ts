@@ -18,8 +18,10 @@ export interface GlTarget extends GpuTarget {
 function emptyTexture(gl: WebGL2RenderingContext, cache: GlCache, width: number, height: number, filter: GpuFilter): GlTexture {
   // Clamped, so a kernel reaching past the edge repeats the border instead of
   // wrapping the opposite side of the buffer into frame.
-  return createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
+  const texture = createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
     { width, height, data: null });
+  texture.attachment = true;
+  return texture;
 }
 
 function renderbuffer(gl: WebGL2RenderingContext, format: number, samples: number, width: number, height: number): WebGLRenderbuffer {

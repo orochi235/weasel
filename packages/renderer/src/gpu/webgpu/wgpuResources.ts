@@ -7,7 +7,7 @@ import { BufferUsage, TextureUsage } from './flags';
 import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
 import { bytesOf, checkBufferWrite } from '../bufferWrite';
-import { checkTextureWrite, TEXEL_BYTES } from '../textureWrite';
+import { checkAttachmentWrite, checkTextureWrite, TEXEL_BYTES } from '../textureWrite';
 
 /** Something a command in the open encoder may read, which a write must not
  *  overtake: queue writes land before the encoder's commands run. */
@@ -55,6 +55,8 @@ export interface WgpuTexture extends GpuTexture, Tracked {
   version: number;
   /** Set once freed: a program still holding it samples the dummy, as a destroyed texture would void the submit. */
   deleted: boolean;
+  /** Whether a target draws into it, which fixes its size. */
+  attachment: boolean;
 }
 
 const align4 = (n: number) => Math.ceil(n / 4) * 4;
@@ -152,7 +154,7 @@ export function createTexture(
   const gpu = createFilledTexture(host, format, width, height, 1, data);
   return {
     kind: 'texture', id: nextTextureId++, format, gpu, view: gpu.createView(), width, height, mipLevels: 1,
-    mipmapped: false, sampling, version: 0, usedIn: -1, deleted: false,
+    mipmapped: false, sampling, version: 0, usedIn: -1, deleted: false, attachment: false,
   };
 }
 
@@ -225,6 +227,7 @@ export function sampleMips(texture: WgpuTexture): void {
 /** Replace `texture`'s image; one that throws (a tainted image) leaves the texture as it was. */
 export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
+  checkAttachmentWrite(texture, width, height);
   const resized = width !== texture.width || height !== texture.height;
   // GL's texImage2D of null leaves the texture empty, and a fresh one is.
   const empty = !('source' in data) && data.data === null;

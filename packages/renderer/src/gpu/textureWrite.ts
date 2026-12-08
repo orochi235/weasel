@@ -18,3 +18,13 @@ export function checkTextureWrite(
     throw new RangeError(`weasel: a ${width}×${height} ${format} texture write needs ${needed} bytes, given ${data.byteLength}`);
   }
 }
+
+/** Throw for a whole-image write that would resize a target's attachment, which the target's other attachments,
+ *  its size, and its passes' viewports would no longer match. */
+export function checkAttachmentWrite(
+  texture: { readonly attachment: boolean; readonly width: number; readonly height: number }, width: number, height: number,
+): void {
+  if (!texture.attachment || (width === texture.width && height === texture.height)) return;
+  throw new RangeError(
+    `weasel: a texture write of ${width}×${height} would resize a ${texture.width}×${texture.height} target's attachment; make a target of that size instead`);
+}

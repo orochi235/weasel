@@ -45,7 +45,9 @@ function attachmentKey(format: GPUTextureFormat, samples: number, stencil: boole
 }
 
 function emptyTexture(host: ResourceHost, width: number, height: number, filter: GpuFilter): WgpuTexture {
-  return createTexture(host, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' }, { width, height, data: null });
+  const texture = createTexture(host, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' }, { width, height, data: null });
+  texture.attachment = true;
+  return texture;
 }
 
 export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarget {

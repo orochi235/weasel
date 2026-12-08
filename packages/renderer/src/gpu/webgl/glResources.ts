@@ -9,7 +9,7 @@ import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
 import { bytesOf, checkBufferWrite } from '../bufferWrite';
 import { mergeSampling } from '../samplingMerge';
-import { checkTextureWrite } from '../textureWrite';
+import { checkAttachmentWrite, checkTextureWrite } from '../textureWrite';
 
 export interface GlBuffer extends GpuBuffer {
   readonly handle: WebGLBuffer;
@@ -33,7 +33,8 @@ export interface GlTexture extends GpuTexture {
   width: number;
   height: number;
   /** Whether levels past 0 hold mipmaps of level 0's image; until they do, sampling reads level 0 alone. */
-  mipmapped: boolean;
+  mipmapped: boolean;  /** Whether a target draws into it, which fixes its size. */
+  attachment: boolean;
 }
 
 function usageOf(gl: WebGL2RenderingContext, usage: GpuBufferUsage): number {
@@ -185,7 +186,9 @@ export function createTexture(
 ): GlTexture {
   const handle = gl.createTexture();
   if (!handle) throw new Error('createTexture returned null');
-  const texture: GlTexture = { kind: 'texture', handle, format, sampling, deleted: false, ...textureSize(data), mipmapped: false };
+  const texture: GlTexture = {
+    kind: 'texture', handle, format, sampling, deleted: false, ...textureSize(data), mipmapped: false, attachment: false,
+  };
   try {
     cache.withTexture(handle, () => {
       upload(gl, format, data);
@@ -209,6 +212,7 @@ function dropMips(gl: WebGL2RenderingContext, texture: GlTexture): void {
 
 export function writeTexture(gl: WebGL2RenderingContext, cache: GlCache, texture: GlTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
+  checkAttachmentWrite(texture, width, height);
   cache.withTexture(texture.handle, () => {
     upload(gl, texture.format, data);
     dropMips(gl, texture);
