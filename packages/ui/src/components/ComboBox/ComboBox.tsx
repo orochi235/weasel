@@ -133,8 +133,17 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
 
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
-  const revertingRef = useRef(false);
+  // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports
+  // a revert and a form reset as selection changes, which nobody picked.
+  const pickRef = useRef(false);
   const repickRef = useRef<Key | null>(null);
+  // A press selects on its release or its click, within that event's dispatch.
+  const pressing = () => {
+    pickRef.current = true;
+    setTimeout(() => {
+      pickRef.current = false;
+    }, 0);
+  };
 
   return hold.wrap(
     <RACComboBox
@@ -148,9 +157,11 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
       selectedKey={selectedKey}
       defaultSelectedKey={defaultSelectedKey}
       onSelectionChange={(k) => {
+        const picked = pickRef.current;
+        pickRef.current = false;
         repickRef.current = null;
         onSelectionChange?.(k as T | null);
-        if (k !== null && !revertingRef.current) onCommit?.({ source: 'option', key: k as T });
+        if (k !== null && picked) onCommit?.({ source: 'option', key: k as T });
       }}
       className={fieldRootClass({ orientation, width, fit: s.fit, className })}
     >
@@ -160,7 +171,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         inputRef={ref}
         placeholder={placeholder}
         loading={loading}
-        revertingRef={revertingRef}
+        pickRef={pickRef}
         repickRef={repickRef}
         held={hold.access.state !== 'enabled'}
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
@@ -174,6 +185,9 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
           {loadError !== null && <div className={s.error} role="alert">{errorLabel}</div>}
           <RACListBox
             className={listbox.list}
+            onPointerUpCapture={pressing}
+            onMouseUpCapture={pressing}
+            onClickCapture={pressing}
             renderEmptyState={() => (loadError !== null || loading ? null : <div className={s.empty}>{emptyLabel}</div>)}
           >
             {options !== undefined
@@ -201,7 +215,7 @@ function ComboBoxFrame({
   inputRef,
   placeholder,
   loading,
-  revertingRef,
+  pickRef,
   repickRef,
   held,
   onCommitOption,
@@ -211,10 +225,8 @@ function ComboBoxFrame({
   inputRef?: Ref<HTMLInputElement>;
   placeholder?: string;
   loading?: boolean;
-  /** Set while React Aria puts the selection back on a blur, an Escape, or an Enter or Tab with no option
-   *  highlighted: with both `selectedKey` and `inputValue` controlled it reports that as a selection, which nobody
-   *  picked. */
-  revertingRef: RefObject<boolean>;
+  /** Set from an Enter or Tab on a highlighted option until React Aria's handler has run. */
+  pickRef: RefObject<boolean>;
   /** The selected option an Enter or Tab chose again. React Aria reports that only when both `selectedKey` and `inputValue`
    *  are controlled, and clears this when it does; still set after its handler, the commit is ours to make. */
   repickRef: RefObject<Key | null>;
@@ -230,11 +242,8 @@ function ComboBoxFrame({
   // clears the focused key, so by then there is no way to tell an option
   // commit from a text one.
   const onKeyDownCapture = (e: KeyboardEvent<HTMLInputElement>) => {
+    pickRef.current = false;
     if (imeKey(e.nativeEvent)) return;
-    if (e.key === 'Escape') {
-      revertingRef.current = true;
-      return;
-    }
     // React Aria commits on Tab as it does on Enter.
     if (e.key !== 'Enter' && e.key !== 'Tab') return;
     if (held) return;
@@ -246,16 +255,16 @@ function ComboBoxFrame({
       return;
     }
     if (focused != null) {
+      pickRef.current = true;
       if (state!.selectionManager.isSelected(focused)) repickRef.current = focused;
       return;
     }
-    revertingRef.current = true;
     if (e.key !== 'Enter') return;
     const text = e.currentTarget.value;
     if (text !== '') onCommitText?.(text);
   };
-  const reverted = () => {
-    revertingRef.current = false;
+  const settled = () => {
+    pickRef.current = false;
     const repick = repickRef.current;
     repickRef.current = null;
     if (repick != null) onCommitOption?.(repick);
@@ -268,11 +277,7 @@ function ComboBoxFrame({
         placeholder={placeholder}
         aria-busy={loading || undefined}
         onKeyDownCapture={onKeyDownCapture}
-        onKeyDown={reverted}
-        onBlurCapture={() => {
-          revertingRef.current = true;
-        }}
-        onBlur={reverted}
+        onKeyDown={settled}
       />
       {children}
       <RACButton className={s.openButton} aria-label="Show options">
