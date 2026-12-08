@@ -31,6 +31,12 @@ describe('keyLegendsFromChord', () => {
     expect(labels('Mod+\nShift+Z', 'macos')).toEqual(['⌘', '⇧', 'Z']);
   });
 
+  it('reads the space key as KeyboardEvent.key names it, alone or after a modifier', () => {
+    expect(labels(' ', 'windows')).toEqual(['Space']);
+    expect(labels('Ctrl+ ', 'windows')).toEqual(['Ctrl', 'Space']);
+    expect(labels('Mod++ ', 'windows')).toEqual(['Ctrl', '+']);
+  });
+
   it('reads an empty chord as no keys', () => {
     expect(labels('', 'windows')).toEqual([]);
     expect(labels('  ', 'macos')).toEqual([]);
