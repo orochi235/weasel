@@ -45,14 +45,21 @@ export function warmFonts(fonts?: readonly (string | FontRequest)[]): Promise<vo
       continue;
     }
     if (!isRegisteredFamily(font)) {
-      return Promise.reject(new Error(`weasel warmFonts: "${font}" was never registered.`));
+      return abandon(pending, new Error(`weasel warmFonts: "${font}" was never registered.`));
     }
     wakeFamily(font);
     const failed = familyFailure(font);
-    if (failed !== undefined) return Promise.reject(failed);
+    if (failed !== undefined) return abandon(pending, failed);
     pending.push(...familyLoads(font));
   }
   return Promise.all(pending).then(() => undefined);
+}
+
+/** Reject with `err`, leaving the loads already started to settle unwatched: their failures reach layout's warnings,
+ *  and the caller hears this rejection rather than an unhandled one of theirs. */
+function abandon(pending: readonly Promise<unknown>[], err: unknown): Promise<void> {
+  for (const load of pending) load.catch(() => {});
+  return Promise.reject(err);
 }
 
 /** The loads `(family, weight, style)` resolves through, started — the same

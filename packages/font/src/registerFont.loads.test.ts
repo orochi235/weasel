@@ -161,6 +161,20 @@ describe('registerFont failures', () => {
     }
   });
 
+  it('leaves no unhandled rejection from a load it started before rejecting for a family never registered', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      hold('/a.json').fail();
+      registerFont('f', {}, '/a.json', '/a.png', { lazy: true }).catch(() => {});
+      await expect(warmFonts([{ family: 'f' }, 'never'])).rejects.toThrow(/never registered/);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+  });
+
   it('records a failed load before telling glyph-ready subscribers, so they see it failed, not loading', async () => {
     const seen: { keys: string[]; failure: unknown }[] = [];
     const off = subscribeGlyphReady(() => seen.push({ keys: [...variantKeysOf('f')], failure: familyFailure('f') }));
