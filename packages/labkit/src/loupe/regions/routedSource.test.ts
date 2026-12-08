@@ -179,4 +179,16 @@ describe('createRoutedSource', () => {
     expect(typeof routed.capture).toBe('function');
     expect(createRoutedSource(regions, 'live', null).capture).toBeUndefined();
   });
+
+  it('samples in the regions’ own document, as a lab portaled into a popout registers them there', () => {
+    const popout = document.implementation.createHTMLDocument('popout');
+    const region = popout.createElement('div');
+    popout.body.append(region);
+    popout.elementsFromPoint = () => [region, popout.body];
+    vi.spyOn(document, 'elementsFromPoint').mockImplementation(() => [document.body]);
+    const regions = createLensRegions<null>();
+    regions.register(region, { live: fakeSource('aaaaaa') });
+    const routed = createRoutedSource(regions, 'live', null);
+    expect(routed.sample?.({ x: 10, y: 10 })).toBe('#aaaaaa');
+  });
 });
