@@ -277,21 +277,34 @@ export function setOwnPrefValue(tree: Record<string, unknown>, key: string, valu
 
 /** Set `value` at the dotted `path` in `root` itself, creating missing branches and replacing a branch that holds no object. */
 export function assignPrefValueAt(root: Record<string, unknown>, path: string, value: unknown): void {
+  writeAt(root, path, value);
+}
+
+/** {@link assignPrefValueAt}, but where `made` is given, a branch not in it is copied, and the copy added, before
+ *  anything is written in it. */
+function writeAt(root: Record<string, unknown>, path: string, value: unknown, made?: Set<object>): void {
   const parts = path.split('.');
   let cursor = root;
   for (const part of parts.slice(0, -1)) {
     const branch = getOwn(cursor, part);
-    if (typeof branch !== 'object' || branch === null) setOwnPrefValue(cursor, part, {});
+    const held = typeof branch === 'object' && branch !== null;
+    if (!held || (made && !made.has(branch))) {
+      const fresh = held ? { ...branch } : {};
+      made?.add(fresh);
+      setOwnPrefValue(cursor, part, fresh);
+    }
     cursor = getOwn(cursor, part) as Record<string, unknown>;
   }
   setOwnPrefValue(cursor, parts[parts.length - 1]!, value);
 }
 
 /** Values keyed by dotted path, as `PrefsBar` and `BarMenu` take them, as the
- *  nested tree `PrefsForm` reads: the inverse of {@link flattenPrefValues}. */
+ *  nested tree `PrefsForm` reads: the inverse of {@link flattenPrefValues}. A value is put in as it is, and a path
+ *  under it writes in a copy, so `values` is never changed. */
 export function nestPrefValues(values: Readonly<Record<string, unknown>> | undefined): Record<string, unknown> {
   const tree: Record<string, unknown> = {};
-  for (const [path, value] of Object.entries(values ?? {})) assignPrefValueAt(tree, path, value);
+  const made = new Set<object>([tree]);
+  for (const [path, value] of Object.entries(values ?? {})) writeAt(tree, path, value, made);
   return tree;
 }
 

@@ -400,6 +400,12 @@ describe('paths through names every object inherits', () => {
     expect(nestPrefValues({ 'a.b': 1, a: 5 })).toEqual({ a: 5 });
   });
 
+  it('writes a path under a value it was given in a copy, leaving that value as it was', () => {
+    const saved = Object.freeze({ zoom: 1 });
+    expect(nestPrefValues({ panel: saved, 'panel.zoom': 2 })).toEqual({ panel: { zoom: 2 } });
+    expect(saved).toEqual({ zoom: 1 });
+  });
+
   it('nests dotted values into a tree of their own, through any key', () => {
     const tree = nestPrefValues({ 'a.b': 1, 'a.c': 2, '__proto__.probe': 3, 'constructor.prototype.probe': 4 });
     expect((Object as unknown as Record<string, unknown>).probe).toBeUndefined();
