@@ -95,6 +95,24 @@ let rasterizer: GlyphRasterizer | null = null;
 /** Set once building the default rasterizer has failed: there is no canvas here. */
 let noCanvas = false;
 let stopWatchingLoads: (() => void) | null = null;
+/** Bumped by the test reset, so a notify queued before it is dropped. */
+let notifyEpoch = 0;
+let notifyQueued = false;
+
+/**
+ * `notifyGlyphReady`, once, when the code running now returns. A resolve can evict a face or enroll a family while a React
+ * component renders, and a subscriber told then would update other components mid-render.
+ */
+function notifyGlyphReadySoon(): void {
+  if (notifyQueued) return;
+  notifyQueued = true;
+  const epoch = notifyEpoch;
+  queueMicrotask(() => {
+    if (epoch !== notifyEpoch) return;
+    notifyQueued = false;
+    notifyGlyphReady();
+  });
+}
 
 function forgetGlyphs(face: Face): void {
   face.font.charMap.clear();
@@ -331,7 +349,7 @@ function dropOldestFace(): void {
   collectGlyphs(oldest, dropped);
   dropBakes(dropped);
   // Text still holding the face lays out again, and asks for one afresh.
-  notifyGlyphReady();
+  notifyGlyphReadySoon();
 }
 
 /** Read `face`'s metrics off the canvas, and forget the glyphs measured before. */
@@ -390,6 +408,8 @@ export function _resetDynamicFontsForTests(): void {
   _resetBakeQueueForTests();
   stopWatchingLoads?.();
   stopWatchingLoads = null;
+  notifyEpoch++;
+  notifyQueued = false;
   _clearGlyphReadySubscribers();
   rasterizer = null;
   noCanvas = false;

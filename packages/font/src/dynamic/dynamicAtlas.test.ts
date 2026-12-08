@@ -401,6 +401,17 @@ describe('how many faces it keeps', () => {
     expect(getDynamicFace('UI', 400, 'normal')).toBe(ui);
     expect(getDynamicFace('Tween', 400, 'normal')).not.toBe(second);
   });
+
+  it('tells subscribers about a dropped face once the code running now returns, not while it runs', async () => {
+    for (let i = 0; i < MAX_DYNAMIC_FACES; i++) getDynamicFace('Tween', 400 + i / 100, 'normal');
+    const notified = vi.fn();
+    subscribeGlyphReady(notified);
+    getDynamicFace('Tween', 500, 'normal');
+    getDynamicFace('Tween', 501, 'normal');
+    expect(notified).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(notified).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('the test reset', () => {
