@@ -20,6 +20,11 @@ describe('hitTestAnchor', () => {
     const hit = hitTestAnchor(anchors, { x: 51, y: 21 }, 10);
     expect(hit).toEqual({ index: 1 });
   });
+
+  it('never hits an anchor whose projected position is not a number', () => {
+    expect(hitTestAnchor([{ x: NaN, y: NaN }, { x: 100, y: 100 }], { x: 0, y: 0 }, 5)).toBeNull();
+    expect(hitTestAnchor([{ x: 0, y: NaN }, { x: 1, y: 1 }], { x: 0, y: 0 }, 5)).toEqual({ index: 1 });
+  });
 });
 
 describe('hitTestCurve', () => {
@@ -44,5 +49,11 @@ describe('hitTestCurve', () => {
 
   it('returns null when pointer is far from the curve', () => {
     expect(hitTestCurve(segments, { x: 200, y: 200 }, 3)).toBeNull();
+  });
+
+  it('never hits a chord whose projected samples are not numbers', () => {
+    const flat: Point[][] = [[{ x: 0, y: NaN }, { x: 100, y: NaN }], [{ x: 100, y: 0 }, { x: 200, y: 0 }]];
+    expect(hitTestCurve(flat, { x: 50, y: 40 }, 3)).toBeNull();
+    expect(hitTestCurve(flat, { x: 150, y: 1 }, 3)?.segIdx).toBe(1);
   });
 });

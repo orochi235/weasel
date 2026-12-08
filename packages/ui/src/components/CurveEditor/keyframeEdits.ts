@@ -1,5 +1,6 @@
 import type { Keyframe } from '@weasel-js/animator';
 import { clamp } from '@weasel-js/geom';
+import { attract } from '@weasel-js/ui-input';
 import type { ModelRange } from '../Plot2D/geometry';
 
 export type Bezier = readonly [number, number, number, number];
@@ -59,6 +60,14 @@ export function moveKeyTo(
   state: KeyframeLayerState, index: number, t: number, value: number,
 ): KeyframeDragResult & { selectedKey: number } {
   const moved = { ...state.keys[index], t, value };
+  const prev = state.keys[index - 1];
+  const after = state.keys[index + 1];
+  // A key still between its neighbors keeps its place, so one sharing a time with another stays on its side of it.
+  if ((!prev || prev.t <= t) && (!after || t <= after.t)) {
+    const keys = state.keys.slice();
+    keys[index] = moved;
+    return { keys, selectedKey: index, selectedSegment: state.selectedSegment };
+  }
   const rest = state.keys.filter((_, i) => i !== index);
   const at = rest.findIndex((k) => k.t > t);
   const selectedKey = at === -1 ? rest.length : at;
@@ -75,11 +84,14 @@ export function applyKeyframeDrag(state: KeyframeLayerState): KeyframeDragResult
   const { drag, keys, selectedSegment } = state;
   const unchanged = { keys, selectedKey: state.selectedKey, selectedSegment };
   if (!drag) return unchanged;
+  // A drag whose key is gone, removed by the consumer mid-gesture, edits nothing.
   if (drag.kind === 'key') {
     const k = keys[drag.index];
-    if (k && k.t === drag.t && k.value === drag.value) return { ...unchanged, selectedKey: drag.index };
+    if (!k) return unchanged;
+    if (k.t === drag.t && k.value === drag.value) return { ...unchanged, selectedKey: drag.index };
     return moveKeyTo(state, drag.index, drag.t, drag.value);
   }
+  if (drag.segment < 1 || !keys[drag.segment]) return unchanged;
   if (bezierOf(keys[drag.segment])?.every((v, i) => v === drag.bezier[i])) return unchanged;
   const next = keys.slice();
   next[drag.segment] = { ...keys[drag.segment], easing: { bezier: drag.bezier } };
@@ -89,6 +101,15 @@ export function applyKeyframeDrag(state: KeyframeLayerState): KeyframeDragResult
 /** `v` held inside `range`, given either end first, or as it is with none. */
 export function clampTo(v: number, range?: readonly [number, number]): number {
   return range ? clamp(v, Math.min(range[0], range[1]), Math.max(range[0], range[1])) : v;
+}
+
+/**
+ * Time `t` drawn to the nearest of `targets` within `reach` of it, then held inside `range`. Only a target inside
+ * `range` draws, and the reach is measured from `t` itself, so a pointer past a bound snaps only where it could land.
+ */
+export function snappedTime(t: number, targets: readonly number[], reach: number, range?: readonly [number, number]): number {
+  const reachable = range ? targets.filter((s) => clampTo(s, range) === s) : targets;
+  return clampTo(attract(t, reachable, reach), range);
 }
 
 /** A step from `from` to `to`, held inside `range`; a value already outside it is never pushed back across `from`. */
@@ -146,10 +167,9 @@ export function withHandleAt(
   const b = state.keys[segment];
   const d = state.drag;
   if (!a || !b || d?.kind !== 'handle') return state;
-  const xf = b.t === a.t ? 0 : Math.min(1, Math.max(0, (model.x - a.t) / (b.t - a.t)));
   const bezier = [...d.bezier] as [number, number, number, number];
-  bezier[handle * 2] = xf;
-  // On a flat segment the pointer says nothing about a handle's y, so it keeps the one it has.
+  // On a segment with no span in time or value the pointer says nothing about that axis, so the handle keeps it.
+  if (b.t !== a.t) bezier[handle * 2] = Math.min(1, Math.max(0, (model.x - a.t) / (b.t - a.t)));
   if (b.value !== a.value) bezier[handle * 2 + 1] = (model.y - a.value) / (b.value - a.value);
   return { ...state, drag: { kind: 'handle', segment, bezier } };
 }

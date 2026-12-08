@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorRulesFor, pressOnCurve, withAnchorMoved, withEmptyInsert } from './functionAnchorEdits';
+import { anchorRulesFor, pressOnCurve, withAnchorMoved, withAnchorNudged, withEmptyInsert } from './functionAnchorEdits';
 import type { FunctionLayerState } from './functionLayerTypes';
 
 const state = (xs: number[]): FunctionLayerState => ({ points: xs.map((x) => ({ x, y: 0.5 })), activeIndex: null });
@@ -113,5 +113,75 @@ describe('an ordered anchor between neighbors closer than two gaps', () => {
     const next = withAnchorMoved(state([0, 0.5, 0.5005, 0.5008, 1]), 2, { x: 1, y: 0.5 }, range, rules);
     expect(next.points[2].x).toBeGreaterThanOrEqual(0.5);
     expect(next.points[2].x).toBeLessThanOrEqual(0.5008);
+  });
+});
+
+describe('a strict layer whose xClamp sets only a lower bound', () => {
+  const range = { xMin: 0, xMax: 1, yMin: 0, yMax: 1 };
+  const rules = anchorRulesFor({ constrain: 'function', xClamp: [0, Infinity] });
+
+  it('adds a point by a click in empty space between two anchors', () => {
+    expect(withEmptyInsert(state([0, 1]), { x: 0.5, y: 0.5 }, range, rules)?.points).toHaveLength(3);
+  });
+
+  it('adds a point by a press on the curve between two anchors', () => {
+    expect(pressOnCurve(state([0, 1]), 0, { x: 0.5, y: 0.5 }, range, rules)?.index).toBe(1);
+  });
+
+  it('moves an interior anchor only in y on a vertical arrow', () => {
+    const next = withAnchorNudged(state([0, 0.5, 1]), 1, { dx: 0, dy: -1 }, range, rules)!;
+    expect(next.points[1].x).toBe(0.5);
+    expect(next.points[1].y).toBeCloseTo(0.51);
+  });
+});
+
+describe('a strict layer whose xClamp runs past the plot', () => {
+  const range = { xMin: 0, xMax: 1, yMin: 0, yMax: 1 };
+  const rules = anchorRulesFor({ constrain: 'function', xClamp: [0.4, 2] });
+
+  it('adds no point by a click at the plot\'s edge above an anchor already there', () => {
+    expect(withEmptyInsert(state([0.5, 1]), { x: 1, y: 0.9 }, range, rules)).toBeNull();
+  });
+});
+
+describe('an ordered anchor whose neighbor sits just past the plot', () => {
+  const range = { xMin: 0.81, xMax: 1.2, yMin: 0, yMax: 1 };
+
+  it('keeps its x order when dragged at the plot\'s edge', () => {
+    const rules = anchorRulesFor({ domain: '1d' });
+    const next = withAnchorMoved(state([0.8, 0.805, 1.2]), 0, { x: 0.81, y: 0.7 }, range, rules);
+    expect(next.points[0]).toEqual({ x: 0.8, y: 0.7 });
+  });
+});
+
+describe('a pinned-both endpoint outside the plot', () => {
+  it('holds both coordinates when dragged', () => {
+    const pinned = state([0, 0.5, 1]);
+    const rules = anchorRulesFor({ endpoints: 'pinned-both' });
+    expect(withAnchorMoved(pinned, 0, { x: 0.3, y: 0.9 }, { xMin: 0.1, xMax: 1, yMin: 0, yMax: 1 }, rules)).toBe(pinned);
+  });
+});
+
+describe('a press on an ordered segment lying wholly outside the xClamp', () => {
+  it('adds no anchor', () => {
+    const rules = anchorRulesFor({ domain: '1d', xClamp: [0, 0.3] });
+    expect(pressOnCurve(state([0.5, 1]), 0, { x: 0.75, y: 0.5 }, { xMin: 0, xMax: 1, yMin: 0, yMax: 1 }, rules)).toBeNull();
+  });
+});
+
+describe('a press on a strict curve a gap and a half from an anchor', () => {
+  it('adds an anchor there, as a click in empty space would', () => {
+    const rules = anchorRulesFor({ constrain: 'function' });
+    const { index, next } = pressOnCurve(state([0, 1]), 0, { x: 0.0015, y: 0.5 }, { xMin: 0, xMax: 1, yMin: 0, yMax: 1 }, rules)!;
+    expect(index).toBe(1);
+    expect(next.points[1].x).toBe(0.0015);
+  });
+});
+
+describe('a vertical arrow on a strict anchor between close neighbors', () => {
+  it('leaves its x where it was', () => {
+    const rules = anchorRulesFor({ constrain: 'function' });
+    const next = withAnchorNudged(state([0.5, 0.5002, 0.501]), 1, { dx: 0, dy: -1 }, { xMin: 0, xMax: 1, yMin: 0, yMax: 1 }, rules)!;
+    expect(next.points[1].x).toBe(0.5002);
   });
 });

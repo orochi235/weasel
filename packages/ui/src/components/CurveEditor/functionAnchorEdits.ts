@@ -38,10 +38,21 @@ export function clampToModelRange(p: ModelPoint, m: ModelRange): ModelPoint {
   };
 }
 
-/** The x range a layer's anchors stay in, low to high: its `xClamp`, else the plot's. */
+/** The x range a layer's anchors stay in, low to high: its `xClamp`, an open end of it taken from the plot's. */
 function layerXBounds(range: ModelRange, rules: AnchorRules): [number, number] {
-  const [a, b] = rules.xClamp ?? [range.xMin, range.xMax];
-  return [Math.min(a, b), Math.max(a, b)];
+  const plotLo = Math.min(range.xMin, range.xMax);
+  const plotHi = Math.max(range.xMin, range.xMax);
+  if (!rules.xClamp) return [plotLo, plotHi];
+  const [a, b] = rules.xClamp;
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  return [Number.isFinite(lo) ? lo : plotLo, Number.isFinite(hi) ? hi : plotHi];
+}
+
+/** The x range an anchor may be put in, low to high: the layer's, inside the plot's. */
+function xRoom(range: ModelRange, rules: AnchorRules): [number, number] {
+  const [lo, hi] = layerXBounds(range, rules);
+  return [Math.max(lo, Math.min(range.xMin, range.xMax)), Math.min(hi, Math.max(range.xMin, range.xMax))];
 }
 
 /** The sliver of x a strict layer keeps between neighboring anchors, a thousandth of its x range; none otherwise. */
@@ -58,7 +69,27 @@ function insertPoint(model: ModelPoint, range: ModelRange, rules: AnchorRules): 
   return { x: Math.max(xLo, Math.min(xHi, p.x)), y: p.y };
 }
 
-/** The state with the anchor at `index` moved toward `model`, as far as the rules let it go, and made active. */
+/**
+ * Where ordered anchor `index` goes, dragged toward `x`: between its neighbors, a gap off each, and inside the room
+ * the layer and plot give it; where a neighbor outside that room leaves none, it keeps its x, so its order holds.
+ */
+function orderedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules): number {
+  const [xLo, xHi] = layerXBounds(range, rules);
+  const [roomLo, roomHi] = xRoom(range, rules);
+  const last = points.length - 1;
+  const lo = index > 0 ? points[index - 1].x : xLo;
+  const hi = index < last ? points[index + 1].x : xHi;
+  // Neighbors closer than two gaps leave no room for the gap, so the anchor keeps only their order.
+  const epsilon = Math.min(anchorGap(range, rules), Math.max(0, (hi - lo) / 2));
+  const min = Math.max(roomLo, index > 0 ? lo + epsilon : lo);
+  const max = Math.min(roomHi, index < last ? hi - epsilon : hi);
+  return min > max ? points[index].x : Math.max(min, Math.min(max, x));
+}
+
+/**
+ * The state with the anchor at `index` moved toward `model`, as far as the rules let it go, and made active; `state`
+ * itself where the anchor may not move at all.
+ */
 export function withAnchorMoved(
   state: FunctionLayerState,
   index: number,
@@ -67,31 +98,22 @@ export function withAnchorMoved(
   rules: AnchorRules,
 ): FunctionLayerState {
   const points = state.points;
-  if (index < 0 || index >= points.length || points[index].locked) return state;
+  if (index < 0 || index >= points.length || !canAnchorMove(points, index, rules.endpoints)) return state;
   // Anchors sit in ascending x whichever way the axis runs, so the bounds are taken low to high.
   const [xLo, xHi] = layerXBounds(range, rules);
-  let nx = model.x;
-  let ny = model.y;
+  const [roomLo, roomHi] = xRoom(range, rules);
   const isEndpoint = index === 0 || index === points.length - 1;
+  let nx = Math.max(roomLo, Math.min(roomHi, model.x));
 
-  if (rules.endpoints === 'pinned-both' && isEndpoint) {
-    nx = points[index].x;
-    ny = points[index].y;
-  } else if (rules.endpoints === 'pinned-x' && isEndpoint) {
-    nx = index === 0 ? xLo : xHi;
+  if (rules.endpoints === 'pinned-x' && isEndpoint) {
+    nx = Math.max(roomLo, Math.min(roomHi, index === 0 ? xLo : xHi));
   } else if (rules.ordered) {
-    const lo = index > 0 ? points[index - 1].x : xLo;
-    const hi = index < points.length - 1 ? points[index + 1].x : xHi;
-    // Neighbors closer than two gaps leave no room for the gap, so the anchor keeps only their order.
-    const epsilon = Math.min(anchorGap(range, rules), Math.max(0, (hi - lo) / 2));
-    nx = Math.max(lo + (index > 0 ? epsilon : 0), Math.min(hi - (index < points.length - 1 ? epsilon : 0), nx));
+    nx = orderedX(points, index, model.x, range, rules);
   }
 
-  // A sub-range layer's free interior anchors stay inside it too.
-  nx = Math.max(xLo, Math.min(xHi, nx));
-  const clamped = clampToModelRange({ x: nx, y: ny }, range);
+  const y = Math.max(Math.min(range.yMin, range.yMax), Math.min(Math.max(range.yMin, range.yMax), model.y));
   const next = points.slice();
-  next[index] = { ...points[index], x: clamped.x, y: clamped.y };
+  next[index] = { ...points[index], x: nx, y };
   return { ...state, points: next, activeIndex: index };
 }
 
@@ -118,8 +140,8 @@ function crowdedNeighbor(
   const epsilon = anchorGap(range, rules);
   const left = insertIndex > 0 ? points[insertIndex - 1] : null;
   const right = insertIndex < points.length ? points[insertIndex] : null;
-  if (left && Math.abs(x - left.x) < epsilon * 2) return insertIndex - 1;
-  if (right && Math.abs(x - right.x) < epsilon * 2) return insertIndex;
+  if (left && Math.abs(x - left.x) < epsilon) return insertIndex - 1;
+  if (right && Math.abs(x - right.x) < epsilon) return insertIndex;
   return null;
 }
 
@@ -141,17 +163,21 @@ function withPointAt(points: readonly ControlPoint[], index: number, p: ControlP
 /**
  * A press on the curve between anchors `segIdx` and `segIdx + 1`: the state with a new anchor at `model` and that
  * anchor active, or with the neighbor it would crowd active instead, and which anchor the press then drags. Null
- * where that neighbor may not move.
+ * where that neighbor may not move, or where an ordered segment holds no x the layer and plot allow.
  */
 export function pressOnCurve(
   state: FunctionLayerState, segIdx: number, model: ModelPoint, range: ModelRange, rules: AnchorRules,
 ): { next: FunctionLayerState; index: number } | null {
   const insertIndex = segIdx + 1;
   const at = insertPoint(model, range, rules);
+  let [lo, hi] = xRoom(range, rules);
   // A press beside a steep segment, or on a spline overshooting its anchors, lies outside the segment's x span.
-  const p = rules.ordered
-    ? { ...at, x: Math.max(state.points[segIdx].x, Math.min(state.points[insertIndex].x, at.x)) }
-    : at;
+  if (rules.ordered) {
+    lo = Math.max(lo, state.points[segIdx].x);
+    hi = Math.min(hi, state.points[insertIndex].x);
+    if (lo > hi) return null;
+  }
+  const p = { ...at, x: Math.max(lo, Math.min(hi, model.x)) };
   const neighbor = crowdedNeighbor(state.points, insertIndex, p.x, range, rules);
   if (neighbor !== null && !canAnchorMove(state.points, neighbor, rules.endpoints)) return null;
   if (neighbor !== null) return { next: { ...state, activeIndex: neighbor }, index: neighbor };
@@ -170,7 +196,7 @@ export function withEmptyInsert(
   // On a strict layer a click on an anchor's x adds its point just right of it, and none where there is no room.
   const p = gap > 0 && left && at.x < left.x + gap ? { ...at, x: left.x + gap } : at;
   const right = state.points[index];
-  if (gap > 0 && (p.x > layerXBounds(range, rules)[1] || (right && p.x > right.x - gap))) return null;
+  if (gap > 0 && (p.x > xRoom(range, rules)[1] || (right && p.x > right.x - gap))) return null;
   return { ...state, points: withPointAt(state.points, index, p), activeIndex: null };
 }
 
@@ -186,13 +212,17 @@ export function withAnchorNudged(
 ): FunctionLayerState | null {
   const p = state.points[index];
   if (!p || p.locked) return null;
-  const xSpan = rules.xClamp ? rules.xClamp[1] - rules.xClamp[0] : range.xMax - range.xMin;
+  const [xLo, xHi] = layerXBounds(range, rules);
   const next = withAnchorMoved(state, index, {
     // A step follows the screen: an inverted axis runs its model value the other way.
-    x: p.x + move.dx * Math.sign(range.xMax - range.xMin) * Math.abs(xSpan) * KEY_STEP_FRACTION,
+    x: p.x + move.dx * Math.sign(range.xMax - range.xMin) * (xHi - xLo) * KEY_STEP_FRACTION,
     y: p.y - move.dy * (range.yMax - range.yMin) * KEY_STEP_FRACTION,
   }, range, rules);
-  const moved = next.points[index];
-  if (moved.x === p.x && moved.y === p.y) return null;
-  return { ...next, activeIndex: null };
+  // The axis the key does not step stays put, though the drag's rules would pull it into place.
+  const x = move.dx === 0 ? p.x : next.points[index].x;
+  const y = move.dy === 0 ? p.y : next.points[index].y;
+  if (x === p.x && y === p.y) return null;
+  const points = next.points.slice();
+  points[index] = { ...points[index], x, y };
+  return { ...next, points, activeIndex: null };
 }

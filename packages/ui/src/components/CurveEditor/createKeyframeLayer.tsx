@@ -10,17 +10,17 @@
 import type { ReactNode } from 'react';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
-import { attract } from '@weasel-js/ui-input';
 import { snapRadiusPx as kitSnapRadiusPx } from '../../snap';
 import type { MarkHold } from '../Disabled/controlHold';
-import type { CurveLayer, EmptyDownArgs, KeyDownArgs, LayerCtx, LayerGesture, LayerHit, LayerRenderCtx } from './layerTypes';
+import type { CurveLayer, EmptyDownArgs, KeyDownArgs, LayerCtx, LayerGesture, LayerHit, LayerRenderCtx, ModelPoint } from './layerTypes';
 import {
-  activeBezier, applyKeyframeDrag, clampTo, keyframeLayerState, nudgedBezier, nudgedKey, withHandleAt,
+  activeBezier, applyKeyframeDrag, clampTo, keyframeLayerState, nudgedBezier, nudgedKey, snappedTime, withHandleAt,
   type KeyframeDrag, type KeyframeDragResult, type KeyframeLayerState,
 } from './keyframeEdits';
 import { keyframeHitAt } from './keyframeCurve';
 import { keyframeMarks, type KeyframeNames } from './keyframeMarks';
 import { formatCoord, keyTargetIn } from './layerMarks';
+import { draggedTo, trackedIndex } from './gestureTarget';
 
 export { applyKeyframeDrag, keyframeLayerState, type KeyframeDrag, type KeyframeDragResult, type KeyframeLayerState };
 
@@ -55,15 +55,61 @@ const FREE_MARK: MarkHold = { tabIndex: 0 };
 
 export { CURVE_HIT_PX, HANDLE_HIT_PX, KEY_HIT_PX } from './keyframeCurve';
 
-/** A gesture ends by applying its drag; a cancel returns to the state the press began from, selection and all. */
-const settleDrag = {
-  onCommit(state: KeyframeLayerState) { return { ...state, ...applyKeyframeDrag(state), drag: null }; },
-};
+/**
+ * Where key `index` of `pressed` sits in a later state, found through a consumer's edits to the keys; null once it
+ * cannot be. A drag leaves the keys untouched until it commits, so the key object stays the one pressed.
+ */
+function keyTracker(pressed: KeyframeLayerState, index: number): (state: KeyframeLayerState) => number | null {
+  const key = pressed.keys[index];
+  const count = pressed.keys.length;
+  return (state) => trackedIndex(state.keys, key, index, count);
+}
 
-function handleGesture(segment: number, handle: 0 | 1): LayerGesture<KeyframeLayerState> {
+/** `state` with no drag, which a commit applies as no edit. */
+function dropped(state: KeyframeLayerState): KeyframeLayerState {
+  return state.drag === null ? state : { ...state, drag: null };
+}
+
+/**
+ * A gesture ends by applying its drag to the key it follows, or nothing once that key is gone; a cancel returns to the
+ * state the press began from, selection and all.
+ */
+function settleDrag(state: KeyframeLayerState, at: number | null): KeyframeLayerState {
+  const d = state.drag;
+  if (!d || at === null) return { ...state, drag: null };
+  const drag = d.kind === 'key' ? { ...d, index: at } : { ...d, segment: at };
+  return { ...state, ...applyKeyframeDrag({ ...state, drag }), drag: null };
+}
+
+const keyPoint = (k: { t: number; value: number }) => ({ x: k.t, y: k.value });
+
+/**
+ * After a nudge re-sorts a key to `index`, move focus from `keyEl` to the mark at `index` once the plot draws the key
+ * there, at `at`. Marks are keyed by index; a controlled consumer that declines the edit leaves focus where it is.
+ */
+function followFocus(keyEl: Element, index: number, at: { x: number; y: number }): void {
+  requestAnimationFrame(() => {
+    if (keyEl.ownerDocument.activeElement !== keyEl) return;
+    const el = keyEl.parentNode?.querySelector<SVGElement>(`[data-keyframe-index="${index}"]`);
+    if (!el) return;
+    const cx = Number(el.getAttribute('x')) + Number(el.getAttribute('width')) / 2;
+    const cy = Number(el.getAttribute('y')) + Number(el.getAttribute('height')) / 2;
+    if (Math.abs(cx - at.x) < 1e-6 && Math.abs(cy - at.y) < 1e-6) el.focus();
+  });
+}
+
+function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1): LayerGesture<KeyframeLayerState> {
+  const track = keyTracker(pressed, segment);
+  const at = (state: KeyframeLayerState) => {
+    const i = track(state);
+    return i !== null && i >= 1 ? i : null;
+  };
   return {
-    onMove(state, model) { return withHandleAt(state, segment, handle, model); },
-    ...settleDrag,
+    onMove(state, model) {
+      const i = at(state);
+      return i === null ? dropped(state) : withHandleAt(state, i, handle, model);
+    },
+    onCommit(state) { return settleDrag(state, at(state)); },
   };
 }
 
@@ -86,17 +132,23 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
     return keyframeMarks(state, ctx, names, mark, cfg.played);
   }
 
-  function keyGesture(index: number): LayerGesture<KeyframeLayerState> {
+  /** Drag key `index` of `pressed` with the pointer, from where `press` caught it. */
+  function keyGesture(pressed: KeyframeLayerState, index: number, press: ModelPoint): LayerGesture<KeyframeLayerState> {
+    const track = keyTracker(pressed, index);
+    const start = keyPoint(pressed.keys[index]);
     return {
-      onMove(state, model, e, ctx) {
+      onMove(state, pointer, e, ctx) {
+        const i = track(state);
+        if (i === null) return dropped(state);
+        const model = draggedTo(start, press, pointer);
         let t = clampTo(model.x, cfg.xClamp);
         if (cfg.snapX && !e.altKey) {
           const perPx = (ctx.modelRange.xMax - ctx.modelRange.xMin) / ctx.plotSize.width;
-          t = clampTo(attract(t, cfg.snapX, Math.abs(perPx) * snapRadiusPx(ctx)), cfg.xClamp);
+          t = snappedTime(model.x, cfg.snapX, Math.abs(perPx) * snapRadiusPx(ctx), cfg.xClamp);
         }
-        return { ...state, drag: { kind: 'key', index, t, value: clampTo(model.y, cfg.yClamp) } };
+        return { ...state, drag: { kind: 'key', index: i, t, value: clampTo(model.y, cfg.yClamp) } };
       },
-      ...settleDrag,
+      onCommit(state) { return settleDrag(state, track(state)); },
     };
   }
 
@@ -113,14 +165,16 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
       const segment = state.selectedSegment;
       if (!bezier || segment === null) return;
       const { handle } = hit.payload as { handle: 0 | 1 };
-      extra.commit({ ...state, drag: { kind: 'handle', segment, bezier } });
-      return handleGesture(segment, handle);
+      const next = { ...state, drag: { kind: 'handle' as const, segment, bezier } };
+      extra.commit(next);
+      return handleGesture(next, segment, handle);
     }
     if (hit.kind === 'key') {
       const { index } = hit.payload as { index: number };
       const k = state.keys[index];
-      extra.commit({ ...state, selectedKey: index, drag: { kind: 'key', index, t: k.t, value: k.value } });
-      return keyGesture(index);
+      const next = { ...state, selectedKey: index, drag: { kind: 'key' as const, index, t: k.t, value: k.value } };
+      extra.commit(next);
+      return keyGesture(next, index, extra.model);
     }
     if (hit.kind === 'segment') {
       const { segment } = hit.payload as { segment: number };
@@ -146,13 +200,7 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
     const moved = nudgedKey(state, index, move, ctx.modelRange, cfg);
     if (!moved) return;
     extra.commit({ ...state, ...moved, drag: null });
-    // Marks are keyed by index, so the one at the key's new index is the
-    // element that draws it after the re-sort.
-    if (moved.selectedKey !== index) {
-      keyEl.parentNode
-        ?.querySelector<SVGElement>(`[data-keyframe-index="${moved.selectedKey}"]`)
-        ?.focus();
-    }
+    if (moved.selectedKey !== index) followFocus(keyEl, moved.selectedKey, ctx.toPlot(keyPoint(moved.keys[moved.selectedKey])));
   }
 
   function onKeyDown(
