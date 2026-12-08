@@ -18,8 +18,8 @@ export interface InFlightGestures {
   /**
    * Put `handle` in flight. `ownerId` is the entry whose binding opened it,
    * `null` for an ambient action or a UI-driven handle. `false` when the handle left flight again while its
-   * `subscribe` ran (a listener canceled it), which ended it already. Throws what `subscribe` throws, the handle
-   * out of flight and not yet ended.
+   * `subscribe` ran (a listener canceled it), which ended it already; a throw from `subscribe` after that is
+   * logged. Otherwise throws what `subscribe` throws, the handle out of flight and not yet ended.
    */
   open(gestureId: string, handle: OngoingHandle, ownerId: string | null, by?: OpenedBy): boolean;
   /** Whether the gesture in flight under `gestureId` was opened by an `over` binding. */
@@ -92,7 +92,11 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       try {
         off = handle.subscribe(changed);
       } catch (err) {
-        if (handles.get(gestureId) === handle) forget(gestureId);
+        if (handles.get(gestureId) !== handle) {
+          console.error(`weasel dispatcher: gesture "${gestureId}" threw on subscribe`, err);
+          return false;
+        }
+        forget(gestureId);
         throw err;
       }
       // A listener the subscription told at once may have canceled it already.
