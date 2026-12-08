@@ -65,13 +65,15 @@ export function createMarkWrites(o: MarkWritesOptions): MarkWrites {
       // A legacy mark is written back settled, so its vertices follow the bounds from here on.
       const settled = settledMarkData(found.node.data, found.node.pose as MarkPose, content);
       const data = { ...settled, ...meaning, ...(shape ? { shape } : {}) };
+      const rewrites = Object.keys(meaning).length > 0 || shape || settled !== found.node.data;
+      // Before the group opens: an update that writes nothing must not close another key's burst.
+      if (!rewrites && !frac) return;
       const key = opts?.coalesceKey;
       const write = (sceneKey?: string): void =>
         found.scene.batch(
           'update mark',
           () => {
-            if (Object.keys(meaning).length > 0 || shape || settled !== found.node.data)
-              found.scene.update(nid, { data });
+            if (rewrites) found.scene.update(nid, { data });
             // Over the pose it has, so a rotation or transform the canvas gave it stays.
             if (frac) found.scene.setPose(nid, { ...found.node.pose, ...fracToWorld(bounds, content) });
           },
