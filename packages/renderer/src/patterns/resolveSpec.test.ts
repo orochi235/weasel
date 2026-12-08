@@ -57,6 +57,15 @@ describe('resolvePatternSpec', () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it('closes and unregisters every tile on a reset, rather than abandoning their bitmaps', () => {
+    const handle = resolvePatternSpec(HATCH)!;
+    let closed = 0;
+    (textureRegistry.get(handle.id)!.source as ImageBitmap).close = () => { closed++; };
+    _resetPatternSpecCacheForTests();
+    expect(closed).toBe(1);
+    expect(textureRegistry.has(handle.id)).toBe(false);
+  });
+
   it('returns the same handle for an equal spec', () => {
     const a = resolvePatternSpec(HATCH);
     const b = resolvePatternSpec({ kind: 'hatch', color: '#0fb5a8' });

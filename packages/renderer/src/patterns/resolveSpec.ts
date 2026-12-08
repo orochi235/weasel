@@ -69,9 +69,10 @@ function specOfId(id: string): unknown {
   });
 }
 
-/** @internal Test helper — do not call from product code. */
+/** @internal Test helper — do not call from product code. Evicts every tile, so each is unregistered and its
+ *  bitmap closed rather than abandoned. */
 export function _resetPatternSpecCacheForTests(): void {
-  cache.clear();
+  for (const id of [...cache.keys()]) evict(id);
   failed.clear();
 }
 
