@@ -82,3 +82,22 @@ describe('a condition reading an unset encoded setting of the schema drawn over'
     expect(isRowVisible(resolved, 'angle', { angle: 0 }, false, over)).toBe(true);
   });
 });
+
+describe('a field an object holds in a section', () => {
+  it('is hidden by its own `hidden` flag', () => {
+    const style = leaf({
+      kind: 'object',
+      name: 'Style',
+      default: {},
+      children: {
+        advanced: {
+          name: 'Advanced',
+          members: { grid: leaf({ kind: 'boolean', name: 'Grid', default: false, hidden: true }) },
+        },
+      },
+    });
+    const resolved = resolvedOf({ style });
+    expect(isRowVisible(resolved, 'style.grid', { style: {} })).toBe(false);
+    expect(isRowVisible(resolved, 'style.grid', { style: {} }, true)).toBe(true);
+  });
+});
