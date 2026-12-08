@@ -1,6 +1,6 @@
 import { type PrefGroup, type PrefSection, prefReader, prefSchemaHolding } from '@weasel-js/prefs';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { fillConfigDefaults, withConfigValueAt } from './path';
+import { isRecord, ownAt, setOwn, withConfigValueAt } from './path';
 import type { ResolvedConfig } from './types';
 
 /**
@@ -17,7 +17,9 @@ export interface LabOver {
 
 /** What an instrument is handed of the schema its config is drawn over. */
 export interface OverAccess {
-  /** The value at a path of that schema as its controls show it: the lab's, or the leaf's default. */
+  /** The value at a path of that schema as the app's store holds it: the lab's, or what the leaf holds with
+   *  nothing stored, its default. An encoded leaf's value comes in its stored form, the one `set` takes, which
+   *  `prefDecodedValue` reads as its control shows it. */
   read: (path: string) => unknown;
   /** Writes one, through the lab's `over`. */
   set: (path: string, value: unknown) => void;
@@ -44,13 +46,28 @@ export function useLabOverValues(): Readonly<Record<string, unknown>> {
   return useContext(LabOverContext)?.values ?? NO_VALUES;
 }
 
-/** A trial's config with the lab's `over` values beside it, the trial's own winning: the one record a
- *  panel drawn over another schema reads both from. */
+/** A trial's config with the lab's `over` values beside it, the trial's own winning wherever it holds the key,
+ *  even as `undefined`, a cleared value: the one record a panel drawn over another schema reads both from. */
 export function withOverValues(
   config: unknown,
   values: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
-  return fillConfigDefaults(config, values) as Record<string, unknown>;
+  return beside(isRecord(config) ? config : {}, values) as Record<string, unknown>;
+}
+
+function beside(
+  own: Record<string, unknown>,
+  lab: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...own };
+  for (const [key, value] of Object.entries(lab)) {
+    if (!Object.hasOwn(own, key)) setOwn(out, key, value);
+    else {
+      const held = ownAt(own, key);
+      if (isRecord(held) && isRecord(value)) setOwn(out, key, beside(held, value));
+    }
+  }
+  return out;
 }
 
 /** Whether a write to `path` belongs to the schema `resolved` is drawn over: no leaf of its own holds the

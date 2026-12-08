@@ -1,4 +1,4 @@
-import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefObject, PrefSection } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { autoQuotes } from './autoConfig';
 import { f } from './builder';
@@ -234,6 +234,36 @@ describe('f.prefs', () => {
       ]);
     });
 
+    it('merges a dotted key and a group whose branches under it are named apart', () => {
+      const view = {
+        kind: 'object',
+        name: 'View',
+        description: '',
+        default: {},
+        group: {},
+        children: {
+          grid: {
+            kind: 'object',
+            name: 'Grid',
+            description: '',
+            default: {},
+            group: {},
+            children: { opacity: num('Opacity') },
+          },
+        },
+      } as unknown as PrefLeaf;
+      for (const members of [
+        { 'view.grid.color': num('Color'), view },
+        { view, 'view.grid.color': num('Color') },
+      ]) {
+        const resolved = resolveConfigSchema(f.prefs({ name: '', members }), []);
+        expect(schemaNodeAt(resolved.group, 'view.grid.color')).toMatchObject({ name: 'Color' });
+        expect(schemaNodeAt(resolved.group, 'view.grid.opacity')).toMatchObject({
+          name: 'Opacity',
+        });
+      }
+    });
+
     it('throws where a leaf and a branch both claim the path', () => {
       expect(() =>
         f.prefs({ name: '', members: { grid: num('G'), 'grid.size': num('S') } }),
@@ -243,6 +273,87 @@ describe('f.prefs', () => {
       ).toThrow(/grid/);
     });
   });
+  it("lands the root section's own conditions on its rows", () => {
+    const resolved = resolveConfigSchema(
+      f.prefs({
+        name: '',
+        showIf: { path: 'enabled', is: true },
+        members: {
+          enabled: { kind: 'boolean', name: 'On', description: '', default: false } as PrefLeaf,
+          size: num('Size'),
+        },
+      }),
+      [],
+    );
+    expect(isRowVisible(resolved, 'size', { enabled: false, size: 0 })).toBe(false);
+    expect(isRowVisible(resolved, 'size', { enabled: true, size: 0 })).toBe(true);
+  });
+
+  it("keeps the way to a section's switch inside an object leaf enabled, and disables the rest", () => {
+    const resolved = resolveConfigSchema(
+      f.prefs({
+        name: '',
+        members: {
+          gated: {
+            name: 'Gated',
+            enableIf: { path: 'settings.enabled', is: true },
+            members: {
+              settings: {
+                kind: 'object',
+                name: 'Settings',
+                description: '',
+                default: { enabled: false, size: 1 },
+                children: {
+                  enabled: { kind: 'boolean', name: 'On', description: '', default: false },
+                  size: num('Size', { default: 1 }),
+                },
+              } as unknown as PrefLeaf,
+              other: num('Other'),
+            },
+          },
+        },
+      }),
+      [],
+    );
+    const off = { settings: { enabled: false, size: 1 }, other: 0 };
+    expect(isRowEnabled(resolved, 'settings', off)).toBe(true);
+    expect(isRowEnabled(resolved, 'other', off)).toBe(false);
+    expect(schemaNodeAt(resolved.group, 'settings')).toMatchObject({
+      children: { size: { enableIf: { path: 'settings.enabled', is: true } } },
+    });
+    expect(
+      (schemaNodeAt(resolved.group, 'settings') as PrefObject).children.enabled,
+    ).not.toHaveProperty('enableIf');
+  });
+
+  it("reads a group's own group-relative condition, and its fields', from that group", () => {
+    const back = resolveConfigSchema(
+      f.prefs({
+        name: '',
+        members: {
+          on: { kind: 'boolean', name: 'Root on', description: '', default: true } as PrefLeaf,
+          grid: {
+            kind: 'object',
+            name: 'Grid',
+            description: '',
+            default: { on: false, size: 8 },
+            group: {},
+            enableIf: { from: 'group', path: 'on' },
+            children: {
+              on: { kind: 'boolean', name: 'On', description: '', default: false },
+              size: num('Size', { default: 8, showIf: { from: 'group', path: 'on' } }),
+            },
+          } as unknown as PrefLeaf,
+        },
+      }),
+      [],
+    );
+    const at = (on: boolean) => ({ on: true, grid: { on, size: 8 } });
+    expect(isRowEnabled(back, 'grid.size', at(false))).toBe(false);
+    expect(isRowEnabled(back, 'grid.size', at(true))).toBe(true);
+    expect(isRowVisible(back, 'grid.size', at(false))).toBe(false);
+  });
+
   it('gives each call of defaults() its own copy of a list default', () => {
     const tags = { kind: 'list', name: 'Tags', description: '', default: ['a'], item: num('Tag') };
     const schema = f.prefs({ name: '', members: { tags: tags as unknown as PrefLeaf } });

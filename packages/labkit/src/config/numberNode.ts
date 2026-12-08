@@ -32,9 +32,10 @@ export class NumberNode<T extends number | undefined = number> extends BaseNode<
     return this.ann({ placeholder });
   }
 
-  /** The increment the slider, the arrow keys and the field's stepper move by, in the stored unit. */
+  /** The increment the slider, the arrow keys and the field's stepper move by, in the stored unit: finite and
+   *  above 0. */
   step(step: number): this {
-    return this.ann({ step });
+    return this.ann({ step: checkedStep(step) });
   }
 
   /** The unit shown after the value, as the unit catalog writes it — `'px'`, `'ms'`, `'°'`: the `suffix` of the
@@ -127,4 +128,14 @@ export function checkedBounds<Min extends number | undefined, Max extends number
     );
   }
   return { min, max };
+}
+
+/** `step` as given, after throwing on one that is not a finite number above 0. */
+export function checkedStep(step: number, builder = 'number'): number {
+  if (!(Number.isFinite(step) && step > 0)) {
+    throw new Error(
+      `labkit: f.${builder}().step() was given ${String(step)}; a step must be a finite number above 0.`,
+    );
+  }
+  return step;
 }

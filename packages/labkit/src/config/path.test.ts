@@ -64,6 +64,12 @@ describe('withConfigValueAt', () => {
     });
   });
 
+  it('writes a list entry by its index, keeping the list', () => {
+    const out = withConfigValueAt({ sizes: [10, 20] }, 'sizes.1', 30);
+    expect(out).toEqual({ sizes: [10, 30] });
+    expect(configValueAt(out, 'sizes.0')).toBe(10);
+  });
+
   it('replaces a non-object standing where a branch belongs', () => {
     expect(withConfigValueAt({ grid: 3 } as Record<string, unknown>, 'grid.size', 40)).toEqual({
       grid: { size: 40 },

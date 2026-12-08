@@ -77,7 +77,7 @@ export interface PrefBase<K extends string, Value> {
   block?: boolean;
   /** Draw the control in the heading of the group or section holding the
    *  leaf, in place of a row of its own. Only a built-in `boolean` or `enum`
-   *  fits there (`prefFitsHeading`); any other leaf stays a row. Honored by
+   *  that cannot go auto fits there (`prefFitsHeading`); any other leaf stays a row. Honored by
    *  weasel-ui `PrefsForm` and labkit's `ControlPanel`. A group whose
    *  `enableIf` reads this leaf is switched by it: see `PrefGroup.enableIf`. */
   heading?: boolean;

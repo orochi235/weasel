@@ -104,6 +104,15 @@ describe('a leaf marked `heading`', () => {
     expect(screen.getByText('Bare on')).toBeInTheDocument();
   });
 
+  it('stays a row where its leaf can go auto, keeping the Auto toggle on its label', () => {
+    const schema: PrefGroup = {
+      name: '',
+      children: { fog: { name: 'Fog', children: { on: flag('Fog on', { heading: true, auto: {} }), depth: num('Depth') } } },
+    };
+    render(<PrefsForm layout="rail" schema={schema} onChange={() => {}} />);
+    expect(screen.getByText('Fog on')).toBeInTheDocument();
+  });
+
   it('stays a row where the form has its own renderer for the kind', () => {
     render(<PrefsForm layout="rail" schema={SCHEMA} onChange={() => {}} renderers={{ boolean: () => <i>own</i> }} />);
     expect(screen.getByText('Shadow on')).toBeInTheDocument();

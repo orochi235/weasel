@@ -27,6 +27,19 @@ describe('fieldSweep', () => {
     expect(walk(fieldSweep(f.number(1).range(0, 100).stops([1, 10, 100])))).toEqual([1, 10, 100]);
   });
 
+  it('keeps a number’s own stops or step over the step or count given here', () => {
+    const stops = f.number(1).range(0, 100).stops([1, 10, 100]);
+    expect(walk(fieldSweep(stops, { count: 3 }))).toEqual([1, 10, 100]);
+    expect(walk(fieldSweep(f.number(0).range(0, 100).step(20), { count: 3 }))).toEqual([
+      0, 20, 40, 60, 80, 100,
+    ]);
+  });
+
+  it('walks only the stops its slider reaches, and its step where none is in range', () => {
+    expect(walk(fieldSweep(f.number(0).range(0, 10).stops([0, 5, 20])))).toEqual([0, 5]);
+    expect(walk(fieldSweep(f.number(0).range(0, 10).step(5).stops([])))).toEqual([0, 5, 10]);
+  });
+
   it('takes a step or count for a number that declares neither', () => {
     const node = f.number(0).range(0, 1);
     expect(walk(fieldSweep(node, { count: 3 }))).toEqual([0, 0.5, 1]);

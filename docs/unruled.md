@@ -5148,3 +5148,19 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): a reflectable's `push` throws a `RangeError` for a `NaN` rank, which no rank orders
   against, so a rank computed from bad input cannot put a lower tier live over a higher one. Reading `NaN` as the
   default rank of 0 was the alternative.
+
+## Audit scour fix 393 (2026-12-08): labkit's config nodes
+
+- 2026-12-08 (the fixer's call): an instrument's `ctx.over.read(path)` gives an encoded setting in its stored form,
+  the one `ctx.over.set` takes and the trial's writes compare against, and its doc now says so, rather than the
+  decoded value its control shows (`prefDecodedValue` reads that). Decoding in `read` was the alternative, which
+  would leave `read` and `set` speaking different values.
+- 2026-12-08 (the fixer's call): `f.union` throws on a variant declaring a field named for its tag, rather than
+  letting the variant's field and the tag's string disagree over one key. Letting the tag overwrite the field's
+  schema was the alternative.
+- 2026-12-08 (the fixer's call): a boolean or enum that can go auto (`prefCanAuto`) does not fit a heading
+  (`prefFitsHeading`), in `PrefsForm`, `PanelCells`, and labkit's `ControlPanel` alike, and stays a row whose label
+  carries its Auto toggle. Drawing an Auto toggle beside the lifted control was the alternative.
+- 2026-12-08 (the fixer's call): `f.curve().range()` throws on equal ends, and `f.number().step()` and
+  `f.curve().step()` on a step that is not a finite number above 0, rather than drawing a flat curve or snapping
+  to `NaN`.

@@ -54,15 +54,17 @@ function refuseRowOptions(node: ConfigNode, key: string | undefined): void {
   );
 }
 
-/** `annotations`' fields, item and variants, each built again under `chain` where it was built by `itemLeaf`. */
+/** `annotations`' fields, item and variants, each built again under `chain` where it was built by `itemLeaf`, and
+ *  throwing on one whose kind `chain` cannot infer where `final`. */
 export function innerLeaves(
   annotations: object,
   chain: readonly ConfigRule[],
   at: string,
+  final = true,
 ): Record<string, unknown> {
   const again = (leaf: PrefLeaf, key: string | undefined, path: string): PrefLeaf => {
     const node = sources.get(leaf);
-    return node ? itemLeaf(node, key, chain, path) : leaf;
+    return node ? itemLeaf(node, key, chain, path, final) : leaf;
   };
   const each = <L extends PrefLeaf>(
     record: Readonly<Record<string, L>>,
@@ -86,31 +88,45 @@ export function innerLeaves(
 }
 
 /** A node as a leaf inside another's value: a list's or a map's item, an object's field, a union's variant, through
- *  the rule chain as a leaf of the schema is. Named for `key` where it has one and no label of its own. */
+ *  the rule chain as a leaf of the schema is. Named for `key` where it has one and no label of its own. Built with
+ *  only the built-in rules, a leaf whose kind they cannot infer stays provisional, with none, for the lab's rules to
+ *  infer when its schema resolves (`final`), which throws where they cannot either. */
 function itemLeaf(
   node: ConfigNode,
   key?: string,
   chain: readonly ConfigRule[] = builtinRules,
   path: string = key ?? '',
+  final = false,
 ): PrefLeaf {
   refuseRowOptions(node, key);
   const seed: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(node.annotations)) if (v !== undefined) setOwn(seed, k, v);
   if (node.kind !== null) seed.kind = node.kind;
-  Object.assign(seed, innerLeaves(node.annotations, chain, path));
+  Object.assign(seed, innerLeaves(node.annotations, chain, path, final));
   const patch = applyRules(
     seed as LeafPatch,
     { key: key ?? '', path, default: node.default },
     chain,
   );
-  if (patch.kind === undefined) {
+  if (patch.kind === undefined && final) {
     throw new Error(
-      `[labkit] an f.value inside another leaf has a kind that cannot be inferred from its default (${String(node.default)})`,
+      `[labkit] "${path}" is an f.value inside another leaf whose kind cannot be inferred from its default (${String(node.default)}) — declare it with a typed builder, or give the lab a rule for it`,
     );
   }
   const leaf = { ...patch, default: node.default } as PrefLeaf;
   sources.set(leaf, node);
   return leaf;
+}
+
+/** `key`, after throwing where it holds a `.`: prefs reads a dotted key as a path, so its control would read and
+ *  write a value the object never holds. */
+function plainKey(key: string): string {
+  if (key.includes('.')) {
+    throw new Error(
+      `[labkit] f.object field "${key}" holds a "."; a path reads it as nested fields, so nest an f.object instead`,
+    );
+  }
+  return key;
 }
 
 function createListNode(def: readonly string[]): ListNode;
@@ -166,7 +182,7 @@ export const compound = {
 
   /** One value with these fields, read and written whole at this key — where
    *  `f.group` makes each field a leaf of its own. A field's label defaults to
-   *  its key, title-cased. */
+   *  its key, title-cased. A key holding a `.` throws, since a path reads it as two. */
   object: <const S extends Fields>(fields: S): ObjectNode<FieldValues<S>> =>
     new ObjectNode(
       Object.fromEntries(
@@ -174,7 +190,7 @@ export const compound = {
       ) as FieldValues<S>,
       {
         children: Object.fromEntries(
-          Object.entries(fields).map(([key, node]) => [key, itemLeaf(node, key)]),
+          Object.entries(fields).map(([key, node]) => [key, itemLeaf(node, plainKey(key))]),
         ),
       },
     ),
@@ -185,13 +201,22 @@ export const compound = {
 
   /** One of several objects, told apart by the string its `tag` field holds:
    *  `f.union('type', { linear: f.object({ angle: f.number(90) }), radial: f.object({ radius: f.number(1) }) })`.
-   *  It starts as the first variant; a variant's label defaults to its key, title-cased. */
+   *  It starts as the first variant; a variant's label defaults to its key, title-cased. A variant declaring a
+   *  field named `tag` throws: the tag is the union's to write. */
   union: <const Tag extends string, const V extends Variants>(
     tag: Tag,
     variants: V,
   ): UnionNode<VariantValues<Tag, V>> => {
     const [first] = Object.entries(variants);
     if (!first) throw new Error('[labkit] f.union needs at least one variant');
+    for (const [key, node] of Object.entries(variants)) {
+      const { children } = node.annotations as { children?: Record<string, unknown> };
+      if (children && Object.hasOwn(children, tag)) {
+        throw new Error(
+          `[labkit] f.union variant "${key}" declares a field "${tag}", the union's tag, which the union writes itself; rename the field or the tag`,
+        );
+      }
+    }
     return new UnionNode({ ...first[1].default, [tag]: first[0] } as VariantValues<Tag, V>, {
       tag,
       variants: Object.fromEntries(

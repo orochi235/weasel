@@ -1,13 +1,19 @@
 import {
   isPrefLeaf,
-  type PrefCondition,
   type PrefGroup,
   type PrefLeaf,
   type PrefObject,
   type PrefSection,
-  prefConditionPaths,
-  resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
+import {
+  type Conditions,
+  isGroupLeaf,
+  NONE,
+  type Owner,
+  rootConditions,
+  seated,
+  sectionLeaves,
+} from './fromPrefsConditions';
 import { copyTree, ownAt, setOwn, withConfigValueAt } from './path';
 import { isEncodedLeaf, storedDefault } from './storedDefault';
 import type {
@@ -61,12 +67,8 @@ interface GroupLook {
   motif?: BranchOptions['motif'];
 }
 
-const lookOf = (leaf: PrefLeaf): GroupLook | undefined => {
-  const { group } = leaf as { group?: unknown };
-  return leaf.kind === 'object' && typeof group === 'object' && group !== null
-    ? (group as GroupLook)
-    : undefined;
-};
+const lookOf = (leaf: PrefLeaf): GroupLook | undefined =>
+  isGroupLeaf(leaf) ? ((leaf as { group?: unknown }).group as GroupLook) : undefined;
 
 /** A section's heading, with what `prefsFromConfig` kept of it beside its prefs fields. */
 function sectionOption(section: PrefSection): SectionOption {
@@ -84,72 +86,45 @@ function sectionOption(section: PrefSection): SectionOption {
   return out as unknown as SectionOption;
 }
 
-type Conditions = { showIf: readonly PrefCondition[]; enableIf: readonly PrefCondition[] };
-
-const NONE: Conditions = { showIf: [], enableIf: [] };
-
-/** `leaf` answering to the conditions of the sections above it as well as its own, each kind folded into one. */
-function conditioned(leaf: PrefLeaf, above: Conditions): PrefLeaf {
-  const out = { ...leaf };
-  for (const field of ['showIf', 'enableIf'] as const) {
-    const all = leaf[field] === undefined ? above[field] : [...above[field], leaf[field]];
-    if (all.length > 0) out[field] = all.length === 1 ? all[0] : { all };
-  }
-  return out;
-}
-
-/** Each leaf in `section` at its path, under its own and every enclosing section's `showIf` and `enableIf`. A
- *  section's `enableIf` passes over a leaf directly in it that the condition reads: that leaf is its switch. Keys
- *  are relative to `at`, and conditions read root paths. */
-function sectionLeaves(
-  section: PrefSection,
-  at: string,
-  above: Conditions,
-): Array<[string, PrefLeaf]> {
-  const { showIf, enableIf } = section;
-  const reads = enableIf === undefined ? [] : prefConditionPaths(enableIf);
-  const within: Conditions = {
-    showIf: showIf === undefined ? above.showIf : [...above.showIf, showIf],
-    enableIf: enableIf === undefined ? above.enableIf : [...above.enableIf, enableIf],
-  };
-  return Object.entries(section.members).flatMap(([key, child]): Array<[string, PrefLeaf]> => {
-    if (!isPrefLeaf(child)) return sectionLeaves(child, at, within);
-    const sits = reads.includes(at === '' ? key : `${at}.${key}`)
-      ? { ...within, enableIf: above.enableIf }
-      : within;
-    return [[key, conditioned(child, sits)]];
-  });
-}
-
 const isBranch = (entry: ConfigEntry): entry is ConfigBranch => 'children' in entry;
 
-/** Puts `node` at `path` in `root`, each segment before its last a branch no group of the schema named. A group
- *  placed where such a branch already stands takes its children; any other meeting of two entries throws. */
+/** The branches `place` made for a segment of a path, which no group of the schema named. */
+const unnamed = new WeakSet<ConfigBranch>();
+
+/** Puts `node` at `path` in `root`, each segment before its last a branch no group of the schema named. Two branches
+ *  meeting at one path merge, all the way down, the named one keeping its heading; any other meeting of two entries
+ *  throws. */
 function place(root: OpenShape, path: string, node: ConfigEntry): void {
   const segments = path.split('.');
   const last = segments.pop()!;
   const clash = (): never => {
     throw new Error(`[labkit] configFromPrefs: two members of the schema both sit at \`${path}\``);
   };
+  const into = (shape: OpenShape, key: string, entry: ConfigEntry): void => {
+    const held = ownAt(shape, key) as ConfigEntry | undefined;
+    if (held === undefined) {
+      setOwn(shape, key, entry);
+      return;
+    }
+    if (!isBranch(held) || !isBranch(entry)) clash();
+    const [keep, from] = unnamed.has(entry as ConfigBranch)
+      ? [held as ConfigBranch, entry as ConfigBranch]
+      : [entry as ConfigBranch, held as ConfigBranch];
+    for (const [k, child] of Object.entries(from.children as OpenShape))
+      into(keep.children as OpenShape, k, child);
+    setOwn(shape, key, keep);
+  };
   let shape = root;
   for (const segment of segments) {
     let branch = ownAt(shape, segment) as ConfigEntry | undefined;
     if (branch === undefined) {
       branch = { children: {}, annotations: { name: '' }, options: {} };
+      unnamed.add(branch as ConfigBranch);
       setOwn(shape, segment, branch);
     } else if (!isBranch(branch)) clash();
     shape = (branch as ConfigBranch).children as OpenShape;
   }
-  const held = ownAt(shape, last) as ConfigEntry | undefined;
-  if (held !== undefined) {
-    if (!isBranch(held) || !isBranch(node)) clash();
-    const children = (node as ConfigBranch).children as OpenShape;
-    for (const [key, child] of Object.entries((held as ConfigBranch).children as OpenShape)) {
-      if (ownAt(children, key) !== undefined) clash();
-      setOwn(children, key, child);
-    }
-  }
-  setOwn(shape, last, node);
+  into(shape, last, node);
 }
 
 /** A group's `object` leaf as the branch it was, its children at `path` below it. */
@@ -176,15 +151,18 @@ function branchOf(
   const options: BranchOptions = { ...given, ...own };
   if (look.resettable) options.resettable = true;
   if (look.motif !== undefined) options.motif = look.motif;
-  return { children: shapeOf(leaf.children, path, leaves), annotations, options };
+  return { children: shapeOf(leaf.children, path, leaves, path), annotations, options };
 }
 
 /** `members` as a config shape, each key under `at`: whole dotted paths at the top, a key relative to its group's
- *  `object` leaf below it. Each leaf holding a value goes in `leaves` at its path. */
+ *  `object` leaf below it. Each leaf holding a value goes in `leaves` at its path. `group` is the group the members
+ *  are declared in, and `root` the conditions of the schema holding them, where they are its members. */
 function shapeOf(
   members: PrefSection['members'],
   at: string,
   leaves: Array<[string, PrefLeaf]>,
+  group: string,
+  root: { own: Owner; within: Conditions } = { own: {}, within: NONE },
 ): OpenShape {
   const shape: OpenShape = {};
   const add = (key: string, leaf: PrefLeaf, options: NodeOptions): void => {
@@ -199,11 +177,11 @@ function shapeOf(
   };
   for (const [key, child] of Object.entries(members)) {
     if (isPrefLeaf(child)) {
-      add(key, child, {});
+      add(key, seated(child, at === '' ? key : `${at}.${key}`, root.own, NONE, group), {});
       continue;
     }
     const options: NodeOptions = child.name === '' ? {} : { section: sectionOption(child) };
-    for (const [k, leaf] of sectionLeaves(child, at, NONE)) add(k, leaf, options);
+    for (const [k, leaf] of sectionLeaves(child, at, root.within, group)) add(k, leaf, options);
   }
   return shape;
 }
@@ -214,8 +192,9 @@ function shapeOf(
  * section of the schema's top level a heading over the leaves in it. A
  * section nested in another heads nothing of its own, and one whose leaves
  * sit under different paths heads each run of them where it sits.
- * A section's `showIf` and `enableIf`, at any depth, land on each leaf in it,
- * as a `PrefsForm` judges them, so the panel hides and disables those rows.
+ * A section's `showIf` and `enableIf`, at any depth and the schema's own
+ * included, land on each leaf in it, as a `PrefsForm` judges them, so the
+ * panel hides and disables those rows.
  *
  * The leaves keep everything they say, so a panel draws and writes them as a
  * `PrefsForm` would: a value in its stored unit, an option through its
@@ -233,9 +212,8 @@ export function configFromPrefs(
   given: PrefSection,
   options: { over?: PrefGroup | PrefSection } = {},
 ): ConfigSchema<Record<string, unknown>> {
-  const schema = resolvePrefGroupConditions(given);
   const leaves: Array<[string, PrefLeaf]> = [];
-  const nodes = shapeOf(schema.members, '', leaves);
+  const nodes = shapeOf(given.members, '', leaves, '', rootConditions(given));
   const { admits } = given as PrefSection & { admits?: readonly string[] };
   return {
     nodes: nodes as ConfigShape,

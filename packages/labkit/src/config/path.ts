@@ -17,13 +17,17 @@ export const ownAt = getOwn;
 
 export { setOwn };
 
-/** The value at a dotted path. `undefined` when a segment is missing or the
- *  walk hits something that is not a record. */
+/** Whether `segment` names an entry of a list: a whole number written as `String` writes it. */
+const isIndex = (segment: string): boolean => /^(0|[1-9]\d*)$/.test(segment);
+
+/** The value at a dotted path, a list's entry by its index as prefs reads one. `undefined` when a segment is
+ *  missing or the walk hits something that is neither a record nor a list. */
 export function configValueAt(config: unknown, path: string): unknown {
   let cur = config;
   for (const segment of path.split('.')) {
-    if (!isRecord(cur)) return undefined;
-    cur = ownAt(cur, segment);
+    if (Array.isArray(cur) && isIndex(segment)) cur = cur[Number(segment)];
+    else if (isRecord(cur)) cur = ownAt(cur, segment);
+    else return undefined;
   }
   return cur;
 }
@@ -33,8 +37,11 @@ export function configValueAt(config: unknown, path: string): unknown {
 export function hasConfigPath(config: unknown, path: string): boolean {
   let cur = config;
   for (const segment of path.split('.')) {
-    if (!isRecord(cur) || !Object.hasOwn(cur, segment)) return false;
-    cur = cur[segment];
+    if (Array.isArray(cur) && isIndex(segment)) {
+      if (!Object.hasOwn(cur, segment)) return false;
+      cur = cur[Number(segment)];
+    } else if (isRecord(cur) && Object.hasOwn(cur, segment)) cur = cur[segment];
+    else return false;
   }
   return true;
 }
@@ -60,13 +67,19 @@ export function copyTree<T>(value: T, copies = new Map<object, unknown>()): T {
 function writeIn(node: unknown, segments: readonly string[], value: unknown): unknown {
   const [head, ...rest] = segments;
   if (head === undefined) return value;
+  if (Array.isArray(node) && isIndex(head)) {
+    const out = [...node];
+    out[Number(head)] = rest.length === 0 ? value : writeIn(node[Number(head)], rest, value);
+    return out;
+  }
   const base = isRecord(node) ? node : {};
   return { ...base, [head]: rest.length === 0 ? value : writeIn(ownAt(base, head), rest, value) };
 }
 
-/** A copy of `config` with `value` written at a dotted path. Every record on
- *  the way down is copied and the input is left alone; a missing — or
- *  non-record — intermediate is replaced with the branch the path implies. */
+/** A copy of `config` with `value` written at a dotted path. Every record and
+ *  list on the way down is copied and the input is left alone, a list's entry
+ *  written by its index; a missing — or other — intermediate is replaced with
+ *  the branch the path implies. */
 export function withConfigValueAt<T>(config: T, path: string, value: unknown): T {
   return writeIn(config, path.split('.'), value) as T;
 }
