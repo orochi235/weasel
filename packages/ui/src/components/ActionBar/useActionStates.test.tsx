@@ -102,7 +102,7 @@ it('shows each new reason when the joined reasons read the same before and after
   const view = (a: string, b: string) => (
     <DepRegistryProvider>
       <Reasons />
-      <Gates a={a} b={b} />
+      <Gates key={a} a={a} b={b} />
     </DepRegistryProvider>
   );
   const { rerender } = render(view('locked,true/undefined/remote', 'offline'));
