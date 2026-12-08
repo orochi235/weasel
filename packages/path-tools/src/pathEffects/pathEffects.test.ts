@@ -135,6 +135,17 @@ describe('a tween spaced by distance', () => {
   });
 });
 
+describe('a tween switched to spacing by distance with no distance set', () => {
+  it('spaces its steps by the distance the form shows', () => {
+    const { scene, deps, selected } = setup(['a', 'b']);
+    run(tweenAction, deps);
+    run(editPathEffectAction, deps, { ids: selected(), ...pathEffectSettingsParams('tween.spaceBy', 'distance') });
+    const distance = (readPathEffectSettings(deps).values as { tween: { distance: number } }).tween.distance;
+    // A run of 200 at the form's distance.
+    expect(partsOf(scene, selected()[0]!)).toHaveLength(Math.ceil(200 / distance) - 1);
+  });
+});
+
 describe('a tween along a spine', () => {
   const middleOf = (path: Parameters<typeof boundsOfPath>[0]) => {
     const b = boundsOfPath(path);

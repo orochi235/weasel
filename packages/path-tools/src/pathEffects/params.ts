@@ -77,18 +77,20 @@ export function effectSettings(kind: PathEffect['kind'], params: Params): Partia
   }
 }
 
+/** The default of `kind`'s required setting `field`, from its form. */
+const required = (kind: PathEffect['kind'], field: string): number => getOwn(effectSettingDefaults(kind), field) as number;
+
 /**
  * `effect` with the settings `params` names laid over it. A tween's
- * `reverse: 'auto'` clears its direction, handing it back to `autoAlign`.
+ * `reverse: 'auto'` clears its direction, handing it back to `autoAlign`; a tween spacing by distance with none set
+ * takes the form's, which the core would otherwise read as spacing by count.
  */
 export function withEffectSettings(effect: PathEffect, params: Params): PathEffect {
   const next = { ...effect, ...effectSettings(effect.kind, params) } as PathEffect;
   if (next.kind === 'tween' && params?.reverse === 'auto') delete next.reverse;
+  if (next.kind === 'tween' && next.spaceBy === 'distance' && next.distance === undefined) next.distance = required('tween', 'distance');
   return next;
 }
-
-/** The default of `kind`'s required setting `field`, from its form. */
-const required = (kind: PathEffect['kind'], field: string): number => getOwn(effectSettingDefaults(kind), field) as number;
 
 /** What a new effect of `kind` starts from, before its params: the settings it cannot leave unset, at their
  *  forms' defaults. */
