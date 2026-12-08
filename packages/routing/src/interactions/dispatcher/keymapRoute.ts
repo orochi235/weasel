@@ -61,10 +61,10 @@ function settled(event: InputEvent & { kind: 'pointerdown' | 'click' }, kind: In
   return { ...unbodied, kind, ...doubleClickBody } as InputEvent;
 }
 
-/** Whether the keymap `id` names is still installed and allowed by the active mode. */
+/** Whether the keymap `id` names is still installed as a keymap and allowed by the active mode. */
 function stillLive(id: string, ctx: DispatcherContext): boolean {
   const entry = ctx.entriesById.get(id);
-  if (!entry) return false;
+  if (!entry?.eligibility.keymap) return false;
   const allowed = ctx.getRuleCtx?.()?.allowedCapabilities;
   const allows = allowed ? (tags: readonly CapabilityTag[]) => capabilitiesAllowed(allowed, tags) : undefined;
   return liveScope(id, entry.eligibility, { focusedId: null, openKeymap: id, ...(allows ? { allows } : {}) }) !== null;
