@@ -61,14 +61,14 @@ describe('describeRoute — modifiers', () => {
       .replace(/, while .*$/, '');
 
   it('reads a pointer gesture with no, one, two and three modifiers', () => {
-    expect(action('[initial] drag')).toBe('the user drags anywhere');
-    expect(action('[initial] drag +alt')).toBe('the user Alt-drags anywhere');
+    expect(action('[initial] drag')).toBe('the user drags anywhere with the primary button');
+    expect(action('[initial] drag +alt')).toBe('the user Alt-drags anywhere with the primary button');
     expect(action('[initial] drag(middle)')).toBe('the user drags anywhere with the middle button');
     expect(action('[initial] drag(secondary)')).toBe('the user drags anywhere with the secondary button');
     expect(action('[initial] drag(*)')).toBe('the user drags anywhere with any button');
-    expect(action('[initial] drag +mod +alt')).toBe('the user holds Mod and Alt and drags anywhere');
+    expect(action('[initial] drag +mod +alt')).toBe('the user holds Mod and Alt and drags anywhere with the primary button');
     expect(action('[initial] drag +mod +shift +alt')).toBe(
-      'the user holds Mod, Shift, and Alt and drags anywhere',
+      'the user holds Mod, Shift, and Alt and drags anywhere with the primary button',
     );
   });
 
@@ -111,7 +111,7 @@ describe('describeRoute — modifiers', () => {
 
   it('keeps optional modifiers in their own clause', () => {
     expect(describeRoute(parseRoute('[initial] drag +mod ?shift'))).toBe(
-      'Fires when the user Mod-drags anywhere, while the tool is idle (Shift optional).',
+      'Fires when the user Mod-drags anywhere with the primary button, while the tool is idle (Shift optional).',
     );
   });
 });

@@ -205,10 +205,9 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
     case 'doubleClick':
       return userDoes(required, `double-clicks${target}`);
     case 'drag': {
-      const button = parsed.arg === 'middle' ? ' with the middle button'
-        : parsed.arg === 'secondary' ? ' with the secondary button'
-        : parsed.arg === '*' ? ' with any button'
-        : '';
+      const button = parsed.arg === '*' ? ' with any button'
+        : parsed.arg === undefined ? ''
+        : ` with the ${parsed.arg} button`;
       return userDoes(required, `drags${target}${button}`);
     }
     case 'drop':
