@@ -30,6 +30,13 @@ Owner tags, after the priority (2026-10-26):
 
 ## Tools & gestures
 
+- **(P2) [agent] routing: a menu's settings submenu does nothing for an ongoing action** (2026-12-08, from guided fix
+  397's D17). `packages/routing/src/menus/resolveMenu.ts` still opens it with `trigger`; guided fix 397 fixed the
+  same fault in `ui.components.actions` by using `begin`. Fixing it here needs a `begin` on `MenuSources`. Closes when
+  an ongoing action's settings submenu begins it, with a test.
+- **(P3) [agent] guides: a zero-height shelf's children can reorder on reflow** (2026-12-08, from guided fix 395's
+  D15/D18, reasoned from the code, not run). The tie-break covers children sharing a top-left exactly; with gap 0, a
+  zero-height shelf shares its y with the next one. Closes when a test pins the order or shows it holds.
 - **(P3) [agent] routing: clear biome's errors in useGestureDispatcher** (2026-12-06). `npx biome lint` reports
   errors predating guided fix 293: `noAssignInExpressions` at `useGestureDispatcher.tsx:216`, and
   `noComponentHookFactories` at `useGestureDispatcher.redraw.test.tsx` lines 33 and 130. Closes when biome lints both
