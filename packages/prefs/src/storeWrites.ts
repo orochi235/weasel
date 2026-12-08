@@ -4,7 +4,7 @@
 import { setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
-import { dropUnlisted, mapScopeValues, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf, type PrefOverridesLookup } from '@weasel-js/prefs-schema/internal';
+import { dropUnlisted, mapScopeValues, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
 import { knownSelectorsOf, optionsOf, selectionAt } from './snapshot';
 import { emptyRecord, isAutoRecord, isClearable, recordValue, stampRecord } from './stamp';
 
@@ -34,7 +34,7 @@ const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
 
 /** `held` with every member that holds `undefined` left out: an option written clear reads as one never written.
  *  `undefined` where nothing is left. */
-const dropCleared = (held: unknown, overrides?: PrefOverridesLookup): unknown => {
+const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesLookup>): unknown => {
   if (!isPrefScope(held)) return held;
   const $in: Record<string, unknown> = {};
   for (const [option, member] of Object.entries(held.$in)) {
