@@ -62,7 +62,8 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
   /** Shown in place of `emptyLabel` while `loadError` is set. */
   errorLabel?: ReactNode;
   /**
-   * How typed text narrows `options`. Defaults to `'contains'`. `'none'` also
+   * How typed text narrows `options`. Defaults to `'contains'`, or to React Aria's `defaultFilter` when that is
+   * given and this is not. `'none'` also
    * keeps the popover open on an empty collection: a list the kit does not
    * filter can arrive empty from a server mid-query, and without that the
    * popover closes and `emptyLabel` is never seen.
@@ -117,7 +118,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     onSelectionChange,
     emptyLabel = 'No matches',
     errorLabel = "Couldn't load options",
-    filter = 'contains',
+    filter,
     loading,
     loadError = null,
     onCommit,
@@ -142,7 +143,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
       {...field}
       // 'contains' leaves this unset so React Aria uses its own locale-aware
       // match rather than a reimplementation of it.
-      defaultFilter={filter === 'none' ? admitEverything : filter === 'contains' ? undefined : filter}
+      defaultFilter={filter === undefined ? rest.defaultFilter : filter === 'none' ? admitEverything : filter === 'contains' ? undefined : filter}
       allowsEmptyCollection={rest.allowsEmptyCollection ?? (filter === 'none' || loadError !== null)}
       selectedKey={selectedKey}
       defaultSelectedKey={defaultSelectedKey}
