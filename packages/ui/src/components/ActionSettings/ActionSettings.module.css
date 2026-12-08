@@ -3,8 +3,12 @@
   flex: none;
 }
 
+/* React Aria caps the popover's height to the room it has; the form takes that cap and scrolls inside it. */
 .body {
   inline-size: 280px;
+  box-sizing: border-box;
+  max-block-size: inherit;
+  overflow-y: auto;
 }
 
 .title {
