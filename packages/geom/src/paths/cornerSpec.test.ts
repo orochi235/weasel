@@ -15,10 +15,10 @@ describe('withCorner', () => {
     expect(withCorner(square(), 3, { shape: 'round', radius: 5 }).corners?.[3]).toEqual({ shape: 'round', radius: 5 });
   });
 
-  it('lets a spec written on the first anchor of a closed contour govern the corner its closing line also names', () => {
+  it('clears the corner the closing line also names when the first anchor of a closed contour is cleared', () => {
     const closed = pathFromD('M 0 0 L 100 0 L 100 100 L 0 100 L 0 0 Z') as PolygonPath;
     const onTwin = withCorner(closed, 4, { shape: 'round', radius: 20 });
-    expect(cornerFrameAt(withCorner(onTwin, 0, { shape: 'round', radius: 0 }), 0)?.trim).toBe(0);
+    expect(cornerFrameAt(withCorner(onTwin, 0, null), 0)?.trim).toBe(0);
   });
 });
 
