@@ -35,9 +35,8 @@ export function rule(): Motif<Record<string, never>> {
       );
       return (
         <div {...withMotifClass(root, s.rule)}>
-          {!drawn(leading) && !drawn(actions) ? (
-            titled
-          ) : (
+          {/* One row whether or not leading or actions show, so a control in the title keeps its element as they come and go. */}
+          {titled && (
             <div className={s.headRow}>
               {drawn(leading) && <span className={s.leading}>{leading}</span>}
               {titled}

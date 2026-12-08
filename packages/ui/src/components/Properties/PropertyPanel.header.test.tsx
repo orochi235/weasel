@@ -25,9 +25,9 @@ describe('PropertyPanel header actions', () => {
     expect(screen.queryByRole('heading')).toBeNull();
   });
 
-  it('renders a bare heading when there are no actions', () => {
+  it('keeps the heading in its header row when there are no actions', () => {
     const { container } = render(<PropertyPanel title="T">x</PropertyPanel>);
-    expect(panelOf(container).firstElementChild?.tagName).toBe('H2');
+    expect(panelOf(container).firstElementChild?.firstElementChild?.tagName).toBe('H2');
   });
 });
 

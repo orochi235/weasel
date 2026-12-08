@@ -23,19 +23,17 @@ export function sheet(): Motif<Record<string, never>> {
         inline
       );
       const fold = twistySides({ twisty, twistyAt });
-      // Actions sit outside the heading, so they neither take its type nor join its accessible name.
-      const lone = drawn(title) && !drawn(actions) && !drawn(twisty) && !drawn(leading);
-      const head = lone
-        ? titled
-        : headed(heading) && (
-            <div className={s.head}>
-              {fold.start}
-              {leading}
-              {titled}
-              {drawn(actions) && <div className={s.actions}>{actions}</div>}
-              {fold.end}
-            </div>
-          );
+      // Actions sit outside the heading, so they neither take its type nor join its accessible name. The row is
+      // drawn whatever it holds, so a control in the title keeps its element as the others come and go.
+      const head = headed(heading) && (
+        <div className={s.head}>
+          {fold.start}
+          {leading}
+          {titled}
+          {drawn(actions) && <div className={s.actions}>{actions}</div>}
+          {fold.end}
+        </div>
+      );
       return (
         <div {...withMotifClass(root, s.sheet)}>
           {head}
