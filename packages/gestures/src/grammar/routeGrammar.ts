@@ -236,7 +236,8 @@ function parsePhaseAtom(raw: string, input: string): PhaseAtom {
   // Split on the last channel/phase separator: a phase holds no ':', and a tool id may (`stencil:box`).
   // `parts.length === 1` is the bare-phase shorthand (channel defaults to '&').
   const at = raw.lastIndexOf(':');
-  const parts = at === -1 ? [raw] : [raw.slice(0, at), raw.slice(at + 1)];
+  // A tool id has no edge whitespace (`defineTool` refuses it), so space around the colon is the route's own.
+  const parts = at === -1 ? [raw] : [raw.slice(0, at).trimEnd(), raw.slice(at + 1).trimStart()];
   if (parts.length === 1) {
     const phase = parts[0]!;
     if (!VALID_PHASES.has(phase)) {

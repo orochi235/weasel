@@ -128,6 +128,12 @@ describe('parseRoute v3', () => {
     );
   });
 
+  it('accepts whitespace around a phase atom\'s colon, reading the same channel', () => {
+    expect(parseRoute('[rect :initial , * : engaged] wheel').phases).toEqual([
+      { channel: 'rect', phase: 'initial' }, { channel: '*', phase: 'engaged' },
+    ]);
+  });
+
   it('preserves whitespace inside argSlot', () => {
     expect(parseRoute('[initial] keyDown( )')).toEqual({
       phases: [self('initial')], gesture: 'keyDown', arg: ' ',
