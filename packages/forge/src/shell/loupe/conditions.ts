@@ -1,3 +1,4 @@
+import { clampCaptureDpr } from '../../vite/capture/payload';
 import type { LabMode } from '@weasel-js/labkit';
 import { withConfigValueAt } from '@weasel-js/labkit/config';
 import { systemColorScheme } from '@weasel-js/react';
@@ -107,7 +108,7 @@ export function describeComparison(c: ForgeComparison, declarations: GlobalDecla
   }
   const globals = Object.entries(c.globals ?? {}).map(([key, value]) => globalLabel(key, value, declarations));
   const args = Object.entries(c.args ?? {}).map(([path, value]) => `Arg ${path} = ${describeArg(value)}`);
-  const dpr = c.dpr ? [`DPR ${c.dpr}×${against?.pixels === false ? ' (Pixels only)' : ''}`] : [];
+  const dpr = c.dpr != null ? [`DPR ${clampCaptureDpr(c.dpr)}×${against?.pixels === false ? ' (Pixels only)' : ''}`] : [];
   return [...globals, ...args, ...dpr].join(', ') || 'As it is';
 }
 

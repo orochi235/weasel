@@ -8,8 +8,7 @@ import type { TrialHit } from './trialAt';
 /** A host whose box jsdom, having no layout, would otherwise report as 0 × 0. */
 function host(width: number, height: number): HTMLElement {
   const el = document.createElement('div');
-  Object.defineProperty(el, 'offsetWidth', { value: width });
-  Object.defineProperty(el, 'offsetHeight', { value: height });
+  el.getBoundingClientRect = () => new DOMRect(0, 0, width, height);
   return el;
 }
 
@@ -29,6 +28,20 @@ const input: CapturePayloadInput = {
 };
 
 describe('capturePayload', () => {
+  it('reports cycles in the state and config as unsendable', () => {
+    const cycle: { next?: unknown } = {};
+    cycle.next = cycle;
+    expect(capturePayload({ ...input, state: cycle })).toEqual({ unavailable: STATE_UNSENDABLE });
+    expect(capturePayload({ ...input, config: cycle })).toEqual({ unavailable: CONFIG_UNSENDABLE });
+  });
+
+  it('captures fractional layout boxes and refuses oversized device-pixel boxes', () => {
+    expect(capturePayload({ ...input, host: host(320.25, 180.5) })).toMatchObject({
+      box: { width: 320.25, height: 180.5 },
+    });
+    expect(capturePayload({ ...input, host: host(9000, 180) })).toHaveProperty('unavailable');
+  });
+
   it('refuses a story whose state is a Map, naming why', () => {
     expect(capturePayload({ ...input, state: new Map([[1, 2]]) })).toEqual({ unavailable: STATE_UNSENDABLE });
     expect(STATE_UNSENDABLE).toBe("this story's state cannot be sent to a capture");
