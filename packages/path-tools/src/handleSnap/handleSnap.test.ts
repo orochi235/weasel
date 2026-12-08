@@ -87,6 +87,12 @@ describe('handle snapping', () => {
     }
   });
 
+  it('snaps to the multiples of a negative step as of its size', () => {
+    const drag = start({ angleStep: -45 * DEG_TO_RAD, reachRad: 6 * DEG_TO_RAD });
+    drag.move(polar(43, 20));
+    expect(angleOf(drag.out())).toBeCloseTo(45, 4);
+  });
+
   it('does not snap when its options are null', () => {
     const drag = start(null);
     drag.move({ x: 20, y: 19 });
@@ -135,6 +141,14 @@ describe('handle snapping', () => {
       expect(Math.hypot(h.x, h.y)).toBeCloseTo(10, 4);
     });
 
+    it('snaps onto the side of it the other handle points along', () => {
+      const drag = start({ angleStep: 0 }, corner(polar(90), polar(0)), polar(90));
+      drag.move(polar(3));
+      const h = drag.out();
+      expect(angleOf(h)).toBeCloseTo(0, 4);
+      expect(Math.hypot(h.x, h.y)).toBeCloseTo(10, 4);
+    });
+
     it('wins a tie with a step', () => {
       // The line runs at atan(6/8), about 36.87°; the pointer sits halfway
       // between it and 45°.
@@ -158,5 +172,12 @@ describe('handle snapping', () => {
     const drag = start({ angleStep: 90 * DEG_TO_RAD, opposite: false }, corner(polar(90), polar(-2)), polar(90));
     drag.move(polar(-177));
     expect(Math.abs(angleOf(drag.out()))).toBeCloseTo(180, 4);
+  });
+
+  it('offers a step past the half turn whichever sign the handle angle has', () => {
+    // 210° is three 70° steps; the handle at -151° is 1° from it.
+    const drag = start({ angleStep: 70 * DEG_TO_RAD, opposite: false }, corner(polar(90), polar(-2)), polar(90));
+    drag.move(polar(-151));
+    expect(angleOf(drag.out())).toBeCloseTo(-150, 4);
   });
 });

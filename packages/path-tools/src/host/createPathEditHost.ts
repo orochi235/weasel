@@ -70,29 +70,55 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
   const changed = createEmitter();
   const inMode = () => !modes || modes.current().id === mode;
   const held = () => (target ? target.get() : id);
+  // The path the anchor selection counts the anchors of.
+  let owner = held();
+  /** Open `next`, or close the open path for null, through the target or the registry. */
+  function retarget(next: string | null, wasOpen: boolean): void {
+    if (target) {
+      if (next !== null) target.open(next);
+      else target.close();
+      return;
+    }
+    const kept = id;
+    id = next;
+    try {
+      if (modes && next !== null) modes.setMode(mode);
+      else if (modes && wasOpen) modes.setMode(exitMode);
+    } catch (err) {
+      id = kept;
+      throw err;
+    }
+  }
   return {
     editingId: () => {
       const open = inMode() ? held() : null;
       return open !== null && (editable?.(open) ?? true) ? open : null;
     },
     setEditingId(next) {
-      const wasOpen = inMode();
-      const was = modes?.current().id;
-      if (target) {
-        if (next !== null) target.open(next);
-        else if (wasOpen) target.close();
-        else return;
-      } else {
-        id = next;
-        if (modes && next) modes.setMode(mode);
-        else if (modes && wasOpen) modes.setMode(exitMode);
+      // Without a registry, only the held path says whether one is open.
+      const wasOpen = modes ? inMode() : held() !== null;
+      if (target && next === null && !wasOpen) return;
+      const kept = { anchors, owner };
+      if (next !== null && next !== owner) {
+        owner = next;
+        if (anchors.size > 0) anchors = new Set();
+      }
+      let switched = false;
+      const heard = modes?.subscribe(() => { switched = true; });
+      try {
+        retarget(next, wasOpen);
+      } catch (err) {
+        ({ anchors, owner } = kept);
+        throw err;
+      } finally {
+        heard?.();
       }
       // A mode switch has told every subscriber already.
-      if (modes?.current().id === was) changed.emit();
+      if (!switched) changed.emit();
     },
     selectedAnchors: () => anchors,
     setSelectedAnchors(next) {
-      anchors = next;
+      anchors = new Set(next);
       changed.emit();
     },
     editablePath: (node) => (read ? read(node) : undefined),

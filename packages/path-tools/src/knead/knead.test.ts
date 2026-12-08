@@ -6,7 +6,7 @@ import { brushRing } from '@weasel-js/cursor';
 import { DEFAULT_KNEAD_RADIUS_PX, kneadAction } from './knead';
 
 /** One node storing its polygon as the pose, selected, at a view scale of `zoom`. */
-function setup(d: string, zoom = 1) {
+function setup(d: string, zoom: number | { x: number; y: number } = 1) {
   const node = { id: asNodeId('a'), kind: 'mark', layer: 'main', pose: pathFromD(d), data: {}, parent: null };
   const scene = {
     overrides: { read: () => undefined },
@@ -14,7 +14,7 @@ function setup(d: string, zoom = 1) {
     childrenOf: () => [],
   };
   const selection = { get: () => ['a'], set: vi.fn() };
-  const view = { get: () => ({ scale: { x: zoom, y: zoom } }) };
+  const view = { get: () => ({ scale: typeof zoom === 'number' ? { x: zoom, y: zoom } : zoom }) };
   const batches: Array<{ ops: Op[]; label: string }> = [];
   const applyOps = vi.fn((ops: Op[], label: string) => { batches.push({ ops, label }); });
   return { deps: { scene, operands: selection, view, applyOps } as never, batches };
@@ -39,6 +39,16 @@ describe('kneadAction', () => {
     expect(Math.min(...pushed.map((p) => p.y))).toBeLessThan(-5);
   });
 
+  it('pushes on to where the pointer is released', () => {
+    const { deps, batches } = setup('M0 0 H100 V100 H0 Z');
+    const handle = invoker.start(at(deps, 50, 0), { params: { radiusPx: 20, strength: 1 } });
+    handle.onMove!(at(deps, 50, -1));
+    const release = { ...at(deps, 50, -10), drag: { start: { x: 50, y: 0 }, current: { x: 50, y: -10 }, delta: { x: 0, y: -10 } } } as InvocationCtx;
+    handle.onEnd!(release, 'commit');
+    const pushed = pathToAnchors((batches[0].ops[0].args as { to: PolygonPath }).to).anchors[0];
+    expect(Math.min(...pushed.map((p) => p.y))).toBeLessThan(-5);
+  });
+
   it('leaves the path as it was when the stroke is canceled', () => {
     const { deps, batches } = setup('M0 0 H100 V100 H0 Z');
     const handle = invoker.start(at(deps, 50, 0), {});
@@ -53,6 +63,15 @@ describe('kneadAction', () => {
     const handle = invoker.start(at(deps, 50, 8), { params: { radiusPx: 20 } });
     handle.onMove!(at(deps, 50, 12));
     handle.onEnd!(at(deps, 50, 12), 'commit');
+    expect(batches).toHaveLength(0);
+  });
+
+  it('reaches as far as its ring on screen along each axis of a view that scales them apart', () => {
+    // 40 px at 4× across is 10 units: an edge 20 units to the side is 80 px off and stays put.
+    const { deps, batches } = setup('M20 -100 V100 H200 V-100 Z', { x: 4, y: 1 });
+    const handle = invoker.start(at(deps, 0, 0), { params: { radiusPx: 40, strength: 1 } });
+    handle.onMove!(at(deps, 0, 5));
+    handle.onEnd!(at(deps, 0, 5), 'commit');
     expect(batches).toHaveLength(0);
   });
 

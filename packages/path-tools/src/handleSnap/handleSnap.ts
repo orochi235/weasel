@@ -9,7 +9,7 @@ import { stepAngles, type AngleCandidate, type PathEditExtension, type SnapMark,
 
 /** Angle snapping for a control-handle drag. */
 export interface HandleSnapOptions {
-  /** Snap to every multiple of this angle, in radians. Default 45°; 0, or a
+  /** Snap to every multiple of this angle's size, in radians. Default 45°; 0, or a
    *  value that is not finite, turns the steps off and leaves only the opposite handle. */
   angleStep?: number;
   /** How near, in radians, the handle must come to an angle to snap. Read
@@ -32,8 +32,8 @@ const reader = (options: HandleSnapOptionsInput) => (typeof options === 'functio
 
 /**
  * A handle drag's angle targets: the multiples of `angleStep` either side of
- * the handle, and the angle that puts it in line with the anchor's other
- * handle, which the drag brings as `also.anchors`, ahead of a step it ties
+ * the handle, and the two angles that put it on the line through the anchor's
+ * other handle, which the drag brings as `also.anchors`, ahead of a step they tie
  * with. Each draws its line.
  */
 export function handleSnapSource(options: HandleSnapOptionsInput = {}): SnapSource {
@@ -53,10 +53,13 @@ export function handleSnapSource(options: HandleSnapOptionsInput = {}): SnapSour
         if (other.x === pivot.x && other.y === pivot.y) continue;
         const angle = Math.atan2(pivot.y - other.y, pivot.x - other.x);
         yield { angle, mark: { kind: 'line', from: other, to: along(pivot, angle, reach) } };
+        // The line's other way runs from the anchor through the other handle.
+        const toward = Math.max(reach, Math.hypot(other.x - pivot.x, other.y - pivot.y));
+        yield { angle: angle + Math.PI, mark: { kind: 'line', from: pivot, to: along(pivot, angle + Math.PI, toward) } };
       }
-      const step = opts.angleStep ?? DEFAULT_ANGLE_STEP;
-      if (!Number.isFinite(step) || step <= 0) return;
-      for (const angle of stepAngles(q.theta, step)) yield { angle, mark: guideLine(pivot, angle, reach) };
+      const step = Math.abs(opts.angleStep ?? DEFAULT_ANGLE_STEP);
+      if (!Number.isFinite(step) || step === 0) return;
+      for (const angle of turnSteps(q.theta, step)) yield { angle, mark: guideLine(pivot, angle, reach) };
     },
   };
 }
@@ -104,6 +107,18 @@ export function createHandleSnapExtension(options: HandleSnapOptionsInput = {}):
       };
     },
   };
+}
+
+const TURN = 2 * Math.PI;
+
+/**
+ * The steps either side of `theta`, counted from 0 up to a whole turn, so a direction is offered as the same step
+ * whichever sign `atan2` gives it; 0 stands for the turn's end.
+ */
+function turnSteps(theta: number, step: number): number[] {
+  const t = ((theta % TURN) + TURN) % TURN;
+  const steps = stepAngles(t, step).filter((angle) => angle > 0 && angle < TURN - 1e-9);
+  return [0, ...steps];
 }
 
 function along(from: Point, angle: number, len: number): Point {

@@ -27,6 +27,23 @@ describe('createPathEditHost', () => {
     expect(heard).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps its own copy of the anchors it is handed', () => {
+    const host = createPathEditHost({ id: 'a' });
+    const given = new Set([0]);
+    host.setSelectedAnchors(given);
+    given.add(1);
+    expect([...host.selectedAnchors()]).toEqual([0]);
+  });
+
+  it('clears the anchor selection when another path opens, and keeps it when the same one reopens', () => {
+    const host = createPathEditHost({ id: 'a', anchors: [2] });
+    host.setEditingId(null);
+    host.setEditingId('a');
+    expect([...host.selectedAnchors()]).toEqual([2]);
+    host.setEditingId('b');
+    expect([...host.selectedAnchors()]).toEqual([]);
+  });
+
   it('as a mode: opening a path enters path edit, and closing it leaves for the exit mode', () => {
     const modes = createModeRegistry({ initial: 'normal' });
     const host = createPathEditHost({ modes });
@@ -56,6 +73,16 @@ describe('createPathEditHost', () => {
     expect(host.editingId()).toBe('b');
   });
 
+  it('as a mode: keeps the open path when the registry refuses to switch', () => {
+    const modes = createModeRegistry({ initial: 'path-edit' });
+    const host = createPathEditHost({ id: 'a', modes, exitMode: 'unknown' });
+    vi.spyOn(modes, 'setMode').mockImplementation(() => { throw new Error('no such mode'); });
+    expect(() => host.setEditingId(null)).toThrow('no such mode');
+    expect(host.editingId()).toBe('a');
+    expect(() => host.setEditingId('b')).toThrow('no such mode');
+    expect(host.editingId()).toBe('a');
+  });
+
   it('names the open path from a mode target, and opens and closes through it', () => {
     const modes = createModeRegistry({ initial: 'normal' });
     let on: string | null = null;
@@ -77,6 +104,16 @@ describe('createPathEditHost', () => {
     expect(setMode).toHaveBeenCalledTimes(2);
   });
 
+  it('closes a target with no registry once, and not again once it has closed', () => {
+    let on: string | null = null;
+    const target = { get: () => on, open: (id: string) => { on = id; }, close: vi.fn(() => { on = null; }) };
+    const host = createPathEditHost({ target });
+    host.setEditingId('a');
+    host.setEditingId(null);
+    host.setEditingId(null);
+    expect(target.close).toHaveBeenCalledTimes(1);
+  });
+
   it('tells subscribers when a mode target moves the open path from one node to another', () => {
     const modes = createModeRegistry({ initial: 'normal' });
     let on: string | null = null;
@@ -92,6 +129,27 @@ describe('createPathEditHost', () => {
     host.setEditingId('b');
     expect(host.editingId()).toBe('b');
     expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells subscribers once per mode switch when a target leaves and reenters the mode to move paths', () => {
+    const modes = createModeRegistry({ initial: 'normal' });
+    let on: string | null = null;
+    const target = {
+      get: () => on,
+      open: (id: string) => {
+        if (on !== null) { on = null; modes.setMode('normal'); }
+        on = id;
+        modes.setMode('path-edit');
+      },
+      close: () => { on = null; modes.setMode('normal'); },
+    };
+    const host = createPathEditHost({ modes, target });
+    host.setEditingId('a');
+    const heard = vi.fn();
+    host.subscribe(heard);
+    host.setEditingId('b');
+    expect(host.editingId()).toBe('b');
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 
   it('names no path while the open one fails `editable`', () => {
