@@ -47,11 +47,17 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
   const rectOf = opts.rectOf ?? ((pose: TPose) => pose as unknown as Rect);
   const moveTo = opts.moveTo ?? ((pose: TPose, at) => ({ ...(pose as object), ...at }) as TPose);
 
-  // Ties break by id, so children nobody has arranged yet still have an order.
+  // Only a child with no width or no height shares its successor's top-left
+  // when shelved, so it reads first among a tie; ids break the rest, so
+  // children nobody has arranged yet still have an order.
   const readingOrder = (children: ReadonlyArray<LayoutChild<TPose>>): LayoutChild<TPose>[] =>
     children
-      .map((c) => ({ c, r: rectOf(c.pose) }))
-      .sort((a, b) => a.r.y - b.r.y || a.r.x - b.r.x || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0))
+      .map((c) => {
+        const r = rectOf(c.pose);
+        return { c, r, solid: r.width > 0 && r.height > 0 ? 1 : 0 };
+      })
+      .sort((a, b) =>
+        a.r.y - b.r.y || a.r.x - b.r.x || a.solid - b.solid || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0))
       .map((e) => e.c);
 
   /** Shelf every child of `sequence`, and the height the shelves reach. Null when one is too wide. */

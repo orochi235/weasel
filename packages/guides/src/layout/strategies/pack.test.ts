@@ -90,6 +90,27 @@ describe('pack', () => {
   });
 });
 
+describe('pack laying out its own arrangement again', () => {
+  const twice = (bounds: P, children: LayoutChild<P>[]) => {
+    const layout = pack<P>();
+    const box = { id: 'C', bounds };
+    const once = layout.childPoses(box, children);
+    return { once, again: layout.childPoses(box, children.map((c) => ({ id: c.id, pose: once.get(c.id)! }))) };
+  };
+
+  it('keeps a zero-height child ahead of the shelf it shares a top-left with', () => {
+    const { once, again } = twice({ x: 0, y: 0, width: 10, height: 100 }, [rect('z', 0, 0, 6, 0), rect('a', 0, 1, 6, 10)]);
+    expect(xy(once, ['z', 'a'])).toEqual([[0, 0], [0, 0]]);
+    expect(again).toEqual(once);
+  });
+
+  it('keeps a zero-width child ahead of the neighbor it shares a top-left with', () => {
+    const { once, again } = twice({ x: 0, y: 0, width: 100, height: 100 }, [rect('z', 0, 0, 0, 10), rect('a', 1, 0, 50, 10)]);
+    expect(xy(once, ['z', 'a'])).toEqual([[0, 0], [0, 0]]);
+    expect(again).toEqual(once);
+  });
+});
+
 describe('pack as a scene layout', () => {
   it('flows inserts and closes the gap a delete leaves', () => {
     const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
