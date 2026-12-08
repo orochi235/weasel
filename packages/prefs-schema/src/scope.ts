@@ -116,8 +116,8 @@ export function prefScopeMember(scope: PrefScope, option: string | undefined, ov
 /**
  * Every alternative of `stored` that weighs something under `weights`, each
  * with its share: the product of the weights on the way down to it, scaled so
- * the heaviest weighs 1, which keeps finite weights finite however deep they
- * multiply. An option the scope holds nothing for reads as `absent`, and a
+ * the heaviest weighs 1, carried as logs where the product overflows, so finite
+ * weights stay finite however deep they multiply. An option the scope holds nothing for reads as `absent`, and a
  * selector `weights` leaves out reads the shared value, or nothing where there
  * is none. Members come in the order `optionsOf` lists each selector's options
  * where it gives them, else the order `weights` lists them.
@@ -127,34 +127,48 @@ export function weighScope(
   optionsOf?: (selector: string) => readonly string[] | null | undefined,
 ): PrefWeighted[] {
   const values: unknown[] = [];
+  const products: number[] = [];
   const logs: number[] = [];
-  const push = (value: unknown, log: number): void => {
+  const push = (value: unknown, product: number, log: number): void => {
     values.push(value);
+    products.push(product);
     logs.push(log);
   };
-  const walk = (value: unknown, log: number): void => {
+  const walk = (value: unknown, product: number, log: number): void => {
     if (!isPrefScope(value)) {
-      push(value, log);
+      push(value, product, log);
       return;
     }
     const given = getOwn(weights, value.$by);
     if (given === undefined) {
-      if (hasRest(value)) walk(value[PREF_ELSE], log);
+      if (hasRest(value)) walk(value[PREF_ELSE], product, log);
       return;
     }
     for (const option of inOrder(Object.keys(given), optionsOf?.(value.$by))) {
       const share = getOwn(given, option)!;
       if (!(share > 0)) continue;
       const member = prefScopeMember(value, option, overridesOf);
-      if (member === PREF_NO_MEMBER) push(absent, log + Math.log(share));
-      else walk(member, log + Math.log(share));
+      if (member === PREF_NO_MEMBER) push(absent, product * share, log + Math.log(share));
+      else walk(member, product * share, log + Math.log(share));
     }
   };
-  walk(stored, 0);
+  walk(stored, 1, 0);
+  const weightAt = scaled(products, logs);
+  return values.map((value, i) => ({ value, weight: weightAt(i) }));
+}
+
+/**
+ * Each alternative's weight scaled to the heaviest: its product divided by the heaviest's, or, where a product
+ * overflowed or underflowed, from its log. An infinite weight stays infinite, and the finite ones beside it weigh
+ * nothing, for the blend to settle.
+ */
+function scaled(products: readonly number[], logs: readonly number[]): (i: number) => number {
+  if (products.every((p) => p > 0 && p < Infinity)) {
+    const most = Math.max(...products);
+    return (i) => products[i]! / most;
+  }
   const most = Math.max(...logs);
-  // An infinite weight stays infinite, and the finite ones beside it weigh nothing, for the blend to settle.
-  const weightOf = (log: number): number => (most === Infinity ? (log === Infinity ? Infinity : 0) : Math.exp(log - most));
-  return values.map((value, i) => ({ value, weight: weightOf(logs[i]!) }));
+  return (i) => (most === Infinity ? (logs[i] === Infinity ? Infinity : 0) : Math.exp(logs[i]! - most));
 }
 
 /** `keys` in the order `declared` lists them, then the rest as they come: object keys put integer-like ones first. */
@@ -225,7 +239,9 @@ function mapMembers(scope: PrefScope, fn: (member: unknown) => unknown): PrefSco
   let out: Record<string, unknown> | undefined;
   for (const [option, value] of Object.entries(scope.$in)) {
     const next = fn(value);
-    if (next !== value) setOwn((out ??= { ...scope.$in }), option, next);
+    if (next === value) continue;
+    out ??= { ...scope.$in };
+    setOwn(out, option, next);
   }
   const mapped = out ? { ...scope, $in: out } : scope;
   if (!hasRest(scope)) return mapped;
