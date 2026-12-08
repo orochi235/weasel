@@ -117,7 +117,9 @@ function repairMap(leaf: PrefMap, stored: unknown, validators: Validators): unkn
   let out: Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(held)) {
     const read = repairPrefValue(leaf.item, value, validators);
-    if (!Object.is(read, value)) setOwn((out ??= { ...held }), key, read);
+    if (Object.is(read, value)) continue;
+    out ??= { ...held };
+    setOwn(out, key, read);
   }
   return out ?? stored;
 }
