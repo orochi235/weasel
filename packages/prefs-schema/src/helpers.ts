@@ -84,16 +84,22 @@ function nonlinearStep(p: PrefNumber, step: number, exact: (stored: number) => n
 function shownBound(exact: number, places: number | undefined, round: (n: number) => number): number {
   if (places === undefined || !Number.isFinite(exact)) return exact;
   const quantum = 10 ** -places;
-  return Number((round(Number((exact / quantum).toFixed(9))) * quantum).toFixed(places));
+  return Number((wholeBy(exact / quantum, round) * quantum).toFixed(places));
 }
 
 /** `exact` rounded up to a whole number of the last place `places` shows, so a step always changes what is shown. */
 function displayStep(exact: number, places: number | undefined): number {
   if (places === undefined) return exact;
   const quantum = 10 ** -places;
-  // The quotient is rounded first so binary dust (1.1 / 0.1 = 11.000000000000002) does not ceil a step up.
-  const quanta = Math.max(1, Math.ceil(Number((exact / quantum).toFixed(9))));
+  const quanta = Math.max(1, wholeBy(exact / quantum, Math.ceil));
   return Number((quanta * quantum).toFixed(places));
+}
+
+/** `n` rounded by `round`, or the whole number it misses only by binary dust (1.1 / 0.1 = 11.000000000000002): a few
+ *  units in its last place, so a real difference however small still rounds. */
+function wholeBy(n: number, round: (n: number) => number): number {
+  const near = Math.round(n);
+  return Math.abs(n - near) <= Math.abs(n) * 16 * Number.EPSILON ? near : round(n);
 }
 
 /** Distinguishes a leaf from a group or a section while walking a schema tree. */

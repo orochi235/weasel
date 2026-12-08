@@ -197,6 +197,11 @@ describe('prefDisplayBounds', () => {
     expect(prefDisplayBounds(leaf).min).toBeUndefined();
   });
 
+  it('rounds a bound inward however little it passes a shown place', () => {
+    const leaf: PrefNumber = { kind: 'number', name: 'N', description: '', default: 2, min: 1.0000000001, max: 5, unit: { scale: 1, places: 0 } };
+    expect(prefDisplayBounds(leaf)).toMatchObject({ min: 2, max: 5 });
+  });
+
   it('sorts a unitless leaf\'s stops and holds them to its bounds, as under an identity unit', () => {
     const leaf: PrefNumber = { kind: 'number', name: 'W', description: '', default: 50, min: 0, max: 100, stops: [50, 10, 200] };
     expect(prefDisplayBounds(leaf).stops).toEqual([10, 50, 100]);
