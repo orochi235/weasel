@@ -24,7 +24,7 @@ export const ROUTE_FIELD_DEFINITIONS = {
   gesture: 'The class of input event that triggers this route: a click, a drag, a keystroke, a wheel turn, content dropped or pasted, and so on.',
   arg: 'Sub-class of the gesture: the button of a drag, the direction of a wheel or pinch, the key of a keystroke, the finger count of a multitouch, the MIME globs of a drop, carry or paste, whether a hover moves or leaves. Other gestures have no arg slot.',
   target: 'Which hit-test result the gesture must land on. `*` matches any target; `empty` matches the empty canvas; `selected-body` and `unselected-body` match the body of a selected or unselected node; `kind:<kind>` matches a node of that kind, and `kind:<kind>:selected` only a selected one; `affordance:<kind>` matches an affordance such as a resize handle.',
-  modifiers: 'Modifier keys the user must hold (`+key`) or may optionally hold (`?key`) for this route to match. Unlisted modifiers must not be held.',
+  modifiers: 'Modifier keys the user must hold (`+key`) or may optionally hold (`?key`) for this route to match. `mod` is the platform key, Meta on macOS and Ctrl elsewhere, and lists that key: where it and the key\'s own entry differ, the stricter holds, so `+mod ?ctrl` requires Ctrl off macOS. Unlisted modifiers must not be held.',
 } as const;
 
 /** The slots of a parsed route that `ROUTE_FIELD_DEFINITIONS` explains. */
