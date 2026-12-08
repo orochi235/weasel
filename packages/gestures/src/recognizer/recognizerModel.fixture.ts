@@ -161,6 +161,7 @@ export function release(m: Model, s: SampleIn): { events: Expected[]; doubleClic
       if (before >= 2) out.push({ kind: 'multitouch', fingers: before, end: 'commit', ...modsOf(s) });
       if (before > 2) out.push({ kind: 'multitouch', fingers: before - 1, ...geometry(m), ...modsOf(s) });
       episodeMoved(m, s.id, { x: s.x, y: s.y });
+      m.episode?.joinedAt.delete(s.id);
       if (before === 2) {
         const e = m.episode;
         m.episode = null;

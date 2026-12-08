@@ -187,7 +187,7 @@ function liftFinger(
   before: number, s: PointerSample, sink: RecognizerSink, touches: MultiTouchEpisode, at: number, longPressMs: number,
 ): void {
   if (before >= 2) sink.dispatch(multiTouchEvent(before, s, { end: 'commit' }));
-  touches.moved(s.pointerId, { x: s.clientX, y: s.clientY });
+  touches.lifted(s.pointerId, { x: s.clientX, y: s.clientY });
   if (before !== 2) return;
   const fingers = touches.finish(at, longPressMs);
   if (fingers !== null) sink.dispatch({ kind: 'multitouchtap', fingers, ...modifiersOf(s) });
