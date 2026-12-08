@@ -225,22 +225,40 @@
 
 /* END GENERATED stance rules: callout */
 
-.arrow svg {
+/* The arrow: a square turned on its corner with its inner half clipped away, its two outer edges drawn with the
+   panel's own border, so a stance's border width, style, and color carry over to it. */
+.tip {
   display: block;
-  fill: var(--_s-fill);
-  stroke: var(--_s-border-color);
-  stroke-width: 1;
+  position: relative;
+  width: 12px;
+  height: 12px;
+  overflow: hidden;
 }
 
-.arrow[data-placement='bottom'] svg {
+.tip::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  /* 6√2, so the turned square spans the arrow's 12px base. */
+  width: 8.485px;
+  height: 8.485px;
+  box-sizing: border-box;
+  background: var(--_s-fill);
+  border-right: var(--_s-border-width) var(--_s-border-style) var(--_s-border-color);
+  border-bottom: var(--_s-border-width) var(--_s-border-style) var(--_s-border-color);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.arrow[data-placement='bottom'] .tip {
   transform: rotate(180deg);
 }
 
-.arrow[data-placement='left'] svg {
+.arrow[data-placement='left'] .tip {
   transform: rotate(-90deg);
 }
 
-.arrow[data-placement='right'] svg {
+.arrow[data-placement='right'] .tip {
   transform: rotate(90deg);
 }
 
