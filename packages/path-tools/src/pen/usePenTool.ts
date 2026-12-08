@@ -145,7 +145,9 @@ export function usePenTool(
   );
 
   const closePx = penReachOf({ closeHitRadius, kitSettings }).close;
-  useLayoutEffect(() => { trail.refresh(); }, [trail, closePx, closeHitRadius]);
+  useLayoutEffect(() => {
+    if (scratch.current) trail.refresh();
+  }, [trail, scratch, closePx, closeHitRadius]);
   const onDeactivate = useCallback(() => {
     // Anything still in scratch is incomplete. Switching tools discards it.
     resetScratch(scratch);

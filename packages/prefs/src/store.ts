@@ -256,10 +256,9 @@ export function createPrefsStore<S extends PrefGroup>(
       stopCache();
       changed = createEmitter();
       cache = createRecordCache({ storage: createMemoryAdapter(), prefix: persistent.prefix, initial: persistent.entries(), writable: false });
-      cache.subscribe(() => {
-        storedTree = null;
-        drop();
-      });
+      void cache.close();
+      storedTree = null;
+      drop();
       closing = persistent.close();
       onClose?.();
       return closing;
