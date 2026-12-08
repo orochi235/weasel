@@ -118,11 +118,11 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
           // Not a <button>: that is a labelable element, and as the first one in a row's <label> it would be
           // the control the label names, in place of the row's own.
           <span
+            {...hoverProps}
             ref={attach}
             role="img"
             aria-hidden
             className={s.help}
-            {...hoverProps}
             onClick={stop}
             onMouseDown={(e) => {
               // A press would otherwise move focus here, off the control the reader was on.
