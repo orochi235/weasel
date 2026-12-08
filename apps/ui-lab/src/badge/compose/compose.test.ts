@@ -120,6 +120,14 @@ describe('composeSnippet', () => {
     );
   });
 
+  it('lays the label out as an inline block only where its offset moves it, on the stage and in the JSX alike', () => {
+    const config = defaults();
+    expect(composedLabelStyle(config)).toEqual({});
+    expect(composedLabelStyle({ ...config, type: { ...config.type, bold: true } })).toEqual({ fontWeight: 700 });
+    expect(composedLabelStyle({ ...config, look: { ...config.look, labelX: 3 } }))
+      .toEqual({ display: 'inline-block', transform: 'translate(3px, 0px)' });
+  });
+
   it("keeps a small-caps label's lowercase letters from Badge's uppercasing", () => {
     const config = defaults();
     for (const caps of ['small-caps', 'all-small-caps'] as const) {

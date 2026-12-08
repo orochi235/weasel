@@ -35,11 +35,8 @@ export function composeSnippet({ shape, look, type, padding }: Pick<ComposeConfi
   lines.push(`  padding="${composedPadding(padding)}"`);
   if (look.bloat !== 0) lines.push(`  bloat={${look.bloat}}`);
   if (look.crawl) lines.push(`  crawl={${look.crawlSpeed}}`);
-  // The stage's label is an inline block, which its offset needs to move it.
   const style = composedLabelStyle({ look, type });
-  const styled = Object.keys(style).length > 0
-    ? `<span style={{ ${entries({ ...(style.transform ? { display: 'inline-block' } : {}), ...style }, () => false)} }}>`
-    : '';
+  const styled = Object.keys(style).length > 0 ? `<span style={{ ${entries({ ...style }, () => false)} }}>` : '';
   lines.push(`>${styled}${jsxText(look.label)}${styled ? '</span>' : ''}</Badge>`);
   return lines.join('\n');
 }

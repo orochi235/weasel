@@ -102,12 +102,16 @@ export function composedPadding({ top, right, bottom, left, linkX, linkY }: Comp
 }
 
 /**
- * The label's dragged offset and type settings as its inline style, holding only what is set. Both vary per edit,
- * so the label takes them inline rather than from a class.
+ * The label's dragged offset and type settings as its inline style, holding only what is set: what the stage's label
+ * and the copied JSX's both take. Both vary per edit, so the label takes them inline rather than from a class.
  */
 export function composedLabelStyle({ look, type }: Pick<ComposeConfig, 'look' | 'type'>): CSSProperties {
   const style: CSSProperties = {};
-  if (look.labelX !== 0 || look.labelY !== 0) style.transform = `translate(${look.labelX}px, ${look.labelY}px)`;
+  if (look.labelX !== 0 || look.labelY !== 0) {
+    // An inline box ignores a transform, so only a moved label lays out as an inline block.
+    style.display = 'inline-block';
+    style.transform = `translate(${look.labelX}px, ${look.labelY}px)`;
+  }
   if (type.font !== 'inherit') style.fontFamily = type.font;
   if (type.sizeDelta !== 0) style.fontSize = `calc(1em + ${type.sizeDelta}px)`;
   if (type.bold) style.fontWeight = 700;

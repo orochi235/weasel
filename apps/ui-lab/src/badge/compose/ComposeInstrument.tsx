@@ -32,7 +32,7 @@ function Preview({ config }: { config: ComposeConfig }) {
         padding={composedPadding(config.padding)}
         crawl={look.crawl ? look.crawlSpeed : undefined}
       >
-        <span className={s.labelText} style={composedLabelStyle(config)}>{look.label}</span>
+        <span style={composedLabelStyle(config)}>{look.label}</span>
       </Badge>
     </div>
   );
