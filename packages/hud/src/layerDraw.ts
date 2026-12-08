@@ -37,7 +37,8 @@ export function createLayerDraw(
     const f = hud.focused;
     for (const w of hud.widgets()) {
       if (w.hidden) continue;
-      const focus = f !== w ? 0 : hud.focusVisible ? 2 : 1;
+      // `focusVisible` is the HUD's, which any widget's draw may read, focused or not.
+      const focus = (f === w ? 1 : 0) + (hud.focusVisible ? 2 : 0);
       for (const cmd of cachedCommands(cache, w, ctx, focus)) out.push(cmd);
     }
     // Pass 3: the focus ring, over every frame so a neighbor can't hide it.
@@ -82,7 +83,7 @@ function cachedCommands(
 interface CachedFrame {
   deps: readonly unknown[];
   cmds: DrawCommand[];
-  /** 0 unfocused, 1 focused, 2 focused with the ring showing. */
+  /** 1 when the widget was focused, plus 2 when the HUD showed focus. */
   focus: number;
   tokens: ResolvedTheme;
   font: string;

@@ -147,6 +147,18 @@ describe('attachHud: widget command cache', () => {
     expect(draw).toHaveBeenCalledTimes(4);
   });
 
+  it('rebuilds an unfocused widget when the HUD starts or stops showing focus', () => {
+    const { hud, paint } = attached();
+    const draw = vi.fn(() => []);
+    hud.add(plain({ draw, deps: () => [] }));
+    const other = plain({ id: 'other', focusable: true });
+    hud.add(other);
+    paint();
+    hud.focus(other, { visible: true }); paint();
+    hud.focus(other, { visible: false }); paint(); paint();
+    expect(draw).toHaveBeenCalledTimes(3);
+  });
+
   it('rebuilds a button whose hover state changed', () => {
     const { hud, paint } = attached();
     const btn = hud.button({ id: 'b', x: 0, y: 0, width: 40, height: 20, label: 'Go' });
