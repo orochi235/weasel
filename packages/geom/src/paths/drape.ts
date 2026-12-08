@@ -83,7 +83,7 @@ function segmentControls(sub: readonly PenAnchor[], closed: boolean, i: number):
 }
 
 function isStraight(c: readonly Point[]): boolean {
-  return c[1] === c[0] && c[2] === c[3];
+  return c[1].x === c[0].x && c[1].y === c[0].y && c[2].x === c[3].x && c[2].y === c[3].y;
 }
 
 /** Measure the arc length along every subpath of `set`. */

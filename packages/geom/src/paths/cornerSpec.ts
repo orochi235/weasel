@@ -3,7 +3,7 @@
  * them in `PolygonPath.corners`, indexed by flat anchor index, and every
  * reader of its geometry sees them expanded (`resolveCorners`).
  */
-import { PATH_C, PATH_L, PATH_M, PATH_Q } from '../commands';
+import { decodeContours } from './cornerSegments';
 import type { PolygonPath } from '../path';
 import { cornerShapeK, type CornerShape } from './cornerShape';
 import { lerp } from '../scalar';
@@ -71,20 +71,22 @@ export function withCorner(path: PolygonPath, index: number, spec: CornerSpec | 
   return corners ? { ...bare, corners } : bare;
 }
 
-/** The anchors of `path`, as `countPathAnchors` counts them: each M, L, C, and Q. */
+/** The corner slots of `path`, including an explicit closing line's twin. */
 function anchorCount(path: PolygonPath): number {
-  let n = 0;
-  for (const c of path.commands) if (c === PATH_M || c === PATH_L || c === PATH_C || c === PATH_Q) n++;
-  return n;
+  return decodeContours(path).reduce(
+    (count, c) => count + c.anchors.length - Number(c.implicit === true) + Number(c.twin !== undefined),
+    0,
+  );
 }
 
 /** `path` with every corner radius multiplied by `factor`, as a uniform
  *  scale of its geometry would carry them. */
 export function scaleCorners(path: PolygonPath, factor: number): PolygonPath {
-  if (!path.corners || factor === 1) return path;
+  const scale = Math.abs(factor);
+  if (!path.corners || scale === 1) return path;
   return {
     ...path,
-    corners: path.corners.map((c) => (c ? { shape: c.shape, radius: c.radius * factor } : null)),
+    corners: path.corners.map((c) => (c ? { shape: c.shape, radius: c.radius * scale } : null)),
   };
 }
 

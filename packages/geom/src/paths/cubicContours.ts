@@ -90,6 +90,8 @@ export function pathToCubicContours(path: Path, opts: CubicContoursOptions = {})
         break;
       }
       case PATH_Q: {
+        drew = true;
+        if (coords[ci] === px && coords[ci + 1] === py && coords[ci + 2] === px && coords[ci + 3] === py) break;
         const [c1x, c1y, c2x, c2y] = elevateQuadraticToCubic(
           px, py, coords[ci]!, coords[ci + 1]!, coords[ci + 2]!, coords[ci + 3]!,
         );
@@ -97,6 +99,9 @@ export function pathToCubicContours(path: Path, opts: CubicContoursOptions = {})
         break;
       }
       case PATH_C:
+        drew = true;
+        if (coords[ci] === px && coords[ci + 1] === py && coords[ci + 2] === px && coords[ci + 3] === py
+          && coords[ci + 4] === px && coords[ci + 5] === py) break;
         current!.segs.push({
           c: [px, py, coords[ci]!, coords[ci + 1]!, coords[ci + 2]!, coords[ci + 3]!, coords[ci + 4]!, coords[ci + 5]!],
           line: false,

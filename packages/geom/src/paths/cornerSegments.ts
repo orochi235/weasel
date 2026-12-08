@@ -8,7 +8,7 @@ import { forEachSegment, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../comma
 import { cubicEvalAt, splitCubicAt } from '../curve';
 import type { PolygonPath } from '../path';
 import { cubicTravelAt, type Point } from './cubicMath';
-import { worldCoords } from './pathOrigin';
+import { originOf, worldCoords } from './pathOrigin';
 import { segmentLength, segmentTAtLength } from './segmentLength';
 import { lerp } from '../scalar';
 import { createPart } from '@weasel-js/registry';
@@ -95,7 +95,7 @@ export function decodeContours(path: PolygonPath): Contour[] {
         break;
     }
     return undefined;
-  });
+  }, originOf(path));
   if (cur) out.push(cur);
   return out;
 }
