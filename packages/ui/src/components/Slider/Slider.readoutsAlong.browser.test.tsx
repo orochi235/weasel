@@ -1,0 +1,43 @@
+import '@weasel-js/theme/tokens.css';
+import '@weasel-js/theme/fonts.css';
+import type { ReactNode } from 'react';
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, expect, test } from 'vitest';
+import { Along, type AlongArc } from '@weasel-js/ui/components/Along';
+import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
+
+afterEach(cleanup);
+
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+
+/** The readouts' on-screen boxes, once fonts and the restack after layout have settled. */
+async function readouts(arc: AlongArc, thumbs: Thumb[], renderReadout: (t: Thumb) => ReactNode) {
+  const { container } = render(
+    <div style={{ position: 'relative', width: 240, height: 240, margin: 60 }}>
+      <Along arc={arc}>
+        <Slider min={0} max={100} thumbFit="overhang" readoutPlacement="below-thumb" thumbs={thumbs} renderReadout={renderReadout} onInput={() => {}} />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await frame();
+  await frame();
+  return [...container.querySelectorAll('[data-readout="below"]')].map((el) => el.getBoundingClientRect());
+}
+
+const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+test('the readouts at the two ends of a ring, which meet at its seam, do not overlap', async () => {
+  const [a, b] = await readouts({ start: 180, end: 180, inset: 16 }, [{ value: 0 }, { value: 100 }], (t) => `${t.value}`);
+  expect(overlap(a!, b!)).toBe(false);
+});
+
+test('the readouts at the two ends of a nearly closed arc do not overlap', async () => {
+  const [a, b] = await readouts({ start: 182.5, end: 177.5, inset: 16 }, [{ value: 0 }, { value: 100 }], () => '20 px wide');
+  expect(overlap(a!, b!)).toBe(false);
+});
+
+test('two readouts of two lines at one spot do not overlap', async () => {
+  const [a, b] = await readouts({ start: 240, end: 120, direction: 'ccw', inset: 16 }, [{ value: 50 }, { value: 50 }], (t) => <>{t.value}<br />units</>);
+  expect(overlap(a!, b!)).toBe(false);
+});

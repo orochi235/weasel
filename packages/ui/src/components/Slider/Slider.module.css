@@ -367,9 +367,9 @@
   white-space: nowrap;
 }
 
-/* Below the stop labels' line, one row per step of --row. */
+/* Below the stop labels' line, its near edge `--drop` further: the rows above it, as `ReadoutsAlong` measures them. */
 .readoutsAlong > .readoutAlong {
-  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + (var(--row, 0) + 0.5) * 1lh)) var(--upright);
+  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + var(--drop, 0px))) translateY(50%) var(--upright);
 }
 
 /* One stretch of track between neighboring thumbs, under the thumbs either side of it. */

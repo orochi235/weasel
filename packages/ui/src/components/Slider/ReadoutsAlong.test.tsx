@@ -4,8 +4,25 @@ import { ReadoutsAlong } from './ReadoutsAlong';
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+/** Lays each readout out at its `left` and `top`, read as px, `width` wide and 12 px tall, its center carried 20 px
+ *  straight down by its transform, as a browser lays out a run along a straight line. */
+function layOut(width: () => number): void {
+  const real = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+    if (!(el as HTMLElement).dataset?.readout) return real(el, pseudo);
+    return { transform: `matrix(1, 0, 0, 1, ${-width() / 2}, ${20 - 6})` } as CSSStyleDeclaration;
+  });
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(width);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => 12);
+  vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) { return Number.parseFloat(this.style.left) || 0; });
+  vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return Number.parseFloat(this.style.top) || 0; });
+}
+
+const drops = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-readout]')].map((el) => el.style.getPropertyValue('--drop'));
 
 it('restacks its rows when a readout changes size after layout, as a font load makes it', () => {
   let notify = (): void => {};
@@ -15,17 +32,20 @@ it('restacks its rows when a readout changes size after layout, as a font load m
     disconnect() {}
   });
   let width = 10;
-  const offset = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => width);
-  try {
-    const { container } = render(
-      <ReadoutsAlong readouts={[{ g: 0.4, content: 'a' }, { g: 0.6, content: 'b' }]} place={() => ({})} length={100} />,
-    );
-    const rows = () => [...container.querySelectorAll<HTMLElement>('[data-readout]')].map((el) => el.style.getPropertyValue('--row'));
-    expect(rows()).toEqual(['0', '0']);
-    width = 30;
-    act(() => notify());
-    expect(rows()).toEqual(['0', '1']);
-  } finally {
-    offset.mockRestore();
-  }
+  layOut(() => width);
+  const { container } = render(
+    <ReadoutsAlong readouts={[{ g: 0.4, content: 'a' }, { g: 0.6, content: 'b' }]} place={(g) => ({ left: `${g * 100}px`, top: '50px' })} />,
+  );
+  expect(drops(container)).toEqual(['0px', '0px']);
+  width = 30;
+  act(() => notify());
+  expect(drops(container)).toEqual(['0px', '16px']);
+});
+
+it('steps apart the readouts at the two ends of a ring, which render at one spot', () => {
+  layOut(() => 20);
+  const { container } = render(
+    <ReadoutsAlong readouts={[{ g: 0, content: 'a' }, { g: 1, content: 'b' }]} place={() => ({ left: '100px', top: '200px' })} />,
+  );
+  expect(drops(container)).toEqual(['0px', '16px']);
 });

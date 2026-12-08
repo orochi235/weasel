@@ -1,0 +1,31 @@
+import { expect, test } from 'vitest';
+import { stackAlong, type AlongBox } from './stackAlong';
+
+const GAP = 4;
+/** A box centered at `(x, y)` whose rows step down the normal at `deg` from straight down. */
+const box = (x: number, y: number, { deg = 0, width = 20, height = 12 } = {}): AlongBox => {
+  const a = (deg * Math.PI) / 180;
+  return { x, y, nx: -Math.sin(a), ny: Math.cos(a), width, height };
+};
+
+test('readouts far apart share the first row', () => {
+  expect(stackAlong([box(0, 100), box(100, 100)], GAP)).toEqual([0, 0]);
+});
+
+test('two readouts that meet at the seam of a ring step apart, however far apart they lie along the run', () => {
+  expect(stackAlong([box(0, 110), box(0, 110)], GAP)).toEqual([0, 12 + GAP]);
+});
+
+test('readouts across the gap of a nearly closed arc, 10 px apart on screen, step apart', () => {
+  expect(stackAlong([box(-5, 110, { deg: 2.5 }), box(5, 110, { deg: -2.5 })], GAP)).toEqual([0, 12 + GAP]);
+});
+
+test('a row is as tall as its tallest readout, so a readout of two lines pushes the next row past both', () => {
+  const tall = { height: 24 };
+  expect(stackAlong([box(0, 100, tall), box(0, 100, tall)], GAP)).toEqual([0, 24 + GAP]);
+  expect(stackAlong([box(0, 100, tall), box(0, 100), box(0, 100)], GAP)).toEqual([0, 24 + GAP, 24 + GAP + 12 + GAP]);
+});
+
+test('a readout takes the first row it clears, above a fuller one', () => {
+  expect(stackAlong([box(0, 100), box(10, 100), box(60, 100)], GAP)).toEqual([0, 12 + GAP, 0]);
+});

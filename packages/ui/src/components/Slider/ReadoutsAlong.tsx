@@ -2,26 +2,50 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactEleme
 import { useLatest, watchResize } from '@weasel-js/react';
 import on from '../Along/onRun.module.css';
 import s from './Slider.module.css';
-import { GAP, staggerRows } from './staggerRows';
+import { stackAlong, type AlongBox } from './stackAlong';
+import { GAP } from './staggerRows';
+
+/** The translation a computed `transform` ends in, or null for none or one this cannot read. */
+function translationOf(transform: string): { e: number; f: number } | null {
+  const m = /^matrix(3d)?\((.*)\)$/.exec(transform.trim());
+  if (!m) return null;
+  const v = m[2]!.split(',').map(Number);
+  const [e, f] = m[1] ? [v[12], v[13]] : [v[4], v[5]];
+  return Number.isFinite(e) && Number.isFinite(f) ? { e: e!, f: f! } : null;
+}
+
+/**
+ * Where `el` renders, in its layer's px. Its `left` and `top` put its untransformed center on its spot along the run,
+ * and its transform carries that center straight down the run's normal, so the transform's translation gives both the
+ * center and the normal. Null with no layout to read (jsdom, a hidden panel).
+ */
+function boxOf(el: HTMLElement): AlongBox | null {
+  const t = translationOf(getComputedStyle(el).transform);
+  const width = el.offsetWidth;
+  const height = el.offsetHeight;
+  if (!t || width === 0) return null;
+  const dx = width / 2 + t.e;
+  const dy = height / 2 + t.f;
+  const d = Math.hypot(dx, dy);
+  if (d === 0) return null;
+  return { x: el.offsetLeft + dx, y: el.offsetTop + dy, nx: dx / d, ny: dy / d, width, height };
+}
 
 /** Each readout at its `g` along a curve, below the track and tipped to it, stepping down a row where two would overlap. */
-export function ReadoutsAlong({ readouts, place, length }: {
+export function ReadoutsAlong({ readouts, place }: {
   readouts: readonly { g: number; content: ReactNode }[];
   place: (g: number) => CSSProperties;
-  length: number;
 }): ReactElement {
   const ref = useRef<HTMLDivElement | null>(null);
 
-  // Row depends on rendered text widths, so it is measured and written after layout, every render, and again whenever a
-  // readout's size changes without one.
+  // Rows depend on where the readouts render and how big they are, so they are measured at the first row and written
+  // after layout, every render, and again whenever a readout's size changes without one.
   const restack = useLatest(() => {
     const items = [...(ref.current?.children ?? [])] as HTMLElement[];
-    const spans = items.map((el, i) => {
-      const mid = readouts[i]!.g * length;
-      const half = el.offsetWidth / 2;
-      return { start: mid - half, end: mid + half };
-    });
-    staggerRows(spans, GAP).forEach((row, i) => items[i]!.style.setProperty('--row', String(row)));
+    for (const el of items) el.style.setProperty('--drop', '0px');
+    const boxes = items.map(boxOf);
+    if (boxes.some((b) => b === null)) return;
+    stackAlong(boxes as AlongBox[], GAP).forEach((drop, i) => items[i]!.style.setProperty('--drop', `${drop}px`));
   });
   useLayoutEffect(() => restack.current());
   useEffect(() => {
