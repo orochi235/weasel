@@ -8,6 +8,7 @@
  */
 
 import type { ImagePatternPaint } from '@weasel-js/paint';
+import { createPart } from '@weasel-js/registry';
 import {
   getImageBitmap, heldImageBitmapFor, imageNaturalSize, imageStatus, subscribeImageReady, type ImageRasterSize,
 } from '../images/imageCache';
@@ -69,7 +70,7 @@ function drawnAt(id: string, size: ImageRasterSize): void {
 }
 
 /** One entry per runtime bitmap, so a lookup on every draw makes none. */
-const weakEntries = new WeakMap<ImageBitmap, TextureEntry>();
+const weakEntryOf = createPart((bitmap: ImageBitmap): TextureEntry => ({ source: bitmap, weak: true }));
 
 /** The entry of a `bitmapSrc` name minted here, answered from the bitmap it names now rather than
  *  registered, so the pattern holds the bitmap no longer than an image node drawing it would. */
@@ -78,9 +79,7 @@ function entry(id: string): TextureEntry | undefined {
   if (!mintedHere(src)) return undefined;
   const bitmap = getImageBitmap(src);
   if (bitmap === undefined) return undefined;
-  let made = weakEntries.get(bitmap);
-  if (made === undefined) weakEntries.set(bitmap, made = { source: bitmap, weak: true });
-  return made;
+  return weakEntryOf(bitmap);
 }
 
 ownTextureIds(ID_PREFIX, { revive: sync, touched: sync, entry, drawnAt });
