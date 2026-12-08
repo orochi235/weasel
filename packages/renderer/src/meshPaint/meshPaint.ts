@@ -213,13 +213,6 @@ function mapPatches(mesh: MeshGradientPaint, move: (p: MeshPoint) => MeshPoint):
 // and a resource lifetime. One cache per lifetime, so two renderers — or one renderer past a
 // context restore — never trade textures, and the lifetime's end frees them.
 
-interface CachedBake {
-  texture: PaintTexture;
-  /** Where the mesh being bound sits in paint space. The texels are shared by
-   *  every pose-frame copy of one paint; the box is each copy's own. */
-  box: MeshRect;
-}
-
 /** The paint a pose-frame copy was made from. A copy is rebuilt whenever its
  *  node's pose changes, and bakes the same texels as its source. */
 const BAKE_SOURCE = new WeakMap<object, object>();
@@ -247,15 +240,13 @@ function devicePixelsOf(ctx: PaintBindContext, mesh: MeshGradientPaint, box: Mes
   return Math.max(box.width * Math.hypot(m[0], m[1]), box.height * Math.hypot(m[3], m[4]));
 }
 
-function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint): CachedBake | null {
-  const box = meshBounds(patchesOf(mesh));
-  if (!box) return null;
+function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint, box: MeshRect): PaintTexture | null {
   const size = meshBakeSize(devicePixelsOf(ctx, mesh, box), ctx.maxTextureSize);
 
   const cache = cacheFor(ctx);
   const key = BAKE_SOURCE.get(mesh) ?? mesh;
   const hit = cache.get(key, size);
-  if (hit) return { texture: hit, box };
+  if (hit) return hit;
 
   const baked = bakeMesh(patchesOf(mesh), mesh.interpolate ?? 'rgb', size);
   if (!baked) return null;
@@ -263,25 +254,25 @@ function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint): CachedBake 
   const texture = ctx.createTexture(baked.size, baked.size, baked.pixels);
 
   cache.set(key, size, texture);
-  return { texture, box };
+  return texture;
 }
 
 function bindMesh(ctx: PaintBindContext, fill: Paint): PaintBinding | null {
   const mesh = asMesh(fill);
-  if (!patchesOf(mesh).some(isValidPatch)) return null;
-
-  const entry = ensureBake(ctx, mesh);
-  if (!entry) return null;
-
-  const { box } = entry;
+  const box = meshBounds(patchesOf(mesh));
+  if (!box) return null;
+  // Before the bake: a frame with no inverse draws nothing, so it must not bake or evict anything either.
   const inverse = ctx.spaceInverse(mesh.units, box);
   if (!inverse) return null;
+
+  const texture = ensureBake(ctx, mesh, box);
+  if (!texture) return null;
 
   return {
     program: MESH_PROGRAM_ID,
     uniforms: {
       u_worldInv: mat3.toUniform(inverse),
-      u_sampler: entry.texture,
+      u_sampler: texture,
       u_meshSize: [box.width, box.height],
       u_opacity: mesh.opacity ?? 1,
       u_alpha: ctx.alpha,
