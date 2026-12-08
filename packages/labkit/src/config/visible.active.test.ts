@@ -65,6 +65,17 @@ describe('isRowActive', () => {
     );
   });
 
+  it('hands back a group-relative test a rule supplied read from the root', () => {
+    const armedFrom = (ctx: { leaf: { kind?: string } }) =>
+      ctx.leaf.kind === 'action' ? { activeIf: { from: 'group' as const, path: 'armed', is: true } } : null;
+    const resolved = resolveConfigSchema(
+      f.schema({ tools: f.group({ armed: f.boolean(false), fire: f.action(() => {}) }) }),
+      [armedFrom],
+    );
+    const tools = resolved.group.children.tools as { children: Record<string, object> };
+    expect(tools.children.fire).toMatchObject({ activeIf: { path: 'tools.armed', is: true } });
+  });
+
   it("asks the schema drawn over for an alias's target action", () => {
     const over = {
       name: 'Preferences',
