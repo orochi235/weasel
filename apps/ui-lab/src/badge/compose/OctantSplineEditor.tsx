@@ -102,6 +102,8 @@ function AnchorDot({ anchor, name, mode, pinned, weighs, active, onKeyDown }: {
   const spoken = `${name}: ${anchor.s.toFixed(2)} along the curve, radius ${anchor.r.toFixed(1)}`
     + `${weighs ? `, weight ${anchor.w.toFixed(1)}` : ''}`;
   return (
+    // biome-ignore lint/a11y/useSemanticElements: SVG has no <fieldset>; a named group is the dot's role.
+    // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: the group takes keys for the anchor it names.
     <g className={s.anchor} role="group" aria-label={spoken} tabIndex={onKeyDown ? 0 : undefined} onKeyDown={onKeyDown}>
       <line x1="0" y1="0" x2={trimNumber(at.x, 2)} y2={trimNumber(at.y, 2)} className={s.spoke} strokeWidth="0.25" />
       <circle

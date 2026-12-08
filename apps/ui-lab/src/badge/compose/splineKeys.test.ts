@@ -8,7 +8,8 @@ const input = { anchors: ANCHORS };
 describe('anchorKeyEdit', () => {
   it('moves an interior anchor along the curve, held short of its neighbor', () => {
     expect(anchorKeyEdit(input, 1, 'ArrowLeft', false)).toEqual({ kind: 'commit', anchor: { s: 0.49, r: 30, w: 1 } });
-    expect(anchorKeyEdit(input, 1, 'ArrowRight', false)).toEqual({ kind: 'commit', anchor: { s: 0.515, r: 30, w: 1 } });
+    expect(anchorKeyEdit(input, 1, 'ArrowRight', false)).toEqual({ kind: 'commit', anchor: { s: 0.51, r: 30, w: 1 } });
+    expect(anchorKeyEdit(input, 1, 'ArrowRight', true)).toEqual({ kind: 'commit', anchor: { s: 0.515, r: 30, w: 1 } });
     expect(anchorKeyEdit(input, 1, 'ArrowLeft', true)).toEqual({ kind: 'commit', anchor: { s: 0.45, r: 30, w: 1 } });
   });
 
