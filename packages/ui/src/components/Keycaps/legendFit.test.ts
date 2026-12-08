@@ -4,6 +4,11 @@ import { KEY_SPELLINGS, pickSpelling, spellingsOf } from './legendFit';
 const fit = (label: string, scale: number) => ({ label, lines: label.split('\n').length, scale });
 
 describe('pickSpelling', () => {
+  it('takes a spelling that fits at the floor over a near tie that would overflow there', () => {
+    const forms = [fit('Backspace', 0.795), fit('Bksp', 0.804)];
+    expect(pickSpelling(forms, { wrap: false, minScale: 0.8 }).label).toBe('Bksp');
+  });
+
   it('takes the first spelling that fits at full size', () => {
     const forms = [fit('Backspace', 0.7), fit('Bksp', 1), fit('Back\nspace', 1)];
     expect(pickSpelling(forms, { wrap: true, minScale: 0.6 }).label).toBe('Bksp');
