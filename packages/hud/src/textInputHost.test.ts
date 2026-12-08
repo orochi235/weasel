@@ -164,6 +164,19 @@ describe('the hidden text input', () => {
     expect(e.inserted).toEqual(['😀']);
   });
 
+  it('enters text the browser inserts itself, as from a drop or a paste', () => {
+    const e = editor();
+    hud.add(e.w);
+    hud.focus(e.w);
+    e.setEditing(true);
+    input().value = 'pasted';
+    input().dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }));
+    input().value = 'dropped';
+    input().dispatchEvent(new InputEvent('input', { inputType: 'insertFromDrop' }));
+    expect(e.inserted).toEqual(['pasted', 'dropped']);
+    expect(input().value).toBe('');
+  });
+
   it('copies and cuts the edit\'s selection, and pastes into it without line breaks', () => {
     const e = editor();
     hud.add(e.w);

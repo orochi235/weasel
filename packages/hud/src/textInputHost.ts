@@ -128,11 +128,13 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     else t?.compose('');
     input.value = '';
   };
-  // Text that arrives with no key and no composition, as from the platform's character picker.
+  // Text that arrives with no key and no composition: the platform's character picker, a drop, a paste the clipboard
+  // event left to the browser, a mobile keyboard's replacement. The input is emptied after each, so it holds just that.
   const onInput = (e: Event) => {
     const ie = e as InputEvent;
     if (ie.isComposing) return;
-    if (ie.inputType === 'insertText' && ie.data) target()?.insert(ie.data);
+    const text = ie.data ?? input.value;
+    if (ie.inputType.startsWith('insert') && text) target()?.insert(text);
     input.value = '';
   };
   // The input holds no text of its own, so the clipboard reads and writes the edit's selection instead.
