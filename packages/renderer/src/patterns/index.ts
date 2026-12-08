@@ -16,7 +16,7 @@ export interface TilePatternOptions {
   /** Edge length (in pixels) of the square offscreen tile, rounded to whole ones and at most 2048. */
   size: number;
   /** Paint one tile at integer-pixel coordinates `(0, 0) .. (size, size)`. */
-  draw: (oc: CanvasRenderingContext2D, size: number) => void;
+  draw: (oc: OffscreenCanvasRenderingContext2D, size: number) => void;
 }
 
 /**

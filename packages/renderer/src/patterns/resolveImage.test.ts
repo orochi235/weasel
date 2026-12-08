@@ -7,7 +7,8 @@ import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
 import { _resetTextureRegistryForTests, getTexture, textureRegistry } from '../textures/registerTexture';
 import {
-  __setImageLoaderForTests, _resetImageCacheForTests, getImageBitmap, imageStatus, releaseImage, setImageCacheBudget,
+  __setImageLoaderForTests, _resetImageCacheForTests, bitmapSrc, getImageBitmap, imageStatus, releaseImage,
+  setImageCacheBudget,
 } from '../images/imageCache';
 import { resolvePaintPattern } from './resolveSpec';
 import { stencilledEvenOdd } from '../testing/stencilledEvenOdd';
@@ -61,6 +62,16 @@ describe('an image pattern paint', () => {
     expect(getTexture(id)?.source).toBe(bitmaps[0]);
   });
 
+  it('registers the decoded bitmap once it lands, with no lookup since, moving the registry version', async () => {
+    const id = `image:${SRC}`;
+    // A retained surface drawn now keeps its pixels and skips every later lookup.
+    expect(getTexture(id)).toBeNull();
+    const version = textureRegistry.getVersion();
+    await settle();
+    expect(textureRegistry.get(id)?.source).toBe(bitmaps[0]);
+    expect(textureRegistry.getVersion()).not.toBe(version);
+  });
+
   it('follows the image cache when it drops the bitmap and loads it again', async () => {
     const id = `image:${SRC}`;
     getTexture(id);
@@ -99,6 +110,33 @@ describe('drawing an image pattern', () => {
     _resetImageCacheForTests();
     _resetTextureRegistryForTests();
     vi.restoreAllMocks();
+  });
+
+  it('draws a runtime bitmap through the image cache, keeping it out of the module-level registry', () => {
+    const bitmap = fakeBitmap(8, 4);
+    const paint = resolvePaintPattern({ kind: 'image', src: bitmapSrc(bitmap) }) as { texture: { id: string } };
+    expect(getTexture(paint.texture.id)?.source).toBe(bitmap);
+    const { rec } = draw(paint);
+    expect(textureRegistry.has(paint.texture.id)).toBe(false);
+    expect(rec.calls.some((c) => c.name === 'texImage2D' && c.args.at(-1) === bitmap)).toBe(true);
+    expect(rec.calls.some((c) => c.name === 'texParameteri' && c.args[2] === rec.gl.REPEAT)).toBe(true);
+  });
+
+  it('asks for a vector picture rastered at the device pixels one tile spans', async () => {
+    const SVG = 'data:image/svg+xml,%3Csvg%3E';
+    const sizes: ({ width: number; height: number } | undefined)[] = [];
+    __setImageLoaderForTests(async (_src, size) => {
+      sizes.push(size);
+      return fakeBitmap(size?.width ?? 16, size?.height ?? 16);
+    });
+    const paint = resolvePaintPattern({ kind: 'image', src: SVG, width: 64, height: 64 });
+    draw(paint);
+    await settle();
+    // An image node reading the same picture at 16 px leaves the raster small.
+    getImageBitmap(SVG, { width: 16, height: 16 });
+    draw(paint);
+    await settle();
+    expect(sizes.at(-1)).toEqual({ width: 64, height: 64 });
   });
 
   it('draws nothing and says nothing while the picture loads', () => {

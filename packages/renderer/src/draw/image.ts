@@ -1,6 +1,6 @@
 import { type ImageDrawCommand, type SpritesDrawCommand, type TileDrawCommand, SPRITE_STRIDE } from '../DrawCommand';
 import type { BatchCut } from '../batchClip';
-import type { DrawContext } from './drawContext';
+import { devicePerCss, type DrawContext } from './drawContext';
 import { enterUncut, leaveUncut, retryUncut } from './clip';
 import { flushBatch } from './flushBatch';
 import { stageImage, stageTexture } from './batch';
@@ -23,7 +23,7 @@ const MINIFIED = 2;
  */
 function minifiedLimits(ctx: DrawContext): [number, number] {
   const m = ctx.state.transform;
-  const dpr = ctx.deviceWidth && ctx.widthCss ? ctx.deviceWidth / ctx.widthCss : 1;
+  const dpr = devicePerCss(ctx);
   const k = (MINIFIED * dpr) ** 2;
   return [k * (m[0] * m[0] + m[1] * m[1]), k * (m[3] * m[3] + m[4] * m[4])];
 }

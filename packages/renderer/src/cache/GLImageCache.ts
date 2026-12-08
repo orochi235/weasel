@@ -6,13 +6,14 @@
  * frees it at once with {@link releaseImageSource}, and `dispose` frees them
  * all.
  *
- * Every texture clamps at its edges; a repeating tile is GLTextureCache's.
+ * A texture clamps at its edges unless a draw repeats it, as a runtime bitmap's pattern tile does.
  * Texels are stored premultiplied, whatever the source: what samples one
  * divides the alpha back out before any color math (`STRAIGHT_RGB_GLSL`).
  */
 
 import type { GpuDevice, GpuFilter, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
+import type { TextureWrap } from './GLTextureCache';
 
 /**
  * MIN_FILTER strategy for uploaded textures: `'linear'` never mipmaps,
@@ -214,5 +215,12 @@ export class GLImageCache {
    *  value the texture already holds. */
   setMagFilter(key: object, filter: GpuFilter): void {
     this.gpu.setSampling(this.texture(key), { mag: filter });
+  }
+
+  /** Clamp `key`'s texture at its edges or repeat it, per flush as
+   *  {@link setMagFilter} is: one bitmap can be an image quad and a pattern
+   *  tile in one frame. */
+  setWrap(key: object, wrap: TextureWrap): void {
+    this.gpu.setSampling(this.texture(key), { wrapS: wrap, wrapT: wrap });
   }
 }

@@ -299,6 +299,13 @@ export function imageNaturalSize(src: string): ImageRasterSize | undefined {
   return bitmap ? { width: bitmap.width, height: bitmap.height } : undefined;
 }
 
+/** The bitmap held for `src` now, read without starting a load or counting as a read toward what the budget
+ *  drops last.
+ *  @internal */
+export function heldImageBitmapFor(src: string): ImageBitmap | undefined {
+  return mintedHere(src) ? namedBitmap(src) : cache.get(src)?.bitmap;
+}
+
 /** Whether a load of `src`, or a re-raster of a vector source at another size, is in flight:
  *  whether {@link subscribeImageReady} will hear of a new bitmap for it. */
 export function imagePending(src: string): boolean {

@@ -58,7 +58,7 @@ export function installFakeOffscreenCanvas(): FakeOffscreenState {
     constructor(width: number, height: number) {
       this.width = width;
       this.height = height;
-      state.calls.length = 0;
+      state.calls = [];
       this._ctx = makeOffCtx(state.calls);
       (this._ctx as unknown as { canvas: FakeOffscreenCanvas }).canvas = this;
       state.last = { width, height, ctx: this._ctx };

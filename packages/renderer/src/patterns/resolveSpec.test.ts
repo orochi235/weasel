@@ -57,6 +57,15 @@ describe('resolvePatternSpec', () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it('closes and unregisters every tile on a reset, rather than abandoning their bitmaps', () => {
+    const handle = resolvePatternSpec(HATCH)!;
+    let closed = 0;
+    (textureRegistry.get(handle.id)!.source as ImageBitmap).close = () => { closed++; };
+    _resetPatternSpecCacheForTests();
+    expect(closed).toBe(1);
+    expect(textureRegistry.has(handle.id)).toBe(false);
+  });
+
   it('returns the same handle for an equal spec', () => {
     const a = resolvePatternSpec(HATCH);
     const b = resolvePatternSpec({ kind: 'hatch', color: '#0fb5a8' });
@@ -78,11 +87,21 @@ describe('resolvePatternSpec', () => {
     expect(a?.id).not.toBe(c?.id);
   });
 
-  it('keeps a key named __proto__ in a spec from JSON as part of its id', () => {
+  it('keys a spec on its tile fields alone, so an application field beside them neither splits nor fails it', () => {
     const a = resolvePatternSpec(HATCH);
-    const b = resolvePatternSpec(JSON.parse('{"kind":"hatch","color":"#0fb5a8","__proto__":{"size":3}}') as TilePatternSpec);
-    expect(b?.id).not.toBe(a?.id);
-    expect(b?.id).toContain('__proto__');
+    const proto = JSON.parse('{"kind":"hatch","color":"#0fb5a8","__proto__":{"size":3}}') as TilePatternSpec;
+    expect(resolvePatternSpec(proto)).toBe(a);
+    const owner: Record<string, unknown> = {};
+    owner.paint = { ...HATCH, owner };
+    expect(resolvePatternSpec(owner.paint as TilePatternSpec)).toBe(a);
+  });
+
+  it('keys a spec carrying its own toJSON on its fields, not on what toJSON returns', () => {
+    const toJSON = () => ({ preset: 'hatch' });
+    const red = resolvePatternSpec({ kind: 'hatch', color: 'red', toJSON } as TilePatternSpec)!;
+    const blue = resolvePatternSpec({ kind: 'hatch', color: 'blue', toJSON } as TilePatternSpec)!;
+    expect(blue.id).not.toBe(red.id);
+    expect(red).toEqual(resolvePatternSpec({ kind: 'hatch', color: 'red' }));
   });
 });
 

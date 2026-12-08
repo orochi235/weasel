@@ -11,7 +11,8 @@ import type { DrawContext } from './drawContext';
 import { drawModel, setAlphaUniform, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms } from './uniforms';
 import { isIdentityColorMatrix } from './foldColor';
 import { gradientSpaceInverse, spaceInverseAbout, spaceToDevice } from './gradient';
-import { tileExtent } from './patternBatch';
+import { noteTileDrawnAt, tileExtent } from './patternBatch';
+import { uploadTexture } from './uploadTexture';
 import { createPart, isDev } from '@weasel-js/registry';
 import { warnOnce } from '../warnOnce';
 
@@ -108,7 +109,7 @@ export function bindPattern(
   if (!inverse) return null;
   const tileSpace = patternTileSpace(inverse, fill.origin ?? { x: 0, y: 0 }, fill.transform);
   if (!tileSpace) return null;
-  ctx.textureCache.uploadRegistered(tex.id, entry.source, 'repeat');
+  const texture = uploadTexture(ctx, tex.id, entry, 'repeat');
 
   // A path fill mesh carries a_position only, so the tile coordinate is
   // recovered per fragment from the screen position — the same route
@@ -117,13 +118,14 @@ export function bindPattern(
   setProjAndModel(ctx, prog, model);
   setColorMatrixUniforms(ctx, prog);
   const [tw, th] = tileExtent(fill, entry);
+  noteTileDrawnAt(ctx, tex.id, tileSpace, tw, th);
   // The tile repeats, so whole tiles come out of the translation here, in
   // doubles: far from the origin a float32 has no bits left for the texel.
   tileSpace[6] -= Math.floor(tileSpace[6] / tw) * tw;
   tileSpace[7] -= Math.floor(tileSpace[7] / th) * th;
   prog.set('u_worldInv', 'mat3', mat3.toUniform(tileSpace));
   prog.set2f('u_tileSize', tw, th);
-  prog.setTexture('u_sampler', ctx.textureCache.texture(tex.id));
+  prog.setTexture('u_sampler', texture);
   prog.set1f('u_opacity', fill.opacity ?? 1);
   setAlphaUniform(ctx, prog, ctx.state.alpha);
   return prog;

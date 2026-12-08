@@ -18,6 +18,6 @@ export function rasterizeTile(opts: TilePatternOptions): ImageBitmap | null {
   }
   const oc = off.getContext('2d') as OffscreenCanvasRenderingContext2D | null;
   if (!oc) return null;
-  opts.draw(oc as unknown as CanvasRenderingContext2D, size);
+  opts.draw(oc, size);
   return off.transferToImageBitmap();
 }

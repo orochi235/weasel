@@ -3,7 +3,8 @@
  *
  * Text below `OUTLINE_MIN_SCREEN_PX` draws off the distance-field atlas and
  * text above it draws as tessellated outlines, so the same node changes tier
- * as the view zooms.
+ * as the view zooms. A raster export draws outlines at every size for a face
+ * that has them, so the atlas tier here is a second family registered without.
  *
  * The batch checks are pixel probes rather than a baseline because a
  * screenshot cannot see which draw a pixel came from.
@@ -31,7 +32,10 @@ import atlasUrl from '../../../../assets/fonts/inter/inter.png?url';
 import ttfUrl from '../../../../assets/fonts/inter/inter.ttf?url';
 import { TEXT_PAINTER } from './textPainter';
 
-const FAMILY = 'paint-inter';
+/** Atlas only, so it draws off the distance field at any size. */
+const FAMILY = 'paint-inter-atlas';
+/** The same face with outlines, which the outline tier draws from. */
+const OUTLINE_FAMILY = 'paint-inter';
 const FONT_SIZE = 32;
 const TEXT = 'HMWH';
 const POSE: RectPose = { x: 4, y: 4, width: 104, height: 44 };
@@ -44,11 +48,13 @@ const OUTLINE_SCALE = (OUTLINE_MIN_SCREEN_PX / FONT_SIZE) * 1.08;
 
 interface TextData { text: string; style: object; fill: Fill }
 
+/** The node at `scale`, on the tier the live renderer draws it on there. */
 function renderNode(fill: Paint, scale: number): RasterImage {
+  const fontFamily = scale * FONT_SIZE >= OUTLINE_MIN_SCREEN_PX ? OUTLINE_FAMILY : FAMILY;
   const scene = createScene<TextData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   scene.add({
     kind: 'mark', layer: 'main', pose: POSE,
-    data: { text: TEXT, style: { fontFamily: FAMILY, fontSize: FONT_SIZE }, fill: { paint: fill } },
+    data: { text: TEXT, style: { fontFamily, fontSize: FONT_SIZE }, fill: { paint: fill } },
   });
   return renderSceneToPixels({ scene, sourceRect: SOURCE, scale: { x: scale, y: scale } });
 }
@@ -108,11 +114,11 @@ const PATTERN: Paint = {
 
 async function loadOutlines(): Promise<void> {
   // Outlines load on first use, so a render is what starts the fetch.
-  for (let i = 0; i < 100 && outlineStatus(FAMILY) !== 'ready'; i++) {
+  for (let i = 0; i < 100 && outlineStatus(OUTLINE_FAMILY) !== 'ready'; i++) {
     renderNode({ kind: 'solid', color: '#ffffff' }, OUTLINE_SCALE);
     await new Promise((r) => setTimeout(r, 20));
   }
-  expect(outlineStatus(FAMILY)).toBe('ready');
+  expect(outlineStatus(OUTLINE_FAMILY)).toBe('ready');
 }
 
 // For the whole file: the outlines load in `beforeAll`, from a render.
@@ -122,7 +128,8 @@ afterAll(() => releasePainter?.());
 beforeAll(async () => {
   releasePainter = registerNodeShape(TEXT_PAINTER);
   await registerFont(FAMILY, {}, metricsUrl, atlasUrl);
-  registerFontOutlines(FAMILY, {}, ttfUrl);
+  await registerFont(OUTLINE_FAMILY, {}, metricsUrl, atlasUrl);
+  registerFontOutlines(OUTLINE_FAMILY, {}, ttfUrl);
   await loadOutlines();
 });
 
