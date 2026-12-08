@@ -43,7 +43,7 @@ export interface Camera3d {
 /** How a camera's depth is written; see {@link Camera3d.depth}. */
 export type CameraDepth = 'standard' | 'log';
 
-/** Short of vertical: at exactly ±π/2 the eye lands on the up axis and `lookAt` degenerates. */
+/** Short of vertical, so an orbit stops at the pole rather than turning the camera over it. */
 export const MAX_PITCH = Math.PI / 2 - 0.01;
 const Y_UP: Vec3 = { x: 0, y: 1, z: 0 };
 
@@ -105,6 +105,12 @@ export interface CameraBasis {
 
 /** The camera's basis: every reading of where it is and how it is turned goes through this one. */
 export function cameraBasis(camera: Camera3d, worldUp?: Vec3): CameraBasis {
+  return orbitOf(camera, worldUp).basis;
+}
+
+/** The basis, with the eye's offset from the target as the angles give it: far from the world's origin, `eye` less
+ *  `target` rounds away the direction the offset keeps. */
+function orbitOf(camera: Camera3d, worldUp?: Vec3): { basis: CameraBasis; offset: Vec3 } {
   const { target, yaw, pitch, distance } = camera;
   const frame = orbitFrame(worldUp);
   const horizontal = Math.cos(pitch) * distance;
@@ -114,9 +120,9 @@ export function cameraBasis(camera: Camera3d, worldUp?: Vec3): CameraBasis {
     z: horizontal * Math.cos(yaw),
   });
   const eye = { x: target.x + offset.x, y: target.y + offset.y, z: target.z + offset.z };
-  return {
+  const basis = {
     eye,
-    forward: normalize(sub(target, eye)),
+    forward: normalize(scale(offset, -1)),
     right: inFrame(frame, { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) }),
     up: inFrame(frame, {
       x: -Math.sin(yaw) * Math.sin(pitch),
@@ -125,6 +131,13 @@ export function cameraBasis(camera: Camera3d, worldUp?: Vec3): CameraBasis {
     }),
     orbitUp: frame ? frame.y : Y_UP,
   };
+  return { basis, offset };
+}
+
+/** The view matrix for an eye at `eye`, set back from its target by `offset`. It is upright about the basis's own
+ *  up, which stays defined with the eye on the orbit axis, where the orbit axis is parallel to the view. */
+function viewOf(eye: Vec3, offset: Vec3, basis: CameraBasis): Mat4 {
+  return lookAt(eye, sub(eye, offset), basis.up);
 }
 
 /** The eye's world position. */
@@ -134,8 +147,8 @@ export function cameraEye(camera: Camera3d, worldUp?: Vec3): Vec3 {
 
 /** World-to-view matrix, upright about `worldUp`. */
 export function cameraView(camera: Camera3d, worldUp?: Vec3): Mat4 {
-  const { eye, orbitUp } = cameraBasis(camera, worldUp);
-  return lookAt(eye, camera.target, orbitUp);
+  const { basis, offset } = orbitOf(camera, worldUp);
+  return viewOf(basis.eye, offset, basis);
 }
 
 /** World-to-clip matrix for a pane of the given width/height `aspect`. Far from the world's origin a float32 copy of
@@ -160,9 +173,9 @@ export interface CameraFrame {
  *  Relative to the eye the matrix holds no translation, so a float32 copy of it keeps the precision a position near
  *  the eye has, however far both are from the world's origin. */
 export function cameraFrame(camera: Camera3d, aspect: number, worldUp?: Vec3, origin?: Vec3): CameraFrame {
-  const { eye, orbitUp } = cameraBasis(camera, worldUp);
-  const o = origin ?? eye;
-  const view = lookAt(sub(eye, o), sub(camera.target, o), orbitUp);
+  const { basis, offset } = orbitOf(camera, worldUp);
+  const o = origin ?? basis.eye;
+  const view = viewOf(sub(basis.eye, o), offset, basis);
   return {
     origin: o,
     viewProjection: multiply(perspective(camera.fov, aspect, camera.near, camera.far), view),
