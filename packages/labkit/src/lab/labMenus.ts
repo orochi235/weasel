@@ -89,15 +89,15 @@ function itemSections(contributions: readonly LabContribution[], ctx?: LabChrome
       if (Object.keys(menu).length > 0)
         rows[`c-${c.id}`] = pref.group(c.item.label, menu, { as: 'menu' });
     }
-    if (Object.keys(rows).length > 0) sections[`s${n}`] = pref.group('', rows);
+    if (Object.keys(rows).length > 0) sections[`~s${n}`] = pref.group('', rows);
   });
   return sections;
 }
 
 function labMenu({ instruments, addTrial, header, shortcuts, ctx }: LabMenuBarInput): PrefGroup {
-  const children: Children = addTrial ? { add: addRows(instruments) } : {};
+  const children: Children = addTrial ? { '~add': addRows(instruments) } : {};
   const help: Children = shortcuts
-    ? { help: pref.group('', { shortcuts: pref.action(SHORTCUT_SHEET_ID) }) }
+    ? { '~help': pref.group('', { shortcuts: pref.action(SHORTCUT_SHEET_ID) }) }
     : {};
   return pref.group('Lab', { ...children, ...itemSections(header, ctx), ...help }, { as: 'menu' });
 }
@@ -109,12 +109,12 @@ function viewMenu(zoom: boolean, marks: boolean): PrefGroup {
     { as: 'menu' },
   );
   const zoomSection: Children = zoom
-    ? { zoom: pref.group('', { zoom: pref.action('lab.zoom') }) }
+    ? { '~zoom': pref.group('', { zoom: pref.action('lab.zoom') }) }
     : {};
   const marksSection: Children = marks
-    ? { marks: pref.group('', { marks: pref.action(MARKS_COMMAND) }) }
+    ? { '~marks': pref.group('', { marks: pref.action(MARKS_COMMAND) }) }
     : {};
-  return pref.group('View', { ...zoomSection, ...marksSection, theme }, { as: 'menu' });
+  return pref.group('View', { ...zoomSection, ...marksSection, '~theme': theme }, { as: 'menu' });
 }
 
 function merged(
@@ -135,7 +135,8 @@ function merged(
 /**
  * The lab's menu bar as a schema: Lab (add trial and the header's item contributions), then the
  * menus the lab declares, then View (zoom, Marks in a lab whose instruments take marks, and color mode). A declared menu keyed `lab` or `view`
- * adds its rows to the built-in one, after a separator.
+ * adds its rows to the built-in one, after a separator. The built-in menus' own rows are keyed with a leading
+ * `~`, so every declared row keeps the path the menus' `values` and `onChange` know it by.
  */
 export function labMenuBar(input: LabMenuBarInput): PrefGroup {
   const { lab, view, ...rest } = input.declared?.children ?? {};
