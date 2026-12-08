@@ -86,22 +86,65 @@ function windingsAtStart(
   const ax = Float64Array.from(edges, (e) => e.ax), ay = Float64Array.from(edges, (e) => e.ay);
   const bx = Float64Array.from(edges, (e) => e.bx), by = Float64Array.from(edges, (e) => e.by);
   const n = Int32Array.from(edges, (e) => e.n);
+  const bands = bandsOf(ay, by);
   const start = new Float64Array(edges.length);
   rays.forEach((list, v) => {
     if (!list.some((r) => r.out)) return;
     const sorted = sortRays(list);
-    const sectors = sectorWindings(sorted, sectorFacingLeft(sorted), windingLeftOf(ax, ay, bx, by, n, xs[v]!, ys[v]!));
+    const sectors = sectorWindings(sorted, sectorFacingLeft(sorted), windingLeftOf(ax, ay, bx, by, n, bands, xs[v]!, ys[v]!));
     sorted.forEach((r, k) => { if (r.out) start[r.sub] = sectors[leftSector(sorted, k)]!; });
   });
   return start;
 }
 
+/** The edges in each of a stack of horizontal bands, every one whose span of y meets the band, flat
+ *  (`edges` from `first[b]` to `first[b + 1]`): a ray need read only its own band's, where a scan of
+ *  every edge from every vertex made the outline quadratic. */
+interface Bands {
+  y0: number;
+  height: number;
+  first: Int32Array;
+  edges: Int32Array;
+}
+
+function bandsOf(ay: Float64Array, by: Float64Array): Bands {
+  let lo = Infinity, hi = -Infinity, reach = 0;
+  for (let j = 0; j < ay.length; j++) {
+    lo = Math.min(lo, ay[j]!, by[j]!);
+    hi = Math.max(hi, ay[j]!, by[j]!);
+    reach += Math.abs(by[j]! - ay[j]!);
+  }
+  // As many bands as keep the listing within about eight entries an edge: an edge spans its share of
+  // them, one more than its height over theirs.
+  const count = hi > lo ? Math.max(1, Math.min(ay.length >> 2, Math.floor((7 * (hi - lo) * ay.length) / Math.max(reach, Number.MIN_VALUE)))) : 1;
+  const height = hi > lo ? (hi - lo) / count : 1;
+  const band = (y: number): number => Math.min(count - 1, Math.max(0, Math.floor((y - lo) / height)));
+  const first = new Int32Array(count + 1);
+  const each = (fn: (j: number, b: number) => void): void => {
+    for (let j = 0; j < ay.length; j++) {
+      const y0 = ay[j]!, y1 = by[j]!;
+      // A level edge never crosses a level ray.
+      if (y0 === y1) continue;
+      for (let b = band(Math.min(y0, y1)), end = band(Math.max(y0, y1)); b <= end; b++) fn(j, b);
+    }
+  };
+  each((_, b) => { first[b + 1]!++; });
+  for (let b = 0; b < count; b++) first[b + 1]! += first[b]!;
+  const fill = first.slice(0, count);
+  const edges = new Int32Array(first[count]!);
+  each((j, b) => { edges[fill[b]!++] = j; });
+  return { y0: lo, height, first, edges };
+}
+
 /** The winding of the edges just left of `(x, y)`, by a ray from it straight left. */
 function windingLeftOf(
-  ax: Float64Array, ay: Float64Array, bx: Float64Array, by: Float64Array, n: Int32Array, x: number, y: number,
+  ax: Float64Array, ay: Float64Array, bx: Float64Array, by: Float64Array, n: Int32Array, bands: Bands, x: number, y: number,
 ): number {
+  const count = bands.first.length - 1;
+  const b = Math.min(count - 1, Math.max(0, Math.floor((y - bands.y0) / bands.height)));
   let w = 0;
-  for (let j = 0; j < ax.length; j++) {
+  for (let k = bands.first[b]!; k < bands.first[b + 1]!; k++) {
+    const j = bands.edges[k]!;
     const y0 = ay[j]!, y1 = by[j]!;
     if ((y0 > y) === (y1 > y)) continue;
     const x0 = ax[j]!;
