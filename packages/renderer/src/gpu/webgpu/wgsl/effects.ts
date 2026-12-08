@@ -43,3 +43,28 @@ fn effect(in: EffectVaryings) -> vec4f {
   return src * (1.0 - params.u_amount * t * t * (3.0 - 2.0 * t));
 }
 `;
+
+export const DILATE_EFFECT_WGSL = /* wgsl */ `
+struct Params {
+  u_radius: f32,
+}
+@group(1) @binding(0) var<uniform> params: Params;
+
+fn effect(in: EffectVaryings) -> vec4f {
+  let r = params.u_radius;
+  let reach = min(i32(ceil(r + 1.0)), 33);
+  var best = textureSampleLevel(source, source_sampler, in.uv, 0.0);
+  let rim = r + 1.0;
+  for (var dy = -reach; dy <= reach; dy++) {
+    let span = i32(sqrt(max(rim * rim - f32(dy * dy), 0.0)));
+    for (var dx = -span; dx <= span; dx++) {
+      let w = clamp(rim - length(vec2f(f32(dx), f32(dy))), 0.0, 1.0);
+      if (w > 0.0) {
+        let tap = textureSampleLevel(source, source_sampler, in.uv + vec2f(f32(dx), f32(dy)) * kit.texel, 0.0);
+        best = max(best, tap * w);
+      }
+    }
+  }
+  return best;
+}
+`;

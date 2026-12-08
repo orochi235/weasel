@@ -161,6 +161,14 @@ export function Workspace(props: WorkspaceProps): ReactElement {
 
   // On-canvas gradient handles edit one node's one paint; which paint is the side the swatches
   // have focus on.
+  // Kept across renders: a new slot rebuilds the selection overlay, which traces every selected shape's outline again.
+  const layers = useMemo(() => ({
+    paper: { layer: paperLayer, before: 'grid' },
+    ...(grid.layer ? { grid: { layer: grid.layer } } : {}),
+    guides: { layer: rulers.layer, after: 'scene' },
+    modeTint: { layer: workspaceTint, after: 'grid' },
+    selectionOverlay: { outline: { follow: 'shape' } },
+  } as const), [paperLayer, grid.layer, rulers.layer, workspaceTint]);
   const colors = useActivePaints();
   const selectedIds = selection.get();
   const soleSelectedId = selectedIds.length === 1 ? selectedIds[0] : null;
@@ -211,13 +219,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
             modalityHud
             onToolsCreated={props.onToolsCreated}
             snap={snap}
-            layers={{
-              paper: { layer: paperLayer, before: 'grid' },
-              ...(grid.layer ? { grid: { layer: grid.layer } } : {}),
-              guides: { layer: rulers.layer, after: 'scene' },
-              modeTint: { layer: workspaceTint, after: 'grid' },
-              selectionOverlay: { outline: { follow: 'shape' } },
-            }}
+            layers={layers}
             decorationLayer={modality.decorationLayer}
             alphaFor={alphaFor}
             redrawOn={redrawOnScoping}

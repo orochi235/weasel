@@ -9,7 +9,7 @@
  */
 import type { Effect } from './types';
 import { registerEffect } from './types';
-import { BLUR_EFFECT_WGSL, VIGNETTE_EFFECT_WGSL } from '../gpu/webgpu/wgsl/effects';
+import { BLUR_EFFECT_WGSL, DILATE_EFFECT_WGSL, VIGNETTE_EFFECT_WGSL } from '../gpu/webgpu/wgsl/effects';
 
 const BLUR_FRAG = /* glsl */ `#version 300 es
 precision highp float;
@@ -57,8 +57,36 @@ void main() {
 }
 `;
 
+const DILATE_FRAG = /* glsl */ `#version 300 es
+precision highp float;
+in vec2 v_uv;
+uniform sampler2D u_source;
+uniform vec2 u_texel;
+uniform float u_radius;
+out vec4 outColor;
+
+void main() {
+  // A drawn pixel's own square grows by the radius, so a pixel whose center lies
+  // d away is covered by r + 1 - d of it: in full within r, by part past it.
+  float r = u_radius;
+  int reach = min(int(ceil(r + 1.0)), 33);
+  vec4 best = texture(u_source, v_uv);
+  float rim = r + 1.0;
+  for (int dy = -reach; dy <= reach; dy++) {
+    // Only the taps of this row that lie inside the rim.
+    int span = int(sqrt(max(rim * rim - float(dy * dy), 0.0)));
+    for (int dx = -span; dx <= span; dx++) {
+      float w = clamp(rim - length(vec2(dx, dy)), 0.0, 1.0);
+      if (w > 0.0) best = max(best, texture(u_source, v_uv + vec2(dx, dy) * u_texel) * w);
+    }
+  }
+  outColor = best;
+}
+`;
+
 const BLUR = registerEffect('weasel:blur', { glsl: BLUR_FRAG, wgsl: BLUR_EFFECT_WGSL });
 const VIGNETTE = registerEffect('weasel:vignette', { glsl: VIGNETTE_FRAG, wgsl: VIGNETTE_EFFECT_WGSL });
+const DILATE = registerEffect('weasel:dilate', { glsl: DILATE_FRAG, wgsl: DILATE_EFFECT_WGSL });
 
 /**
  * Gaussian blur, as a horizontal pass followed by a vertical one.
@@ -91,4 +119,20 @@ export function vignette(
   { amount, feather = 0.6 }: { amount: number; feather?: number },
 ): Effect[] {
   return [{ program: VIGNETTE, uniforms: { u_amount: amount, u_feather: Math.max(MIN_FEATHER, feather) } }];
+}
+
+/** The most device pixels {@link dilate} grows by; a larger radius draws as this one. */
+export const DILATE_MAX_RADIUS = 32;
+
+/**
+ * Grow what the group drew outward by `radius` device pixels, as a round pen
+ * would: each pixel takes, channel by channel, the most of anything drawn
+ * within the radius. One color grows into a halo of itself; several meet
+ * where each is strongest. Antialiased at a fractional radius; a radius that
+ * is not finite or not positive draws as a copy, and one past
+ * {@link DILATE_MAX_RADIUS} as that.
+ */
+export function dilate({ radius: asked }: { radius: number }): Effect[] {
+  const radius = Number.isFinite(asked) ? Math.min(Math.max(asked, 0), DILATE_MAX_RADIUS) : 0;
+  return [{ program: DILATE, uniforms: { u_radius: radius }, reach: Math.ceil(radius + 1) }];
 }

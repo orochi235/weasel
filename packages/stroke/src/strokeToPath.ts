@@ -2,16 +2,17 @@
  * A stroke as geometry: the region its ink covers, as a fillable path.
  *
  * The ribbon the renderer draws already has the joins, caps, dashes, and
- * marker trims; unioning its triangles gives the silhouette with every
+ * marker trims. Its outline is read off the same pieces, as rings that wind
+ * once round each, and their nonzero union gives the silhouette with every
  * self-overlap resolved, so the outline and the drawn stroke cannot disagree.
  */
 import type { Stroke } from '@weasel-js/paint';
 import { invert, transformPath, type Affine, type Path, type PolygonPath } from '@weasel-js/geom';
-import { pathIntersect, pathSubtract, pathUnion, trianglesToPath } from '@weasel-js/geom/booleans';
+import { pathIntersect, pathSubtract, pathUnion, ringsToPath } from '@weasel-js/geom/booleans';
 import { strokeInsets } from './markerInset';
 import { strokeAtScale } from './strokeAtScale';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
-import { ribbonAligns, tessellateStroke, widthHasInk } from './tessellate/stroke';
+import { ribbonAligns, strokeOutlineRings, widthHasInk } from './tessellate/stroke';
 import { markerHeads } from './markerHeads';
 import type { MarkerPaint } from './strokeMarkers';
 
@@ -73,10 +74,9 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
   // ribbon twice as wide, cut to the side of the path it belongs on.
   const cut = !ribbonAligns(path, sized);
   const ribbonStroke = cut ? alignedRibbonStroke(sized) : sized;
-  const mesh = tessellateStroke(path, ribbonStroke, {
+  let ribbon = ringsToPath(strokeOutlineRings(path, ribbonStroke, {
     flattenTolerance: tolerance, startInset: insets.start, endInset: insets.end,
-  });
-  let ribbon = trianglesToPath(mesh.vertices, mesh.indices);
+  }));
   if (cut) ribbon = align === 'inner' ? pathIntersect(ribbon, path) : pathSubtract(ribbon, path);
 
   const heads: PolygonPath[] = [];

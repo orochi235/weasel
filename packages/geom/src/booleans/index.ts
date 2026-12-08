@@ -12,6 +12,7 @@ export {
 } from './ops';
 export type { FaceNeighbor } from './curveFaces';
 export { trianglesToPath } from './trianglesToPath';
+export { ringsToPath } from './ringsToPath';
 export { pathToMultiPolygon, multiPolygonToPath } from './adapter';
 export type { Pair, Ring, Polygon, MultiPolygon, PathToMultiPolygonOptions } from './adapter';
 export { splitPathBySegment, splitPathByPolyline, snipPathByPolyline, type SplitBySegmentOptions } from './splitBySegment';

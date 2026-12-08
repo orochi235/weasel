@@ -12,9 +12,8 @@ import {
 } from '@weasel-js/geom';
 import { multiPolygonToPath, pathToMultiPolygon, pathUnion } from '@weasel-js/geom/booleans';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { CommandStroke } from '@weasel-js/paint';
-import { isNodeHidden, sceneLayerPaintedFrom, type DrawnBoundsScene, type NodeId, type View } from '@weasel-js/core';
-import { edgeOfReach, inkReachOf, shapeOutlineCommands, type EdgeCache, type ShapeOutlineReads } from './shapeOutline';
+import { isNodeHidden, sceneLayerPaintedFrom, type DrawnBoundsScene, type NodeId } from '@weasel-js/core';
+import { edgeOfReach, inkReachOf, type EdgeCache, type ShapeOutlineReads } from './shapeOutline';
 
 /** A shapes scene a mask can read: paint order and a version to key on. */
 export type MaskScene = DrawnBoundsScene & Required<Pick<DrawnBoundsScene, 'renderOrderNodes' | 'getVersion'>>;
@@ -120,7 +119,7 @@ interface HeldMask {
   generation: number;
   scale: number;
   layers: string;
-  edge: Path;
+  inked: Rect;
   clip: MaskClips | null;
   occluders: readonly string[];
 }
@@ -132,29 +131,29 @@ interface HeldMask {
  * is kept as the outliner keeps an edge.
  */
 export function createOutlineMasker(): {
-  /** The clip for each of `edges`, the outline of the id at the same index in
-   *  `ids`, or `null` where nothing covers it. `reachPx` is how far the stroke
-   *  reaches past its edge on screen. */
-  clips(ids: readonly string[], edges: readonly Path[], reads: MaskReads, scale: number, reachPx: number): (MaskClips | null)[];
+  /** The clip for the outline of each of `ids`, whose ink lies within the
+   *  world rect at the same index in `areas`, or `null` where nothing covers
+   *  it. `reachPx` is how far the stroke reaches past its edge on screen. */
+  clips(ids: readonly string[], areas: readonly Rect[], reads: MaskReads, scale: number, reachPx: number): (MaskClips | null)[];
 } {
   const held = new Map<string, HeldMask>();
   const regions: EdgeCache = new Map();
   return {
-    clips(ids, edges, reads, scale, reachPx) {
+    clips(ids, areas, reads, scale, reachPx) {
       const version = reads.scene.getVersion();
       const generation = reads.scene.overrides?.getGeneration() ?? 0;
       const layers = paintedKey(reads);
       let rebuilt = false;
       const out = ids.map((id, i) => {
-        const edge = edges[i]!;
+        const inked = areas[i]!;
         const h = held.get(id);
         if (h && h.version === version && h.generation === generation && h.scale === scale
-          && h.layers === layers && h.edge === edge) return h.clip;
+          && h.layers === layers && sameRect(h.inked, inked)) return h.clip;
         rebuilt = true;
-        const area = growRect(boundsOfPath(edge), (reachPx + 1) / scale);
+        const area = growRect(inked, (reachPx + 1) / scale);
         const found = occludersOf(id, area, reads, scale, regions);
         const clip = masksOf(found.regions, area, scale);
-        held.set(id, { version, generation, scale, layers, edge, clip, occluders: found.ids });
+        held.set(id, { version, generation, scale, layers, inked, clip, occluders: found.ids });
         return clip;
       });
       if (rebuilt || held.size > ids.length) prune(held, regions, ids);
@@ -162,6 +161,9 @@ export function createOutlineMasker(): {
     },
   };
 }
+
+const sameRect = (a: Rect, b: Rect): boolean =>
+  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
 function paintedKey(reads: MaskReads): string {
   if (!reads.paints) return '';
@@ -182,20 +184,25 @@ export function viewPaints(data: unknown, scene: DrawnBoundsScene): Pick<MaskRea
   return { paints: sceneLayerPaintedFrom(data, scene.layers.map((l) => ({ id: l.id, visible: true }))) };
 }
 
-/** The outline commands for `traced`'s paths: those nothing covers in one
- *  group, and each covered one in a group of its own under its outside clip,
- *  then, with `hidden` over 0, again at that alpha under its inside one. */
+/** Outline commands for `count` outlines, `draw` making those of the indices
+ *  it is given under a clip: those nothing covers in one group, and each
+ *  covered one under its outside clip, then, with `hidden` over 0, again at
+ *  that alpha under its inside one. */
 export function maskedOutlineCommands(
-  traced: { paths: readonly Path[] }, stroke: CommandStroke, view: View, clips: readonly (MaskClips | null)[], hidden = 0,
+  count: number,
+  draw: (which: readonly number[], clip?: Path) => DrawCommand[],
+  clips: readonly (MaskClips | null)[],
+  hidden = 0,
 ): DrawCommand[] {
-  const open = traced.paths.filter((_, i) => clips[i] == null);
-  const out = shapeOutlineCommands(open, stroke, view);
-  traced.paths.forEach((path, i) => {
+  const open: number[] = [];
+  for (let i = 0; i < count; i++) if (clips[i] == null) open.push(i);
+  const out = draw(open);
+  for (let i = 0; i < count; i++) {
     const clip = clips[i];
-    if (!clip) return;
-    out.push(...shapeOutlineCommands([path], stroke, view, clip.outside));
-    if (hidden > 0) out.push({ kind: 'group', alpha: Math.min(1, hidden), children: shapeOutlineCommands([path], stroke, view, clip.inside) });
-  });
+    if (!clip) continue;
+    out.push(...draw([i], clip.outside));
+    if (hidden > 0) out.push({ kind: 'group', alpha: Math.min(1, hidden), children: draw([i], clip.inside) });
+  }
   return out;
 }
 

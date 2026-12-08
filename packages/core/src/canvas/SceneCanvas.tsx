@@ -7,7 +7,8 @@
  * as-is — the internal tool registry is ignored in that case.
  */
 import { createActiveModeReader } from '@weasel-js/modes';
-import { useLatest } from '@weasel-js/react';
+import { useLatest, useStableByContent } from '@weasel-js/react';
+import { deepEqual } from '@weasel-js/registry';
 import { DepRank, InputScope, useActionsRegistry } from '@weasel-js/routing/react';
 import type { NodeId, Scene } from 'core/scene/types';
 import { useCanvasCamera } from './SceneCanvas/useCanvasCamera';
@@ -103,7 +104,9 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   useMagnificationCheck(scene as Scene<unknown, string, unknown>);
 
   const frameColor = useChromeColor(internalCanvasRef, ENTERED_FRAME_TOKEN, ENTERED_FRAME_COLOR);
-  const layers = useStandInLayers(scene, internalCanvasRef, props.layers);
+  // An inline `layers` object is new each render; a new one rebuilds the overlays, which drops their caches.
+  const givenLayers = useStableByContent(props.layers, deepEqual);
+  const layers = useStandInLayers(scene, internalCanvasRef, givenLayers);
   const layered = useSceneCanvasLayers({
     layers, presetLayers: enabled.layers, targetScale: deviceProfile.targetScale, scene, adapter, poseDescriptor: descriptor,
     enteredGroup: picking.enteredGroup, frameColor, alphaFor: props.alphaFor, paintOverrides: props.animator, boundsOf, planeOfNode,

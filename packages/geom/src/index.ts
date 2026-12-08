@@ -159,6 +159,7 @@ export {
 } from './pathHitTest';
 export { transformCoords } from './affine';
 export { fitAffine } from './affineFit';
+export { pathMapFor, isPathMove } from './paths/pathMap';
 export { circlePath, squarePath, rectMarkerPath, roundRectPath } from './paths/markers';
 export {
   countPathAnchors, pathToAnchors, anchorsToPath, isAnchorSmooth, segmentEnds, isStraightSegment,
