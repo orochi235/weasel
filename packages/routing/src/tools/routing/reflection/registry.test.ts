@@ -214,6 +214,12 @@ describe('routesForSpec', () => {
     expect(routeToSpec(parseRoute(route!))).toMatchObject({ kind: 'key', key: '*' });
   });
 
+  it('leaves out a route that would read back as another binding', () => {
+    expect(routesForSpec({ kind: 'click', target: 'kind:rating+shift' })).toEqual([]);
+    expect(routesForSpec({ kind: 'click', target: 'kind:vendor@2' })).toEqual([]);
+    expect(routesForSpec({ kind: 'click', target: 'kind:rating' })).toEqual(['[*:*] click => kind:rating']);
+  });
+
   it('routes an empty phase list as the unrestricted phase, as the matcher reads it', () => {
     expect(routesForSpec({ kind: 'click', phase: [] } as GestureSpec)).toEqual(['[*:*] click']);
   });

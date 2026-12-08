@@ -1,7 +1,7 @@
 import type { GestureSpec, ModSpec, PhaseSpec, TargetSpec } from '../ui/spec';
 import { parseTargetSpec } from '../ui/match';
 import { formatRoute, type ParsedRoute } from './routeGrammar';
-import { keyRouteToSpec, parseKeyRoute } from './keyRouteGrammar';
+import { keyArgRoute, keyRouteToSpec } from './keyRouteGrammar';
 import { specKindForRouteGesture } from './specKinds';
 
 /**
@@ -80,10 +80,7 @@ export function routeToSpec(parsed: ParsedRoute): GestureSpec {
     case 'key':
     case 'keyHeld': {
       if (arg === undefined) return fail('a key spec needs a concrete key');
-      const keyRoute = parseKeyRoute(arg);
-      const twice = keyRoute.optionalMods.find((m) => parsed.modifiers[m] !== undefined);
-      if (twice) fail(`the key route and the mod slot both name ${twice}`);
-      return withMods({ ...keyRouteToSpec(keyRoute), kind });
+      return withMods({ ...keyRouteToSpec(keyArgRoute(arg, parsed.modifiers)), kind });
     }
     case 'multiTouch':
     case 'multiTouchTap':

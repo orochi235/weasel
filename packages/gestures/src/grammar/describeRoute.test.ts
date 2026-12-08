@@ -61,14 +61,14 @@ describe('describeRoute — modifiers', () => {
       .replace(/, while .*$/, '');
 
   it('reads a pointer gesture with no, one, two and three modifiers', () => {
-    expect(action('[initial] drag')).toBe('the user drags anywhere');
-    expect(action('[initial] drag +alt')).toBe('the user Alt-drags anywhere');
+    expect(action('[initial] drag')).toBe('the user drags anywhere with the primary button');
+    expect(action('[initial] drag +alt')).toBe('the user Alt-drags anywhere with the primary button');
     expect(action('[initial] drag(middle)')).toBe('the user drags anywhere with the middle button');
     expect(action('[initial] drag(secondary)')).toBe('the user drags anywhere with the secondary button');
     expect(action('[initial] drag(*)')).toBe('the user drags anywhere with any button');
-    expect(action('[initial] drag +mod +alt')).toBe('the user holds Mod and Alt and drags anywhere');
+    expect(action('[initial] drag +mod +alt')).toBe('the user holds Mod and Alt and drags anywhere with the primary button');
     expect(action('[initial] drag +mod +shift +alt')).toBe(
-      'the user holds Mod, Shift, and Alt and drags anywhere',
+      'the user holds Mod, Shift, and Alt and drags anywhere with the primary button',
     );
   });
 
@@ -80,8 +80,9 @@ describe('describeRoute — modifiers', () => {
     expect(action('[initial] doubleClick +mod +alt')).toBe('the user holds Mod and Alt and double-clicks anywhere');
     expect(action('[initial] pointerDown +shift +alt')).toBe('the user holds Shift and Alt and presses anywhere');
     expect(action('[initial] contextMenu +ctrl +meta')).toBe(
-      'the user holds Ctrl and Meta and opens the context menu anywhere',
+      'the user holds Ctrl and Meta and right-clicks anywhere',
     );
+    expect(action('[initial] contextMenu => empty')).toBe('the user right-clicks on empty canvas');
     expect(action('[initial] longPress')).toBe('the user long-presses anywhere');
     expect(action('[initial] longPress +shift +alt')).toBe('the user holds Shift and Alt and long-presses anywhere');
     expect(action('[initial] wheel(up) +mod +shift')).toBe('the user holds Mod and Shift and scrolls up anywhere');
@@ -110,7 +111,7 @@ describe('describeRoute — modifiers', () => {
 
   it('keeps optional modifiers in their own clause', () => {
     expect(describeRoute(parseRoute('[initial] drag +mod ?shift'))).toBe(
-      'Fires when the user Mod-drags anywhere, while the tool is idle (Shift optional).',
+      'Fires when the user Mod-drags anywhere with the primary button, while the tool is idle (Shift optional).',
     );
   });
 });
@@ -127,6 +128,16 @@ describe('describeRoute — hover', () => {
     expect(describeRoute(parseRoute('[initial] hover ?held'))).toContain('moves the pointer anywhere whether or not a button is held, while');
     expect(describeRoute(parseRoute('[initial] hover +held'))).toContain('moves the pointer anywhere with a button held, while');
   });
+
+  it('holds a leave to its button rule only where the pointer stays on the surface, as the matcher does', () => {
+    expect(describeRoute(parseRoute('[*:*] hover(leave) +held'))).toBe('Fires when the user moves the pointer off the surface.');
+    expect(describeRoute(parseRoute('[*:*] hover(leave) => kind:rect +held'))).toBe(
+      'Fires when the user moves the pointer off a rect, with a button held unless it leaves the surface.',
+    );
+    expect(describeRoute(parseRoute('[*:*] hover(leave) => kind:rect ?held'))).toBe(
+      'Fires when the user moves the pointer off a rect whether or not a button is held.',
+    );
+  });
 });
 
 
@@ -139,5 +150,23 @@ describe('describeRoute — target forms', () => {
     expect(on('kind:ellipse:selected')).toContain('clicks on a selected ellipse,');
     expect(on('affordance:handle:nw')).toContain('clicks on the handle:nw affordance,');
     expect(describeRoute(parseRoute('[initial] hover(leave) => kind:image'))).toContain('off an image');
+  });
+});
+
+describe('describeRoute — phases', () => {
+  it('reads the any-tool idle phase as no tool mid-gesture, as the matcher does', () => {
+    expect(describeRoute(parseRoute('[*:initial] keyDown(Delete)'))).toBe(
+      'Fires when the user presses Delete, while no tool is mid-gesture.',
+    );
+    expect(describeRoute(parseRoute('[*:engaged] keyDown(Delete)'))).toBe(
+      'Fires when the user presses Delete, while any tool is mid-gesture.',
+    );
+  });
+
+  it('names no phase for a route that fires whatever the tools are doing', () => {
+    expect(describeRoute(parseRoute('[*:*] keyDown(Escape)'))).toBe('Fires when the user presses Escape.');
+    expect(describeRoute(parseRoute('[initial,rect:*] click'))).toBe('Fires when the user clicks anywhere.');
+    expect(describeRoute(parseRoute('[*:*] keyDown(z?shift)'))).toBe('Fires when the user presses z (Shift optional).');
+    expect(describeRoute(parseRoute('[*] click'))).toBe('Fires when the user clicks anywhere, while the tool is in any phase.');
   });
 });

@@ -29,6 +29,11 @@ describe('parseKeyRoute', () => {
     expect(() => parseKeyRoute('ArrowDown?shift?shift')).toThrow(/duplicate optional modifier/i);
   });
 
+  it('reads "*" as the wildcard everywhere, so it never names the asterisk key', () => {
+    expect(() => parseKeyRoute('*?shift')).toThrow(/Asterisk/);
+    expect(parseKeyRoute('Asterisk?shift')).toEqual({ key: 'Asterisk', optionalMods: ['shift'] });
+  });
+
   it('rejects empty key', () => {
     expect(() => parseKeyRoute('')).toThrow(/empty/i);
   });

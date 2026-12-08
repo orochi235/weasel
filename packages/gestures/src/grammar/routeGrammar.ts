@@ -8,7 +8,7 @@
  *   channel     = '&' | '*' | toolId                   -- '&' = the binding's own tool
  *   phaseValue  = 'initial' | 'engaged' | '*'
  *   argSlot     = '(' argValue ')'                     -- whitespace inside parens is significant;
- *                                                      -- the slot closes at a ')' before WS, a sigil, '=' or the end
+ *                                                      -- the slot closes at the first ')' that a target, a sigil or the end follows
  *   targetSlot  = '=>' WS targetValue                  -- omitted slot defaults to '*' for hasTarget
  *   modSlot     = modAtom (WS modAtom)*
  *   modAtom     = sigil (modName | 'held')
@@ -29,9 +29,12 @@
  *   [*] click => empty                         -- self, any phase
  *   [*:*] drag(middle)                         -- a middle-button drag, any tool, any phase
  */
-import { getGestureDescriptor, isKnownGestureName, type GestureName } from './gestures';
+import { getGestureDescriptor, isKeyGesture, isKnownGestureName, type GestureName } from './gestures';
+import { keyArgRoute } from './keyRouteGrammar';
+import { MOD_NAME_SET, VALID_MOD_NAMES, type ModifierKey } from './modifierNames';
 import type { RoutePhase } from '../ui/phase';
-import { sameList } from '@weasel-js/registry';
+
+export { MOD_NAME_SET, VALID_MOD_NAMES, type ModifierKey };
 
 /** Channel reference for a phase atom. `'&'` = the binding's own tool;
  *  `'*'` = any tool; otherwise a registered tool id. */
@@ -64,12 +67,6 @@ export const RESERVED_ID_NAMES: ReadonlySet<string> = new Set([
  *  `ParsedModifiers` map means "must not be held" (the strict default). */
 export type ModRequirement = 'required' | 'optional';
 
-/** Canonical modifier names accepted in the modSlot, in canonical order. */
-export const VALID_MOD_NAMES = ['mod', 'shift', 'alt', 'ctrl', 'meta'] as const;
-
-/** A single modifier name accepted in the modSlot. */
-export type ModifierKey = (typeof VALID_MOD_NAMES)[number];
-
 /** Parsed-form modifiers — structured map; absent keys are implicitly
  *  forbidden. Empty object = "no modifiers held". */
 export type ParsedModifiers = Partial<Record<ModifierKey, ModRequirement>>;
@@ -81,11 +78,6 @@ export const RESERVED_SIGILS: ReadonlySet<string> = new Set(['!', '@', '#', '$',
 
 /** Active (parseable) sigils today: `+` required, `?` optional. */
 export const ACTIVE_SIGILS: ReadonlySet<string> = new Set(['+', '?']);
-
-/** Runtime membership test for {@link ModifierKey}, for validating a modifier
- *  name that arrives as a plain string. */
-const MOD_NAME_SET: ReadonlySet<string> = new Set(VALID_MOD_NAMES);
-export { MOD_NAME_SET };
 
 /** v3 parsed-route shape. */
 export interface ParsedRoute {
@@ -201,19 +193,23 @@ export function parseRoute(input: string): ParsedRoute {
     modifiers[name as ModifierKey] = sigil === '+' ? 'required' : 'optional';
     rest = rest.slice(nameMatch[0].length).trimStart();
   }
+  if (arg !== undefined && arg !== '*' && isKeyGesture(gestureName)) {
+    try { keyArgRoute(arg, modifiers); } catch (e) { throw new Error(`invalid route (${(e as Error).message}): ${input}`); }
+  }
 
   return { phases, gesture: gestureName, arg, target, modifiers, ...(held ? { held } : {}) };
 }
 
 /** The index of the `)` closing the arg slot that opens `rest`: the first one
- *  the route could go on from, so a `)` inside the slot is the arg's own. An
- *  empty slot is never valid, so a `)` straight after the `(` closes it only
- *  when no later one could: `keyDown()?shift)` is the `)` key, optional Shift. */
+ *  the route could go on from, its next word a target, a modifier, or the end,
+ *  so a `)` inside the slot is the arg's own: `carry(A (B) C)` is the type
+ *  `A (B) C`. An empty slot is never valid, so a `)` straight after the `(`
+ *  closes it only when no later one could: `keyDown()?shift)` is the `)` key,
+ *  optional Shift. */
 function argClose(rest: string): number {
   let first = -1;
   for (let i = rest.indexOf(')'); i >= 0; i = rest.indexOf(')', i + 1)) {
-    const next = rest[i + 1];
-    if (next !== undefined && !/[\s+?=]/.test(next)) continue;
+    if (!/^\s*(?:[+?=]|$)/.test(rest.slice(i + 1))) continue;
     if (i > 1) return i;
     first = i;
   }
@@ -236,7 +232,8 @@ function parsePhaseAtom(raw: string, input: string): PhaseAtom {
   // Split on the last channel/phase separator: a phase holds no ':', and a tool id may (`stencil:box`).
   // `parts.length === 1` is the bare-phase shorthand (channel defaults to '&').
   const at = raw.lastIndexOf(':');
-  const parts = at === -1 ? [raw] : [raw.slice(0, at), raw.slice(at + 1)];
+  // A tool id has no edge whitespace (`defineTool` refuses it), so space around the colon is the route's own.
+  const parts = at === -1 ? [raw] : [raw.slice(0, at).trimEnd(), raw.slice(at + 1).trimStart()];
   if (parts.length === 1) {
     const phase = parts[0]!;
     if (!VALID_PHASES.has(phase)) {
@@ -248,7 +245,7 @@ function parsePhaseAtom(raw: string, input: string): PhaseAtom {
   const channel = parts[0]!;
   const phase = parts[1]!;
   if (channel === '') {
-    throw new Error(`invalid route (empty channel before ":" in "${raw}"): ${input}`);
+    throw new Error(`invalid route (empty channel before ":" in "${raw}"; write "${phase}" for the binding's own tool): ${input}`);
   }
   if (!VALID_PHASES.has(phase)) {
     throw new Error(`invalid route (unknown phase "${phase}" in "${raw}"): ${input}`);
@@ -270,76 +267,6 @@ function parsePhaseAtom(raw: string, input: string): PhaseAtom {
 export function formatPhaseAtom(a: PhaseAtom): string {
   if (a.channel === '&') return a.phase;
   return `${a.channel}:${a.phase}`;
-}
-
-/** Visual-collapse pass: given a list of route strings, fold pairs that
- *  differ ONLY in `shift` presence (one has `+shift`, the other doesn't,
- *  everything else identical) into a single route with `?shift`.
- *
- *  Preserves input order — the first member of each fold-pair holds the
- *  position; the second is dropped. Does NOT fold other modifier
- *  pairs (alt/ctrl/meta/mod) — those tend to carry meaning across the
- *  same key.
- */
-export function collapseShiftPairs(routes: readonly string[]): string[] {
-  if (routes.length < 2) return [...routes];
-  const parsed = routes.map((r) => ({ raw: r, p: parseRoute(r) }));
-  const consumed = new Set<number>();
-  const out: string[] = [];
-  for (let i = 0; i < parsed.length; i++) {
-    if (consumed.has(i)) continue;
-    const a = parsed[i]!;
-    // Look ahead for a twin: same gesture/arg/target/phases/mods-except-shift.
-    let twinIndex = -1;
-    for (let j = i + 1; j < parsed.length; j++) {
-      if (consumed.has(j)) continue;
-      const b = parsed[j]!;
-      if (isShiftTwin(a.p, b.p)) { twinIndex = j; break; }
-    }
-    if (twinIndex < 0) { out.push(a.raw); continue; }
-    consumed.add(twinIndex);
-    // Emit the union with shift marked optional.
-    const folded: ParsedRoute = {
-      ...a.p,
-      modifiers: { ...withoutShift(a.p.modifiers), shift: 'optional' },
-    };
-    out.push(formatRoute(folded));
-  }
-  return out;
-}
-
-function isShiftTwin(a: ParsedRoute, b: ParsedRoute): boolean {
-  if (a.gesture !== b.gesture) return false;
-  if (a.held !== b.held) return false;
-  if (a.arg !== b.arg) return false;
-  if (a.target !== b.target) return false;
-  if (!samePhases(a.phases, b.phases)) return false;
-  // Exactly one must have shift required; the other must lack shift.
-  const aShift = a.modifiers.shift;
-  const bShift = b.modifiers.shift;
-  const aHas = aShift === 'required';
-  const bHas = bShift === 'required';
-  if (!(aHas !== bHas)) return false;       // one and only one has shift
-  if (aShift === 'optional' || bShift === 'optional') return false;  // already optional
-  // Every other modifier must match exactly.
-  for (const name of VALID_MOD_NAMES) {
-    if (name === 'shift') continue;
-    if (a.modifiers[name] !== b.modifiers[name]) return false;
-  }
-  return true;
-}
-
-function samePhases(
-  a: readonly PhaseAtom[],
-  b: readonly PhaseAtom[],
-): boolean {
-  return sameList(a, b, (x, y) => x.channel === y.channel && x.phase === y.phase);
-}
-
-function withoutShift(m: ParsedModifiers): ParsedModifiers {
-  const { shift: _shift, ...rest } = m;
-  void _shift;
-  return rest;
 }
 
 const MOD_ORDER: readonly ModifierKey[] = ['mod', 'shift', 'alt', 'ctrl', 'meta'];

@@ -9,7 +9,9 @@
  * grammar only widens which events match, never narrows.
  */
 import type { KeySpec, ModSpec } from '../ui/spec';
-import { VALID_MOD_NAMES, type ModifierKey } from './routeGrammar';
+import { VALID_MOD_NAMES, type ModifierKey } from './modifierNames';
+import { isKeyGesture } from './gestures';
+import type { ParsedModifiers, ParsedRoute } from './routeGrammar';
 
 /** An optional modifier in a key route — the same set as the canonical
  *  {@link ModifierKey}. */
@@ -24,12 +26,14 @@ export interface ParsedKeyRoute {
 }
 
 /** Parse the `arg` slot of a `keyDown` / `keyUp` route. Throws on an empty
- *  key, an unrecognized optional modifier, or a repeated one. */
+ *  key, the `*` wildcard (the asterisk key is `Asterisk`), an unrecognized
+ *  optional modifier, or a repeated one. */
 export function parseKeyRoute(input: string): ParsedKeyRoute {
   // A leading '?' is the question-mark key; the modifiers follow it.
   const key = input.startsWith('?') ? '?' : input.split('?')[0]!;
   const rest = input.slice(key.length);
   if (!key) throw new Error(`invalid key route (empty key): ${input}`);
+  if (key === '*') throw new Error(`invalid key route ("*" is any key, which needs no key route; the asterisk key is "Asterisk"): ${input}`);
   if (rest !== '' && !rest.startsWith('?')) throw new Error(`invalid key route (expected "?" after the key): ${input}`);
   const mods = rest === '' ? [] : rest.slice(1).split('?');
   const seen = new Set<string>();
@@ -39,6 +43,15 @@ export function parseKeyRoute(input: string): ParsedKeyRoute {
     seen.add(m);
   }
   return { key, optionalMods: mods as OptionalMod[] };
+}
+
+/** Parse a key gesture's arg as its key route, refusing one that names a
+ *  modifier the route's mod slot also names: `keyDown(z?shift) +shift`. */
+export function keyArgRoute(arg: string, modifiers: ParsedModifiers): ParsedKeyRoute {
+  const r = parseKeyRoute(arg);
+  const twice = r.optionalMods.find((m) => modifiers[m] !== undefined);
+  if (twice) throw new Error(`the key route and the mod slot both name ${twice}: ${arg}`);
+  return r;
 }
 
 /** Render a parsed key route back to its canonical source form. Round-trips
@@ -76,4 +89,19 @@ export function keyRouteToSpec(r: ParsedKeyRoute): KeySpec {
   const spec: KeySpec = { kind: 'key', key: eventKeyName(r.key) };
   if (Object.keys(mods).length > 0) spec.mods = mods;
   return spec;
+}
+
+/** A route's arg, undefined for the `'*'` wildcard `parseRoute` fills in for an
+ *  omitted slot, and its modifiers; for a key gesture, the arg's key route is
+ *  split, its key kept as the arg and its optional modifiers folded into the
+ *  route's own. A key route that does not parse is read as the key itself. */
+export function foldKeyRoute(parsed: ParsedRoute): { arg: string | undefined; modifiers: ParsedModifiers } {
+  const arg = parsed.arg === '*' ? undefined : parsed.arg;
+  if (arg === undefined || !isKeyGesture(parsed.gesture)) return { arg, modifiers: parsed.modifiers };
+  let keyRoute: ParsedKeyRoute;
+  try { keyRoute = parseKeyRoute(arg); } catch { return { arg, modifiers: parsed.modifiers }; }
+  const modifiers: ParsedModifiers = { ...parsed.modifiers };
+  for (const m of keyRoute.optionalMods) modifiers[m] ??= 'optional';
+  const named = keyRouteName(eventKeyName(keyRoute.key));
+  return { arg: named === eventKeyName(keyRoute.key) ? keyRoute.key : named, modifiers };
 }

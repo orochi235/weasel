@@ -123,7 +123,7 @@ matchSpec(shiftClick, spec, false);                       // true
 matchSpec({ ...shiftClick, shiftKey: false }, spec, false); // false: shift is required
 
 describeRoute(parseRoute('[initial] drag +mod ?shift'));
-// 'Fires when the user Mod-drags anywhere, while the tool is idle (Shift optional).'
+// 'Fires when the user Mod-drags anywhere with the primary button, while the tool is idle (Shift optional).'
 ```
 
 Modifier matching is strict. A modifier the spec does not mention must not be

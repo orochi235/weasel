@@ -49,8 +49,8 @@ comma-separated list of atoms, and the route matches when any one of them does.
 | `*:initial` | No tool is mid-gesture. |
 | `*:*` | Always. |
 
-An atom with no tool id before the colon refers to the tool that owns the
-binding. A binding that belongs to no tool has no "own tool", so `[initial]`,
+A bare phase, with no tool id and no colon (`initial`, not `:initial`), refers
+to the tool that owns the binding. A binding that belongs to no tool has no "own tool", so `[initial]`,
 `[engaged]`, and `[*]` never match for it. Write `[*:*]` for a route that
 should not depend on phase at all.
 
@@ -60,9 +60,9 @@ should not depend on phase at all.
 |---|---|---|---|
 | `click` | Press and release without moving past the drag threshold | none | yes |
 | `doubleClick` | Two clicks close together in time and place | none | yes |
-| `drag` | Press, then movement past the drag threshold | none | yes |
+| `drag` | Press, then movement past the drag threshold | the button: `primary` (the default), `middle`, `secondary`, or `*` | yes |
 | `pointerDown` | The press itself, before it is known to be a click or a drag | none | yes |
-| `hover` | Pointer movement with no button held | none | yes |
+| `hover` | Pointer movement with no button held | `move` (the default) or `leave` | yes |
 | `contextMenu` | Right-click | none | yes |
 | `longPress` | A touch or pen held still | none | yes |
 | `wheel` | Scroll wheel or trackpad scroll | `up`, `down`, or `*` | yes |
@@ -70,8 +70,8 @@ should not depend on phase at all.
 | `keyDown` | A keystroke | a key name | no |
 | `keyHeld` | A key going down, to be held | a key name | no |
 | `keyUp` | A key release | a key name | no |
-| `multiTouch` | Several fingers down and moving | `2`, `3`, or `4` | no |
-| `multiTouchTap` | Several fingers down and up in place | `2`, `3`, or `4` | no |
+| `multiTouch` | Several fingers down and moving | a finger count, `2` through `10` | no |
+| `multiTouchTap` | Several fingers down and up in place | a finger count, `2` through `10` | no |
 | `drop` | External content dropped on the canvas | MIME globs | no |
 | `paste` | External content pasted | MIME globs | no |
 

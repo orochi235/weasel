@@ -1,5 +1,5 @@
 import { getGestureDescriptor, type GestureName } from './gestures';
-import { eventKeyName, keyRouteName, parseKeyRoute, type ParsedKeyRoute } from './keyRouteGrammar';
+import { foldKeyRoute } from './keyRouteGrammar';
 import type { ParsedRoute, PhaseAtom, ParsedModifiers, ModifierKey } from './routeGrammar';
 import { parseTargetSpec } from '../ui/matchTarget';
 import type { TargetSpec } from '../ui/spec';
@@ -24,7 +24,7 @@ export const ROUTE_FIELD_DEFINITIONS = {
   gesture: 'The class of input event that triggers this route: a click, a drag, a keystroke, a wheel turn, content dropped or pasted, and so on.',
   arg: 'Sub-class of the gesture: the button of a drag, the direction of a wheel or pinch, the key of a keystroke, the finger count of a multitouch, the MIME globs of a drop, carry or paste, whether a hover moves or leaves. Other gestures have no arg slot.',
   target: 'Which hit-test result the gesture must land on. `*` matches any target; `empty` matches the empty canvas; `selected-body` and `unselected-body` match the body of a selected or unselected node; `kind:<kind>` matches a node of that kind, and `kind:<kind>:selected` only a selected one; `affordance:<kind>` matches an affordance such as a resize handle.',
-  modifiers: 'Modifier keys the user must hold (`+key`) or may optionally hold (`?key`) for this route to match. Unlisted modifiers must not be held.',
+  modifiers: 'Modifier keys the user must hold (`+key`) or may optionally hold (`?key`) for this route to match. `mod` is the platform key, Meta on macOS and Ctrl elsewhere, and lists that key: where it and the key\'s own entry differ, the stricter holds, so `+mod ?ctrl` requires Ctrl off macOS. Unlisted modifiers must not be held.',
 } as const;
 
 /** The slots of a parsed route that `ROUTE_FIELD_DEFINITIONS` explains. */
@@ -88,7 +88,17 @@ function leftClause(target: string | undefined): string {
   return `off ${targetNoun(target)}`;
 }
 
+/** What a hover route asks of the buttons. A pointer leaving the surface matches whatever is held, so the rule binds
+ *  only a leave onto another target, and a leave with no target, which only the surface's own exit matches, has none. */
+function heldClause(held: ParsedRoute['held'], leave: boolean, target: string | undefined): string {
+  if (held === undefined) return '';
+  if (held === 'optional') return leave && (target === undefined || target === '*') ? '' : ' whether or not a button is held';
+  if (!leave) return ' with a button held';
+  return target === undefined || target === '*' ? '' : ', with a button held unless it leaves the surface';
+}
+
 function phaseAtomParts({ channel, phase }: PhaseAtom): RouteDescriptionPart[] {
+  if (channel === '*' && phase === 'initial') return ['no tool is ', term('mid-gesture')];
   const subject = channel === '&' ? 'the tool'
     : channel === '*' ? 'any tool'
     : `the ${channel} tool`;
@@ -97,9 +107,14 @@ function phaseAtomParts({ channel, phase }: PhaseAtom): RouteDescriptionPart[] {
   return [`${subject} is in any phase`];
 }
 
+/** Whether an atom matches whatever state the tools are in: any phase of a channel other than the binding's own,
+ *  which a binding that belongs to no tool lacks. */
+const unrestricted = (a: PhaseAtom): boolean => a.phase === '*' && a.channel !== '&';
+
+/** The `, while …` clause of a description, or nothing for a phase list that never restricts the route. */
 function phasesParts(phases: readonly PhaseAtom[]): RouteDescriptionPart[] {
-  if (phases.length === 1) return phaseAtomParts(phases[0]);
-  const out: RouteDescriptionPart[] = [];
+  if (phases.some(unrestricted)) return [];
+  const out: RouteDescriptionPart[] = [', while '];
   phases.forEach((p, i) => {
     if (i > 0) out.push(' or ');
     out.push(...phaseAtomParts(p));
@@ -118,35 +133,12 @@ function carryOnto(target: string | undefined): string {
   return `onto ${targetNoun(target)}`;
 }
 
-/** The gesture's arg, or undefined when it is the `'*'` wildcard — which
- *  `parseRoute` fills in for every omitted slot, so prose must not print it. */
-function concreteArg(parsed: ParsedRoute): string | undefined {
-  return parsed.arg === '*' ? undefined : parsed.arg;
-}
-
 /** One modifier reads as a compound verb ("Shift-clicks"); more read as a
  *  held chord ("holds Mod and Alt and drags"). */
 function userDoes(required: readonly string[], verb: string): string {
   if (required.length === 0) return `the user ${verb}`;
   if (required.length === 1) return `the user ${required[0]}-${verb}`;
   return `the user holds ${joinAnd(required)} and ${verb}`;
-}
-
-const isKeyGesture = (g: GestureName): boolean => g === 'keyDown' || g === 'keyUp' || g === 'keyHeld';
-
-/** A route's concrete arg (undefined for the `'*'` wildcard) and its
- *  modifiers; for a key gesture, the arg's key route is split, its key kept
- *  as the arg and its optional modifiers folded into the route's own. A key
- *  route that does not parse is read as the key itself. */
-export function foldKeyRoute(parsed: ParsedRoute): { arg: string | undefined; modifiers: ParsedModifiers } {
-  const arg = concreteArg(parsed);
-  if (arg === undefined || !isKeyGesture(parsed.gesture)) return { arg, modifiers: parsed.modifiers };
-  let keyRoute: ParsedKeyRoute;
-  try { keyRoute = parseKeyRoute(arg); } catch { return { arg, modifiers: parsed.modifiers }; }
-  const modifiers: ParsedModifiers = { ...parsed.modifiers };
-  for (const m of keyRoute.optionalMods) modifiers[m] ??= 'optional';
-  const named = keyRouteName(eventKeyName(keyRoute.key));
-  return { arg: named === eventKeyName(keyRoute.key) ? keyRoute.key : named, modifiers };
 }
 
 function actionClause(parsed: ParsedRoute, arg: string | undefined, required: readonly string[]): string {
@@ -182,7 +174,7 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
     case 'multiTouchTap':
       return userDoes(required, `taps with ${arg ?? 'multiple'} fingers`);
     case 'contextMenu':
-      return userDoes(required, `opens the context menu${target}`);
+      return userDoes(required, `right-clicks${target}`);
     case 'longPress':
       return userDoes(required, `long-presses${target}`);
     case 'click':
@@ -190,19 +182,15 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
     case 'pointerDown':
       return userDoes(required, `presses${target}`);
     case 'hover': {
-      const held = parsed.held === 'required' ? ' with a button held'
-        : parsed.held === 'optional' ? ' whether or not a button is held'
-        : '';
       const where = arg === 'leave' ? ` ${leftClause(parsed.target)}` : target;
-      return userDoes(required, `moves the pointer${where}${held}`);
+      return userDoes(required, `moves the pointer${where}${heldClause(parsed.held, arg === 'leave', parsed.target)}`);
     }
     case 'doubleClick':
       return userDoes(required, `double-clicks${target}`);
     case 'drag': {
-      const button = parsed.arg === 'middle' ? ' with the middle button'
-        : parsed.arg === 'secondary' ? ' with the secondary button'
-        : parsed.arg === '*' ? ' with any button'
-        : '';
+      const button = parsed.arg === '*' ? ' with any button'
+        : parsed.arg === undefined ? ''
+        : ` with the ${parsed.arg} button`;
       return userDoes(required, `drags${target}${button}`);
     }
     case 'drop':
@@ -240,7 +228,7 @@ export function describeRouteParts(
     : '';
 
   const parts: RouteDescriptionPart[] = [];
-  const head = `fires when ${action}, while `;
+  const head = `fires when ${action}`;
   parts.push(capitalize ? head.charAt(0).toUpperCase() + head.slice(1) : head);
   parts.push(...phasesParts(parsed.phases));
   if (optClause) parts.push(optClause);
