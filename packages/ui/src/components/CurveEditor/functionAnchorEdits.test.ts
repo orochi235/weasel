@@ -143,3 +143,13 @@ describe('a strict layer whose xClamp runs past the plot', () => {
     expect(withEmptyInsert(state([0.5, 1]), { x: 1, y: 0.9 }, range, rules)).toBeNull();
   });
 });
+
+describe('an ordered anchor whose neighbor sits just past the plot', () => {
+  const range = { xMin: 0.81, xMax: 1.2, yMin: 0, yMax: 1 };
+
+  it('keeps its x order when dragged at the plot\'s edge', () => {
+    const rules = anchorRulesFor({ domain: '1d' });
+    const next = withAnchorMoved(state([0.8, 0.805, 1.2]), 0, { x: 0.81, y: 0.7 }, range, rules);
+    expect(next.points[0]).toEqual({ x: 0.8, y: 0.7 });
+  });
+});

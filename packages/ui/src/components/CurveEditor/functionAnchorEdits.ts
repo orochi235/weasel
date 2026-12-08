@@ -69,6 +69,23 @@ function insertPoint(model: ModelPoint, range: ModelRange, rules: AnchorRules): 
   return { x: Math.max(xLo, Math.min(xHi, p.x)), y: p.y };
 }
 
+/**
+ * Where ordered anchor `index` goes, dragged toward `x`: between its neighbors, a gap off each, and inside the room
+ * the layer and plot give it; where a neighbor outside that room leaves none, it keeps its x, so its order holds.
+ */
+function orderedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules): number {
+  const [xLo, xHi] = layerXBounds(range, rules);
+  const [roomLo, roomHi] = xRoom(range, rules);
+  const last = points.length - 1;
+  const lo = index > 0 ? points[index - 1].x : xLo;
+  const hi = index < last ? points[index + 1].x : xHi;
+  // Neighbors closer than two gaps leave no room for the gap, so the anchor keeps only their order.
+  const epsilon = Math.min(anchorGap(range, rules), Math.max(0, (hi - lo) / 2));
+  const min = Math.max(roomLo, index > 0 ? lo + epsilon : lo);
+  const max = Math.min(roomHi, index < last ? hi - epsilon : hi);
+  return min > max ? points[index].x : Math.max(min, Math.min(max, x));
+}
+
 /** The state with the anchor at `index` moved toward `model`, as far as the rules let it go, and made active. */
 export function withAnchorMoved(
   state: FunctionLayerState,
@@ -81,28 +98,23 @@ export function withAnchorMoved(
   if (index < 0 || index >= points.length || points[index].locked) return state;
   // Anchors sit in ascending x whichever way the axis runs, so the bounds are taken low to high.
   const [xLo, xHi] = layerXBounds(range, rules);
-  let nx = model.x;
-  let ny = model.y;
+  const [roomLo, roomHi] = xRoom(range, rules);
   const isEndpoint = index === 0 || index === points.length - 1;
+  let nx = Math.max(roomLo, Math.min(roomHi, model.x));
+  let ny = model.y;
 
   if (rules.endpoints === 'pinned-both' && isEndpoint) {
-    nx = points[index].x;
+    nx = Math.max(roomLo, Math.min(roomHi, points[index].x));
     ny = points[index].y;
   } else if (rules.endpoints === 'pinned-x' && isEndpoint) {
-    nx = index === 0 ? xLo : xHi;
+    nx = Math.max(roomLo, Math.min(roomHi, index === 0 ? xLo : xHi));
   } else if (rules.ordered) {
-    const lo = index > 0 ? points[index - 1].x : xLo;
-    const hi = index < points.length - 1 ? points[index + 1].x : xHi;
-    // Neighbors closer than two gaps leave no room for the gap, so the anchor keeps only their order.
-    const epsilon = Math.min(anchorGap(range, rules), Math.max(0, (hi - lo) / 2));
-    nx = Math.max(lo + (index > 0 ? epsilon : 0), Math.min(hi - (index < points.length - 1 ? epsilon : 0), nx));
+    nx = orderedX(points, index, model.x, range, rules);
   }
 
-  // A sub-range layer's free interior anchors stay inside it too.
-  nx = Math.max(xLo, Math.min(xHi, nx));
-  const clamped = clampToModelRange({ x: nx, y: ny }, range);
+  const y = Math.max(Math.min(range.yMin, range.yMax), Math.min(Math.max(range.yMin, range.yMax), ny));
   const next = points.slice();
-  next[index] = { ...points[index], x: clamped.x, y: clamped.y };
+  next[index] = { ...points[index], x: nx, y };
   return { ...state, points: next, activeIndex: index };
 }
 
