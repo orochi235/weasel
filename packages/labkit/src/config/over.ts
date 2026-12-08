@@ -1,6 +1,6 @@
 import { type PrefGroup, type PrefSection, prefReader, prefSchemaHolding } from '@weasel-js/prefs';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { fillConfigDefaults, withConfigValueAt } from './path';
+import { isRecord, ownAt, setOwn, withConfigValueAt } from './path';
 import type { ResolvedConfig } from './types';
 
 /**
@@ -44,13 +44,25 @@ export function useLabOverValues(): Readonly<Record<string, unknown>> {
   return useContext(LabOverContext)?.values ?? NO_VALUES;
 }
 
-/** A trial's config with the lab's `over` values beside it, the trial's own winning: the one record a
- *  panel drawn over another schema reads both from. */
+/** A trial's config with the lab's `over` values beside it, the trial's own winning wherever it holds the key,
+ *  even as `undefined`, a cleared value: the one record a panel drawn over another schema reads both from. */
 export function withOverValues(
   config: unknown,
   values: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
-  return fillConfigDefaults(config, values) as Record<string, unknown>;
+  return beside(isRecord(config) ? config : {}, values) as Record<string, unknown>;
+}
+
+function beside(own: Record<string, unknown>, lab: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...own };
+  for (const [key, value] of Object.entries(lab)) {
+    if (!Object.hasOwn(own, key)) setOwn(out, key, value);
+    else {
+      const held = ownAt(own, key);
+      if (isRecord(held) && isRecord(value)) setOwn(out, key, beside(held, value));
+    }
+  }
+  return out;
 }
 
 /** Whether a write to `path` belongs to the schema `resolved` is drawn over: no leaf of its own holds the
