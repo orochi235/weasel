@@ -45,3 +45,16 @@ describe("a form's reset", () => {
     expect(onChange).not.toHaveBeenCalledWith(null);
   });
 });
+
+describe("a change made through a select's native form control", () => {
+  it('reports the option\'s own key, a number where the option\'s value is one', () => {
+    const onChange = vi.fn();
+    const { container } = render(inForm(
+      <Select<number> aria-label="Size" name="size" options={[{ value: 1, label: 'One' }, { value: 2, label: 'Two' }]} defaultSelectedKey={1} onSelectionChange={onChange} />,
+    ));
+    // As autofill does: the native control's value is the option's key as text.
+    fireEvent.change(container.querySelector('select')!, { target: { value: '2' } });
+    expect(onChange).toHaveBeenCalledWith(2);
+    expect(screen.getByRole('button', { name: /Size/ })).toHaveTextContent('Two');
+  });
+});

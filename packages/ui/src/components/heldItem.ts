@@ -74,6 +74,14 @@ export function freeKeyFrom(collection: Walkable, key: Key | null, dir: 1 | -1, 
   return null;
 }
 
+/** The key of `collection` that `key` names: itself, or, for a string no key is, the key that reads as it. A form
+ *  control's change, as autofill makes on a select's native `<select>`, hands React Aria the option's value as text. */
+export function keyIn(collection: Walkable, key: Key): Key {
+  if (typeof key !== 'string' || collection.getItem(key)) return key;
+  for (const k of collection.getKeys()) if (String(k) === key) return k;
+  return key;
+}
+
 /** Where a change of value from `from` to the held row `to` lands instead: on the first free row past `to` the way it
  *  was going, as a closed select's arrow keys pass over a held row, or null for none. */
 export function pastHeld(collection: Walkable, from: Key | null, to: Key): Key | null {
@@ -92,9 +100,10 @@ export function StateProbe<S>({ context, intoRef }: { context: Context<S | null>
   return null;
 }
 
-/** A probe to render under a React Aria select-like `context`, and what a pick of `picked` from `from` comes to there:
- *  itself; when it is held, the first free row past it the way it was going if an arrow key on `trigger` made the
- *  pick ({@link pastHeld}); or `undefined` for none, as for a held row typeahead lands on. */
+/** A probe to render under a React Aria select-like `context`, and what a pick of `picked` from `from` comes to there,
+ *  `picked` read as the collection's key ({@link keyIn}): itself; when it is held, the first free row past it the way
+ *  it was going if an arrow key on `trigger` made the pick ({@link pastHeld}); or `undefined` for none, as for a held
+ *  row typeahead lands on. */
 export function useHeldPick<S extends { collection: Walkable }>(context: Context<S | null>, trigger: RefObject<HTMLElement | null>): {
   probe: ReactElement;
   pick(from: Key | null, picked: Key | null): Key | null | undefined;
@@ -110,8 +119,9 @@ export function useHeldPick<S extends { collection: Walkable }>(context: Context
   }, [trigger]);
   return {
     probe: createElement(StateProbe<S>, { context, intoRef: stateRef }),
-    pick(from, picked) {
+    pick(from, given) {
       const coll = stateRef.current?.collection;
+      const picked = given === null || !coll ? given : keyIn(coll, given);
       if (picked === null || !coll || !isHeldKey(coll, picked)) return picked;
       const step = lastKey.current === 'ArrowLeft' || lastKey.current === 'ArrowRight';
       return step ? (pastHeld(coll, from, picked) ?? undefined) : undefined;
