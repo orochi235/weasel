@@ -183,45 +183,53 @@ function cutAlignedRibbon(
 }
 
 function drawRibbon(ctx: DrawContext, cmd: StrokedPathCommand, mesh: Mesh): void {
-  const stroke = cmd.stroke;
-  const paint = stroke.paint;
+  drawStrokeRibbon(ctx, cmd.stroke.paint, cmd.stroke.vertexColors, mesh);
+}
+
+/**
+ * Paint a stroke ribbon in `paint`, or with `vertexColors` (per anchor, RGBA)
+ * over it when the stroke has any, read through the mesh's anchor data:
+ * staged where it fits, else drawn on its own.
+ */
+export function drawStrokeRibbon(
+  ctx: DrawContext, paint: Paint, vertexColors: number[] | undefined, mesh: Mesh,
+): void {
   if (mesh.indices.length === 0) return;
 
   // Staged, a ribbon allocates nothing and joins the fill it sits on.
-  const hasVColors = !!(stroke.vertexColors && stroke.vertexColors.length > 0);
-  const batched = batchPaint(ctx, paint, hasVColors);
+  const perAnchor = vertexColors && vertexColors.length > 0 ? vertexColors : undefined;
+  const batched = batchPaint(ctx, paint, perAnchor !== undefined);
   if (batched === null) return;
-  const staged = hasVColors
-    ? tryStageVertexColors(ctx, mesh, stroke.vertexColors!, vertexColorBase(paint))
+  const staged = perAnchor
+    ? tryStageVertexColors(ctx, mesh, perAnchor, vertexColorBase(paint))
     : tryStageFill(ctx, mesh, batched);
   if (staged) return;
-  atMeshOrigin(ctx, mesh.origin, () => drawOwnRibbon(ctx, stroke, mesh, hasVColors));
+  atMeshOrigin(ctx, mesh.origin, () => drawOwnRibbon(ctx, paint, perAnchor, mesh));
 }
 
-function drawOwnRibbon(ctx: DrawContext, stroke: StrokedPathCommand['stroke'], mesh: Mesh, hasVColors: boolean): void {
-  const paint = stroke.paint;
+function drawOwnRibbon(ctx: DrawContext, paint: Paint, perAnchor: number[] | undefined, mesh: Mesh): void {
   const isSolid = paint.kind === undefined || paint.kind === 'solid';
   const solid = paint as { color: string; opacity?: number };
   // The VAO records the per-draw color attribute, so a vertex-colored draw
   // cannot share a persistent one with a draw that has no vertex colors.
-  const handle = hasVColors
+  const handle = perAnchor
     ? ctx.meshCache.uploadTransient(mesh)
     : ctx.meshCache.uploadRecurring(mesh);
 
-  if (!isSolid && !hasVColors) {
+  if (!isSolid && !perAnchor) {
     drawPathFillByKind(ctx, paint, handle);
     return;
   }
 
   const stencil = clipTest(ctx.clipDepth);
-  if (hasVColors) {
+  if (perAnchor) {
     const prog = ctx.pathFillVColor;
     setProjAndModel(ctx, prog);
     const base = vertexColorBase(paint);
     setSolidPaintUniforms(ctx, prog, base.color, base.opacity);
     setColorMatrixUniforms(ctx, prog);
 
-    const colored = withVertexColors(ctx, prog, stroke.vertexColors!, handle);
+    const colored = withVertexColors(ctx, prog, perAnchor, handle);
     drawTriangles(ctx, prog, colored.geometry, handle.indexCount, { stencil });
     releaseVertexColors(ctx, colored);
     return;

@@ -218,6 +218,15 @@ describe('drawText — outline tier', () => {
       expect(Math.max(...xs)).toBeCloseTo(SIZE + STROKE.width / 2, 1);
     });
 
+    it("paints a centered stroke's per-anchor colors over its placeholder paint", () => {
+      const { ctx, calls } = createRecorderCtx();
+      const BLUE = [0, 0, 1, 1];
+      const vertexColors = Array.from({ length: 4 }, () => BLUE).flat();
+      dispatch(ctx, textCmd('A', { stroke: { paint: { kind: 'solid', color: '#fff' }, width: 4, vertexColors } }));
+      expect(indicesColored(ctx, calls, [1, 1, 1, 1])).toHaveLength(0);
+      expect(indicesColored(ctx, calls, BLUE).length).toBeGreaterThan(3);
+    });
+
     it('draws nothing extra for a zero-width stroke', () => {
       const { ctx, calls } = createRecorderCtx();
       dispatch(ctx, textCmd('A', { stroke: { ...STROKE, width: 0 } }));

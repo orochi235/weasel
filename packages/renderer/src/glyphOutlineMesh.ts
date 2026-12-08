@@ -45,6 +45,7 @@ export function outlineGroupStrokeMesh(
   if (!strokeHasInk(group.stroke)) return null;
   const stroke = group.stroke;
   const width = stroke.width ?? 1;
+  const withAnchors = (stroke.vertexColors?.length ?? 0) > 0;
   if (typeof width === 'object') {
     const shear = shearOf(group);
     const [a, b, c, d] = [transform[0], transform[1], transform[3], transform[4]];
@@ -64,7 +65,7 @@ export function outlineGroupStrokeMesh(
       return outlineStrokeMesh(
         glyph.key, glyph.d, width.px / pxPerEm, dashed, space.metric ?? undefined,
       );
-    });
+    }, withAnchors);
   }
   return mergeGlyphMeshes(group, dx, dy, (glyph) =>
     glyph.scale > 0
@@ -72,7 +73,7 @@ export function outlineGroupStrokeMesh(
         glyph.key, glyph.d, quantizeEmWidth(width / glyph.scale),
         scaledDash(emLengths(stroke, 1 / glyph.scale), 1 / glyph.scale),
       )
-      : null);
+      : null, withAnchors);
 }
 
 /** `stroke`'s world-unit lengths besides width and dashes (`vertexWidths`, and a
@@ -107,16 +108,19 @@ function mergeGlyphMeshes(
   dx: number,
   dy: number,
   meshFor: (glyph: LaidOutOutlineGlyph) => Mesh | null,
+  withAnchors = false,
 ): Mesh | null {
   const parts: { mesh: Mesh; glyph: LaidOutOutlineGlyph }[] = [];
   let vertexFloats = 0;
   let indexCount = 0;
+  let anchored = true;
   for (const glyph of group.glyphs) {
     const mesh = meshFor(glyph);
     if (!mesh || mesh.indices.length === 0) continue;
     parts.push({ mesh, glyph });
     vertexFloats += mesh.vertices.length;
     indexCount += mesh.indices.length;
+    anchored &&= mesh.anchorA !== undefined && mesh.anchorB !== undefined && mesh.anchorT !== undefined;
   }
   if (parts.length === 0) return null;
 
@@ -145,5 +149,23 @@ function mergeGlyphMeshes(
     for (let k = 0; k < mesh.indices.length; k++) indices[ii++] = base + mesh.indices[k];
     base += mesh.vertices.length / 2;
   }
-  return { vertices, indices, origin: { x: dx, y: dy } };
+  const origin = { x: dx, y: dy };
+  return withAnchors && anchored ? { vertices, indices, origin, ...mergedAnchors(parts, base) } : { vertices, indices, origin };
+}
+
+/** The parts' anchor data end to end. Every glyph indexes the stroke's one
+ *  per-anchor array, so the indices carry over unchanged. */
+function mergedAnchors(
+  parts: readonly { mesh: Mesh }[], vertexCount: number,
+): Pick<Mesh, 'anchorA' | 'anchorB' | 'anchorT'> {
+  const anchorA = new Uint32Array(vertexCount), anchorB = new Uint32Array(vertexCount);
+  const anchorT = new Float32Array(vertexCount);
+  let at = 0;
+  for (const { mesh } of parts) {
+    anchorA.set(mesh.anchorA!, at);
+    anchorB.set(mesh.anchorB!, at);
+    anchorT.set(mesh.anchorT!, at);
+    at += mesh.vertices.length / 2;
+  }
+  return { anchorA, anchorB, anchorT };
 }
