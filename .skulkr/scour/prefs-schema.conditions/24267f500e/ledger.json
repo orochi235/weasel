@@ -1,0 +1,559 @@
+{
+ "area": "prefs-schema.conditions",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/prefs-schema/src/action.ts",
+  "packages/prefs-schema/src/alias.ts",
+  "packages/prefs-schema/src/bounds.ts",
+  "packages/prefs-schema/src/build.ts",
+  "packages/prefs-schema/src/condition.ts",
+  "packages/prefs-schema/src/groupConditions.ts",
+  "packages/prefs-schema/src/groups.ts",
+  "packages/prefs-schema/src/helpers.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.007784800000000001,
+   "minutes": 0.11763333333333334,
+   "at": "2026-12-05T18:59:08.735Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3323596,
+   "minutes": 2.335283333333333,
+   "at": "2026-12-05T19:01:30.215Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2028284,
+   "minutes": 1.5719833333333333,
+   "at": "2026-12-05T19:03:04.860Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2807124,
+   "minutes": 2.006683333333333,
+   "at": "2026-12-05T19:05:05.541Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1949944,
+   "minutes": 1.57145,
+   "at": "2026-12-05T19:06:40.135Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "prefAliasedLeaf draws the target's disabledReason and hidden in place of the alias's own",
+   "where": "packages/prefs-schema/src/alias.ts:51 (prefAliasedLeaf)",
+   "severity": "medium",
+   "scenario": "an alias with its own `disabledReason: 'Turn on Snap first'` (it has its own `enableIf`, which status.ts honors) is drawn through `prefAliasedLeaf` by routing's `resolveMenu` and prefs' `aliasTargets`/`edit/aliases`. `...rest` is the target's fields, and the alias contributes only name/description/short/access/pair/heading/tags. So the tooltip shows the target's reason (or none), and a target marked `hidden` (shown on purpose only through an alias elsewhere) makes the drawn leaf `hidden: true`. The alias's own presentational fields should win where it gives them, as its name does.",
+   "fix": [
+    "packages/prefs-schema/src/alias.ts"
+   ],
+   "size": "line",
+   "cause": "alias's own PrefBase fields not overlaid",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "carried": {
+    "area": "prefs-schema",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Builder option objects can overwrite the builder's required arguments",
+   "where": "packages/prefs-schema/src/build.ts:15 (leaf)",
+   "severity": "medium",
+   "scenario": "Reuse a structurally compatible options object such as `const rest = { description: 'Grid size', default: 'large' }` in `pref.number('Grid size', 10, rest)`. TypeScript accepts the variable because it has a valid options field, but the returned leaf claims a numeric default and actually has a string default. The same spread ordering lets wider option objects overwrite the positional name or default in the enum builder and the positional action ID or group in the action builders.",
+   "size": "function",
+   "cause": "unfiltered option spread after authoritative fields",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Enum shorthand leaves supplementary-plane initial letters lowercase",
+   "where": "packages/prefs-schema/src/build.ts:17 (labeled)",
+   "severity": "low",
+   "scenario": "`pref.enum('Script', '𐐨', ['𐐨'])` labels the option `𐐨` instead of its uppercase form `𐐀`. The uppercase call sees only the letter's leading UTF-16 surrogate.",
+   "size": "line",
+   "cause": "indexing the first code unit instead of the first code point",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A sparse condition array passes validation and can enable a control",
+   "where": "packages/prefs-schema/src/condition.ts:96 (isPrefCondition)",
+   "severity": "low",
+   "scenario": "Build an `all` condition with an allocated array whose first slot was never filled, for example `{ all: new Array<PrefCondition>(1) }`. The guard accepts it as well formed and evaluation returns true because both calls to `every` skip the hole. A missing operand should be rejected. The same hole-skipping check accepts sparse `in` arrays at line 83.",
+   "fix": [
+    "packages/prefs/src/conditionCheck.ts"
+   ],
+   "size": "function",
+   "cause": "array validators skip unassigned indices",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A cyclic condition crashes schema resolution",
+   "where": "packages/prefs-schema/src/condition.ts:96 (isPrefCondition)",
+   "severity": "low",
+   "scenario": "Code composing a recursive set of conditions accidentally puts a condition into its own `all` array. The condition has the declared TypeScript shape. Resolving that schema, including through `checkPrefConditions`, recurses until it throws a RangeError instead of identifying the condition as malformed.",
+   "fix": [
+    "packages/prefs/src/conditionCheck.ts"
+   ],
+   "size": "function",
+   "cause": "recursive validation has no ancestor guard",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Group condition resolution rewrites app-defined leaf data",
+   "where": "packages/prefs-schema/src/groupConditions.ts:63 (resolveNode)",
+   "severity": "low",
+   "scenario": "Mount a custom leaf under `view` with a renderer-owned `variants` record containing `{ compact: { showIf: { from: 'group', path: 'enabled' } } }`. The resolver changes that renderer's data to `{ path: 'view.enabled' }` even though the leaf is not a union. Likewise it walks custom `children`, `members`, and `item` fields even when the kind does not give those fields schema meaning.",
+   "size": "function",
+   "cause": "traversing by field name instead of schema node kind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A decreasing reciprocal unit leaves a lone bound on the wrong end",
+   "where": "packages/prefs-schema/src/helpers.ts:59 (decreasing)",
+   "severity": "medium",
+   "scenario": "A clearable number has no default, a stored `min: 2`, and a display conversion `toDisplay: x => 1 / x`. The direction probe has neither a pair of bounds nor a default, and the 0-to-1 probe gives a nonfinite difference. The helper treats the unit as increasing and returns a display minimum of 0.5. The display should instead have a maximum of 0.5. The same error leaves a declared endless end on the wrong side.",
+   "size": "function",
+   "cause": "direction inference ignores a lone finite bound as a probe point",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Inward display rounding can produce a bound outside the stored range",
+   "where": "packages/prefs-schema/src/helpers.ts:86 (shownBound)",
+   "severity": "low",
+   "scenario": "With a stored minimum of `1.0000000001`, maximum of 5, and `unit: { scale: 1, places: 0 }`, the minimum first rounds to `1.000000000` and then ceils to 1. The display permits a minimum that converts to a value below the stored minimum. The lowest compliant whole display value is 2.",
+   "size": "function",
+   "cause": "fixed pre-rounding tolerance erases a real difference before rounding inward",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An empty root group key makes two preferences share one path",
+   "where": "packages/prefs-schema/src/helpers.ts:225 (prefLeaves)",
+   "severity": "low",
+   "scenario": "A group keyed `''` has an `enabled` child and the root also has an `enabled` leaf. Neither key is rejected, but the traversal uses the empty group prefix as the root sentinel and puts both leaves at `enabled`, silently replacing the first map entry. Meanwhile `prefLeafAt(schema, '.enabled')` reaches the nested leaf. The schema should reject the ambiguous key or preserve the segment consistently.",
+   "fix": [
+    "packages/prefs-schema/src/groupConditions.ts"
+   ],
+   "size": "function",
+   "cause": "empty path segment doubles as root sentinel",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Nesting overlapping paths mutates the caller's input values",
+   "where": "packages/prefs-schema/src/helpers.ts:256 (nestPrefValues)",
+   "severity": "medium",
+   "scenario": "Call `nestPrefValues({ panel: saved, 'panel.zoom': 2 })` with `saved = { zoom: 1 }`. The first entry installs the object by reference and the second entry changes `saved.zoom` to 2. When `saved` is frozen, the call throws instead. Building the nested tree should apply the later entry in the returned tree without modifying the source.",
+   "size": "function",
+   "cause": "later descendant writes reuse branches owned by the input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An unresolved alias cannot be found by its displayed name",
+   "where": "packages/prefs-schema/src/helpers.ts:297 (filterPrefSubtree)",
+   "severity": "low",
+   "scenario": "A row keyed `grid` has an unnamed alias whose target was removed. The row displays `Alias` through `prefAliasName`, but searching for `Alias` drops it when its path and description do not match. Filtering should recognize the rendered fallback name.",
+   "size": "line",
+   "cause": "alias search falls back to the raw leaf name",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A large linear unit offset changes the displayed step",
+   "where": "packages/prefs-schema/src/helpers.ts:39 (prefDisplayBounds)",
+   "severity": "medium",
+   "scenario": "For Unix timestamps shown as seconds relative to an origin, use `unit: { scale: 1, offset: 1_000_000_000, places: 2 }` and `step: 0.1`. Subtracting the two converted points gives about `0.10000002384`, which rounds up to a display step of `0.11`. The offset should cancel and the control should step by `0.10`.",
+   "size": "function",
+   "cause": "deriving a linear distance by subtracting large rounded points",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Resolving group conditions returns a type that still promises the removed fields.",
+   "where": "packages/prefs-schema/src/groupConditions.ts:77 (resolvePrefGroupConditions)",
+   "severity": "low",
+   "scenario": "Resolve a schema declared with `as const satisfies PrefGroup` whose root has `showIf: { from: 'group', path: 'on' }`. The result type still guarantees `showIf.from` is the string literal `'group'`, so `resolved.showIf.from.toUpperCase()` typechecks and throws because the resolver deleted that property. Qualified paths on nested groups also retain their old literal types.",
+   "size": "design",
+   "cause": "transformed schema is cast to the exact input subtype",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Identity-cached group resolution returns stale results after the schema is edited in place.",
+   "where": "packages/prefs-schema/src/groupConditions.ts:70 (resolvePrefGroupConditions)",
+   "severity": "medium",
+   "scenario": "Resolve a mutable schema with `g.axis.enableIf` reading `on` from its group. Update the axis condition to read `available`, then resolve the same root again. The cached copy still reads `g.on` and can leave the axis disabled while `g.available` is true.",
+   "size": "design",
+   "cause": "identity-only cache over mutable schema contents",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A condition containing an infinite number changes meaning after JSON export.",
+   "where": "packages/prefs-schema/src/condition.ts:67 (isValue)",
+   "severity": "medium",
+   "scenario": "An action uses `activeIf: { path: 'timeout', is: Infinity }` to latch while an endless timeout is selected. The condition passes validation and matches the stored infinity. JSON writes its operand as `null`, so reimporting it matches an unset timeout instead. An accepted condition needs an intact round trip, or validation needs to reject the nonserializable operand.",
+   "size": "design",
+   "cause": "plain-data conditions accept nonfinite JavaScript numbers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Validation and evaluation can take different paths for the same type-checked condition.",
+   "where": "packages/prefs-schema/src/condition.ts:54 (PrefCondition)",
+   "severity": "medium",
+   "scenario": "Assign `{ path: 'ready', all: [] }` to a `PrefCondition`. TypeScript permits the two known keys from the union. Runtime evaluation takes the empty `all` branch and always enables the control, while validation rejects the same condition as malformed. The typed forms need to enforce the same exclusivity as validation.",
+   "size": "design",
+   "cause": "structural union allows keys from multiple condition forms",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The action label documentation omits the fallback to the registered label.",
+   "where": "packages/prefs-schema/src/action.ts:31 (PrefAction)",
+   "severity": "low",
+   "scenario": "An action author leaves `name` empty and omits `label`, expecting an empty label from the documented default. The renderer uses the registered action's label, as the builder documents. The interface should describe the same fallback.",
+   "size": "line",
+   "cause": "incomplete default-value documentation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Action-run order is ignored in settings menus",
+   "where": "packages/prefs-schema/src/action.ts:57 (PrefActions.order)",
+   "severity": "medium",
+   "scenario": "Register actions A and B in that order and draw `pref.actions('edit', { order: ['B'] })` on both a preferences bar and a settings menu. The preferences action renderer moves B first as documented, but the routing menu expands the group in registration order and shows A first.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "function",
+   "cause": "menu expansion bypasses the declared order",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "prefs-schema",
+ "carried": {
+  "area": "prefs-schema",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17194340000000002,
+    "minutes": 0.17708333333333334,
+    "at": "2026-11-26T05:19:29.490Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.2319422,
+    "minutes": 3.1821333333333333,
+    "at": "2026-11-26T15:58:39.577Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2264336,
+    "minutes": 6.140816666666667,
+    "at": "2026-11-26T16:04:48.227Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.8244604,
+    "minutes": 3.1984833333333333,
+    "at": "2026-11-26T16:08:00.321Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8432276000000001,
+    "minutes": 3.8583333333333334,
+    "at": "2026-11-26T16:11:51.988Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.0317828,
+    "minutes": 4.860233333333333,
+    "at": "2026-11-26T16:16:43.987Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 991,
+ "firstArea": "prefs-schema_1"
+}
