@@ -42,7 +42,7 @@ describe('a closed selector', () => {
   });
 
   it('weighs the shared member once per option that reads it', () => {
-    expect(weighScope(held, { [MODE]: { types: 0.5, dark: 0.5 } }, -1, list)).toEqual([{ value: 0, weight: 0.5 }, { value: 300000, weight: 0.5 }]);
+    expect(weighScope(held, { [MODE]: { types: 0.5, dark: 0.5 } }, -1, list)).toEqual([{ value: 0, weight: 1 }, { value: 300000, weight: 1 }]);
   });
 });
 

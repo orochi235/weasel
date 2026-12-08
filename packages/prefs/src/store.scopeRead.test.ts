@@ -99,3 +99,17 @@ describe('a value a closed scope proposes for an option', () => {
     expect(make(schema, [['gap', { $by: 'mode', $in: { dark: 20 } }]]).store.get('gap')).toBe(10);
   });
 });
+
+describe('a selector holding no option', () => {
+  it('reads the shared value, even beside an option named "undefined"', () => {
+    const schema = {
+      name: 'Test',
+      children: {
+        sel: { kind: 'enum', name: 'S', description: '', default: undefined, options: [option('undefined'), option('b')] },
+        label: { kind: 'string', name: 'Label', description: '', default: '', scopes: [{ selector: 'sel' }] },
+      },
+    } satisfies PrefGroup;
+    const { store } = make(schema, [['label', { $by: 'sel', $in: { undefined: 'own' }, [PREF_ELSE]: 'shared' }]]);
+    expect(store.get('label')).toBe('shared');
+  });
+});

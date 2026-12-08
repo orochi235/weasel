@@ -50,6 +50,13 @@ describe('a closed selector in a store', () => {
     expect(store.get('bare', { at: { mode: 'dark' } })).toBe(3);
   });
 
+  it('keeps what a proposed option read from a value stored before the scope, through the first write', () => {
+    const { store } = make([['limit', 10]]);
+    store.set('limit', 20, { at: { mode: 'dark' } });
+    expect(store.get('limit', { at: { mode: 'types' } })).toBe(10);
+    expect(store.get('limit', { at: { mode: 'dark' } })).toBe(20);
+  });
+
   it('ignores a stored member of an option no longer named, and drops it on the next write', () => {
     const { cache, store } = make([['limit', { $by: 'mode', $in: { dark: 1 }, [PREF_ELSE]: 2 }]]);
     expect(store.get('limit')).toBe(2);

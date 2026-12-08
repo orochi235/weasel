@@ -35,10 +35,9 @@ export function declaredSelectorsOf(pref: PrefLeaf): readonly string[] | undefin
   return pref.scopes?.length ? pref.scopes.map((scope) => scope.selector) : undefined;
 }
 
-/** {@link prefOverridesOf} for one pref, as the scope functions take it: none where no selector is closed. */
-export const prefOverridesLookup = createPart((pref: PrefLeaf): PrefOverridesLookup | undefined =>
-  pref.scopes?.some((scope) => scope.overrides !== undefined) ? (selector) => prefOverridesOf(pref, selector) : undefined,
-);
+/** {@link prefOverridesOf} for one pref, as the scope functions take it. It reads the pref's `scopes` on each call,
+ *  so a scope given `overrides` after a first read is closed from then on. */
+export const prefOverridesLookup = createPart((pref: PrefLeaf): PrefOverridesLookup => (selector) => prefOverridesOf(pref, selector));
 
 const withElse = (by: string, shared: PrefScope): PrefScope => ({ $by: by, $in: {}, [PREF_ELSE]: shared });
 

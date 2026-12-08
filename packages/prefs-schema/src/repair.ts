@@ -7,7 +7,7 @@ import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefLiftScalar, prefObjectField, prefObjectWithField } from './object';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
-import { prefVariantOf, type PrefUnion } from './union';
+import { prefTaggedAs, prefVariantOf, type PrefUnion } from './union';
 import type { PrefBoolean, PrefEnum, PrefLeaf, PrefNumber, PrefObject, PrefString } from './schema';
 
 /** Decides what a stored value reads as for one kind of leaf: the value to
@@ -16,7 +16,8 @@ export type PrefValidator = (stored: unknown, leaf: PrefLeaf) => unknown;
 
 /** What `stored` reads as for `leaf`. Never writes anything back: a schema
  *  rolled back finds the original still in storage. A clearable leaf holding
- *  nothing, `null` included, reads as cleared: `undefined`. */
+ *  nothing, `null` included, reads as cleared: `undefined`. A `list` or `map` with no `item`, which an app's own
+ *  renderer draws, reads as stored, as an app-defined kind does. */
 export function repairPrefValue(
   leaf: PrefLeaf,
   stored: unknown,
@@ -52,20 +53,19 @@ export function repairPrefValue(
       return stored === null || isPaint(stored) ? stored : leaf.default;
     case 'enum': {
       const e = leaf as PrefEnum;
-      if (e.encoding) return stored;
+      // An enum declared as data with no options has none to hold its value to.
+      if (e.encoding || !Array.isArray(e.options)) return stored;
       return e.options.some((o) => o.value === stored) ? stored : leaf.default;
     }
     case 'object':
       if (isPlainObject(stored)) return repairFields(leaf as PrefObject, stored as Record<string, unknown>, validators);
       return repairScalar(leaf as PrefObject, stored, validators);
     case 'map':
-      return repairMap(leaf as PrefMap, stored, validators);
-    case 'union': {
-      const variant = prefVariantOf(leaf as PrefUnion, stored);
-      return variant ? repairFields(variant[1], stored as Record<string, unknown>, validators) : leaf.default;
-    }
+      return (leaf as Partial<PrefMap>).item === undefined ? stored : repairMap(leaf as PrefMap, stored, validators);
+    case 'union':
+      return repairUnion(leaf as PrefUnion, stored, validators);
     case 'list':
-      return repairList(leaf as PrefList, stored, validators);
+      return (leaf as Partial<PrefList>).item === undefined ? stored : repairList(leaf as PrefList, stored, validators);
     default:
       return stored;
   }
@@ -84,9 +84,18 @@ function repairFields(leaf: PrefObject, stored: Record<string, unknown>, validat
     const held = prefObjectField(stored, key);
     if (held === undefined) continue;
     const read = repairPrefValue(field, held, validators);
-    if (read !== held) out = prefObjectWithField(leaf, out, key, read);
+    if (!Object.is(read, held)) out = prefObjectWithField(leaf, out, key, read);
   }
   return out;
+}
+
+/** The fields as the tagged variant's leaves read them, under the tag they were stored with: the tag picks the
+ *  variant, so no field of it rewrites the tag. */
+function repairUnion(leaf: PrefUnion, stored: unknown, validators: Validators): unknown {
+  const variant = prefVariantOf(leaf, stored);
+  if (!variant) return leaf.default;
+  const read = repairFields(variant[1], stored as Record<string, unknown>, validators) as Record<string, unknown>;
+  return prefObjectField(read, leaf.tag) === variant[0] ? read : prefTaggedAs(leaf, read, variant[0]);
 }
 
 /**
@@ -108,12 +117,15 @@ function repairMap(leaf: PrefMap, stored: unknown, validators: Validators): unkn
   let out: Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(held)) {
     const read = repairPrefValue(leaf.item, value, validators);
-    if (read !== value) setOwn((out ??= { ...held }), key, read);
+    if (Object.is(read, value)) continue;
+    out ??= { ...held };
+    setOwn(out, key, read);
   }
   return out ?? stored;
 }
 
-/** Each entry reads as `item` would on its own, so one bad entry costs that entry and not the list. */
+/** Each entry reads as `item` would on its own, so one bad entry costs that entry and not the list. A hole reads as
+ *  an entry holding `undefined` does. */
 function repairList(
   leaf: PrefList,
   stored: unknown,
@@ -122,10 +134,10 @@ function repairList(
   if (!Array.isArray(stored)) return leaf.default;
   if (leaf.minItems !== undefined && stored.length < leaf.minItems) return leaf.default;
   const kept = leaf.maxItems !== undefined && stored.length > leaf.maxItems ? stored.slice(0, leaf.maxItems) : stored;
-  const read = kept.map((entry) => repairPrefValue(leaf.item, entry, validators));
-  return kept === stored && read.every((entry, i) => entry === stored[i]) ? stored : read;
+  const read = Array.from(kept, (entry) => repairPrefValue(leaf.item, entry, validators));
+  const same = kept === stored && read.every((entry, i) => Object.hasOwn(stored, i) && Object.is(entry, stored[i]));
+  return same ? stored : read;
 }
-
 
 function repairNumber(leaf: PrefNumber, stored: unknown): unknown {
   if (typeof stored !== 'number' || Number.isNaN(stored)) return leaf.default;

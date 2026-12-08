@@ -94,6 +94,13 @@ describe('repairPrefValue', () => {
     expect(repairPrefValue(p, 7)).toEqual({ color: '#000' });
   });
 
+  it('defaults a built-in paint missing a field it is drawn from, and keeps a registered kind', () => {
+    const p = { kind: 'paint', name: 'P', description: '', default: { color: '#000' } } as PrefLeaf;
+    expect(repairPrefValue(p, { kind: 'linear-gradient' })).toEqual({ color: '#000' });
+    const custom = { kind: 'noise', seed: 3 };
+    expect(repairPrefValue(p, custom)).toBe(custom);
+  });
+
   it('defaults an object leaf that is not a plain object, unless it lifts scalars', () => {
     const obj = { kind: 'object', name: 'O', description: '', default: { x: 1 }, children: {} } as PrefLeaf;
     const lifting = { ...obj, fromScalar: (v: unknown) => ({ x: v }) } as PrefLeaf;
@@ -187,6 +194,12 @@ describe('repairPrefValue', () => {
     });
   });
 
+  it('reads a list or a map with no item, an app\'s own to draw, as stored', () => {
+    const bare = { kind: 'list', name: 'L', description: '', default: [] } as unknown as PrefLeaf;
+    expect(repairPrefValue(bare, [1, 'x'])).toEqual([1, 'x']);
+    expect(repairPrefValue({ ...bare, kind: 'map', default: {} } as unknown as PrefLeaf, { a: 'x' })).toEqual({ a: 'x' });
+  });
+
   describe('object fields', () => {
     const box = {
       kind: 'object', name: 'Box', description: '', default: { w: 1 },
@@ -262,6 +275,14 @@ describe('repairPrefValue', () => {
 
     it('reads the fields as the tagged variant\'s leaves would, keeping the tag', () => {
       expect(repairPrefValue(shape, { type: 'box', w: 900 })).toEqual({ type: 'box', w: 100 });
+    });
+
+    it('keeps the tag when a field of the variant is declared at the tag', () => {
+      const tagged = {
+        ...shape,
+        variants: { box: { kind: 'object', name: 'Box', description: '', default: {}, children: { type: { ...en, default: 'round', options: [{ value: 'round', label: 'Round' }] }, w: num() } } },
+      } as unknown as PrefLeaf;
+      expect(repairPrefValue(tagged, { type: 'box', w: 3 })).toEqual({ type: 'box', w: 3 });
     });
   });
 });

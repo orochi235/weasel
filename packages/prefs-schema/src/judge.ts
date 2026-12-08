@@ -9,7 +9,7 @@ import { prefIsClearable, prefValueAbsent } from './leafValue';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
-import { isPrefScope, prefScopeOptionValue } from './scope';
+import { isPrefScope, PREF_NO_MEMBER, prefScopeMember } from './scope';
 import { prefOverridesLookup, prefScopedDefault, prefScopesOf } from './scopeSpec';
 import { shownReaderOver } from './shown';
 import { prefVariantOf, type PrefUnion } from './union';
@@ -198,7 +198,8 @@ function scopedValue(leaf: PrefLeaf, value: unknown, read: Read): unknown {
   const overridesOf = prefOverridesLookup(leaf);
   while (isPrefScope(value)) {
     const option = read(value.$by);
-    value = prefScopeOptionValue(value, option === undefined || option === null ? undefined : String(option), leaf.default, overridesOf);
+    value = prefScopeMember(value, option === undefined || option === null ? undefined : String(option), overridesOf);
+    if (value === PREF_NO_MEMBER) return leaf.default;
   }
   return value;
 }

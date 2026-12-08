@@ -25,14 +25,20 @@ export function pairRuns<T>(
     // A row starts at the leaf declaring it: partners next to each other without it share none.
     const pair = keys[i] !== undefined && leaves[i]![0] === keys[i]!.key ? keys[i] : undefined;
     let j = i + 1;
-    const partners = leaves[i]?.[1].pair?.with;
-    const order = typeof partners === 'string' ? [partners] : partners ?? [];
-    while (
-      pair !== undefined && j - i <= order.length &&
-      keys[j]?.key === pair.key && leaves[j]?.[0] === order[j - i - 1]
-    ) j += 1;
+    // Each member's own partners follow it on the row, so a chain of pairs reads as one.
+    const order = [...partnersOf(leaves[i])];
+    while (pair !== undefined && keys[j]?.key === pair.key && leaves[j]?.[0] === order[j - i - 1]) {
+      order.push(...partnersOf(leaves[j]));
+      j += 1;
+    }
     runs.push(j - i > 1 ? { items: items.slice(i, j), pair } : { items: [items[i]!] });
     i = j;
   }
   return runs;
+}
+
+/** The paths the leaf of `entry` pairs with, in order. */
+function partnersOf(entry: readonly [path: string, leaf: PrefLeaf] | undefined): readonly string[] {
+  const partners = entry?.[1].pair?.with;
+  return typeof partners === 'string' ? [partners] : partners ?? [];
 }

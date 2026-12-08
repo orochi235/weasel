@@ -232,6 +232,12 @@ function paintFieldProps(leaf: PrefPaint, state: PrefFieldState): PropertyContro
   };
 }
 
+/** The field a leaf of a built-in kind needs to be drawn and lacks, as a leaf declared as data can: an enum's
+ *  `options`. Such a leaf draws as unrenderable, naming the field. */
+export function prefLeafLacks(leaf: PrefLeaf): string | undefined {
+  return leaf.kind === 'enum' && !Array.isArray((leaf as Partial<PrefEnum>).options) ? 'options' : undefined;
+}
+
 function enabledFieldProps(leaf: PrefLeaf, state: PrefFieldState): PropertyControlProps | null {
   const { value, mixed = false, unset = false, setValue } = state;
   if (leaf.kind === 'font-weight') return fontWeightProps(state);
@@ -252,7 +258,7 @@ function enabledFieldProps(leaf: PrefLeaf, state: PrefFieldState): PropertyContr
         onChange: setValue, placeholder: leaf.placeholder, maxLength: leaf.maxLength,
       };
     case 'enum':
-      return enumFieldProps(leaf, state);
+      return prefLeafLacks(leaf) === undefined ? enumFieldProps(leaf, state) : null;
     case 'color':
       return {
         kind: 'color',

@@ -40,4 +40,9 @@ describe('pairRuns', () => {
     const runs = pairRuns(items, (key) => (leaves[key] ? [key, leaves[key]] : undefined));
     expect(runs).toEqual([{ items: ['a'] }, { items: ['gap'] }, { items: ['b'] }, { items: ['c'] }]);
   });
+
+  it('reads a chain of pairs, each naming the next, as one row under the first', () => {
+    const items = [['a', leaf('A', { with: 'b', label: 'Size' })], ['b', leaf('B', { with: 'c' })], ['c', leaf('C')]] as const;
+    expect(pairRuns(items, own)).toEqual([{ items: [...items], pair: { key: 'a', label: 'Size' } }]);
+  });
 });

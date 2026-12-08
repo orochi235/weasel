@@ -10,6 +10,7 @@ import type { PropertyControlProps } from '../Properties/PropertyField';
 import type { ParamsSurface } from './commitPolicy';
 import { entriesDisabled, entryConditions } from './entry';
 import { leafField } from './leafField';
+import { prefLeafLacks } from './prefField';
 import { leafAtValues } from './leafAtValues';
 import { ListLeaf } from './ListLeaf';
 import { MapEditor } from './MapEditor';
@@ -167,8 +168,11 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
   // A surface draws a resolved alias as its target, so one that reaches here points at nothing.
   if (pref.kind === 'alias') return <span className={s.unrenderable}>{aliasOfNothing(pref as PrefAlias)}</span>;
   const field = leafField(ctx, parts.surface, parts.nested);
-  // App-defined kind with no `renderers` entry: a labeled placeholder, not a crash.
-  if (field === null) return <span className={s.unrenderable}>({pref.kind}: no renderer)</span>;
+  // App-defined kind with no `renderers` entry, or a built-in one missing a field it needs: a labeled placeholder, not a crash.
+  if (field === null) {
+    const lacks = prefLeafLacks(pref);
+    return <span className={s.unrenderable}>({pref.kind}: no renderer{lacks === undefined ? '' : `, no ${lacks}`})</span>;
+  }
   return parts.control(field, ctx, name);
 }
 

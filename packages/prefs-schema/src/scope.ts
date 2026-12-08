@@ -95,51 +95,94 @@ const shares = (scope: PrefScope, option: string, overridesOf: PrefOverridesLook
  * nothing for reads as `absent`.
  */
 export function prefScopeOptionValue(scope: PrefScope, option: string | undefined, absent: unknown, overridesOf?: PrefOverridesLookup): unknown {
-  if (option === undefined || shares(scope, option, overridesOf)) return restOr(scope, absent);
+  const member = prefScopeMember(scope, option, overridesOf);
+  return member === PREF_NO_MEMBER ? absent : member;
+}
+
+/** What {@link prefScopeMember} answers for an option the scope holds nothing for. */
+export const PREF_NO_MEMBER: unique symbol = Symbol('no member');
+
+/**
+ * {@link prefScopeOptionValue}, answering {@link PREF_NO_MEMBER} where it would read `absent`. A walk down nested
+ * scopes stops there, so a fallback that is itself a scope is read as it is rather than resolved again.
+ */
+export function prefScopeMember(scope: PrefScope, option: string | undefined, overridesOf?: PrefOverridesLookup): unknown {
+  if (option === undefined || shares(scope, option, overridesOf)) return restOr(scope, PREF_NO_MEMBER);
   if (Object.hasOwn(scope.$in, option)) return scope.$in[option];
   const overrides = overridesOf?.(scope.$by);
-  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : restOr(scope, absent);
+  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : restOr(scope, PREF_NO_MEMBER);
 }
 
 /**
  * Every alternative of `stored` that weighs something under `weights`, each
- * with its share: the product of the weights on the way down to it. An option
- * the scope holds nothing for reads as `absent`, and a selector `weights`
- * leaves out reads the shared value, or nothing where there is none. Members come in the order `optionsOf`
- * lists each selector's options where it gives them, else the order `weights` lists them.
+ * with its share: the product of the weights on the way down to it, scaled so
+ * the heaviest weighs 1, carried as logs where the product overflows, so finite
+ * weights stay finite however deep they multiply. An option the scope holds nothing for reads as `absent`, and a
+ * selector `weights` leaves out reads the shared value, or nothing where there
+ * is none. Members come in the order `optionsOf` lists each selector's options
+ * where it gives them, else the order `weights` lists them.
  */
 export function weighScope(
   stored: unknown, weights: PrefWeights, absent: unknown, overridesOf?: PrefOverridesLookup,
   optionsOf?: (selector: string) => readonly string[] | null | undefined,
 ): PrefWeighted[] {
-  const out: PrefWeighted[] = [];
-  const walk = (value: unknown, weight: number): void => {
+  const values: unknown[] = [];
+  const products: number[] = [];
+  const logs: number[] = [];
+  const push = (value: unknown, product: number, log: number): void => {
+    values.push(value);
+    products.push(product);
+    logs.push(log);
+  };
+  const walk = (value: unknown, product: number, log: number): void => {
     if (!isPrefScope(value)) {
-      out.push({ value, weight });
+      push(value, product, log);
       return;
     }
     const given = getOwn(weights, value.$by);
     if (given === undefined) {
-      if (hasRest(value)) walk(value[PREF_ELSE], weight);
+      if (hasRest(value)) walk(value[PREF_ELSE], product, log);
       return;
     }
     for (const option of inOrder(Object.keys(given), optionsOf?.(value.$by))) {
       const share = getOwn(given, option)!;
-      if (share > 0) walk(prefScopeOptionValue(value, option, absent, overridesOf), weight * share);
+      if (!(share > 0)) continue;
+      const member = prefScopeMember(value, option, overridesOf);
+      if (member === PREF_NO_MEMBER) push(absent, product * share, log + Math.log(share));
+      else walk(member, product * share, log + Math.log(share));
     }
   };
-  walk(stored, 1);
-  return out;
+  walk(stored, 1, 0);
+  const weightAt = scaled(products, logs);
+  return values.map((value, i) => ({ value, weight: weightAt(i) }));
+}
+
+/**
+ * Each alternative's weight scaled to the heaviest: its product divided by the heaviest's, or, where a product
+ * overflowed or underflowed, from its log. An infinite weight stays infinite, and the finite ones beside it weigh
+ * nothing, for the blend to settle.
+ */
+function scaled(products: readonly number[], logs: readonly number[]): (i: number) => number {
+  if (products.every((p) => p > 0 && p < Infinity)) {
+    const most = Math.max(...products);
+    return (i) => products[i]! / most;
+  }
+  const most = Math.max(...logs);
+  return (i) => (most === Infinity ? (logs[i] === Infinity ? Infinity : 0) : Math.exp(logs[i]! - most));
 }
 
 /** `keys` in the order `declared` lists them, then the rest as they come: object keys put integer-like ones first. */
 const inOrder = (keys: readonly string[], declared: readonly string[] | null | undefined): readonly string[] =>
   declared ? [...declared.filter((option) => keys.includes(option)), ...keys.filter((key) => !declared.includes(key))] : keys;
 
-/** The one value `selection` names. A selector it leaves out reads the shared value; an option the scope holds nothing for reads as `absent`. */
+/** The one value `selection` names. A selector it leaves out reads the shared value; an option the scope holds nothing
+ *  for reads as `absent`, as it is, a scope too. */
 export function prefScopeValue(stored: unknown, selection: PrefSelection, absent: unknown, overridesOf?: PrefOverridesLookup): unknown {
   let value = stored;
-  while (isPrefScope(value)) value = prefScopeOptionValue(value, getOwn(selection, value.$by), absent, overridesOf);
+  while (isPrefScope(value)) {
+    value = prefScopeMember(value, getOwn(selection, value.$by), overridesOf);
+    if (value === PREF_NO_MEMBER) return absent;
+  }
   return value;
 }
 
@@ -159,7 +202,8 @@ export function dropUnlisted(stored: unknown, overridesOf: PrefOverridesLookup |
  * down is made the declared one first, so nothing reads differently for it:
  * a plain value becomes the shared value of the scope it stands in for, and
  * a value split by any other selector becomes the shared value it reads under
- * `now`, the selection the reader sees. An option's own value is plain, and
+ * `now`, the selection the reader sees. An option a closed list proposes a
+ * value for keeps that shared value as its own. An option's own value is plain, and
  * a write replaces it whole, unless it is split already by the next selector
  * in, as a nested default holds it: then the write goes on into that.
  */
@@ -173,7 +217,7 @@ export function writeDeclared(
   if (isPrefScope(stored) && stored.$by === by) scope = stored;
   else {
     const shared = isPrefScope(stored) ? prefScopeValue(stored, now, absent, overridesOf) : stored;
-    scope = held ? { $by: by, $in: {}, [PREF_ELSE]: shared } : { $by: by, $in: {} };
+    scope = held ? { $by: by, $in: proposedHeld(by, shared, overridesOf), [PREF_ELSE]: shared } : { $by: by, $in: {} };
   }
   const option = getOwn(under, by);
   if (option === undefined || shares(scope, option, overridesOf)) {
@@ -184,11 +228,20 @@ export function writeDeclared(
   return { ...scope, $in: { ...scope.$in, [option]: kept } };
 }
 
+/** An own value of `shared` for each option a closed list proposes a value for, which read `shared` before the scope
+ *  it stands in for was made, so making it changes none of them. */
+function proposedHeld(by: string, shared: unknown, overridesOf: PrefOverridesLookup | undefined): Record<string, unknown> {
+  const overrides = overridesOf?.(by);
+  return overrides === undefined || named(overrides) ? {} : Object.fromEntries(Object.keys(overrides).map((option) => [option, shared]));
+}
+
 function mapMembers(scope: PrefScope, fn: (member: unknown) => unknown): PrefScope {
   let out: Record<string, unknown> | undefined;
   for (const [option, value] of Object.entries(scope.$in)) {
     const next = fn(value);
-    if (next !== value) setOwn((out ??= { ...scope.$in }), option, next);
+    if (next === value) continue;
+    out ??= { ...scope.$in };
+    setOwn(out, option, next);
   }
   const mapped = out ? { ...scope, $in: out } : scope;
   if (!hasRest(scope)) return mapped;

@@ -81,8 +81,9 @@ export interface PrefBase<K extends string, Value> {
    *  weasel-ui `PrefsForm` and labkit's `ControlPanel`. A group whose
    *  `enableIf` reads this leaf is switched by it: see `PrefGroup.enableIf`. */
   heading?: boolean;
-  /** Glyph naming this leaf. A name from `@weasel-js/icons`; this package draws
-   *  nothing. Read where a leaf's `name` has nowhere to go — a
+  /** Glyph naming this leaf: an `IconSpec` from `@weasel-js/icons`, a
+   *  qualified ref made by its `icon()` or a subject with a corner mark, not a
+   *  bare name. This package draws nothing. Read where a leaf's `name` has nowhere to go — a
    *  `pair`ed row is labeled by the pair, so its fields have only the glyph
    *  to tell them apart. */
   icon?: IconSpec;
@@ -106,8 +107,9 @@ export interface PrefBase<K extends string, Value> {
    *  scoped itself; or a selector the schema's root `admits`. The
    *  stored value is a {@link PrefScope} whose shared value holds the next
    *  entry in; an option's own value stops there and is not split further.
-   *  An open entry (no `overrides`) starts as one value, which a reader may
-   *  split and join again. */
+   *  An open entry (no `overrides`) starts as one value every option shares,
+   *  and an option keeps a value of its own once one is written for it. A
+   *  read never splits or joins a value: only this declaration and writes do. */
   scopes?: readonly PrefScopeSpec[];
   /** What the leaf holds while nothing is stored for it, where that is a
    *  split value: a default that differs by option. Split only by selectors
@@ -207,8 +209,8 @@ export interface PrefEnumBase<T extends string = string>
   extends PrefValueBase<'enum', T | undefined> {
   /** `short` holds shorter forms of `label`, longest first, for a segmented
    *  control too narrow for the full one — down to a capital or two. `icon`
-   *  names a glyph, drawn in place of any text form where it resolves. A name
-   *  from `@weasel-js/icons`; this package draws nothing. The full `label` stays the accessible name, so neither the abbreviation nor the glyph becomes the only thing naming
+   *  names a glyph, drawn in place of any text form where it resolves: an
+   *  `IconSpec` from `@weasel-js/icons`, as a leaf's `icon` is. This package draws nothing. The full `label` stays the accessible name, so neither the abbreviation nor the glyph becomes the only thing naming
    *  the option.
    *
    *  `disabled` marks an option a control reports but cannot author — the
@@ -354,16 +356,18 @@ export const PREF_KINDS: Record<PrefKind, true> = {
 };
 
 /** Which row each pairing among `leaves` puts a path on: a `key` the row's
- *  members share (the declaring leaf's path) and the `label` it reads. A
- *  path no `pair` names is absent. `leaves` are given by the path each
- *  surface reads and writes them at, so references resolve in its terms. */
+ *  members share (the first declaring leaf's path) and the `label` it reads. A
+ *  leaf a row already holds that declares a pair of its own adds its partners
+ *  to that row, so a chain of pairs is one row. A path no `pair` names is
+ *  absent. `leaves` are given by the path each surface reads and writes them
+ *  at, so references resolve in its terms. */
 export function prefPairRows(
   leaves: Iterable<readonly [path: string, leaf: PrefLeaf]>,
 ): Map<string, { key: string; label: string }> {
   const rows = new Map<string, { key: string; label: string }>();
   for (const [path, leaf] of leaves) {
-    if (!leaf.pair || rows.has(path)) continue;
-    const row = { key: path, label: leaf.pair.label ?? leaf.name };
+    if (!leaf.pair) continue;
+    const row = rows.get(path) ?? { key: path, label: leaf.pair.label ?? leaf.name };
     rows.set(path, row);
     const partners = typeof leaf.pair.with === 'string' ? [leaf.pair.with] : leaf.pair.with;
     for (const partner of partners) if (!rows.has(partner)) rows.set(partner, row);

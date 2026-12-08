@@ -9,9 +9,13 @@ type Pair = readonly [key: string, value: unknown];
 
 const NONE: Readonly<Record<string, unknown>> = {};
 
-/** What `pairs` store as: an entry not yet given a key is left out, and of two with one key the later wins. */
+/** Whether `key` may be stored: not empty, and not starting with `$`, which a stored split value's keys
+ *  (`$by`, `$in`) do, so no map entry can be read as one. */
+const storable = (key: string): boolean => key !== '' && !key.startsWith('$');
+
+/** What `pairs` store as: an entry whose key cannot be stored is left out, and of two with one key the later wins. */
 function recordOf(pairs: readonly Pair[]): Record<string, unknown> {
-  return Object.fromEntries(pairs.filter(([key]) => key !== ''));
+  return Object.fromEntries(pairs.filter(([key]) => storable(key)));
 }
 
 /** Whether `record` is what `pairs` store, by value: an owner may hand our write back as a copy. */
@@ -38,8 +42,8 @@ export interface MapEditorProps {
 
 /**
  * A `map` leaf's entries: a key field and the item's control per entry, a remove button beside each, and an add
- * button under them. An entry being typed keeps its row while its key is empty or repeats another, though the
- * record written holds neither.
+ * button under them. An entry being typed keeps its row while its key is empty, starts with `$`, or repeats
+ * another, though the record written holds none of them.
  */
 export function MapEditor({ pref, value, onChange, renderValue, disabled, readOnly }: MapEditorProps) {
   const record = value !== null && typeof value === 'object' && !Array.isArray(value)
