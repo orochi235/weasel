@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: tightening types over scour's runtime checks (2026-12-08)
+## Landed, calls not yet acknowledged: scour's runtime checks against the types (2026-12-08)
 
 Mike's words (2026-12-08): "i'm reviewing the results of all of these skulkr fixes, and at least in the other repo, it
 made a lot of correctness-oriented fixes with runtime checks that slow things down. in a lot of these cases, we could
@@ -27,14 +27,15 @@ constraint solver's finite checks in `geom/src/constraints/points.ts`, clock syn
 Estimated cost under 1% of a frame, unlike blits, whose checks sat in per-sample math. Not benchmarked: the test would
 be a branch stripping those ~15, benched against `main` on one fleet node. Mike hasn't asked for it.
 
-**Running:** an agent tightens types in `.worktrees/tighten-types` (branch `tighten-types`, off `b41d059367`) over 375
-shape checks scour added (`typeof`, `Array.isArray`, `instanceof`, outside entry points). Candidate list and its
-per-decision log are in this session's job scratch (`$CLAUDE_JOB_DIR/tmp/tighten-candidates.txt`,
-`tighten-progress.md`); the branch's commits are the durable record. It removes checks the types already guarantee,
-tightens loose types (changesets at `major` for a tightened published type), keeps union narrowing and entry-point
-validation, and ends on a green `test:fleet`. **Next:** review its report (borderline keeps, every tightened published
-type), then batch and land it the usual way. If its report never arrives, read `git log main..tighten-types` and pick
-up from the next package not committed.
+**Done (2026-12-08):** an agent went through the 375 shape checks scour added (`typeof`, `Array.isArray`,
+`instanceof`, outside entry points) and removed the 7 that re-tested a declared type (routing, svg, paint, registry);
+no published type changed. The rest are union narrowing, optional adapter capabilities, deliberately `unknown`
+values, untrusted input, DOM or environment detection, or `catch` narrowing.
+
+- **❓ Borderline keeps, Mike hasn't ruled:** `renderer/src/gpu/webgl/WebGLDevice.ts` checks `getContextAttributes`
+  and `getExtension` are functions only for partial GL test stubs (removing them means completing the stubs);
+  `renderer/src/meshPaint/surface.ts`' `isValidPatch` re-validates a typed `MeshPatch` deep in the renderer, which is
+  entry-point validation in the wrong place.
 
 **Fixed along the way:** onto `b773f8b` reinstalls a node tree when a nested `node_modules` its lockfile installs is
 missing (a tree lost `packages/forge/node_modules` and failed forge's typecheck against the root's `@babel/parser` 7).
