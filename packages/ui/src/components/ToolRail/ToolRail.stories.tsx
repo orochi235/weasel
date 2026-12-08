@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState } from 'react';
 import { ToolRail, type ToolRailItem, type ToolRailProps } from '@weasel-js/ui/components/ToolRail';
+import { ActionButton } from '@weasel-js/ui/components/ActionButton';
+import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../../icons.gen';
 
 const meta: Meta<typeof ToolRail> = {
@@ -33,7 +35,11 @@ function Demo(props: Partial<ToolRailProps> & { withStack?: boolean; withCommand
   const items: ToolRailItem[] = [
     ...buttons,
     ...(withStack ? [{ id: 'shapes', group: 'draw', members: shapes }] : []),
-    ...(withCommand ? [{ id: 'grid', label: 'Grid', icon: icon('ui:grid'), active: grid, onPress: () => setGrid((g) => !g) }] : []),
+    // A slot rather than a button: a rail button's `active` reads as the current tool, and a command toggles.
+    ...(withCommand ? [{
+      id: 'grid',
+      render: () => <ActionButton form="bar" label="Grid" icon={<Icon name={icon('ui:grid')} />} active={grid} onPress={() => setGrid((g) => !g)} />,
+    }] : []),
   ];
   return <ToolRail {...rest} items={items} />;
 }
@@ -42,7 +48,7 @@ export const Default: Story = { render: (args) => <Demo {...args} /> };
 export const Horizontal: Story = { args: { orientation: 'horizontal' }, render: (args) => <Demo {...args} /> };
 export const Columns: Story = { args: { columns: 2 }, render: (args) => <Demo {...args} /> };
 export const WithStack: Story = { render: (args) => <Demo {...args} withStack /> };
-/** A command latches while its own state says so; it never takes the rail's selection. */
+/** A command in a slot announces its own on/off state (`aria-pressed`); it never takes the rail's selection. */
 export const WithCommand: Story = { render: (args) => <Demo {...args} withCommand /> };
 export const Disabled: Story = {
   render: () => (

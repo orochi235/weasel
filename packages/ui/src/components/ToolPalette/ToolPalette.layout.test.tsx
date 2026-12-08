@@ -1,10 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import { declaredToolShortcuts } from '@weasel-js/routing';
+import { declaredToolShortcuts, type Carry } from '@weasel-js/routing';
 import { type Tool, type ToolsApi } from '@weasel-js/core';
 import { KitSettingsProvider } from '@weasel-js/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { ToolPalette } from './ToolPalette';
+
+const carries = vi.hoisted((): Carry[] => []);
+vi.mock('@weasel-js/routing', async (importOriginal) => {
+  const routing = await importOriginal<typeof import('@weasel-js/routing')>();
+  return {
+    ...routing,
+    startCarry: (...args: Parameters<typeof routing.startCarry>) => {
+      const carry = routing.startCarry(...args);
+      carries.push(carry);
+      return carry;
+    },
+  };
+});
 
 const tool = (id: string, group?: string): Tool => ({ id, presentation: { label: id, group } }) as Tool;
 
@@ -98,6 +111,72 @@ describe('ToolPalette carryTool', () => {
     fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 60, clientY: 40 });
     fireEvent.click(a);
     expect(tools.setActive).not.toHaveBeenCalled();
+  });
+
+  it('picks nothing with the click ending a carry from a palette in an iframe', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const doc = frame.contentDocument!;
+    const tools = fakeTools([tool('a')]);
+    const { unmount } = renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />, { container: doc.body });
+    const a = doc.querySelector<HTMLButtonElement>('button[aria-label="a"]')!;
+    const view = frame.contentWindow as unknown as typeof globalThis;
+    const PE = view.PointerEvent ?? view.MouseEvent;
+    const at = (type: string, x: number, init: PointerEventInit = {}) =>
+      new PE(type, { bubbles: true, cancelable: true, button: 0, buttons: 1, pointerId: 1, clientX: x, clientY: 10, ...init } as PointerEventInit);
+    a.dispatchEvent(at('pointerdown', 10));
+    doc.dispatchEvent(at('pointermove', 60));
+    doc.dispatchEvent(at('pointerup', 60, { buttons: 0 }));
+    a.dispatchEvent(new view.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    expect(tools.setActive).not.toHaveBeenCalled();
+    unmount();
+    frame.remove();
+  });
+
+  it('ends a carry still open when the palette unmounts', () => {
+    const tools = fakeTools([tool('a')]);
+    const { unmount } = renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    fireEvent.pointerDown(a, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 60, clientY: 40 });
+    const carry = carries.at(-1)!;
+    expect(carry.active).toBe(true);
+    unmount();
+    expect(carry.active).toBe(false);
+  });
+
+  it('gives each of two carries at once its own ghost', () => {
+    const tools = fakeTools([tool('a'), tool('c')]);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} carryGhost={(t) => <span data-testid={`ghost-${t.id}`} />} />);
+    const finger = (id: number) => ({ button: 0, buttons: 1, pointerId: id, pointerType: 'touch' });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'a' }), { ...finger(1), clientX: 10, clientY: 10 });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'c' }), { ...finger(2), clientX: 10, clientY: 50 });
+    fireEvent.pointerMove(document, { ...finger(1), clientX: 60, clientY: 10 });
+    fireEvent.pointerMove(document, { ...finger(2), clientX: 60, clientY: 90 });
+    expect(screen.queryByTestId('ghost-a')).not.toBeNull();
+    expect(screen.queryByTestId('ghost-c')).not.toBeNull();
+    fireEvent.pointerUp(document, { ...finger(1), buttons: 0, clientX: 60, clientY: 10 });
+    expect(screen.queryByTestId('ghost-a')).toBeNull();
+    expect(screen.queryByTestId('ghost-c')).not.toBeNull();
+  });
+
+  it('picks nothing with the release of a carry Escape canceled', () => {
+    const tools = fakeTools([tool('a')]);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    fireEvent.pointerDown(a, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 30, clientY: 10 });
+    fireEvent.keyDown(a, { key: 'Escape' });
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 30, clientY: 10 });
+    fireEvent.click(a);
+    expect(tools.setActive).not.toHaveBeenCalled();
+  });
+
+  it('leaves a tool it carries not natively draggable, given onToolDragStart too', () => {
+    const tools = fakeTools([tool('a'), tool('b')]);
+    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} onToolDragStart={() => {}} />);
+    expect(screen.getByRole('button', { name: 'a' })).not.toHaveAttribute('draggable');
+    expect(screen.getByRole('button', { name: 'b' })).toHaveAttribute('draggable', 'true');
   });
 
   it('takes its ghost down when the carry is canceled', () => {

@@ -56,3 +56,14 @@ test('a tooltip follows an anchor rect that only moves', async () => {
   expect(second.left - first.left).toBeCloseTo(60, 0);
   expect(second.top - first.top).toBeCloseTo(40, 0);
 });
+
+test('a long unbroken name wraps inside the bubble', async () => {
+  render(
+    <Tooltip open anchorRect={{ x: 300, y: 300, width: 0, height: 0 }} placement="top">
+      {'LongUnbrokenFileName'.repeat(20)}
+    </Tooltip>,
+  );
+  await frames(3);
+  const tip = screen.getByRole('tooltip');
+  expect(tip.scrollWidth).toBeLessThanOrEqual(tip.clientWidth);
+});

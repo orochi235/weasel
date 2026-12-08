@@ -64,15 +64,15 @@ export const Horizontal: Story = {
 };
 export const Minimal: Story = { render: (args) => <MinimalDemo {...args} /> };
 
-// Focus the active tool and try ArrowDown / ArrowUp / Home / End — the
-// palette manages a roving tabindex across all buttons regardless of group.
+// Focus the active tool and try ArrowDown / ArrowUp / Home / End: one roving
+// tab stop runs across all buttons, whatever their group.
 export const KeyboardNav: Story = {
   render: (args) => <FullDemo {...args} />,
   parameters: {
     docs: {
       description: {
         story:
-          'Click the active tool to give it focus, then use Arrow keys, Home, or End to move focus across the palette. Only the active tool participates in the page tab order; arrow keys move within the toolbar (roving tabindex per WAI-ARIA toolbar pattern).',
+          'Click the active tool to give it focus, then use Arrow keys, Home, or End to move focus across the palette. Tab from outside lands on the active tool; inside, the focused button holds the toolbar’s one tab stop, which the arrow keys move (roving tabindex per the WAI-ARIA toolbar pattern).',
       },
     },
   },

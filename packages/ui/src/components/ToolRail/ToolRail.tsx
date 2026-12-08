@@ -7,6 +7,7 @@ import { useRovingTabIndex } from '../../useRovingTabIndex';
 import { Icon } from '../Icon/Icon';
 import { isActive, isSlot, isStack, railRuns, type ToolRailButton, type ToolRailItem } from './items';
 import { RailStack, type StackCycleModifier } from './RailStack';
+import { useStackMemory } from './stackMemory';
 import type { ControlSizeProps } from '../ControlSize';
 import s from './ToolRail.module.css';
 import { holdScope, type DisableableProps } from '../Disabled';
@@ -38,6 +39,7 @@ export function ToolRail(props: ToolRailProps) {
     size, className,
   } = props;
   const runs = railRuns(items);
+  const memory = useStackMemory(items);
   const buttons = runs.flatMap((run) => run.items.filter((item) => !isSlot(item)));
   const activeIndex = buttons.findIndex(isActive);
   const roving = useRovingTabIndex({
@@ -82,7 +84,12 @@ export function ToolRail(props: ToolRailProps) {
           {i > 0 && <hr className={s.rule} aria-orientation={horizontal ? 'vertical' : 'horizontal'} />}
           <ToolGroup columns={columns} groupKey={run.group} aria-label={run.group} size={size}>
             {run.items.map((item) =>
-              isStack(item) ? <RailStack key={item.id} stack={item} cycle={stackCycle} iconSize={iconSize} />
+              isStack(item) ? (
+                <RailStack
+                  key={item.id} stack={item} cycle={stackCycle} iconSize={iconSize}
+                  last={memory.lastOf(item.id)} onUse={(member) => memory.use(item.id, member)}
+                />
+              )
                 : isSlot(item) ? <Fragment key={item.id}>{item.render()}</Fragment>
                   : button(item))}
           </ToolGroup>

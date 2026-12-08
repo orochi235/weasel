@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
 import { useScopedTools, type ToolsApi } from '@weasel-js/routing/react';
 import { toolIdsOf, toolSetHas, toolStacksOf, type CarryPayload, type ToolSet, type Tool } from '@weasel-js/routing';
 import { isContributionEligible, type ModeRegistry } from '@weasel-js/modes';
@@ -63,7 +63,8 @@ export interface ToolPaletteProps extends DisableableProps {
    *  then says nothing. */
   columns?: number;
   /** Makes each tool's button a drag source, so dragging one out can do what clicking it would
-   *  then do on the canvas (drop a node, say). Called as a drag starts; set the drag's data here. */
+   *  then do on the canvas (drop a node, say). Called as a drag starts; set the drag's data here.
+   *  A tool `carryTool` gives a payload is carried instead, and its button is not natively draggable. */
   onToolDragStart?: (tool: Tool, e: DragEvent<HTMLButtonElement>) => void;
   /** Makes each tool's button the source of an in-app carry (`startCarry`): a press carries what
    *  this returns for the tool over the page, to a canvas whose bindings take its `type`. A press
@@ -123,12 +124,14 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
   const shown = new Map(list.map((t) => [t.id, t]));
   const stacked = paletteStacks(stacks, include);
   const stackOf = stackIndex(stacked);
-  useEffect(() => warnStacks(stacked, tools.registry));
+  const [warned] = useState(() => new Set<string>());
+  useEffect(() => warnStacks(stacked, tools.registry, warned));
   const placed = new Set<readonly string[]>();
   const disabledReason = modeRegistry ? `disabled in ${modeRegistry.current().id} mode` : undefined;
 
   const button = (tool: Tool, group: string): ToolRailButton => {
     const enabled = allowed(tool);
+    const carries = enabled && carryTool?.(tool) != null;
     return {
       id: tool.id,
       group,
@@ -139,9 +142,10 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
       active: tools.active === tool.id,
       ...(enabled ? {} : { disabled: true, disabledReason }),
       onPress: () => { tools.setActive(tool.id); },
-      onPointerDown: carryTool && enabled ? (e) => carry.press(tool, e) : undefined,
-      onDragStart: onToolDragStart && enabled ? (e) => onToolDragStart(tool, e) : undefined,
-      className: enabled && carryTool?.(tool) != null ? s.carrySource : undefined,
+      // One drag per button: a native drag starting would cancel the carry the same press opened.
+      onPointerDown: carries ? (e) => carry.press(tool, e) : undefined,
+      onDragStart: onToolDragStart && enabled && !carries ? (e) => onToolDragStart(tool, e) : undefined,
+      className: carries ? s.carrySource : undefined,
     };
   };
   const items = groupTools(list, groupOrder, toolOrder).flatMap(({ key, tools: group }) =>

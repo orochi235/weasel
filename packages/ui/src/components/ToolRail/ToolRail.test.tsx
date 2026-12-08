@@ -66,6 +66,31 @@ describe('ToolRail', () => {
     expect(labels()).toEqual(['a', 'b']);
   });
 
+  it('keeps the rest of an ungrouped run mounted, and focused, when its first item goes', () => {
+    const slot: ToolRailItem = { id: 'readout', render: () => <span>3 trials</span> };
+    const { rerender } = renderWithIcons(<ToolRail items={[btn('g', { group: 'g' }), slot, btn('a'), btn('b')]} />);
+    const b = screen.getByRole('button', { name: 'b' });
+    act(() => b.focus());
+    rerender(<ToolRail items={[btn('g', { group: 'g' }), btn('a'), btn('b')]} />);
+    expect(screen.getByRole('button', { name: 'b' })).toBe(b);
+    expect(document.activeElement).toBe(b);
+  });
+
+  it('moves Down to the button drawn below in a grid where a slot takes a cell', () => {
+    const items: ToolRailItem[] = [
+      btn('a', { group: 'g' }), { id: 'readout', group: 'g', render: () => <span>3 trials</span> },
+      btn('b', { group: 'g' }), btn('c', { group: 'g' }),
+    ];
+    renderWithIcons(<ToolRail items={items} columns={2} />);
+    const a = screen.getByRole('button', { name: 'a' });
+    act(() => a.focus());
+    fireEvent.keyDown(a, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'c' }));
+  });
+
   it('gives a stack one button showing its active member, and presses a member from its menu', () => {
     const rect = btn('rect');
     const star = btn('star', { active: true });
@@ -76,6 +101,33 @@ describe('ToolRail', () => {
     fireEvent.click(face, { detail: 1 });
     fireEvent.click(screen.getByRole('menuitem', { name: /rect/ }));
     expect(rect.onPress).toHaveBeenCalledOnce();
+  });
+
+  it('runs nothing from an open menu row whose member was disabled or removed since it opened', () => {
+    const rect = btn('rect');
+    const ellipse = btn('ellipse');
+    const star = btn('star');
+    const at = (...members: ToolRailButton[]) => <ToolRail items={[{ id: 'shapes', members }]} />;
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'rect' }), { detail: 1 });
+    const { rerender } = renderWithIcons(at(rect, ellipse, star));
+    open();
+    rerender(at(rect, { ...ellipse, disabled: true }, star));
+    fireEvent.click(screen.getByRole('menuitem', { name: /ellipse/ }));
+    rerender(at(rect, ellipse, star));
+    open();
+    rerender(at(rect, ellipse));
+    fireEvent.click(screen.getByRole('menuitem', { name: /star/ }));
+    expect(ellipse.onPress).not.toHaveBeenCalled();
+    expect(star.onPress).not.toHaveBeenCalled();
+  });
+
+  it('closes an open stack menu when the rail is disabled', () => {
+    const items: ToolRailItem[] = [{ id: 'shapes', members: [btn('rect'), btn('ellipse')] }];
+    const { rerender } = renderWithIcons(<ToolRail items={items} />);
+    fireEvent.click(screen.getByRole('button', { name: 'rect' }), { detail: 1 });
+    expect(screen.getByRole('menu')).toBeDefined();
+    rerender(<ToolRail items={items} disabled />);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('steps to the shown member on a cycle click when it is the only one enabled', () => {

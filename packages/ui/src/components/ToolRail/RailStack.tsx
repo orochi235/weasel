@@ -1,8 +1,10 @@
-import { useState, type MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { formatShortcut, modHeld } from '@weasel-js/gestures';
 import type { MenuEntry } from '@weasel-js/menu';
 import { ActionButton } from '../ActionButton/ActionButton';
 import { useMenuTrigger } from '../Menu/useMenuTrigger';
+import { useDisabled } from '../Disabled';
+import { useLatest } from '@weasel-js/react';
 import { Icon } from '../Icon/Icon';
 import type { ToolRailButton, ToolRailStack } from './items';
 import s from './ToolRail.module.css';
@@ -24,16 +26,24 @@ export function RailStack(props: {
   stack: ToolRailStack;
   cycle: StackCycleModifier;
   iconSize?: number;
+  /** The member last used from the stack, kept by the rail so it outlives this component. */
+  last: string | undefined;
+  /** Records the member pressed from the stack. */
+  onUse(member: string): void;
 }) {
-  const { stack: { members }, cycle, iconSize } = props;
-  const trigger = useMenuTrigger();
-  const [last, setLast] = useState(members[0].id);
+  const { stack: { members }, cycle, iconSize, last, onUse } = props;
   const current = members.find((m) => m.active);
-  if (current && last !== current.id) setLast(current.id);
   const face = current ?? members.find((m) => m.id === last) ?? members[0];
   const anyEnabled = members.some((m) => !m.disabled);
-
-  const choose = (m: ToolRailButton) => { setLast(m.id); m.onPress(); };
+  const { disabled: railHeld } = useDisabled();
+  const trigger = useMenuTrigger(undefined, railHeld || !anyEnabled);
+  // An open menu's rows were built when it opened; each run asks the stack as it is now.
+  const live = useLatest({ members, held: railHeld });
+  const choose = (m: ToolRailButton) => { onUse(m.id); m.onPress(); };
+  const runLive = (id: string) => {
+    const now = live.current.members.find((m) => m.id === id);
+    if (now && !now.disabled && !live.current.held) choose(now);
+  };
   const entries = (): MenuEntry[] => members.map((m) => ({
     kind: 'item',
     key: m.id,
@@ -43,7 +53,7 @@ export function RailStack(props: {
     ...(m.shortcut ? { shortcut: m.shortcut } : {}),
     ...(m.disabled ? { disabled: true, ...(m.disabledReason ? { disabledReason: m.disabledReason } : {}) } : {}),
     ...(m.active ? { current: true } : {}),
-    run: () => choose(m),
+    run: () => runLive(m.id),
   }));
   const onClick = (e: MouseEvent) => {
     if (!anyEnabled) return;

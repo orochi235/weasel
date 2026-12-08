@@ -8,6 +8,7 @@ import {
   openPointerSession,
   type PointerSessionCancelReason,
 } from '../pointerSession';
+import { pastDragThreshold } from '@weasel-js/gestures';
 import { canHitTest, containsComposed, elementAt } from '../elementAt';
 
 /** What a carry brings. `type` is what a `carry` spec's `types` globs filter. */
@@ -52,6 +53,14 @@ export interface CarryCallbacks {
   onEnd?: (result: { taken: boolean; event: PointerEvent }) => void;
   /** The carry ended without a release. Any surface it was over has had its leave. */
   onCancel?: (reason: PointerSessionCancelReason) => void;
+}
+
+/** Options for {@link startCarry}. */
+export interface CarryOptions {
+  /** How far the pointer moves from the press, in CSS pixels, before the carry comes over any surface: a press
+   *  that is a click until then. A release short of it drops nothing and ends the carry with `taken` false.
+   *  Default 0, a carry from the press. */
+  slop?: number;
 }
 
 /** A live carry, opened by {@link startCarry}. */
@@ -100,13 +109,15 @@ function surfaceAt(doc: Document, x: number, y: number): CarrySurface | null {
  * release came where the document never saw it. While it moves, the surface under it
  * hears the carry come over, move, and leave; a release over one is a drop
  * there. The press is captured to `origin` as any drag is, so nothing the
- * pointer passes over sees it as a press of its own.
+ * pointer passes over sees it as a press of its own. With a `slop`, surfaces
+ * hear nothing until the pointer has moved that far.
  */
 export function startCarry(
   origin: Element,
   down: PointerEvent | React.PointerEvent,
   payload: CarryPayload,
   cb: CarryCallbacks = {},
+  opts: CarryOptions = {},
 ): Carry {
   const pointerId = down.pointerId;
   const doc = origin.ownerDocument;
@@ -133,14 +144,21 @@ export function startCarry(
   };
 
   let last: CarryPointer = down;
+  const slop = opts.slop ?? 0;
+  let loose = slop <= 0;
+  const past = (at: CarryPointer): boolean => (loose ||= pastDragThreshold(down, at, slop));
   // A release the document never saw was let go somewhere unknown, so it drops nowhere.
   const session = openPointerSession(origin, down, {
     onMove: (e) => {
       last = e;
-      step(e);
+      if (past(e)) step(e);
       if (!ended) cb.onMove?.(e);
     },
     onEnd: (e) => {
+      if (!past(e)) {
+        cb.onEnd?.({ taken: false, event: e });
+        return;
+      }
       step(e);
       const on = over;
       over = null;

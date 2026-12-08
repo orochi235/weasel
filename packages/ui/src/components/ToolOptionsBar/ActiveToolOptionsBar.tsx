@@ -8,7 +8,7 @@ export interface ActiveToolOptionsBarProps extends Omit<ToolOptionsBarProps, 'la
   /** The tool whose options to draw. Omitted, the active tool of `tools`. */
   tool?: Pick<Tool, 'id' | 'options' | 'presentation'>;
   /** The canvas's tools; the bar follows the active one. Omitted, the tools of the canvas the bar sits in, or beside
-   *  under a shared `WeaselProvider` (`useScopedTools`). */
+   *  under a shared `WeaselProvider` (`useScopedTools`); `null`, none, so only the children show. */
   tools?: Pick<ToolsApi, 'active' | 'registry'> | null;
   /** Where the host keeps its tools' option values: the store it passes as `<SceneCanvas toolOptionValues>`. */
   values: ToolOptionValues;
@@ -22,7 +22,7 @@ export interface ActiveToolOptionsBarProps extends Omit<ToolOptionsBarProps, 'la
  */
 export function ActiveToolOptionsBar({ tool, tools, values, children, ...bar }: ActiveToolOptionsBarProps) {
   const scoped = useScopedTools();
-  const followed = tools ?? scoped;
+  const followed = tools === undefined ? scoped : tools;
   const shown = tool ?? (followed?.active ? getOwn(followed.registry, followed.active) : undefined);
   const params = useToolOptionParams(shown, values);
   const options = shown?.options;

@@ -60,7 +60,8 @@ function drawn(item: ToolRailItem): ToolRailItem | null {
   return only ? { ...only, id: item.id, group: item.group } : null;
 }
 
-/** The rail's runs, in the order {@link ToolRailPlaced.group} gives them. */
+/** The rail's runs, in the order {@link ToolRailPlaced.group} gives them. An ungrouped run is keyed by the group
+ *  before it, which no other ungrouped run follows, so its items keep their state as its first one comes and goes. */
 export function railRuns(items: readonly ToolRailItem[]): RailRun[] {
   const runs: RailRun[] = [];
   const byGroup = new Map<string, RailRun>();
@@ -70,7 +71,7 @@ export function railRuns(items: readonly ToolRailItem[]): RailRun[] {
     if (item.group == null) {
       const last = runs.at(-1);
       if (last && last.group === undefined) last.items.push(item);
-      else runs.push({ key: `item:${item.id}`, items: [item] });
+      else runs.push({ key: last ? `after:${last.group}` : 'start', items: [item] });
       continue;
     }
     let run = byGroup.get(item.group);

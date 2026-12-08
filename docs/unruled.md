@@ -20,6 +20,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - Ruled 2026-11-10: `keySpecRoute` writes a spec's phase in the route's phase slot, and gives `null` for a
   spec with a physical key `code` or more than one key, which the route grammar has no form for.
 
+- 2026-12-07 (my call, scour fix 360): a `ToolPalette` tool that `carryTool` gives a payload is carried and never
+  natively draggable, even with `onToolDragStart` set; `onToolDragStart` serves only the tools `carryTool` returns
+  `null` for. A tool's carry canceled by Escape picks nothing on its release, whether or not it had passed its slop.
 - 2026-12-07 (my call, scour fix 350): the dispatcher asks every action's `enabled` gate for a double-click at its
   press point, where the recognizer classified its target, rather than at its release; a click's gate still gets the
   release. Its run's `world` stays the release, with the press in `press`.

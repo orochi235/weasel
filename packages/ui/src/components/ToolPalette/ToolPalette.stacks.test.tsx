@@ -23,6 +23,16 @@ function Palette(props: Partial<ToolPaletteProps> & { start?: string }) {
 const press = (el: HTMLElement, init: MouseEventInit = {}) => fireEvent.click(el, { detail: 1, ...init });
 const stack = () => screen.getByRole('button', { name: /rect|ellipse|star/ });
 
+const GROUPED = [tool('select', 'select'), tool('rect', 'shape'), tool('pen', 'draw'), tool('pencil', 'draw')];
+
+/** A stack whose members sit in two groups: rect in shape, pen and pencil in draw. */
+function Grouped({ include }: { include?: (t: Tool) => boolean }) {
+  const [active, setActive] = useState('select');
+  const registry = Object.fromEntries(GROUPED.map((t) => [t.id, t]));
+  const tools = { registry, shortcuts: declaredToolShortcuts(registry), active, setActive } as unknown as ToolsApi;
+  return <ToolPalette tools={tools} stacks={[['rect', 'pen', 'pencil']]} include={include} />;
+}
+
 describe('ToolPalette stacks', () => {
   it('gives a stack one button, marked as opening a menu', () => {
     renderWithIcons(<Palette />);
@@ -70,6 +80,25 @@ describe('ToolPalette stacks', () => {
     press(screen.getByRole('button', { name: /pen/ }));
     rerender(<Palette include={(t) => t.id !== 'rect'} />);
     expect(stack()).toHaveTextContent('star');
+  });
+
+  it('keeps the tool last used from it across a filter that leaves it one tool', () => {
+    const { rerender } = renderWithIcons(<Palette stacks={[['rect', 'ellipse']]} />);
+    press(screen.getByRole('button', { name: /rect/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /ellipse/ }));
+    press(screen.getByRole('button', { name: /select/ }));
+    rerender(<Palette stacks={[['rect', 'ellipse']]} include={(t) => t.id !== 'ellipse'} />);
+    rerender(<Palette stacks={[['rect', 'ellipse']]} />);
+    expect(screen.getByRole('button', { name: /rect|ellipse/ })).toHaveTextContent('ellipse');
+  });
+
+  it('keeps the tool last used from it when a filter moves it to another group', () => {
+    const { rerender } = renderWithIcons(<Grouped />);
+    press(screen.getByRole('button', { name: /rect/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /pencil/ }));
+    press(screen.getByRole('button', { name: /select/ }));
+    rerender(<Grouped include={(t) => t.id !== 'rect'} />);
+    expect(screen.getByRole('button', { name: /pen/ })).toHaveTextContent('pencil');
   });
 
   it('makes a stack a drag source for the tool it shows', () => {
@@ -158,6 +187,15 @@ describe('ToolPalette stacks', () => {
     expect(warn.mock.calls.map(([m]) => m as string)).toEqual([
       expect.stringContaining('name "elipse", which no registered tool has'),
     ]);
+    warn.mockRestore();
+  });
+
+  it('forgets the ids it warned of when it unmounts', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stacks = [['rect', 'gone']];
+    renderWithIcons(<Palette stacks={stacks} />).unmount();
+    renderWithIcons(<Palette stacks={stacks} />);
+    expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
   });
 });

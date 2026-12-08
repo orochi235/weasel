@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createElement, type DOMAttributes, type ReactElement } from 'react';
+import type { FocusableElement } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
 import { Focusable } from './Focusable';
@@ -9,6 +11,9 @@ import { Tooltip, TooltipTrigger } from './Tooltip';
 function focusableWarnings(spy: ReturnType<typeof vi.spyOn>): unknown[][] {
   return spy.mock.calls.filter((args: unknown[]) => String(args[0]).includes('<Focusable>'));
 }
+
+/** A child that forwards no ref. */
+const Plain = () => <span>Save</span>;
 
 describe('Focusable', () => {
   let warn: ReturnType<typeof vi.spyOn>;
@@ -46,6 +51,36 @@ describe('Focusable', () => {
       </TooltipTrigger>,
     );
     expect(focusableWarnings(warn)).toEqual([['<Focusable> child must have an interactive ARIA role.']]);
+  });
+
+  it.each([
+    // A trigger takes focus, which a meter or progress bar does only with a tabIndex.
+    ['meter', createElement('meter', { tabIndex: 0, value: 0.5 })],
+    ['progress', createElement('progress', { tabIndex: 0, value: 0.5 })],
+  ])('takes a native %s, whose role is implicit', (_, el) => {
+    warn = vi.spyOn(console, 'warn');
+    render(
+      <TooltipTrigger>
+        <Focusable>{el}</Focusable>
+        <Tooltip>Half full</Tooltip>
+      </TooltipTrigger>,
+    );
+    expect(focusableWarnings(warn)).toEqual([]);
+  });
+
+  it('checks a new child that replaces the first', () => {
+    warn = vi.spyOn(console, 'warn');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const at = (child: ReactElement<DOMAttributes<FocusableElement>, string>) => (
+      <TooltipTrigger>
+        <Focusable>{child}</Focusable>
+        <Tooltip>Save the document</Tooltip>
+      </TooltipTrigger>
+    );
+    const { rerender } = render(at(<button type="button">Save</button>));
+    rerender(at(<Plain /> as unknown as ReactElement<DOMAttributes<FocusableElement>, string>));
+    expect(focusableWarnings(error)).toEqual([['<Focusable> child must forward its ref to a DOM element.']]);
+    error.mockRestore();
   });
 
   it('makes a button a tooltip trigger once it is shown', () => {
