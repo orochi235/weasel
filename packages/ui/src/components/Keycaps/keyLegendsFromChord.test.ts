@@ -27,6 +27,10 @@ describe('keyLegendsFromChord', () => {
     expect(labels('Shift+Mod+Z', 'macos')).toEqual(['⌘', '⇧', 'Z']);
   });
 
+  it('reads a chord broken across lines after a plus as one written on one line', () => {
+    expect(labels('Mod+\nShift+Z', 'macos')).toEqual(['⌘', '⇧', 'Z']);
+  });
+
   it('reads an empty chord as no keys', () => {
     expect(labels('', 'windows')).toEqual([]);
     expect(labels('  ', 'macos')).toEqual([]);

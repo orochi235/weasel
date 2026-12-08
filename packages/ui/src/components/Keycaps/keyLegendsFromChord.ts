@@ -12,7 +12,7 @@ const isModifier = (part: string): part is ModifierKey => (VALID_MOD_NAMES as re
 export function keyLegendsFromChord(chord: string, opts: KeyLegendOptions = {}): readonly KeyLegend[] {
   if (!chord.trim()) return [];
   // A trailing `+` is the plus key itself: `Mod++`.
-  const parts = chord.trim().split(/\+(?=.)/).map((part) => part.trim());
+  const parts = chord.trim().split(/\+(?=[\s\S])/).map((part) => part.trim());
   const named = new Set(parts.map((part) => part.toLowerCase()));
   const mods = VALID_MOD_NAMES.filter((name) => named.has(name)).map((name) => ({ name }));
   const keys = parts.filter((part) => !isModifier(part.toLowerCase())).map((key) => keyLegendFromKey(key, opts));
