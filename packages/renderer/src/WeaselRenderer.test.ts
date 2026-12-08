@@ -288,6 +288,15 @@ describe('WeaselRenderer.render — frame isolation', () => {
     expect(models.length).toBeGreaterThan(0);
     expect(models.some((m) => m[6] === 70)).toBe(false);
   });
+
+  it('frees, as the next frame starts, the transient meshes a frame that threw left behind', () => {
+    const r = new WeaselRenderer({ gl: createGLRecorder().gl, width: 100, height: 100, dpr: 1 });
+    const cache = rendererParts(r).meshCache;
+    cache.uploadTransient({ vertices: new Float32Array([0, 0, 1, 0, 1, 1]), indices: new Uint32Array([0, 1, 2]) });
+    // Left by a frame that threw before its end, where a frame frees them; this one throws too.
+    expect(() => r.render([tooDeep()])).toThrow(/clip nesting depth exceeded/);
+    expect(cache._transientCount()).toBe(0);
+  });
 });
 
 describe('dispose', () => {

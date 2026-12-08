@@ -7,7 +7,7 @@ describe('startFrame', () => {
   it('deletes the image textures of sources collected since, as a frame of tile bakes alone needs', () => {
     const drain = vi.fn();
     const res = {
-      meshCache: { drainPendingDeletes: () => {} },
+      meshCache: { drainPendingDeletes: () => {}, freeTransient: () => {} },
       textureCache: { sweep: () => {} },
       imageCache: { drainPendingDeletes: drain },
       drawBatch: { reset: () => {}, clip: null },
