@@ -66,6 +66,14 @@ describe('Plot2D — rendering', () => {
     expect(container.querySelectorAll('[data-plot-element="axis"]').length).toBe(0);
   });
 
+  it('makes the svg inert while inert is set, and live again once it is not', () => {
+    const { container, rerender } = render(<Plot2D width={200} height={100} inert />);
+    const svg = container.querySelector('svg')!;
+    expect(svg.hasAttribute('inert')).toBe(true);
+    rerender(<Plot2D width={200} height={100} />);
+    expect(svg.hasAttribute('inert')).toBe(false);
+  });
+
   it('renders children inside the svg', () => {
     const { container } = render(
       <Plot2D width={200} height={100}>
