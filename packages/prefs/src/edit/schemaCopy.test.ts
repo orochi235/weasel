@@ -106,10 +106,10 @@ describe('the key a copied leaf takes', () => {
     }
   });
 
-  it('is numbered where a value leaf already there would hold its value inside it', () => {
+  it('keeps its key beside a value leaf whose dotted key it would lead, as a label holds no value', () => {
     const label = { kind: 'label', name: 'Stroke', description: '', default: undefined } as PrefLeaf;
     const root: PrefGroup = { name: 'R', children: { a: box({ 'stroke.width': num('Width') }), b: box({ stroke: label }) } };
-    expect(copyNodes(root, ['b/stroke'], { parentPath: 'a', index: 0 }).paths).toEqual(['a/stroke2']);
+    expect(copyNodes(root, ['b/stroke'], { parentPath: 'a', index: 0 }).paths).toEqual(['a/stroke']);
   });
 });
 
