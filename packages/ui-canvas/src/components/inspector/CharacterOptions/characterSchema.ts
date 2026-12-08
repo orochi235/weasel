@@ -1,4 +1,5 @@
-/** The schema {@link CharacterOptions} draws: one control per `StyledRun` field a range takes. */
+/** The schema {@link CharacterOptions} draws: a control for each `StyledRun` styling field but `stroke`, `rotate`,
+ *  and `lang`. */
 import type { IconRef } from '@weasel-js/icons';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { icon } from '../../../icons.gen';
@@ -28,7 +29,9 @@ const flag = (name: string, glyph: IconRef) =>
  * `RangeStyle` and writes a `RunStylePatch` back with no name mapping of its
  * own. `script` is a preset over `baselineShift` and `fontScale`, so all three
  * are here and naming either primitive overrides that half. `noFill` is the one
- * key that is not a field: on, it is `fill: null`.
+ * key that is not a field: on, it is `fill: null`. A range's own outline
+ * (`stroke`), glyph rotation (`rotate`), and language (`lang`) have no control
+ * here; a host that edits them adds its own.
  */
 export const CHARACTER_OPTIONS = {
   name: 'Text',
