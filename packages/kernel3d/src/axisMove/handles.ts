@@ -55,6 +55,8 @@ export interface AxisHandleOptions {
 
 /** An arrow drawn shorter than this points too nearly at the camera to drag along, and gets no handle. */
 const MIN_SCREEN_PX = 12;
+/** The share of an arrow's world length stepped along its axis to read how long it draws. */
+const STEP = 1e-3;
 
 /**
  * The selection's axis handles in `viewport`: none when nothing in `ids` is
@@ -74,19 +76,23 @@ export function axisHandles<TData, TLayer extends string>(
   const center = scale(add(subject.box.min, subject.box.max), 0.5);
   const from = projectPoint(center, vp);
   const { eye, forward } = cameraBasis(vp.camera, vp.up);
+  const depth = dot(sub(center, eye), forward);
   // projectPoint clips only at the near plane.
-  if (!from || !(dot(sub(center, eye), forward) <= vp.camera.far)) return [];
+  if (!from || !(depth <= vp.camera.far)) return [];
   const lengthPx = opts.lengthPx ?? 80;
   const headPx = Math.min(opts.headPx ?? 14, lengthPx / 2);
-  const reach = lengthPx * worldPerPxAt(vp, center);
+  // A short step's screen rate, so the arrow is foreshortened as at its base rather than swollen by its tip's depth.
+  const step = (STEP * lengthPx * Math.max(0, depth) * 2 * Math.tan(vp.camera.fov / 2)) / Math.max(1, vp.height);
   const out: AxisHandle[] = [];
   for (const axis of opts.axes ?? WORLD_AXES) {
-    const tip = projectPoint(add(center, scale(AXIS_DIRECTIONS[axis], reach)), vp);
-    if (!tip) continue;
-    const length = Math.hypot(tip.x - from.x, tip.y - from.y);
-    if (length < MIN_SCREEN_PX) continue;
-    const ux = (tip.x - from.x) / length;
-    const uy = (tip.y - from.y) / length;
+    const near = projectPoint(add(center, scale(AXIS_DIRECTIONS[axis], step)), vp);
+    if (!near) continue;
+    const seen = Math.hypot(near.x - from.x, near.y - from.y) / STEP;
+    const length = Math.min(lengthPx, seen);
+    if (!(length >= MIN_SCREEN_PX)) continue;
+    const ux = (near.x - from.x) / (seen * STEP);
+    const uy = (near.y - from.y) / (seen * STEP);
+    const tip = { x: from.x + ux * length, y: from.y + uy * length };
     const head = Math.min(headPx, length / 2);
     const base = { x: tip.x - ux * head, y: tip.y - uy * head };
     const half = head * 0.4;
@@ -99,12 +105,6 @@ export function axisHandles<TData, TLayer extends string>(
     });
   }
   return out;
-}
-
-/** World units per screen px at `p`'s depth. */
-function worldPerPxAt(vp: Viewport3d, p: Vec3): number {
-  const { eye, forward } = cameraBasis(vp.camera, vp.up);
-  return (Math.max(0, dot(sub(p, eye), forward)) * 2 * Math.tan(vp.camera.fov / 2)) / Math.max(1, vp.height);
 }
 
 /** The handle under `point`, within `hitPx` of its shaft or head: the nearest

@@ -99,6 +99,13 @@ describe('axis handles', () => {
     expect(axisHandleAt([wide], { x: 49, y: 13 })).toBe(wide);
   });
 
+  it('draws no arrow longer than its side-on length, however it is turned toward the camera', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 })], undefined, createCamera({ yaw: Math.PI / 4 }));
+    for (const h of r.move.handles({ ...r.vp, width: 200, height: 100 })) {
+      expect(Math.hypot(h.head[0].x - h.from.x, h.head[0].y - h.from.y)).toBeLessThanOrEqual(80 + 1e-9);
+    }
+  });
+
   it('has none for a selection beyond the far clip plane', () => {
     const r = rig([pose3({ x: 0, y: 0, z: -20 })], undefined, createCamera({ far: 15 }));
     expect(r.move.handles(r.vp)).toEqual([]);
