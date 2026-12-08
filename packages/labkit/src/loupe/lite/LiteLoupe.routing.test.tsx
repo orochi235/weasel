@@ -75,3 +75,34 @@ it('the lite loupe and the lab’s full loupe pick the same region’s source', 
   });
   expect(seen).toEqual(['outer live', 'outer live']);
 });
+
+it('routes a region’s Pixels source first under mode="pixel", and its Live one by default', () => {
+  const seen: string[] = [];
+  const regions = createLensRegions<unknown>();
+  const both = { live: named('live', 'live', seen), pixels: named('pixels', 'pixels', seen) };
+  function Region() {
+    const ref = useRef<HTMLDivElement | null>(null);
+    useLensRegion(ref, both);
+    return <div ref={ref} data-testid="region" />;
+  }
+  function Host({ mode }: { mode?: 'vector' | 'pixel' }) {
+    const ref = useRef<HTMLDivElement | null>(null);
+    return (
+      <div ref={ref} data-testid={`host-${mode ?? 'vector'}`}>
+        <LiteLoupe hostRef={ref} enabled mode={mode} />
+      </div>
+    );
+  }
+  render(
+    <LensRegionsContext.Provider value={regions}>
+      <Region />
+      <Host mode="pixel" />
+      <Host />
+    </LensRegionsContext.Provider>,
+  );
+  vi.spyOn(document, 'elementsFromPoint').mockReturnValue([screen.getByTestId('region')]);
+  fireEvent.pointerMove(screen.getByTestId('host-pixel'), { clientX: 40, clientY: 25 });
+  expect(seen).toEqual(['pixels']);
+  fireEvent.pointerMove(screen.getByTestId('host-vector'), { clientX: 40, clientY: 25 });
+  expect(seen).toEqual(['pixels', 'live']);
+});

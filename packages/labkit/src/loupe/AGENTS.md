@@ -46,7 +46,7 @@ This directory binds that model to a labkit trial and draws it.
 | `lite/LiteLoupe.tsx` | `@weasel-js/labkit/loupe/lite`'s one hover lens: `useLoupe` and the gestures, with a `LensSource` in its slot, portaled out of the host |
 | `lite/useLitePlacement.ts` | Where the lite lens is drawn: into the lab body, else `fixedSeat`'s portal host, measured in a layout effect |
 | `lite/useLiteSlot.ts` | Attaches a source to the lite lens's slot once, and sends it each new request |
-| `lite/liteSource.ts` | The lite lens's source over a lab's regions: the routed Live source, falling back to the routed Pixels one |
+| `lite/liteSource.ts` | The lite lens's source over a lab's regions: the routed Live source falling back to the routed Pixels one, or under `mode: 'pixel'` the other way round |
 | `lite/LabLiteLoupe.tsx` | `LOUPE_LITE`, the lab preset mounting `<LiteLoupe>` over the lab body on the lab's loupe switch |
 | `lite/secondLoupe.ts` | The dev warning a bare `<LiteLoupe>` gives inside a lab that mounts a loupe; `LOUPE_LITE`'s own lens is exempt |
 | `lite/noOverlay.test.ts` | Fails when the lite entry's import graph reaches `lens/` or the `@weasel-js/core` barrel |
@@ -204,7 +204,8 @@ source, nor `SceneViewCanvas` with them.
 actions and no undo history. Its slot takes one `LensSource`, sent
 `{ reticle, factor, width, height, dpr }` on each change: the `source` prop, or
 inside a lab the routed `live` source falling back to the routed `pixels` one
-(`liteSource.ts`), the same order the full loupe uses. `createPixelSource` is
+(`liteSource.ts`), the same order the full loupe uses, or `pixels` first under
+`mode: 'pixel'`. `createPixelSource` is
 re-exported from the lite entry, so a host needs nothing from
 `@weasel-js/labkit/loupe` to give it a source. `noOverlay.test.ts` fails the
 build if the lite entry's import graph reaches `lens/` or the

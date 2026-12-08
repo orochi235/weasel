@@ -124,7 +124,7 @@ export function LiteLoupe({
   const reportLens = useLensDamage(liteOptions.hollow, liteOptions.onLens, hostLatest);
   const options = useResolvedLite(liteOptions, reportLens);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
-  const shows = source ?? (regions ? liteSourceOf(regions) : null);
+  const shows = source ?? (regions ? liteSourceOf(regions, options.mode) : null);
 
   const sample = useCallback(
     (p: LoupePoint) => {

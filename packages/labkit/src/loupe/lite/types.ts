@@ -60,7 +60,10 @@ export interface LoupeOptions {
   minFactor?: number;
   maxFactor?: number;
   /** `'vector'` (default) re-renders the content magnified; `'pixel'` blows up
-   *  the pixels the instrument presented. */
+   *  the pixels the instrument presented. A lens over a lab's regions routes the
+   *  region's Live source first under `'vector'` and its Pixels source first under
+   *  `'pixel'`, each falling back to the other; an explicit `source` shows what it
+   *  shows whatever the mode. */
   mode?: LoupeMode;
   /** Lens diameter in CSS px. Default 200. */
   diameter?: number;
