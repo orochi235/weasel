@@ -35,9 +35,14 @@ describe('glyph coverage — antialiasing', () => {
     // The floor is the whole reason `max()` is there. Without it a flat field
     // (or a driver returning a zero derivative) collapses the smoothstep to a step,
     // which is exactly the hard-edged aliasing this exists to avoid.
-    const floor = /aaW\s*=\s*max\([^,]*,\s*([0-9.]+)\)/.exec(GLYPH_COVERAGE_GLSL);
+    const floor = /aaW\s*=\s*clamp\([^,]*,\s*([0-9.]+)\s*,/.exec(GLYPH_COVERAGE_GLSL);
     expect(floor).not.toBeNull();
     expect(Number(floor![1])).toBeGreaterThan(0);
+  });
+
+  it('caps the band at the threshold, so the field\'s saturated 0 and 1 read as no ink and full ink', () => {
+    // Minified far enough, a wider band reaches below 0, and the empty exterior of every atlas cell inks faintly.
+    expect(GLYPH_COVERAGE_GLSL).toMatch(/aaW\s*=\s*clamp\([^,]*,\s*[0-9.]+\s*,\s*threshold\)/);
   });
 });
 
