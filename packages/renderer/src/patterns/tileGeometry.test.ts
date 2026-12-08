@@ -73,9 +73,9 @@ describe('tileGeometry on sizes that draw nothing', () => {
     }
   });
 
-  it('draws no hatch line of a width that is not positive, which a canvas would draw at its last width', () => {
+  it('draws no hatch line of a width that is not positive or finite, which neither a canvas nor an SVG can draw', () => {
     for (const kind of ['hatch', 'crosshatch'] as const) {
-      for (const lineWidth of [0, -1, NaN]) {
+      for (const lineWidth of [0, -1, NaN, Infinity]) {
         expect(tileGeometry({ kind, color: 'red', lineWidth }).shapes).toEqual([]);
       }
     }
