@@ -99,3 +99,14 @@ it('keeps its editable readout when the readout it is handed draws nothing', () 
   render(<PropertyField kind="number" control="slider" label="Gap" readout={auto && 'auto'} value={4} min={0} max={10} onChange={() => {}} />);
   expect(screen.getByRole('spinbutton', { name: 'Gap' })).toHaveValue('4');
 });
+
+it('clears a clearable value when its readout is emptied and left', async () => {
+  const onChange = vi.fn();
+  const onClear = vi.fn();
+  render(<PropertyField kind="number" control="slider" label="Width" value={20} min={0} max={100} onChange={onChange} onClear={onClear} />);
+  const readout = screen.getByRole('spinbutton', { name: 'Width' });
+  await userEvent.click(readout);
+  await userEvent.keyboard('{Backspace}{Enter}');
+  expect(onClear).toHaveBeenCalledTimes(1);
+  expect(onChange).not.toHaveBeenCalled();
+});

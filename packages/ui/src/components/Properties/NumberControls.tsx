@@ -222,7 +222,7 @@ function SliderReadout(p: PropertyNumberFieldProps) {
   const { min, max, step, settle, held, reach } = sliderBounds(p);
   // The track takes the row's id; the readout only its name.
   const { id: _track, ...named } = useFieldControl({ 'aria-label': p.name });
-  if (!isKnown(p)) return <>{boxedReadout('—')}</>;
+  if (!isKnown(p)) return <>{boxedReadout(p.placeholder ?? '—')}</>;
   return (
     <EditableReadout
       named={named}
@@ -245,6 +245,7 @@ function SliderReadout(p: PropertyNumberFieldProps) {
         p.onChange(next);
       }}
       onCancel={p.onCancel}
+      onClear={p.onClear}
     />
   );
 }
@@ -293,6 +294,9 @@ interface EditableReadoutProps {
   onChange: (next: number) => void;
   /** A typed edit was abandoned, by Escape or by text that reads as no number. */
   onCancel?: () => void;
+  /** The readout was emptied and left by blur or Enter: the value is to be unset. Without it an emptied readout
+   *  puts its value back. */
+  onClear?: () => void;
 }
 
 /**
@@ -300,7 +304,7 @@ interface EditableReadoutProps {
  * cancels on Escape, and steps like the track beside it. Clicks are stopped so
  * a wrapping <label> doesn't forward focus to the slider thumb.
  */
-function EditableReadout({ named, value, min, max, step, reach, settle, toTrack, stops = [], display, format, unit, accepts, disabled, disabledReason, onChange, onCancel }: EditableReadoutProps) {
+function EditableReadout({ named, value, min, max, step, reach, settle, toTrack, stops = [], display, format, unit, accepts, disabled, disabledReason, onChange, onCancel, onClear }: EditableReadoutProps) {
   // Draft is non-null only while the input is focused; the live value mirrors
   // into the input otherwise.
   const [draft, setDraft] = useState<string | null>(null);
@@ -321,7 +325,8 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
     // A draft still reading as the value shown writes nothing: the readout rounds, and that text is not an edit.
     if (draft !== null && !canceled.current && !hold.refuses && draft !== text(value)) {
       const n = read(draft);
-      if (Number.isNaN(n)) onCancel?.();
+      if (onClear && draft.trim() === '') onClear();
+      else if (Number.isNaN(n)) onCancel?.();
       else onChange(settle(n));
     }
     setDraft(null);
