@@ -5,6 +5,7 @@ import type { DrawCommand } from '../DrawCommand';
 import { registerPaintDrawKind } from '../paintKinds';
 import { VERT_SRC, FRAG_SRC } from '../shaders/pathFill';
 import { OWN_DRAW_WGSL } from '../gpu/webgpu/wgsl/ownDrawPaint';
+import { meshDrawKind, seedMeshPatch } from '../meshPaint/meshPaint';
 
 /** Red lifted by a quarter: a bias nothing else in the frame uploads. */
 const LIFT = [1, 0, 0, 0, 0.25, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
@@ -23,12 +24,12 @@ function kind(id: string, frag: string): () => void {
   });
 }
 
-function renderUnderLift(id: string) {
+function renderUnderLift(id: string, paint: object = { kind: id }) {
   const rec = createGLRecorder();
   const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
   rec.reset();
   const rect = {
-    kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint: { kind: id } },
+    kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint },
   } as unknown as DrawCommand;
   r.render([{ kind: 'group', colorMatrix: LIFT, children: [rect] } as DrawCommand]);
   return rec.calls;
@@ -40,6 +41,14 @@ describe('a registered paint kind under a group color matrix', () => {
   it('gets the matrix where its program declares u_colorMatrix', () => {
     const drop = kind('test/mapped-kind', FRAG_SRC);
     const calls = renderUnderLift('test/mapped-kind');
+    drop();
+    const bias = calls.filter((c) => c.name === 'uniform4f').map((c) => c.args.slice(1));
+    expect(bias).toContainEqual([0.25, 0, 0, 0]);
+  });
+
+  it('reaches the mesh gradient', () => {
+    const drop = registerPaintDrawKind(meshDrawKind);
+    const calls = renderUnderLift(meshDrawKind.id, seedMeshPatch('#ff0000ff'));
     drop();
     const bias = calls.filter((c) => c.name === 'uniform4f').map((c) => c.args.slice(1));
     expect(bias).toContainEqual([0.25, 0, 0, 0]);

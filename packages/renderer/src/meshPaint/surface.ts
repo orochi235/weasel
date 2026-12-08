@@ -42,10 +42,15 @@ export function isTensorPatch(patch: MeshPatch<unknown>): boolean {
   return patch.points.length >= 16;
 }
 
-/** A patch is twelve boundary points, or sixteen with the interior, and four
- *  corner colors. Anything else cannot be evaluated, and saying so here beats painting nonsense. */
+/** A patch is twelve finite boundary points, or sixteen with the interior, and four corner colors. Anything
+ *  else, a document's patch with a list missing included, cannot be evaluated, and saying so here beats
+ *  painting nonsense. */
 export function isValidPatch(patch: MeshPatch<unknown>): boolean {
-  return (patch.points.length === 12 || patch.points.length === 16) && patch.colors.length === 4;
+  const points: unknown = patch?.points;
+  const colors: unknown = patch?.colors;
+  if (!Array.isArray(points) || !Array.isArray(colors) || colors.length !== 4) return false;
+  if (points.length !== 12 && points.length !== 16) return false;
+  return points.every((p: Partial<MeshPoint> | null) => Number.isFinite(p?.x) && Number.isFinite(p?.y));
 }
 
 function bezier(p0: MeshPoint, p1: MeshPoint, p2: MeshPoint, p3: MeshPoint, t: number): MeshPoint {
@@ -152,10 +157,14 @@ export function cornerWeights(u: number, v: number): [number, number, number, nu
 
 /** Axis-aligned bounds of a patch: the union, over a `steps` × `steps` split of it, of each piece's control
  *  net. A piece's net encloses the piece, so the box encloses the surface, and it closes in on it as the
- *  pieces shrink, where the control points of the whole patch alone bound it loosely. */
+ *  pieces shrink, where the control points of the whole patch alone bound it loosely. `steps` is a positive
+ *  whole number, and anything else throws a `RangeError`. */
 export function patchBounds(
   patch: MeshPatch<unknown>, steps = 8,
 ): Rect {
+  if (!Number.isSafeInteger(steps) || steps < 1) {
+    throw new RangeError(`patchBounds: steps must be a positive whole number, not ${steps}`);
+  }
   const net = bicubicNet(patch);
   let minX = Infinity;
   let minY = Infinity;

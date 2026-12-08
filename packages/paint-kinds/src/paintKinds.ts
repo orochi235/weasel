@@ -254,7 +254,7 @@ export function withPaintKind(paint: Paint, kind: PaintKind): Paint | undefined 
   }
   const { interpolate, opacity } = paint as { interpolate?: ColorSpace; opacity?: number };
   return {
-    ...to.fromStops(from.stopsOf(paint)),
+    ...to.fromStops(from.stopsOf(paint), interpolate),
     ...(interpolate !== undefined ? { interpolate } : {}),
     ...(opacity !== undefined ? { opacity } : {}),
   } as Paint;

@@ -115,6 +115,7 @@ export {
   isGradientPaint,
   resolveGradientStops,
   sampleResolvedStops,
+  lerpPremultiplied,
   sampleGradientStops,
   withGradientKind,
   gradientGeometry,

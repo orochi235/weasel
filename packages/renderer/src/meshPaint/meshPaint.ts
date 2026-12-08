@@ -10,7 +10,7 @@
 import type { GradStop } from '@weasel-js/paint';
 import { DEG_TO_RAD, mat3, trimNumber, maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { PaintBindContext, PaintBinding, PaintDrawKind, PaintResources, PaintTexture } from '../paintKinds';
-import { parseColor, rgbaToHex } from '@weasel-js/paint';
+import { parseColor, rgbaToHex, sampleGradientStops } from '@weasel-js/paint';
 import { oklabToOklch, oklabToSrgbU8, oklchToOklab, srgbFloatToOklab } from '@weasel-js/paint';
 import type { ColorSpace, Paint, PaintUnits } from '@weasel-js/paint';
 import { bakeMesh, meshBounds, type MeshRect } from './bake';
@@ -18,6 +18,7 @@ import { MeshBakeCache, meshBakeSize } from './bakeCache';
 import { isValidPatch, type MeshPatch, type MeshPoint } from './surface';
 import { MESH_FRAG_SRC, MESH_PROGRAM_ID, MESH_VERT_SRC } from './meshShader';
 import { MESH_WGSL } from '../gpu/webgpu/wgsl/meshPaint';
+import { escapeAttr } from '@weasel-js/registry';
 
 export type { MeshPatch, MeshPoint } from './surface';
 
@@ -30,13 +31,17 @@ export type { MeshPatch, MeshPoint } from './surface';
  *
  * `interpolate` is the space corner colors blend through, matching the three
  * gradients.
+ *
+ * A paint must not be changed once drawn: the renderer keeps its bake keyed by
+ * the paint object, so new patches or a new `interpolate` go in a new paint,
+ * as `moveMeshHandle` returns one.
  */
 export interface MeshGradientPaint {
-  kind: 'mesh-gradient';
-  patches: MeshPatch[];
-  units?: PaintUnits;
-  interpolate?: ColorSpace;
-  opacity?: number;
+  readonly kind: 'mesh-gradient';
+  readonly patches: readonly MeshPatch[];
+  readonly units?: PaintUnits;
+  readonly interpolate?: ColorSpace;
+  readonly opacity?: number;
 }
 
 /** The kind's id, as `Paint['fill']` carries it. */
@@ -51,6 +56,11 @@ export function isMeshGradientPaint(fill: Paint | null | undefined): fill is Pai
 
 function asMesh(fill: Paint): MeshGradientPaint {
   return fill as unknown as MeshGradientPaint;
+}
+
+/** `mesh`'s patches, none for a mesh read from a document with its list missing. */
+export function patchesOf(mesh: MeshGradientPaint): readonly MeshPatch[] {
+  return (mesh.patches as typeof mesh.patches | undefined) ?? [];
 }
 
 // `asPaint`'s cast, kept local: this module must import nothing from the
@@ -128,23 +138,33 @@ function bandPatch(x0: number, x1: number, left: string, right: string): MeshPat
 /**
  * A stop list as a mesh: one full-height band per gap between neighboring
  * stops, colored left to right, and a band in the end color from 0 to the
- * first stop and from the last to 1, as a ramp pads. The bands blend exactly
- * the way the ramp does, so a horizontal gradient survives the switch
- * unchanged. A zero-width gap is a hard break and gets no band.
+ * first stop and from the last to 1, as a ramp pads. A stop outside 0..1 is
+ * replaced by the ramp's color at the edge it lies past. The bands blend
+ * exactly the way the ramp does in `space`, the gradient's `interpolate`, so a
+ * horizontal gradient survives the switch unchanged. A zero-width gap is a hard
+ * break and gets no band, and an empty list is transparent, as its ramp is.
  */
-export function meshFromStops(stops: readonly GradStop[]): MeshGradientPaint {
-  if (stops.length === 0) return seedMeshPatch('#000000ff');
-  const sorted = stops
-    .map((s) => ({ offset: Math.min(1, Math.max(0, s.offset)), color: s.color }))
-    .sort((a, b) => a.offset - b.offset);
-  const first = sorted[0];
-  const last = sorted[sorted.length - 1];
-  if (first.offset > 0) sorted.unshift({ offset: 0, color: first.color });
-  if (last.offset < 1) sorted.push({ offset: 1, color: last.color });
+export function meshFromStops(stops: readonly GradStop[], space: ColorSpace = 'rgb'): MeshGradientPaint {
+  if (stops.length === 0) {
+    return { kind: MESH_GRADIENT_KIND, patches: [bandPatch(0, 1, '#00000000', '#00000000')], units: 'bounds' };
+  }
+  const sorted = [...stops].sort((a, b) => a.offset - b.offset);
+  const inside = sorted
+    .filter((s) => s.offset >= 0 && s.offset <= 1)
+    .map((s) => ({ offset: s.offset, color: s.color }));
+  if (!(inside[0]?.offset === 0)) {
+    const color = sorted[0].offset < 0 ? sampleGradientStops(stops, 0, space) : sorted[0].color;
+    inside.unshift({ offset: 0, color });
+  }
+  if (!(inside[inside.length - 1].offset === 1)) {
+    const last = sorted[sorted.length - 1];
+    const color = last.offset > 1 ? sampleGradientStops(stops, 1, space) : last.color;
+    inside.push({ offset: 1, color });
+  }
   const patches: MeshPatch[] = [];
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const a = sorted[i];
-    const b = sorted[i + 1];
+  for (let i = 0; i < inside.length - 1; i++) {
+    const a = inside[i];
+    const b = inside[i + 1];
     if (b.offset > a.offset) patches.push(bandPatch(a.offset, b.offset, a.color, b.color));
   }
   return { kind: MESH_GRADIENT_KIND, patches, units: 'bounds' };
@@ -156,33 +176,36 @@ export function meshFromStops(stops: readonly GradStop[]): MeshGradientPaint {
  * `meshFromStops`, and for any other mesh the ramp across its top.
  */
 export function meshStops(mesh: MeshGradientPaint): GradStop[] {
-  const valid = mesh.patches.filter(isValidPatch);
+  const valid = patchesOf(mesh).filter(isValidPatch);
   if (valid.length === 0) return [];
   const xs = valid.flatMap((p) => [p.points[0].x, p.points[3].x]);
   const lo = minOf(xs);
   const span = maxOf(xs) - lo;
   const offsetOf = (x: number) => (span > 0 ? (x - lo) / span : 0);
-  const stops: GradStop[] = [];
+  // `side` is 0 for a patch's left corner and 1 for its right one. At an offset two patches share, the
+  // right corner of the patch ending there comes first, whichever order the patches are stored in.
+  const placed: (GradStop & { side: number })[] = [];
   const seen = new Set<string>();
   for (const patch of valid) {
-    for (const [point, color] of [[patch.points[0], patch.colors[0]], [patch.points[3], patch.colors[1]]] as const) {
+    for (const [side, point, color] of [[0, patch.points[0], patch.colors[0]], [1, patch.points[3], patch.colors[1]]] as const) {
       const offset = offsetOf(point.x);
       const key = `${offset} ${color}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      stops.push({ offset, color });
+      placed.push({ offset, color, side });
     }
   }
-  stops.sort((a, b) => a.offset - b.offset);
+  placed.sort((a, b) => a.offset - b.offset || b.side - a.side);
+  const stops: GradStop[] = placed.map(({ offset, color }) => ({ offset, color }));
   // An end stop repeating its neighbor's color is a pad band's, which the ramp pads by itself.
   while (stops.length > 1 && stops[0].color === stops[1].color) stops.shift();
   while (stops.length > 1 && stops[stops.length - 1].color === stops[stops.length - 2].color) stops.pop();
   return stops;
 }
 
-/** Every patch mapped through `move`. */
+/** Every patch mapped through `move`; one that cannot be evaluated is kept as it is. */
 function mapPatches(mesh: MeshGradientPaint, move: (p: MeshPoint) => MeshPoint): MeshPatch[] {
-  return mesh.patches.map((patch) => ({ ...patch, points: patch.points.map(move) }));
+  return patchesOf(mesh).map((patch) => (isValidPatch(patch) ? { ...patch, points: patch.points.map(move) } : patch));
 }
 
 // ─── The bake cache ─────────────────────────────────────────────────────────
@@ -190,13 +213,6 @@ function mapPatches(mesh: MeshGradientPaint, move: (p: MeshPoint) => MeshPoint):
 // A kind owns its own GPU state; the registry hands it a way to make textures
 // and a resource lifetime. One cache per lifetime, so two renderers — or one renderer past a
 // context restore — never trade textures, and the lifetime's end frees them.
-
-interface CachedBake {
-  texture: PaintTexture;
-  /** Where the mesh being bound sits in paint space. The texels are shared by
-   *  every pose-frame copy of one paint; the box is each copy's own. */
-  box: MeshRect;
-}
 
 /** The paint a pose-frame copy was made from. A copy is rebuilt whenever its
  *  node's pose changes, and bakes the same texels as its source. */
@@ -225,41 +241,39 @@ function devicePixelsOf(ctx: PaintBindContext, mesh: MeshGradientPaint, box: Mes
   return Math.max(box.width * Math.hypot(m[0], m[1]), box.height * Math.hypot(m[3], m[4]));
 }
 
-function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint): CachedBake | null {
-  const box = meshBounds(mesh.patches);
-  if (!box) return null;
+function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint, box: MeshRect): PaintTexture | null {
   const size = meshBakeSize(devicePixelsOf(ctx, mesh, box), ctx.maxTextureSize);
 
   const cache = cacheFor(ctx);
   const key = BAKE_SOURCE.get(mesh) ?? mesh;
   const hit = cache.get(key, size);
-  if (hit) return { texture: hit, box };
+  if (hit) return hit;
 
-  const baked = bakeMesh(mesh.patches, mesh.interpolate ?? 'rgb', size);
+  const baked = bakeMesh(patchesOf(mesh), mesh.interpolate ?? 'rgb', size);
   if (!baked) return null;
 
   const texture = ctx.createTexture(baked.size, baked.size, baked.pixels);
 
   cache.set(key, size, texture);
-  return { texture, box };
+  return texture;
 }
 
 function bindMesh(ctx: PaintBindContext, fill: Paint): PaintBinding | null {
   const mesh = asMesh(fill);
-  if (!mesh.patches.some(isValidPatch)) return null;
-
-  const entry = ensureBake(ctx, mesh);
-  if (!entry) return null;
-
-  const { box } = entry;
+  const box = meshBounds(patchesOf(mesh));
+  if (!box) return null;
+  // Before the bake: a frame with no inverse draws nothing, so it must not bake or evict anything either.
   const inverse = ctx.spaceInverse(mesh.units, box);
   if (!inverse) return null;
+
+  const texture = ensureBake(ctx, mesh, box);
+  if (!texture) return null;
 
   return {
     program: MESH_PROGRAM_ID,
     uniforms: {
       u_worldInv: mat3.toUniform(inverse),
-      u_sampler: entry.texture,
+      u_sampler: texture,
       u_meshSize: [box.width, box.height],
       u_opacity: mesh.opacity ?? 1,
       u_alpha: ctx.alpha,
@@ -314,16 +328,27 @@ export const meshDrawKind: PaintDrawKind = {
 export function meshGradientXml(id: string, mesh: MeshGradientPaint): string {
   const P = 'wzl';
   const units = mesh.units === 'bounds' ? 'objectBoundingBox' : 'userSpaceOnUse';
-  const space = mesh.interpolate && mesh.interpolate !== 'rgb'
-    ? ` interpolate="${mesh.interpolate}"` : '';
-  const patches = mesh.patches.map((patch) => {
-    const points = patch.points.map((p) => `${trimNumber(p.x)},${trimNumber(p.y)}`).join(' ');
+  // `gradientUnits` has no screen or node space; this keeps the one a reader restores beside it.
+  const space = mesh.units === 'bounds' || mesh.units === 'world' ? '' : ` units="${escapeAttr(mesh.units ?? 'screen')}"`;
+  const mix = mesh.interpolate && mesh.interpolate !== 'rgb'
+    ? ` interpolate="${escapeAttr(mesh.interpolate)}"` : '';
+  const valid = patchesOf(mesh).filter(isValidPatch);
+  const xPlaces = placesFor(valid.flatMap((p) => p.points.map((q) => q.x)));
+  const yPlaces = placesFor(valid.flatMap((p) => p.points.map((q) => q.y)));
+  const patches = valid.map((patch) => {
+    const points = patch.points.map((p) => `${trimNumber(p.x, xPlaces)},${trimNumber(p.y, yPlaces)}`).join(' ');
     // `;`, not a space: a CSS color such as `rgb(255, 0, 0)` holds spaces of its own.
     const colors = patch.colors.join(';');
-    return `<${P}:patch points="${points}" colors="${colors}"/>`;
+    return `<${P}:patch points="${points}" colors="${escapeAttr(colors)}"/>`;
   }).join('');
   return (
-    `<${P}:meshGradient id="${id}" gradientUnits="${units}"${space}>` +
+    `<${P}:meshGradient id="${escapeAttr(id)}" gradientUnits="${units}"${space}${mix}>` +
     `${patches}</${P}:meshGradient>`
   );
+}
+
+/** Decimal places that keep coordinates `values` to a millionth of their span, and never fewer than six. */
+function placesFor(values: readonly number[]): number {
+  const span = values.length > 0 ? maxOf(values) - minOf(values) : 0;
+  return span > 0 ? Math.min(100, Math.max(6, 6 + Math.ceil(-Math.log10(span)))) : 6;
 }

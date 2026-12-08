@@ -7,8 +7,12 @@
  *
  * `u_meshSize` is the bake's box in paint space, measured from its corner,
  * which `u_worldInv` puts at zero; the bake maps that box onto texel
- * *centers*, which is the half-texel the uv rescale accounts for. Output is PREMULTIPLIED alpha.
+ * *centers*, which is the half-texel the uv rescale accounts for. The bake is
+ * premultiplied, the group color matrix works on straight color, and the output
+ * is premultiplied again.
  */
+
+import { STRAIGHT_RGB_GLSL } from '../shaders/straightRgb';
 
 /** The id this program is registered under. */
 export const MESH_PROGRAM_ID = 'kit:mesh-gradient';
@@ -36,9 +40,12 @@ uniform sampler2D u_sampler;
 uniform vec2  u_meshSize;
 uniform float u_opacity;
 uniform float u_alpha;
+uniform mat4  u_colorMatrix;
+uniform vec4  u_colorBias;
 out vec4 outColor;
+${STRAIGHT_RGB_GLSL}
 void main() {
-  vec2 t = v_world / max(u_meshSize, vec2(0.0001));
+  vec2 t = v_world / u_meshSize;
   if (t.x < 0.0 || t.x > 1.0 || t.y < 0.0 || t.y > 1.0) {
     outColor = vec4(0.0);
     return;
@@ -46,13 +53,15 @@ void main() {
   vec2 texels = vec2(textureSize(u_sampler, 0));
   vec2 uv = (t * (texels - 1.0) + 0.5) / texels;
   vec4 texel = texture(u_sampler, uv);
-  outColor = texel * (u_opacity * u_alpha);
+  vec4 mapped = clamp(u_colorMatrix * vec4(straightRgb(texel), texel.a) + u_colorBias, 0.0, 1.0);
+  float a = mapped.a * u_opacity * u_alpha;
+  outColor = vec4(mapped.rgb * a, a);
 }
 `;
 
 export const MESH_UNIFORMS = [
   'u_proj', 'u_model', 'u_origin', 'u_worldInv', 'u_sampler',
-  'u_meshSize', 'u_opacity', 'u_alpha',
+  'u_meshSize', 'u_opacity', 'u_alpha', 'u_colorMatrix', 'u_colorBias',
 ] as const;
 
 export const MESH_ATTRIBUTES = ['a_position'] as const;

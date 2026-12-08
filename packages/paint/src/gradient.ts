@@ -61,14 +61,25 @@ export function sampleResolvedStops(
     const hi = stops[i + 1];
     if (t < lo.offset || t >= hi.offset) continue;
     if (t === lo.offset) return lo.rgba;
-    const f = (t - lo.offset) / (hi.offset - lo.offset);
-    const a = lerp(lo.rgba[3], hi.rgba[3], f);
-    // Premultiplied, as CSS blends stops: dividing the premultiplied blend by `a` is a plain blend at this weight.
-    const weight = a > 0 ? (hi.rgba[3] * f) / a : f;
-    const [r, g, b] = lerpColorArray(lo.rgba, hi.rgba, weight, space);
-    return [r, g, b, a];
+    return lerpPremultiplied(lo.rgba, hi.rgba, (t - lo.offset) / (hi.offset - lo.offset), space);
   }
   return last.rgba;
+}
+
+/**
+ * Straight RGBA (0..1), one color each, `t` of the way from `from` to `to`, blended premultiplied
+ * as CSS blends gradient stops: alpha is linear, and the color channels travel
+ * through `space` weighted by each end's alpha, so a transparent end lends
+ * opacity and no color.
+ */
+export function lerpPremultiplied(
+  from: readonly number[], to: readonly number[], t: number, space: ColorSpace = 'rgb',
+): [number, number, number, number] {
+  const a = lerp(from[3], to[3], t);
+  // Dividing the premultiplied blend by `a` is a plain blend at this weight.
+  const weight = a > 0 ? (to[3] * t) / a : t;
+  const [r, g, b] = lerpColorArray(from, to, weight, space);
+  return [r, g, b, a];
 }
 
 const TRANSPARENT: readonly [number, number, number, number] = [0, 0, 0, 0];

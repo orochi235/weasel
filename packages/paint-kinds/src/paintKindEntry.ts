@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { IconSpec } from '@weasel-js/icons';
-import type { Paint, GradStop, TileKind } from '@weasel-js/paint';
+import type { ColorSpace, Paint, GradStop, TileKind } from '@weasel-js/paint';
 import type { PaintDrawKind } from '@weasel-js/renderer';
 
 /**
@@ -64,9 +64,10 @@ export interface PaintKindEntry extends PaintDrawKind {
    * `withPaintKind` converts between any two of them through the list.
    */
   stopsOf?(paint: Paint): GradStop[];
-  /** A paint of this kind built from a stop list, in `bounds` units. The
-   *  converse of `stopsOf`; supply both or neither. */
-  fromStops?(stops: GradStop[]): Paint;
+  /** A paint of this kind built from a stop list, in `bounds` units, for a
+   *  ramp blending in `space` (the paint's `interpolate`, `'rgb'` when unset).
+   *  The converse of `stopsOf`; supply both or neither. */
+  fromStops?(stops: GradStop[], space?: ColorSpace): Paint;
   /**
    * The `<defs>` entry backing a `url(#id)` reference.
    *

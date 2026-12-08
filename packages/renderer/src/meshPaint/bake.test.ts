@@ -152,3 +152,23 @@ describe('bakeMesh', () => {
     expect(texel(baked, 0.85, 0.5)[3]).toBe(255);
   });
 });
+
+describe('bakeMesh alpha', () => {
+  it('blends a transparent corner the way a gradient blends a transparent stop', () => {
+    // Transparent red to opaque blue: half-alpha blue at the middle, with no red in it.
+    const baked = bakeMesh([squarePatch(undefined, ['#ff000000', '#0000ffff', '#0000ffff', '#ff000000'])], 'rgb', 64)!;
+    const [r, , b, a] = texel(baked, 0.5, 0.5);
+    expect(r).toBeLessThanOrEqual(2);
+    expect(Math.abs(b - a)).toBeLessThanOrEqual(3);
+    expect(Math.abs(a - 128)).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('meshBounds over patches it cannot evaluate', () => {
+  it('bounds the valid patches alone', () => {
+    const lost = { ...squarePatch({ x: 5, y: 0, width: 1, height: 1 }) };
+    lost.points = lost.points.map((p) => ({ x: Number.NaN, y: p.y }));
+    const listless = { colors: ['#000', '#000', '#000', '#000'] } as unknown as MeshPatch;
+    expect(meshBounds([squarePatch(), lost, listless])).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+});
