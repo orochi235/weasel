@@ -1,5 +1,5 @@
-import { getGestureDescriptor, isKeyGesture, type GestureName } from './gestures';
-import { eventKeyName, keyRouteName, parseKeyRoute, type ParsedKeyRoute } from './keyRouteGrammar';
+import { getGestureDescriptor, type GestureName } from './gestures';
+import { foldKeyRoute } from './keyRouteGrammar';
 import type { ParsedRoute, PhaseAtom, ParsedModifiers, ModifierKey } from './routeGrammar';
 import { parseTargetSpec } from '../ui/matchTarget';
 import type { TargetSpec } from '../ui/spec';
@@ -133,33 +133,12 @@ function carryOnto(target: string | undefined): string {
   return `onto ${targetNoun(target)}`;
 }
 
-/** The gesture's arg, or undefined when it is the `'*'` wildcard — which
- *  `parseRoute` fills in for every omitted slot, so prose must not print it. */
-function concreteArg(parsed: ParsedRoute): string | undefined {
-  return parsed.arg === '*' ? undefined : parsed.arg;
-}
-
 /** One modifier reads as a compound verb ("Shift-clicks"); more read as a
  *  held chord ("holds Mod and Alt and drags"). */
 function userDoes(required: readonly string[], verb: string): string {
   if (required.length === 0) return `the user ${verb}`;
   if (required.length === 1) return `the user ${required[0]}-${verb}`;
   return `the user holds ${joinAnd(required)} and ${verb}`;
-}
-
-/** A route's concrete arg (undefined for the `'*'` wildcard) and its
- *  modifiers; for a key gesture, the arg's key route is split, its key kept
- *  as the arg and its optional modifiers folded into the route's own. A key
- *  route that does not parse is read as the key itself. */
-export function foldKeyRoute(parsed: ParsedRoute): { arg: string | undefined; modifiers: ParsedModifiers } {
-  const arg = concreteArg(parsed);
-  if (arg === undefined || !isKeyGesture(parsed.gesture)) return { arg, modifiers: parsed.modifiers };
-  let keyRoute: ParsedKeyRoute;
-  try { keyRoute = parseKeyRoute(arg); } catch { return { arg, modifiers: parsed.modifiers }; }
-  const modifiers: ParsedModifiers = { ...parsed.modifiers };
-  for (const m of keyRoute.optionalMods) modifiers[m] ??= 'optional';
-  const named = keyRouteName(eventKeyName(keyRoute.key));
-  return { arg: named === eventKeyName(keyRoute.key) ? keyRoute.key : named, modifiers };
 }
 
 function actionClause(parsed: ParsedRoute, arg: string | undefined, required: readonly string[]): string {

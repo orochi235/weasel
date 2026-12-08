@@ -7,9 +7,10 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { runs, timeoutFor } from '../pbt.fixture';
 import { GESTURE_DESCRIPTORS, getGestureDescriptor, isKeyGesture, type GestureName } from './gestures';
+import { collapseShiftPairs } from './collapseShiftPairs';
 import { formatKeyRoute, parseKeyRoute, type OptionalMod } from './keyRouteGrammar';
 import {
-  RESERVED_ID_NAMES, RESERVED_ID_PREFIXES, VALID_MOD_NAMES, collapseShiftPairs, formatPhaseAtom, formatRoute,
+  RESERVED_ID_NAMES, RESERVED_ID_PREFIXES, VALID_MOD_NAMES, formatPhaseAtom, formatRoute,
   parseRoute, type ModRequirement, type ParsedModifiers, type ParsedRoute, type PhaseAtom,
 } from './routeGrammar';
 

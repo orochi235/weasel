@@ -10,7 +10,8 @@
  */
 import type { KeySpec, ModSpec } from '../ui/spec';
 import { VALID_MOD_NAMES, type ModifierKey } from './modifierNames';
-import type { ParsedModifiers } from './routeGrammar';
+import { isKeyGesture } from './gestures';
+import type { ParsedModifiers, ParsedRoute } from './routeGrammar';
 
 /** An optional modifier in a key route — the same set as the canonical
  *  {@link ModifierKey}. */
@@ -88,4 +89,19 @@ export function keyRouteToSpec(r: ParsedKeyRoute): KeySpec {
   const spec: KeySpec = { kind: 'key', key: eventKeyName(r.key) };
   if (Object.keys(mods).length > 0) spec.mods = mods;
   return spec;
+}
+
+/** A route's arg, undefined for the `'*'` wildcard `parseRoute` fills in for an
+ *  omitted slot, and its modifiers; for a key gesture, the arg's key route is
+ *  split, its key kept as the arg and its optional modifiers folded into the
+ *  route's own. A key route that does not parse is read as the key itself. */
+export function foldKeyRoute(parsed: ParsedRoute): { arg: string | undefined; modifiers: ParsedModifiers } {
+  const arg = parsed.arg === '*' ? undefined : parsed.arg;
+  if (arg === undefined || !isKeyGesture(parsed.gesture)) return { arg, modifiers: parsed.modifiers };
+  let keyRoute: ParsedKeyRoute;
+  try { keyRoute = parseKeyRoute(arg); } catch { return { arg, modifiers: parsed.modifiers }; }
+  const modifiers: ParsedModifiers = { ...parsed.modifiers };
+  for (const m of keyRoute.optionalMods) modifiers[m] ??= 'optional';
+  const named = keyRouteName(eventKeyName(keyRoute.key));
+  return { arg: named === eventKeyName(keyRoute.key) ? keyRoute.key : named, modifiers };
 }
