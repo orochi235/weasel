@@ -31,7 +31,8 @@ export function ToolGroup(props: ToolGroupProps) {
   const { children, columns, groupKey, 'aria-label': ariaLabel, size, className } = props;
   const { orientation } = useRun();
   const tiles = columns ? tiling(Children.count(children), { columns }) : null;
-  const cls = [s.group, tiles ? tiles.className : orientation === 'horizontal' && s.horizontal, className]
+  const line = [s.line, orientation === 'horizontal' && s.horizontal];
+  const cls = [s.group, ...(tiles ? [tiles.className] : line), className]
     .filter(Boolean).join(' ');
   const style = tiles?.style;
   return (

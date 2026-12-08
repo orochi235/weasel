@@ -1,8 +1,11 @@
 .group {
-  display: flex;
-  flex-direction: column;
   gap: var(--wzl-space-1);
 }
-.group.horizontal {
+/* Only an untiled group is a flex line, so nothing here ties with the tiling's grid. */
+.line {
+  display: flex;
+  flex-direction: column;
+}
+.line.horizontal {
   flex-direction: row;
 }
