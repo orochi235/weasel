@@ -1,7 +1,7 @@
-import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { UnitScope } from '@weasel-js/quantity';
-import { useLatest } from '@weasel-js/react';
+import { useLatest, useStableByContent } from '@weasel-js/react';
 import {
   asNodeId,
   nodeTraitsOf,
@@ -12,7 +12,8 @@ import {
   type NodeRoutingEntry,
   type Scene,
 } from '@weasel-js/core';
-import { leafWrites, nodeRecord, warnUnwritable } from './commitLeaf';
+import { nodeRecord, warnUnwritable } from './commitLeaf';
+import { leafWrites } from './leafWrites';
 import { panelSource } from '@weasel-js/ui/components/PanelCells';
 import { PrefsSource } from '@weasel-js/ui/components/PrefsSource';
 import type { LeafRenderer } from '@weasel-js/ui/components/PanelCells';
@@ -30,7 +31,7 @@ import { sectionsInScopes } from './scopes';
 import { PanelMarksContext, panelMarkedPaths, type PanelMarks } from '@weasel-js/ui/components/PanelCells';
 import s from './SelectionPanel.module.css';
 import { holdScope, type HoldProps } from '@weasel-js/ui/components/Disabled';
-import { compositeKey } from '@weasel-js/registry';
+import { compositeKey, sameList } from '@weasel-js/registry';
 
 
 
@@ -99,6 +100,7 @@ export interface SelectionPanelProps<TData, TLayer extends string, TPose> extend
 }
 
 const NO_MARKS: readonly string[] = [];
+const LOCKED = 'Locked';
 
 /** The variant a union at `path` draws over `records`: the one they all hold, or none where they differ. */
 function variantFor(records: readonly PanelRecord[], ...[path, union]: Parameters<PanelVariantAt>): string | null {
@@ -138,11 +140,15 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
       panelEntryOf(traits.current.properties, routeKind(traits.current.routing, node.data, node))?.settle),
     [scene, traits],
   );
+  // A control that goes away mid-edit (a live-typed field's draft waiting on its blur) ends no edit of its own.
+  useEffect(() => () => writes.cancelAll(), [writes]);
 
   const nodes = selection.current
     .map((id) => scene.get(asNodeId(id)))
     .filter((n): n is NonNullable<typeof n> => n != null) as readonly AnyNode[];
 
+  // A selection handed in from outside the scene's may hold locked nodes, which no edit reaches.
+  const locked = nodes.every((n) => scene.isLocked(n.id));
   const kinds = nodes.map((n) => routeKind(routing, n.data, n));
   const records = nodes.map((n) => nodeRecord(n, (node) => paintAbove(scene, node as never)));
   const selectionKey = compositeKey(nodes.map((n) => n.id));
@@ -152,10 +158,14 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
   warnUnwritable(kinds, panelLeaves);
   const leaves = new Map(panelLeaves.map(({ path, leaf }) => [path, leaf] as const));
   const fields = prefFieldChoices({ name: '', members: Object.fromEntries(leaves) });
-  const shown = panelMarkedPaths(sections, props.marked ?? NO_MARKS, renderers, (path, union) => variantFor(records, path, union));
+  const shown = useStableByContent(
+    panelMarkedPaths(sections, props.marked ?? NO_MARKS, renderers, (path, union) => variantFor(records, path, union)),
+    sameList,
+  );
   const asked = (props.marked ?? NO_MARKS).at(-1) ?? null;
   const marks: PanelMarks = { selected: shown, lead: shown.at(-1) ?? null, asked, ...(props.markHidden ? { hidden: scope.hidden } : {}) };
-  const rowSelection = useSelectedRow(props.marked ?? NO_MARKS, marks.lead ?? null, props.onMark);
+  // Rows report the paths they carry, so a press is checked against the marks as rows, not as given.
+  const rowSelection = useSelectedRow(shown, marks.lead ?? null, props.onMark);
   const { settles, textWaitMs } = useParamsPolicy('panel');
 
   if (nodes.length === 0) {
@@ -202,7 +212,7 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
           </>
         )}
       </header>
-      {holdScope(props, panelSections(sections, cells, marks))}
+      {holdScope(locked ? { ...props, readOnly: true, readOnlyReason: props.readOnlyReason ?? LOCKED } : props, panelSections(sections, cells, marks))}
     </div>
     </PanelMarksContext.Provider>
     </PrefsSource>

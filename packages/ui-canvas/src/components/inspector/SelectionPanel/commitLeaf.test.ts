@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene } from '@weasel-js/core';
 import { pref, type PrefLeaf } from '@weasel-js/prefs';
-import { leafWrites, warnUnwritable } from './commitLeaf';
+import { warnUnwritable } from './commitLeaf';
+import { leafWrites } from './leafWrites';
 
 const opacity: PrefLeaf = { kind: 'number', name: 'Opacity', description: '', default: 1 };
 const leaf = { path: 'pose.opacity', leaf: opacity };
@@ -63,6 +64,67 @@ describe('leafWrites', () => {
     }
   });
 
+  it("puts back only the parts a draft wrote when the node's data changes outside the edit", () => {
+    const x = { path: 'pose.x', leaf: { kind: 'number', name: 'X', description: '', default: 0 } as PrefLeaf };
+    for (const end of ['cancel', 'commit'] as const) {
+      const { scene, selection, pose } = setup();
+      const w = leafWrites(scene);
+      w.draft(selection, x, () => 40);
+      scene.batch('Label', () => scene.update(asNodeId('a'), { data: { kind: 'labeled' } }));
+      if (end === 'cancel') w.cancel!(x);
+      else {
+        w.commit(selection, x, () => 60);
+        expect(pose().x).toBe(60);
+        scene.undo();
+      }
+      expect([pose(), scene.get(asNodeId('a'))!.data]).toEqual([{ x: 0, opacity: 0.5 }, { kind: 'labeled' }]);
+    }
+  });
+
+  it('keeps an edit on the nodes its first draft targeted when the selection changes mid-edit', () => {
+    const { scene, pose } = setup();
+    scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'default', pose: { x: 0, opacity: 0.2 }, data: { kind: 'thing' } });
+    const selection = { current: [asNodeId('a')] };
+    const w = leafWrites(scene);
+    const before = scene.historyEntries().length;
+    w.draft(selection, leaf, () => 0.7);
+    selection.current = [asNodeId('b')];
+    w.draft(selection, leaf, () => 0.8);
+    w.commit(selection, leaf, () => 0.9);
+    expect([pose().opacity, scene.get(asNodeId('b'))!.pose.opacity]).toEqual([0.9, 0.2]);
+    expect(scene.historyEntries()).toHaveLength(before + 1);
+    // The edit ended, so the next one goes to the selection again.
+    w.commit(selection, leaf, () => 0.1);
+    expect(scene.get(asNodeId('b'))!.pose.opacity).toBe(0.1);
+  });
+
+  it('forgets a node deleted while its edit was in flight', () => {
+    const { scene, selection } = setup();
+    scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'default', pose: { x: 0, opacity: 0.2 }, data: { kind: 'thing' } });
+    const w = leafWrites(scene);
+    w.draft(selection, leaf, () => 0.7);
+    scene.batch('Delete', () => scene.remove(asNodeId('a')));
+    const b = { current: [asNodeId('b')] };
+    w.draft(b, leaf, () => 0.6);
+    // With its one node gone, the edit was dropped, so this draft starts one of its own on b.
+    expect(scene.get(asNodeId('b'))!.pose.opacity).toBe(0.6);
+    w.cancel!(leaf);
+    expect(scene.get(asNodeId('b'))!.pose.opacity).toBe(0.2);
+  });
+
+  it('passes over a locked node, and puts back a draft on a node locked since, keeping the lock', () => {
+    for (const end of ['cancel', 'commit'] as const) {
+      const { scene, selection, pose } = setup();
+      const w = leafWrites(scene);
+      w.draft(selection, leaf, () => 0.7);
+      scene.setLocked(asNodeId('a'), true);
+      if (end === 'cancel') w.cancel!(leaf);
+      else w.commit(selection, leaf, () => 0.9);
+      expect(pose().opacity).toBe(0.5);
+      expect(scene.isLocked(asNodeId('a'))).toBe(true);
+    }
+  });
+
   it('undoes a committed edit to where it began, before its drafts', () => {
     const { scene, selection, pose } = setup();
     const w = leafWrites(scene);
@@ -117,6 +179,23 @@ describe('commitLeaf — a declared field', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('units.drawnAt'));
     warn.mockRestore();
   });
+
+  it("runs the node's settle after a declared field's edit and its reset, in the same undo step", () => {
+    const scene = createScene<{ kind: string }, 'default', Record<string, number>>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }],
+    });
+    scene.add({ id: asNodeId('f'), kind: 'group', layer: 'default', pose: { x: 0 }, data: { kind: 'thing' } });
+    const settled = (next: { pose: unknown; data: unknown }) => ({ ...next, pose: { ...(next.pose as object), settled: 1 } });
+    const w = leafWrites(scene, () => settled);
+    const clip = { path: 'clip', leaf: { kind: 'string', name: 'Clip', description: '', default: '' } as PrefLeaf };
+    const f = () => scene.get(asNodeId('f'))!;
+    w.commit({ current: [asNodeId('f')] }, clip, () => 'outline');
+    expect([f().clip, f().pose]).toEqual(['outline', { x: 0, settled: 1 }]);
+    scene.undo();
+    expect([f().clip, f().pose]).toEqual([undefined, { x: 0 }]);
+    w.reset({ current: [asNodeId('f')] }, [clip], 'Clip');
+    expect(f().pose).toEqual({ x: 0, settled: 1 });
+  });
 });
 
 describe('leafWrites over an object whose field is bounded by another', () => {
@@ -135,5 +214,35 @@ describe('leafWrites over an object whose field is bounded by another', () => {
     expect(scene.get(asNodeId('a'))!.data.size).toEqual({ width: 40, height: 30 });
     w.commit({ current: [asNodeId('a')] }, size, () => ({ width: 5, height: 8 }));
     expect(scene.get(asNodeId('a'))!.data.size).toEqual({ width: 5, height: 5 });
+  });
+});
+
+describe('commitLeaf — a node with no data', () => {
+  it('makes the containers a nested data path names', () => {
+    const scene = createScene<{ style?: { opacity?: number } } | undefined, 'default', Record<string, number>>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }],
+    });
+    scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: { x: 0 }, data: undefined });
+    const style = { path: 'data.style.opacity', leaf: opacity };
+    leafWrites(scene).commit({ current: [asNodeId('a')] }, style, () => 0.3);
+    expect(scene.get(asNodeId('a'))!.data).toEqual({ style: { opacity: 0.3 } });
+  });
+});
+
+describe('leafWrites reset of a field bounded by another', () => {
+  it('resets both in one call and one undo step, whichever comes first', () => {
+    const num = (name: string, value: number, extra: Record<string, unknown> = {}): PrefLeaf =>
+      ({ kind: 'number', name, description: '', default: value, ...extra }) as PrefLeaf;
+    const width = { path: 'pose.width', leaf: num('Width', 10, { minAt: (read: (p: string) => unknown) => read('data.minWidth') }) };
+    const minWidth = { path: 'data.minWidth', leaf: num('Minimum Width', 5) };
+    const scene = createScene<{ kind: string; minWidth?: number }, 'default', Record<string, number>>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }],
+    });
+    scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: { width: 30 }, data: { kind: 'thing', minWidth: 20 } });
+    const before = scene.historyEntries().length;
+    leafWrites(scene).reset({ current: [asNodeId('a')] }, [width, minWidth], 'Size');
+    const a = scene.get(asNodeId('a'))!;
+    expect([a.pose.width, a.data.minWidth]).toEqual([10, 5]);
+    expect(scene.historyEntries()).toHaveLength(before + 1);
   });
 });

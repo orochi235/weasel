@@ -174,7 +174,8 @@ export function panelMarkedPaths(
     if (at !== null) return [shared.get(at) ?? fused.get(at) ?? at];
     return keys.has(path) ? [path] : [];
   });
-  return [...new Set(out)];
+  // A row marked twice keeps its last place, so the last mark's row stays the lead.
+  return out.filter((path, i) => out.lastIndexOf(path) === i);
 }
 
 /** Whether `section` holds `lead`: as its own key, a nested section's, a leaf inside it, or a field of one. */

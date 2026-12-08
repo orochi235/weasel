@@ -95,3 +95,13 @@ describe('panelMarkedPaths over a union leaf', () => {
     expect(panelMarkedPaths(sections, ['data.gradient.angle'])).toEqual(['data.gradient']);
   });
 });
+
+describe('panelMarkedPaths over a row marked twice', () => {
+  it('keeps the row where its last mark puts it, so the last mark leads', () => {
+    const schema: PrefSection = { name: 'K', members: {
+      'pose.x': num('X', { pair: { with: 'pose.y' } }), 'pose.y': num('Y'),
+      look: { name: 'Look', as: 'tab', members: { 'data.fill': num('Fill') } },
+    } };
+    expect(marked(schema, ['pose.x', 'look', 'pose.y'])).toEqual(['look', 'pose.x']);
+  });
+});

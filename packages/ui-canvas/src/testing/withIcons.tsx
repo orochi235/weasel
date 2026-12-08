@@ -6,7 +6,7 @@ import { kitIcons } from '../kitIcons';
 
 type Wrapper = (props: { children: ReactNode }) => ReactElement;
 
-/** A `render` wrapper with every kit icon table registered, plus `extra` (another package's or an app's own). */
+/** A `render` wrapper with `kitIcons` registered, plus `extra` (another package's or an app's own). */
 export function iconsWrapper(extra: readonly IconTable[] = []): Wrapper {
   const icons = extra.length > 0 ? [...kitIcons, ...extra] : kitIcons;
   return function WithIcons({ children }) {
@@ -14,7 +14,7 @@ export function iconsWrapper(extra: readonly IconTable[] = []): Wrapper {
   };
 }
 
-/** `render` with every kit icon table registered, around any `wrapper` the options give. */
+/** `render` with `kitIcons` registered, plus `icons`, around any `wrapper` the options give. */
 export function renderWithIcons(
   ui: ReactElement,
   { icons, ...options }: Omit<RenderOptions, 'queries'> & { icons?: readonly IconTable[] } = {},

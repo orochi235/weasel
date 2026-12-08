@@ -4,7 +4,8 @@ The `@weasel-js/ui` components bound to a weasel canvas: `SelectionPanel`, the i
 nodes, with its `AnchorFields` and `CharacterOptions`; `useSceneLayerList`, which drives ui's `LayerList` from a
 scene; `SceneGradientHandles`, a gradient's handles over a scene node; `LastOperationPanel`, the params of the last
 command run; `Rulers`; `PlotDataPanel`, the data editor for
-a `@weasel-js/plot` chart; and `kitIcons`, every kit package's icon table at once.
+a `@weasel-js/plot` chart; and `kitIcons`, the icon tables of core, editing, the shapes, the paint kinds, and ui at
+once. A package outside those, such as `@weasel-js/path-tools`, registers its own table beside them.
 
 Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic scene-graph engine for React. See the
 [API reference](https://orochi235.github.io/weasel/#pkg/ui-canvas).

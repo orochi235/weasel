@@ -24,6 +24,8 @@ describe('SelectionPanel marks on an object leaf\'s paired fields', () => {
     const { container, rerender } = render(view(['data.o.b']));
     const selected = () => [...container.querySelectorAll('[data-pref-path][data-selected]')].map((el) => el.getAttribute('data-pref-path'));
     expect(selected()).toEqual(['data.o.a']);
+    // A press on the one marked row reports nothing, so it is pressed unmarked.
+    rerender(view([]));
     fireEvent.pointerDown(container.querySelector('[data-pref-path="data.o.a"]')!);
     const [path] = onMark.mock.calls.at(-1)!;
     rerender(view([path as string]));
