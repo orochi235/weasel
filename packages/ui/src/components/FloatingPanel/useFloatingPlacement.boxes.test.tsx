@@ -115,7 +115,7 @@ describe('useFloatingPlacement measuring', () => {
     host.style.padding = '10px';
     resize(host, 'host', { w: 400, h: 300 }, 'border-box');
     expect(panel.style.left).toBe('308px'); // 420 - 100 - 12
-    expect(panel.style.top).toBe('248px'); // 320 - 40 - 12
+    expect(panel.style.top).toBe('268px'); // 320 - 40 - 12
   });
 
   it('withholds a replacement panel\'s place until the replacement is measured', () => {
