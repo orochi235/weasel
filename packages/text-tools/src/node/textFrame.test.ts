@@ -35,4 +35,11 @@ describe('textFrameOf', () => {
     expect(textShadowBox(d, BOX)).toEqual({ x: 7, y: 19, width: 106, height: 56 });
     expect(textShadowBox({ shadow: d.shadow }, BOX)).toBeNull();
   });
+
+  it('stacks a blurred shadow to its own alpha inside, as an unblurred one paints it', () => {
+    const shadow = textFrameOf({ background: PAPER, shadow: { x: 0, y: 2, blur: 6, alpha: 0.4 } }, BOX).shadow!;
+    const a = parseColor(shadow.color)[3];
+    const interior = 1 - shadow.alphas.reduce((left, alpha) => left * (1 - alpha * a), 1);
+    expect(interior).toBeCloseTo(a, 10);
+  });
 });

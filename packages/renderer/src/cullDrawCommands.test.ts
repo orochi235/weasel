@@ -50,6 +50,11 @@ describe('cullDrawCommands', () => {
     expect(cullDrawCommands([edge, above], I, SCREEN, 1)).toEqual([edge, above]);
   });
 
+  it('keeps a command with one axis unknown, though the other misses', () => {
+    const m = mat3.scaled(mat3.translated(I, 0, 5000), Number.NaN, 1);
+    expect(cullDrawCommands([rect(10, 10)], m, SCREEN, 1)).toHaveLength(1);
+  });
+
   it('returns the same array when nothing is dropped', () => {
     const cmds: DrawCommand[] = [rect(10, 10), { kind: 'group', children: [rect(20, 20)] }];
     expect(cullDrawCommands(cmds, I, SCREEN, 1)).toBe(cmds);

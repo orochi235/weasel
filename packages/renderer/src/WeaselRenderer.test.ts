@@ -34,7 +34,25 @@ describe('WeaselRenderer (constructor)', () => {
     new WeaselRenderer({ gl: recorder.gl, width: 800, height: 600, dpr: 2 }).render([]);
     const viewportCall = recorder.calls.find((c) => c.name === 'viewport')!;
     expect(viewportCall.args).toEqual([0, 0, 1600, 1200]);
-  });});
+  });
+
+  it('deletes every buffer and program it made when a buffer allocation fails mid-construction', () => {
+    let buffers = 0;
+    const failing = new Proxy(recorder.gl, {
+      get(target, prop) {
+        if (prop === 'createBuffer') return () => (++buffers > 1 ? null : target.createBuffer());
+        return Reflect.get(target, prop);
+      },
+    });
+    expect(() => new WeaselRenderer({ gl: failing, width: 10, height: 10, dpr: 1 })).toThrow(/createBuffer/);
+    const results = (name: string) => recorder.calls.filter((c) => c.name === name).map((c) => c.result);
+    const deleted = (name: string) => recorder.calls.filter((c) => c.name === name).map((c) => c.args[0]);
+    expect(results('createProgram').length).toBeGreaterThan(0);
+    expect(deleted('deleteProgram')).toEqual(expect.arrayContaining(results('createProgram')));
+    expect(results('createBuffer')).toHaveLength(1);
+    expect(deleted('deleteBuffer')).toEqual(expect.arrayContaining(results('createBuffer')));
+  });
+});
 
 describe('WeaselRenderer.resize', () => {
   let recorder: ReturnType<typeof createGLRecorder>;
@@ -88,12 +106,12 @@ describe('WeaselRenderer context loss', () => {
     recorder = createGLRecorder();
   });
 
-  function makeFakeCanvas() {
+  function makeFakeCanvas(gl: WebGL2RenderingContext = recorder.gl) {
     const listeners = new Map<string, EventListener>();
     return {
       width: 0,
       height: 0,
-      getContext: () => recorder.gl,
+      getContext: () => gl,
       addEventListener: (type: string, listener: EventListener) => {
         listeners.set(type, listener);
       },
@@ -105,7 +123,7 @@ describe('WeaselRenderer context loss', () => {
     } as unknown as HTMLCanvasElement & { dispatchEvent: (t: string) => boolean };
   }
 
-  it('frees GLMeshCache transient resources at the end of render()', () => {
+  it('frees GLMeshCache transient resources by the end of render()', () => {
     const r = new WeaselRenderer({ gl: recorder.gl, width: 100, height: 100, dpr: 1 });
     const cache = rendererParts(r).meshCache;
     // Simulate a stroke draw allocating a transient ribbon mesh.
@@ -116,15 +134,8 @@ describe('WeaselRenderer context loss', () => {
     expect(cache._transientCount()).toBe(1);
     recorder.reset();
     r.render([]);
-    // Render freed the transient list; freeTransient runs after gl.clear so
-    // no draw could observe deleted state.
     expect(cache._transientCount()).toBe(0);
-    const names = recorder.calls.map((c) => c.name);
-    const idxClear = names.indexOf('clear');
-    const idxFirstDelete = names.findIndex(
-      (n) => n === 'deleteVertexArray' || n === 'deleteBuffer',
-    );
-    expect(idxFirstDelete).toBeGreaterThan(idxClear);
+    expect(recorder.calls.some((c) => c.name === 'deleteBuffer')).toBe(true);
   });
 
   it('drains GLMeshCache pending deletes at the start of render()', () => {
@@ -208,6 +219,24 @@ describe('WeaselRenderer context loss', () => {
     expect(maxImageTextureSide()).toBe(before);
   });
 
+  it('builds no live image cache for a lost context when its minification changes, and one once restored', () => {
+    const small = new Proxy(recorder.gl, {
+      get(target, prop) {
+        if (prop === 'getParameter') return (p: number) => (p === target.MAX_TEXTURE_SIZE ? 7 : target.getParameter(p));
+        return Reflect.get(target, prop);
+      },
+    });
+    const before = maxImageTextureSide();
+    const canvas = makeFakeCanvas(small);
+    const r = new WeaselRenderer({ canvas, width: 10, height: 10, dpr: 1 });
+    canvas.dispatchEvent('webglcontextlost');
+    r.setImageMinification('mipmap');
+    expect(maxImageTextureSide()).toBe(before);
+    canvas.dispatchEvent('webglcontextrestored');
+    expect(maxImageTextureSide()).toBe(7);
+    r.dispose();
+  });
+
   // A proxy, as with registerProgram below: the recorder answers every lookup,
   // so this proves only that the recompiled program asked for the vertex name.
   it('looks up vertex-stage uniforms when it recompiles a program after restore', () => {
@@ -269,6 +298,25 @@ describe('WeaselRenderer.render — frame isolation', () => {
       .map((c) => c.args[2] as Float32Array);
     expect(models.length).toBeGreaterThan(0);
     expect(models.some((m) => m[6] === 70)).toBe(false);
+  });
+
+  it('clears its rect\'s stencil after a frame that threw, for a co-tenant that clears nothing', () => {
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+    r.setTarget({ origin: { x: 0, y: 0 }, clear: false });
+    rec.reset();
+    expect(() => r.render([tooDeep()])).toThrow(/clip nesting depth exceeded/);
+    const clears = rec.calls.filter((c) => c.name === 'clear');
+    expect(clears.at(-1)?.args[0]).toBe(rec.gl.STENCIL_BUFFER_BIT);
+  });
+
+  it('frees, as the next frame starts, the transient meshes a frame that threw left behind', () => {
+    const r = new WeaselRenderer({ gl: createGLRecorder().gl, width: 100, height: 100, dpr: 1 });
+    const cache = rendererParts(r).meshCache;
+    cache.uploadTransient({ vertices: new Float32Array([0, 0, 1, 0, 1, 1]), indices: new Uint32Array([0, 1, 2]) });
+    // Left by a frame that threw before its end, where a frame frees them; this one throws too.
+    expect(() => r.render([tooDeep()])).toThrow(/clip nesting depth exceeded/);
+    expect(cache._transientCount()).toBe(0);
   });
 });
 

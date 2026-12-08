@@ -107,8 +107,9 @@ function slackBox(rect: Rect): Box {
   };
 }
 
-/** True when `b` lies wholly outside `box`. Any NaN makes every comparison
- *  false, so the command is kept; so does a `null` bound. */
+/** True when `b` lies wholly outside `box`. A NaN on any side, or a `null` bound, keeps the command: one
+ *  unknown axis says nothing about where the command paints, whatever the other says. */
 function boxMisses(b: ScreenBox | null, box: Box): boolean {
-  return b !== null && (b.maxX < box.minX || b.minX > box.maxX || b.maxY < box.minY || b.minY > box.maxY);
+  if (b === null || Number.isNaN(b.minX + b.maxX + b.minY + b.maxY)) return false;
+  return b.maxX < box.minX || b.minX > box.maxX || b.maxY < box.minY || b.minY > box.maxY;
 }

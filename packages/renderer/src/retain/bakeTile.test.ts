@@ -5,7 +5,10 @@ import { TileTextures } from './TileTextures';
 import { BakedTiles } from './bakeTile';
 
 // What a bake draws is not under test: only what it holds.
-vi.mock('../drawStream', () => ({ drawStream: () => {} }));
+vi.mock('../drawStream', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../drawStream')>(),
+  drawStream: () => {},
+}));
 
 describe('BakedTiles.begin', () => {
   it('frees its own scratch buffer when the opening clear throws', () => {
@@ -30,12 +33,22 @@ describe('BakedTiles.begin', () => {
 });
 
 describe('a bake whose draw context fails to build', () => {
-  it('ends the pass it opened', () => {
+  it('ends every pass it opened', () => {
     const gpu = webglDevice(createGLRecorder().gl);
+    const begun = vi.spyOn(gpu, 'beginPass');
     const ended = vi.spyOn(gpu, 'endPass');
     const noop = (): void => {};
     const tiles = new BakedTiles(new TileTextures(gpu), gpu, () => true, noop, () => { throw new Error('no program'); }, noop);
     expect(() => tiles.bake([], 8)).toThrow('no program');
-    expect(ended).toHaveBeenCalledTimes(1);
+    expect(ended).toHaveBeenCalledTimes(begun.mock.calls.length);
+  });
+
+  it('clears the stencil of a scratch buffer a failed draw left clips in', () => {
+    const gpu = webglDevice(createGLRecorder().gl);
+    const begun = vi.spyOn(gpu, 'beginPass');
+    const noop = (): void => {};
+    const tiles = new BakedTiles(new TileTextures(gpu), gpu, () => true, noop, () => { throw new Error('no program'); }, noop);
+    expect(() => tiles.bake([], 8)).toThrow('no program');
+    expect(begun.mock.calls.at(-1)?.[0].clear).toEqual({ stencil: true });
   });
 });

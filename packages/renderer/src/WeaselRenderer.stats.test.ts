@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import type { DrawCommand } from './DrawCommand';
@@ -66,6 +66,28 @@ describe('WeaselRenderer frame stats', () => {
     // The last rect is drawn by the end-of-stream flush, inside the last span.
     expect(byId.tail).toBe(1);
     expect(byId.staged + byId.closer + byId.tail).toBe(stats.drawCalls);
+  });
+
+  it('counts the closing flush toward the span of the last command, not an empty span after it', () => {
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+    r.render([rect(0)], undefined, {
+      spans: [{ id: 'rect', start: 0, end: 1 }, { id: 'empty', start: 1, end: 1 }],
+    });
+    const byId = Object.fromEntries(r.lastFrameStats().spans.map((s) => [s.id, s.drawCalls]));
+    expect(byId).toEqual({ rect: 1, empty: 0 });
+  });
+
+  it('draws a frame whose span reaches past its last command, cutting the span to it', () => {
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    rec.reset();
+    r.render([rect(0)], undefined, { spans: [{ id: 'stale', start: 0, end: 2 }] });
+    expect(drawCallsIn(rec)).toBe(1);
+    expect(r.lastFrameStats().spans).toEqual([expect.objectContaining({ id: 'stale', drawCalls: 1 })]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"stale" ends at 2'));
+    warn.mockRestore();
   });
 
   it('reports no spans when none were asked for', () => {
