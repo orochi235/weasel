@@ -35,14 +35,20 @@
   white-space: nowrap;
 }
 
-/* Only the label clips, so a focused control beside it keeps its whole focus ring. */
+/* Only the label clips, so a focused control beside it keeps its whole focus ring. The label's
+   track alone can shrink to nothing, so the middle never narrows past the control and over the actions. */
 .mid {
   flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   align-items: center;
   gap: var(--wzl-space-2);
   justify-content: var(--wzl-titlebar-align, start);
+}
+
+.mid:has(> .label) {
+  grid-template-columns: minmax(0, max-content);
 }
 
 /* The patch keeps a striped strip from running through the letters. */
@@ -57,7 +63,6 @@
 }
 
 .inline {
-  flex: none;
   display: inline-flex;
   align-items: center;
 }

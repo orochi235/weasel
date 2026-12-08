@@ -146,6 +146,24 @@ describe('titlebar', () => {
     expect(frame.paddingTop).toBe('3px');
   });
 
+  it('keeps a wide control beside the title clear of the actions on a narrow strip', () => {
+    render(
+      <Scope>
+        <MotifFrame
+          title="Layer blend"
+          motif={titlebar()}
+          inline={<select aria-label="Mode" style={{ width: 170 }} />}
+          actions={<button type="button">Close</button>}
+        >
+          x
+        </MotifFrame>
+      </Scope>,
+    );
+    const select = screen.getByRole('combobox', { name: 'Mode' }).getBoundingClientRect();
+    const close = screen.getByRole('button', { name: 'Close' }).getBoundingClientRect();
+    expect(select.right).toBeLessThanOrEqual(close.left);
+  });
+
   it('clips a long title, and nothing round a control drawn beside it', () => {
     render(
       <Scope>
