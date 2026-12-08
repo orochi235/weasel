@@ -1415,3 +1415,4 @@
 {"area":"apps.draw.src.replay","commit":"c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2","id":"D36","ruling":"fixed","why":"duplicate of D35, fixed in the same commit","in":"7b547cba08","date":"2026-12-07T21:20:36.711Z"}
 {"area":"labkit.annotations.panels","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D16","ruling":"fixed","why":"duplicate of D7, fixed in the same commit","in":"b871c84eaf","date":"2026-12-07T21:32:57.854Z"}
 {"area":"ui.components.Timeline.tracks","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D1","ruling":"fixed","why":"windowRun cuts segments and the nested bar at the window's start","in":"0fe4417a9d","date":"2026-12-08T00:03:16.192Z"}
+{"area":"ui.components.Timeline.tracks","commit":"24267f500e7d76012c05a69c968d752b85e7d809","id":"D2","ruling":"fixed","why":"Lane passes onKeysInput without the hold gate; a Timeline.graph test covers the sequence","in":"b98b21ab75","date":"2026-12-08T00:03:23.318Z"}
