@@ -54,4 +54,17 @@ describe("a lab's shortcut sheet", () => {
     );
     expect(registry?.list().some((a) => a.id === SHORTCUT_SHEET_ID)).toBe(false);
   });
+
+  it('registers none while the lab presents', async () => {
+    registry = null;
+    await renderSettled(
+      <Lab instruments={[Staged]} present>
+        <Grab />
+      </Lab>,
+      { wrapper: withIcons },
+    );
+    const presenting = registry as ActionsRegistry | null;
+    expect(presenting).not.toBeNull();
+    expect(presenting?.list().some((a) => a.id === SHORTCUT_SHEET_ID)).toBe(false);
+  });
 });

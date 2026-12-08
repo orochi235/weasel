@@ -74,6 +74,7 @@ function ChromeHarness({
     mode: 'auto',
     setMode: vi.fn(),
     marks: true,
+    marksSwitch: true,
     setMarks: vi.fn(),
     holdMarks: () => () => {},
     ...labOverrides,

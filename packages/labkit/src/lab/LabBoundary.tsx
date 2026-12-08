@@ -1,4 +1,9 @@
-import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider } from '@weasel-js/core';
+import {
+  ActionsProvider,
+  ActiveToolContextProvider,
+  AmbientContributionsBoundary,
+  DepRegistryProvider,
+} from '@weasel-js/core';
 import { ThemeContext } from '@weasel-js/theme/react';
 import { type Context, createElement, type ReactNode } from 'react';
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
@@ -114,7 +119,8 @@ export interface LabBoundaryProps {
  * does on a bare page. A `<LabRoot>` under it applies its own theme instead of deferring to the lab's, and a
  * `usePersistedState` under it keeps local state instead of writing into the enclosing lab's records. Its
  * children get an actions registry, dep registry and active tool of their own, which the enclosing lab's key
- * dispatcher never runs.
+ * dispatcher never runs, and a canvas under it installs none of the ambient contributions (devtools' among them)
+ * provided above it.
  *
  * For a host that shows arbitrary content inside a trial, such as a component workshop; a lab's own chrome
  * never needs it.
@@ -122,10 +128,12 @@ export interface LabBoundaryProps {
 export function LabBoundary({ children }: LabBoundaryProps) {
   return ABSENT.reduceRight<ReactNode>(
     (inner, [ctx, value]) => createElement(ctx.Provider, { value: value as never }, inner),
-    <DepRegistryProvider>
-      <ActionsProvider>
-        <ActiveToolContextProvider>{children}</ActiveToolContextProvider>
-      </ActionsProvider>
-    </DepRegistryProvider>,
+    <AmbientContributionsBoundary>
+      <DepRegistryProvider>
+        <ActionsProvider>
+          <ActiveToolContextProvider>{children}</ActiveToolContextProvider>
+        </ActionsProvider>
+      </DepRegistryProvider>
+    </AmbientContributionsBoundary>,
   );
 }

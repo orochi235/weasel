@@ -29,6 +29,19 @@ export function AmbientContributionsProvider({ contributions, children }: Ambien
   return <AmbientContributionsContext.Provider value={value}>{children}</AmbientContributionsContext.Provider>;
 }
 
+/** Props for {@link AmbientContributionsBoundary}. */
+export interface AmbientContributionsBoundaryProps {
+  children?: ReactNode;
+}
+
+/**
+ * Below it, no enclosing {@link AmbientContributionsProvider}'s entries reach a canvas: a `<SceneCanvas>` installs
+ * only its own `ambient`, and those of providers inside the boundary, as on a page with none above it.
+ */
+export function AmbientContributionsBoundary({ children }: AmbientContributionsBoundaryProps) {
+  return <AmbientContributionsContext.Provider value={NONE}>{children}</AmbientContributionsContext.Provider>;
+}
+
 /**
  * The entries the enclosing {@link AmbientContributionsProvider}s supply, inner ones' replacing outer ones' of the same
  * id: what a canvas mounted here would install before its own `ambient`. A host deciding whether to add an entry of

@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { expect, within } from '@weasel-js/forge/play';
-import { defineInstrument, f, Lab, useLabContext } from '@weasel-js/labkit';
-import { useEffect } from 'react';
+import { defineInstrument, f, Lab } from '@weasel-js/labkit';
 import type { Instrument } from '../instrument/types';
 import './Lab.stories.less';
 
@@ -31,20 +30,11 @@ export const Default: Story = {
   },
 };
 
-function AddSecondTrial() {
-  const ctx = useLabContext();
-  useEffect(() => {
-    if (ctx.trials.length < 2) ctx.addTrial('Stub');
-  }, [ctx]);
-  return null;
-}
-
 export const TwoTrials: Story = {
   args: {
     instruments: [StubInstrument],
-    opening: ['Stub'],
+    opening: ['Stub', 'Stub'],
     title: 'Two Trials',
-    children: <AddSecondTrial />,
   },
 };
 

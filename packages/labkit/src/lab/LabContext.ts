@@ -36,6 +36,8 @@ export interface LabContextValue {
    *  trial's Marks section and export, and the drawing tools in its rail. The
    *  marks themselves are kept either way. */
   marks: boolean;
+  /** Whether the Marks switch is on: `marks` less any hold. What the View menu's Marks row shows and flips. */
+  marksSwitch: boolean;
   /** Turn the Marks switch on or off. A hold still shows marks while it lasts. */
   setMarks: (shown: boolean) => void;
   /** Show marks whatever the Marks switch says, until the returned release is

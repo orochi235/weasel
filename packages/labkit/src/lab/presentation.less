@@ -43,6 +43,12 @@
     display: none;
   }
 
+  // The stored-record notices beside the lab body, and the overlay contributions beside the trials in it.
+  .lk-unreadable,
+  .lk-lab__body:has([data-lk-presented]) > :not(:has([data-lk-presented]), [data-lk-presented], .lk-lab__layer) {
+    display: none;
+  }
+
   [data-lk-presented] {
     position: absolute;
     inset: 0;

@@ -16,6 +16,7 @@ import { useLabCommandsOptional } from './LabContext';
 import { LabAmbientContext, LabEntriesContext, useLabAmbientHost } from './labAmbient';
 import { LabChordsProvider, useLabChordActions } from './labChords';
 import { LabContextMenusContext } from './labContextMenus';
+import { useOwnsPageKeys } from './labKeyOwner';
 
 const CHANNELS = { contextMenu: false, ingest: false } as const;
 const NO_ELEMENT = { current: null };
@@ -36,17 +37,25 @@ export function useInLabActions(): boolean {
  */
 export function LabActions({
   contextMenus,
+  menuHost = true,
+  root = null,
   children,
 }: {
   contextMenus?: readonly MenuDef[];
+  /** The lab's root element. With one, the lab hears a key on its page only while it holds focus, or failing that
+   *  the last press; see `labOwnsKeys`. */
+  root?: Element | null;
+  /** Whether to draw the open context menu here. False for a lab, which draws it inside its themed root with
+   *  `<ContextMenuHost>`, so the menu wears the lab's theme. Default true. */
+  menuHost?: boolean;
   children: ReactNode;
 }) {
   return (
     <DepRegistryProvider>
       <ActionsProvider>
         <ActiveToolContextProvider>
-          <LabKeys>
-            <LabContextMenus defs={contextMenus ?? NONE}>
+          <LabKeys root={root}>
+            <LabContextMenus defs={contextMenus ?? NONE} host={menuHost}>
               <LabActionsContext.Provider value={true}>{children}</LabActionsContext.Provider>
             </LabContextMenus>
           </LabKeys>
@@ -58,13 +67,16 @@ export function LabActions({
 
 /** The lab's key dispatcher, over what `useLabAmbient` installs below it, the chords its trials claim and the
  *  keys its transports answer. */
-function LabKeys({ children }: { children: ReactNode }) {
+function LabKeys({ root, children }: { root: Element | null; children: ReactNode }) {
   const actions = useActionsRegistry() as ActionsRegistry;
+  const owns = useOwnsPageKeys(root);
   const { entriesById, host } = useLabAmbientHost();
   const chords = useLabChordActions(actions, useLabCommandsOptional()?.focusedTrialId ?? null);
   const transports = useLabTransportKeys(actions);
   useGestureDispatcher({
     canvasRef: NO_ELEMENT,
+    // Another lab on the page holds focus or was pressed last: the key is its own.
+    enabled: owns,
     actions,
     entriesById,
     channels: CHANNELS,
@@ -84,14 +96,22 @@ function LabKeys({ children }: { children: ReactNode }) {
   );
 }
 
-/** Declares the lab's context menus on its root's host and draws whichever one opens. */
-function LabContextMenus({ defs, children }: { defs: readonly MenuDef[]; children: ReactNode }) {
+/** Declares the lab's context menus on its root's host and, with `host`, draws whichever one opens. */
+function LabContextMenus({
+  defs,
+  host: drawn,
+  children,
+}: {
+  defs: readonly MenuDef[];
+  host: boolean;
+  children: ReactNode;
+}) {
   useMenus(defs);
   const host = useMenuHost();
   return (
     <LabContextMenusContext.Provider value={defs.length > 0 ? host : null}>
       {children}
-      <ContextMenuHost />
+      {drawn && <ContextMenuHost />}
     </LabContextMenusContext.Provider>
   );
 }

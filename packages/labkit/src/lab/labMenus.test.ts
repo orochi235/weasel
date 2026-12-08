@@ -82,7 +82,7 @@ describe('labMenuBar', () => {
     const declared = pref.group('', {
       view: pref.group(
         'Mine',
-        { grid: pref.boolean('Grid', true), theme: pref.action('t') },
+        { grid: pref.boolean('Grid', true), theme: pref.boolean('High contrast', false) },
         { as: 'menu' },
       ),
     });
@@ -90,7 +90,9 @@ describe('labMenuBar', () => {
     expect(Object.keys(bar.children)).toEqual(['lab', 'view']);
     const view = menu(bar, 'view');
     expect(view.name).toBe('View');
+    // The declared row keeps its key, so its value's path is the one the caller declared.
     expect(Object.keys(view.children)).toEqual(['~zoom', '~theme', '~sep1', 'grid', 'theme']);
+    expect(view.children.theme).toMatchObject({ kind: 'boolean', name: 'High contrast' });
     expect(view.children['~sep1']).toMatchObject({ kind: 'separator' });
   });
 

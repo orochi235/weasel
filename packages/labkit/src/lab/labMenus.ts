@@ -119,6 +119,24 @@ function viewMenu(zoom: boolean, marks: boolean): PrefGroup {
   return pref.group('View', { ...zoomSection, ...marksSection, '~theme': theme }, { as: 'menu' });
 }
 
+/** `builtIn` with each child the declared menu also names moved to a key of its own. A built-in row holds no value,
+ *  so the declared row keeps its key, and with it the path its value is read and written at. */
+function yielding(builtIn: PrefGroup, declared: PrefGroup): PrefGroup {
+  const children: Children = {};
+  for (const [key, node] of Object.entries(builtIn.children)) {
+    let own = key;
+    for (let n = 1; Object.hasOwn(declared.children, own) || Object.hasOwn(children, own); n++)
+      own = `${key}~lk${n}`;
+    Object.defineProperty(children, own, {
+      value: node,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+  return { ...builtIn, children };
+}
+
 function merged(
   id: string,
   builtIn: PrefGroup,
@@ -130,7 +148,10 @@ function merged(
       `[labkit] '${id}' in a lab's menus is a built-in menu: declare a group as: 'menu' to add to it, or use another key`,
     );
   }
-  const defs = [builtIn, declared].map((menu) => ({ def: { id, menu }, owner: null }));
+  const defs = [yielding(builtIn, declared), declared].map((menu) => ({
+    def: { id, menu },
+    owner: null,
+  }));
   return mergeMenuDefs(defs, null)[0]!.menu;
 }
 

@@ -8,7 +8,9 @@ import type { MenuHost } from '@weasel-js/routing';
 import { SceneCanvas } from './SceneCanvas';
 import { createScene } from 'core/scene/scene';
 import type { SurfaceContribution } from './surfaceContribution';
-import { AmbientContributionsProvider, useProvidedAmbient } from './ambientContributions';
+import {
+  AmbientContributionsBoundary, AmbientContributionsProvider, useProvidedAmbient,
+} from './ambientContributions';
 
 type D = { kind: 'rect' };
 type P = { x: number; y: number; width: number; height: number };
@@ -110,5 +112,30 @@ describe('AmbientContributionsProvider', () => {
       </AmbientContributionsProvider>,
     );
     expect(seen).toEqual([outer[1], inner[0]]);
+  });
+
+  it('supplies nothing from outside an AmbientContributionsBoundary, and what a provider inside it supplies', () => {
+    const outer = [entry('a', 'm', 'one')];
+    const inner = [entry('b', 'm', 'two')];
+    let bare: readonly SurfaceContribution[] = outer;
+    let within: readonly SurfaceContribution[] = [];
+    function Bare() {
+      bare = useProvidedAmbient();
+      return null;
+    }
+    function Within() {
+      within = useProvidedAmbient();
+      return null;
+    }
+    render(
+      <AmbientContributionsProvider contributions={outer}>
+        <AmbientContributionsBoundary>
+          <Bare />
+          <AmbientContributionsProvider contributions={inner}><Within /></AmbientContributionsProvider>
+        </AmbientContributionsBoundary>
+      </AmbientContributionsProvider>,
+    );
+    expect(bare).toEqual([]);
+    expect(within).toEqual(inner);
   });
 });

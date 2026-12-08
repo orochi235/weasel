@@ -1,8 +1,9 @@
 // A fullscreen lab's page is the viewport, and body's default margin would
-// scroll it. `<LabShell>` alone fills the viewport too. A shell without its
-// bar sits in a page that frames it, so it leaves that page's margin alone, as
-// `:has` leaves a page that mounts neither.
-body:has(.lk-shell:not(.lk-shell--bare), .lk-lab--present) {
+// scroll it. `<LabShell>` alone fills the viewport too, as does a lab
+// presenting in a frame. A shell without its bar sits in a page that frames
+// it, presenting or not, so it leaves that page's margin alone, as `:has`
+// leaves a page that mounts neither.
+body:has(.lk-shell:not(.lk-shell--bare), .lk-lab--framed) {
   margin: 0;
 }
 

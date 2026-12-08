@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
 import { act, screen, waitFor } from '@testing-library/react';
+import type { ClockRegistry } from '@weasel-js/clock';
 import { createMemoryAdapter, type StorageAdapter } from '@weasel-js/storage';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ClockRegistryContext } from '../clock/contexts';
 import type { Instrument } from '../instrument/types';
 import { CURRENT_DOCUMENT_VERSION } from '../state/document';
 import { labPrefix } from '../state/labRecords';
@@ -215,6 +217,52 @@ describe('<Lab> with a storageKey', () => {
     );
     const root = view.container.querySelector('.lk-lab');
     await waitFor(() => expect(root?.getAttribute('data-wzl-mode')).toBe('dark'));
+  });
+
+  it('switches to a `mode` prop that changes while the lab loads', async () => {
+    const { storage, release } = gated();
+    const view = renderWithIcons(
+      <Lab instruments={[stub]} storageKey="loading-mode" storage={storage} mode="light" />,
+    );
+    view.rerender(
+      <Lab instruments={[stub]} storageKey="loading-mode" storage={storage} mode="dark" />,
+    );
+    await act(async () => release());
+    await screen.findByTestId('stub-content');
+    const root = view.container.querySelector('.lk-lab');
+    await waitFor(() => expect(root?.getAttribute('data-wzl-mode')).toBe('dark'));
+  });
+
+  it('opens the clock it mounted with when `clock` changes while the lab loads', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { storage, release } = gated();
+    let clocks: ClockRegistry | null = null;
+    const capture = (
+      <ClockRegistryContext.Consumer>
+        {(value) => {
+          clocks = value;
+          return null;
+        }}
+      </ClockRegistryContext.Consumer>
+    );
+    const view = renderWithIcons(
+      <Lab
+        instruments={[stub]}
+        storageKey="loading-clock"
+        storage={storage}
+        clock={{ duration: 1000 }}
+      >
+        {capture}
+      </Lab>,
+    );
+    view.rerender(
+      <Lab instruments={[stub]} storageKey="loading-clock" storage={storage}>
+        {capture}
+      </Lab>,
+    );
+    await act(async () => release());
+    await screen.findByTestId('stub-content');
+    expect((clocks as ClockRegistry | null)?.shared).toBeTruthy();
   });
 
   it('closes the lab on unmount, sending what was queued', async () => {
