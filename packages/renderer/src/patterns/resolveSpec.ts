@@ -10,10 +10,10 @@
  */
 
 import {
-  isImagePatternPaint, isTileKind, isTilePaint, patternPlacementOf, tileSpecOf,
+  TILE_SPEC_FIELDS, isImagePatternPaint, isTileKind, isTilePaint, patternPlacementOf, tileSpecOf,
   type CommandPaint, type Paint, type PosedPaint, type TilePaint, type TilePatternSpec,
 } from '@weasel-js/paint';
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import {
   ownTextureIds, registerTextureAs, unregisterTexture,
   type TextureHandle,
@@ -44,13 +44,18 @@ function canvasNow(): unknown {
 /** Where a spec's id holds a number JSON cannot: the id is what an evicted tile is rebuilt from. */
 const NON_FINITE = '$number';
 
-/** Stable across key order — specs arriving from JSON have no guaranteed
- *  field order, and two orderings must not rasterize two tiles. */
+/** Made of only the fields that decide how the tile draws, in a fixed order: specs arriving from JSON have no
+ *  guaranteed field order, and an application's own fields beside them (a back-reference, a `toJSON`) must
+ *  neither split one tile in two, merge two, nor fail the key. */
 function specId(spec: TilePatternSpec): string {
   const bag = spec as unknown as Record<string, unknown>;
-  const sorted: Record<string, unknown> = {};
-  for (const k of Object.keys(bag).sort()) setOwn(sorted, k, bag[k]);
-  return ID_PREFIX + JSON.stringify(sorted, (_, v: unknown) => (
+  const key: Record<string, unknown> = { kind: spec.kind, color: spec.color };
+  const fields = isTileKind(spec.kind) ? Object.keys(TILE_SPEC_FIELDS[spec.kind]).sort() : [];
+  for (const k of fields) {
+    const v = getOwn(bag, k);
+    if (v !== undefined) setOwn(key, k, v);
+  }
+  return ID_PREFIX + JSON.stringify(key, (_, v: unknown) => (
     typeof v === 'number' && !Number.isFinite(v) ? { [NON_FINITE]: String(v) } : v
   ));
 }

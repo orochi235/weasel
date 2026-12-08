@@ -56,6 +56,15 @@ export type TilePatternSpec =
 /** The built-in tile kinds. */
 export type TileKind = TilePatternSpec['kind'];
 
+/** Each tile kind's optional fields and the type each holds: with `kind` and `color`, everything that decides
+ *  how its tile draws. */
+export const TILE_SPEC_FIELDS: { readonly [K in TileKind]: Readonly<Record<string, 'number' | 'string'>> } = {
+  hatch: { size: 'number', lineWidth: 'number' },
+  crosshatch: { size: 'number', lineWidth: 'number' },
+  dots: { size: 'number', radius: 'number' },
+  chunks: { bg: 'string', size: 'number', density: 'number', chunkSize: 'number', seed: 'number' },
+};
+
 /** A paint of one of the built-in tiles. Plain data, so it survives
  *  serialization. */
 export type TilePaint = TilePatternSpec & PatternPlacement;

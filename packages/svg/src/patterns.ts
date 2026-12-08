@@ -12,6 +12,7 @@
 import { escapeAttr, getOwn, setOwn } from '@weasel-js/registry';
 import { tileGeometry } from '@weasel-js/core/patterns-builtin';
 import { tileShapeXml } from '@weasel-js/paint-kinds';
+import { TILE_SPEC_FIELDS } from '@weasel-js/paint';
 import {
   isImagePatternPaint, isTileKind, isTilePaint, tileSpecOf,
   type ImagePatternPaint, type Paint, type PatternPaint, type PatternPlacement,
@@ -125,14 +126,6 @@ function readPattern(el: Element, onWarn?: (m: string) => void): Paint | null {
   return { ...spec, ...readPlacement(el, onWarn) } satisfies TilePaint;
 }
 
-/** Each tile kind's optional fields and the type each holds. */
-const TILE_FIELDS: Record<TilePatternSpec['kind'], Record<string, 'number' | 'string'>> = {
-  hatch: { size: 'number', lineWidth: 'number' },
-  crosshatch: { size: 'number', lineWidth: 'number' },
-  dots: { size: 'number', radius: 'number' },
-  chunks: { bg: 'string', size: 'number', density: 'number', chunkSize: 'number', seed: 'number' },
-};
-
 /** `value` as a tile spec holding only its kind's own fields; `null` when a field it holds is not of its type. */
 function tileSpecIn(value: unknown): TilePatternSpec | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -140,7 +133,7 @@ function tileSpecIn(value: unknown): TilePatternSpec | null {
   const kind = source.kind;
   if (typeof kind !== 'string' || !isTileKind(kind) || typeof source.color !== 'string') return null;
   const spec: Record<string, unknown> = { kind, color: source.color };
-  for (const [field, type] of Object.entries(TILE_FIELDS[kind])) {
+  for (const [field, type] of Object.entries(TILE_SPEC_FIELDS[kind])) {
     const v = getOwn(source, field);
     if (v === undefined) continue;
     if (typeof v !== type || (type === 'number' && !Number.isFinite(v))) return null;
