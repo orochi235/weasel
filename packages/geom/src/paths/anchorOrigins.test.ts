@@ -70,6 +70,12 @@ describe('editAnchorSetTracked', () => {
     expect(carried(square(), (set) => openSubpathAt(set, 2))).toEqual([2, 3, 0, 1, 2]);
   });
 
+  it('resolves the ends of a cut at a point two subpaths share to the subpath that was cut', () => {
+    const touching = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).close()
+      .moveTo(0, 0).lineTo(-10, 0).lineTo(-10, -10).close().build();
+    expect(carried(touching, (set) => openSubpathAt(set, 3))).toEqual([0, 1, 2, 3, 4, 5, 3]);
+  });
+
   it('follows a point whose quadratic segment an edit re-encodes as a cubic', () => {
     const quad = new PathBuilder().moveTo(0, 0).quadTo(5, 10, 10, 0).build();
     expect(carried(quad, (set) => translateAnchorBy(set, 0, 1, 1))).toEqual([0, 1, 1, 2]);

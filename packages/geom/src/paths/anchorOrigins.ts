@@ -154,11 +154,14 @@ function runsBackward(
 }
 
 /** What an anchor the edit put exactly where one was holds: that anchor's point, and each
- *  handle that is where one of its handles was. */
-function copied(anchor: PenAnchor, byPlace: ReadonlyMap<string, Held>): Held | undefined {
-  const was = byPlace.get(keyOf(anchor));
+ *  handle that is where one of its handles was. `byPlace` files each place under its old
+ *  subpath (`<sub>|<place>`) and, first anchor there winning, under the place alone; one in
+ *  subpath `sub` is looked up there first. */
+function copied(anchor: PenAnchor, byPlace: ReadonlyMap<string, Held>, sub: number | undefined): Held | undefined {
+  const scope = sub !== undefined && byPlace.has(`${sub}|${keyOf(anchor)}`) ? `${sub}|` : '';
+  const was = byPlace.get(scope + keyOf(anchor));
   if (!was) return undefined;
-  const handle = (h: Point | undefined) => (h ? byPlace.get(`${keyOf(anchor)}:${keyOf(h)}`)?.point : undefined);
+  const handle = (h: Point | undefined) => (h ? byPlace.get(`${scope}${keyOf(anchor)}:${keyOf(h)}`)?.point : undefined);
   return { ...was, in: handle(anchor.inHandle), out: handle(anchor.outHandle) };
 }
 
@@ -203,11 +206,13 @@ export function editAnchorSetTracked(
     if (held.point < 0) return;
     heldAt.set(held.point, held);
     byAnchor.set(anchor, held);
-    if (byPlace.has(keyOf(anchor))) return;
-    // Handles are filed under where they are, for an anchor that comes back as a copy.
-    if (anchor.inHandle) byPlace.set(`${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { point: held.in! });
-    if (anchor.outHandle) byPlace.set(`${keyOf(anchor)}:${keyOf(anchor.outHandle)}`, { point: held.out! });
-    byPlace.set(keyOf(anchor), { point: held.point, sub: held.sub, idx: held.idx });
+    for (const scope of [`${s}|`, '']) {
+      if (byPlace.has(scope + keyOf(anchor))) continue;
+      // Handles are filed under where they are, for an anchor that comes back as a copy.
+      if (anchor.inHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { point: held.in! });
+      if (anchor.outHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.outHandle)}`, { point: held.out! });
+      byPlace.set(scope + keyOf(anchor), { point: held.point, sub: held.sub, idx: held.idx });
+    }
   });
 
   const before = { lengths: set.anchors.map((sub) => sub.length), closed: [...set.closed] };
@@ -216,7 +221,9 @@ export function editAnchorSetTracked(
   const held: (Held | undefined)[] = [];
   const own: (PointOrigin | null)[] = [];
   set.anchors.forEach((sub, s) => {
-    const subHeld = sub.map((a) => byAnchor.get(a) ?? copied(a, byPlace));
+    // A copy resolves within the old subpath the rest of its new one came from, where subpaths share a place.
+    const from = sub.map((a) => byAnchor.get(a)?.sub).find((was) => was !== undefined);
+    const subHeld = sub.map((a) => byAnchor.get(a) ?? copied(a, byPlace, from));
     const swapped = sub.map((a, i) => handlesSwapped(a, subHeld[i], heldAt, byHandle));
     const flipped = runsBackward(subHeld, set.closed[s], before, swapped);
     sub.forEach((_, i) => {
