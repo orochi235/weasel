@@ -254,12 +254,19 @@ export const ActiveRangeHatch: Story = {
   render: (args) => <ActiveRangeHatchStory args={args} />,
 };
 
+/** A log scale's domain from the Min and Max controls: both above zero, Max above Min. */
+function logDomainOf(min: number, max: number): { min: number; max: number } {
+  const lo = Number.isFinite(min) && min > 0 ? min : 1;
+  return { min: lo, max: Number.isFinite(max) && max > lo ? max : lo * 1000 };
+}
+
 /** Regions between ordered thumbs on a log track: drag the middle one to carry both of its thumbs. */
 export const RegionsOnALogScale: Story = {
   args: { min: 1, max: 1000, step: 0, constraint: 'ordered', trackHeight: 28, regionDrag: true, readoutPlacement: 'below-thumb' } as never,
   render: (args) => (
     <Wrapper
       {...args}
+      {...logDomainOf(args.min, args.max)}
       scale={logScale}
       initial={[{ value: 10 }, { value: 100 }]}
       renderRegion={({ from, to }) => <span className={st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>}
