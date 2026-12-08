@@ -92,6 +92,7 @@ export function PropertyField<T extends string = string>(props: PropertyFieldPro
     group: shape.group,
     disabled: control.disabled,
     disabledReason: control.disabledReason,
+    mixed: control.mixed,
     htmlFor: shape.group ? undefined : id,
   };
 
