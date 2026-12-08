@@ -1,4 +1,5 @@
 import { roundRectPath, type Path, type Rect } from '@weasel-js/geom';
+import { parseColor } from '@weasel-js/paint';
 import type { DrawCommand } from './DrawCommand';
 
 /** A shadow a box casts, as CSS `box-shadow` measures one: offset, blur, and how far it grows past the box. */
@@ -18,7 +19,8 @@ const BLUR_LAYER_ALPHA = 0.16;
 /** The layers of a shadow, outermost first, and the opacity each is filled at. */
 export interface DropShadowLayers {
   paths: Path[];
-  /** One per path. Stacked, they cover the shadow's interior fully and fall off linearly to its edge. */
+  /** One per path. Stacked in a color of the alpha passed, they cover the shadow's interior at that alpha and
+   *  fall off linearly to its edge. */
   alphas: number[];
   /** @deprecated One opacity for every path, which leaves a blurred shadow's interior at about 70% of its
    *  color; fill each path at its own entry in `alphas` instead. */
@@ -38,11 +40,14 @@ export function spreadRadius(radius: number, by: number): number {
  * The shadow `box` casts with corner `radius`, as the shapes to fill and the
  * opacity of each: one hard-edged shape for no blur, else stacked translucent
  * ones whose overlap builds the falloff. No blur pass, so it costs a few fills.
+ * `colorAlpha` is the alpha of the color they are filled in, which the stack's
+ * interior reaches and stays at, as a hard-edged shadow does; 1 when omitted.
  */
 export function dropShadowLayers(
   box: Rect,
   radius: number,
   s: DropShadow,
+  colorAlpha = 1,
 ): DropShadowLayers {
   const spread = s.spread ?? 0;
   const spreadR = spreadRadius(radius, spread);
@@ -56,15 +61,16 @@ export function dropShadowLayers(
     return p ? { paths: [p], alphas: [1], alpha: 1 } : { paths: [], alphas: [], alpha: 1 };
   }
   const paths: Path[] = [];
-  const alphas: number[] = [];
   const step = s.blur / (BLUR_LAYERS - 1);
   for (let i = 0; i < BLUR_LAYERS; i++) {
     const p = rect(spread + s.blur / 2 - i * step);
-    if (!p) continue;
-    paths.push(p);
-    // Over the i layers outside it, coverage is i / N; this layer takes it to (i + 1) / N.
-    alphas.push(1 / (BLUR_LAYERS - i));
+    if (p) paths.push(p);
   }
+  // Over the i layers outside it, coverage is a·i / n; this layer takes it to a·(i + 1) / n. Counted over the layers
+  // a small box leaves, so the deepest one still reaches the color's own alpha.
+  const n = paths.length;
+  const a = Math.min(1, Math.max(0, colorAlpha));
+  const alphas = paths.map((_, i) => 1 / (n - a * i));
   return { paths, alphas, alpha: BLUR_LAYER_ALPHA };
 }
 
@@ -75,7 +81,7 @@ export function dropShadowCommand(
   s: DropShadow,
   color: string,
 ): DrawCommand {
-  const { paths, alphas } = dropShadowLayers(box, radius, s);
+  const { paths, alphas } = dropShadowLayers(box, radius, s, parseColor(color)[3]);
   const fill = { paint: { kind: 'solid' as const, color } };
   return {
     kind: 'group',

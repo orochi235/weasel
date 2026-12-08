@@ -54,7 +54,7 @@ export function textFrameOf(
 
 function shadowOf(s: TextShadow | undefined, box: Rect): TextFrame['shadow'] {
   if (!s || !(s.alpha > 0)) return null;
-  const { paths, alphas, alpha } = dropShadowLayers(box, 0, s);
+  const { paths, alphas, alpha } = dropShadowLayers(box, 0, s, Math.min(1, s.alpha));
   return { paths, alphas, color: rgbaToHex([0, 0, 0, Math.min(1, s.alpha)]), opacity: alpha };
 }
 
