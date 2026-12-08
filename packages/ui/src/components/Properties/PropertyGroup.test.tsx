@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PropertyGroup } from './PropertyGroup';
+import { Subpanel } from './Subpanel';
 
 describe('PropertyGroup', () => {
   it('renders title and children', () => {
@@ -118,6 +119,21 @@ describe('PropertyGroup description', () => {
       <PropertyGroup title="Aqua">
         <div>child</div>
       </PropertyGroup>,
+    );
+    expect(container.querySelector('p')).toBeNull();
+  });
+
+  it('renders no description paragraph for one a condition left out', () => {
+    const showHelp = false as boolean;
+    const { container } = render(
+      <>
+        <PropertyGroup title="Aqua" description={showHelp && 'How the light falls'}>
+          <div>child</div>
+        </PropertyGroup>
+        <Subpanel title="Bubbles" description={null}>
+          <div>child</div>
+        </Subpanel>
+      </>,
     );
     expect(container.querySelector('p')).toBeNull();
   });

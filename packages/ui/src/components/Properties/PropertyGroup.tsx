@@ -1,5 +1,6 @@
 import type { MouseEventHandler, ReactNode } from 'react';
 import { type Motif, MotifFrame } from '../MotifFrame';
+import { drawn } from '../MotifFrame/root';
 import type { AppearanceProps } from '../appearance';
 import { type CollapseProps, foldTitle, foldTwisty, useCollapse } from './collapse';
 import s from './Properties.module.css';
@@ -92,7 +93,7 @@ export function PropertyGroup(props: PropertyGroupProps) {
       tint={tint}
       onContextMenu={onContextMenu}
     >
-      {description !== undefined && description !== '' && <PropertyNote>{description}</PropertyNote>}
+      {drawn(description) && <PropertyNote>{description}</PropertyNote>}
       <div className={body} {...fold.body}>
         {holdScope(props, children)}
       </div>

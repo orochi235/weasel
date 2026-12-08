@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { type Motif, MotifFrame } from '../MotifFrame';
+import { drawn } from '../MotifFrame/root';
 import type { AppearanceProps } from '../appearance';
 import { type CollapseProps, foldTitle, foldTwisty, useCollapse } from './collapse';
 import s from './Properties.module.css';
@@ -74,7 +75,7 @@ export function Subpanel(props: SubpanelProps) {
       emphasis={emphasis}
       tint={tint}
     >
-      {description !== undefined && description !== '' && <PropertyNote>{description}</PropertyNote>}
+      {drawn(description) && <PropertyNote>{description}</PropertyNote>}
       <div className={bodyClass(pack)} {...fold.body}>
         {holdScope(props, children)}
       </div>
