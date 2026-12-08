@@ -20,6 +20,19 @@ const mark = (kind: AnnotationKind, extra: Partial<AnnotationData> = {}) => ({
 const KINDS: AnnotationKind[] = ['rect', 'ellipse', 'line', 'arrow', 'stroke'];
 
 describe('a mark as vector', () => {
+  it('turns a rotated mark about its center, as the screen does', () => {
+    const m = mark('rect');
+    const nodes = markSvgNodes({ ...m, pose: { ...m.pose, rotation: Math.PI / 2 } as typeof m.pose });
+    expect(nodes).toHaveLength(1);
+    const group = nodes[0];
+    if (group?.kind !== 'group') throw new Error('expected a group');
+    const [a, b, c, d, e, f] = group.transform ?? [];
+    // About (25, 22): x' = -y + 47, y' = x - 3.
+    expect([a, b, c, d, e, f].map((n) => Math.round((n ?? 0) * 1e6) / 1e6 + 0)).toEqual([0, 1, -1, 0, 47, -3]);
+    expect(group.children).toEqual(markSvgNodes(m));
+  });
+
+
   it.each(KINDS)('emits %s off the same geometry the screen draws', (kind) => {
     const m = mark(kind);
     const cmds = markCommands(m);

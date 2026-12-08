@@ -7,6 +7,7 @@ import {
   type Stroke,
   type View,
 } from '@weasel-js/core';
+import { poseFrameOf } from '@weasel-js/geom';
 import { scaledDash } from '@weasel-js/paint';
 import type { SvgNode, SvgPaint, SvgStroke } from '@weasel-js/svg';
 import { type MarkStyle, markCommands, type PaintableMark } from './paint';
@@ -81,7 +82,8 @@ function toSvgNode(cmd: DrawCommand, m: PaintableMark, scale: number): SvgNode {
 }
 
 /**
- * One mark as SVG nodes, converted from the very commands the pane paints.
+ * One mark as SVG nodes, converted from the very commands the pane paints, in a group turning them by the pose's
+ * rotation or transform as the renderer does.
  *
  * Deliberately not a second switch over `data.kind`: geometry has one source,
  * and this is a translation of it. `serializeSvg` turns the result into a
@@ -92,5 +94,7 @@ export function markSvgNodes(
   style: MarkStyle = {},
   scale?: View['scale'],
 ): SvgNode[] {
-  return markCommands(m, style, scale).map((cmd) => toSvgNode(cmd, m, scale?.x ?? 1));
+  const nodes = markCommands(m, style, scale).map((cmd) => toSvgNode(cmd, m, scale?.x ?? 1));
+  const frame = poseFrameOf(m.pose);
+  return frame && nodes.length > 0 ? [{ kind: 'group', transform: frame, children: nodes }] : nodes;
 }
