@@ -497,9 +497,7 @@ describe('CurveEditor — endpoint constraints', () => {
     fireEvent.pointerDown(first, { clientX: 0, clientY: 70, pointerId: 9 });
     fireEvent.pointerMove(document, { clientX: 60, clientY: 30, pointerId: 9 });
 
-    const last = onInput.mock.calls[onInput.mock.calls.length - 1][0];
-    expect(last[0].x).toBeCloseTo(0, 6);
-    expect(last[0].y).toBeCloseTo(0.3, 6);
+    expect(onInput).not.toHaveBeenCalled();
   });
 
   it('pinned-both: first anchor stays at the corner', () => {
@@ -517,10 +515,7 @@ describe('CurveEditor — endpoint constraints', () => {
     fireEvent.pointerDown(first, { clientX: 0, clientY: 100, pointerId: 8 });
     fireEvent.pointerMove(document, { clientX: 60, clientY: 30, pointerId: 8 });
 
-    expect(onInput).toHaveBeenCalled();
-    const last = onInput.mock.calls[onInput.mock.calls.length - 1][0];
-    expect(last[0].x).toBe(0);
-    expect(last[0].y).toBe(0);
+    expect(onInput).not.toHaveBeenCalled();
   });
 
   it('pinned endpoints cannot be deleted via shift+click', () => {
