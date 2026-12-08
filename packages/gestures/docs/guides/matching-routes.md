@@ -60,9 +60,9 @@ should not depend on phase at all.
 |---|---|---|---|
 | `click` | Press and release without moving past the drag threshold | none | yes |
 | `doubleClick` | Two clicks close together in time and place | none | yes |
-| `drag` | Press, then movement past the drag threshold | none | yes |
+| `drag` | Press, then movement past the drag threshold | the button: `primary` (the default), `middle`, `secondary`, or `*` | yes |
 | `pointerDown` | The press itself, before it is known to be a click or a drag | none | yes |
-| `hover` | Pointer movement with no button held | none | yes |
+| `hover` | Pointer movement with no button held | `move` (the default) or `leave` | yes |
 | `contextMenu` | Right-click | none | yes |
 | `longPress` | A touch or pen held still | none | yes |
 | `wheel` | Scroll wheel or trackpad scroll | `up`, `down`, or `*` | yes |
