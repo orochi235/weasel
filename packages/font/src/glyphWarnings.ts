@@ -9,15 +9,19 @@ import type { FontStyle } from './fontStyle';
 import { isFontPending } from './registerFont';
 import { isExplicitCanvasFont } from './dynamic/dynamicAtlas';
 
-/** Say, once per family and code point, that no tier has a glyph for it. */
-export function warnMissingGlyph(family: string, cp: number): void {
-  if (!claimFallbackWarning(`missing-glyph|${family}|${cp}`)) return;
+/**
+ * Say, once per face and code point, that no tier has a glyph for it: not `family`, the face the run resolved to,
+ * nor the dynamic tier under `requested`, the family the run asked for, which is the one escalation rasterizes.
+ */
+export function warnMissingGlyph(family: string, requested: string, cp: number): void {
+  if (!claimFallbackWarning(`missing-glyph|${family}|${requested}|${cp}`)) return;
+  const canvas = requested === family ? '' : ` under "${requested}"`;
   console.warn(
     `weasel: no glyph for ${codePointName(cp)} in "${family}", and the dynamic tier could not ` +
-    `rasterize it — skipping the character. ` +
-    (isExplicitCanvasFont(family)
+    `rasterize it${canvas} — skipping the character. ` +
+    (isExplicitCanvasFont(requested)
       ? 'No installed font the browser matches for it has the character either.'
-      : `Bake it into the atlas, or call registerCanvasFont("${family}") to serve ` +
+      : `Bake it into the atlas, or call registerCanvasFont("${requested}") to serve ` +
         'missing codepoints from installed fonts.'),
   );
 }
