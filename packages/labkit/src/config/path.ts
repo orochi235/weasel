@@ -46,9 +46,11 @@ export function copyTree<T>(value: T, copies = new Map<object, unknown>()): T {
   const seen = copies.get(value);
   if (seen !== undefined) return seen as T;
   if (Array.isArray(value)) {
+    // Sized up front and filled by own index, so a hole stays a hole.
     const out: unknown[] = [];
+    out.length = value.length;
     copies.set(value, out);
-    for (const v of value) out.push(copyTree(v, copies));
+    for (let i = 0; i < value.length; i += 1) if (i in value) out[i] = copyTree(value[i], copies);
     return out as T;
   }
   const out: Record<string, unknown> = {};
