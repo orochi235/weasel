@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createScene } from './scene';
+import { revertName } from './opTable';
 
 type L = 'main' | 'x' | 'y';
 const make = () => createScene<unknown, L>({ systemLayers: [{ id: 'main' }] });
@@ -33,6 +34,13 @@ describe('layer ops replayed onto a drifted stack', () => {
     s.addLayer({ id: 'x', name: 'x' });
     expect(() => s.replay([{ name: 'kit:addLayer', args: { record: userRecord('x'), index: 0 } }])).toThrow(/duplicate layer id "x"/);
     expect(ids(s)).toEqual(['main', 'x']);
+  });
+
+  it("kit:setLayer's undo throws for a layer the scene does not hold", () => {
+    const s = make();
+    const id = s.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: null });
+    expect(() => s.replay([{ name: revertName('kit:setLayer'), args: { id, from: 'x', to: 'main' } }])).toThrow(/"x"/);
+    expect(s.get(id)?.layer).toBe('main');
   });
 
   it('undoing kit:addLayer takes out the layer it added after another moved in front of it', () => {

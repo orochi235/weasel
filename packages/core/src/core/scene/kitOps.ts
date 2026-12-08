@@ -100,6 +100,7 @@ function registerSetLayer<TData, TLayer extends string, TPose>(env: KitOpsEnv<TD
     },
     revert: (p) => {
       const { id, from } = p as { id: NodeId; from: TLayer };
+      env.requireLayerIndex(from);
       place(id, from);
       env.narrowSelection();
     },
