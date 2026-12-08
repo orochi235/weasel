@@ -1,0 +1,228 @@
+{
+ "run": 385,
+ "area": "geom.paths.fairing",
+ "commit": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T16:00:03.302Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/extremaAnchors.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/extremaAnchors.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts",
+      "packages/geom/src/paths/anchorEdits.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts",
+      "packages/geom/src/paths/anchorEdits.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/fairing.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/fairing.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/kneadPath.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/kneadPath.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/fitHandles.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/contourSides.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/handleEdits.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed a4852101cf (guided)",
+     "sha": "a4852101cf"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed a4852101cf (guided)",
+     "sha": "a4852101cf"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed a4852101cf (guided)",
+     "sha": "a4852101cf"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed a4852101cf (guided)",
+     "sha": "a4852101cf"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed a4852101cf (guided)",
+     "sha": "a4852101cf"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed a4852101cf (guided)",
+     "sha": "a4852101cf"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed a4852101cf (guided)",
+     "sha": "a4852101cf"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed a4852101cf (guided)",
+     "sha": "a4852101cf"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 6a8b5841eb (guided)",
+     "sha": "6a8b5841eb"
+    }
+   ],
+   "commits": 30,
+   "branch": "scour383-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 240,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5314,
+     "total": 5314
+    },
+    "gui": true,
+    "tip": "355f5df6e0fe9624782334a8a261497aca8f2c31"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 78.15576666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 383,
+   "area": "audio.voices"
+  },
+  {
+   "run": 384,
+   "area": "forge.shell.loupe.lenses"
+  },
+  {
+   "run": 385,
+   "area": "geom.paths.fairing"
+  },
+  {
+   "run": 386,
+   "area": "geom.paths.corners"
+  },
+  {
+   "run": 387,
+   "area": "prefs.store"
+  },
+  {
+   "run": 388,
+   "area": "prefs.edit.conditions"
+  },
+  {
+   "run": 389,
+   "area": "renderer.text"
+  },
+  {
+   "run": 390,
+   "area": "plot.marks"
+  },
+  {
+   "run": 391,
+   "area": "path-tools.pen.tool"
+  },
+  {
+   "run": 392,
+   "area": "path-tools.constraintLinks"
+  }
+ ],
+ "relanded": "2026-12-08T17:13:55.343Z"
+}

@@ -657,6 +657,26 @@
      5
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "nearestOpenEnds ignores lone anchors that subpathEndAt and joinSubpathEnds treat as joinable ends",
+   "where": "packages/geom/src/paths/joinAnchors.ts:139 (nearestOpenEnds)",
+   "severity": "low",
+   "scenario": "a set holding an open two-anchor line and a lone point near its end. `subpathEndAt` reports the lone anchor as end `'last'`, and `joinAnchorsAt(line end, lone point)` joins them. But `nearestOpenEnds` skips every subpath with `sub.length < 2`, so a Join that picks the nearest ends returns null, or joins two farther ends instead. The question \"is a lone anchor an open end\" gets two different answers.",
+   "size": "line",
+   "cause": "inconsistent lone-anchor rule between end lookup and nearest-end search",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
   }
  ],
  "target": 1600,
