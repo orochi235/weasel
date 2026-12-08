@@ -1,4 +1,4 @@
-import { amount, presentRange, retag, type Band, type Display, type Quantity } from '@weasel-js/quantity';
+import { amount, presentRange, retag, type Band, type Display, type Quantity, type Retagged } from '@weasel-js/quantity';
 
 export function untag<T, F extends Quantity>(band: Band<T, F>): Band<T> {
   return typeof band.from === 'number' ? (band as Band<T>) : { ...band, from: amount(band.from) };
@@ -8,9 +8,9 @@ export function untag<T, F extends Quantity>(band: Band<T, F>): Band<T> {
  * `next` with each `from` in the shape the consumer gave it, each band taking the tag of the input band it came
  * from: the same band, or for a band a split added, the band it was split from.
  */
-export function retagBands<T, F extends Quantity>(input: readonly Band<T, F>[], next: readonly Band<T>[]): Band<T, F>[] {
+export function retagBands<T, F extends Quantity>(input: readonly Band<T, F>[], next: readonly Band<T>[]): Band<T, Retagged<F>>[] {
   const firstTagged = input.find((b) => typeof b.from !== 'number');
-  if (!firstTagged) return next as Band<T, F>[];
+  if (!firstTagged) return next as Band<T, Retagged<F>>[];
   const sourceOf = sourceIndex(input, next);
   return next.map((band, i) => ({ ...band, from: retag((input[sourceOf(i)] ?? firstTagged).from, band.from) }));
 }
@@ -30,7 +30,7 @@ function sourceIndex<T, F extends Quantity>(input: readonly Band<T, F>[], next: 
 }
 
 /** `max` as shown: it has no `from` of its own, so it takes the last band's tag, as `min` shows in the first's. */
-export function maxTagged<T, F extends Quantity>(bands: readonly Band<T, F>[], max: number): F | number {
+export function maxTagged<T, F extends Quantity>(bands: readonly Band<T, F>[], max: number): Retagged<F> | number {
   const last = bands.at(-1)?.from;
   return last === undefined ? max : retag(last, max);
 }

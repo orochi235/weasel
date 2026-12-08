@@ -1,5 +1,5 @@
 import { useId, type ReactElement, type ReactNode } from 'react';
-import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge } from '@weasel-js/quantity';
+import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge, type Retagged } from '@weasel-js/quantity';
 import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
 import type { ContinuousScaleFactory } from '@weasel-js/scale';
@@ -27,8 +27,8 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
   /** `onInput`, `onChange` and `onCancel` are the kit's edit protocol (`docs/conventions.md`, "Edit callbacks"): a
    *  seam drag, a key step, a split, a merge and a lock are each one edit. Escape cancels a drag. `onCancel` also
    *  ends an edge drag, whose preview went to `onRangeInput`. */
-  onInput?: (next: Band<T, F>[]) => void;
-  onChange: (next: Band<T, F>[]) => void;
+  onInput?: (next: Band<T, Retagged<F>>[]) => void;
+  onChange: (next: Band<T, Retagged<F>>[]) => void;
   onCancel?: () => void;
   min: number;
   max: number;
@@ -39,9 +39,9 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
    * is one call, at its end — `onChange` is not called for it. Without it the
    * range is fixed and no edge handles are drawn.
    */
-  onRangeChange?: (min: number, max: number, bands: Band<T, F>[]) => void;
+  onRangeChange?: (min: number, max: number, bands: Band<T, Retagged<F>>[]) => void;
   /** `onRangeChange`'s `onInput`, live during an edge drag. */
-  onRangeInput?: (min: number, max: number, bands: Band<T, F>[]) => void;
+  onRangeInput?: (min: number, max: number, bands: Band<T, Retagged<F>>[]) => void;
   /** How far outward `min` and `max` may be dragged. Default unbounded. */
   limits?: readonly [number, number];
   /** Default `'log'`, which over an axis not above zero warns once in development and is drawn linear. */
@@ -59,9 +59,9 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
   display?: Display;
   /** Snap a dragged seam to a tick within ~6px. Default true; `alt` defeats it per-drag. */
   snap?: boolean;
-  renderBand?: (band: Band<T, F>, index: number) => ReactNode;
+  renderBand?: (band: Band<T, Retagged<F>>, index: number) => ReactNode;
   /** A band's name, ahead of its range in what a screen reader announces. Start it with the text `renderBand` shows, so a voice user can say what they see. Default `Band N`. */
-  bandLabel?: (band: Band<T, F>, index: number) => string;
+  bandLabel?: (band: Band<T, Retagged<F>>, index: number) => string;
   /** The selected band, or null for none. Left undefined, the editor keeps the selection itself. */
   selectedIndex?: number | null;
   onSelectionChange?: (index: number) => void;
@@ -75,7 +75,7 @@ export interface BandEditorProps<T, F extends Quantity = number> extends HoldPro
 const SEAM_DISPLAY = decimal();
 
 /** The caller's previews and cancel, each taking untagged bands and handing them on in the caller's tagging. */
-function previewsRetagged<T, F extends Quantity>(props: BandEditorProps<T, F>, retagged: (next: Band<T>[]) => Band<T, F>[]) {
+function previewsRetagged<T, F extends Quantity>(props: BandEditorProps<T, F>, retagged: (next: Band<T>[]) => Band<T, Retagged<F>>[]) {
   const { onInput, onRangeInput, onRangeChange } = props;
   return {
     onInput: onInput && ((next: Band<T>[]) => onInput(retagged(next))),
@@ -123,7 +123,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const labelId = useId();
   const labeled = drawsNode(label);
   const value = tagged.map(untag);
-  const retagged = (next: Band<T>[]): Band<T, F>[] => retagBands(tagged, next);
+  const retagged = (next: Band<T>[]): Band<T, Retagged<F>>[] => retagBands(tagged, next);
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
   const focus = useBandFocus(committed.length);

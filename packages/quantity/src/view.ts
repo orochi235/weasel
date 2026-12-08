@@ -2,7 +2,7 @@ import { setOwn } from '@weasel-js/registry';
 import { textOf, type Part } from './kind';
 import type { UnitTable } from './number';
 import { parseAs, partsOf, partsToHtml, present, type PresentOptions } from './present';
-import { amount, displayOf, retag, tag, unitOf, type Display, type Quantity, type Tagged } from './quantity';
+import { amount, displayOf, retag, tag, unitOf, type Display, type Quantity, type Retagged, type Tagged } from './quantity';
 import type { UnitDisplay } from './kinds/measure';
 import { rescaledTones, toneOf, type ValueTone } from './tones';
 import { entryScale, systemNameOf, unitScale, type UnitScale, type Unit, type UnitSystem } from './units';
@@ -54,7 +54,7 @@ export class QuantityView<Q extends Quantity = Quantity> {
     return present(this.raw, this.fallback, this.options).mathml;
   }
   /** `next` in this quantity's shape — see {@link retag}. */
-  with(next: number): QuantityView<Q> {
+  with(next: number): QuantityView<Retagged<Q>> {
     return new QuantityView(retag(this.raw, next), this.fallback, this.options);
   }
   /** Typed text read through this quantity's display; NaN when it does not read. */

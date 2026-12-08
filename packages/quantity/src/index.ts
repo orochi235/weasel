@@ -8,6 +8,7 @@ export {
   type Display,
   type InfinityText,
   type Quantity,
+  type Retagged,
   type Tagged,
 } from './quantity';
 export {
