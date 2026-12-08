@@ -17,7 +17,7 @@
   flex: none;
   width: var(--_spinner-size);
   height: var(--_spinner-size);
-  margin-right: var(--wzl-space-2);
+  margin-inline-end: var(--wzl-space-2);
   border: 1.5px solid var(--wzl-fg-subtle);
   border-top-color: transparent;
   border-radius: 50%;
@@ -45,7 +45,7 @@
   width: var(--wzl-icon-button-size);
   background: transparent;
   border: none;
-  border-left: 1px solid var(--wzl-border);
+  border-inline-start: 1px solid var(--wzl-border);
   color: var(--wzl-fg-muted);
   cursor: pointer;
   padding: 0;
