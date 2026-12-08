@@ -88,6 +88,38 @@ describe('kneadAction', () => {
     expect(handle.cursor!()).toEqual(brushRing(30));
   });
 
+  it('pushes a path once when both it and a group holding it are selected', () => {
+    const run = (operands: string[]) => {
+      const leaf = { id: asNodeId('a'), kind: 'mark', layer: 'main', pose: pathFromD('M0 0 H100 V100 H0 Z'), data: {}, parent: asNodeId('g') };
+      const scene = {
+        overrides: { read: () => undefined },
+        get: (id: NodeId) => (id === leaf.id ? leaf : undefined),
+        childrenOf: (id: NodeId) => (id === 'g' ? [leaf.id] : []),
+      };
+      const batches: Array<{ ops: Op[] }> = [];
+      const deps = { scene, operands: { get: () => operands, set: vi.fn() }, view: { get: () => ({ scale: { x: 1, y: 1 } }) },
+        applyOps: (ops: Op[]) => { batches.push({ ops }); } } as never;
+      const handle = invoker.start(at(deps, 50, 0), { params: { radiusPx: 20, strength: 1 } });
+      handle.onMove!(at(deps, 50, -10));
+      handle.onEnd!(at(deps, 50, -10), 'commit');
+      return batches[0].ops.map((op) => op.args);
+    };
+    expect(run(['g', 'a'])).toEqual(run(['a']));
+  });
+
+  it('with only artwork it cannot push selected, pushes nothing rather than everything', () => {
+    const mk = (id: string, kind: string) => ({ id: asNodeId(id), kind, layer: 'main', pose: pathFromD('M0 0 H100 V100 H0 Z'), data: {}, parent: null });
+    const nodes = [mk('path', 'mark'), mk('image', 'sprite')];
+    const scene = {
+      overrides: { read: () => undefined },
+      get: (id: NodeId) => nodes.find((n) => n.id === id),
+      childrenOf: () => [],
+      renderOrderNodes: () => nodes,
+    };
+    const deps = { scene, operands: { get: () => ['image'], set: vi.fn() }, view: { get: () => ({ scale: { x: 1, y: 1 } }) }, applyOps: vi.fn() } as never;
+    expect(kneadAction.enabled!(deps)).not.toBe(true);
+  });
+
   it('with nothing selected, pushes every path under the brush but locked and hidden ones', () => {
     const mk = (id: string) => ({ id: asNodeId(id), kind: 'mark', layer: 'main', pose: pathFromD('M0 0 H100 V100 H0 Z'), data: {}, parent: null });
     const nodes = [mk('free'), mk('locked'), mk('hidden')];
