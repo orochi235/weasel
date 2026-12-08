@@ -80,6 +80,13 @@ describe('quadtree', () => {
     expect(one.arrive!(container, [...full, rect('new', 0, 0, 80)], new Set(['new']))).toBeNull();
   });
 
+  it('moves a resident to the cell it is reckoned in when an arrival comes with a resize', () => {
+    const narrowed = { id: 'C', bounds: { x: 0, y: 0, width: 80, height: 100 } };
+    const got = quadtree<P>({ maxDepth: 1 }).arrive!(narrowed, [rect('s', 5, 5, 40), rect('z', 40, 5, 40)], new Set(['z']));
+    expect(got!.poses.get('s')).toMatchObject({ x: 0, y: 5 });
+    expect(got!.poses.get('z')).toMatchObject({ x: 40, y: 5 });
+  });
+
   it('reports the cells its children hold, for a host that draws them', () => {
     const cells = layout.cells(container, [rect('big', 85, 5, 60), rect('small', 3, 3, 15)]);
     expect(cells).toEqual([

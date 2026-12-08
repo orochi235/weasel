@@ -1,6 +1,7 @@
 import type { Rect } from '@weasel-js/geom';
 import {
   dropOpsFor,
+  sameValue,
   type ContainerBounds,
   type DropTarget,
   type LayoutChild,
@@ -242,14 +243,21 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
     commitDrop: (container, children, drop, target) =>
       dropOpsFor(children, drop, landed(container, children, drop, target), { drop: 'Quadtree drop', shift: 'Quadtree drop' }),
 
+    // The residents go to the cells their places were reckoned in, which a resize in the same edit can move.
     arrive(container, children, arrivals) {
-      const { taken } = assign(container.bounds, children.filter((c) => !arrivals.has(c.id)));
+      const held = children.filter((c) => !arrivals.has(c.id));
+      const residents = assign(container.bounds, held);
       const joining = children.filter((c) => arrivals.has(c.id));
-      const { cells } = assign(container.bounds, joining, taken.cells);
+      const { cells } = assign(container.bounds, joining, residents.taken.cells);
       if (cells.size < joining.length) return null;
-      return {
-        poses: new Map(joining.map((c) => [c.id, cellToPose(rectOf(container.bounds, cells.get(c.id)!), c.pose)])),
-      };
+      const poses = new Map<string, TPose>();
+      for (const c of joining) poses.set(c.id, cellToPose(rectOf(container.bounds, cells.get(c.id)!), c.pose));
+      for (const c of held) {
+        const cell = residents.cells.get(c.id);
+        const pose = cell && cellToPose(rectOf(container.bounds, cell), c.pose);
+        if (pose !== undefined && !sameValue(pose, c.pose)) poses.set(c.id, pose);
+      }
+      return { poses };
     },
 
     cells(container, children) {
