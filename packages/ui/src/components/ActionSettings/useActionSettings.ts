@@ -43,8 +43,8 @@ export function useActionSettings(item: ActionItem | undefined): ActionSettingsF
   const params = item?.params;
   const onChange = useCallback((path: string, value: unknown) => {
     if (!settings || id === undefined) return;
-    const made = actionSettingsParams(settings, path, value);
-    if (made) registry?.trigger(dynamicActionId(id), { ...params, ...made });
+    const made = actionSettingsParams(settings, path, value, params);
+    if (made) registry?.trigger(dynamicActionId(id), made);
   }, [registry, settings, id, params]);
   return settings && state ? { schema: settings.schema, ...state, onChange } : null;
 }

@@ -25,4 +25,11 @@ describe('actionSettingsParams', () => {
     expect(actionSettingsParams(settings, 'stroke.width', 2)).toEqual({ stroke: { width: 2 } });
     expect(actionSettingsParams(settings, 'opacity', 1)).toEqual({ opacity: 1 });
   });
+
+  it('merges a nested field into the params the entry carries, keeping its siblings', () => {
+    const settings = { schema: { name: 'Style', fields: [] } as never, read: () => ({ values: {} }) };
+    const base = { stroke: { cap: 'round', width: 2 }, mode: 'outline' };
+    expect(actionSettingsParams(settings, 'stroke.width', 3, base)).toEqual({ stroke: { cap: 'round', width: 3 }, mode: 'outline' });
+    expect(base.stroke.width).toBe(2);
+  });
 });

@@ -121,9 +121,9 @@ function settingsOf(
   let mixed = new Set(now?.mixed ?? []);
   const values = (path: string): unknown => (mixed.has(path) ? undefined : prefValueAt(now?.values, path));
   const onChange = (path: string, value: unknown): void => {
-    const params = actionSettingsParams(settings, path, value);
+    const params = actionSettingsParams(settings, path, value, base);
     if (!params) return;
-    ctx.src.trigger(it.action.id, { ...base, ...params });
+    ctx.src.trigger(it.action.id, params);
     now = read();
     mixed = new Set(now?.mixed ?? []);
   };

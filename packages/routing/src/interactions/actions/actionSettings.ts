@@ -3,6 +3,7 @@
  * trigger for an action whose job is to change settings on the selection.
  */
 import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
+import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import type { Action } from './action';
 import type { ActionDeps } from './invoker';
 import { warnThrew } from './actionEnabled';
@@ -48,11 +49,25 @@ export function readActionSettings(action: Action, deps: ActionDeps | undefined)
   }
 }
 
-/** The params a change of the field at `path` to `value` triggers the action with. */
+/** The params a change of the field at `path` to `value` triggers the action with, laid over `base`, the params
+ *  the entry already carries (a variant's): a plain object in the change merges into `base`'s at its key, so only
+ *  the edited field replaces what the entry supplied. `null` when the change makes none. */
 export function actionSettingsParams(
   settings: ActionSettings,
   path: string,
   value: unknown,
+  base?: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> | null {
-  return settings.params ? settings.params(path, value) : nestPrefValues({ [path]: value });
+  const made = settings.params ? settings.params(path, value) : nestPrefValues({ [path]: value });
+  return made && base ? laidOver(base, made) : made;
+}
+
+/** `patch` over `base`, plain objects merged key by key and anything else replaced. */
+function laidOver(base: Readonly<Record<string, unknown>>, patch: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(patch)) {
+    const under = getOwn(out, key);
+    setOwn(out, key, isPlainObject(under) && isPlainObject(value) ? laidOver(under, value) : value);
+  }
+  return out;
 }
