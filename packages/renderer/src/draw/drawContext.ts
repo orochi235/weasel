@@ -187,3 +187,8 @@ export interface ClipEntry {
  *  a registered kind, which renders into `paintScratch` for the glyphs to
  *  sample. */
 export type GlyphPaintKind = 'pattern' | 'gradient' | 'texture';
+
+/** Device pixels per CSS pixel on the target `ctx` draws to: 1 where it names no device size. */
+export function devicePerCss(ctx: Pick<DrawContext, 'deviceWidth' | 'widthCss'>): number {
+  return ctx.deviceWidth && ctx.widthCss > 0 ? ctx.deviceWidth / ctx.widthCss : 1;
+}

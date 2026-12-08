@@ -111,6 +111,23 @@ describe('drawing an image pattern', () => {
     vi.restoreAllMocks();
   });
 
+  it('asks for a vector picture rastered at the device pixels one tile spans', async () => {
+    const SVG = 'data:image/svg+xml,%3Csvg%3E';
+    const sizes: ({ width: number; height: number } | undefined)[] = [];
+    __setImageLoaderForTests(async (_src, size) => {
+      sizes.push(size);
+      return fakeBitmap(size?.width ?? 16, size?.height ?? 16);
+    });
+    const paint = resolvePaintPattern({ kind: 'image', src: SVG, width: 64, height: 64 });
+    draw(paint);
+    await settle();
+    // An image node reading the same picture at 16 px leaves the raster small.
+    getImageBitmap(SVG, { width: 16, height: 16 });
+    draw(paint);
+    await settle();
+    expect(sizes.at(-1)).toEqual({ width: 64, height: 64 });
+  });
+
   it('draws nothing and says nothing while the picture loads', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const paint = resolvePaintPattern({ kind: 'image', src: SRC });

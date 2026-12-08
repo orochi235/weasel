@@ -1,11 +1,11 @@
 import type { TexturePaint } from '@weasel-js/paint';
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import { mat3, type Rect } from '@weasel-js/geom';
+import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import type { GradientUV } from '../drawBatch';
 import { PAINT_MODE_IMAGE, withMatrix } from '../shaders/batchFill';
-import { getTexture, type TextureEntry } from '../textures/registerTexture';
+import { getTexture, noteTextureDrawnAt, type TextureEntry } from '../textures/registerTexture';
 import { patternTileSpace } from '../math/patternSpace';
-import type { DrawContext } from './drawContext';
+import { devicePerCss, type DrawContext } from './drawContext';
 import { retryUncut } from './clip';
 import { flushBatch } from './flushBatch';
 import { openRun, runTakes, slotForAtlas, takeHulls, takeMatrix } from './batchRun';
@@ -46,6 +46,7 @@ export function patternBatchPaint(
   if (!tileSpace) return null;
   const g = mat3.multiply(tileSpace, ctx.state.transform);
   const [tw, th] = tileExtent(fill, entry);
+  noteTileDrawnAt(ctx, fill.texture.id, tileSpace, tw, th);
   return {
     kind: 'pattern', id: fill.texture.id, source: entry.source, opacity: fill.opacity ?? 1,
     uv: {
@@ -62,6 +63,22 @@ export function tileExtent(paint: TexturePaint, { source, size }: TextureEntry):
   const w = paint.width ?? size?.width ?? ('naturalWidth' in source ? source.naturalWidth : source.width);
   const h = paint.height ?? size?.height ?? ('naturalHeight' in source ? source.naturalHeight : source.height);
   return [w > 0 ? w : 1, h > 0 ? h : 1];
+}
+
+/**
+ * Tell the texture's owner how many device pixels one tile of `tw` × `th`
+ * spans, `tileSpace` taking a screen point to tile units: an image pattern's
+ * picture is then rastered sharp enough for the tile, whatever size another
+ * reader of the same picture draws it at.
+ */
+export function noteTileDrawnAt(ctx: DrawContext, id: string, tileSpace: GlMat3, tw: number, th: number): void {
+  const det = Math.abs(tileSpace[0] * tileSpace[4] - tileSpace[1] * tileSpace[3]);
+  if (!(det > 0) || !Number.isFinite(det)) return;
+  const k = devicePerCss(ctx) / det;
+  noteTextureDrawnAt(id, {
+    width: tw * Math.hypot(tileSpace[4], tileSpace[1]) * k,
+    height: th * Math.hypot(tileSpace[3], tileSpace[0]) * k,
+  });
 }
 
 /**

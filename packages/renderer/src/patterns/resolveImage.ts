@@ -9,7 +9,7 @@
 
 import type { ImagePatternPaint } from '@weasel-js/paint';
 import {
-  getImageBitmap, heldImageBitmapFor, imageNaturalSize, imageStatus, subscribeImageReady,
+  getImageBitmap, heldImageBitmapFor, imageNaturalSize, imageStatus, subscribeImageReady, type ImageRasterSize,
 } from '../images/imageCache';
 import {
   ownTextureIds, registerTextureAs, textureRegistry, unregisterTexture,
@@ -57,4 +57,11 @@ function onImageReady(): void {
   }
 }
 
-ownTextureIds(ID_PREFIX, { revive: sync, touched: sync });
+/** Read the picture at the size one tile is drawn, so the cache keeps a raster sharp enough for the tile though
+ *  a smaller image node reads the same picture. */
+function drawnAt(id: string, size: ImageRasterSize): void {
+  const src = id.slice(ID_PREFIX.length);
+  place(id, src, getImageBitmap(src, size));
+}
+
+ownTextureIds(ID_PREFIX, { revive: sync, touched: sync, drawnAt });

@@ -3,7 +3,7 @@ import type { ShaderProgram } from '../shaders/ShaderProgram';
 import type { GpuTexture } from '../gpu/types';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { ScreenBox } from '../paintedBounds';
-import type { DrawContext } from './drawContext';
+import { devicePerCss, type DrawContext } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { setProjAndModel } from './uniforms';
 import { returnToRenderTarget } from './effects';
@@ -43,7 +43,7 @@ interface ScratchPaint {
 export function renderPaintToScratch(ctx: DrawContext, fill: Paint, rect: ScreenBox): ScratchPaint | null {
   const scratch = ctx.paintScratch;
   if (!scratch || !paintDrawKind(fill.kind)?.bind) return null;
-  const ratio = ctx.deviceWidth && ctx.widthCss > 0 ? ctx.deviceWidth / ctx.widthCss : 1;
+  const ratio = devicePerCss(ctx);
   const deviceW = ctx.deviceWidth ?? Math.round(ctx.widthCss);
   const deviceH = ctx.deviceHeight ?? Math.round(ctx.heightCss);
   // The target's window: inside an effects buffer reaching past the drawing

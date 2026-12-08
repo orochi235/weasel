@@ -11,7 +11,7 @@ import type { DrawContext } from './drawContext';
 import { drawModel, setAlphaUniform, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms } from './uniforms';
 import { isIdentityColorMatrix } from './foldColor';
 import { gradientSpaceInverse, spaceInverseAbout, spaceToDevice } from './gradient';
-import { tileExtent } from './patternBatch';
+import { noteTileDrawnAt, tileExtent } from './patternBatch';
 import { createPart, isDev } from '@weasel-js/registry';
 import { warnOnce } from '../warnOnce';
 
@@ -117,6 +117,7 @@ export function bindPattern(
   setProjAndModel(ctx, prog, model);
   setColorMatrixUniforms(ctx, prog);
   const [tw, th] = tileExtent(fill, entry);
+  noteTileDrawnAt(ctx, tex.id, tileSpace, tw, th);
   // The tile repeats, so whole tiles come out of the translation here, in
   // doubles: far from the origin a float32 has no bits left for the texel.
   tileSpace[6] -= Math.floor(tileSpace[6] / tw) * tw;

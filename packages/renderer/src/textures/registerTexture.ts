@@ -39,6 +39,9 @@ export interface TextureIdOwner {
   /** `id` was looked up and found: something is about to draw it. The
    *  owner may replace or drop the entry here; the lookup reads it after. */
   touched?(id: string): void;
+  /** A draw is about to repeat `id` with one tile spanning `size` device
+   *  pixels: the owner may want a raster sharp enough for it. */
+  drawnAt?(id: string, size: { width: number; height: number }): void;
 }
 
 const owners: { prefix: string; owner: TextureIdOwner }[] = [];
@@ -89,6 +92,16 @@ export function getTexture(id: string): TextureEntry | null {
   if (!owner) return null;
   owner.revive(id);
   return registry.get(id) ?? null;
+}
+
+/**
+ * Tell the owner of `id`, if any, that a draw repeats it with one tile
+ * spanning `size` device pixels. The entry a later {@link getTexture} reads
+ * may then be a raster made for that size.
+ * @internal
+ */
+export function noteTextureDrawnAt(id: string, size: { width: number; height: number }): void {
+  if (owners.length > 0) ownerOf(id)?.drawnAt?.(id, size);
 }
 
 /**
