@@ -53,3 +53,9 @@ it('lets go of the other keys with Command on macOS even when Command went down 
   });
   expect([...result.current]).toEqual([]);
 });
+
+it('lights a key already held when tracking began from its first repeat', () => {
+  const { result } = renderHook(() => useHeldKeys());
+  act(() => { fireEvent.keyDown(window, { code: 'ArrowUp', repeat: true }); });
+  expect([...result.current]).toEqual(['ArrowUp']);
+});

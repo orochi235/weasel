@@ -13,8 +13,9 @@ export function useHeldKeys(target?: EventTarget | null): ReadonlySet<string> {
     const on = target === undefined ? (typeof window === 'undefined' ? null : window) : target;
     if (!on) return;
     const down = (e: Event) => {
-      const { code, repeat } = e as KeyboardEvent;
-      if (repeat || !code) return;
+      // A repeat counts too: it is the first key-down heard for a key held before tracking began.
+      const { code } = e as KeyboardEvent;
+      if (!code) return;
       setHeld((prev) => (prev.has(code) ? prev : new Set(prev).add(code)));
     };
     const apple = isApplePlatform();
