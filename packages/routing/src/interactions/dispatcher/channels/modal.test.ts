@@ -69,4 +69,17 @@ describe('inModalOver across a shadow root', () => {
     document.body.append(dialog);
     expect(inModalOver(field, canvas)).toBe(false);
   });
+
+  it('counts as modal when an aria-hidden host beside the dialog holds the canvas in its shadow root', () => {
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    const canvas = document.createElement('canvas');
+    host.attachShadow({ mode: 'open' }).append(canvas);
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    const button = document.createElement('button');
+    dialog.append(button);
+    document.body.append(host, dialog);
+    expect(inModalOver(button, canvas)).toBe(true);
+  });
 });

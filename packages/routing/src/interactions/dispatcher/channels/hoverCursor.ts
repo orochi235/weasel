@@ -5,7 +5,7 @@
  */
 import { createCursorSink, resolveCursor, type CursorSink, type CursorSpec, type PaintedCursorState } from '@weasel-js/cursor';
 import { actionCursor } from '../../actions/action';
-import type { DispatchCore } from '../dispatchCore';
+import { capturedMoveOf, type DispatchCore } from '../dispatchCore';
 import type { Dispatcher, ResolveOnlyResult } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { underPointer, type UnderPointer } from '../underPointer';
@@ -66,25 +66,12 @@ function cursorOverride(
  * in-flight action's `activeCursor`.
  */
 /**
- * Whether a binding hears a hover now: always with no pointer held, and with one held only when a
- * binding hears held moves, asked once a press so a drag nothing listens to is not hit-tested on every move.
+ * Whether a binding hears a hover now: always with no pointer held, and with one held only when a binding in the
+ * routed view hears held moves, so a drag nothing listens to is not hit-tested on every move. Asked on every move,
+ * as a held shortcut can switch mid-press to a tool whose bindings do.
  */
-function hoverHeard(pointersHeld: () => number, ctxNow: DispatchCore['ctxNow']): { hears: () => boolean; forget: () => void } {
-  // Asked per view: a held pointer may move on into a view whose own bindings hear it.
-  let heldHeard: { view: string | null; heard: boolean } | null = null;
-  return {
-    hears: () => {
-      if (pointersHeld() === 0) {
-        heldHeard = null;
-        return true;
-      }
-      const ctx = ctxNow();
-      const view = ctx.viewId ?? null;
-      if (heldHeard?.view !== view) heldHeard = { view, heard: anyBinding(ctx, (s) => s.kind === 'hover' && s.held !== undefined) };
-      return heldHeard.heard;
-    },
-    forget: () => { heldHeard = null; },
-  };
+function hoverHeard(pointersHeld: () => number, ctxNow: DispatchCore['ctxNow']): () => boolean {
+  return () => pointersHeld() === 0 || anyBinding(ctxNow(), (s) => s.kind === 'hover' && s.held !== undefined);
 }
 
 /** `at`, routed to the view under it when no pointer is held: the route may still be a released drag's. A held pointer keeps the view it is pinned to. */
@@ -162,15 +149,18 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     override.apply(idleCursor(core, last, reports.whereAt));
   };
 
-  const refresh = (): void => {
-    resolve();
-    // After the cursor is resolved, not before: on the move that first selects
-    // a painted cursor, a position written ahead of the decision is discarded.
-    // Guarded on `active()`, so a CSS cursor costs no layout read per move.
+  /** Place a painted cursor at the pointer, after the cursor is chosen: a position written ahead of the choice that
+   *  first selects a painted cursor is discarded. Guarded on `active()`, so a CSS cursor costs no layout read. */
+  const placePainted = (): void => {
     const painted = paintedCursor();
     if (!painted?.active() || !canvas || !last) return;
     const local = core.toCanvasLocal(last.clientX, last.clientY);
     painted.setPointer(local.x, local.y);
+  };
+
+  const refresh = (): void => {
+    resolve();
+    placePainted();
   };
   // A tick later, so state the event changed (hotkey stack, active tool,
   // selection) has committed before the prediction reruns.
@@ -188,33 +178,40 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     override.clear();
   };
 
-  /** Whether the pointer is off the canvas it left, so nothing is shown for it. */
-  const away = (): boolean => {
-    if (left && canvas && !core.pointerOver()) return true;
+  const leave = (): void => {
+    reports.leave(last);
+    clear();
+    left = true;
+  };
+
+  /** Whether the pointer is off the canvas, so nothing is shown for it. A captured pointer's `pointerleave` waits for
+   *  its release, and its moves reach the session ahead of the canvas's over-tracking, so they are read here. */
+  const away = (e: PointerEvent): boolean => {
+    const captured = capturedMoveOf(canvas, e);
+    if (captured === 'outside') {
+      if (!left) leave();
+      return true;
+    }
+    if (left && canvas && captured === null && !core.pointerOver()) return true;
     left = false;
     return false;
   };
 
   return {
     moved(e) {
-      if (away()) return;
+      if (away(e)) return;
       last = hoverOf(e);
-      if (heard.hears()) reports.hover(last);
+      if (heard()) reports.hover(last);
       else reports.unheard();
       refresh();
     },
     released(e) {
-      heard.forget();
-      if (away()) return;
+      if (away(e)) return;
       last = hoverOf(e);
       reports.released(last);
       refreshSoon();
     },
-    onLeave() {
-      reports.leave(last);
-      clear();
-      left = true;
-    },
+    onLeave: leave,
     onKey(e) {
       if (!last) return;
       const prev = last;
@@ -222,7 +219,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       const changed = prev.altKey !== last.altKey || prev.ctrlKey !== last.ctrlKey
         || prev.metaKey !== last.metaKey || prev.shiftKey !== last.shiftKey;
       // A modifier changing over a resting pointer is a hover with new modifiers.
-      if (changed && heard.hears()) reports.hover(routeIdle(core, pointersHeld, last));
+      if (changed && heard()) reports.hover(routeIdle(core, pointersHeld, last));
       refreshSoon();
     },
     changed() {
@@ -230,7 +227,10 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       const on = flyingOn(core, src.dispatchers);
       flying = on !== null;
       if (!canvas || !last) return;
-      if (on) showFlying(on);
+      if (on) {
+        showFlying(on);
+        placePainted();
+      }
       // The last gesture ended with no release or keyup over the pointer to resolve the idle cursor.
       else if (was) refreshSoon();
     },

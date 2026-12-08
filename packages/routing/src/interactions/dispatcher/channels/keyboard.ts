@@ -148,10 +148,11 @@ export function keyboardInput(core: DispatchCore, { page = false }: { page?: boo
     }
 
     // The chord as reported comes first, so a binding that names Ctrl+Alt keeps it —
-    // except in an open keymap, which would swallow it before the character typed could try.
+    // except in an open keymap, which would swallow it before the character typed could try. A key heard only
+    // because the pointer is over this surface never reaches its keymap.
     const altGr = typedWithAltGraph(e);
     const typed = { altKey: false, ctrlKey: false };
-    keymaps.press(e, physicalKey(e), () => core.batch(() => (altGr && core.keymaps()?.innermost()
+    keymaps.press(e, physicalKey(e), () => core.batch(() => (altGr && reach.held && core.keymaps()?.innermost()
       ? press(e, typed, reach)
       : press(e, { altKey: e.altKey, ctrlKey: e.ctrlKey }, reach) || (altGr && press(e, typed, reach)))));
   };

@@ -276,6 +276,7 @@ export function matchSpec(
       if (!e.off && (e.held === true ? spec.held === undefined : spec.held === true)) return false;
       const on = !e.off && matchTarget(e.affordance, spec.target, e.bodyTarget, e.bodyKind);
       if (spec.motion !== 'leave') return on;
+      if (e.crossed === true && spec.target === undefined) return false;
       return !on && e.from !== undefined && matchTarget(e.from.affordance, spec.target, e.from.bodyTarget, e.from.bodyKind);
     }
 

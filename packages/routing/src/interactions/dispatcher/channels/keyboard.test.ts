@@ -74,6 +74,17 @@ describe('keyboardInput', () => {
     expect(e.defaultPrevented).toBe(true);
   });
 
+  it('offers its `over` bindings an AltGr chord as reported though a keymap is open here, which they bypass', () => {
+    const stack = { innermost: () => ({ id: 'm' }), open: () => [{ id: 'm' }], holdOpened: () => false, release: () => {} };
+    const ctrlAlt = (ev: InputEvent) => ev.kind === 'key' && ev.ctrlKey === true && ev.altKey === true;
+    const { input, calls } = channel({ held: false, over: true, takes: ctrlAlt, core: { keymaps: () => stack } as never });
+    const e = keydown({ key: '@', code: 'KeyQ', ctrlKey: true, altKey: true });
+    Object.defineProperty(e, 'getModifierState', { value: (k: string) => k === 'AltGraph' });
+    input.onKeyDown(e);
+    expect(calls.map((c) => c.ev)).toContainEqual(expect.objectContaining({ kind: 'key', key: '@', ctrlKey: true, altKey: true }));
+    expect(e.defaultPrevented).toBe(true);
+  });
+
   it('asks its `over` bindings once when a peer hands on a keystroke its own listener already offered them', () => {
     const { input, calls } = channel({ held: false, over: true });
     const e = keydown({ key: 'a', code: 'KeyA' });
@@ -98,6 +109,17 @@ describe('keyboardInput', () => {
     input.onKeyDown(keydown(SPACE));
     input.onKeyDown(keydown({ key: 'Meta', code: 'MetaLeft', metaKey: true }));
     input.onKeyUp(new KeyboardEvent('keyup', { key: 'Meta', code: 'MetaLeft' }));
+    expect(inFlight.size).toBe(0);
+  });
+
+  it('keeps that key held while the other Cmd key is still down', () => {
+    const { input, inFlight } = channel({ takes: holdsSpace });
+    input.onKeyDown(keydown({ key: 'Meta', code: 'MetaLeft', metaKey: true }));
+    input.onKeyDown(keydown({ key: 'Meta', code: 'MetaRight', metaKey: true }));
+    input.onKeyDown(keydown({ ...SPACE, metaKey: true }));
+    input.onKeyUp(new KeyboardEvent('keyup', { key: 'Meta', code: 'MetaLeft', metaKey: true }));
+    expect(inFlight.size).toBe(1);
+    input.onKeyUp(new KeyboardEvent('keyup', { key: 'Meta', code: 'MetaRight' }));
     expect(inFlight.size).toBe(0);
   });
 });

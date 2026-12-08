@@ -43,4 +43,38 @@ describe('dropPreview', () => {
     shown.show(event, winner({ size: 1 }), { ...ctx, viewId: 'b' });
     expect(preview).toHaveBeenCalledTimes(2);
   });
+
+  it('asks again when the drag moves on screen while its world point stays put, as when the view pans with it', () => {
+    const { preview, winner, ctx, shown } = setup();
+    shown.show(event, winner(), ctx);
+    shown.show({ ...event, clientX: 40, clientY: 50 }, winner(), ctx);
+    expect(preview).toHaveBeenCalledTimes(2);
+    expect((preview.mock.calls[1] as unknown[])[1]).toMatchObject({ clientX: 40, clientY: 50 });
+  });
+
+  it('asks again when a binding that gives the action\'s role another key wins at a stationary point', () => {
+    const preview = vi.fn(() => () => {});
+    const action: Action = {
+      id: 'drop', label: 'drop', invoker: { timing: 'immediate', run: () => {} }, preview,
+      modifierRoles: { copy: { label: 'Copy', keys: ['alt'] } },
+    };
+    const winner = (roles?: { copy: readonly ['shift'] }): ResolveOnlyResult => ({
+      actionId: 'drop', action, scope: 'ambient', ownerId: null,
+      binding: { spec: { kind: 'drop' }, actionId: 'drop', ...(roles ? { opts: { roles } } : {}) },
+    });
+    const ctx = makeCtx({ actions: makeRegistry([action]) });
+    const shown = dropPreview();
+    const shifted = { ...event, shiftKey: true };
+    shown.show(shifted, winner(), ctx);
+    shown.show(shifted, winner({ copy: ['shift'] }), ctx);
+    expect(preview).toHaveBeenCalledTimes(2);
+    expect((preview.mock.calls[1] as unknown[])[1]).toMatchObject({ roles: { copy: true } });
+  });
+
+  it('asks once for a stationary drag whose dragovers report fresh items of the same types', () => {
+    const { preview, winner, ctx, shown } = setup();
+    shown.show(event, winner(), ctx);
+    shown.show({ ...event, items: [{ pending: 'file', mime: 'image/png' }] as never }, winner(), ctx);
+    expect(preview).toHaveBeenCalledTimes(1);
+  });
 });
