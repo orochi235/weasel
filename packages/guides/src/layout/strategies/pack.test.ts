@@ -97,6 +97,20 @@ describe('pack', () => {
   });
 });
 
+describe("pack's content extent", () => {
+  it('measures the poses a reject-mode container keeps when its shelves no longer fit', () => {
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 50 } };
+    const kept = [rect('a', 0, 0, 60, 40), rect('b', 60, 0, 60, 40)];
+    expect(pack<P>().contentExtent!(box, kept)).toEqual(box.bounds);
+  });
+
+  it('keeps the scroll range of a container narrowed past its children', () => {
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 50, height: 20 } };
+    const kept = [rect('a', 0, 0, 60, 20), rect('b', 0, 20, 60, 20)];
+    expect(pack<P>({ overflow: 'scroll' }).contentExtent!(box, kept)).toEqual({ ...box.bounds, height: 40 });
+  });
+});
+
 describe('pack laying out its own arrangement again', () => {
   const twice = (bounds: P, children: LayoutChild<P>[]) => {
     const layout = pack<P>();

@@ -114,8 +114,13 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
 
   return {
     ...layout,
+    // Measured over the poses the children rest at, which are their own when no shelving fits.
     contentExtent(container, children) {
-      const reach = shelve(container.bounds, readingOrder(children))?.height ?? 0;
+      let reach = 0;
+      for (const pose of layout.childPoses(container, children).values()) {
+        const r = rectOf(pose);
+        reach = Math.max(reach, r.y + r.height - container.bounds.y);
+      }
       return { ...container.bounds, height: Math.max(container.bounds.height, reach) };
     },
   };
