@@ -53,6 +53,8 @@ afterEach(() => {
   observers.clear();
 });
 
+const HOME = { x: 0, y: 0, anchor: 'top-left' } as const;
+
 function Panel({ anchor = 'top-left', panelStyle }: { anchor?: Corner; panelStyle?: CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null);
   const { style } = useFloatingPlacement({ panelRef: ref, placement: { x: 0, y: 0, anchor }, onPlacementChange: () => {} });
@@ -86,5 +88,19 @@ describe('useFloatingPlacement measuring', () => {
     resize(host, 'host', { w: 400, h: 300 }, 'border-box');
     expect(panel.style.left).toBe('308px'); // 420 - 100 - 12
     expect(panel.style.top).toBe('248px'); // 320 - 40 - 12
+  });
+
+  it('withholds a replacement panel\'s place until the replacement is measured', () => {
+    function Host({ which }: { which: 'panel' | 'fresh' | null }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const { placed } = useFloatingPlacement({ panelRef: ref, placement: HOME, onPlacementChange: () => {} });
+      return which && <div data-box={which} data-placed={placed ? 'true' : undefined} key={which} ref={ref} />;
+    }
+    const { container, rerender } = render(<div data-box="host"><Host which="panel" /></div>);
+    expect(container.querySelector('[data-box="panel"]')?.getAttribute('data-placed')).toBe('true');
+    rerender(<div data-box="host"><Host which={null} /></div>);
+    // `fresh` reports no size, as a panel does before its first layout.
+    rerender(<div data-box="host"><Host which="fresh" /></div>);
+    expect(container.querySelector('[data-box="fresh"]')?.getAttribute('data-placed')).toBeNull();
   });
 });
