@@ -1,0 +1,1333 @@
+{
+ "area": "ui.components.Timeline.tracks",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Timeline/AnimatedTimeline.tsx",
+  "packages/ui/src/components/Timeline/Lane.tsx",
+  "packages/ui/src/components/Timeline/LaneGraph.tsx",
+  "packages/ui/src/components/Timeline/LaneMarks.tsx",
+  "packages/ui/src/components/Timeline/TimeRuler.stories.module.css",
+  "packages/ui/src/components/Timeline/TimeRuler.stories.tsx",
+  "packages/ui/src/components/Timeline/TimeRuler.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0086088,
+   "minutes": 0.13093333333333335,
+   "at": "2026-12-06T04:41:28.895Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.41102839999999996,
+   "minutes": 2.9998833333333335,
+   "at": "2026-12-06T04:44:31.272Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3328376,
+   "minutes": 2.1556333333333333,
+   "at": "2026-12-06T04:46:42.929Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2926968,
+   "minutes": 1.9354166666666668,
+   "at": "2026-12-06T04:48:39.650Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.29813,
+   "minutes": 1.8148833333333332,
+   "at": "2026-12-06T04:50:29.297Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Segments and nested bars that start before the visible window extend into the label column and capture presses meant for it",
+   "where": "packages/ui/src/components/Timeline/LaneMarks.tsx:39 (SegmentMarks), packages/ui/src/components/Timeline/Lane.tsx:221 (NestedBar)",
+   "severity": "low",
+   "scenario": "zoom the ruler so a sampled row's first key sits before `win.from` (or a nested timeline's `at` does). The segment's `left` is a negative percentage, and `.laneTrack`'s `overflow-clip-margin` (handle×0.75+3px) lets it paint over the right edge of the row's label (the `.laneName` text). `.laneTrack` follows `.laneLabel` in the DOM, so a press on that strip of the label hits the `role=\"button\"` segment and selects it, instead of landing on the label. The margin exists to keep a key's diamond whole at the edge, but it applies to every child, including full-height segments and the nested bar.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneMarks.tsx",
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ],
+   "size": "function",
+   "cause": "clip margin sized for key marks applies to segments and bars",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D40",
+    "sightings": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A graph-lane key drag that becomes held mid-drag loses onKeysInput, so its revert never reaches the consumer's onInput, unlike a dope-sheet drag",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:126 (Lane, onKeysInput gated on hold.edits); packages/ui/src/components/Timeline/LaneGraph.tsx:118 (onLayerCancel)",
+   "severity": "medium",
+   "scenario": "Timeline in `mode=\"graph\"` with `onInput` wired, consumer echoing input into `tracks`. User drags a numeric key; LaneGraph sends previews (`previewed.current` set, Timeline's `preview(...)` set). Mid-drag the timeline turns `readOnly`/`disabled` (prop or scope). Lane now passes `onKeysInput={undefined}`, so on release (`onLayerCommit` → `edits` false → `onLayerCancel`) `onKeysInput?.(from)` is a no-op: the put-back keys never reach `onInput`, and `bindLaneEdits.onKeysInput(…, undefined)` never runs, so Timeline's `preview(null)` never happens either. `onCancel` still fires. The consumer is left holding the previewed tracks as if they were real, and the Timeline's stale `previewed` can steer `inspected`. The dope-sheet path handles the same sequence correctly: `useKeyDrag` cancels on `drags` going false and calls `onKeyRevert`, which Lane passes ungated, and that calls `onInput(graft(now, pressTracks))` and `preview(null)`. So the two modes answer \"a hold arrives mid-drag\" differently.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "function",
+   "cause": "revert channel gated by the current hold rather than the drag's start",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D42",
+    "sightings": [
+     36,
+     38
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D3",
+   "claim": "The time ruler provides no keyboard operation for seeking.",
+   "where": "packages/ui/src/components/Timeline/TimeRuler.tsx:104",
+   "severity": "low",
+   "scenario": "When the timeline has no transport, pointer users can scrub the ruler but keyboard users cannot set the playhead.",
+   "cause": "The seek surface has a pointer handler but no keyboard handler or focus target.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A nested bar shows the child's duration in place of its playback span",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:223 (NestedBar)",
+   "severity": "medium",
+   "scenario": "In a 2,000 ms parent, place a 1,000 ms child at 200 ms with rate 2. The bar ends at 1,200 ms, although the animator's parent-time extent ends at 700 ms. Loop counts and remap lengths are also ignored, and a track gated by a parent-time window paints outside that window.",
+   "fix": [
+    "packages/ui/src/components/Timeline/lanes.ts",
+    "packages/animator/src/index.ts",
+    "packages/animator/src/timeline/index.ts"
+   ],
+   "size": "design",
+   "cause": "the bar bypasses parent-time extent and window calculations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Expanded nested keys use child times even when playback retimes them",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:83 (Lane)",
+   "severity": "medium",
+   "scenario": "Expand a child placed at 200 ms with rate 2 and a key at child time 800 ms. The lane labels and draws it at 1,000 ms, so scrubbing directly above it reads the child at 1,600 ms instead of 800 ms. Dragging or inserting at the desired parent time also writes a child time using only the offset.",
+   "fix": [
+    "packages/ui/src/components/Timeline/lanes.ts",
+    "packages/ui/src/components/Timeline/useKeyDrag.ts",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/Timeline/LaneMarks.tsx",
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "design",
+   "cause": "child-to-parent time conversion assumes unit rate and a single pass",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A graph reorder publishes a selection against the old key list",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:111 (onLayerChange)",
+   "severity": "medium",
+   "scenario": "Drag index 0 past index 1 or use an arrow nudge that crosses a neighbor. The layer publishes the final state to onLayerChange before calling onLayerCommit. The timeline's onSelectionChange receives index 1 while that index still names the neighbor in the committed list, then receives index 1 again after onChange. A consumer tracking selection against its committed tracks observes the wrong key transiently.",
+   "size": "function",
+   "cause": "selection-only routing also processes key edits before their commit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Pointer focus stays on the wrong graph key after reordering",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:142 (onLayerCommit)",
+   "severity": "medium",
+   "scenario": "Press a graph key and drag it past its neighbor. The focused SVG diamond keeps its index, while the selection follows the moved key to a different index. Pressing Delete then deletes the neighbor because Timeline resolves Delete from the focused mark. Dope-sheet drags explicitly refocus after a reorder, and graph arrow nudges do so in the keyframe layer.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx"
+   ],
+   "size": "function",
+   "cause": "graph pointer commits do not request focus to follow the selected index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Graph snapping can pull a key to a boundary with no snap stop there",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:81 (LaneGraph)",
+   "severity": "medium",
+   "scenario": "A nested row starts at 600 ms, a different lane supplies a stop at 598 ms, and no stop sits at 600 ms. Drag just inside the row to ruler time 602 ms with a snap reach of at least 4 ms. The keyframe layer attracts to the unreachable stop and then clamps to 600 ms, while the dope sheet filters the stop out and lands at 602 ms.",
+   "size": "function",
+   "cause": "graph snap candidates are not filtered to the reachable range",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A graph lane stops flagging keys that its parent timeline never plays",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:115 (Lane)",
+   "severity": "low",
+   "scenario": "Give a nested timeline a 500 ms duration and a numeric key at 700 ms. In the dope sheet the key is dimmed as past the end. Switch to graph mode and the same key looks like a playable one, because LaneGraph receives neither the row end nor the per-key status.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+   ],
+   "size": "design",
+   "cause": "playback cutoff styling is dropped on the graph path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Zooming leaves clipped dope-sheet marks in the tab order",
+   "where": "packages/ui/src/components/Timeline/LaneMarks.tsx:68 (KeyMarks), packages/ui/src/components/Timeline/LaneMarks.tsx:31 (SegmentMarks)",
+   "severity": "medium",
+   "scenario": "Zoom a 10-second timeline to the final second and Tab through a lane with keys in its first five seconds. The clipped keys and segments still have tabIndex 0, so keyboard focus can disappear into off-window marks and edits can act on an invisible key.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+   ],
+   "size": "function",
+   "cause": "mark focusability is independent of the visible window",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Distinct fractional key times collapse to the same accessible name",
+   "where": "packages/ui/src/components/Timeline/LaneMarks.tsx:68 (KeyMarks)",
+   "severity": "low",
+   "scenario": "Zoom to 1,000–1,001 ms with keys at 1,000.1 and 1,000.4 ms. The marks are visually separated and the ruler distinguishes fractional ticks, but both buttons are named as keys at 1s. Segments and graph keys use the same rounding helper.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timeScale.ts",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "function",
+   "cause": "mark names round to whole milliseconds regardless of zoom",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The playhead disappears at the ruler's right endpoint",
+   "where": "packages/ui/src/components/Timeline/TimeRuler.tsx:109 (TimeRuler)",
+   "severity": "medium",
+   "scenario": "Play to the end of a 1,000 ms timeline with its full window shown. The cursor is a one-pixel strip whose left edge is at 100%, entirely outside the ruler's clipped box. The stopped playhead should remain visible at the end.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.module.css",
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ],
+   "size": "line",
+   "cause": "the end cursor has no inward alignment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A zero-length window places the playhead away from its keys",
+   "where": "packages/ui/src/components/Timeline/TimeRuler.tsx:46 (TimeRuler)",
+   "severity": "low",
+   "scenario": "Show a zero-duration timeline with a key and playhead both at 0 ms. The linear scale puts the playhead in the middle, while the lane's spanFraction puts the key at the left edge for the same time.",
+   "size": "line",
+   "cause": "ruler and lane use different mappings for a zero-width domain",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Scrubbing an endless AnimatedTimeline can throw",
+   "where": "packages/ui/src/components/Timeline/AnimatedTimeline.tsx:42 (AnimatedTimeline)",
+   "severity": "medium",
+   "scenario": "Bind a handle created with duration Infinity and omit window. Timeline defaults the visible window to [0, Infinity]. A click halfway across the ruler sends Infinity to handle.seek, which rejects all non-finite times, instead of scrubbing within a finite visible window.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts",
+    "packages/ui/src/components/Timeline/TimeRuler.tsx",
+    "packages/ui/src/components/Timeline/AnimatedTimeline.tsx"
+   ],
+   "size": "design",
+   "cause": "an unbounded duration is used as the visible scale",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Scrubbing ignores the final pointer position",
+   "where": "packages/ui/src/components/Timeline/TimeRuler.tsx:67 (TimeRuler)",
+   "severity": "medium",
+   "scenario": "Press at 200 ms, move to 500 ms, then release at 700 ms with no intervening pointermove, as can happen when motion events are coalesced. The session ends at 500 ms because the end callback only clears the session, although the release supplies its own coordinates.",
+   "size": "line",
+   "cause": "release coordinates are discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Touch scrubs can be canceled by native panning",
+   "where": "packages/ui/src/components/Timeline/TimeRuler.tsx:60 (TimeRuler)",
+   "severity": "medium",
+   "scenario": "Drag the ruler horizontally with a finger in a page that allows native panning. The ruler has no touch-action restriction, so the browser can take over the gesture and send pointercancel, ending the scrub as soon as it recognizes the pan.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ],
+   "size": "line",
+   "cause": "the scrub surface does not reserve its drag axis",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Removing a graphed track during a drag can bring it back",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:132 (onLayerCancel)",
+   "severity": "medium",
+   "scenario": "Echo onInput into tracks, begin dragging the last numeric lane, then remove that track externally. Unmounting its curve editor cancels the gesture. LaneGraph replays the old keys through the lane's last onKeysInput, whose captured tracks still contain the removed track, so echoing that callback restores the deleted lane. The dope-sheet teardown explicitly suppresses this stale revert.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "unmount cancellation restores a preview through an obsolete track list",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Replacing an animation handle leaves the old key drag able to commit",
+   "where": "packages/ui/src/components/Timeline/AnimatedTimeline.tsx:39 (AnimatedTimeline)",
+   "severity": "medium",
+   "scenario": "Begin a dope-sheet drag on handle A, then replace the handle prop with handle B while retaining the same lane index. The lane and pointer session survive. On release, the press-time callback writes to A, and graftTrack can use B's currently displayed list as the base, transferring unrelated tracks from B into A. The gesture should end when the bound handle changes.",
+   "fix": [
+    "packages/ui/src/components/Timeline/useKeyDrag.ts",
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "gesture lifetime is independent of handle identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Timeline key and event buttons ignore click-only activation.",
+   "where": "packages/ui/src/components/Timeline/LaneMarks.tsx:67 (KeyMarks)",
+   "severity": "medium",
+   "scenario": "Activate a dope-sheet key through an assistive technology that dispatches a synthesized click. The role=button mark has pointer-down and keyboard handlers only, so selection and the inspector stay where they were. Segment buttons in the same row accept click activation.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx"
+   ],
+   "size": "function",
+   "cause": "button activation wired only to physical input",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A large track list can make AnimatedTimeline edits throw.",
+   "where": "packages/ui/src/components/Timeline/AnimatedTimeline.tsx:34 (AnimatedTimeline)",
+   "severity": "low",
+   "scenario": "Open a generated timeline with a few hundred thousand lightweight event tracks and edit a key. Spreading every replacement track into one splice call exceeds browser argument limits and rejects the edit. Replacing the array contents should work regardless of the engine's argument limit.",
+   "size": "line",
+   "cause": "unbounded argument spread",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The first seek can open a pointer session after the ruler unmounts.",
+   "where": "packages/ui/src/components/Timeline/TimeRuler.tsx:62 (onPointerDown)",
+   "severity": "low",
+   "scenario": "Supply an onSeek callback that synchronously closes and unmounts the timeline via flushSync. The cleanup sees no session because onSeek runs first. The remainder of the pointer handler then registers listeners against the detached ruler's document, and a later pointer move can call the unmounted ruler's callback before the session ends.",
+   "size": "function",
+   "cause": "user callback runs before session is registered",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An endless animated timeline opens with an unusable time scale.",
+   "where": "packages/ui/src/components/Timeline/AnimatedTimeline.tsx:42 (AnimatedTimeline)",
+   "severity": "medium",
+   "scenario": "Render an AnimatedTimeline for a handle with the animator's supported duration Infinity and a key at 500 ms, without a controlled window. Timeline takes the whole duration as the window. Finite keys collapse at the left edge, and scrubbing at the midpoint maps to Infinity instead of a usable finite time. An endless handle needs a finite visible span even though its duration is unbounded.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "design",
+   "cause": "default visible extent copies an unbounded duration",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Double-clicking within a graph key's hit area can insert a second key.",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:109 (Lane)",
+   "severity": "medium",
+   "scenario": "Set the graph key hit radius to 20 px and double-click 12 px to the right of a diamond, at a point whose DOM target is the bare SVG. The curve editor's geometric hit test claims both presses as presses on the existing key. Lane checks only DOM ancestors for the double-click and inserts a new key at that same position, although the presses landed on a key.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "function",
+   "cause": "DOM target check disagrees with graph hit testing",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An arrow step on a key past the timeline's duration jumps it back to the duration, whichever arrow is pressed",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:178 (markKeys)",
+   "severity": "medium",
+   "scenario": "`duration` 2000, a sampled key at t 3000 (the duration shrank, or the tracks came in that way). Focus the key and press ArrowRight: `to = max(0, min(last=2000, 3010)) = 2000`, so `to !== t` and `onKeyChange(i, 2000)` moves the key 1000 ms to the left. ArrowLeft does the same (2990 → 2000), a 990 ms jump for a 10 ms step. A rightward step should leave the key where it is (or refuse), and a leftward one should move it by one step. Same for a nested row whose `offset` exceeds `limit`: `last` is 0 and any step sends the key to 0.",
+   "size": "function",
+   "cause": "clamp applied to the target rather than to the step's direction",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/CurveEditor/keyframeEdits.ts",
+    "packages/ui/src/components/Timeline/useKeyDrag.ts",
+    "CurveEditor/keyframeEdits.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     14,
+     17,
+     18,
+     20,
+     23,
+     24,
+     26,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "On a read-only graph lane, dragging a key past its neighbor selects the neighbor",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:93 (onLayerChange)",
+   "severity": "medium",
+   "scenario": "Timeline `readOnly` (so `edits` is false), `mode=\"graph\"`, keys at 0/800/1600. Press key 0 and drag it past 800, then release. `refuseSteps` blocks only arrow keys, so the layer still runs the pointer drag. On release `useLayerGesture` publishes the settled state. `applyKeyframeDrag` re-sorts and sets `selectedKey: 1` (keyframeEdits.ts:64). `onLayerChange` calls `onSelect(1)` before its `!edits` check. `onLayerCommit` then refuses the keys, so nothing moved, but the selection is now on the key at 800. The selection should stay on the pressed key (index 0). The same happens with `hold.edits` false while a press holds edits.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "line",
+   "cause": "selection forwarded from a drag-settled state the lane refuses",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D5",
+    "sightings": [
+     3,
+     4,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A graph lane's value range is recomputed from the keys being dragged, so dragging the top or bottom key outward makes the range chase the pointer",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:134 (LaneGraph, valueRange(state.keys))",
+   "severity": "medium",
+   "scenario": "graph mode, numeric track with keys 0, 120, 40. Drag the key at 120 upward inside the lane. Each move, `onLayerChange` sets `live` to the dragged state, so `yRange` is recomputed from the live keys and widens past the new value. The editor maps the pointer through the current `yRange` (`useLayerGesture` calls `toModel` with the live plot each move, and `LaneGraph` passes no `yClamp`), so the same pixel now reads a larger value, and every further pixel of travel adds more than the last. The key is drawn below the pointer, and the value climbs faster than the hand moves. The same happens dragging the lowest key down. Expected: the range is held for the length of the gesture (from `committed.keys`, or the range at press), so the key stays under the pointer.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "function",
+   "cause": "plot range derived from in-flight drag state",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D15",
+    "sightings": [
+     9,
+     21,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A read-only Timeline in graph mode selects no key or segment because its ReadOnly scope makes the curve editor refuse every press and key",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:126 (LaneGraph)",
+   "severity": "medium",
+   "scenario": "`<Timeline readOnly mode=\"graph\" …>` (or inside a `<ReadOnly>` scope). `Timeline` wraps its body in `hold.scope(...)` → `holdScope(own, …)`, which puts a `ReadOnly` context around every lane (Disabled.tsx:84). `LayeredCurveEditor` reads that context through its own `useControlHold`, so `hold.refuses` is true and it mounts `onPointerDown={hold.gate(onSvgPointerDown)}` and `onKeyDown={hold.gate(onSvgKeyDown)}` (LayeredCurveEditor.tsx:183–185), which `gate` turns into no-ops. The keyframe layer selects a key or segment from those handlers (createKeyframeLayer.tsx:126/163), so pressing a key or segment, or Enter on one, selects nothing, and the inspector never shows. Timeline's doc says read-only \"keys and segments still select … and the view … switches to the graph\"; dope mode honors that (Lane's `looks` gate), and LaneGraph's own `edits={false}` path (`refuseSteps`, `onLayerChange` keeping selection) was written for exactly that case but never runs because the editor refuses first.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "outer ReadOnly scope reaches the nested editor, whose gate refuses selection too",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D17",
+    "sightings": [
+     11,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Deleting a row's last key by keyboard drops focus to the document body",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:225 (useFocusFollowsKey)",
+   "severity": "low",
+   "scenario": "focus the only key on a sampled row and press Delete. The lane sets `refocus`, the root deletes the key, and `deleteKey` returns `selection: null`. The effect runs with `selection === null` and focuses nothing, while the focused mark has been removed from the DOM, so focus falls to `document.body`. Further Delete/arrow/Escape presses no longer reach the timeline's root handler and keyboard users lose their place. Focus should land somewhere inside the timeline (the lane track, the root, or a neighboring row's key).",
+   "size": "function",
+   "cause": "no fallback focus target when no key is selected after delete",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D18",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Committing a graph-mode key move that re-sorts the key leaves the timeline's selection on the old index, which now holds a different key",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:118 (onLayerCommit)",
+   "severity": "medium",
+   "scenario": "graph mode, keys at t=0/800/1600 on a numeric row. Select key 1 and drag it (or arrow-step it) past t=1600. The keyframe layer commits a state whose `selectedKey` follows the key to index 2 (`createKeyframeLayer.tsx:138` and `:180`; the layer's test at `createKeyframeLayer.test.tsx:117` expects `selectedKey` 2 after a re-sort). `onLayerCommit` passes on only `next.keys` through `onKeysChange` and never reports `next.selectedKey`. `Timeline` routes `onKeysChange` to plain `onChange`, not `commit`, so `selectKey` is never called. `useKeyAndSegment` sees the track change as the timeline's own edit (it matches `sent`) and keeps selection `{keyIndex: 1}`. Result: the key that was at 1600 shows `aria-current`, the inspector's `renderKeyEditor`, `commit` and `setEasing` edit that key, and so does the next step on the selected key. The layer has already moved focus to index 2, so focus and selection disagree. The dope-sheet path does this correctly: `moveKey` reports the new index and `commit` reselects it.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "committed layer selection dropped on the commit path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D20",
+    "sightings": [
+     13,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Canceling a bezier-handle drag in graph mode never fires onCancel",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:112 (onLayerCancel)",
+   "severity": "low",
+   "scenario": "In graph mode, select a segment with a bezier easing, drag one of its handles, then press Escape, or the pointer is canceled. The layer settles with 'cancel' and `onLayerCancel` runs. A handle drag never sends `onKeysInput` (left out on purpose, so the easing cache doesn't grow per pixel), so `previewed.current` is null and the function returns before `onCancel?.()`. The handle drag is an edit: if released, it would commit through `onKeysChange`. The edit protocol (docs/conventions.md, \"Edit callbacks\") says a canceled edit fires `onCancel` once, and Lane documents its `onCancel` as \"A drag in either mode was canceled\". So a consumer that opened something when the gesture began (a transaction, an overlay) never hears the end of it. What should happen: `onCancel` fires for any canceled drag that changed the layer's state, with or without an `onInput` preview.",
+   "size": "line",
+   "cause": "onCancel gated on a sent preview",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D24",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "During a dope-sheet drag whose preview the consumer echoes back, segments follow the preview while key marks stay where they were at press time",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:131 (Lane, SegmentMarks vs KeyMarks)",
+   "severity": "low",
+   "scenario": "with `onInput` wired back into `tracks` (the controlled pattern), dragging key 1 of [0, 800, 1600] past 1600 re-sorts the echoed keys. `KeyMarks` draws `drag.times`, the press-time order [0, 800, 1600]. `SegmentMarks` reads `sampledKeys` from the echoed track, so it draws segments and their \"segment into N ms\" names from [0, 1600, 1700]. The selected-segment highlight and the segment geometry then disagree with the key marks drawn beside them until release. Both should read from one key list.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/LaneMarks.tsx"
+   ],
+   "size": "function",
+   "cause": "two key lists drawn on one lane mid-drag",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D25",
+    "sightings": [
+     18,
+     19,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A graph-mode key drag snaps to its own live position when the consumer echoes onInput, so a slow drag sticks",
+   "where": "packages/ui/src/components/Timeline/LaneGraph.tsx:78 (LaneGraph, snapX memo)",
+   "severity": "medium",
+   "scenario": "Timeline in `mode=\"graph\"` with `onInput={setTracks}` (echoing the preview back). Each move, `onKeysInput` → `setKeys` → new `tracks` → `buildLanes` → `snapTimesOf` (Timeline.tsx:292) now holds the dragged key's last previewed time → new `snapX` → `KeyframeLayer` rebuilds the layer with it (KeyframeLayer.tsx:16) → `keyGesture.onMove` attracts `t` to `cfg.snapX` read live (createKeyframeLayer.tsx:83–85). A pointer that moves less than the snap radius per event is pulled back onto the key's previous time every move, so the key does not follow a slow drag; it only jumps once one event overshoots the radius. The dope path guards against exactly this by freezing the stops at press (useKeyDrag.ts:56–58, 76 \"a consumer echoing the preview back would otherwise add the dragged key's own last time\"); the graph path answers the same question the other way. The layer being recreated mid-gesture on every move may also disturb the gesture itself (not traced).",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "function",
+   "cause": "snap stops read live, not frozen at press",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D31",
+    "sightings": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An event mark is announced to assistive tech as a \"key\"",
+   "where": "packages/ui/src/components/Timeline/LaneMarks.tsx:66 (KeyMarks)",
+   "severity": "low",
+   "scenario": "an event track's marks get `data-testid=\"timeline-event\"` and the `eventMark` class, but the same `aria-label={`${row.label} key at …`}` as keyframes, so a screen reader reads \"footstep key at 300 ms\" for an event crossing. The `event` flag is already computed on line 59 and not used for the name.",
+   "size": "line",
+   "cause": "label ignores row kind",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D33",
+    "sightings": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "In graph mode the hold's tab order and focus attributes are never passed to the keys",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:110 (Lane → LaneGraph)",
+   "severity": "low",
+   "scenario": "`TimelineProps` says that when disabled with no reason given, \"the marks leave the tab order\". `laneHold.tabIndex` is -1 then, and `hold.focus` carries the hold's focus attributes. Dope marks apply both through `mark`. `LaneGraph` is handed only `edits`, and the curve editor's key, segment and handle marks hard-code `tabIndex={0}` (`CurveEditor/keyframeMarks.tsx:42,69,89`). So a disabled timeline in graph mode leaves every graph key and segment tabbable, without the hold's attributes. Tabbing through it stops on each one.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+   ],
+   "size": "function",
+   "cause": "hold not threaded into graph lanes",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D35",
+    "sightings": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Switching to graph mode during a dope-sheet key drag leaves the drag running, and its release commits a move nobody can see",
+   "where": "packages/ui/src/components/Timeline/Lane.tsx:72 (Lane, useKeyDrag kept across mode)",
+   "severity": "low",
+   "scenario": "press and drag a key in dope mode, then (keyboard on the Graph switch, or a controlled `mode` change) switch to graph. The `Lane` stays mounted under the same key, so the session keeps firing `onKeyInput` and on release `onKeyChange`, while the lane now draws `LaneGraph` with no ghost. The drag should be canceled when the lane stops drawing dope marks.",
+   "fix": [
+    "packages/ui/src/components/Timeline/useKeyDrag.ts"
+   ],
+   "size": "function",
+   "cause": "session not tied to the mode that started it",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D36",
+    "sightings": [
+     29
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Timeline",
+ "carried": {
+  "area": "ui.components.Timeline",
+  "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 0.9444083999999998,
+    "minutes": 2.8890166666666666,
+    "at": "2026-11-26T12:35:46.178Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.1321202000000001,
+    "minutes": 4.032583333333333,
+    "at": "2026-11-26T12:39:48.241Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.3176049999999997,
+    "minutes": 4.605816666666667,
+    "at": "2026-11-26T12:44:24.697Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9703408,
+    "minutes": 3.864116666666667,
+    "at": "2026-11-26T12:48:16.650Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6109498,
+    "minutes": 2.2415333333333334,
+    "at": "2026-11-26T12:50:31.250Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.6189908000000001,
+    "minutes": 2.274766666666667,
+    "at": "2026-11-26T12:52:47.882Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1781564,
+    "minutes": 5.0894,
+    "at": "2026-11-26T12:57:53.380Z",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.0802502,
+    "minutes": 3.8065,
+    "at": "2026-11-26T13:01:41.907Z",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.687863,
+    "minutes": 2.517183333333333,
+    "at": "2026-11-26T13:04:13.149Z",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.8403238,
+    "minutes": 3.192766666666667,
+    "at": "2026-11-26T13:07:24.951Z",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7893802000000001,
+    "minutes": 2.8596833333333334,
+    "at": "2026-11-26T13:10:16.770Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.2403566000000004,
+    "minutes": 4.916183333333334,
+    "at": "2026-11-26T13:15:11.959Z",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.47133200000000003,
+    "minutes": 1.6759833333333334,
+    "at": "2026-11-26T13:16:52.698Z",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.0388538,
+    "minutes": 3.8225333333333333,
+    "at": "2026-11-26T13:20:42.225Z",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.2915712,
+    "minutes": 4.655633333333333,
+    "at": "2026-11-26T13:25:21.735Z",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.8288198,
+    "minutes": 3.27925,
+    "at": "2026-11-26T13:28:38.728Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.0138521999999999,
+    "minutes": 4.0319666666666665,
+    "at": "2026-11-26T13:32:40.845Z",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.694669,
+    "minutes": 2.7762333333333333,
+    "at": "2026-11-26T13:35:28.046Z",
+    "findings": 2
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.7003514,
+    "minutes": 2.589166666666667,
+    "at": "2026-11-26T13:38:03.727Z",
+    "findings": 2
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 1.0654352,
+    "minutes": 4.286383333333333,
+    "at": "2026-11-26T13:43:34.982Z",
+    "findings": 4
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.6825261999999999,
+    "minutes": 2.662333333333333,
+    "at": "2026-11-26T13:46:14.928Z",
+    "findings": 1
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7714176000000001,
+    "minutes": 3.178733333333333,
+    "at": "2026-11-26T13:49:25.931Z",
+    "findings": 3
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.8821378,
+    "minutes": 3.1494500000000003,
+    "at": "2026-11-26T13:52:35.118Z",
+    "findings": 4
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.7984232,
+    "minutes": 2.909616666666667,
+    "at": "2026-11-26T13:55:29.950Z",
+    "findings": 3
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.5879466,
+    "minutes": 2.4944,
+    "at": "2026-11-26T13:57:59.826Z",
+    "findings": 3
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 1.6386824,
+    "minutes": 6.285683333333333,
+    "at": "2026-11-26T14:04:17.219Z",
+    "findings": 2
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.7689831999999999,
+    "minutes": 2.7368,
+    "at": "2026-11-26T14:07:01.636Z",
+    "findings": 2
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.9919018,
+    "minutes": 3.9013500000000003,
+    "at": "2026-11-26T14:10:55.894Z",
+    "findings": 3
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 1.0682608,
+    "minutes": 3.9862666666666664,
+    "at": "2026-11-26T14:14:55.221Z",
+    "findings": 4
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 0.7442908000000001,
+    "minutes": 2.7635166666666664,
+    "at": "2026-11-26T14:17:41.201Z",
+    "findings": 4
+   },
+   {
+    "n": 31,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/31-claude.md",
+    "costUsd": 0.7563812,
+    "minutes": 3.18275,
+    "at": "2026-11-26T14:20:52.338Z",
+    "findings": 2
+   },
+   {
+    "n": 32,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/32-claude.md",
+    "costUsd": 1.251143,
+    "minutes": 6.5262,
+    "at": "2026-11-26T14:27:24.103Z",
+    "findings": 4
+   },
+   {
+    "n": 33,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/33-claude.md",
+    "costUsd": 0.9725826000000001,
+    "minutes": 3.9242166666666667,
+    "at": "2026-11-26T14:31:19.731Z",
+    "findings": 2
+   },
+   {
+    "n": 34,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/34-claude.md",
+    "costUsd": 1.4270601999999997,
+    "minutes": 5.313866666666667,
+    "at": "2026-11-26T14:36:38.716Z",
+    "findings": 3
+   },
+   {
+    "n": 35,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/35-claude.md",
+    "costUsd": 1.58617,
+    "minutes": 3.0213833333333335,
+    "at": "2026-12-01T03:09:43.939Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 36,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/36-claude.md",
+    "costUsd": 1.1719428,
+    "minutes": 2.253416666666667,
+    "at": "2026-12-01T03:11:59.576Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 37,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/37-claude.md",
+    "costUsd": 1.9999920000000004,
+    "minutes": 6.231566666666667,
+    "at": "2026-12-01T03:18:13.883Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 38,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/38-claude.md",
+    "costUsd": 1.2581172,
+    "minutes": 3.5797833333333333,
+    "at": "2026-12-01T03:21:50.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 721,
+ "firstArea": "ui.components.Timeline_1"
+}
