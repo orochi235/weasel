@@ -11,9 +11,13 @@ import { cameraDollyAction, cameraHomeAction, cameraOrbitAction, cameraPanAction
 export interface CameraRigGestures {
   /** A drag orbits and Shift+drag pans. Default `false`: on a `<SceneCanvas>`, `useOrbitTool` binds those. */
   drag?: boolean;
-  /** The wheel dollies: `'plain'` a bare wheel, `'mod'` only with Cmd/Ctrl held, `false` never. Default `'plain'`. */
+  /** The wheel dollies: `'plain'` a bare wheel, `'mod'` only with Cmd/Ctrl held, `false` not at all. Default
+   *  `'plain'`. A browser reports a trackpad pinch as Ctrl+wheel, so Ctrl+wheel still dollies under `false` while
+   *  `trackpadPinch` is on, and off Apple platforms `'mod'` dollies on a trackpad pinch too. */
   wheel?: 'plain' | 'mod' | false;
-  /** A trackpad pinch dollies: ctrl+wheel, and WebKit's gesture events. Default `true`. */
+  /** A trackpad pinch dollies: Ctrl+wheel, and WebKit's gesture events. Default `true`. Ctrl+wheel is also a
+   *  mouse wheel with Ctrl held, and it dollies whenever this or `wheel` binds it: off Apple platforms, where
+   *  `'mod'` is Ctrl, turning pinch off there takes `wheel` off as well. */
   trackpadPinch?: boolean;
   /** Two fingers on a touch screen dolly. Default `true`. */
   touchPinch?: boolean;
