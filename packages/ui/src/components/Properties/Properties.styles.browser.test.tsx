@@ -68,3 +68,17 @@ test("a group's own spacing sizes its fields, not only its gaps", () => {
   expect(field.getPropertyValue('--wzl-field-pad-x').trim()).toBe('8px');
   expect(field.getPropertyValue('--wzl-select-h').trim()).toBe('24px');
 });
+
+test('a spanning color row takes the whole width in the default packing of a list and of a group', () => {
+  const root = mount(`
+    <div class="${s.list}">
+      <label class="${s.row} ${s.rowColor} ${s.span}" data-part="list"></label>
+      <div class="${s.group}">
+        <div class="${s.groupBody}"><label class="${s.row} ${s.rowColor} ${s.span}" data-part="group"></label></div>
+      </div>
+    </div>`);
+  for (const part of ['list', 'group']) {
+    const row = getComputedStyle(root.querySelector(`[data-part="${part}"]`)!);
+    expect([row.gridColumnStart, row.gridColumnEnd]).toEqual(['1', '-1']);
+  }
+});

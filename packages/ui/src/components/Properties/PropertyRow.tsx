@@ -38,9 +38,9 @@ export interface PropertyRowProps extends PropertyMetricProps, DisableableProps 
    */
   layout?: PropertyRowLayout;
   /**
-   * Take the full width of the enclosing grid. Only has an effect inside a
-   * `<PropertyList pack="pairs">` or a `<Subpanel>`; elsewhere rows are already
-   * full width.
+   * Take the full width of the enclosing grid. A row already does, but inside a
+   * `<PropertyList pack="pairs">` or a `<Subpanel>`, and for a color row, which
+   * otherwise pairs with the one beside it.
    */
   span?: boolean;
   /**

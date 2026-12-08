@@ -39,7 +39,8 @@
   align-self: first baseline;
 }
 
-.listPairs > .span,
+/* An explicit span holds in every packing, a color row's included. */
+.list > .span,
 .listPairs > .subpanel,
 .listPairs > h3 {
   grid-column: 1 / -1;
