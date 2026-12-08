@@ -83,11 +83,14 @@ export function applyKeyframeDrag(state: KeyframeLayerState): KeyframeDragResult
   const { drag, keys, selectedSegment } = state;
   const unchanged = { keys, selectedKey: state.selectedKey, selectedSegment };
   if (!drag) return unchanged;
+  // A drag whose key is gone, removed by the consumer mid-gesture, edits nothing.
   if (drag.kind === 'key') {
     const k = keys[drag.index];
-    if (k && k.t === drag.t && k.value === drag.value) return { ...unchanged, selectedKey: drag.index };
+    if (!k) return unchanged;
+    if (k.t === drag.t && k.value === drag.value) return { ...unchanged, selectedKey: drag.index };
     return moveKeyTo(state, drag.index, drag.t, drag.value);
   }
+  if (drag.segment < 1 || !keys[drag.segment]) return unchanged;
   if (bezierOf(keys[drag.segment])?.every((v, i) => v === drag.bezier[i])) return unchanged;
   const next = keys.slice();
   next[drag.segment] = { ...keys[drag.segment], easing: { bezier: drag.bezier } };

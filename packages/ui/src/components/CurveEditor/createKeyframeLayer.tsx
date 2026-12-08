@@ -21,6 +21,7 @@ import {
 import { keyframeHitAt } from './keyframeCurve';
 import { keyframeMarks, type KeyframeNames } from './keyframeMarks';
 import { formatCoord, keyTargetIn } from './layerMarks';
+import { trackedIndex } from './trackedIndex';
 
 export { applyKeyframeDrag, keyframeLayerState, type KeyframeDrag, type KeyframeDragResult, type KeyframeLayerState };
 
@@ -55,15 +56,44 @@ const FREE_MARK: MarkHold = { tabIndex: 0 };
 
 export { CURVE_HIT_PX, HANDLE_HIT_PX, KEY_HIT_PX } from './keyframeCurve';
 
-/** A gesture ends by applying its drag; a cancel returns to the state the press began from, selection and all. */
-const settleDrag = {
-  onCommit(state: KeyframeLayerState) { return { ...state, ...applyKeyframeDrag(state), drag: null }; },
-};
+/**
+ * Where key `index` of `pressed` sits in a later state, found through a consumer's edits to the keys; null once it
+ * cannot be. A drag leaves the keys untouched until it commits, so the key object stays the one pressed.
+ */
+function keyTracker(pressed: KeyframeLayerState, index: number): (state: KeyframeLayerState) => number | null {
+  const key = pressed.keys[index];
+  const count = pressed.keys.length;
+  return (state) => trackedIndex(state.keys, key, index, count);
+}
 
-function handleGesture(segment: number, handle: 0 | 1): LayerGesture<KeyframeLayerState> {
+/** `state` with no drag, which a commit applies as no edit. */
+function dropped(state: KeyframeLayerState): KeyframeLayerState {
+  return state.drag === null ? state : { ...state, drag: null };
+}
+
+/**
+ * A gesture ends by applying its drag to the key it follows, or nothing once that key is gone; a cancel returns to the
+ * state the press began from, selection and all.
+ */
+function settleDrag(state: KeyframeLayerState, at: number | null): KeyframeLayerState {
+  const d = state.drag;
+  if (!d || at === null) return { ...state, drag: null };
+  const drag = d.kind === 'key' ? { ...d, index: at } : { ...d, segment: at };
+  return { ...state, ...applyKeyframeDrag({ ...state, drag }), drag: null };
+}
+
+function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1): LayerGesture<KeyframeLayerState> {
+  const track = keyTracker(pressed, segment);
+  const at = (state: KeyframeLayerState) => {
+    const i = track(state);
+    return i !== null && i >= 1 ? i : null;
+  };
   return {
-    onMove(state, model) { return withHandleAt(state, segment, handle, model); },
-    ...settleDrag,
+    onMove(state, model) {
+      const i = at(state);
+      return i === null ? dropped(state) : withHandleAt(state, i, handle, model);
+    },
+    onCommit(state) { return settleDrag(state, at(state)); },
   };
 }
 
@@ -86,17 +116,20 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
     return keyframeMarks(state, ctx, names, mark, cfg.played);
   }
 
-  function keyGesture(index: number): LayerGesture<KeyframeLayerState> {
+  function keyGesture(pressed: KeyframeLayerState, index: number): LayerGesture<KeyframeLayerState> {
+    const track = keyTracker(pressed, index);
     return {
       onMove(state, model, e, ctx) {
+        const i = track(state);
+        if (i === null) return dropped(state);
         let t = clampTo(model.x, cfg.xClamp);
         if (cfg.snapX && !e.altKey) {
           const perPx = (ctx.modelRange.xMax - ctx.modelRange.xMin) / ctx.plotSize.width;
           t = clampTo(attract(t, cfg.snapX, Math.abs(perPx) * snapRadiusPx(ctx)), cfg.xClamp);
         }
-        return { ...state, drag: { kind: 'key', index, t, value: clampTo(model.y, cfg.yClamp) } };
+        return { ...state, drag: { kind: 'key', index: i, t, value: clampTo(model.y, cfg.yClamp) } };
       },
-      ...settleDrag,
+      onCommit(state) { return settleDrag(state, track(state)); },
     };
   }
 
@@ -113,14 +146,16 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
       const segment = state.selectedSegment;
       if (!bezier || segment === null) return;
       const { handle } = hit.payload as { handle: 0 | 1 };
-      extra.commit({ ...state, drag: { kind: 'handle', segment, bezier } });
-      return handleGesture(segment, handle);
+      const next = { ...state, drag: { kind: 'handle' as const, segment, bezier } };
+      extra.commit(next);
+      return handleGesture(next, segment, handle);
     }
     if (hit.kind === 'key') {
       const { index } = hit.payload as { index: number };
       const k = state.keys[index];
-      extra.commit({ ...state, selectedKey: index, drag: { kind: 'key', index, t: k.t, value: k.value } });
-      return keyGesture(index);
+      const next = { ...state, selectedKey: index, drag: { kind: 'key' as const, index, t: k.t, value: k.value } };
+      extra.commit(next);
+      return keyGesture(next, index);
     }
     if (hit.kind === 'segment') {
       const { segment } = hit.payload as { segment: number };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyframeLayerState, nudgedKey, withHandleAt } from './keyframeEdits';
+import { applyKeyframeDrag, keyframeLayerState, nudgedKey, withHandleAt } from './keyframeEdits';
 
 describe('keyframe bounds given high end first', () => {
   const state = keyframeLayerState([{ t: 0, value: 0 }, { t: 500, value: 5 }, { t: 1000, value: 10 }]);
@@ -17,6 +17,20 @@ describe('a key nudged in value at a time it shares with another key', () => {
     const moved = nudgedKey(state, 1, { dx: 0, dy: 1 }, { xMin: 0, xMax: 1000, yMin: 0, yMax: 10 }, {})!;
     expect(moved.selectedKey).toBe(1);
     expect(moved.keys.map((k) => [k.t, k.value])).toEqual([[0, 0], [500, 1.1], [500, 2]]);
+  });
+});
+
+describe('a drag whose key is gone', () => {
+  const keys = [{ t: 0, value: 0 }, { t: 500, value: 5 }];
+
+  it('inserts no key for a key drag past the end of the keys', () => {
+    const state = { ...keyframeLayerState(keys), selectedKey: 1, drag: { kind: 'key' as const, index: 2, t: 800, value: 3 } };
+    expect(applyKeyframeDrag(state)).toEqual({ keys, selectedKey: 1, selectedSegment: null });
+  });
+
+  it('writes no easing for a handle drag past the end of the keys', () => {
+    const state = { ...keyframeLayerState(keys), drag: { kind: 'handle' as const, segment: 2, bezier: [0, 0, 1, 1] as const } };
+    expect(applyKeyframeDrag(state).keys).toBe(keys);
   });
 });
 
