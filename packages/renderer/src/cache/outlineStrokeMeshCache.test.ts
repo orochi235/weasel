@@ -53,6 +53,28 @@ describe('outline stroke mesh cache', () => {
     expect(extent('outer')).toEqual([-0.05, 1.05, -1.2, 0.2]);
   });
 
+  it('reads an aligned stroke\'s trim along the glyph under a metric, as a centered one does', () => {
+    const metric = { p: 2, q: 0, r: 0.5 };
+    const reach = (align: 'center' | 'outer') => {
+      const stroke = { align, trim: { start: 0, end: { length: 0.5 } } };
+      const xs = Array.from(outlineStrokeMesh('k|sq', SQUARE, 0.1, stroke, metric)!.vertices).filter((_, i) => i % 2 === 0);
+      return Math.round(Math.max(...xs) * 1e4) / 1e4;
+    };
+    expect(reach('center')).toBe(0.5);
+    expect(reach('outer')).toBe(0.5);
+  });
+
+  it('reads an aligned stroke\'s vertex widths in world under a metric, as a centered one does', () => {
+    const metric = { p: 2, q: 0, r: 0.5 };
+    const top = (align: 'center' | 'outer') => {
+      const stroke = { align, vertexWidths: [0.2, 0.2, 0.2, 0.2] };
+      const ys = Array.from(outlineStrokeMesh('k|sq', SQUARE, 0.1, stroke, metric)!.vertices).filter((_, i) => i % 2 === 1);
+      return Math.round(Math.max(...ys) * 1e4) / 1e4;
+    };
+    expect(top('center')).toBe(0.1);
+    expect(top('outer')).toBe(0.2);
+  });
+
   it('quantizes a thin width relative to itself, so it never rounds to nothing', () => {
     for (const w of [0.0004, 0.0014, 1e-7]) {
       const q = quantizeEmWidth(w);
