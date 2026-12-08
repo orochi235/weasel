@@ -24,7 +24,7 @@ export interface ToolOptionsBarProps extends ControlSizeProps, HoldProps {
    * leaf in its bar form.
    */
   schema?: PrefGroup;
-  /** Each leaf's value, keyed by dotted path. A path with no entry is unset. */
+  /** Each leaf's value, keyed by dotted path. A path with no entry shows its leaf's default. */
   values?: Readonly<Record<string, unknown>>;
   /** A leaf edit, as the dotted path it was declared at and its new value. */
   onChange?: (path: string, value: unknown) => void;
