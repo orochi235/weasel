@@ -27,12 +27,13 @@ function bandEnds(run: TrackRun): [number, number] {
  * A gradient track on a curve: the band stroked in one segment per sample, each a linear ramp along its chord between
  * the samples at its ends, with the end colors carried over the band past the value span.
  */
-export function GradientCurve({ ctx, gradient, samples, breaks, activeRange, hatch }: {
+export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }: {
   ctx: TrackCtx;
   gradient: (t: number) => string;
   samples: number;
   breaks?: readonly number[];
-  activeRange: [number, number] | undefined;
+  /** The span kept at full strength, as fractions in order. */
+  active: readonly [number, number];
   hatch: Hatch;
 }): ReactElement {
   const id = useId();
@@ -54,8 +55,7 @@ export function GradientCurve({ ctx, gradient, samples, breaks, activeRange, hat
     bandHi > 1 && { d: stretchD(run, 1 - seam, bandHi), stroke: at.at(-1)!.before },
   ].filter((e) => e !== false);
 
-  const low = activeRange ? ctx.valueToFraction(activeRange[0]) : 0;
-  const high = activeRange ? ctx.valueToFraction(activeRange[1]) : 1;
+  const [low, high] = active;
   const dimmed = [low > 0 && stretchD(run, bandLo, low), high < 1 && stretchD(run, high, bandHi)].filter((d) => d !== false);
   const pattern = `${id}h`;
 

@@ -11,8 +11,13 @@
   align-items: center;
   justify-content: center;
   height: 100%;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: var(--wzl-font-size-xs);
   color: var(--wzl-fg-muted);
+}
+
+.draggable {
   cursor: grab;
 }
 

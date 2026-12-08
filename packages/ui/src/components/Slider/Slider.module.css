@@ -3,6 +3,7 @@
    * thumb puts an end thumb flush with the edge; `fractionToPosition` in
    * Slider.tsx is the same geometry for painters. */
   --rp-thumb-inset: calc(var(--rp-thumb-size, 14px) / 2);
+  --rp-track-border: 1px;
   position: relative;
   user-select: none;
   -webkit-user-select: none;
@@ -40,6 +41,7 @@
   display: flex;
   align-items: center;
   gap: var(--wzl-space-4);
+  padding-bottom: var(--rp-thumb-hang, 0px);
 }
 
 .track {
@@ -49,7 +51,7 @@
   min-width: 0;
   height: var(--rp-track-height, 24px);
   background: var(--wzl-surface-sunken);
-  border: 1px solid var(--wzl-border);
+  border: var(--rp-track-border) solid var(--wzl-border);
   border-radius: var(--wzl-radius-sm);
   box-shadow: var(--wzl-bevel-sunken, none);
   cursor: var(--rp-track-cursor, crosshair);
@@ -98,6 +100,8 @@
    * weight. Track itself stays its natural height; the thumb just spills. */
   top: -2px;
   bottom: -2px;
+  /* Its border inside its size, as the rail's half-thumb inset and the centering margin assume. */
+  box-sizing: border-box;
   width: var(--rp-thumb-size, 14px);
   margin-left: calc(var(--rp-thumb-size, 14px) / -2);
   display: flex;
@@ -123,6 +127,13 @@
    * backgrounds (e.g. labels 'T' / 'P' / 'B' over teal, hue 200° over
    * yellow-green, etc.). */
   text-shadow: 0 0 2px rgba(255, 255, 255, 0.7);
+  /* Above the regions, which run from thumb center to thumb center and come later in the tree. */
+  z-index: 1;
+}
+
+/* What hangs below the track starts past a dot thumb taller than it. */
+.dotThumbs {
+  --rp-thumb-hang: max(0px, (var(--rp-thumb-size, 14px) - var(--rp-track-height, 24px)) / 2);
 }
 
 /* A dot is a circle centered on the track; a tab spans it and spills 2px past each edge. */
@@ -141,7 +152,7 @@
 
 .thumbActive {
   /* Visual marker for the dragging/focused thumb; subclass-overridable. */
-  z-index: 1;
+  z-index: 2;
 }
 
 /* The row holds absolutely-positioned labels, so it has to state its own
@@ -149,7 +160,8 @@
    size — which left 4px of dead space under the labels whatever the thumb's size. */
 .readoutsBelow {
   position: relative;
-  margin-inline: var(--rp-thumb-inset);
+  /* In line with the rail, which is inset from inside the track's border. */
+  margin-inline: calc(var(--rp-thumb-inset) + var(--rp-track-border));
   height: calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight));
   margin-top: var(--wzl-space-2);
 }
@@ -214,18 +226,19 @@
 }
 
 /* The labels hang below the track out of flow, so the row reserves their
- * height and anything after it — the below-thumb readouts — clears them.
+ * height (the tallest label's, measured, `--rp-stop-labels-h`) and anything
+ * after it — the below-thumb readouts — clears them.
  * Padding, not margin: a margin would collapse into whatever follows. */
 .withStopLabels .row {
-  padding-bottom: calc(var(--wzl-space-xs) + var(--wzl-font-size-xs) * var(--wzl-leading-tight));
+  padding-bottom: calc(var(--rp-thumb-hang, 0px) + var(--wzl-space-xs) + var(--rp-stop-labels-h, var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
 }
 
 .stopLabels {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + var(--wzl-space-xs));
-  height: calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight));
+  top: calc(100% + var(--rp-thumb-hang, 0px) + var(--wzl-space-xs));
+  height: var(--rp-stop-labels-h, calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
   pointer-events: none;
 }
 
@@ -334,9 +347,9 @@
   height: auto;
 }
 
-/* Down the run's normal, past the band: outside the circle on a bottom arc. */
+/* Down the run's normal, past the band: outside the circle on a bottom arc. Its near edge there, however many lines. */
 .curved .stopLabel {
-  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs) + 0.5lh)) var(--upright);
+  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs))) translateY(50%) var(--upright);
 }
 
 .readoutsAlong {
@@ -354,9 +367,9 @@
   white-space: nowrap;
 }
 
-/* Below the stop labels' line, one row per step of --row. */
+/* Below the stop labels' line, its near edge `--drop` further: the rows above it, as `ReadoutsAlong` measures them. */
 .readoutsAlong > .readoutAlong {
-  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs) + (var(--row, 0) + 1.5) * 1lh)) var(--upright);
+  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + var(--drop, 0px))) translateY(50%) var(--upright);
 }
 
 /* One stretch of track between neighboring thumbs, under the thumbs either side of it. */

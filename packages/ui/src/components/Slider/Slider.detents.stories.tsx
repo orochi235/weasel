@@ -36,7 +36,7 @@ function Detents<V extends DetentValue>({ args, items, initial, label, formatLab
 
 /**
  * The case detents exist for: playback rate. The values are geometric, so a
- * linear value track would crowd four of the five into its first fifth.
+ * linear value track would crowd three of the five into its first fifth.
  * Addressing the index instead spaces them evenly and puts 1× in the middle.
  */
 export const DetentsPlaybackRate: Story = {

@@ -13,7 +13,7 @@ import { sampledCssStops } from '@weasel-js/paint';
  * end colors. `breaks` are further fractions sampled where the ramp jumps or
  * turns between samples, such as a gradient's stops; each is read from both
  * sides, so two stops at one place draw a hard edge.
- * `activeRange`, given in the slider's own value units, keeps that span at
+ * `activeRange`, given in the slider's own value units and its ends in either order, keeps that span at
  * full strength and dims + hatches the rest.
  */
 export type GradientTrackOptions = {
@@ -43,8 +43,11 @@ export function paintGradientTrack(opts: GradientTrackOptions): (ctx: TrackCtx) 
   const { gradient, samples = 16, breaks, activeRange, hatch } = opts;
 
   return (ctx: TrackCtx) => {
+    // Its ends in either order: two free thumbs passed as the range swap places once one is dragged past the other.
+    const ends = activeRange ? activeRange.map((v) => ctx.valueToFraction(v)) : [0, 1];
+    const [low, high] = [Math.min(ends[0]!, ends[1]!), Math.max(ends[0]!, ends[1]!)];
     if (ctx.along) {
-      return <GradientCurve ctx={ctx} gradient={gradient} samples={samples} breaks={breaks} activeRange={activeRange} hatch={{ ...DEFAULT_HATCH, ...hatch }} />;
+      return <GradientCurve ctx={ctx} gradient={gradient} samples={samples} breaks={breaks} active={[low, high]} hatch={{ ...DEFAULT_HATCH, ...hatch }} />;
     }
     // Laid from the span's start: its right end under 'rtl'.
     const [start, end] = ctx.shape.direction === 'rtl' ? ['right', 'left'] : ['left', 'right'];
@@ -52,8 +55,6 @@ export function paintGradientTrack(opts: GradientTrackOptions): (ctx: TrackCtx) 
 
     const layers: string[] = [];
     if (activeRange) {
-      const low = ctx.valueToFraction(activeRange[0]);
-      const high = ctx.valueToFraction(activeRange[1]);
       const h = { ...DEFAULT_HATCH, ...hatch };
       const stripe = `repeating-linear-gradient(${h.angleDeg}deg, transparent 0 ${h.stripe}px, var(--wzl-surface) ${h.stripe}px ${h.stripe + h.gap}px)`;
       const dimColor = `color-mix(in srgb, var(--wzl-surface) ${h.dim}%, transparent)`;

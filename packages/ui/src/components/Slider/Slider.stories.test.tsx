@@ -6,7 +6,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 let updateArgs: (patch: { thumbCount: number }) => void = () => {};
 vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { thumbCount: number }) => updateArgs(patch)] }));
 
-const { default: meta, Playground } = await import('./Slider.stories');
+const { default: meta, Playground, RegionsOnALogScale } = await import('./Slider.stories');
+
+/** The Playground with its thumb count held as forge would hold the arg. */
+function PlaygroundHost() {
+  const [thumbCount, setThumbCount] = useState(3);
+  updateArgs = (patch) => setThumbCount(patch.thumbCount);
+  const args = { ...meta.args, ...Playground.args, thumbCount } as never;
+  return Playground.render!(args, {} as never);
+}
 
 describe('Slider Playground story', () => {
   it('never commits a thumb count the slider has not caught up with', () => {
@@ -29,5 +37,23 @@ describe('Slider Playground story', () => {
     fireEvent.click(screen.getByRole('button', { name: /Remove/ }));
     expect(screen.getAllByRole('slider')).toHaveLength(2);
     expect(seen.filter(([want, got]) => want !== got)).toEqual([]);
+  });
+
+  it('adds each thumb at its own place, keeping the values in order', () => {
+    render(<PlaygroundHost />);
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    const values = screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
+    expect(values).toHaveLength(5);
+    expect(new Set(values).size).toBe(5);
+    expect(values).toEqual([...values].sort((a, b) => a - b));
+  });
+});
+
+describe('Slider RegionsOnALogScale story', () => {
+  it('keeps a domain its log scale can take when Min is set to 0', () => {
+    const args = { ...meta.args, ...RegionsOnALogScale.args, min: 0 } as never;
+    expect(() => render(<>{RegionsOnALogScale.render!(args, {} as never)}</>)).not.toThrow();
+    expect(screen.getAllByRole('slider')).toHaveLength(2);
   });
 });

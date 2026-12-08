@@ -254,15 +254,25 @@ export const ActiveRangeHatch: Story = {
   render: (args) => <ActiveRangeHatchStory args={args} />,
 };
 
+/** A log scale's domain from the Min and Max controls: both above zero, Max above Min. */
+function logDomainOf(min: number, max: number): { min: number; max: number } {
+  const lo = Number.isFinite(min) && min > 0 ? min : 1;
+  return { min: lo, max: Number.isFinite(max) && max > lo ? max : lo * 1000 };
+}
+
 /** Regions between ordered thumbs on a log track: drag the middle one to carry both of its thumbs. */
 export const RegionsOnALogScale: Story = {
   args: { min: 1, max: 1000, step: 0, constraint: 'ordered', trackHeight: 28, regionDrag: true, readoutPlacement: 'below-thumb' } as never,
   render: (args) => (
     <Wrapper
       {...args}
+      {...logDomainOf(args.min, args.max)}
       scale={logScale}
       initial={[{ value: 10 }, { value: 100 }]}
-      renderRegion={({ from, to }) => <span className={st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>}
+      renderRegion={({ index, from, to }) => (
+        // Only a region between two thumbs drags; the two outer ones are held by the track's ends.
+        <span className={index === 1 ? `${st.region} ${st.draggable}` : st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>
+      )}
     />
   ),
 };
@@ -337,6 +347,18 @@ function evenlySpacedThumbs(n: number, min: number, max: number): Thumb[] {
   return Array.from({ length: n }, (_, i) => ({ value: lerp(min, max, i / (n - 1)) }));
 }
 
+/** `thumbs` with one more, halfway across the widest gap between neighboring values or a value and an end, and
+ *  placed in the list before the first thumb above it, so a list in value order stays in value order. */
+function withThumbInWidestGap(thumbs: readonly Thumb[], min: number, max: number): Thumb[] {
+  const edges = [min, ...thumbs.map((t) => t.value).sort((a, b) => a - b), max];
+  let at = 0;
+  for (let i = 1; i < edges.length - 1; i++) if (edges[i + 1]! - edges[i]! > edges[at + 1]! - edges[at]!) at = i;
+  const value = (edges[at]! + edges[at + 1]!) / 2;
+  const before = thumbs.findIndex((t) => t.value > value);
+  const i = before < 0 ? thumbs.length : before;
+  return [...thumbs.slice(0, i), { value }, ...thumbs.slice(i)];
+}
+
 function PlaygroundView({
   thumbCount,
   setCount,
@@ -348,14 +370,12 @@ function PlaygroundView({
   const [thumbs, setThumbs] = useState<Thumb[]>(() =>
     evenlySpacedThumbs(thumbCount, sliderArgs.min, sliderArgs.max),
   );
-  // Sync thumbs to the count arg. Add new thumbs at the high end; remove from
-  // the end so dragging during a count change doesn't yank a different thumb.
+  // Sync thumbs to the count arg. Remove from the end so dragging during a
+  // count change doesn't yank a different thumb.
   if (thumbs.length < thumbCount) {
-    const extra = Array.from({ length: thumbCount - thumbs.length }, (_, i) => {
-      const t = (thumbs.length + i) / (thumbCount - 1 || 1);
-      return { value: lerp(sliderArgs.min, sliderArgs.max, t) };
-    });
-    setThumbs([...thumbs, ...extra]);
+    let next = thumbs;
+    while (next.length < thumbCount) next = withThumbInWidestGap(next, sliderArgs.min, sliderArgs.max);
+    setThumbs(next);
   } else if (thumbs.length > thumbCount) {
     setThumbs(thumbs.slice(0, thumbCount));
   }

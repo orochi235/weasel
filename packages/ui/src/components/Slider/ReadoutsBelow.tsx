@@ -37,11 +37,13 @@ export function ReadoutsBelow({ readouts, place }: { readouts: readonly Readout[
     if (ref.current) stagger(ref.current);
   });
 
+  // The row, for its width, and each readout, which can resize alone: a font loading, a custom readout's content.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a readout added or removed is a child to watch or drop
   useLayoutEffect(() => {
     const row = ref.current;
     if (!row) return;
-    return watchResize(row, () => stagger(row));
-  }, []);
+    return watchResize([row, ...row.children], () => stagger(row));
+  }, [readouts.length]);
 
   return (
     <div ref={ref} className={s.readoutsBelow}>
