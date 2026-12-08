@@ -21,8 +21,10 @@ const INERT_TAGS = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'LINK', 'META', 'NOSC
 
 /** True when `el` sits in an element hidden from interaction beside one holding `dialog`, as a modal hides the page around it. */
 function hiddenBy(dialog: Element, el: Element): boolean {
-  for (let a: Element | null = el; a; a = a.parentElement) {
-    if (a.matches(HIDDEN) && a.parentElement?.contains(dialog)) return true;
+  // Out through each shadow root to its host: a modal hides the host, not what its shadow root holds.
+  for (let a: Element | null = el; a; a = flatParentOf(a)) {
+    const parent = flatParentOf(a);
+    if (a.matches(HIDDEN) && parent !== null && containsComposed(parent, dialog)) return true;
   }
   return false;
 }
