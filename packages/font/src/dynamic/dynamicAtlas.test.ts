@@ -85,6 +85,21 @@ describe('listCanvasFonts enumerates what the dynamic tier will serve', () => {
     expect(listCanvasFonts()).toEqual([{ family: 'Georgia', enrollment: 'explicit' }]);
   });
 
+  it('tells subscribers when the canvas policy enrolls a family, once, so a font menu lists it', async () => {
+    setFontFallbackPolicy('canvas');
+    await Promise.resolve();
+    const notified = vi.fn();
+    subscribeGlyphReady(notified);
+    autoEnrollCanvasFont('Helvetica Neue');
+    autoEnrollCanvasFont('Helvetica Neue');
+    expect(notified).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(notified).toHaveBeenCalledTimes(1);
+    autoEnrollCanvasFont('Helvetica Neue');
+    await Promise.resolve();
+    expect(notified).toHaveBeenCalledTimes(1);
+  });
+
   it('agrees with isCanvasFont for every enrolled family', () => {
     setFontFallbackPolicy('canvas');
     autoEnrollCanvasFont('Helvetica Neue');

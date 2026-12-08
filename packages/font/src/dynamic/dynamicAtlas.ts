@@ -195,9 +195,11 @@ export function listCanvasFonts(): readonly CanvasFontEntry[] {
  * lapses (see `isExplicitCanvasFont`) if the policy later changes.
  */
 export function autoEnrollCanvasFont(family: string): void {
-  if (canvasFamilies.has(family) && !autoEnrolledFamilies.has(family)) return;
+  if (canvasFamilies.has(family)) return;
   canvasFamilies.add(family);
   autoEnrolledFamilies.add(family);
+  // `listCanvasFonts` names it now, so a font menu built from that list is stale.
+  notifyGlyphReadySoon();
 }
 
 /**
