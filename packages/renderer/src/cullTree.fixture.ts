@@ -8,6 +8,7 @@ import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import { getMesh } from './cache/cache';
 import { strokeMesh } from './cache/strokeMeshCache';
 import type { DrawCommand, GroupDrawCommand } from './DrawCommand';
+import { leavesUncovered } from './effects/compositeOp';
 import { pathBox, type ScreenBox } from './paintedBounds';
 import { resolveStrokeLengths, type StrokedPathCommand } from './strokeLengths';
 import { affine, anyPath, meshPoints, rectPath, spread, type tally, type Pt } from './pbt.fixture';
@@ -81,54 +82,97 @@ export const view: fc.Arbitrary<Rect> = fc.record({
   height: fc.oneof({ weight: 1, arbitrary: fc.constant(0) }, { weight: 4, arbitrary: spread(0, 600) }),
 });
 
-/** Screen points `cmd` paints under `m`: the fill's or ribbon's vertices, an image's corners, and for a shader, which
- *  may paint anywhere, the view's center. */
-function painted(cmd: DrawCommand, m: GlMat3, rect: Rect): Pt[] {
-  if (cmd.kind === 'shader') return [{ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }];
+type Tri = readonly [Pt, Pt, Pt];
+
+/** Screen triangles `cmd` paints under `m`: the fill's or ribbon's triangles, an image's quad, and for a shader, which
+ *  may paint anywhere, a point at the view's center. */
+function painted(cmd: DrawCommand, m: GlMat3, rect: Rect): Tri[] {
+  if (cmd.kind === 'shader') {
+    const c = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    return [[c, c, c]];
+  }
   let pts: Pt[] = [];
+  let indices: ArrayLike<number> = [];
   if (cmd.kind === 'path') {
-    if (cmd.stroke) {
-      const { cmd: resolved, spaces } = resolveStrokeLengths(m, cmd as StrokedPathCommand);
-      pts = meshPoints(strokeMesh(cmd.path, resolved.stroke!, undefined, spaces));
-    } else {
-      pts = meshPoints(getMesh(cmd.path));
-    }
+    const stroked = cmd.stroke ? resolveStrokeLengths(m, cmd as StrokedPathCommand) : null;
+    const mesh = stroked?.cmd.stroke ? strokeMesh(cmd.path, stroked.cmd.stroke, undefined, stroked.spaces) : getMesh(cmd.path);
+    pts = meshPoints(mesh);
+    indices = mesh.indices;
   } else if (cmd.kind === 'image') {
     pts = [{ x: cmd.x, y: cmd.y }, { x: cmd.x + cmd.width, y: cmd.y }, { x: cmd.x + cmd.width, y: cmd.y + cmd.height }, { x: cmd.x, y: cmd.y + cmd.height }];
+    indices = [0, 1, 2, 0, 2, 3];
   }
-  return pts.map((p) => { const [x, y] = mat3.transformPoint(m, p.x, p.y); return { x, y }; });
+  const screen = pts.map((p) => { const [x, y] = mat3.transformPoint(m, p.x, p.y); return { x, y }; });
+  const tris: Tri[] = [];
+  for (let i = 0; i + 2 < indices.length; i += 3) {
+    const [a, b, c] = [screen[indices[i]], screen[indices[i + 1]], screen[indices[i + 2]]];
+    if (a && b && c) tris.push([a, b, c]);
+  }
+  return tris;
 }
 
 const E = 1e-3;
-const inBox = (p: Pt, b: ScreenBox, grow = 0): boolean =>
-  p.x > b.minX - grow + E && p.x < b.maxX + grow - E && p.y > b.minY - grow + E && p.y < b.maxY + grow - E;
+
+/** `b` shrunk by `E` a side, so a meeting along an edge or within rounding claims nothing. */
+const shrunk = (b: ScreenBox): ScreenBox => ({ minX: b.minX + E, minY: b.minY + E, maxX: b.maxX - E, maxY: b.maxY - E });
+const isEmpty = (b: ScreenBox): boolean => !(b.maxX > b.minX && b.maxY > b.minY);
+const meet = (a: ScreenBox, b: ScreenBox): ScreenBox => ({
+  minX: Math.max(a.minX, b.minX), minY: Math.max(a.minY, b.minY), maxX: Math.min(a.maxX, b.maxX), maxY: Math.min(a.maxY, b.maxY),
+});
+
+/** Whether triangle `t` and the open box `b` share a point: no axis of either separates them. */
+function triangleMeetsBox(t: Tri, b: ScreenBox): boolean {
+  if (isEmpty(b)) return false;
+  const xs = t.map((p) => p.x), ys = t.map((p) => p.y);
+  if (Math.max(...xs) <= b.minX || Math.min(...xs) >= b.maxX || Math.max(...ys) <= b.minY || Math.min(...ys) >= b.maxY) return false;
+  const corners = [[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]] as const;
+  for (const [a, c] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]] as const) {
+    const nx = c.y - a.y, ny = a.x - c.x;
+    if (nx === 0 && ny === 0) continue;
+    const along = (x: number, y: number) => nx * x + ny * y;
+    const tri = t.map((p) => along(p.x, p.y));
+    const box = corners.map(([x, y]) => along(x, y));
+    if (Math.max(...tri) <= Math.min(...box) || Math.min(...tri) >= Math.max(...box)) return false;
+  }
+  return true;
+}
+
+/** What a command under these clips can paint into: `rect`, cut by the clips around the innermost effect and grown by
+ *  how far effects spread it, then cut by every enclosing clip. Null where an effect's clips leave nothing of `rect`. */
+function reachable(rect: Rect, clips: ScreenBox[], grow: number, outer: ScreenBox[]): ScreenBox | null {
+  let region: ScreenBox = { minX: rect.x, minY: rect.y, maxX: rect.x + rect.width, maxY: rect.y + rect.height };
+  for (const c of outer) region = meet(region, c);
+  if (outer.length > 0 && isEmpty(shrunk(region))) return null;
+  let target: ScreenBox = { minX: region.minX - grow, minY: region.minY - grow, maxX: region.maxX + grow, maxY: region.maxY + grow };
+  for (const c of clips) target = meet(target, c);
+  return shrunk(target);
+}
 
 /**
- * Whether something `cmd` paints lands inside `rect`, or within `grow` of it under an effect that spreads it. A point
- * counts only inside every enclosing clip's box, and a point an effect spreads to only inside the boxes of the clips
- * around that effect. A clip around an effects group bounds its output, never the points inside: this claims less
- * than the truth, never more.
+ * Whether something `cmd` paints lands inside `rect`, or within `grow` of it under an effect that spreads it. A
+ * triangle counts only inside every enclosing clip's box, and what an effect spreads only inside the boxes of the clips
+ * around that effect. A group whose composite clears or scales the destination where it paints nothing counts wherever
+ * those boxes leave any of `rect`. A clip around an effects group bounds its output, never what is inside: this claims
+ * less than the truth, never more.
  */
 function paintsInside(
   cmd: DrawCommand, m: GlMat3, rect: Rect, dpr: number, clips: ScreenBox[] = [], grow = 0, outer: ScreenBox[] = [],
 ): boolean {
   if (cmd.kind === 'group') {
     const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
+    const within = cmd.clip ? [...clips, pathBox(cmd.clip, undefined, inner)!] : clips;
+    if (cmd.composite !== undefined && !leavesUncovered(cmd.composite)) {
+      const target = reachable(rect, within, grow, outer);
+      if (target !== null && !isEmpty(target)) return true;
+    }
     if (cmd.effects && cmd.effects.length > 0) {
       grow += cmd.effects.every((e) => e.reach !== undefined) ? cmd.effects.reduce((n, e) => n + e.reach!, 0) / dpr : Infinity;
       outer = clips;
     }
-    const within = cmd.clip ? [...clips, pathBox(cmd.clip, undefined, inner)!] : clips;
     return cmd.children.some((c) => paintsInside(c, inner, rect, dpr, within, grow, outer));
   }
-  let region: ScreenBox = { minX: rect.x, minY: rect.y, maxX: rect.x + rect.width, maxY: rect.y + rect.height };
-  for (const c of outer) {
-    region = { minX: Math.max(region.minX, c.minX), minY: Math.max(region.minY, c.minY), maxX: Math.min(region.maxX, c.maxX), maxY: Math.min(region.maxY, c.maxY) };
-  }
-  if (region.maxX - region.minX <= 2 * E || region.maxY - region.minY <= 2 * E) {
-    if (outer.length > 0) return false;
-  }
-  return painted(cmd, m, rect).some((p) => inBox(p, region, grow) && clips.every((c) => inBox(p, c)));
+  const target = reachable(rect, clips, grow, outer);
+  return target !== null && painted(cmd, m, rect).some((t) => triangleMeetsBox(t, target));
 }
 
 /** Check `out` is `cmds` with commands dropped and none reordered or changed, and that every command painting into
