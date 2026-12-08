@@ -1,5 +1,5 @@
-import { createContext, useContext, useLayoutEffect } from 'react';
-import type { EdgeCap } from '../Badge/bases/edgeProfiles';
+import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
+import type { EdgeCap, EdgeProfile } from '../Badge/bases/edgeProfiles';
 import type { BadgeSize, BadgeVariant } from '../Badge/types';
 
 /** What a {@link Powerline} row tells every segment in it. */
@@ -42,11 +42,17 @@ export function usePowerlineSegment(endCap: EdgeCap = 'flat'): PowerlineSegmentS
   const slot = useContext(PowerlineSlotContext);
   const index = slot?.index;
   const report = slot?.row.report;
+  // A function cap is reported as one stable stand-in reading the latest, so an inline profile made anew each
+  // render reports nothing new, and the row's update does not render this segment into another report.
+  const profile = useRef<EdgeProfile | null>(null);
+  const [standIn] = useState<EdgeProfile>(() => (t, d) => profile.current?.(t, d) ?? 0);
+  useLayoutEffect(() => { profile.current = typeof endCap === 'function' ? endCap : null; });
+  const reported = typeof endCap === 'function' ? standIn : endCap;
   useLayoutEffect(() => {
     if (report === undefined || index === undefined) return;
-    report(index, endCap);
+    report(index, reported);
     return () => report(index, undefined);
-  }, [report, index, endCap]);
+  }, [report, index, reported]);
   if (!slot) return null;
   const { row } = slot;
   return {

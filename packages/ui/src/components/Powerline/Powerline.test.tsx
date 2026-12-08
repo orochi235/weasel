@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { Powerline } from './Powerline';
+import { usePowerlineSegment } from './slot';
 import { Badge } from '../Badge';
 import type { EdgeCap } from '../Badge/bases/edgeProfiles';
 import * as PkgRoot from '../../index';
@@ -133,6 +134,19 @@ describe('Powerline', () => {
       <Badge variant="solid" base="powerline" baseParams={{ leftEdge: 'chevron', rightEdge: 'slant', depth: 8 }}>b</Badge>,
     );
     expect(row.querySelectorAll('.badge-fill')[1]?.getAttribute('d')).toBe(hand.querySelector('.badge-fill')?.getAttribute('d'));
+  });
+
+  it('settles a custom segment reporting an inline profile each render, its neighbor drawing that profile', () => {
+    let renders = 0;
+    function Custom() {
+      renders++;
+      usePowerlineSegment((t, d) => t * d);
+      return <span>custom</span>;
+    }
+    const { container } = render(<Powerline variant="solid"><Custom /><Badge>b</Badge></Powerline>);
+    expect(renders).toBeLessThan(5);
+    const neighbor = container.querySelector('.badge-fill')?.getAttribute('d');
+    expect(neighbor).toBe(fills([(t, d) => t * d, undefined])[1]);
   });
 
   it('accepts a custom EdgeProfile function as a cap', () => {
