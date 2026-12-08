@@ -1,8 +1,12 @@
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
 import { cleanup, render, screen } from '@testing-library/react';
+import { useRef, type ReactNode } from 'react';
 import { afterEach, expect, test } from 'vitest';
+import { lineShape, trackRun } from '@weasel-js/geom';
 import { SEGMENTS_ARC_DEFAULTS, SegmentsArcView } from '../Segmented/lab/SegmentsArcView';
+import row from './runRow.module.css';
+import { useRunText } from './runText';
 
 afterEach(cleanup);
 
@@ -51,5 +55,34 @@ test('every label on an arc is drawn along a circle concentric with it, where it
     const now = text.getBoundingClientRect();
     expect(Math.abs(now.left + now.width / 2 - (was.left + was.width / 2))).toBeLessThan(1.5);
     expect(Math.abs(now.top + now.height / 2 - (was.top + was.height / 2))).toBeLessThan(1.5);
+  }
+});
+
+const straight = trackRun(lineShape({ x: 0, y: 50 }, { x: 300, y: 50 }));
+
+/** One run item, its text bent along a straight run across a 300 × 100 root. */
+function Straight({ children }: { children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  useRunText(root, straight);
+  return (
+    <div ref={root} style={{ position: 'relative', width: 300, height: 100, fontSize: 16 }}>
+      <span className={row.item} style={{ position: 'absolute', left: 20, top: 30 }}>{children}</span>
+    </div>
+  );
+}
+
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+test("a label's generated content keeps its glyphs while its text is drawn along the run", async () => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = '[data-required]::after { content: "*"; }';
+  try {
+    render(<Straight><span data-required="">Name</span></Straight>);
+    await settle();
+    const label = document.querySelector<HTMLElement>('[data-required]')!;
+    expect(getComputedStyle(label).webkitTextFillColor).toBe(TRANSPARENT);
+    expect(getComputedStyle(label, '::after').webkitTextFillColor).not.toBe(TRANSPARENT);
+  } finally {
+    style.remove();
   }
 });

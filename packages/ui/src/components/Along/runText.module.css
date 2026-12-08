@@ -3,8 +3,11 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* A field's value is no text node, so nothing is drawn in its place. */
-[data-run-text-hides] :is(input, textarea) {
+/* Only the element's own text nodes have a copy: its generated content and its children, a field's value among them,
+ * keep their glyphs. Of no specificity, so any rule of a child's own wins. */
+:where([data-run-text-hides]) *,
+:where([data-run-text-hides])::before,
+:where([data-run-text-hides])::after {
   -webkit-text-fill-color: currentColor;
 }
 
@@ -15,5 +18,4 @@
   inline-size: 0;
   block-size: 0;
   pointer-events: none;
-  -webkit-text-fill-color: currentColor;
 }
