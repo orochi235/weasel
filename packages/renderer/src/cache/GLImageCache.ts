@@ -148,7 +148,7 @@ export class GLImageCache {
     this.mipped.delete(key);
   }
 
-  /** Delete every texture this cache uploaded, forget them, and stop answering
+  /** Delete every texture this cache uploaded, forget them, and, until it uploads again, stop answering
    *  {@link releaseImageSource} and {@link maxImageTextureSide}. Idempotent. */
   dispose(): void {
     for (const tex of this.textures) this.gpu.deleteTexture(tex);
@@ -182,6 +182,8 @@ export class GLImageCache {
 
     this.map.set(key, tex);
     this.textures.add(tex);
+    // A disposed cache uploading again answers the module-level queries again.
+    live.add(this.ref);
     this.finalizer.register(key, tex, key);
     return tex;
   }
