@@ -60,3 +60,14 @@ describe('a WebGPU target emptied while a pass draws into it', () => {
     gpu.endPass();
   });
 });
+
+describe('a WebGPU target whose color is mipmapped', () => {
+  it('counts every level its color holds in its bytes', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 256, height: 256 });
+    gpu.generateMipmaps(target.color!);
+    gpu.writeTexture(target.color!, { width: 256, height: 256, data: new Uint8Array(256 * 256 * 4) });
+    expect(target.bytes).toBe(349524);
+  });
+});
