@@ -1,5 +1,5 @@
 import type { SerializedScene } from '@weasel-js/core';
-import { toShape, type WorldRect, worldToFrac } from './frac';
+import { boundsOf, toShape, type WorldRect, worldToFrac } from './frac';
 import type { AnnotationData, FracPoint, FracRect } from './types';
 
 /** Where a mark's vertices sit in its own bounds, from points in the content
@@ -11,6 +11,18 @@ export function shapeFor(
 ): readonly FracPoint[] | undefined {
   if (!points || kind === 'point') return undefined;
   return toShape(points, frac);
+}
+
+/** The bounds a mark of `kind` takes from a write's `frac`, else from the `points` it gives, else none. A point's
+ *  are zero-size at its position: `frac`'s corner, or its first point. */
+export function boundsFor(
+  kind: AnnotationData['kind'],
+  frac: FracRect | undefined,
+  points: readonly FracPoint[] | undefined,
+): FracRect | null {
+  if (kind !== 'point') return frac ?? (points ? boundsOf(points) : null);
+  const at = frac ?? points?.[0];
+  return at ? { x: at.x, y: at.y, width: 0, height: 0 } : null;
 }
 
 export type SerializedMarks = SerializedScene<AnnotationData, 'marks', WorldRect>;

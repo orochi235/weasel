@@ -1,10 +1,10 @@
 import { asNodeId } from '@weasel-js/core';
-import { boundsOf, fracToWorld, worldToFrac } from './frac';
+import { fracToWorld, worldToFrac } from './frac';
 import { markDataFrom } from './markData';
 import { markIdOf } from './markId';
 import type { FoundMark } from './markReads';
 import type { MarkPose, MarkScene } from './markScenes';
-import { settledMarkData, shapeFor } from './markShape';
+import { boundsFor, settledMarkData, shapeFor } from './markShape';
 import { seenValues } from './staleness';
 import type { AnnotationsApi, AnnotationTargetInfo } from './types';
 
@@ -43,7 +43,7 @@ export function createMarkWrites(o: MarkWritesOptions): MarkWrites {
     add(init, config) {
       const target = o.targetOf(init.target);
       // Unrounded: the scene holds world units, and 4dp of a long target's side is whole units. Reads round.
-      const frac = init.frac;
+      const frac = boundsFor(init.kind, init.frac, undefined) ?? init.frac;
       const shape = shapeFor(init.kind, init.points, frac);
       const data = markDataFrom(init, shape, seenValues(config, target?.positionDependsOn ?? []));
       // Placed before the scene opens, so a target with no content box throws without leaving an empty scene.
@@ -57,7 +57,7 @@ export function createMarkWrites(o: MarkWritesOptions): MarkWrites {
       if (!found) return;
       const { frac: fracPatch, points, ...meaning } = patch;
       const nid = asNodeId(found.node.id);
-      const frac = fracPatch ?? (points ? boundsOf(points) : null);
+      const frac = boundsFor(found.node.data.kind, fracPatch, points);
       // Only a move needs the content box: a title or a color lands whatever the target's size.
       const content = frac ? contentOf(found.target) : o.contentOf(found.target);
       const bounds = frac ?? worldToFrac(found.node.pose as MarkPose, content);

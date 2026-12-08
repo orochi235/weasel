@@ -38,3 +38,16 @@ it("keeps a mark's rotation when its bounds move", () => {
   store.update(id, { frac: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 } });
   expect(scene.get(node)?.pose).toMatchObject({ x: 100, y: 50, rotation: 0.5 });
 });
+
+it('keeps a point zero-size at its first point when updated with several', () => {
+  const store = storeOn({ width: 100, height: 100 });
+  const id = store.add({ target: 't', kind: 'point', frac: { x: 0.2, y: 0.2, width: 0.3, height: 0.3 } });
+  expect(store.get(id)?.frac).toEqual({ x: 0.2, y: 0.2, width: 0, height: 0 });
+  store.update(id, {
+    points: [
+      { x: 0.1, y: 0.4 },
+      { x: 0.5, y: 0.5 },
+    ],
+  });
+  expect(store.get(id)?.frac).toEqual({ x: 0.1, y: 0.4, width: 0, height: 0 });
+});
