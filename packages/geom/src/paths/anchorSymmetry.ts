@@ -39,6 +39,10 @@ export function anchorSymmetries(set: AnchorSet, group: readonly Affine[], toler
     .filter((s): s is AnchorSymmetry => s !== null);
 }
 
+function linear(m: Affine, d: Point): Point {
+  return { x: m[0] * d.x + m[2] * d.y, y: m[1] * d.x + m[3] * d.y };
+}
+
 /**
  * `d` averaged over every transform in `syms` that fixes what `fixes` names,
  * and the identity: the part of the move that keeps it where those transforms
