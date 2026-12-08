@@ -79,6 +79,13 @@ describe('pack', () => {
     expect(xy(got.poses, ['b', 'c', 'd'])).toEqual([[0, 0], [0, 40], [40, 40]]);
   });
 
+  it('takes a batch of arrivals that fits only when an earlier one gives up its nearest index', () => {
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 10, height: 2 } };
+    const children = [rect('A', 0, 0, 1, 1), rect('B', 1, 0, 2, 1), rect('C', 0, 0, 8, 1), rect('D', 0, 100, 9, 1)];
+    const got = pack<P>().arrive!(box, children, new Set(['C', 'D']));
+    expect(got && xy(got.poses, ['D', 'A', 'C', 'B'])).toEqual([[0, 0], [9, 0], [0, 1], [8, 1]]);
+  });
+
   it('grows the container to its content and gives the height back', () => {
     const growing = pack<P>({ gap: 5, overflow: 'grow', minHeight: 30 });
     const full = [rect('a', 10, 20, 100, 30), rect('b', 10, 55, 100, 25)];
