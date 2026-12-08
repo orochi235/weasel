@@ -149,13 +149,25 @@ export function createTexture(
   host: ResourceHost, format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData,
 ): WgpuTexture {
   const { width, height } = textureSize(data);
-  const gpu = gpuTexture(host.device, format, width, height);
-  const texture: WgpuTexture = {
+  const gpu = createFilledTexture(host, format, width, height, 1, data);
+  return {
     kind: 'texture', id: nextTextureId++, format, gpu, view: gpu.createView(), width, height, mipLevels: 1,
     mipmapped: false, sampling, version: 0, usedIn: -1, deleted: false,
   };
-  upload(host, texture, data);
-  return texture;
+}
+
+/** A new GPU texture holding `data`, destroyed at once if the upload throws (a tainted image), since nothing holds it. */
+function createFilledTexture(
+  host: ResourceHost, format: GpuTextureFormat, width: number, height: number, levels: number, data: GpuTextureData,
+): GPUTexture {
+  const gpu = gpuTexture(host.device, format, width, height, levels);
+  try {
+    upload(host, gpu, format, width, height, data);
+  } catch (err) {
+    gpu.destroy();
+    throw err;
+  }
+  return gpu;
 }
 
 /** Point `texture` at a new GPU texture, retiring the old one. */
@@ -171,26 +183,26 @@ export function replaceTexture(host: ResourceHost, texture: WgpuTexture, gpu: GP
   texture.usedIn = -1;
 }
 
-function upload(host: ResourceHost, texture: WgpuTexture, data: GpuTextureData): void {
-  const { width, height } = texture;
+function upload(host: ResourceHost, gpu: GPUTexture, format: GpuTextureFormat, width: number, height: number,
+  data: GpuTextureData): void {
   if ('source' in data) {
     host.device.queue.copyExternalImageToTexture(
       { source: data.source as GPUCopyExternalImageSource },
-      { texture: texture.gpu, premultipliedAlpha: data.premultiply },
+      { texture: gpu, premultipliedAlpha: data.premultiply },
       [width, height],
     );
   } else if (data.data) {
-    writeRegion(host, texture, 0, 0, width, height, data.data);
+    writeRegion(host, gpu, format, 0, 0, width, height, data.data);
   }
 }
 
-function writeRegion(host: ResourceHost, texture: WgpuTexture, x: number, y: number, width: number, height: number,
-  data: ArrayBufferView): void {
+function writeRegion(host: ResourceHost, gpu: GPUTexture, format: GpuTextureFormat, x: number, y: number, width: number,
+  height: number, data: ArrayBufferView): void {
   if (width === 0 || height === 0) return;
   const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   host.device.queue.writeTexture(
-    { texture: texture.gpu, origin: [x, y] }, bytes,
-    { bytesPerRow: width * TEXEL_BYTES[texture.format], rowsPerImage: height }, [width, height],
+    { texture: gpu, origin: [x, y] }, bytes,
+    { bytesPerRow: width * TEXEL_BYTES[format], rowsPerImage: height }, [width, height],
   );
 }
 
@@ -210,19 +222,21 @@ export function sampleMips(texture: WgpuTexture): void {
   texture.version++;
 }
 
+/** Replace `texture`'s image; one that throws (a tainted image) leaves the texture as it was. */
 export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
   const resized = width !== texture.width || height !== texture.height;
   // GL's texImage2D of null leaves the texture empty, and a fresh one is.
   const empty = !('source' in data) && data.data === null;
-  if (resized || empty) {
-    const levels = resized ? 1 : texture.mipLevels;
-    replaceTexture(host, texture, gpuTexture(host.device, texture.format, width, height, levels), width, height, levels);
-  } else {
+  if (!resized && !empty) {
     host.beforeWrite(texture);
+    upload(host, texture.gpu, texture.format, width, height, data);
     dropMips(texture);
+    return;
   }
-  if (!empty) upload(host, texture, data);
+  const levels = resized ? 1 : texture.mipLevels;
+  const gpu = createFilledTexture(host, texture.format, width, height, levels, data);
+  replaceTexture(host, texture, gpu, width, height, levels);
 }
 
 export function writeSubTexture(host: ResourceHost, texture: WgpuTexture, x: number, y: number, width: number,
@@ -230,7 +244,7 @@ export function writeSubTexture(host: ResourceHost, texture: WgpuTexture, x: num
   checkTextureWrite(texture, texture.format, x, y, width, height, data);
   host.beforeWrite(texture);
   dropMips(texture);
-  writeRegion(host, texture, x, y, width, height, data);
+  writeRegion(host, texture.gpu, texture.format, x, y, width, height, data);
 }
 
 /** A sampler for each sampling, made once. Without mipmaps a sampler reads
