@@ -1,5 +1,6 @@
 import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { isAuto } from './auto';
 
 /**
  * Reading and writing a config tree by dotted path. A schema's leaves address
@@ -53,9 +54,12 @@ export function copyTree<T>(value: T, copies = new Map<object, unknown>()): T {
   const seen = copies.get(value);
   if (seen !== undefined) return seen as T;
   if (Array.isArray(value)) {
+    // Sized up front and filled by own index, so a hole stays a hole.
     const out: unknown[] = [];
+    out.length = value.length;
     copies.set(value, out);
-    for (const v of value) out.push(copyTree(v, copies));
+    for (let i = 0; i < value.length; i += 1)
+      if (Object.hasOwn(value, i)) out[i] = copyTree(value[i], copies);
     return out as T;
   }
   const out: Record<string, unknown> = {};
@@ -73,7 +77,10 @@ function writeIn(node: unknown, segments: readonly string[], value: unknown): un
     return out;
   }
   const base = isRecord(node) ? node : {};
-  return { ...base, [head]: rest.length === 0 ? value : writeIn(ownAt(base, head), rest, value) };
+  return {
+    ...base,
+    [head]: rest.length === 0 ? value : writeIn(ownAt(base, head), rest, value),
+  };
 }
 
 /** A copy of `config` with `value` written at a dotted path. Every record and
@@ -91,15 +98,49 @@ export function withConfigValueAt<T>(config: T, path: string, value: unknown): T
  * the branch arrives at its defaults instead of `undefined`, and a key the
  * defaults no longer mention is kept rather than dropped, so nothing is lost
  * to a schema change the author has not finished making.
+ *
+ * Given the `schema` the config is of, the fill descends only through its
+ * groups and object leaves: any other leaf's stored value, a map's or a
+ * list's, is kept whole, so an entry the user removed stays removed, and an
+ * object leaf holding a value that is not a record (`AUTO`) keeps it.
  */
-export function fillConfigDefaults<T>(stored: unknown, defaults: T): T {
-  if (!isRecord(defaults)) return (stored === undefined ? defaults : stored) as T;
+export function fillConfigDefaults<T>(stored: unknown, defaults: T, schema?: PrefGroup): T {
+  return fillIn(stored, defaults, schema, new Map()) as T;
+}
+
+type FillNode = PrefLeaf | PrefGroup | undefined;
+
+function fillIn(
+  stored: unknown,
+  defaults: unknown,
+  node: FillNode,
+  filling: Map<object, unknown>,
+): unknown {
+  if (!isRecord(defaults) || !fillsWithin(node, stored))
+    return stored === undefined ? defaults : stored;
+  // A record already being filled further up is a cycle in the defaults: close it rather than follow it.
+  const open = filling.get(defaults);
+  if (open !== undefined) return stored === undefined ? open : stored;
   const base = isRecord(stored) ? stored : {};
   const out: Record<string, unknown> = { ...base };
+  filling.set(defaults, out);
+  const children =
+    node !== undefined && 'children' in node ? (node.children as SchemaChildren) : undefined;
   for (const [key, value] of Object.entries(defaults)) {
-    setOwn(out, key, fillConfigDefaults(ownAt(base, key), value));
+    const child = children && childAt(children, key);
+    setOwn(out, key, fillIn(ownAt(base, key), value, child, filling));
   }
-  return out as T;
+  filling.delete(defaults);
+  return out;
+}
+
+/** Whether a fill goes inside the value at `node`: a group's, or an object leaf's holding a record or nothing. With
+ *  no schema there, any record, and nothing that holds a value of its own such as `AUTO`. */
+function fillsWithin(node: FillNode, stored: unknown): boolean {
+  const unset = stored === undefined || isRecord(stored);
+  if (node === undefined) return unset || !isAuto(stored);
+  if (!('kind' in node)) return true;
+  return node.kind === 'object' && unset;
 }
 
 /** A node in a resolved schema tree, by dotted path: a group's key and an
@@ -116,6 +157,16 @@ export function schemaNodeAt(group: PrefGroup, path: string): PrefLeaf | PrefGro
 }
 
 type SchemaChildren = Record<string, PrefLeaf | PrefGroup | PrefSection>;
+
+/** The node keyed `key` under `node`, a group's child or a member of a section there; none under a leaf. */
+export function schemaChildAt(
+  node: PrefLeaf | PrefGroup | undefined,
+  key: string,
+): PrefLeaf | PrefGroup | undefined {
+  return node !== undefined && 'children' in node
+    ? childAt(node.children as SchemaChildren, key)
+    : undefined;
+}
 
 /** The node keyed `key` among `children`, or among the members of a section there, at any depth. */
 function childAt(children: SchemaChildren, key: string): PrefLeaf | PrefGroup | undefined {

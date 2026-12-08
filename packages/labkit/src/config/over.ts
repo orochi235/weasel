@@ -1,6 +1,12 @@
-import { type PrefGroup, type PrefSection, prefReader, prefSchemaHolding } from '@weasel-js/prefs';
+import {
+  type PrefGroup,
+  type PrefLeaf,
+  type PrefSection,
+  prefReader,
+  prefSchemaHolding,
+} from '@weasel-js/prefs';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { isRecord, ownAt, setOwn, withConfigValueAt } from './path';
+import { isRecord, ownAt, schemaChildAt, setOwn, withConfigValueAt } from './path';
 import type { ResolvedConfig } from './types';
 
 /**
@@ -47,24 +53,30 @@ export function useLabOverValues(): Readonly<Record<string, unknown>> {
 }
 
 /** A trial's config with the lab's `over` values beside it, the trial's own winning wherever it holds the key,
- *  even as `undefined`, a cleared value: the one record a panel drawn over another schema reads both from. */
+ *  even as `undefined`, a cleared value: the one record a panel drawn over another schema reads both from.
+ *  `over`, that schema, keeps a value of a leaf that is not an object (a map, a list) whole, as the trial holds it. */
 export function withOverValues(
   config: unknown,
   values: Readonly<Record<string, unknown>>,
+  over?: PrefGroup | PrefSection,
 ): Record<string, unknown> {
-  return beside(isRecord(config) ? config : {}, values) as Record<string, unknown>;
+  const schema = over !== undefined && 'children' in over ? over : undefined;
+  return beside(isRecord(config) ? config : {}, values, schema) as Record<string, unknown>;
 }
 
 function beside(
   own: Record<string, unknown>,
   lab: Record<string, unknown>,
+  node: PrefLeaf | PrefGroup | undefined,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...own };
   for (const [key, value] of Object.entries(lab)) {
     if (!Object.hasOwn(own, key)) setOwn(out, key, value);
     else {
       const held = ownAt(own, key);
-      if (isRecord(held) && isRecord(value)) setOwn(out, key, beside(held, value));
+      const child = schemaChildAt(node, key);
+      const within = child === undefined || !('kind' in child) || child.kind === 'object';
+      if (within && isRecord(held) && isRecord(value)) setOwn(out, key, beside(held, value, child));
     }
   }
   return out;

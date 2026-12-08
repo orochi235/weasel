@@ -1,7 +1,9 @@
-import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { freshId } from '@weasel-js/registry';
+import { boundAction } from './boundAction';
 import { headingLeaf } from './headingLeaf';
 import { configValueAt, ownAt, setOwn } from './path';
+import { addressRail, railPathMap, railPathsOf, withScopesMapped } from './railAddresses';
 import { bareGroup, type ConfigVerdict, configVerdict } from './railConditions';
 import type { ResolvedConfig } from './types';
 import { isRowVisible } from './visible';
@@ -19,10 +21,14 @@ export interface SectionTree {
   /** The rail's schema. Top-level children are the schema's root sections,
    *  followed by any root node no section claimed. */
   group: PrefGroup;
-  /** `config` renested to mirror `group` — the value tree `PrefsForm` takes. */
+  /** `config` renested to mirror `group` — the value tree `PrefsForm` takes. `group` and `values` name each other's
+   *  paths as the rail draws them: an alias's target and a split value's selector. */
   values: Record<string, unknown>;
   /** The config path a path within `group` stands for. */
   pathAt: (railPath: string) => string;
+  /** The config value a value the form writes stands for: a split value keyed by a selector's rail path is keyed by
+   *  its config path. Write it at `pathAt` of the path the form wrote. */
+  configValueFor: (value: unknown) => unknown;
   /** The paths within `group` an `enableIf` disables, judged against the
    *  config: of leaves, of groups, and of fields inside a leaf, named as
    *  `applyPrefConditions` names them. Pass it as `PrefsForm`'s `disabledPaths`.
@@ -53,14 +59,16 @@ function markHeading(
 }
 
 /** A section label as an object key: no dots, since a dotted path is how every
- *  caller addresses a node, and a label is free to hold one. */
+ *  caller addresses a node, and a label is free to hold one; and never all
+ *  digits, since an integer key is enumerated ahead of every other and would
+ *  move the section out of its place. */
 function slugOf(label: string, taken: ReadonlySet<string>): string {
   const base =
     label
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'section';
-  return freshId(base, taken, { from: 2, bare: true });
+  return freshId(/^\d+$/.test(base) ? `section-${base}` : base, taken, { from: 2, bare: true });
 }
 
 /** A subtree with everything `showIf` or `hidden` rules out cut away, or null
@@ -77,7 +85,7 @@ function prune(
   config: Record<string, unknown>,
   showHidden: boolean,
   nested: Set<string>,
-  verdict: ConfigVerdict,
+  rowAt: ConfigVerdict['rowAt'],
 ): { group: PrefGroup; values: Record<string, unknown> } | null {
   const children: PrefGroup['children'] = {};
   const values: Record<string, unknown> = {};
@@ -85,11 +93,11 @@ function prune(
     const path = at === '' ? key : `${at}.${key}`;
     if (!isRowVisible(resolved, path, config, showHidden, resolved.over)) continue;
     if (isPrefLeaf(child)) {
-      setOwn(children, key, verdict.rowAt(path, child));
+      setOwn(children, key, rowAt(path, child));
       setOwn(values, key, configValueAt(config, path));
       continue;
     }
-    const kept = prune(resolved, child, path, config, showHidden, nested, verdict);
+    const kept = prune(resolved, child, path, config, showHidden, nested, rowAt);
     if (!kept) continue;
     setOwn(children, key, kept.group);
     setOwn(values, key, kept.values);
@@ -100,15 +108,16 @@ function prune(
     .filter((p) => !sectioned.has(p));
   if (group.name !== '' && group.as !== 'fragment')
     markHeading(resolved, group.name, loose, at, children);
-  const taken = new Set(Object.keys(children));
+  // Every key and every section's slug is taken whether or not it is showing, so a slug never moves as others hide.
+  const taken = new Set(Object.keys(group.children));
   for (const section of resolved.sections) {
     if (section.at !== at || at === '') continue;
+    const slug = slugOf(section.label, taken);
+    taken.add(slug);
     const keys = section.paths
       .map((p) => p.slice(at.length + 1))
       .filter((k) => Object.hasOwn(children, k));
     if (keys.length === 0) continue;
-    const slug = slugOf(section.label, taken);
-    taken.add(slug);
     nested.add(`${at}|${slug}`);
     // In place of its first member, so the subsection keeps the schema's order.
     const sectionChildren: PrefGroup['children'] = {};
@@ -142,6 +151,13 @@ function replace<V>(target: Record<string, V>, from: Record<string, V>): void {
   for (const [k, v] of Object.entries(from)) setOwn(target, k, v);
 }
 
+/** The writer an action drawn by a `sectionTree` given none is handed: one that says what is missing when used. */
+function unwritable(path: string): never {
+  throw new Error(
+    `[labkit] an action wrote "${path}", but sectionTree was given no setConfig to write it with`,
+  );
+}
+
 /**
  * Turn a resolved schema's root sections into the top level of a `PrefGroup`,
  * for `PrefsForm`'s rail layout.
@@ -150,11 +166,15 @@ function replace<V>(target: Record<string, V>, from: Record<string, V>): void {
  * indented rail item; a section naming a leaf drops it loose into the
  * section's own pane. A section declared inside a group becomes a group
  * inside it, which the pane draws as a headed subsection.
+ *
+ * An action's `run` is handed its config path, `config`, and `setConfig`, as
+ * the panel hands them; one run with no `setConfig` given throws on writing.
  */
 export function sectionTree(
   resolved: ResolvedConfig,
   config: Record<string, unknown>,
   showHidden = false,
+  setConfig: (path: string, value: unknown) => void = unwritable,
 ): SectionTree {
   const children: PrefGroup['children'] = {};
   const values: Record<string, unknown> = {};
@@ -162,12 +182,18 @@ export function sectionTree(
   const claimed = new Set<string>();
   const nested = new Set<string>();
   const verdict = configVerdict(resolved, config);
+  // An action runs as the panel runs it: told its config path, the config, and its writer.
+  const rowAt = (path: string, leaf: PrefLeaf): PrefLeaf =>
+    boundAction(verdict.rowAt(path, leaf), config, setConfig, path);
   // A root node no section claims stays loose under its own key, so no section's slug may take it.
   const sectioned = new Set(resolved.sections.flatMap((s) => (s.at === '' ? s.paths : [])));
   const rootKeys = Object.keys(resolved.group.children).filter((k) => !sectioned.has(k));
 
   for (const section of resolved.sections) {
     if (section.at !== '') continue;
+    // Taken before what the section shows is known, so hiding one section never hands its slug to the next.
+    const slug = slugOf(section.label, new Set([...slugs, ...rootKeys]));
+    slugs.add(slug);
     const kept: PrefGroup['children'] = {};
     const held: Record<string, unknown> = {};
     for (const path of section.paths) {
@@ -177,19 +203,19 @@ export function sectionTree(
         | undefined;
       if (!child || !isRowVisible(resolved, path, config, showHidden, resolved.over)) continue;
       if (isPrefLeaf(child)) {
-        setOwn(kept, path, verdict.rowAt(path, child));
+        setOwn(kept, path, rowAt(path, child));
         setOwn(held, path, configValueAt(config, path));
       } else {
-        const subtree = prune(resolved, child, path, config, showHidden, nested, verdict);
+        const subtree = prune(resolved, child, path, config, showHidden, nested, rowAt);
         if (!subtree) continue;
-        setOwn(kept, path, subtree.group);
+        // A top-level group is a page unless it says otherwise; one level down it is a section unless it says so.
+        const { as } = subtree.group;
+        setOwn(kept, path, as === undefined ? { ...subtree.group, as: 'page' } : subtree.group);
         setOwn(held, path, subtree.values);
       }
     }
     if (Object.keys(kept).length === 0) continue;
     markHeading(resolved, section.label, section.paths, '', kept);
-    const slug = slugOf(section.label, new Set([...slugs, ...rootKeys]));
-    slugs.add(slug);
     setOwn(children, slug, { name: section.label, children: kept });
     setOwn(values, slug, held);
   }
@@ -200,10 +226,10 @@ export function sectionTree(
     if (claimed.has(key) || !isRowVisible(resolved, key, config, showHidden, resolved.over))
       continue;
     if (isPrefLeaf(child)) {
-      setOwn(children, key, verdict.rowAt(key, child));
+      setOwn(children, key, rowAt(key, child));
       setOwn(values, key, configValueAt(config, key));
     } else {
-      const subtree = prune(resolved, child, key, config, showHidden, nested, verdict);
+      const subtree = prune(resolved, child, key, config, showHidden, nested, rowAt);
       if (!subtree) continue;
       setOwn(children, key, subtree.group);
       setOwn(values, key, subtree.values);
@@ -221,35 +247,17 @@ export function sectionTree(
     }
     return out.join('.');
   };
-  return { group, values, pathAt, disabledPaths: railPaths(verdict.disabled, group, pathAt) };
-}
-
-/** `paths`, config paths, as paths within `group`: each under the node drawn
- *  for the longest of its prefixes, which for a field is its leaf. */
-function railPaths(
-  paths: ReadonlySet<string>,
-  group: PrefGroup,
-  pathAt: (railPath: string) => string,
-): ReadonlySet<string> {
-  // Parents first, so a section's group, which stands for its parent's config path, never claims it.
-  const drawn = new Map<string, string>();
-  const visit = (node: PrefGroup, at: string): void => {
-    for (const [key, child] of Object.entries(node.children)) {
-      const rail = at === '' ? key : `${at}.${key}`;
-      const config = pathAt(rail);
-      if (!drawn.has(config)) drawn.set(config, rail);
-      if (!isPrefLeaf(child)) visit(child, rail);
-    }
+  const toRail = railPathMap(group, pathAt);
+  addressRail(group, values, toRail);
+  const toConfig = (railPath: string): string | undefined => {
+    const config = pathAt(railPath);
+    return toRail(config) === railPath ? config : undefined;
   };
-  visit(group, '');
-  const out = new Set<string>();
-  for (const path of paths) {
-    for (let at = path; at !== ''; at = at.includes('.') ? at.slice(0, at.lastIndexOf('.')) : '') {
-      const rail = drawn.get(at);
-      if (rail === undefined) continue;
-      out.add(rail + path.slice(at.length));
-      break;
-    }
-  }
-  return out;
+  return {
+    group,
+    values,
+    pathAt,
+    configValueFor: (value) => withScopesMapped(value, toConfig),
+    disabledPaths: railPathsOf(verdict.disabled, toRail),
+  };
 }

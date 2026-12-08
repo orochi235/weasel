@@ -134,4 +134,23 @@ describe('sectionTree enableIf', () => {
       all: [{ from: 'item', path: 'mode', is: 'hold' }, { any: [] }],
     });
   });
+  it('asks no enableIf function under a group its showIf hides', () => {
+    type Picked = { selected: { locked: boolean } | undefined };
+    // Throws on a config with nothing selected, which only the group's showIf keeps it from seeing.
+    const locked = (c: Record<string, unknown>) =>
+      (c as { selected: { locked: boolean } }).selected.locked;
+    const resolved = resolveConfigSchema(
+      f.schema({
+        record: f
+          .group({
+            note: f.string('').enableIf((c) => !locked(c)),
+          })
+          .showIf((c) => (c as Picked).selected !== undefined)
+          .section('Record'),
+      }),
+    );
+    expect(() => sectionTree(resolved, { record: { note: '' } })).not.toThrow();
+    const held = sectionTree(resolved, { selected: { locked: true }, record: { note: '' } });
+    expect([...held.disabledPaths]).toEqual(['record.record.note']);
+  });
 });

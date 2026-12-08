@@ -5,6 +5,7 @@ import {
   type PrefLeaf,
   type PrefSchemaConditionProblem,
   type PrefSection,
+  resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
 import { isDev } from '@weasel-js/react';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
@@ -80,7 +81,9 @@ export function resolveConfigSchema<TC>(
     chain: [...rules, ...builtinRules],
   };
   const shape = resolveShape(schema.nodes, '', '', sink);
-  const group = schema.admitted?.length ? { ...shape, admits: schema.admitted } : shape;
+  // Every test reads from the root, so a reader of the returned tree needs no group to read one against.
+  const rooted = resolvePrefGroupConditions(shape);
+  const group = schema.admitted?.length ? { ...rooted, admits: schema.admitted } : rooted;
   const said = ({ field, at, problem }: PrefSchemaConditionProblem) =>
     `[labkit] ${field} of "${at}": ${problem}`;
   const drawnOver = over ?? schema.over;
@@ -112,6 +115,9 @@ function resolveShape(shape: ConfigShape, at: string, name: string, sink: Sink):
 
   for (const [key, entry] of Object.entries(shape)) {
     const path = at === '' ? key : `${at}.${key}`;
+    // A config is read and written by dotted path, so a dotted key names a value no path can reach.
+    if (key.includes('.'))
+      throw new Error(`[labkit] config key "${path}" contains "."; a key is one path segment`);
     setOwn(children, key, resolveEntry(entry, key, path, sink));
 
     const { section, showIf: predicate, enableIf } = entry.options;

@@ -1510,6 +1510,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-08 (my call, scour fix 394): an action drawn by labkit's `sectionTree` called with no `setConfig` throws
+  when its `run` writes, naming the path, rather than the write going nowhere. Its `run` still gets the config and its
+  config path, so an action that only reads works without one.
 - 2026-12-07 (my call, scour fix 367): a loupe's `onLens` replaced while a lens is up is told null and nothing after,
   and the replacement is told the lens that shows (the same object), so the drawing moves to its new owner. An inline
   `onLens` that changes on each parent render is told null and the lens again each time; a host keeping derived state

@@ -9,7 +9,12 @@ const over: PrefGroup = {
     view: {
       name: 'View',
       children: {
-        grid: { kind: 'boolean', name: 'Show grid', description: '', default: true } as PrefLeaf,
+        grid: {
+          kind: 'boolean',
+          name: 'Show grid',
+          description: '',
+          default: true,
+        } as PrefLeaf,
       },
     },
   },
@@ -33,5 +38,21 @@ describe('withOverValues', () => {
     expect(Object.hasOwn(out, 'size')).toBe(true);
     expect(out.size).toBeUndefined();
     expect(out.view).toEqual({ a: 1, b: 3 });
+  });
+
+  it('keeps a leaf that is not an object whole, as the trial holds it', () => {
+    const schema: PrefGroup = {
+      name: 'Preferences',
+      children: {
+        colors: {
+          kind: 'map',
+          name: 'Colors',
+          description: '',
+          default: {},
+        } as unknown as PrefLeaf,
+      },
+    };
+    const out = withOverValues({ colors: { a: 'red' } }, { colors: { b: 'blue' } }, schema);
+    expect(out.colors).toEqual({ a: 'red' });
   });
 });
