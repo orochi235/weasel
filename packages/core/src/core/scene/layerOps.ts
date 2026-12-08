@@ -55,7 +55,9 @@ export function registerLayerOps<TData, TLayer extends string, TPose>(
     rebuildLayerIndex();
   }
   function takeLayer(id: TLayer): void {
-    state.layers.splice(requireLayerIndex(id), 1);
+    const at = requireLayerIndex(id);
+    for (const n of state.nodes.values()) if (n.layer === id) throw new Error(`Scene: cannot remove layer "${id}" while node "${n.id}" is on it`);
+    state.layers.splice(at, 1);
     rebuildLayerIndex();
   }
 

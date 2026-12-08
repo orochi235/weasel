@@ -36,6 +36,15 @@ describe('layer ops replayed onto a drifted stack', () => {
     expect(ids(s)).toEqual(['main', 'x']);
   });
 
+  it('kit:removeLayer throws for a layer a node still sits on', () => {
+    const s = make();
+    s.addLayer({ id: 'x', name: 'x' });
+    const id = s.add({ kind: 'mark', layer: 'x', pose: { x: 0, y: 0, width: 1, height: 1 }, data: null });
+    expect(() => s.replay([{ name: 'kit:removeLayer', args: { record: userRecord('x'), index: 1 } }])).toThrow(/while node/);
+    expect(ids(s)).toEqual(['main', 'x']);
+    expect(s.get(id)?.layer).toBe('x');
+  });
+
   it("kit:removeLayer's undo throws on a layer id the scene already holds", () => {
     const s = make();
     s.addLayer({ id: 'x', name: 'x' });
