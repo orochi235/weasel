@@ -38,6 +38,11 @@ interface DrawnRecord {
  *  textures with it. */
 const live = new Set<WeakRef<GLImageCache>>();
 
+/** Drop the refs of collected caches, so `live` is bounded by the caches alive rather than by every one made. */
+function pruneLive(): void {
+  for (const ref of live) if (ref.deref() === undefined) live.delete(ref);
+}
+
 function* liveCaches(): Generator<GLImageCache> {
   for (const ref of live) {
     const cache = ref.deref();
@@ -98,6 +103,7 @@ export class GLImageCache {
     this.finalizer = new FinalizationRegistry<GpuTexture>((tex) => {
       if (this.textures.delete(tex)) this.pendingDeletes.push(tex);
     });
+    pruneLive();
     live.add(this.ref);
   }
 
