@@ -44,18 +44,21 @@ export interface PrefTest {
   below?: number;
   atLeast?: number;
   atMost?: number;
+  all?: never;
+  any?: never;
+  not?: never;
 }
 
 /** Where a test's path is read from, when not from the schema root. */
 export type PrefConditionFrom = 'item' | 'group';
 
 /** A condition a schema node holds in `showIf` or `enableIf`. An empty `all`
- *  holds and an empty `any` does not. */
+ *  holds and an empty `any` does not. Each form holds its own keys alone, as {@link isPrefCondition} requires. */
 export type PrefCondition =
   | PrefTest
-  | { all: readonly PrefCondition[] }
-  | { any: readonly PrefCondition[] }
-  | { not: PrefCondition };
+  | ({ all: readonly PrefCondition[]; any?: never; not?: never } & Partial<Record<Exclude<keyof PrefTest, 'all' | 'any' | 'not'>, never>>)
+  | ({ any: readonly PrefCondition[]; all?: never; not?: never } & Partial<Record<Exclude<keyof PrefTest, 'all' | 'any' | 'not'>, never>>)
+  | ({ not: PrefCondition; all?: never; any?: never } & Partial<Record<Exclude<keyof PrefTest, 'all' | 'any' | 'not'>, never>>);
 
 /** Reads the value a test compares: at `path` from the schema root, or with `from`, from the entry being drawn. */
 export type PrefConditionReader = (path: string, from?: PrefConditionFrom) => unknown;
@@ -131,9 +134,9 @@ function testHolds(test: PrefTest, held: unknown): boolean {
 
 /** Whether `condition` holds, given the value `read` finds at each path it names. */
 export function prefConditionHolds(condition: PrefCondition, read: PrefConditionReader): boolean {
-  if ('all' in condition) return condition.all.every((part) => prefConditionHolds(part, read));
-  if ('any' in condition) return condition.any.some((part) => prefConditionHolds(part, read));
-  if ('not' in condition) return !prefConditionHolds(condition.not, read);
+  if (condition.all !== undefined) return condition.all.every((part) => prefConditionHolds(part, read));
+  if (condition.any !== undefined) return condition.any.some((part) => prefConditionHolds(part, read));
+  if (condition.not !== undefined) return !prefConditionHolds(condition.not, read);
   if (condition.from === 'group') warnUnresolved(condition.path);
   return testHolds(condition, read(condition.path, condition.from));
 }
@@ -167,9 +170,9 @@ export function prefIsEnabled(node: { enableIf?: PrefCondition }, read: PrefCond
 export function prefConditionPaths(condition: PrefCondition, from?: PrefConditionFrom): string[] {
   const out = new Set<string>();
   const walk = (c: PrefCondition): void => {
-    if ('all' in c) c.all.forEach(walk);
-    else if ('any' in c) c.any.forEach(walk);
-    else if ('not' in c) walk(c.not);
+    if (c.all !== undefined) c.all.forEach(walk);
+    else if (c.any !== undefined) c.any.forEach(walk);
+    else if (c.not !== undefined) walk(c.not);
     else if (c.from === from) out.add(c.path);
   };
   walk(condition);
@@ -178,9 +181,9 @@ export function prefConditionPaths(condition: PrefCondition, from?: PrefConditio
 
 /** Whether any test of `condition` reads from the entry, so that it has no answer until an entry is drawn. */
 export function prefConditionReadsItem(condition: PrefCondition): boolean {
-  if ('all' in condition) return condition.all.some(prefConditionReadsItem);
-  if ('any' in condition) return condition.any.some(prefConditionReadsItem);
-  if ('not' in condition) return prefConditionReadsItem(condition.not);
+  if (condition.all !== undefined) return condition.all.some(prefConditionReadsItem);
+  if (condition.any !== undefined) return condition.any.some(prefConditionReadsItem);
+  if (condition.not !== undefined) return prefConditionReadsItem(condition.not);
   return condition.from === 'item';
 }
 
@@ -196,15 +199,15 @@ export function mapPrefConditionPaths(condition: PrefCondition, move: (path: str
     const next = parts.map((part) => mapPrefConditionPaths(part, move));
     return next.every((part, i) => part === parts[i]) ? parts : next;
   };
-  if ('all' in condition) {
+  if (condition.all !== undefined) {
     const all = each(condition.all);
     return all === condition.all ? condition : { all };
   }
-  if ('any' in condition) {
+  if (condition.any !== undefined) {
     const any = each(condition.any);
     return any === condition.any ? condition : { any };
   }
-  if ('not' in condition) {
+  if (condition.not !== undefined) {
     const not = mapPrefConditionPaths(condition.not, move);
     return not === condition.not ? condition : { not };
   }
@@ -222,15 +225,15 @@ export function prefConditionInGroup(condition: PrefCondition, group: string): P
     const next = parts.map((part) => prefConditionInGroup(part, group));
     return next.every((part, i) => part === parts[i]) ? parts : next;
   };
-  if ('all' in condition) {
+  if (condition.all !== undefined) {
     const all = each(condition.all);
     return all === condition.all ? condition : { all };
   }
-  if ('any' in condition) {
+  if (condition.any !== undefined) {
     const any = each(condition.any);
     return any === condition.any ? condition : { any };
   }
-  if ('not' in condition) {
+  if (condition.not !== undefined) {
     const not = prefConditionInGroup(condition.not, group);
     return not === condition.not ? condition : { not };
   }
