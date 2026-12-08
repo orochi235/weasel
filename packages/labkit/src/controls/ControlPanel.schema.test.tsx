@@ -161,7 +161,7 @@ describe('<ControlPanel> nested groups', () => {
         setConfig={vi.fn()}
       />,
     );
-    const group = screen.getByRole('heading', { name: 'Grid' }).parentElement;
+    const group = screen.getByRole('heading', { name: 'Grid' }).closest('[role="group"], [role="region"]');
     expect(group?.textContent).toContain('Cell size');
   });
 

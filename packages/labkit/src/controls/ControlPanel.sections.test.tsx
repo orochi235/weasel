@@ -52,7 +52,7 @@ describe('<ControlPanel> visibility and sections', () => {
       <ControlPanel schema={schema} config={{ showGrid: true, seed: 0 }} setConfig={vi.fn()} />,
     );
     expect(screen.getByText('Advanced')).toBeInTheDocument();
-    const group = screen.getByRole('heading', { name: 'Advanced' }).parentElement;
+    const group = screen.getByRole('heading', { name: 'Advanced' }).closest('[role="group"], [role="region"]');
     expect(group).not.toBeNull();
     expect(group?.textContent).toContain('Seed');
     expect(group?.textContent).not.toContain('Show grid');
