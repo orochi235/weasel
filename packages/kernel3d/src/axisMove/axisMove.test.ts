@@ -99,6 +99,11 @@ describe('axis handles', () => {
     expect(axisHandleAt([wide], { x: 49, y: 13 })).toBe(wide);
   });
 
+  it('has none for a selection beyond the far clip plane', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: -20 })], undefined, createCamera({ far: 15 }));
+    expect(r.move.handles(r.vp)).toEqual([]);
+  });
+
   it('has none with nothing selected', () => {
     const r = rig([pose3({ x: 0, y: 0, z: 0 })]);
     r.selection.set([]);

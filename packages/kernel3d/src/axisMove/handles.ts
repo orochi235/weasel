@@ -58,7 +58,7 @@ const MIN_SCREEN_PX = 12;
 
 /**
  * The selection's axis handles in `viewport`: none when nothing in `ids` is
- * in the scene, and none for an axis that points too nearly at the camera,
+ * in the scene or its middle is clipped, and none for an axis that points too nearly at the camera,
  * or whose arrow does not project.
  */
 export function axisHandles<TData, TLayer extends string>(
@@ -73,7 +73,9 @@ export function axisHandles<TData, TLayer extends string>(
   const vp = inWorld(world, viewport);
   const center = scale(add(subject.box.min, subject.box.max), 0.5);
   const from = projectPoint(center, vp);
-  if (!from) return [];
+  const { eye, forward } = cameraBasis(vp.camera, vp.up);
+  // projectPoint clips only at the near plane.
+  if (!from || !(dot(sub(center, eye), forward) <= vp.camera.far)) return [];
   const lengthPx = opts.lengthPx ?? 80;
   const headPx = Math.min(opts.headPx ?? 14, lengthPx / 2);
   const reach = lengthPx * worldPerPxAt(vp, center);
