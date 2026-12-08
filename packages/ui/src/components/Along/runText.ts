@@ -15,18 +15,30 @@ const SVG = 'http://www.w3.org/2000/svg';
 /** A run item, by the class `runRow.module.css` names it with first: the rest are the classes it composes. */
 const ITEM = `.${row.item!.split(' ')[0]}`;
 
-/** One text node's copy along the run: an empty span after it, holding the svg its glyphs are drawn in. */
-interface Bend {
-  span: HTMLSpanElement;
-  /** The element the text node sat in when the copy was made, which a removed node no longer names. */
-  parent: Element;
+/** One laid-out line of a text node's copy: the path it is drawn along and the text drawn there. */
+interface BendLine {
   path: SVGPathElement;
   text: SVGTextElement;
 }
 
+/** One text node's copy along the run: an empty span after it, holding the svg its glyphs are drawn in, a line each. */
+interface Bend {
+  span: HTMLSpanElement;
+  /** The element the text node sat in when the copy was made, which a removed node no longer names. */
+  parent: Element;
+  svg: SVGSVGElement;
+  lines: BendLine[];
+}
+
+/** A stretch of a text node that lies on one line, and its client box. */
+interface TextLine {
+  data: string;
+  rect: DOMRect;
+}
+
 /**
- * Draws every line of text in a run row's items along the run itself rather than straight across each item: each text
- * node's glyphs are laid on the curve through the text's own baseline, parallel to the run. The text node stays where
+ * Draws every line of text in a run row's items along the run itself rather than straight across each item: each line of a
+ * text node's glyphs is laid on the curve through that line's own baseline, parallel to the run. The text node stays where
  * it is, glyphs transparent, so it keeps the item's size, its accessible name and its selection; the copy is an
  * aria-hidden svg placed after it, so it inherits the color, font and state styles the text would have worn. Client
  * points are mapped into the run's px through `frame`, the box the run's coordinates are drawn across, else `root`.
@@ -95,8 +107,11 @@ function bendText(root: HTMLElement, frame: Element, run: TrackRun, bends: Map<T
         bends.set(node, bend);
         seen.add(node);
         parent.setAttribute(HIDES, '');
+        const lines = linesIn(node, range, r, turn, toRoot);
         const o = bend.span.getBoundingClientRect();
-        lay(bend, run, toRoot(r.left + r.width / 2, r.top + r.height / 2), toRoot(o.left, o.top), turn, parent, node.data);
+        const origin = toRoot(o.left, o.top);
+        const drawn = linesFor(bend, lines.length);
+        lines.forEach(({ data, rect }, i) => lay(drawn[i]!, run, toRoot(rect.left + rect.width / 2, rect.top + rect.height / 2), origin, turn, parent, data));
       }
     }
   }
@@ -117,6 +132,50 @@ function textUnder(item: HTMLElement): Text[] {
   return found;
 }
 
+/**
+ * The lines `node` is laid out on, `whole` being its client box as `range` reads it: the node itself where it lies on one,
+ * else a stretch per line, its spaces at either end dropped. A new line starts where a character's center moves more
+ * than half the font's size across the item, whose own frame is turned `turn` radians from the run's.
+ */
+function linesIn(node: Text, range: Range, whole: DOMRect, turn: number, toRoot: (x: number, y: number) => Point): TextLine[] {
+  if (typeof range.getClientRects !== 'function' || range.getClientRects().length <= 1) return [{ data: node.data, rect: whole }];
+  const size = Number.parseFloat(getComputedStyle(node.parentElement!).fontSize) || 16;
+  const cos = Math.cos(-turn);
+  const sin = Math.sin(-turn);
+  const { data } = node;
+  const starts = [0];
+  let lineY: number | null = null;
+  for (let i = 0; i < data.length; ) {
+    const next = Math.min(data.length, i + (isHighSurrogate(data.charCodeAt(i)) ? 2 : 1));
+    range.setStart(node, i);
+    range.setEnd(node, next);
+    const c = range.getBoundingClientRect();
+    if (c.width > 0 || c.height > 0) {
+      const p = toRoot(c.left + c.width / 2, c.top + c.height / 2);
+      const y = p.x * sin + p.y * cos;
+      if (lineY === null) lineY = y;
+      else if (Math.abs(y - lineY) > size / 2) {
+        starts.push(i);
+        lineY = y;
+      }
+    }
+    i = next;
+  }
+  const lines: TextLine[] = [];
+  starts.forEach((from, k) => {
+    const stretch = data.slice(from, starts[k + 1] ?? data.length);
+    const body = stretch.trim();
+    if (body === '') return;
+    const at = from + stretch.length - stretch.trimStart().length;
+    range.setStart(node, at);
+    range.setEnd(node, at + body.length);
+    lines.push({ data: body, rect: range.getBoundingClientRect() });
+  });
+  return lines;
+}
+
+const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
+
 /** The radians `item` is turned by on screen, read off its transform: its spot's angle and any upright half turn. */
 function turnOf(item: HTMLElement): number {
   const t = getComputedStyle(item).transform;
@@ -136,18 +195,33 @@ function make(node: Text): Bend {
   const shadow = span.attachShadow({ mode: 'open' });
   shadow.adoptedStyleSheets = [sheetFor(doc)];
   const svg = doc.createElementNS(SVG, 'svg');
-  const path = doc.createElementNS(SVG, 'path');
-  path.id = 'run';
-  const text = doc.createElementNS(SVG, 'text');
-  const along = doc.createElementNS(SVG, 'textPath');
-  along.setAttribute('href', '#run');
-  along.setAttribute('startOffset', '50%');
-  text.setAttribute('text-anchor', 'middle');
-  text.append(along);
-  svg.append(path, text);
   shadow.append(svg);
   node.after(span);
-  return { span, parent: node.parentElement!, path, text };
+  return { span, parent: node.parentElement!, svg, lines: [] };
+}
+
+/** `bend`'s first `count` lines, each a path and the text along it, made or removed to leave exactly that many. */
+function linesFor(bend: Bend, count: number): readonly BendLine[] {
+  const { svg, lines } = bend;
+  const doc = svg.ownerDocument;
+  while (lines.length < count) {
+    const id = `run${lines.length}`;
+    const path = doc.createElementNS(SVG, 'path');
+    path.id = id;
+    const text = doc.createElementNS(SVG, 'text');
+    const along = doc.createElementNS(SVG, 'textPath');
+    along.setAttribute('href', `#${id}`);
+    along.setAttribute('startOffset', '50%');
+    text.setAttribute('text-anchor', 'middle');
+    text.append(along);
+    svg.append(path, text);
+    lines.push({ path, text });
+  }
+  for (const gone of lines.splice(count)) {
+    gone.path.remove();
+    gone.text.remove();
+  }
+  return lines;
 }
 
 // A constructed sheet may only be adopted in the document whose window constructed it.
@@ -169,10 +243,10 @@ function drop(node: Text, bend: Bend, bends: Map<Text, Bend>): void {
 const STEP = 3;
 
 /**
- * Lays `bend` along `run` through the baseline of text centered at `center`, on an item turned by `turn` radians; the
- * span holding it sits at `origin`. Everything is in the run's px.
+ * Lays one line of a copy along `run` through the baseline of text centered at `center`, on an item turned by `turn`
+ * radians; the span holding it sits at `origin`. Everything is in the run's px.
  */
-function lay(bend: Bend, run: TrackRun, center: Point, origin: Point, turn: number, parent: Element, data: string): void {
+function lay(bend: BendLine, run: TrackRun, center: Point, origin: Point, turn: number, parent: Element, data: string): void {
   const font = metricsOf(parent, data);
   // The text box's center sits half its ascent less its descent above the baseline, down the item's own axis.
   const sink = (font.ascent - font.descent) / 2;
