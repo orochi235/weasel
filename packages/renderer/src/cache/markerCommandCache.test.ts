@@ -3,6 +3,7 @@ import type { CommandStroke } from '@weasel-js/paint';
 import { PATH_M, PATH_L, PATH_C, PATH_Z, type PolygonPath } from '@weasel-js/geom';
 import { registerMarker, getMarker, type MarkerEntry } from '@weasel-js/stroke';
 import { cachedMarkerHeads, _markerShapesBuiltForTests, _resetMarkerCommandCacheForTests, type PlacedHead } from './markerCommandCache';
+import { installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas } from '../patterns/test-utils/fakeOffscreenCanvas';
 
 /** The draws of each head, which a hit shares with the frame before. */
 const cachedMarkerCommands = (...args: Parameters<typeof cachedMarkerHeads>) => cachedMarkerHeads(...args).map((h) => h.draws);
@@ -120,6 +121,21 @@ describe('cachedMarkerHeads', () => {
       const s2 = { ...s1, miterLimit: 4 };
       expect(cachedMarkerCommands(LINE, s2, s2, 2, undefined)[0]).not.toBe(a);
     } finally {
+      dispose();
+    }
+  });
+
+  it('resolves a head\'s tile fill once it can, rather than keeping the draws made without it', () => {
+    const dispose = registerMarker({ ...getMarker('arrow')!, id: 'tiled', fill: { kind: 'hatch', color: '#0fb5a8' } });
+    try {
+      const stroke: CommandStroke = { ...STROKE, markerEnd: 'tiled' };
+      uninstallFakeOffscreenCanvas();
+      expect(cachedMarkerCommands(LINE, stroke, stroke, 2, undefined)).toEqual([]);
+      installFakeOffscreenCanvas();
+      const [head] = cachedMarkerCommands(LINE, stroke, stroke, 2, undefined);
+      expect(head[0].cmd.fill?.paint).toMatchObject({ kind: 'texture' });
+    } finally {
+      uninstallFakeOffscreenCanvas();
       dispose();
     }
   });

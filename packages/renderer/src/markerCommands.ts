@@ -17,14 +17,15 @@ import type { GroupDrawCommand, PathDrawCommand } from './DrawCommand';
 import { commandPaint } from './patterns/commandPaint';
 
 /** A marker's own paint is resolved against its head's box, as a node's is
- *  against the node's. */
+ *  against the node's. `null` for a paint that failed to resolve, a tile that
+ *  cannot rasterize yet, apart from `undefined` for one that paints nothing. */
 function resolvePaint(
   p: MarkerPaint | undefined, stroke: CommandStroke, fallback: MarkerPaint, head: PolygonPath,
-): CommandPaint | undefined {
+): CommandPaint | undefined | null {
   const v = p ?? fallback;
   if (v === 'none') return undefined;
   if (v === 'line') return stroke.paint;
-  return commandPaint(v, boundsOfPath(head)) ?? undefined;
+  return commandPaint(v, boundsOfPath(head));
 }
 
 /** `heads` as draw commands in `stroke`'s paint. A head whose fill and outline
@@ -32,13 +33,13 @@ function resolvePaint(
 export function headCommands(heads: readonly MarkerHead[], stroke: CommandStroke): PathDrawCommand[] {
   const out: PathDrawCommand[] = [];
   for (const { entry, path, size, space } of heads) {
-    const fill = resolvePaint(entry.fill, stroke, 'line', path);
+    const fill = resolvePaint(entry.fill, stroke, 'line', path) ?? undefined;
     // A head built in a screen space is in world once placed, but its outline
     // width is still in that space's units — so it goes out as the screen
     // width it stands for, and is stroked as exactly as the line.
     const width = entry.outline ? entry.outline.width * size : 0;
     const outline = entry.outline
-      ? { paint: resolvePaint(entry.outline.paint, stroke, 'line', path), width: space ? { px: width * space.pxPerUnit } : width }
+      ? { paint: resolvePaint(entry.outline.paint, stroke, 'line', path) ?? undefined, width: space ? { px: width * space.pxPerUnit } : width }
       : null;
     if (fill === undefined && (outline === null || outline.paint === undefined)) continue;
     out.push({
@@ -70,11 +71,29 @@ export interface ShapeDraw {
  * space maps onto the screen with the head.
  */
 export function shapeDraws(entry: MarkerEntry, shape: PolygonPath, size: number, stroke: CommandStroke): ShapeDraw[] {
+  return shapeDrawsFor(entry, shape, size, stroke).draws;
+}
+
+/** {@link shapeDraws}, and whether every paint resolved: `false` when a paint was left out only because it could
+ *  not resolve yet, so a cache of the draws knows to ask again. */
+export function shapeDrawsFor(
+  entry: MarkerEntry, shape: PolygonPath, size: number, stroke: CommandStroke,
+): { draws: ShapeDraw[]; resolved: boolean } {
+  const fillPaint = resolvePaint(entry.fill, stroke, 'line', shape);
+  const ring = entry.outline || undefined;
+  const outlinePaint = ring ? resolvePaint(ring.paint, stroke, 'line', shape) : undefined;
+  return {
+    draws: drawsFor(entry, shape, size, fillPaint ?? undefined, outlinePaint ?? undefined),
+    resolved: fillPaint !== null && outlinePaint !== null,
+  };
+}
+
+function drawsFor(
+  entry: MarkerEntry, shape: PolygonPath, size: number, fill: CommandPaint | undefined, outline: CommandPaint | undefined,
+): ShapeDraw[] {
   const fillLine = (entry.fill ?? 'line') === 'line';
-  const fill = resolvePaint(entry.fill, stroke, 'line', shape);
   const ring = entry.outline || undefined;
   const outlineLine = (ring?.paint ?? 'line') === 'line';
-  const outline = ring ? resolvePaint(ring.paint, stroke, 'line', shape) : undefined;
   const stroked = outline && ring
     ? { paint: outline, width: ring.width * size, cap: 'round' as const, join: 'round' as const }
     : undefined;
