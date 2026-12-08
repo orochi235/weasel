@@ -144,7 +144,7 @@ export function LabPage({
       >
         <LabContent
           chromeAll={chromeAll}
-          shortcuts={shortcuts}
+          shortcuts={shortcuts && !presentation.active}
           bodyRef={bodyRef}
           panes={!presentation.embed}
         >
