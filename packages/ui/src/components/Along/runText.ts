@@ -61,7 +61,7 @@ export function useRunText(root: RefObject<HTMLElement | null>, run: TrackRun, f
 
 const ours = (node: Node): boolean => (node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement)?.closest(`[${BEND}]`) != null;
 
-/** Lays a copy of every text node under `root`'s run items along `run`, and drops the copies of nodes gone since. */
+/** Lays a copy of every text node under `root`'s own run items along `run`, and drops the copies of nodes gone since. */
 function bendText(root: HTMLElement, frame: Element, run: TrackRun, bends: Map<Text, Bend>): void {
   const seen = new Set<Text>();
   const box = root.getBoundingClientRect();
@@ -70,6 +70,9 @@ function bendText(root: HTMLElement, frame: Element, run: TrackRun, bends: Map<T
   if (box.width > 0 && root.offsetWidth > 0 && run.length > 0 && typeof range?.getBoundingClientRect === 'function') {
     const toRoot = (x: number, y: number): Point => boxPoint(frame, x, y);
     for (const item of root.querySelectorAll<HTMLElement>(ITEM)) {
+      // An item inside another of this row's items belongs to a row nested there, which draws its own text.
+      const outer = item.parentElement?.closest(ITEM);
+      if (outer != null && root.contains(outer)) continue;
       const turn = turnOf(item);
       for (const node of textUnder(item)) {
         range.selectNodeContents(node);

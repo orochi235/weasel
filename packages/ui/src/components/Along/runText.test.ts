@@ -111,3 +111,25 @@ test('a row in another document draws its copies with that document’s styleshe
   });
   expect(root.querySelector('[data-run-text-bend]')?.shadowRoot?.querySelector('textPath')?.textContent).toBe('Longer');
 });
+
+test("a row's text pass leaves a curved row nested in one of its items to that row", () => {
+  const root = document.createElement('div');
+  const outer = document.createElement('span');
+  outer.className = row.item!;
+  const nested = document.createElement('div');
+  const inner = document.createElement('button');
+  inner.className = row.item!;
+  inner.textContent = 'Inner';
+  nested.append(inner);
+  outer.append('Outer', nested);
+  root.append(outer);
+  document.body.append(root);
+  Object.defineProperty(root, 'offsetWidth', { value: 100 });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 50 }));
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  Range.prototype.getBoundingClientRect = () => DOMRect.fromRect({ x: 20, y: 20, width: 20, height: 10 });
+  renderHook(() => useRunText({ current: root }, trackRun(lineShape({ x: 0, y: 25 }, { x: 100, y: 25 }))));
+  expect(outer.hasAttribute('data-run-text-hides')).toBe(true);
+  expect(inner.hasAttribute('data-run-text-hides')).toBe(false);
+  expect(inner.querySelector('[data-run-text-bend]')).toBeNull();
+});
