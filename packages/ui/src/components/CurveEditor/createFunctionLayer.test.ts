@@ -30,3 +30,12 @@ describe('a function layer at its point limit', () => {
     expect(commit.mock.calls[0][0]).toEqual({ ...line, activeIndex: 0 });
   });
 });
+
+describe('an empty click-curve layer with its curve hidden', () => {
+  it('adds its first anchor by a click anywhere in the plot', () => {
+    const commit = vi.fn();
+    const layer = createFunctionLayer({ addPointMode: 'click-curve', curve: false });
+    layer.onEmptyPointerDown!(functionLayerState([]), { x: 0.5, y: 0.5 }, press, ctx, { plot: { x: 50, y: 50 }, model: { x: 0.5, y: 0.5 }, commit });
+    expect(commit.mock.calls[0][0].points).toEqual([{ x: 0.5, y: 0.5 }]);
+  });
+});
