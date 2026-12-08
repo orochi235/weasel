@@ -1,12 +1,9 @@
-import { maxOf } from '@weasel-js/geom';
+import { minOf } from '@weasel-js/geom';
 import type { ScaleFit } from '../FitLabel/fitScale';
 import { pickSpelling, spellingsOf, type KeySpellings, type LegendFit } from './legendFit';
 import { cssPx } from '../../cssPx';
 import { getOwn } from '@weasel-js/registry';
 import { LEGEND_ICONS } from './legendIcons';
-
-/** Vertical room kept clear inside the key, for the thicker bottom border. */
-const ROOM_H_SLACK = 4;
 
 /** The spelling a bank member prints, and the largest scale it fits at. A two-line spelling sizes itself rather than
  *  sharing the bank's scale. */
@@ -31,7 +28,8 @@ function measureContext(): CanvasRenderingContext2D | null {
 
 interface Room {
   font: string;
-  letterSpacing: string;
+  /** The letter spacing in px, which stays the same as the type shrinks. */
+  tracking: number;
   size: number;
   lineHeight: number;
   /** An icon legend's side, as a multiple of the type size: `.legendIcon` draws it at `--key-legend-icon-scale`. */
@@ -46,12 +44,13 @@ export function readRoom(kbd: HTMLElement): Room | null {
   const cs = getComputedStyle(kbd);
   const applied = cssPx(cs.getPropertyValue('--key-legend-scale')) || 1;
   const size = cssPx(cs.fontSize) / applied;
+  // Client sizes already leave out the borders, the thicker bottom one included.
   const width = kbd.clientWidth - cssPx(cs.paddingLeft) - cssPx(cs.paddingRight);
-  const height = kbd.clientHeight - cssPx(cs.paddingTop) - cssPx(cs.paddingBottom) - ROOM_H_SLACK;
+  const height = kbd.clientHeight - cssPx(cs.paddingTop) - cssPx(cs.paddingBottom);
   if (!size || width <= 0 || height <= 0) return null;
   return {
     font: `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`,
-    letterSpacing: cs.letterSpacing,
+    tracking: cssPx(cs.letterSpacing),
     size,
     lineHeight: cssPx(cs.getPropertyValue('--key-wrap-line-height')) || 1,
     iconScale: cssPx(cs.getPropertyValue('--key-legend-icon-scale')) || 1,
@@ -62,20 +61,26 @@ export function readRoom(kbd: HTMLElement): Room | null {
 
 function fitForms(ctx: CanvasRenderingContext2D, room: Room, forms: readonly string[]): LegendFit[] {
   ctx.font = room.font;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = room.letterSpacing === 'normal' ? '0px' : room.letterSpacing;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   return forms.map((label) => fitForm(label, room, (line) => ctx.measureText(line).width));
 }
 
-/** How a spelling fits `room`: a symbol the key draws as an icon is sized as that icon, not as its character. */
-export function fitForm(label: string, room: Pick<Room, 'size' | 'lineHeight' | 'iconScale' | 'width' | 'height'>, measure: (line: string) => number): LegendFit {
+/** How a spelling fits `room`: a symbol the key draws as an icon is sized as that icon, not as its character.
+ *  `measure` gives a line's width at full size without letter spacing, which `room.tracking` adds unscaled. */
+export function fitForm(
+  label: string,
+  room: Pick<Room, 'size' | 'lineHeight' | 'iconScale' | 'width' | 'height'> & { tracking?: number },
+  measure: (line: string) => number,
+): LegendFit {
   if (getOwn(LEGEND_ICONS, label)) {
     const side = room.size * room.iconScale;
     return { label, lines: 1, scale: Math.min(room.width / side, room.height / side) };
   }
   const lines = label.split('\n');
-  const wide = maxOf(lines, measure);
+  const tracking = room.tracking ?? 0;
+  const across = minOf(lines, (line) => Math.max(0, room.width - tracking * [...line].length) / measure(line));
   const tall = lines.length * room.size * (lines.length > 1 ? room.lineHeight : 1);
-  return { label, lines: lines.length, scale: Math.min(room.width / wide, room.height / tall) };
+  return { label, lines: lines.length, scale: Math.min(across, room.height / tall) };
 }
 
 /** Fits a key's legend to its box: the spelling it prints, and the largest scale that spelling fits at. Null where

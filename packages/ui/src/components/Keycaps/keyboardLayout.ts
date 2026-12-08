@@ -118,8 +118,8 @@ const keyCode = (key: KeyboardKey) => (typeof key === 'string' ? key : key.code)
 const isRowArray = (row: KeyboardRow): row is readonly (KeyboardKey | KeyboardGap)[] => Array.isArray(row);
 
 /**
- * Places a layout's keys. Given `only`, it keeps just the keys those codes name, drops any bank left
- * empty, and moves what remains to the top-left, so a few keys take only the room they need.
+ * Places a layout's keys where the layout puts them. Given `only`, it keeps just the keys those codes name, drops
+ * any bank left empty, and moves what remains to the top-left, so a few keys take only the room they need.
  */
 export function placeKeys(layout: KeyboardLayout, only?: ReadonlySet<string>): Placement {
   const banks: PlacedBank[] = [];
@@ -149,8 +149,9 @@ export function placeKeys(layout: KeyboardLayout, only?: ReadonlySet<string>): P
   }
   const all = banks.flatMap((b) => b.keys);
   if (all.length === 0) return { banks, width: 0, height: 0 };
-  const left = minOf(all, (k) => k.x);
-  const top = minOf(all, (k) => k.y);
+  // The whole layout keeps the room it leaves at its top and left; only a selection moves to the corner.
+  const left = only ? minOf(all, (k) => k.x) : 0;
+  const top = only ? minOf(all, (k) => k.y) : 0;
   const moved = banks.map((b) => ({ id: b.id, keys: b.keys.map((k) => ({ ...k, x: k.x - left, y: k.y - top })) }));
   const keysMoved = moved.flatMap((b) => b.keys);
   return {

@@ -29,3 +29,20 @@ it('sizes an icon legend by the icon scale its key\'s stylesheet draws it at', (
   expect(fitForm('⌘', read, charWidth).scale).toBeCloseTo(1.5);
   kbd.remove();
 });
+
+it('fits an arrow at full size in a standard key, whose client height already leaves out its borders', () => {
+  const kbd = document.createElement('kbd');
+  kbd.style.fontSize = '13px';
+  kbd.style.setProperty('--key-legend-icon-scale', '1.25');
+  Object.defineProperties(kbd, { clientWidth: { value: 20 }, clientHeight: { value: 19 } });
+  document.body.append(kbd);
+  expect(fitForm('→', readRoom(kbd)!, charWidth).scale).toBeGreaterThanOrEqual(1);
+  kbd.remove();
+});
+
+it('keeps letter spacing at its own size as the type shrinks, so the fitted legend still fits', () => {
+  const spaced = { size: 10, lineHeight: 1, iconScale: 1, width: 20, height: 20, tracking: 2 };
+  const fit = fitForm('AB', spaced, (line) => line.length * 10);
+  expect(fit.scale).toBeCloseTo(0.8);
+  expect(fit.scale * 20 + 2 * 2).toBeLessThanOrEqual(20 + 1e-9);
+});

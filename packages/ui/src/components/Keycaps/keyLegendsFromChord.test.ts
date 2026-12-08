@@ -27,6 +27,16 @@ describe('keyLegendsFromChord', () => {
     expect(labels('Shift+Mod+Z', 'macos')).toEqual(['⌘', '⇧', 'Z']);
   });
 
+  it('reads a chord broken across lines after a plus as one written on one line', () => {
+    expect(labels('Mod+\nShift+Z', 'macos')).toEqual(['⌘', '⇧', 'Z']);
+  });
+
+  it('reads the space key as KeyboardEvent.key names it, alone or after a modifier', () => {
+    expect(labels(' ', 'windows')).toEqual(['Space']);
+    expect(labels('Ctrl+ ', 'windows')).toEqual(['Ctrl', 'Space']);
+    expect(labels('Mod++ ', 'windows')).toEqual(['Ctrl', '+']);
+  });
+
   it('reads an empty chord as no keys', () => {
     expect(labels('', 'windows')).toEqual([]);
     expect(labels('  ', 'macos')).toEqual([]);
@@ -37,6 +47,11 @@ describe('keyLegendsFromChord', () => {
     expect(labels('Mod+Ctrl+F', 'macos')).toEqual(['⌘', '⌃', 'F']);
     expect(labels('Mod+Meta+K', 'macos')).toEqual(['⌘', 'K']);
     expect(keyLegendsFromChord('Mod+Ctrl+F', { platform: 'linux', legend: 'symbol' }).map((k) => k.label)).toEqual(['⎈', 'F']);
+  });
+
+  it('draws each of two modifiers that share a custom label', () => {
+    const custom = keyLegendsFromChord('Ctrl+Alt+Z', { platform: 'windows', labels: { ctrl: '●', alt: '●' } });
+    expect(custom.map((k) => k.label)).toEqual(['●', '●', 'Z']);
   });
 
   it('reads a part named like an Object.prototype member as the key, not a modifier', () => {

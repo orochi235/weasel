@@ -4,6 +4,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { readModuleCss } from '../../testing/readModuleCss';
 import { KeyBank } from './KeyBank';
 import { KeyCap } from './Keycap';
+import { measureLegend } from './legendMeasure';
+
+vi.mock('./legendMeasure', async (actual) => {
+  const mod = await actual<typeof import('./legendMeasure')>();
+  return { ...mod, measureLegend: vi.fn(mod.measureLegend) };
+});
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -26,4 +32,33 @@ it('starts a bank\'s legends at full size, so a nested bank with nothing to shri
   const sheet = readModuleCss(resolve(__dirname, 'Keycaps.module.css')).replace(/\/\*[\s\S]*?\*\//g, '');
   const bank = /:where\(\.bank\)\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
   expect(bank).toMatch(/--key-legend-scale:\s*1;/);
+});
+
+it('prints a legend written on two lines on two lines, measured or not', () => {
+  const { container } = render(
+    <>
+      <KeyBank wrap><KeyCap label={'Page\nUp'} /></KeyBank>
+      <KeyCap label={'Page\nUp'} />
+    </>,
+  );
+  expect([...container.querySelectorAll('kbd')].map((k) => k.hasAttribute('data-wrapped'))).toEqual([true, true]);
+});
+
+it('keeps a single-line legend on one line, as the fit measures it', () => {
+  const sheet = readModuleCss(resolve(__dirname, 'Keycaps.module.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const key = /\}\s*\.key\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+  expect(key).toMatch(/white-space:\s*nowrap;/);
+});
+
+it('measures a fixed key again when its class or style changes its type', () => {
+  const tree = (className: string, fontFamily: string) => (
+    <KeyBank><KeyCap label="A" className={className} style={{ fontFamily }} /></KeyBank>
+  );
+  const { rerender } = render(tree('narrow', 'serif'));
+  const calls = () => vi.mocked(measureLegend).mock.calls.length;
+  const first = calls();
+  rerender(tree('wide', 'serif'));
+  const afterClass = calls();
+  rerender(tree('wide', 'monospace'));
+  expect([afterClass > first, calls() > afterClass]).toEqual([true, true]);
 });

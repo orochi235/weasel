@@ -10,7 +10,7 @@ export type KeySequenceJoins = 'all' | 'key' | 'none';
 
 /** Props for {@link KeySequence}. */
 export interface KeySequenceProps {
-  /** Keys to render. `undefined` or empty renders a muted em-dash.
+  /** Keys to render. `undefined` or empty renders a muted em-dash, after the `leader` if there is one.
    *  Modifiers are always rendered first regardless of input order; relative
    *  order within each group is preserved. */
   keys: readonly KeyLegend[] | undefined;
@@ -41,10 +41,11 @@ export interface KeySequenceProps {
 /** Renders a shortcut as a row of `KeyCap` chips, one per key. Optional
  *  keys render inverted to distinguish them from required ones. */
 export function KeySequence({ keys, separator = '+', joins = 'key', variant = 'default', font, leader, inline = false, className }: KeySequenceProps) {
-  if (!keys || keys.length === 0) {
+  const empty = !keys || keys.length === 0;
+  if (empty && !leader?.length) {
     return <span className={[s.keysEmpty, className].filter(Boolean).join(' ')}>—</span>;
   }
-  const ordered = keys
+  const ordered = (keys ?? [])
     .map((k, i) => ({ k, i }))
     .sort((a, b) => {
       const am = inferKeycapKind(a.k.label) === 'modifier' ? 0 : 1;
@@ -63,6 +64,7 @@ export function KeySequence({ keys, separator = '+', joins = 'key', variant = 'd
           <span className={s.leaderSep} aria-hidden="true">{SHORTCUT_LEADER_SEPARATOR.trim()}</span>
         </Fragment>
       ))}
+      {empty ? <span className={[s.sep, s.keysEmpty].join(' ')}>—</span> : null}
       {ordered.map((k, i) => (
         <Fragment key={i}>
           {sepBefore(i) ? <span className={s.sep}>{separator}</span> : null}

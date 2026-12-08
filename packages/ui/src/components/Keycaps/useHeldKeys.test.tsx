@@ -53,3 +53,49 @@ it('lets go of the other keys with Command on macOS even when Command went down 
   });
   expect([...result.current]).toEqual([]);
 });
+
+it('lights a key already held when tracking began from its first repeat', () => {
+  const { result } = renderHook(() => useHeldKeys());
+  act(() => { fireEvent.keyDown(window, { code: 'ArrowUp', repeat: true }); });
+  expect([...result.current]).toEqual(['ArrowUp']);
+});
+
+it('keeps the other keys held on macOS while the other Command key is still down', () => {
+  vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+  const { result } = renderHook(() => useHeldKeys());
+  act(() => {
+    fireEvent.keyDown(window, { code: 'MetaLeft' });
+    fireEvent.keyDown(window, { code: 'MetaRight' });
+    fireEvent.keyDown(window, { code: 'KeyK' });
+    fireEvent.keyUp(window, { code: 'MetaLeft' });
+  });
+  expect([...result.current].sort()).toEqual(['KeyK', 'MetaRight']);
+});
+
+it('hears a key-up that a handler under the target stops from propagating', () => {
+  const field = document.body.appendChild(document.createElement('input'));
+  field.addEventListener('keyup', (e) => e.stopPropagation());
+  const { result } = renderHook(() => useHeldKeys());
+  act(() => {
+    fireEvent.keyDown(field, { code: 'KeyA' });
+    fireEvent.keyUp(field, { code: 'KeyA' });
+  });
+  expect([...result.current]).toEqual([]);
+  field.remove();
+});
+
+it('follows focus in the window its target lives in, not this one', () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const doc = frame.contentDocument!;
+  const el = doc.body.appendChild(doc.createElement('div'));
+  const inner = el.appendChild(doc.createElement('button'));
+  const { result } = renderHook(() => useHeldKeys(el));
+  act(() => {
+    fireEvent.keyDown(el, { code: 'KeyA' });
+    fireEvent.focusOut(el, { relatedTarget: inner });
+  });
+  expect([...result.current]).toEqual(['KeyA']);
+  act(() => { frame.contentWindow!.dispatchEvent(new Event('blur')); });
+  expect([...result.current]).toEqual([]);
+  frame.remove();
+});

@@ -26,6 +26,14 @@ describe('the ANSI layouts', () => {
   });
 });
 
+describe('placeKeys over a whole layout', () => {
+  it('keeps the room a layout leaves before its first key', () => {
+    const layout: KeyboardLayout = { id: 'custom', banks: [{ id: 'main', x: 1, y: 1, rows: [[{ gap: 1 }, 'KeyA']] }] };
+    expect(keyAt(layout, 'KeyA')).toMatchObject({ x: 2, y: 1 });
+    expect(placeKeys(layout)).toMatchObject({ width: 3, height: 2 });
+  });
+});
+
 describe('placeKeys with a set of keys', () => {
   it('keeps only those keys, drops empty banks, and moves the rest to the corner', () => {
     const only = new Set(['KeyQ', 'KeyW', 'KeyA', 'ArrowUp']);

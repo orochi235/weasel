@@ -6,6 +6,8 @@ import { graphemeEnds } from '@weasel-js/text';
 import { useLegendFit } from './useLegendFit';
 import { LEGEND_ICONS } from './legendIcons';
 import { getOwn } from '@weasel-js/registry';
+import { iconParts } from '@weasel-js/icons';
+import { useIconGlyph } from '@weasel-js/icons/react';
 
 const WIDE_GLYPHS = new Set(['⇥', '↵', '␣']);
 const FUNCTION_KEY = /^F([1-9]|1\d|2[0-4])$/;
@@ -45,7 +47,8 @@ export interface KeyCapProps {
   className?: string;
   /** Optional inline style. Useful for one-off width overrides (e.g.
    *  building a keyboard-layout where the space bar spans several
-   *  standard-key widths). The component sets no inline styles of its
+   *  standard-key widths); a `width` here overrides the wider kinds'
+   *  minimum width. The component sets no inline styles of its
    *  own — everything else comes from the CSS module — save one: a key in
    *  a `KeyBank` printing a two-line spelling carries its own
    *  `--key-legend-scale`. */
@@ -71,15 +74,20 @@ export interface KeyCapProps {
 export function KeyCap({ label, inverted = false, variant = 'default', className, style, font, wrap, fixed }: KeyCapProps) {
   const ref = useRef<HTMLElement>(null);
   const kind = inferKeycapKind(label);
-  const fit = useLegendFit(ref, label, { wrap, font, fixed: fixed ?? (style?.width !== undefined || kind === 'square') });
+  const sized = style?.width !== undefined;
+  const look = [font, className, style?.fontFamily, style?.fontSize, style?.fontWeight, style?.fontStyle, style?.letterSpacing].join('|');
+  const fit = useLegendFit(ref, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
   const fitted = fit.scale === undefined ? style : ({ ...style, '--key-legend-scale': String(fit.scale) } as CSSProperties);
   const resolvedStyle = font ? { ...fitted, fontFamily: font } : fitted;
-  const glyph = getOwn(LEGEND_ICONS, fit.label);
+  const icon = getOwn(LEGEND_ICONS, fit.label);
+  // Hidden only once its icon can draw: with no icon table in scope the symbol prints as itself.
+  const glyph = useIconGlyph(icon && iconParts(icon)?.name) ? icon : undefined;
   return (
     <kbd
       ref={ref}
       className={[s.key, className].filter(Boolean).join(' ')}
       data-kind={kind}
+      data-sized={sized || undefined}
       data-fn={FUNCTION_KEY.test(label) || undefined}
       data-banked={fit.banked || undefined}
       data-variant={variant === 'default' ? undefined : variant}
