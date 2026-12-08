@@ -59,6 +59,14 @@ export function moveKeyTo(
   state: KeyframeLayerState, index: number, t: number, value: number,
 ): KeyframeDragResult & { selectedKey: number } {
   const moved = { ...state.keys[index], t, value };
+  const prev = state.keys[index - 1];
+  const after = state.keys[index + 1];
+  // A key still between its neighbors keeps its place, so one sharing a time with another stays on its side of it.
+  if ((!prev || prev.t <= t) && (!after || t <= after.t)) {
+    const keys = state.keys.slice();
+    keys[index] = moved;
+    return { keys, selectedKey: index, selectedSegment: state.selectedSegment };
+  }
   const rest = state.keys.filter((_, i) => i !== index);
   const at = rest.findIndex((k) => k.t > t);
   const selectedKey = at === -1 ? rest.length : at;
