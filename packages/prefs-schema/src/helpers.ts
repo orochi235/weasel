@@ -249,6 +249,7 @@ export function prefLeaves(schema: PrefGroup): Map<string, PrefLeaf> {
       if (key.includes('.')) {
         throw new Error(`[prefs] schema key "${key}" contains "."; group keys are path segments`);
       }
+      if (key === '') throw new Error('[prefs] schema key "" is empty; group keys are path segments, and an empty one names the root');
       if (isArrayIndexKey(key)) {
         throw new Error(`[prefs] schema key "${key}" is an integer; object key order cannot place it among its siblings`);
       }

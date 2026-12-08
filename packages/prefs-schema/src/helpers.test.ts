@@ -330,6 +330,13 @@ describe('prefLeaves', () => {
     );
   });
 
+  it('rejects an empty key, which would give a leaf under it the path of one beside it', () => {
+    const leaf = { kind: 'boolean', name: 'L', description: '', default: true } as const;
+    expect(() => prefLeaves({ name: 'T', children: { enabled: leaf, '': { name: 'G', children: { enabled: leaf } } } })).toThrow(
+      '[prefs] schema key "" is empty; group keys are path segments, and an empty one names the root',
+    );
+  });
+
   it('rejects an integer key, which object key order cannot place, and keeps one that only looks like it', () => {
     const leaf = { kind: 'boolean', name: 'L', description: '', default: true } as const;
     expect(() => prefLeaves({ name: 'T', children: { g: { name: 'G', children: { b: leaf, '12': leaf } } } })).toThrow(
