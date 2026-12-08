@@ -90,6 +90,13 @@ describe('PaintField', () => {
     expect(swatch.style.getPropertyValue('--paint-swatch')).toContain('data:image/svg+xml');
   });
 
+  it('announces a field disabled for a reason as disabled while keeping it reachable', () => {
+    renderWithIcons(<PaintField value={{ color: '#ff0000' }} disabled disabledReason="Locked" onChange={() => {}} aria-label="Fill" />);
+    const trigger = screen.getByRole('button', { name: /Fill/ });
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    expect(trigger).not.toHaveAttribute('disabled');
+  });
+
   it('says so when there is no paint at all', () => {
     renderWithIcons(<PaintField value={null} onChange={() => {}} aria-label="Fill" />);
     expect(screen.getByRole('button', { name: /Fill/ })).toHaveTextContent('None');
