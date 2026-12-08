@@ -20,6 +20,25 @@ export const dotRadius = (w: number, active = false): number => (active ? 2.6 : 
 
 const toHalf = (v: number): number => Math.round(v * 2) / 2;
 
+/** The editor's view box in each mode, with room for the rings, the rays and their labels. */
+export function viewBoxOf(mode: SplineMode): { x: number; y: number; width: number; height: number } {
+  return mode === 'octant' ? { x: -8, y: -80, width: 90, height: 90 } : { x: -8, y: -82, width: 90, height: 92 };
+}
+
+/** The font size of an anchor's readout, in viewBox units. */
+export const ANCHOR_LABEL_SIZE = 2.8;
+/** How far a readout sits from its dot's center. */
+const LABEL_GAP = 2.5;
+/** A readout character's width as a share of its font size, at the widest a digit runs in a proportional face. */
+const LABEL_CHAR = 0.6;
+
+/** Where the readout `text` of the dot at `at` sits: to the dot's right, or to its left where it would run past the view box. */
+export function anchorLabelAt(mode: SplineMode, at: Point, text: string): { x: number; y: number; anchor: 'start' | 'end' } {
+  const box = viewBoxOf(mode);
+  const fits = at.x + LABEL_GAP + text.length * ANCHOR_LABEL_SIZE * LABEL_CHAR <= box.x + box.width;
+  return { x: fits ? at.x + LABEL_GAP : at.x - LABEL_GAP, y: at.y - 1.5, anchor: fits ? 'start' : 'end' };
+}
+
 /** The angle the curve's far end sits at: the diagonal for an octant, the next cardinal for a quadrant. */
 export function maxAngle(mode: SplineMode): number {
   return mode === 'octant' ? Math.PI / 4 : Math.PI / 2;

@@ -192,6 +192,17 @@ describe('the spline curve editor', () => {
     expect(touch(mount(ANCHORS, true).host, dot)).toBe(false);
   });
 
+  it("sets a readout that would run past the view box's right edge to the left of its dot", () => {
+    const { host } = mount([{ s: 0, r: 71, w: 1 }, ANCHORS[1]!, ANCHORS[2]!]);
+    const readout = (text: string) => [...host.querySelectorAll('text')].find((el) => el.textContent === text)!;
+    const far = readout('(0.00, 71.0) w1.0');
+    expect(far.getAttribute('text-anchor')).toBe('end');
+    expect(Number(far.getAttribute('x'))).toBeLessThan(71);
+    const near = readout('(0.50, 30.0) w1.0');
+    expect(near.getAttribute('text-anchor')).toBe('start');
+    expect(Number(near.getAttribute('x'))).toBeGreaterThan(polarPoint('octant', 0.5, 30).x);
+  });
+
   it.each(['octant', 'quadrant'] as const)("ends the cardinal ray's label inside the %s view box", (mode) => {
     const { container } = render(
       <OctantSplineEditor anchors={ANCHORS} mode={mode} evalAtS={() => 30} onAnchorDraft={vi.fn()} onAnchorChange={vi.fn()} onAnchorDelete={vi.fn()} onAnchorAdd={vi.fn()} />,

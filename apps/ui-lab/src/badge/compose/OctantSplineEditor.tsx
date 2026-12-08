@@ -7,7 +7,9 @@ import { useLatest } from '@weasel-js/react';
 import { type RefObject, useMemo, useRef, useState } from 'react';
 import { type SplineEditorInput, splineEditorActions } from './splineActions';
 import type { SplineAnchor, SplineMode } from './splineAnchors';
-import { dotRadius, DOT_STROKE, maxAngle, polarPoint, sampleCurve } from './splineGeometry';
+import {
+  ANCHOR_LABEL_SIZE, anchorLabelAt, dotRadius, DOT_STROKE, maxAngle, polarPoint, sampleCurve, viewBoxOf,
+} from './splineGeometry';
 import { toViewBox, useAnchorTouchClaim } from './splineInput';
 import s from './OctantSplineEditor.module.css';
 
@@ -78,7 +80,10 @@ function Grid({ mode }: { mode: SplineMode }) {
   );
 }
 
-function AnchorDot({ anchor, at, pinned, active }: { anchor: SplineAnchor; at: { x: number; y: number }; pinned: boolean; active: boolean }) {
+function AnchorDot({ anchor, mode, pinned, active }: { anchor: SplineAnchor; mode: SplineMode; pinned: boolean; active: boolean }) {
+  const at = polarPoint(mode, anchor.s, anchor.r);
+  const text = `(${anchor.s.toFixed(2)}, ${anchor.r.toFixed(1)}) w${anchor.w.toFixed(1)}`;
+  const label = anchorLabelAt(mode, at, text);
   return (
     <g>
       <line x1="0" y1="0" x2={trimNumber(at.x, 2)} y2={trimNumber(at.y, 2)} className={s.spoke} strokeWidth="0.25" />
@@ -91,8 +96,8 @@ function AnchorDot({ anchor, at, pinned, active }: { anchor: SplineAnchor; at: {
         r={dotRadius(anchor.w, active)}
         strokeWidth={DOT_STROKE}
       />
-      <text x={at.x + 2.5} y={at.y - 1.5} fontSize="2.8" className={s.anchorLabel}>
-        {`(${anchor.s.toFixed(2)}, ${anchor.r.toFixed(1)}) w${anchor.w.toFixed(1)}`}
+      <text x={label.x} y={label.y} textAnchor={label.anchor} fontSize={ANCHOR_LABEL_SIZE} className={s.anchorLabel}>
+        {text}
       </text>
     </g>
   );
@@ -124,13 +129,14 @@ export function OctantSplineEditor({
   });
   useAnchorTouchClaim(hostRef, svgRef, input);
   const last = anchors.length - 1;
+  const box = viewBoxOf(mode);
   return (
     <div className={s.editor} data-disabled={disabled || undefined}>
       <SplineEditorInputs hostRef={hostRef} svgRef={svgRef} input={input} />
       <div ref={hostRef}>
         <svg
           ref={svgRef}
-          viewBox={mode === 'octant' ? '-8 -80 90 90' : '-8 -82 90 92'}
+          viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
           className={s.canvas}
           data-dragging={active !== null || undefined}
         >
@@ -145,7 +151,7 @@ export function OctantSplineEditor({
             <AnchorDot
               key={idx}
               anchor={anchor}
-              at={polarPoint(mode, anchor.s, anchor.r)}
+              mode={mode}
               pinned={idx === 0 || idx === last}
               active={active === idx}
             />
