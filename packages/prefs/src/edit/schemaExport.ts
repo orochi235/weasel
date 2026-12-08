@@ -18,9 +18,9 @@ const pad = (depth: number) => '  '.repeat(depth);
 const isScalar = (v: unknown) => v === null || ['string', 'number', 'bigint', 'boolean', 'undefined'].includes(typeof v);
 const isPlain = isPlainObject;
 
-/** Whether `v` is or holds something a literal cannot carry: a function, or a non-plain object. */
+/** Whether `v` is or holds something a literal cannot carry: a function, a symbol, or a non-plain object. */
 export function containsCode(v: unknown): boolean {
-  if (typeof v === 'function') return true;
+  if (typeof v === 'function' || typeof v === 'symbol') return true;
   if (Array.isArray(v)) return v.some(containsCode);
   if (v !== null && typeof v === 'object') return !isPlain(v) || Object.values(v).some(containsCode);
   return false;

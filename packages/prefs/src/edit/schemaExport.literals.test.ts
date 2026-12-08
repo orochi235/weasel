@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import { packDraft, unpackDraft } from './draft';
+import { containsCode, KEEP, overridesOf, printSchema, printValue } from './schemaExport';
+
+const leaf = (meta: unknown): PrefLeaf => ({ kind: 'number', name: 'N', description: '', default: 1, meta } as unknown as PrefLeaf);
+const round = (schema: PrefGroup, source: PrefGroup = schema) => unpackDraft<PrefGroup>(JSON.parse(JSON.stringify(packDraft(schema, source))), source);
+
+describe('a symbol in an attribute', () => {
+  it('prints as code, and tells an instance overriding its type with another symbol apart from the type', () => {
+    const type = { ...leaf({ tag: Symbol('a') }), type: 'tagged' } as PrefLeaf;
+    const mine = { ...type, meta: { tag: Symbol('b') } } as PrefLeaf;
+    expect(containsCode(Symbol('a'))).toBe(true);
+    expect(printValue({ tag: Symbol('a') })).toBe(KEEP);
+    expect(Object.keys(overridesOf(mine, type))).toEqual(['meta']);
+    const tree: PrefGroup = { name: 'R', children: { n: mine } };
+    expect(printSchema(tree, [type])).toContain(`meta: ${KEEP}`);
+    expect((round(tree).children.n as unknown as { meta: { tag: symbol } }).meta.tag).toBe((mine as unknown as { meta: { tag: symbol } }).meta.tag);
+  });
+});
