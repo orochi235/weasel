@@ -1,0 +1,311 @@
+{
+ "run": 367,
+ "area": "labkit.loupe.lite",
+ "commit": "2f71d5c16dc6886bc558fc86cfa9d3076cdf3046",
+ "on": "main",
+ "ledgerCommit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+ "size": 20,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T00:54:15.415Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2f71d5c16dc6886bc558fc86cfa9d3076cdf3046",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+      "packages/labkit/src/loupe/lite/liteSource.ts",
+      "packages/labkit/src/loupe/regions/routedSource.ts",
+      "packages/labkit/src/loupe/lite/LabLiteLoupe.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/liteSource.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/liteSource.ts",
+      "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/liteSource.ts",
+      "packages/labkit/src/loupe/lite/types.ts",
+      "packages/labkit/src/loupe/lite/LiteLoupe.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/useLensDamage.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/useLensDamage.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/useLensDamage.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/useLensDamage.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/labkit/src/loupe/lite/useLoupe.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/useLoupe.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/useLoupe.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/LoupeBubble.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/LoupeBubble.tsx",
+      "packages/labkit/src/loupe/Loupe.less"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/LoupeGestures.tsx",
+      "packages/labkit/src/canvas/HostActions.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/index.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/loupe/lite/useFollowed.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/ui/fixedSeat.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/loupe/src/actions.ts",
+      "packages/labkit/src/loupe/lite/hostLoupe.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed ea9ccfab7d (guided)",
+     "sha": "ea9ccfab7d"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed c45dc69e4f (guided)",
+     "sha": "c45dc69e4f"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 407658c781 (guided)",
+     "sha": "407658c781"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 23d2795086 (guided)",
+     "sha": "23d2795086"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed c45dc69e4f (guided)",
+     "sha": "c45dc69e4f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 0541370c68 (guided)",
+     "sha": "0541370c68"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed de3e9a8d28 (guided)",
+     "sha": "de3e9a8d28"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed de3e9a8d28 (guided)",
+     "sha": "de3e9a8d28"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b64ea2957b (guided)",
+     "sha": "b64ea2957b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed b64ea2957b (guided)",
+     "sha": "b64ea2957b"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 26fa5ca1d5 (guided)",
+     "sha": "26fa5ca1d5"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 8ec5baf43c (guided)",
+     "sha": "8ec5baf43c"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed cb43dbfac8 (guided)",
+     "sha": "cb43dbfac8"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 5aa3d349c2 (guided)",
+     "sha": "5aa3d349c2"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 39314641c3 (guided)",
+     "sha": "39314641c3"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 94d162d09b (guided)",
+     "sha": "94d162d09b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 5ec816b987 (guided)",
+     "sha": "5ec816b987"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 43fc2075ef (guided)",
+     "sha": "43fc2075ef"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed e309d2e123 (guided)",
+     "sha": "e309d2e123"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 1cefbdfd9e (guided)",
+     "sha": "1cefbdfd9e"
+    }
+   ],
+   "commits": 22,
+   "branch": "scour367-labkit.loupe.lite-b1",
+   "verify": {
+    "ok": true,
+    "files": 63,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3200,
+     "total": 3200
+    },
+    "gui": true,
+    "tip": "566b40ac06caea426deb4bfe924aa6997450b06b"
+   },
+   "repairs": 0,
+   "costUsd": 13.290340999999993,
+   "minutes": 62.084066666666665,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-08T01:46:36.587Z",
+ "relanded": "2026-12-08T01:56:21.048Z"
+}
