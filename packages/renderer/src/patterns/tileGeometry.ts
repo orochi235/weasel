@@ -183,7 +183,9 @@ function diagonals(s: number, width: number, color: string, backward: boolean): 
 }
 
 /** Draw a tile's shapes to a 2D context — the raster half of the pair. */
-export function drawTileShapes(oc: CanvasRenderingContext2D, geometry: TileGeometry): void {
+export function drawTileShapes(
+  oc: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, geometry: TileGeometry,
+): void {
   for (const shape of geometry.shapes) {
     if (shape.kind === 'line') {
       oc.strokeStyle = shape.color;

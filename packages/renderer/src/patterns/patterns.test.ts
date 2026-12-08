@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTilePattern } from './';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { createTilePattern, type TilePatternOptions } from './';
 import {
   getTexture,
   _resetTextureRegistryForTests,
@@ -34,6 +34,10 @@ describe('createTilePattern', () => {
     // First arg is the 2D ctx — sanity check it has the surface we need.
     const oc = draw.mock.calls[0][0] as CanvasRenderingContext2D;
     expect(typeof oc.beginPath).toBe('function');
+  });
+
+  it('types the context it hands draw as the OffscreenCanvas one it is', () => {
+    expectTypeOf<Parameters<TilePatternOptions['draw']>[0]>().toEqualTypeOf<OffscreenCanvasRenderingContext2D>();
   });
 
   it('creates the OffscreenCanvas at the requested size', () => {
