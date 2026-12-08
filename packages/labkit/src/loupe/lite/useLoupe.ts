@@ -134,6 +134,24 @@ function useFollowOptions(
   }, [model, minFactor, maxFactor]);
 }
 
+/** A client point as a pointer's. */
+const clientOf = (p: LoupePoint) => ({ clientX: p.x, clientY: p.y });
+
+/** Subscribed while the lens is up, then sampled once: a child's effect (a source taking the first hold) can provoke a
+ *  frame before this one runs. Sampled again when the subscription goes too: a source taken away leaves no color. */
+function useResampleWhileShown(
+  model: LoupeModel,
+  visible: boolean,
+  subscribeResample: UseLoupeOptions['subscribeResample'],
+): void {
+  useEffect(() => {
+    if (!visible) return;
+    const off = subscribeResample?.(() => model.resample());
+    model.resample();
+    return off;
+  }, [visible, subscribeResample, model]);
+}
+
 /** Whether the hook's host has unmounted. The model holds no resources, and `dispose` is one-way, so unmounting only
  *  reports the lens gone: disposing instead leaves StrictMode's mount / unmount / remount with a dead model that
  *  ignores every aim. */
@@ -223,8 +241,6 @@ export function useLoupe({
     bump();
   }, [enabled, aimAtPointer]);
 
-  // Subscribed while the lens is up, then sampled once: a child's effect (a
-  // source taking the first hold) can provoke a frame before this one runs.
   // Off as soon as this render's `enabled` is, but on only once `enabledRef`
   // has committed it and the effect above has aimed the model at the pointer,
   // so the lens never opens on the aim it had before.
@@ -234,13 +250,7 @@ export function useLoupe({
   const lensRef = useLatest(lens);
 
   useLensReport(options.onLens, visible ? lens : null);
-  // Sampled again when the subscription goes too: a source taken away leaves no color to report.
-  useEffect(() => {
-    if (!visible) return;
-    const off = subscribeResample?.(() => model.resample());
-    model.resample();
-    return off;
-  }, [visible, subscribeResample, model]);
+  useResampleWhileShown(model, visible, subscribeResample);
 
   const wheelRateRef = useLatest(useKitSetting('loupe.wheelRate') ?? LOUPE_WHEEL_RATE);
   const inputRef = useRef<LoupeInputApi | null>(null);
@@ -251,14 +261,10 @@ export function useLoupe({
     magnifyBy: (deltaY) => magnify(modelRef.current, deltaY, wheelRateRef.current),
     dropping: () => droppingRef.current,
     pickAtPointer: (client) => {
-      const at = client
-        ? hostPointOf(hostRefRef.current.current, {
-            ...pointer,
-            client: { clientX: client.x, clientY: client.y },
-          })
-        : pointerOnHost();
-      const radius = squareRadiusOf(hostRefRef.current.current);
-      if (at && shown() && insideLens(lensRef.current, at, radius)) modelRef.current?.pick(at);
+      const host = hostRefRef.current.current;
+      const at = hostPointOf(host, client ? { ...pointer, client: clientOf(client) } : pointer);
+      if (at && shown() && insideLens(lensRef.current, at, squareRadiusOf(host)))
+        modelRef.current?.pick(at);
       else if (at) void dropperRef.current?.pick(at);
     },
   });
