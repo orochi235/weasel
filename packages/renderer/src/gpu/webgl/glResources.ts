@@ -210,6 +210,11 @@ function dropMips(gl: WebGL2RenderingContext, texture: GlTexture): void {
   texture.mipmapped = false;
 }
 
+/** Sample `texture`'s level 0 alone, after something other than these functions wrote it (a blit into a target). */
+export function dropTextureMips(gl: WebGL2RenderingContext, cache: GlCache, texture: GlTexture): void {
+  if (texture.mipmapped) cache.withTexture(texture.handle, () => dropMips(gl, texture));
+}
+
 export function writeTexture(gl: WebGL2RenderingContext, cache: GlCache, texture: GlTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
   checkAttachmentWrite(texture, width, height);

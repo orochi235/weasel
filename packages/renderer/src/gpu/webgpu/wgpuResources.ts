@@ -213,7 +213,7 @@ function writeRegion(host: ResourceHost, gpu: GPUTexture, format: GpuTextureForm
 }
 
 /** Sample level 0 alone until mipmaps are generated again: a write leaves levels past 0 holding the old image. */
-function dropMips(texture: WgpuTexture): void {
+export function dropMips(texture: WgpuTexture): void {
   if (!texture.mipmapped) return;
   texture.view = texture.gpu.createView({ mipLevelCount: 1 });
   texture.mipmapped = false;

@@ -4,7 +4,7 @@
  *  over here. */
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import { BufferUsage, MapMode, TextureUsage } from './flags';
-import { createTexture, type ResourceHost, type Tracked, type WgpuTexture } from './wgpuResources';
+import { createTexture, dropMips, type ResourceHost, type Tracked, type WgpuTexture } from './wgpuResources';
 
 export const DEPTH_STENCIL: GPUTextureFormat = 'depth24plus-stencil8';
 const ATTACHMENT = TextureUsage.RENDER_ATTACHMENT | TextureUsage.COPY_SRC | TextureUsage.COPY_DST;
@@ -219,6 +219,7 @@ export function encodeResolve(
   const w = Math.min(width, source.width, dest.width - x) - x0;
   const h = Math.min(height, source.height, dest.height - y) - y0;
   if (w <= 0 || h <= 0) return;
+  dropMips(dest.color!);
   encoder.copyTextureToTexture(
     { texture: from, origin: [x0, source.height - y0 - h] },
     { texture: dest.color!.gpu, origin: [x + x0, dest.height - y - y0 - h] },

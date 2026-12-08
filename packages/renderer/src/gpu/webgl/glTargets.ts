@@ -2,7 +2,7 @@
  *  multisampled one, and reading ids back. */
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import type { GlCache } from './glCache';
-import { createTexture, deleteTexture, type GlTexture } from './glResources';
+import { createTexture, deleteTexture, dropTextureMips, type GlTexture } from './glResources';
 
 export interface GlTarget extends GpuTarget {
   readonly fbo: WebGLFramebuffer;
@@ -114,6 +114,7 @@ export function resolve(
   // A blit writes every enabled draw buffer, so an id target's ids too.
   if (dest.ids) cache.setDrawBuffers(dest.fbo, 'color');
   gl.blitFramebuffer(0, 0, width, height, x, y, x + width, y + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  if (dest.color) dropTextureMips(gl, cache, dest.color);
   // Both bindings changed under the cache's single one.
   cache.framebuffer = undefined;
   if (scissor) cache.setScissor(scissor);
