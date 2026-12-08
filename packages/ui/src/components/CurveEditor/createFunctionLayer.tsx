@@ -54,8 +54,17 @@ export function createFunctionLayer(cfg: FunctionLayerOptions = {}): CurveLayer<
   }
 
   const curveTakesPresses = addPointMode === 'click-curve' && curveVisible;
+  /** What a press on the curve at `model` does: adds an anchor or grabs the one it would crowd; null for neither. */
+  function curvePress(state: FunctionLayerState, segIdx: number, model: ModelPoint, ctx: LayerCtx) {
+    const pressed = pressOnCurve(state, segIdx, model, ctx.modelRange, rules);
+    return pressed && full(state) && pressed.next.points.length > state.points.length ? null : pressed;
+  }
+
   function hitTest(state: FunctionLayerState, plot: PlotPoint, ctx: LayerCtx) {
-    return interactive ? functionHitAt(state.points, plot, ctx, look, curveTakesPresses ? interpolation : null) : null;
+    const hit = interactive ? functionHitAt(state.points, plot, ctx, look, curveTakesPresses ? interpolation : null) : null;
+    // A curve press that would do nothing leaves the press to the layers below.
+    if (hit?.kind === 'curve' && !curvePress(state, (hit.payload as { segIdx: number }).segIdx, ctx.toModel(plot), ctx)) return null;
+    return hit;
   }
 
   /**
@@ -121,8 +130,7 @@ export function createFunctionLayer(cfg: FunctionLayerOptions = {}): CurveLayer<
       return grab(state, index, extra);
     }
     if (hit.kind === 'curve') {
-      if (full(state)) return;
-      const pressed = pressOnCurve(state, (hit.payload as { segIdx: number }).segIdx, extra.model, ctx.modelRange, rules);
+      const pressed = curvePress(state, (hit.payload as { segIdx: number }).segIdx, extra.model, ctx);
       if (!pressed) return;
       extra.commit(pressed.next);
       return dragAnchor(pressed.index, pressed.next, extra.model);
