@@ -2,6 +2,6 @@
 '@weasel-js/renderer': patch
 ---
 
-A renderer whose WebGL context is lost no longer limits `maxImageTextureSide()` or answers for its images when its image minification changes before the context comes back.
+Changing image minification while the WebGL context is lost no longer caps `maxImageTextureSide()`.
 
 <!-- entry: fix -->

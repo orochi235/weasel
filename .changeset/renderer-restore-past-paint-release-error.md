@@ -2,6 +2,6 @@
 '@weasel-js/renderer': patch
 ---
 
-A renderer whose paint kind throws from its release callback during a WebGL context restore still rebuilds every GPU resource and draws again, then rethrows the error.
+A restored WebGL context is rebuilt in full even when a paint kind's release throws, then the error is rethrown.
 
 <!-- entry: fix -->
