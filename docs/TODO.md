@@ -515,6 +515,9 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] labkit: undoing a mark-scene edit recorded before a rescale restores old-scale poses** (2026-12-08).
+  Guided fix 398's D9 and D12 record each mark scene's content box (`labkit:content`) and rescale its marks to it
+  outside the undo history, so an undo or redo entry from before a resolution change still holds the old scale.
 - **(P3) [agent] ui: `KeyDiagram` passes `inert` as a boolean, which React 18 drops** (2026-12-08). Guided fix 402's
   D25 fixed the same mistake elsewhere in ui; `packages/ui/src/components/Keycaps/KeyDiagram.tsx:124` still passes
   `inert: !up || undefined`, so the key stays focusable.
