@@ -4,7 +4,7 @@
 import { isPlainObject } from '@weasel-js/registry';
 
 /** What a condition can compare a leaf's value against. `null` stands for
- *  nothing held: a missing value as well as a stored `null`. */
+ *  nothing held: a missing value as well as a stored `null`. A number is a finite one, as JSON holds it. */
 export type PrefConditionValue = string | number | boolean | null;
 
 /**
@@ -39,7 +39,7 @@ export interface PrefTest {
   isNot?: PrefConditionValue;
   /** Holds while the value is any of these. */
   in?: readonly PrefConditionValue[];
-  /** The ordering operators hold only for a number. */
+  /** The ordering operators hold only for a number, and take a finite one. */
   above?: number;
   below?: number;
   atLeast?: number;
@@ -65,7 +65,7 @@ export const ORDERINGS = ['above', 'below', 'atLeast', 'atMost'] as const;
 const TEST_KEYS: ReadonlySet<string> = new Set(['path', 'from', 'is', 'isNot', 'in', ...ORDERINGS]);
 
 const isValue = (v: unknown): v is PrefConditionValue =>
-  v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
+  v === null || typeof v === 'string' || Number.isFinite(v) || typeof v === 'boolean';
 
 /** Which shape a condition takes: all of its parts, any of them, the negation of one, or a single test. */
 export type Form = 'all' | 'any' | 'not' | 'test';
@@ -81,7 +81,7 @@ export function formOf(value: unknown): Form | undefined {
   if (value.is !== undefined && !isValue(value.is)) return undefined;
   if (value.isNot !== undefined && !isValue(value.isNot)) return undefined;
   if (value.in !== undefined && !(Array.isArray(value.in) && value.in.every(isValue))) return undefined;
-  return ORDERINGS.every((op) => value[op] === undefined || typeof value[op] === 'number') ? 'test' : undefined;
+  return ORDERINGS.every((op) => value[op] === undefined || Number.isFinite(value[op])) ? 'test' : undefined;
 }
 
 /** The conditions directly inside a combinator; none for a test. */
