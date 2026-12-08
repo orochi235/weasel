@@ -23,6 +23,10 @@ export interface ResourceHost {
   beforeWrite(resource: Tracked): void;
   /** Destroy `object` once nothing submitted or pending can still use it. */
   retire(object: { destroy(): void }): void;
+  /** The open encoder's serial, which `Tracked.usedIn` holds for what it uses. */
+  readonly serial: number;
+  /** Run `encode` outside the open pass, which resumes after it with its attachments asked for again. */
+  outsidePass(encode: (encoder: GPUCommandEncoder) => void): void;
 }
 
 export interface WgpuBuffer extends GpuBuffer, Tracked {
@@ -239,7 +243,10 @@ export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: Gpu
   }
   const levels = resized ? 1 : texture.mipLevels;
   const gpu = createFilledTexture(host, texture.format, width, height, levels, data);
-  replaceTexture(host, texture, gpu, width, height, levels);
+  const swap = () => replaceTexture(host, texture, gpu, width, height, levels);
+  // An open pass drawing into it holds the old texture's view until it resumes.
+  if (texture.usedIn === host.serial) host.outsidePass(swap);
+  else swap();
 }
 
 export function writeSubTexture(host: ResourceHost, texture: WgpuTexture, x: number, y: number, width: number,

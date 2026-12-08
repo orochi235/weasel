@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../testing/fakeGpuDevice';
 import { WebGPUDevice } from './WebGPUDevice';
 import type { WgpuTexture } from './wgpuResources';
+import type { WgpuTarget } from './wgpuTargets';
 
 const SAMPLING = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' } as const;
 
@@ -35,5 +36,27 @@ describe('a WebGPU texture upload that throws', () => {
     expect([texture.gpu === was, texture.width, texture.height]).toEqual([true, 32, 32]);
     const destroyed = (label: string) => fake.textures.filter((t) => t.label === label).map((t) => t.destroyed);
     expect([destroyed('rgba8 32x32'), destroyed('rgba8 64x64')]).toEqual([[false], [true]]);
+  });
+});
+
+describe('a WebGPU target emptied while a pass draws into it', () => {
+  it('draws the rest of the pass into its new texture', () => {
+    const fake = fakeGpuDevice();
+    const passes: GPURenderPassDescriptor[] = [];
+    const make = fake.device.createCommandEncoder.bind(fake.device);
+    fake.device.createCommandEncoder = ((desc?: GPUCommandEncoderDescriptor) => {
+      const encoder = make(desc);
+      const begin = encoder.beginRenderPass.bind(encoder);
+      encoder.beginRenderPass = (pass: GPURenderPassDescriptor) => { passes.push(pass); return begin(pass); };
+      return encoder;
+    }) as GPUDevice['createCommandEncoder'];
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 4, height: 4 }) as WgpuTarget;
+    gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 4, height: 4 } });
+    gpu.writeTexture(target.color!, { width: 4, height: 4, data: null });
+    const textureOf = (view: GPUTextureView) => (view as unknown as { texture: unknown }).texture;
+    const attached = [...passes[passes.length - 1].colorAttachments][0]!.view;
+    expect(textureOf(attached)).toBe(textureOf(target.color!.gpu.createView()));
+    gpu.endPass();
   });
 });
