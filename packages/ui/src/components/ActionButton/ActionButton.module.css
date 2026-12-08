@@ -50,7 +50,8 @@
 }
 
 /* A graded action stays quiet until pointed at, then shows its grade, as a graded ghost Button does. */
-.action[data-grade]:hover:not([disabled], [aria-disabled='true'], [aria-pressed='true']) {
+.action[data-grade]:hover:not([disabled], [aria-disabled='true'], [aria-pressed='true']),
+.tool[data-grade]:hover:not([disabled], [aria-disabled='true'], [aria-current='true']) {
   color: var(--wzl-grade);
 }
 
