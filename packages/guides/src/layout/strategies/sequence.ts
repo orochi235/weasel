@@ -99,12 +99,10 @@ function nearestIndex<TPose>(
  * a sequence sits.
  */
 export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPose> {
-  const { centerOf } = seq;
-
   /** Whether `a` and `b` sit at different centers; with `within`, past rounding at that container's scale. */
   const moved = (a: TPose, b: TPose, within?: LayoutContainer): boolean => {
-    const p = centerOf(a);
-    const q = centerOf(b);
+    const p = seq.centerOf(a);
+    const q = seq.centerOf(b);
     if (!within) return p.x !== q.x || p.y !== q.y;
     const { x, y, width, height } = within.bounds;
     const tol = 1e-9 * (Math.abs(x) + Math.abs(y) + width + height);
@@ -153,7 +151,7 @@ export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPo
       for (let index = 0; index <= others.length; index++) {
         const pose = seq.place(container, withAllAt(others, index, selves))?.get(lead.id);
         if (pose === undefined) continue;
-        targets.push({ pose, origin: centerOf(pose), meta: { index } satisfies IndexMeta });
+        targets.push({ pose, origin: seq.centerOf(pose), meta: { index } satisfies IndexMeta });
       }
       return targets;
     },
