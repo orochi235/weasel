@@ -1,0 +1,585 @@
+{
+ "area": "labkit.config.nodes",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/config/compound.ts",
+  "packages/labkit/src/config/curveNode.ts",
+  "packages/labkit/src/config/declarationEmit.fixture.ts",
+  "packages/labkit/src/config/drawsOwn.ts",
+  "packages/labkit/src/config/fieldSweep.ts",
+  "packages/labkit/src/config/fromPrefs.ts",
+  "packages/labkit/src/config/headingLeaf.ts",
+  "packages/labkit/src/config/index.ts",
+  "packages/labkit/src/config/leaves.ts",
+  "packages/labkit/src/config/numberNode.ts",
+  "packages/labkit/src/config/over.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0148856,
+   "minutes": 0.1365,
+   "at": "2026-12-05T22:00:42.512Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2740436,
+   "minutes": 1.9081,
+   "at": "2026-12-05T22:02:38.022Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.35147079999999997,
+   "minutes": 2.309533333333333,
+   "at": "2026-12-05T22:04:56.921Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.40049239999999997,
+   "minutes": 2.443983333333333,
+   "at": "2026-12-05T22:07:23.839Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3960352,
+   "minutes": 2.5755166666666667,
+   "at": "2026-12-05T22:09:58.670Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A union variant can redeclare its discriminator as an ordinary field, causing its default record and editor schema to disagree.",
+   "where": "packages/labkit/src/config/compound.ts (compound.union)",
+   "severity": "medium",
+   "scenario": "When a variant declares a field with the same name as the union tag, the builder sets that field's default to the variant name but retains the original field schema. If the field types conflict, the inferred value type can be impossible.",
+   "fix": [
+    "packages/labkit/src/config/compound.ts"
+   ],
+   "cause": "Missing validation for discriminator redeclaration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "Sweep fallback options override a number field's declared control values",
+   "where": "packages/labkit/src/config/fieldSweep.ts:40 (fieldSweep)",
+   "severity": "medium",
+   "scenario": "Sweep a field with range 0–100 and stops 1, 10, 100 using a shared fallback of `{ count: 3 }`. The sweep offers 0, 50, 100 instead of the stops. A declared step of 20 is likewise overridden by the fallback count. The options are documented as applying only when the field declares neither step nor stops.",
+   "size": "function",
+   "cause": "fallback options take precedence over field annotations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A nested config field can throw before the lab's inference rules run",
+   "where": "packages/labkit/src/config/compound.ts:90 (itemLeaf)",
+   "severity": "medium",
+   "scenario": "A lab rule assigns a kind to an `f.value({ x: 1 })`. The value resolves as a top-level leaf, but putting it under `f.object({ point: f.value({ x: 1 }) })` throws while building the object. The eager pass has only built-in rules and rejects the field before the configured rule chain can see it.",
+   "size": "design",
+   "cause": "eager nested inference treats a provisional kind as final",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/config/resolve.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Imported prefs discard conditions on the root section",
+   "where": "packages/labkit/src/config/fromPrefs.ts:232 (configFromPrefs)",
+   "severity": "medium",
+   "scenario": "Import a root prefs section with `showIf: { path: 'enabled', is: true }`, a boolean `enabled` initially false, and a number `size`. The prefs status walk hides the rows under the root. The config converter starts with the root's members and loses its condition, leaving the rows visible. The same loss affects a root `enableIf`.",
+   "size": "function",
+   "cause": "root section is bypassed during condition propagation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An imported section can disable the switch inside its object leaf",
+   "where": "packages/labkit/src/config/fromPrefs.ts:116 (sectionLeaves)",
+   "severity": "medium",
+   "scenario": "A section enabled by `{ path: 'settings.enabled', is: true }` directly contains an object leaf `settings` with a false `enabled` field. Prefs keeps the way to that field editable while disabling the other fields. Importing the section puts its condition on the whole object row, since only an exact path match is exempted, so its switch cannot turn the section back on.",
+   "size": "design",
+   "cause": "flattening a section condition loses the owning section's switch exemption through an object leaf",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Object builders put dotted field defaults at keys their controls cannot read",
+   "where": "packages/labkit/src/config/compound.ts:171 (compound.object)",
+   "severity": "medium",
+   "scenario": "Build `f.object({ 'offset.x': f.number(3) })`. The initial value is `{ 'offset.x': 3 }`, but prefs reads the field as the nested path `offset.x`. Editing it to 5 adds `offset: { x: 5 }` and leaves the original literal key at 3. The instrument and editor now read different values for the same field.",
+   "size": "design",
+   "cause": "the builder treats dotted keys as literal while prefs treats them as paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A custom alias renderer is classified as active even when the alias never draws it",
+   "where": "packages/labkit/src/config/drawsOwn.ts:21 (drawsOwn)",
+   "severity": "medium",
+   "scenario": "Give the panel a renderer keyed by the `alias` kind, with a normal alias pointing to a boolean. `drawsOwn` reports that the alias has a custom renderer, but `ControlRow` only lets a path-specific renderer override alias forwarding. It renders the target's usual boolean control and the supplied alias renderer is never called.",
+   "fix": [
+    "packages/labkit/src/controls/ControlRow.tsx"
+   ],
+   "size": "line",
+   "cause": "alias forwarding and custom-renderer detection use different precedence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Editing a list entry through locally kept over values destroys its list",
+   "where": "packages/labkit/src/config/over.ts:35 (useKeptOver)",
+   "severity": "medium",
+   "scenario": "With no external `over` store, write `[10, 20]` to a prefs list path `sizes` and then write 30 to `sizes.1`. The writer replaces the array with the plain object `{ '1': 30 }`, losing entry 0 and the list shape. The prefs reader supports paths into a list and expects that same path to address its second entry.",
+   "size": "function",
+   "cause": "the over writer uses a plain-record-only dotted path setter",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/trial/useTrialWrites.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Clearing an overlapping trial value exposes the lab's value instead",
+   "where": "packages/labkit/src/config/over.ts:53 (withOverValues)",
+   "severity": "medium",
+   "scenario": "An instrument declares a clearable `size` that the over schema also declares. Clear it so the trial owns `size: undefined` while the lab holds `size: 20`. Writes still go to the trial, but the combined config reads 20. An explicitly cleared trial value should keep the trial's precedence.",
+   "size": "function",
+   "cause": "merging stored values treats explicit undefined as a missing key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An ineligible marked row prevents a later eligible control from filling the heading",
+   "where": "packages/labkit/src/config/headingLeaf.ts:21 (headingLeaf)",
+   "severity": "low",
+   "scenario": "In one section mark both a number and a boolean with `.heading()`, putting the number first. The number is warned about and stays a row, but the following boolean also stays a row. Prefs selects the first eligible marked control, so the same schema data puts the boolean in the heading there.",
+   "size": "function",
+   "cause": "selection stops at the first marked leaf before checking eligibility",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An empty stops list prevents a bounded number from sweeping by its step.",
+   "where": "packages/labkit/src/config/fieldSweep.ts:41 (fieldSweep)",
+   "severity": "medium",
+   "scenario": "Pass `f.number(0).range(0, 10).step(1).stops([])`, as when stop markers are dynamically filtered out. The slider offers the full stepped range, but the sweep tries to walk the empty stop list and throws. With zero stops it should use the same range and step as a field with no stops.",
+   "size": "line",
+   "cause": "empty stops treated as a sweep domain",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Lifting a boolean or enum control into the heading removes its Auto toggle.",
+   "where": "packages/labkit/src/config/headingLeaf.ts:28 (headingLeaf)",
+   "severity": "medium",
+   "scenario": "Mark an enum mode `.auto(resolve).heading()` in a section. The eligibility check lifts it from the row into a bare control that can write an option but exposes no way to return to Auto. The same occurs for a compact Auto control lifted because its label repeats the heading.",
+   "fix": [
+    "packages/labkit/src/controls/panelHeadings.tsx"
+   ],
+   "size": "function",
+   "cause": "heading eligibility ignores auto behavior",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An infinite curve step causes edits to write NaN coordinates.",
+   "where": "packages/labkit/src/config/curveNode.ts:16 (CurveNode.step)",
+   "severity": "low",
+   "scenario": "A caller computes the snap increment by dividing the y span by a user-configured division count of zero and passes Infinity to `.step()`. The builder accepts it. The curve field's snap calculation multiplies zero quanta by Infinity and writes NaN for y on an edit. The invalid increment should be rejected before the control can corrupt the curve.",
+   "size": "line",
+   "cause": "nonfinite snap increment accepted",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A bounded clearable number cannot be cleared from its slider readout.",
+   "where": "packages/labkit/src/config/numberNode.ts:26 (NumberNode.clearable)",
+   "severity": "medium",
+   "scenario": "Declare `f.number(4).range(0, 10).clearable().placeholder('Automatic')`. The built-in rule selects a slider. Clearing its editable readout and committing leaves the old number in place because the slider ignores empty input and never forwards the clear callback. The clearable declaration promises that emptying the field writes undefined.",
+   "fix": [
+    "packages/labkit/src/config/rules.ts",
+    "packages/ui/src/components/Properties/NumberControls.tsx"
+   ],
+   "size": "function",
+   "cause": "slider selection bypasses clear handling",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Hydration replaces an explicitly empty clearable number with its default.",
+   "where": "packages/labkit/src/config/leaves.ts:32 (repairedConfig)",
+   "severity": "medium",
+   "scenario": "Load a saved config containing `{ gap: null }` for `f.number(4).clearable()`, such as a JSON import using null for the cleared field. The control treats null as empty before saving, but hydration repairs it to 4. The cleared value should read as empty after hydration too.",
+   "size": "line",
+   "cause": "repair only skips undefined absence",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A dotted member falsely collides with a group even when their children are disjoint.",
+   "where": "packages/labkit/src/config/fromPrefs.ts:147 (place)",
+   "severity": "medium",
+   "scenario": "A prefs schema puts a dotted leaf at view.grid.color and then defines a marked view group with its own grid group containing opacity. All value paths are distinct, but placing view throws a duplicate-member error because both grid branches exist. Moving the marked view group first allows the same input paths to import.",
+   "size": "function",
+   "cause": "shallow merge of synthesized branches",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A constant curve range produces invalid plot coordinates.",
+   "where": "packages/labkit/src/config/curveNode.ts:11 (CurveNode.range)",
+   "severity": "low",
+   "scenario": "Build f.curve([0, 0.5, 1, 0.5]).range(0.5, 0.5) to constrain the curve to a constant. The builder accepts it and passes the equal endpoints to the plot, where modelToPlot divides 0 by 0 for every point's y. The points cannot draw or be edited normally. The curve builder should reject the degenerate range or explicitly support it.",
+   "fix": [
+    "packages/ui/src/components/Plot2D/geometry.ts"
+   ],
+   "size": "line",
+   "cause": "numeric bound validation allows zero plot span",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An instrument reads the default of a cleared shared number.",
+   "where": "packages/labkit/src/config/over.ts:73 (useOverAccess)",
+   "severity": "medium",
+   "scenario": "A shared prefs number has clearable: true and a default of 4. After clearing it, the field displays empty, while the instrument's over.read(path) returns 4. prefReader substitutes the default for both null and undefined even when the control treats them as clear.",
+   "fix": [
+    "packages/prefs-schema/src/judge.ts"
+   ],
+   "size": "function",
+   "cause": "shared prefs reader ignores clearable state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A prefs round trip rebases group-relative conditions to the wrong path.",
+   "where": "packages/labkit/src/config/fromPrefs.ts:230 (configFromPrefs)",
+   "severity": "medium",
+   "scenario": "A group at `grid` has `enableIf: { from: 'group', path: 'on' }` and a child `grid.on`. Exporting the resolved config and importing it again resolves that condition while the group is still represented as an object leaf. Its test becomes root `on` rather than `grid.on`. The returned schema either fails condition validation or follows an unrelated root switch.",
+   "size": "function",
+   "cause": "group-relative conditions resolve before marked object leaves become groups",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A sweep visits stops outside the slider's range.",
+   "where": "packages/labkit/src/config/fieldSweep.ts:41 (fieldSweep)",
+   "severity": "medium",
+   "scenario": "Narrow a reusable number field to `range(0, 10)` while retaining `stops([0, 5, 20])`. The slider drops 20 from its reachable stops, but a sweep emits 20 and can feed a state the control cannot reach.",
+   "size": "function",
+   "cause": "the sweep uses raw stop annotations rather than reachable stops",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Over access returns encoded storage values in place of control values.",
+   "where": "packages/labkit/src/config/over.ts:73 (useOverAccess)",
+   "severity": "medium",
+   "scenario": "The over schema has an encoded checkbox whose stored value is the string `'off'` and whose decoder returns false for that string. The panel shows an unchecked box, but `over.read(path)` returns the truthy string even though its contract promises the value the control shows.",
+   "size": "line",
+   "cause": "stored-value reader is exposed without the decoding layer",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.config",
+ "carried": {
+  "area": "labkit.config",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1684284,
+    "minutes": 0.14845,
+    "at": "2026-11-26T05:09:28.275Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 928,
+ "firstArea": "labkit.config_2"
+}
