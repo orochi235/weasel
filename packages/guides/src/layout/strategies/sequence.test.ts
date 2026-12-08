@@ -34,4 +34,31 @@ describe('sequenceLayout', () => {
     expect(layout.commitDrop(container, children, drop, target)).toHaveLength(3);
     expect(layout.arrive!(container, [...children, cell('z', 25)], new Set(['z']))?.poses.get('z')).toMatchObject({ x: 20 });
   });
+
+  it('hands a dragged member its scene node, as an arrival has it', () => {
+    type Sized = LayoutChild<P>['node'];
+    const sizeOf = (c: LayoutChild<P>) => (c.node?.data as { size?: number } | undefined)?.size ?? 10;
+    const sized = sequenceLayout<P>({
+      snap: nearestSnap<P>(),
+      labels: { drop: 'Sized drop', shift: 'Sized shift' },
+      centerOf: (pose) => ({ x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 }),
+      order: (_container, children) => [...children].sort((a, b) => a.pose.x - b.pose.x),
+      place(_container, sequence) {
+        let x = 0;
+        return new Map(sequence.map((c) => {
+          const size = sizeOf(c);
+          const pose = { x, y: 0, width: size, height: size };
+          x += size;
+          return [c.id, pose];
+        }));
+      },
+    });
+    const node = { id: 'z', data: { size: 30 } } as unknown as Sized;
+    const pose = { x: 0, y: 0, width: 10, height: 10 };
+    const drop = dropOf({ id: 'z', originPose: pose, pose, sourceContainerId: null, node });
+    const previewed = sized.getDropTargets(container, [], drop)[0]!.pose;
+    const arrived = sized.arrive!(container, [{ id: 'z', pose, node }], new Set(['z']))!.poses.get('z');
+    expect(previewed).toEqual(arrived);
+    expect(previewed.width).toBe(30);
+  });
 });

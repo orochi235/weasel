@@ -62,6 +62,7 @@ function releaseFrom(
       originPose: startWorld,
       pose: draggedWorldPose(session, grabbedPoseAdapter(session, commitAdapter), id, { dx, dy }),
       sourceContainerId: srcId,
+      node: session.scene.get(id),
     });
     const ops = srcLayout.releaseDrop!(srcContainer, srcChildren, dragged);
     if (ops === null) continue;

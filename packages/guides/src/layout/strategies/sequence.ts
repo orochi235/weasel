@@ -61,7 +61,7 @@ function othersOf<TPose>(
 
 /** The drop's members as children, at the poses the drag proposes, in drag order. */
 const selvesOf = <TPose,>(drop: LayoutDrop<TPose>): LayoutChild<TPose>[] =>
-  drop.members.map((m) => ({ id: m.id, pose: m.pose }));
+  drop.members.map((m) => ({ id: m.id, pose: m.pose, node: m.node }));
 
 /**
  * The behavior every layout that keeps its children in one ordered sequence
