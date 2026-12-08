@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { useLayoutEffect, useRef } from 'react';
 import { I18nProvider } from 'react-aria';
 import { AlignOverTrigger, BELOW, NO_NUDGE, type Nudge } from './alignOverTrigger';
@@ -36,7 +36,7 @@ function lay(root: HTMLElement, scale: number, listLeft = 100) {
   size(q('[data-testid=popover]'), 60 / scale, 40 / scale);
 }
 
-function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = [] }: { selected: boolean; applied?: Nudge; onMeasure: (n: Nudge) => void; before?: () => void; rtl?: boolean; rows?: readonly string[] }) {
+function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = [], chosen, off }: { selected: boolean; applied?: Nudge; onMeasure: (n: Nudge) => void; before?: () => void; rtl?: boolean; rows?: readonly string[]; chosen?: string; off?: boolean }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const pressRef = useRef(null);
   return (
@@ -44,8 +44,8 @@ function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = 
       <button ref={triggerRef} data-testid="trigger" dir={rtl ? 'rtl' : undefined} style={rtl ? { direction: 'rtl' } : undefined}><span className={s.value}>Green</span></button>
       <div data-weasel-overlay="" data-testid="popover">
         <Before run={before} />
-        <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={applied} onMeasure={onMeasure} />
-        <div {...(selected ? { 'data-selected': '' } : {})}><span className={s.optionLabel}>Green</span></div>
+        {!off && <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={applied} onMeasure={onMeasure} />}
+        <div key={chosen} {...(selected ? { 'data-selected': '' } : {})}><span className={s.optionLabel}>Green</span></div>
         {rows.map((r) => <div key={r}>{r}</div>)}
       </div>
     </>
@@ -80,13 +80,29 @@ describe('AlignOverTrigger', () => {
 
   it('holds the list inside the visual viewport, as React Aria does', () => {
     const onMeasure = vi.fn();
-    vi.stubGlobal('visualViewport', { offsetTop: 0, height: 130 });
+    vi.stubGlobal('visualViewport', Object.assign(new EventTarget(), { offsetTop: 0, height: 130 }));
     try {
       render(<Harness selected onMeasure={onMeasure} before={() => lay(document.body, 1)} />);
     } finally {
       vi.unstubAllGlobals();
     }
     // A keyboard leaves 130px of the 1000px layout viewport visible: the list's foot stops 12px short of it.
+    expect(onMeasure).toHaveBeenCalledWith({ offset: -32, crossOffset: 1 });
+  });
+
+  it('measures a settled list again against a visual viewport resized while it is open', () => {
+    const onMeasure = vi.fn();
+    const viewport = Object.assign(new EventTarget(), { offsetTop: 0, height: 1000 });
+    vi.stubGlobal('visualViewport', viewport);
+    try {
+      render(<Harness selected applied={{ offset: -28, crossOffset: 1 }} onMeasure={onMeasure} before={() => lay(document.body, 1)} />);
+      expect(onMeasure).not.toHaveBeenCalled();
+      // A keyboard opens, leaving 130px visible: the list's foot stops 12px short of it.
+      viewport.height = 130;
+      act(() => { viewport.dispatchEvent(new Event('resize')); });
+    } finally {
+      vi.unstubAllGlobals();
+    }
     expect(onMeasure).toHaveBeenCalledWith({ offset: -32, crossOffset: 1 });
   });
 
@@ -125,6 +141,13 @@ describe('AlignOverTrigger', () => {
     expect(getByTestId('popover').dataset.align).toBeUndefined();
   });
 
+  it('clears data-align when it unmounts from a popover that stays open', () => {
+    const { getByTestId, rerender } = render(<Harness selected onMeasure={vi.fn()} />);
+    expect(getByTestId('popover').dataset.align).toBe('start');
+    rerender(<Harness selected off onMeasure={vi.fn()} />);
+    expect(getByTestId('popover').dataset.align).toBeUndefined();
+  });
+
   it('measures again once its rows change, after its passes ran out', () => {
     const onMeasure = vi.fn();
     const at = (rows: readonly string[]) => <Harness selected onMeasure={onMeasure} rows={rows} before={() => lay(document.body, 1)} />;
@@ -132,6 +155,16 @@ describe('AlignOverTrigger', () => {
     for (let i = 0; i < 6; i++) rerender(at([]));
     expect(onMeasure).toHaveBeenCalledTimes(4);
     rerender(at(['Teal']));
+    expect(onMeasure).toHaveBeenCalledTimes(5);
+  });
+
+  it('measures again once another row is selected, after its passes ran out', () => {
+    const onMeasure = vi.fn();
+    const at = (chosen: string) => <Harness selected onMeasure={onMeasure} chosen={chosen} before={() => lay(document.body, 1)} />;
+    const { rerender } = render(at('a'));
+    for (let i = 0; i < 6; i++) rerender(at('a'));
+    expect(onMeasure).toHaveBeenCalledTimes(4);
+    rerender(at('b'));
     expect(onMeasure).toHaveBeenCalledTimes(5);
   });
 
@@ -150,6 +183,13 @@ describe('AlignOverTrigger', () => {
     rerender(<Harness selected={false} onMeasure={onMeasure} />);
     expect(onMeasure).toHaveBeenLastCalledWith(BELOW);
     expect(getByTestId('popover').dataset.align).toBeUndefined();
+  });
+
+  it('hangs a list that lost its selected row below the trigger from an over nudge with the same numbers', () => {
+    const onMeasure = vi.fn();
+    render(<Harness selected={false} applied={{ ...BELOW }} onMeasure={onMeasure} />);
+    expect(onMeasure).toHaveBeenCalledWith(BELOW);
+    expect(onMeasure.mock.calls.at(-1)![0]).toBe(BELOW);
   });
 
   it('matches the centers of the selected row and a centered value', () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { LONG_PRESS_MS, pastDragThreshold } from '@weasel-js/gestures';
 import { useLocale } from 'react-aria';
 import { useKitSetting } from '@weasel-js/react';
@@ -50,20 +50,27 @@ export function AlignOverTrigger({
   const passes = useRef(0);
   // Settled, the list is the user's to scroll: it is no longer brought back to its selected row.
   const settled = useRef(false);
-  // The rows' text as last measured: a change restarts the passes, since the rows may have moved. Read from the
-  // list itself, as a children list or inline `options` is a new object on every render of its parent.
-  const measured = useRef<string | null>(null);
+  // How far the list was scrolled when its row was last brought into view. A settled list the user has scrolled since
+  // is measured as if it had not been, or a later render would chase the row with the whole popover.
+  const revealedAt = useRef(0);
+  // The rows' text and the selected row as last measured: a change to either restarts the passes, since the row to
+  // land has moved or is another. Read from the list itself, as a children list or inline `options` is a new object
+  // on every render of its parent. A resize restarts them too, keeping the list's scroll.
+  const measured = useRef<{ rows: string | null; chosen: Element | null; resizes: number } | null>(null);
+  const resizes = useViewportResizes(triggerRef);
+  const alignedRef = useMarkCleared();
   const { direction } = useLocale();
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
     const popover = markerRef.current?.closest<HTMLElement>('[data-weasel-overlay]');
     if (!trigger || !popover) return;
+    alignedRef.current = popover;
     const rows = popover.textContent;
-    if (measured.current !== rows) {
-      measured.current = rows;
-      passes.current = 0;
-      settled.current = false;
-    }
+    const chosen = popover.querySelector('[data-selected]');
+    const last = measured.current;
+    measured.current = { rows, chosen, resizes };
+    if (!last || last.rows !== rows || last.chosen !== chosen) settled.current = false;
+    if (!last || last.rows !== rows || last.chosen !== chosen || last.resizes !== resizes) passes.current = 0;
     const value = trigger.querySelector(`.${s.value}`);
     // Nothing chosen yet, so there is no row that belongs over the trigger —
     // and putting an arbitrary one under the pointer arms it. A select showing
@@ -71,8 +78,8 @@ export function AlignOverTrigger({
     const label = popover.querySelector(`[data-selected] .${s.optionLabel}`);
     if (!value || !label) {
       delete popover.dataset.align;
-      if (applied.offset !== BELOW.offset || applied.crossOffset !== BELOW.crossOffset)
-        onMeasure(BELOW);
+      // By identity: `Select` lets only `BELOW` itself flip, and an over nudge can equal it in numbers.
+      if (applied !== BELOW) onMeasure(BELOW);
       return;
     }
     if (passes.current > 3) {
@@ -80,20 +87,8 @@ export function AlignOverTrigger({
       return;
     }
 
-    // The trigger's own text alignment decides which edge the two labels are
-    // matched on, and the list follows it so the selected row reads as the
-    // trigger with the others unfolded around it.
-    const style = getComputedStyle(trigger);
-    const align = style.getPropertyValue('--wzl-select-align').trim();
-    const rtlText = style.direction === 'rtl';
-    // A list with icons sets every row from its start, so there the selected row's content lands on the value's.
-    const tabled = popover.querySelector(`.${listbox.optionIcon}`) !== null;
-    const centered = !tabled && align === 'center';
-    const toRight = tabled ? rtlText : align === 'right' || (align === 'end' && !rtlText) || ((align === 'start' || align === '') && rtlText);
-    // Read against the popover's own direction, which its rows' `start` and `end` resolve in: it portals out of the
-    // trigger's subtree, so it can differ.
-    const rtlList = getComputedStyle(popover).direction === 'rtl';
-    popover.dataset.align = centered ? 'center' : toRight !== rtlList ? 'end' : 'start';
+    const { tabled, centered, toRight, align } = matchOf(trigger, popover);
+    popover.dataset.align = align;
 
     // Stated against each element's own box rather than measured as a gap to
     // close: React Aria repositions after this effect, so what is on screen
@@ -106,20 +101,25 @@ export function AlignOverTrigger({
     const { scaleX, scaleY } = blockFrame(popover);
     // React Aria scrolls the selected row into view a frame after this, which would carry it off the trigger;
     // scrolled here first, the row is measured where it will be shown and React Aria finds nothing to do.
-    if (!settled.current) revealRow(label, scaleY);
+    const list = label.closest<HTMLElement>('[role=listbox]');
+    if (!settled.current) {
+      revealRow(label, scaleY);
+      revealedAt.current = list?.scrollTop ?? 0;
+    }
     const box = popover.getBoundingClientRect();
     const seat = trigger.getBoundingClientRect();
     const row = label.getBoundingClientRect();
+    const scrolled = ((list?.scrollTop ?? 0) - revealedAt.current) * scaleY;
     const shown = value.getBoundingClientRect();
-    const rowSpan = tabled ? leadRect(label) : row;
-    const shownSpan = tabled ? leadRect(value) : shown;
+    const rowSpan = tabled ? labelRect(label) : row;
+    const shownSpan = tabled ? labelRect(value) : shown;
     // React Aria holds the list inside the viewport across the trigger but not
     // along it, and `offset` moves it along: the selected row sits on the
     // trigger only as far as the rest of the list still fits on screen. A list
     // placed in an overlay frame is held to the frame's part of the viewport.
     const frame = popover.closest('[data-weasel-overlay-frame]');
     const view = visibleSpan(trigger.ownerDocument, frame ? realRect(frame) : undefined);
-    const over = shown.top + shown.height / 2 - seat.top - (row.top + row.height / 2 - box.top) - seat.height;
+    const over = shown.top + shown.height / 2 - seat.top - (row.top + scrolled + row.height / 2 - box.top) - seat.height;
     // React Aria caps the popover to the room below its top, shrinking the list in it: what has to fit is the list
     // at its full height, or a list capped once is never lifted to show the rest.
     const lowest = view.bottom - EDGE * scaleY - fullHeight(popover, box, scaleY) - seat.bottom;
@@ -142,6 +142,52 @@ export function AlignOverTrigger({
   useKeepOpeningRelease(triggerRef, pressRef);
 
   return <span ref={markerRef} hidden />;
+}
+
+/** How the selected row is matched to the trigger's value, and the edge the list sets its rows on. The trigger's own
+ *  text alignment decides which edge the two labels are matched on, and the list follows it so the selected row reads
+ *  as the trigger with the others unfolded around it. */
+function matchOf(trigger: HTMLElement, popover: HTMLElement): {
+  tabled: boolean; centered: boolean; toRight: boolean; align: 'center' | 'start' | 'end';
+} {
+  const style = getComputedStyle(trigger);
+  const align = style.getPropertyValue('--wzl-select-align').trim();
+  const rtlText = style.direction === 'rtl';
+  // A list with icons sets every row from its start, so there the selected row's label lands on the value's.
+  const tabled = popover.querySelector(`.${listbox.optionIcon}`) !== null;
+  const centered = !tabled && align === 'center';
+  const toRight = tabled ? rtlText : align === 'right' || (align === 'end' && !rtlText) || ((align === 'start' || align === '') && rtlText);
+  // Read against the popover's own direction, which its rows' `start` and `end` resolve in: it portals out of the
+  // trigger's subtree, so it can differ.
+  const rtlList = getComputedStyle(popover).direction === 'rtl';
+  return { tabled, centered, toRight, align: centered ? 'center' : toRight !== rtlList ? 'end' : 'start' };
+}
+
+/** A count of the resizes of the window holding `triggerRef`, and of its visual viewport, rendering on each: React Aria
+ *  moves the popover on one without rendering what is in it, and a nudge clamped to the old viewport is stale. */
+function useViewportResizes(triggerRef: RefObject<HTMLElement | null>): number {
+  const [count, bump] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const view = triggerRef.current?.ownerDocument.defaultView;
+    if (!view) return;
+    view.addEventListener('resize', bump);
+    view.visualViewport?.addEventListener('resize', bump);
+    return () => {
+      view.removeEventListener('resize', bump);
+      view.visualViewport?.removeEventListener('resize', bump);
+    };
+  }, [triggerRef]);
+  return count;
+}
+
+/** Where to keep the popover a layout effect marks `data-align`, the mark taken off when the caller unmounts while
+ *  the popover stays, as a switch to `popup='below'` does. */
+function useMarkCleared(): RefObject<HTMLElement | null> {
+  const aligned = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => () => {
+    if (aligned.current) delete aligned.current.dataset.align;
+  }, []);
+  return aligned;
 }
 
 /** How tall `popover`, drawn as `box`, would stand in client px with its list at the list's own full height. */
@@ -174,9 +220,10 @@ function revealRow(label: Element, scaleY: number): void {
   list.scrollTop += (Math.abs(start) <= Math.abs(end) ? start : end) / scaleY;
 }
 
-/** Where the first cell of `el` is drawn: its icon, or its label where it has none. */
-function leadRect(el: Element): DOMRect {
-  return (el.querySelector(`.${listbox.optionIcon}, .${listbox.optionText}`) ?? el).getBoundingClientRect();
+/** Where the label cell of `el` is drawn. A list holding icons sets each icon against the end of its column, beside its
+ *  label, as the trigger does, so matching labels lines up icons of any width too. */
+function labelRect(el: Element): DOMRect {
+  return (el.querySelector(`.${listbox.optionText}`) ?? el).getBoundingClientRect();
 }
 
 /** The vertical span a list may fill: the visual viewport, as React Aria holds it to, within `frame` if given.
@@ -207,10 +254,18 @@ function useKeepOpeningRelease(triggerRef: RefObject<HTMLButtonElement | null>, 
     const press = pressRef.current;
     // React Aria opens a select on a touch's release, so that release is spent before the list exists.
     if (!doc || !press || press.pointerType === 'touch') return;
+    const disarm = () => {
+      doc.removeEventListener('pointerup', onUp, true);
+      doc.removeEventListener('pointercancel', onCancel, true);
+    };
+    // A canceled press has no release to keep: the pointer's next one is a new click's.
+    const onCancel = (e: PointerEvent) => {
+      if (e.pointerId === press.pointerId) disarm();
+    };
     const onUp = (e: PointerEvent) => {
       // Another pointer's release, with this one still down, is not the click's.
       if (e.pointerId !== press.pointerId) return;
-      doc.removeEventListener('pointerup', onUp, true);
+      disarm();
       if (performance.now() - press.at > limits.current.holdMs) return;
       if (pastDragThreshold({ clientX: press.x, clientY: press.y }, e, limits.current.dragPx)) return;
       e.preventDefault();
@@ -220,24 +275,34 @@ function useKeepOpeningRelease(triggerRef: RefObject<HTMLButtonElement | null>, 
       doc.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, pointerType: e.pointerType, bubbles: true }));
     };
     doc.addEventListener('pointerup', onUp, true);
-    return () => doc.removeEventListener('pointerup', onUp, true);
+    doc.addEventListener('pointercancel', onCancel, true);
+    return disarm;
   }, [triggerRef, pressRef]);
 }
 
 /** The trigger's press, held until its pointer lifts, and the `onPointerDown` that records it. */
 export function useTriggerPress(): [RefObject<Press | null>, (e: ReactPointerEvent) => void] {
   const pressRef = useRef<Press | null>(null);
+  // Takes the listeners of the press still held off the window, when another press starts or the trigger unmounts.
+  const release = useRef<(() => void) | null>(null);
+  useEffect(() => () => release.current?.(), []);
   const onPress = useCallback((e: ReactPointerEvent) => {
+    release.current?.();
     const press = { x: e.clientX, y: e.clientY, at: performance.now(), pointerId: e.pointerId, pointerType: e.pointerType };
     pressRef.current = press;
     const view = e.currentTarget.ownerDocument.defaultView;
     // On the window, so it hears the lift after every listener on the document has.
     const lifted = (up: PointerEvent) => {
       if (up.pointerId !== press.pointerId) return;
-      view?.removeEventListener('pointerup', lifted);
-      view?.removeEventListener('pointercancel', lifted);
+      release.current?.();
       if (pressRef.current === press) pressRef.current = null;
     };
+    const stop = () => {
+      view?.removeEventListener('pointerup', lifted);
+      view?.removeEventListener('pointercancel', lifted);
+      if (release.current === stop) release.current = null;
+    };
+    release.current = stop;
     view?.addEventListener('pointerup', lifted);
     view?.addEventListener('pointercancel', lifted);
   }, []);

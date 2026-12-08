@@ -74,14 +74,19 @@ export type SelectItemProps = Omit<RACListBoxItemProps, 'className' | 'children'
 /**
  * One row in a {@link Select}'s list, with a leading check mark when
  * selected. A string child supplies its own `textValue`; anything richer must
- * pass one so type-to-select and screen readers have something to read.
+ * pass one so type-to-select and screen readers have something to read: it
+ * names the row, and the trigger while the row is chosen.
  */
 export function SelectItem({ children, icon, className, textValue, description, disabled, disabledReason, ...rest }: SelectItemProps) {
   const note = (disabled && disabledReason) || description;
   const row = useHeldAriaRef(disabled);
+  // React Aria reads `textValue` for search alone and names a row by what it draws: one drawn from more than plain
+  // text, an icon alone say, is named by its `textValue`.
+  const named = rest['aria-label'] ?? (typeof children === 'string' || typeof children === 'number' ? undefined : textValue);
   return (
     <RACListBoxItem
       {...rest}
+      aria-label={named}
       ref={row}
       {...heldItemProps(disabled)}
       textValue={textValueOf(children, textValue)}
@@ -90,8 +95,9 @@ export function SelectItem({ children, icon, className, textValue, description, 
       <CheckMark />
       {note ? (
         <span className={s.optionBody}>
-          {/* A description slot needs a label slot beside it, or the row's name takes in the description too. */}
-          <OptionLabel>{optionCells(icon, <Text slot="label">{children}</Text>)}</OptionLabel>
+          {/* A description slot needs a label slot beside it, or the row's name takes in the description too; a
+              named row has one, and a label slot would outrank it. */}
+          <OptionLabel>{optionCells(icon, named === undefined ? <Text slot="label">{children}</Text> : children)}</OptionLabel>
           <OptionNote>{note}</OptionNote>
         </span>
       ) : <OptionLabel>{optionCells(icon, children)}</OptionLabel>}

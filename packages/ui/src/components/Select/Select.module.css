@@ -24,6 +24,8 @@
   --_frame-focus-shadow: var(--wzl-select-focus-shadow);
   --_frame-focus-outline: var(--wzl-select-focus-outline);
   cursor: pointer;
+  /* Holds `.spoken`, which is absolutely positioned. */
+  position: relative;
 }
 
 .trigger:dir(rtl) {
@@ -80,6 +82,20 @@
   --_frame-focus-outline: var(--wzl-select-focus-outline, 1px solid var(--wzl-focus-ring));
 }
 
+/* A value named apart from what it draws: the drawing, laid out as if unwrapped, and the name, read but not seen. */
+.drawn {
+  display: contents;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .value[data-placeholder] {
   color: var(--wzl-fg-subtle);
   text-decoration-color: var(--wzl-fg-subtle);
@@ -118,6 +134,9 @@
 
 .popover {
   max-height: inherit;
+  /* Portaled out of the trigger's box, the list is held to the window by its own cap, React Aria's 12px edge on
+     each side, so a long label ellipsizes rather than running the list off screen. */
+  max-inline-size: calc(100vw - 24px);
   outline: none;
   /* React Aria caps the popover's height to the room it has; a column lets the list shrink to that and scroll. */
   display: flex;

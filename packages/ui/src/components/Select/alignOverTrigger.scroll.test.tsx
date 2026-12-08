@@ -74,4 +74,13 @@ describe('AlignOverTrigger on a list that scrolls to its selected row', () => {
     rerender(<Harness onMeasure={onMeasure} applied={{ offset: -95, crossOffset: 1 }} />);
     expect(list!.scrollTop).toBe(0);
   });
+
+  it('leaves a settled popover where it is when a render follows the user scrolling its list', () => {
+    const onMeasure = vi.fn();
+    const settledAt = { offset: -95, crossOffset: 1 };
+    const { rerender } = render(<Harness onMeasure={onMeasure} applied={settledAt} />);
+    list!.scrollTop = 40;
+    rerender(<Harness onMeasure={onMeasure} applied={settledAt} />);
+    expect(onMeasure).not.toHaveBeenCalled();
+  });
 });

@@ -45,9 +45,10 @@ export function textValueOf(children: ReactNode, explicit: string | undefined): 
   return typeof children === 'string' || typeof children === 'number' ? String(children) : undefined;
 }
 
-/** A label led by its icon, as a row draws it. */
+/** A label led by its icon, as a row draws it. An icon React draws nothing for, as `show && <svg />` gives while
+ *  `show` is false, is no icon and keeps no room. */
 export function withIcon(icon: ReactNode, label: ReactNode): ReactNode {
-  if (icon === undefined || icon === null) return label;
+  if (icon === undefined || icon === null || typeof icon === 'boolean' || icon === '') return label;
   return (
     <>
       <span className={listbox.optionIcon} aria-hidden="true">{icon}</span>

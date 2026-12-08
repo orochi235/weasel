@@ -54,11 +54,11 @@
 }
 
 /* A list holding any icon is a table: a column for the selection mark, one for icons, and one for labels, every row
-   start-aligned in them. */
+   start-aligned in them, each icon set against the end of its column beside its label, as the trigger draws it. */
 .list:has(.optionIcon) {
   --_mark-gap: var(--wzl-space-4);
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-content: start;
 }
 
@@ -80,6 +80,10 @@
 
 .list:has(.optionIcon) .optionBody > .optionLine {
   grid-column: 1 / -1;
+}
+
+.list:has(.optionIcon) .optionIcon {
+  justify-self: end;
 }
 
 .list:has(.optionIcon) :is(.optionText, .note) {

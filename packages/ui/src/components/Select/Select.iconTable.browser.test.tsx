@@ -39,3 +39,27 @@ test("a list holding icons lines its icons and labels up in two columns, over an
   expect(left(list.querySelector(`.${listbox.note}`)!)).toBeCloseTo(texts[0], 0);
   expect(Math.abs(icons[0] - shown)).toBeLessThan(1);
 });
+
+test("an over list holding icons of different widths lands the selected row's icon and label on the trigger's", async () => {
+  const { container } = render(
+    <div style={{ width: 200, margin: '100px 60px' }}>
+      <Select
+        aria-label="Shape"
+        defaultSelectedKey="narrow"
+        options={[
+          { value: 'narrow', label: 'Narrow', icon: <svg width={12} height={10} /> },
+          { value: 'wide', label: 'Wide', icon: <svg width={32} height={10} /> },
+        ]}
+      />
+    </div>,
+  );
+  const value = container.querySelector(`.${s.value}`)!;
+  const shownIcon = value.querySelector(`.${listbox.optionIcon} svg`)!.getBoundingClientRect();
+  const shownText = left(value.querySelector(`.${listbox.optionText}`)!);
+  await userEvent.click(screen.getByRole('button'));
+  const row = await screen.findByRole('option', { name: 'Narrow' });
+  const icon = row.querySelector(`.${listbox.optionIcon} svg`)!.getBoundingClientRect();
+  expect(left(row.querySelector(`.${listbox.optionText}`)!)).toBeCloseTo(shownText, 0);
+  expect(icon.left).toBeCloseTo(shownIcon.left, 0);
+  expect(icon.right).toBeCloseTo(shownIcon.right, 0);
+});

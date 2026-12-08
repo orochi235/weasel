@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactNode, type Ref } from 'react';
+import { useContext, useMemo, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { useObjectRef } from 'react-aria';
 import {
   Select as RACSelect,
@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 import { Popover } from '../Popover';
 import { useHeldPick } from '../heldItem';
-import { AlignOverTrigger, BELOW, NO_NUDGE, useTriggerPress } from './alignOverTrigger';
+import { AlignOverTrigger, BELOW, NO_NUDGE, useTriggerPress, type Press } from './alignOverTrigger';
 import { FieldFoot, fieldRootClass, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
 import { useRacField } from '../Field/racField';
@@ -30,6 +30,8 @@ import { Caret } from '../Caret';
 import { FitSizer } from './optionLabels';
 import { CollectionRows } from './collectionRows';
 import { InTrigger, renderOption, SelectSection } from './selectItem';
+import { useSelectKey } from './selectKey';
+import { useSelectOpen } from './selectOpen';
 
 export { SelectItem, SelectSection, type SelectItemProps, type SelectSectionProps } from './selectItem';
 import { MIXED_HINT } from '../Field/mixedHint';
@@ -148,6 +150,8 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
     tooltip,
     size,
     open,
+    defaultOpen,
+    onOpenChange,
     invalid,
     required,
     ...given
@@ -159,15 +163,16 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   } = given as typeof given & Partial<RACSelectProps<object>>;
 
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
-  // Uncontrolled, the key is held here rather than by React Aria, whose closed trigger changes it from the keyboard
-  // whatever `isOpen` says; a held select then drops the change with the rest.
-  const [ownKey, setOwnKey] = useState<T | null>(defaultSelectedKey ?? null);
-  const shownKey = selectedKey === undefined ? ownKey : selectedKey;
   const placeholder = mixed ? MIXED_HINT : placeholderProp;
   const triggerRef = useObjectRef(ref);
   const [pressRef, onPress] = useTriggerPress();
   const { probe, pick } = useHeldPick(SelectStateContext, triggerRef);
-  const [nudge, setNudge] = useState(NO_NUDGE);
+  // Disabled with no reason, React Aria takes the trigger out of reach but leaves an open list open and choosing.
+  const shut = held || racHeld.isDisabled === true;
+  // Uncontrolled, the key is held here rather than by React Aria, whose closed trigger changes it from the keyboard
+  // whatever `isOpen` says; a shut select then drops the change with the rest.
+  const { shownKey, onChange } = useSelectKey({ selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut, pick });
+  const opened = useSelectOpen({ open, defaultOpen, onOpenChange, shut });
   const sized = useFieldSizeClass(size, className);
   // Named by nothing of its own, the select is named by its field, and so is its tooltip.
   const ownName = shows(label) || !!rest['aria-label'] || !!rest['aria-labelledby'];
@@ -179,15 +184,14 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {...rest}
       {...racHeld}
       {...field}
-      {...(held ? { isOpen: false, onOpenChange: undefined } : open !== undefined ? { isOpen: open } : {})}
+      // React Aria's native select reads a chosen `''` as its own empty placeholder, which `required` refuses.
+      {...(shownKey === '' && !mixed ? { isRequired: false } : {})}
+      isOpen={opened.isOpen}
+      onOpenChange={opened.onOpenChange}
       selectedKey={mixed ? null : shownKey}
-      onSelectionChange={(picked) => {
-        // A mixed select hands React Aria no value, so its arrows step from there.
-        const k = held ? undefined : pick(mixed ? null : shownKey, picked);
-        if (k === undefined) return;
-        if (selectedKey === undefined) setOwnKey(k as T | null);
-        onSelectionChange?.(k as T);
-      }}
+      // Only what a form's reset restores: React Aria otherwise restores the first key it was handed, none if mixed.
+      defaultSelectedKey={defaultSelectedKey}
+      onSelectionChange={onChange}
       className={selectClass({ orientation, width, variant, indicator, className: sized })}
     >
       {anchor}{probe}
@@ -200,6 +204,8 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           id={triggerId}
           ref={triggerRef}
           className={`${f.frame} ${s.trigger}`}
+          // Held disabled, the trigger keeps its focus to say why, and says it is disabled, as a held button does.
+          aria-disabled={held && hold.access.state === 'disabled' ? true : undefined}
           onPointerDown={onPress}
         >
           <TriggerValue placeholder={placeholder} />
@@ -208,44 +214,56 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
         </RACButton>
       </TriggerTooltip>
       <FieldFoot description={description} errorMessage={errorMessage} />
-      {/* `data-weasel-overlay` marks DOM that belongs to this control but
-          renders in a portal, outside the subtree the trigger sits in. Any
-          consumer reasoning about "did focus leave my component?" via
-          `closest()` gets the wrong answer without it — a text editor whose
-          font menu lives here would end its session the moment the menu is
-          clicked. */}
       {ready && provide(
-        <Popover
-          className={s.popover}
-          data-weasel-overlay=""
-          placement="bottom start"
-          offset={popup === 'over' ? nudge.offset : undefined}
-          crossOffset={popup === 'over' ? nudge.crossOffset : undefined}
-          // With no selected row to land on the trigger, an 'over' list hangs below it and flips like one.
-          shouldFlip={popup !== 'over' || nudge === BELOW}
-        >
-          {popup === 'over' && (
-            <AlignOverTrigger
-              triggerRef={triggerRef}
-              pressRef={pressRef}
-              applied={nudge}
-              onMeasure={setNudge}
-            />
-          )}
-          <SelectList options={options}>{children}</SelectList>
-        </Popover>
+        <SelectPopover popup={popup} triggerRef={triggerRef} pressRef={pressRef} options={options}>{children}</SelectPopover>,
       )}
     </RACSelect>,
   );
 }
 
-/** The trigger's text: the selected row's label, or the placeholder. */
+/** A select's list in its popover, landed over the trigger for `popup='over'`, under it for `'below'`. */
+function SelectPopover<T extends OptionKey>({ popup, triggerRef, pressRef, options, children }: Pick<SelectProps<T>, 'options' | 'children'> & {
+  popup: SelectPopup;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  pressRef: RefObject<Press | null>;
+}) {
+  const [nudge, setNudge] = useState(NO_NUDGE);
+  // `data-weasel-overlay` marks DOM that belongs to this control but renders in a portal, outside the subtree the
+  // trigger sits in. Any consumer reasoning about "did focus leave my component?" via `closest()` gets the wrong answer
+  // without it — a text editor whose font menu lives here would end its session the moment the menu is clicked.
+  return (
+    <Popover
+      className={s.popover}
+      data-weasel-overlay=""
+      placement="bottom start"
+      offset={popup === 'over' ? nudge.offset : undefined}
+      crossOffset={popup === 'over' ? nudge.crossOffset : undefined}
+      // With no selected row to land on the trigger, an 'over' list hangs below it and flips like one.
+      shouldFlip={popup !== 'over' || nudge === BELOW}
+    >
+      {popup === 'over' && <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={nudge} onMeasure={setNudge} />}
+      <SelectList options={options}>{children}</SelectList>
+    </Popover>
+  );
+}
+
+/** The trigger's text: the selected row's label, or the placeholder. A row named apart from what it draws is read by
+ *  that name here too, the drawn copy hidden from screen readers. */
 function TriggerValue({ placeholder }: { placeholder: ReactNode }) {
   return (
     <SelectValue className={s.value}>
-      {({ defaultChildren, isPlaceholder }) =>
-        isPlaceholder ? (placeholder ?? defaultChildren) : <InTrigger.Provider value>{defaultChildren}</InTrigger.Provider>
-      }
+      {({ defaultChildren, isPlaceholder, state }) => {
+        if (isPlaceholder) return placeholder ?? defaultChildren;
+        const shown = <InTrigger.Provider value>{defaultChildren}</InTrigger.Provider>;
+        const named: unknown = state.selectedItems[0]?.props?.['aria-label'];
+        if (typeof named !== 'string') return shown;
+        return (
+          <>
+            <span className={s.drawn} aria-hidden="true">{shown}</span>
+            <span className={s.spoken}>{named}</span>
+          </>
+        );
+      }}
     </SelectValue>
   );
 }
