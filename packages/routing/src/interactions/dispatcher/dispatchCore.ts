@@ -158,6 +158,15 @@ export function landedNestedIn(surface: Element | null, event: Event): boolean {
   return landed !== null && landed !== surface;
 }
 
+/** Where a move of a pointer captured within `canvas` went, inside its box or out, or null for any other event:
+ *  capture sends a pointer's moves to its captor wherever it goes, and defers its `pointerleave` to the release. */
+export function capturedMoveOf(canvas: HTMLElement | null, e: PointerEvent): 'inside' | 'outside' | null {
+  const captor = e.target as Partial<Element> | null;
+  if (canvas === null || e.type !== 'pointermove' || captor?.hasPointerCapture?.(e.pointerId) !== true) return null;
+  const r = canvas.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom ? 'outside' : 'inside';
+}
+
 /** The innermost of `surfaces` holding `target`, or null. */
 function innermostSurface(target: EventTarget | null, surfaces: WeakMap<Element, number>): Element | null {
   for (let el = isElement(target) ? target : null; el !== null; el = flatParentOf(el)) {

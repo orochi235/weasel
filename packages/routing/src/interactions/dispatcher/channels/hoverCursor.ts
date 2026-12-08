@@ -5,7 +5,7 @@
  */
 import { createCursorSink, resolveCursor, type CursorSink, type CursorSpec, type PaintedCursorState } from '@weasel-js/cursor';
 import { actionCursor } from '../../actions/action';
-import type { DispatchCore } from '../dispatchCore';
+import { capturedMoveOf, type DispatchCore } from '../dispatchCore';
 import type { Dispatcher, ResolveOnlyResult } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { underPointer, type UnderPointer } from '../underPointer';
@@ -175,32 +175,40 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     override.clear();
   };
 
-  /** Whether the pointer is off the canvas it left, so nothing is shown for it. */
-  const away = (): boolean => {
-    if (left && canvas && !core.pointerOver()) return true;
+  const leave = (): void => {
+    reports.leave(last);
+    clear();
+    left = true;
+  };
+
+  /** Whether the pointer is off the canvas, so nothing is shown for it. A captured pointer's `pointerleave` waits for
+   *  its release, and its moves reach the session ahead of the canvas's over-tracking, so they are read here. */
+  const away = (e: PointerEvent): boolean => {
+    const captured = capturedMoveOf(canvas, e);
+    if (captured === 'outside') {
+      if (!left) leave();
+      return true;
+    }
+    if (left && canvas && captured === null && !core.pointerOver()) return true;
     left = false;
     return false;
   };
 
   return {
     moved(e) {
-      if (away()) return;
+      if (away(e)) return;
       last = hoverOf(e);
       if (heard()) reports.hover(last);
       else reports.unheard();
       refresh();
     },
     released(e) {
-      if (away()) return;
+      if (away(e)) return;
       last = hoverOf(e);
       reports.released(last);
       refreshSoon();
     },
-    onLeave() {
-      reports.leave(last);
-      clear();
-      left = true;
-    },
+    onLeave: leave,
     onKey(e) {
       if (!last) return;
       const prev = last;

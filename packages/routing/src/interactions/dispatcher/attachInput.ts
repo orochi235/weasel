@@ -5,7 +5,7 @@
  */
 import { heldPointers } from '@weasel-js/gestures';
 import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
-import { createDispatchCore, holdSurface, landedNestedIn, type DispatchCore, type DispatchCoreSources } from './dispatchCore';
+import { capturedMoveOf, createDispatchCore, holdSurface, landedNestedIn, type DispatchCore, type DispatchCoreSources } from './dispatchCore';
 import type { Dispatcher } from './dispatcherApi';
 import type { HeldPointerFeed } from './gestureDispatcherOptions';
 import { dispatcherWatch } from './dispatcherWatch';
@@ -268,15 +268,6 @@ function listenWheel(listeners: ListenerSet, canvas: HTMLElement | null, wheel: 
   listeners.on(canvas, 'wheel', wheel.bubble, { passive: false });
 }
 
-/** Whether `e` is a move of a pointer captured within `canvas` that is outside its box: capture sends a pointer's
- *  moves to its captor wherever it goes, and defers its `pointerleave` to the release. */
-function capturedOutside(canvas: HTMLElement | null, e: PointerEvent): boolean {
-  const captor = e.target as Partial<Element> | null;
-  if (canvas === null || e.type !== 'pointermove' || captor?.hasPointerCapture?.(e.pointerId) !== true) return false;
-  const r = canvas.getBoundingClientRect();
-  return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom;
-}
-
 /**
  * Keep `core`'s pointer-over flag, pressing held keys as the pointer arrives and releasing them as it leaves. With
  * `routes`, for a surface whose pointer and hover channels are off, it also routes to the view under the pointer as it
@@ -300,7 +291,7 @@ function trackPointerOver(
   };
   const onOver = (e: PointerEvent): void => {
     // A pointer over a surface nested in this one is that surface's, and a captured one may be anywhere.
-    if ((!through && landedNestedIn(canvas, e)) || capturedOutside(canvas, e)) {
+    if ((!through && landedNestedIn(canvas, e)) || capturedMoveOf(canvas, e) === 'outside') {
       if (over.has(e.pointerId)) onOut(e);
       return;
     }
