@@ -191,16 +191,16 @@ export class GradientRampAtlas {
   private resize(rows: number): void {
     const next = new Uint8ClampedArray(RAMP_WIDTH * rows * 4);
     next.set(this.pixels);
-    this.pixels = next;
-    this.rows = rows;
-
-    const data = { width: RAMP_WIDTH, height: rows, data: this.pixels };
+    // The texture first: an allocation that throws leaves the atlas as it was, to try again.
+    const data = { width: RAMP_WIDTH, height: rows, data: next };
     if (!this.texture) {
       this.texture = this.gpu.createTexture('rgba8',
         { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' }, data);
     } else {
       this.gpu.writeTexture(this.texture, data);
     }
+    this.pixels = next;
+    this.rows = rows;
   }
 
   private writeRow(row: number, ramp: Uint8ClampedArray): void {
