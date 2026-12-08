@@ -1,0 +1,281 @@
+{
+ "run": 382,
+ "area": "renderer.meshPaint",
+ "commit": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "started": "2026-12-08T04:39:23.142Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/meshPaint.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/meshPaint.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/meshPaint.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/meshPaint.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/meshPaint.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/meshPaint.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/meshPaint.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgpu/wgsl/meshPaint.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgpu/wgsl/meshPaint.ts",
+      "packages/renderer/src/meshPaint/meshPaint.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/handles.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/handles.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/handles.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/surface.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/surface.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/surface.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/meshPaint/bake.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] An empty gradient converted to a mesh was opaque (scour): fixed 29526a4b22",
+     "sha": "29526a4b22"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] Clamped out-of-range stops changed the visible colors (scour): fixed 29526a4b22. The ramp's sampled color now goes at the edge, and `fromStops` takes an optional color space, which `withPaintKind` passes from `interpolate`.",
+     "sha": "29526a4b22"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] Patch order changed a hard edge in the extracted ramp (scour): fixed 27a6298c2e",
+     "sha": "27a6298c2e"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] An edited mesh paint could reuse a stale bake (scour): fixed b4ca9f05f3. Fields are readonly with a doc note, as the ruling directs. Typecheck found no in-place writer.",
+     "sha": "b4ca9f05f3"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] A singular paint frame still baked and evicted textures (scour): fixed 454a430aec. Checked with a throwaway test, since deleted.",
+     "sha": "454a430aec"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] SVG export flattened a tiny mesh to zero width (scour): fixed db2e848de2",
+     "sha": "db2e848de2"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] An id or color holding a quote or ampersand made the mesh XML malformed (scour): fixed db2e848de2",
+     "sha": "db2e848de2"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] A tiny mesh box stretched the bake and painted past its edge (scour): fixed b77e88abd6",
+     "sha": "b77e88abd6"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] Mesh paint ignored the group color matrix (scour): fixed b77e88abd6",
+     "sha": "b77e88abd6"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] Handle-matching tolerance grew with distance from the origin (scour): fixed ecf1b61658",
+     "sha": "ecf1b61658"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] Coincident seam controls paired in the wrong order and tore the edge (scour): fixed ecf1b61658. Controls now match by edge and adjacent corner, with the test the ruling asks for.",
+     "sha": "ecf1b61658"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] A reused corner handle moved its controls too far (scour): fixed bff803e2ed",
+     "sha": "bff803e2ed"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] Missing patch or point lists threw while rendering (scour): fixed 35b68331f7. The throwaway test for drawing, unit conversion, export and handles is deleted. A permanent test covers bounds.",
+     "sha": "35b68331f7"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] A patch with non-finite points blanked valid neighbors (scour): fixed 35b68331f7",
+     "sha": "35b68331f7"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] Bad subdivision counts gave infinite bounds or hung (scour): fixed caa6b90052. It now throws a `RangeError`, one of the two options the finding offered, so it was not recorded in `docs/unruled.md`. Checked with a throwaway test for 0, 1.5, Infinity, -1 and NaN, since deleted.",
+     "sha": "caa6b90052"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] Converting a gradient with transparent stops changed its colors (scour): fixed 3c26a30d98. The new `lerpPremultiplied` in `@weasel-js/paint` is now the one blend both the stop sampler and the mesh bake use.",
+     "sha": "3c26a30d98"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour382-renderer.meshPaint-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4756,
+     "total": 4756
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 3.2900304000000005,
+   "minutes": 38.5384
+  },
+  {
+   "n": 2,
+   "on": "32019102e2747a4ffcfb33f9ebf709bd2e3480a9",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/svg/src/readGradients.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] SVG round trip turns screen-fixed meshes into world-fixed meshes (scour): fixed a88b532cec. The writer now adds `units=\"screen\"` or `units=\"local\"` next to `gradientUnits` when the mesh is in one of those spaces (a mesh with no units counts as screen, the kit default). The reader puts that space back. The export and import paths both leave mesh coordinates untransformed, so restoring the space doesn't move any patch. A new case in `packages/svg/src/mesh.test.ts` pins the round trip for screen, local, world, and unset units.",
+     "sha": "a88b532cec"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour382-renderer.meshPaint-b2",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2931,
+     "total": 2931
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.7680161999999999,
+   "minutes": 15.453966666666666
+  }
+ ]
+}

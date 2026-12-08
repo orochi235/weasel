@@ -1,0 +1,525 @@
+{
+ "area": "renderer.meshPaint",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/meshPaint/bakeCache.ts",
+  "packages/renderer/src/meshPaint/handles.ts",
+  "packages/renderer/src/meshPaint/index.ts",
+  "packages/renderer/src/meshPaint/meshPaint.ts",
+  "packages/renderer/src/meshPaint/meshShader.ts",
+  "packages/renderer/src/meshPaint/surface.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.014731600000000001,
+   "minutes": 0.14461666666666667,
+   "at": "2026-12-06T00:51:29.398Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2792096,
+   "minutes": 2.2172666666666667,
+   "at": "2026-12-06T00:53:44.104Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.289578,
+   "minutes": 1.80495,
+   "at": "2026-12-06T00:55:33.969Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3187964,
+   "minutes": 2.1826833333333333,
+   "at": "2026-12-06T00:57:45.261Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2855188,
+   "minutes": 2.2237,
+   "at": "2026-12-06T00:59:59.008Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Translating a mesh paint far from the origin can merge distinct editor handles, so moving one can move or collapse unrelated patch geometry.",
+   "where": "packages/renderer/src/meshPaint/handles.ts:48",
+   "severity": "medium",
+   "scenario": "Near an x coordinate of one billion, the matching tolerance grows to about one unit. Distinct points of the same kind across patches can merge into one handle, and editing it writes the same position to all referenced points.",
+   "cause": "Point-matching tolerance scales with absolute coordinate magnitude.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Converting an empty gradient to a mesh makes it opaque.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:136 (meshFromStops)",
+   "severity": "medium",
+   "scenario": "Switching a gradient whose stops array is empty produces an opaque black or gray patch. The shared gradient sampler defines an empty stop list as transparent black.",
+   "size": "line",
+   "cause": "opaque seed used for an empty ramp",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Mesh conversion changes the color of gradients with transparent stops.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:148 (meshFromStops)",
+   "severity": "medium",
+   "scenario": "Convert a horizontal gradient from transparent red to opaque blue. At its midpoint the regular gradient is blue at half alpha, but the mesh is purple at half alpha. The stop sampler weights RGB by the endpoints' alpha, while the mesh band's baker interpolates straight RGB before multiplying by the result alpha.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts"
+   ],
+   "size": "function",
+   "cause": "gradient and mesh use different alpha interpolation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Tiny mesh dimensions stretch the baked image and its coverage.",
+   "where": "packages/renderer/src/meshPaint/meshShader.ts:41 (MESH_FRAG_SRC)",
+   "severity": "medium",
+   "scenario": "Zoom in on a bounds-space mesh spanning x=0 to x=0.00005. Its right edge samples the middle of its bake, and the shader continues painting past that edge up to x=0.0001. The positive bake width should determine both the sampled fraction and the edge.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgsl/meshPaint.ts"
+   ],
+   "size": "line",
+   "cause": "UV denominator floors positive dimensions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Mesh paint ignores its group's color matrix.",
+   "where": "packages/renderer/src/meshPaint/meshShader.ts:49 (MESH_FRAG_SRC)",
+   "severity": "medium",
+   "scenario": "Apply a grayscale group color matrix over a red mesh-gradient shape and a red linear-gradient shape. The linear gradient becomes gray while the mesh remains red. The paint binder only applies the matrix to programs that declare it, and the mesh program has no matrix or bias.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgsl/meshPaint.ts",
+    "packages/renderer/src/meshPaint/meshPaint.ts"
+   ],
+   "size": "function",
+   "cause": "mesh shaders omit color matrix uniforms and application",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Explicit subdivision counts can produce invalid patch bounds or cause the calculation to hang.",
+   "where": "packages/renderer/src/meshPaint/surface.ts:164 (patchBounds)",
+   "severity": "low",
+   "scenario": "Passing 0 as the subdivision count for a valid square returns infinite origins and negative-infinite extents. A count of 1.5 evaluates the last piece beyond the surface domain and bounds a square out to 4/3. Passing Infinity never leaves the inner loop. The function should bound the given patch or reject an invalid count.",
+   "size": "function",
+   "cause": "unchecked subdivision count",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Reordering adjacent patches changes the extracted ramp at a hard edge.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:176 (meshStops)",
+   "severity": "medium",
+   "scenario": "Take a solid red band on the left and a solid blue band on the right, meeting at x=0.5, and store the blue patch first. Their rendered interiors stay red and blue. The stable sort retains blue before red at the tied offset, so converting the mesh back to a linear gradient introduces a blend across both bands instead of the hard edge.",
+   "size": "function",
+   "cause": "equal-offset stops follow patch array order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Dragging a coincident seam control can tear a shared edge.",
+   "where": "packages/renderer/src/meshPaint/handles.ts:69 (meshHandles)",
+   "severity": "medium",
+   "scenario": "Two side-by-side patches share a vertical cubic edge whose two controls both sit at its midpoint. One patch walks down that edge and the other walks up. The first midpoint control in one patch is paired with the first in the other, but the geometric copies are in reverse order. Dragging that handle moves opposite controls and gives the patches different boundary curves.",
+   "size": "design",
+   "cause": "seam controls matched by coordinate and traversal order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A patch with nonfinite coordinates can blank valid neighboring patches.",
+   "where": "packages/renderer/src/meshPaint/surface.ts:47 (isValidPatch)",
+   "severity": "medium",
+   "scenario": "A caller supplies a mesh with a valid unit patch and a second 12-point patch whose x coordinates are NaN after failed normalization. The length check accepts both. The invalid patch's bound has x=Infinity and width=−Infinity, so the union's right edge and raster coordinates become NaN and the valid patch paints nothing.",
+   "size": "function",
+   "cause": "patch validation checks lengths only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "SVG round trips turn screen-fixed meshes into world-fixed meshes.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:316 (meshGradientXml)",
+   "severity": "medium",
+   "scenario": "Export and reimport a mesh with units 'screen', then pan a renderer that supplies a view matrix. The original mesh is fixed on the screen. The exported gradientUnits value is userSpaceOnUse and the reader reconstructs it as 'world', so it pans with the scene.",
+   "fix": [
+    "packages/svg/src/readGradients.ts"
+   ],
+   "size": "function",
+   "cause": "mesh XML conflates all absolute coordinate spaces",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Clamping stop positions changes the colors across the visible gradient.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:138 (meshFromStops)",
+   "severity": "low",
+   "scenario": "Convert a horizontal gradient with red at -1 and blue at 1. The ordinary sampler is already halfway to blue at the left edge at t=0. The converted mesh moves the red stop to 0 and paints pure red there.",
+   "size": "function",
+   "cause": "stops are clamped without sampling the new endpoints",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A hard stop at the right endpoint loses its final color during mesh conversion.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:148 (meshFromStops)",
+   "severity": "low",
+   "scenario": "Convert a gradient with red stops at 0 and 1 followed by a blue stop at 1. The ordinary ramp selects blue at 1, but the sole mesh band is red all the way to its right edge and the inverse stop conversion can no longer recover the blue stop.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts"
+   ],
+   "size": "design",
+   "cause": "dropping zero-width gaps also drops endpoint color information",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Editing an existing mesh paint can reuse stale baked pixels.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:234 (ensureBake)",
+   "severity": "medium",
+   "scenario": "A renderer client draws a world-space mesh, then assigns a different interpolation space to the same MeshGradientPaint object and renders again at the same zoom. The public field is writable, but the cache only keys on object identity and texture size, so the old color blend persists until eviction or a size change. Replacing an entry in the paint's mutable patches array has the same stale-cache path.",
+   "size": "design",
+   "cause": "cache key assumes mutable paint content never changes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "SVG export can flatten a visible mesh to zero width.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:320 (meshGradientXml)",
+   "severity": "low",
+   "scenario": "Export a zoomed-in world-space mesh whose patch spans x=0 to x=0.0000004. The six-place rounding writes every x as 0. Reimport yields a zero-width mesh for which meshBounds returns null.",
+   "size": "line",
+   "cause": "fixed absolute precision discards valid mesh geometry",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A caller-supplied ID containing a quote or ampersand can make the mesh XML malformed.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:326 (meshGradientXml)",
+   "severity": "low",
+   "scenario": "Call the exported meshGradientXml helper with ID \"A&B\" while building SVG definitions. The helper emits the bare ampersand in the attribute, so the XML parser rejects the document. A stored color containing a double quote takes a second unescaped attribute path.",
+   "size": "line",
+   "cause": "XML attribute values are interpolated without escaping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Reusing a corner handle across moves shifts its controls too far.",
+   "where": "packages/renderer/src/meshPaint/handles.ts:95 (moveMeshHandle)",
+   "severity": "low",
+   "scenario": "Capture a corner handle at x = 0, move it to x = 10, then use the same handle to move the resulting mesh to x = 11. The corner lands at 11, but its controls move by 10 and then by 11, for 21 units total. They should move by one unit on the second call, keeping their offsets from the corner.",
+   "size": "function",
+   "cause": "movement delta uses the captured point instead of the input mesh",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Binding after resource release creates a cache that cannot be released.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:211 (cacheFor)",
+   "severity": "low",
+   "scenario": "Release a paint resource lifetime and bind again using the same context, as the mesh teardown test does. The late onRelease registration runs immediately, while the new cache is still empty. cacheFor then publishes that cache and stores a texture in it. Any subsequent release is idempotent and leaves the texture allocated, while further draws hit the cache that escaped teardown.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts",
+    "packages/renderer/src/paintResources.ts",
+    "packages/core/src/core/paint/meshKind.test.ts"
+   ],
+   "size": "design",
+   "cause": "cache publication continues after synchronous lifetime cleanup",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Rendering a mesh with missing point or patch data throws.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:249 (bindMesh)",
+   "severity": "medium",
+   "scenario": "Load document paint data containing a mesh kind with the patches list omitted, or a patch with its points list omitted. The registry's swatch skips missing lists, but drawing calls .some on the missing list or reads .length from missing points. A bounds mesh can throw even earlier while mapping its points. The frame should draw the valid patches, if any.",
+   "fix": [
+    "packages/renderer/src/meshPaint/surface.ts"
+   ],
+   "size": "function",
+   "cause": "render and bounds resolution assume document mesh lists exist",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A singular paint transform can trigger texture baking and eviction even though the draw is skipped.",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:251 (bindMesh)",
+   "severity": "low",
+   "scenario": "A flattened paint frame has no inverse. Drawing a series of distinct meshes in that frame still rasterizes each at the default bake size, uploads it and inserts it into the eviction cache before returning null. Those draws should skip texture allocation and leave textures for visible meshes resident.",
+   "size": "function",
+   "cause": "invertibility check runs after cache population",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.part1",
+ "carried": {
+  "area": "renderer.part1",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17935339999999997,
+    "minutes": 0.21721666666666667,
+    "at": "2026-11-26T05:22:02.073Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 912,
+ "firstArea": "renderer.part1_6"
+}
