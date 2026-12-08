@@ -33,7 +33,7 @@ function textPaintBox(cmd: TextDrawCommand, layout: () => LaidOutRuns): Rect {
     right = -Infinity;
     for (const line of lines) {
       left = Math.min(left, line.x0);
-      right = Math.max(right, line.x1);
+      right = Math.max(right, line.x1 ?? line.x0 + bounds.width);
     }
   }
   return { x: cmd.x + left, y: cmd.y, width: width ?? right - left, height: cmd.height ?? bounds.height };
