@@ -5200,3 +5200,10 @@ Calls the lanes made without a ruling:
   that does not divide 360° (70°) the directions offered are 0°, 70°, …, 280°, whichever sign `atan2` gives the
   handle. Counting from 0 both ways, which offers every multiple of the steps' common divisor with 360°, was the
   alternative.
+
+## Audit scour fix 415 (2026-12-08): path-tools' outlines, path commands, Knead, and path effects
+
+- 2026-12-08 (the fixer's call): a path effect's count read from action params (a tween's `steps`, a repeat's
+  `count`, Roughen's `detail`, Zigzag's `ridges`) is held within its form's bounds, so `steps: 1e7` makes a tween of
+  200. A document that stores a larger count is read as stored (a tween's steps capped at 4096 by the core). Clamping
+  only below, as before, was the alternative.

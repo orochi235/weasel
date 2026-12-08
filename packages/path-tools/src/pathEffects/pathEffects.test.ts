@@ -4,6 +4,7 @@ import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker } f
 import { asNodeId, createScene, derivedDepOf, derivedPartsOf, effectivePose, RIGID_POSE_COMPOSITION, type NodeId, PATH_EFFECT_DERIVATIONS, pathEffectOf, pathEffectParts, type RectPose, resolveFill, type Scene, loadScene, withPathEffectsRegistry } from '@weasel-js/core';
 import { tweenAction, bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction } from './actions';
 import { pathEffectSettingsParams, readPathEffectSettings } from './settingsForm';
+import { effectSettings } from './params';
 import { moveAction } from '@weasel-js/editing';
 
 type TestScene = Scene<unknown, 'default', RectPose>;
@@ -337,5 +338,14 @@ describe('moving and reshaping an effect', () => {
     const { scene, deps, selected } = setup(['a', 'spine']);
     run(bendAlongAction, deps, {});
     expect(scene.get(selected()[0] as NodeId)!.dependsOn).toEqual(['a', 'spine']);
+  });
+});
+
+describe('path-effect params', () => {
+  it('hold each count within its form\'s bounds', () => {
+    expect(effectSettings('tween', { steps: 1e7 }).steps).toBe(200);
+    expect(effectSettings('repeatAlong', { count: 1e7 })).toEqual({ count: 500 });
+    expect(effectSettings('roughen', { detail: -3 })).toEqual({ detail: 0 });
+    expect(effectSettings('zigzag', { ridges: 2.6 })).toEqual({ ridges: 3 });
   });
 });
