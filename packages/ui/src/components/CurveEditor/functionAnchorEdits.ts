@@ -49,6 +49,12 @@ function layerXBounds(range: ModelRange, rules: AnchorRules): [number, number] {
   return [Number.isFinite(lo) ? lo : plotLo, Number.isFinite(hi) ? hi : plotHi];
 }
 
+/** The x range an anchor may be put in, low to high: the layer's, inside the plot's. */
+function xRoom(range: ModelRange, rules: AnchorRules): [number, number] {
+  const [lo, hi] = layerXBounds(range, rules);
+  return [Math.max(lo, Math.min(range.xMin, range.xMax)), Math.min(hi, Math.max(range.xMin, range.xMax))];
+}
+
 /** The sliver of x a strict layer keeps between neighboring anchors, a thousandth of its x range; none otherwise. */
 function anchorGap(range: ModelRange, rules: AnchorRules): number {
   if (!rules.strict) return 0;
@@ -175,7 +181,7 @@ export function withEmptyInsert(
   // On a strict layer a click on an anchor's x adds its point just right of it, and none where there is no room.
   const p = gap > 0 && left && at.x < left.x + gap ? { ...at, x: left.x + gap } : at;
   const right = state.points[index];
-  if (gap > 0 && (p.x > layerXBounds(range, rules)[1] || (right && p.x > right.x - gap))) return null;
+  if (gap > 0 && (p.x > xRoom(range, rules)[1] || (right && p.x > right.x - gap))) return null;
   return { ...state, points: withPointAt(state.points, index, p), activeIndex: null };
 }
 

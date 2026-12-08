@@ -134,3 +134,12 @@ describe('a strict layer whose xClamp sets only a lower bound', () => {
     expect(next.points[1].y).toBeCloseTo(0.51);
   });
 });
+
+describe('a strict layer whose xClamp runs past the plot', () => {
+  const range = { xMin: 0, xMax: 1, yMin: 0, yMax: 1 };
+  const rules = anchorRulesFor({ constrain: 'function', xClamp: [0.4, 2] });
+
+  it('adds no point by a click at the plot\'s edge above an anchor already there', () => {
+    expect(withEmptyInsert(state([0.5, 1]), { x: 1, y: 0.9 }, range, rules)).toBeNull();
+  });
+});
