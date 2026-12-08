@@ -3,17 +3,25 @@ import { useColorCss } from '@weasel-js/theme/react';
 import type { AxesSettings, GridSettings } from './Plot2D';
 import s from './Plot2D.module.css';
 
+/**
+ * Where `divisions` evenly spaced lines fall across an `extent` px side, as fractions of it: 1/4, 2/4 and 3/4 for 3.
+ * More lines than whole px could not be told apart, so a side draws at most one a px, however many are asked for.
+ */
+function gridFractions(divisions: number, extent: number): number[] {
+  const n = Math.min(Math.floor(divisions), Math.floor(extent));
+  const fractions: number[] = [];
+  for (let i = 1; i <= n; i++) fractions.push(i / (n + 1));
+  return fractions;
+}
+
 /** Evenly spaced internal grid lines on both axes, the edges excluded: they belong to the axes. */
 export function PlotGrid({ grid, width, height }: { grid: GridSettings; width: number; height: number }) {
   const css = useColorCss();
   const divisions = grid.divisions ?? 3;
-  // For divisions=3, fractions are 1/4, 2/4, 3/4.
-  const fractions: number[] = [];
-  for (let i = 1; i <= divisions; i++) fractions.push(i / (divisions + 1));
   const color = css(grid.color);
   return (
     <g style={color === undefined ? undefined : ({ '--plot-grid': color } as CSSProperties)}>
-      {fractions.map((f) => (
+      {gridFractions(divisions, width).map((f) => (
         <line
           key={`gx-${f}`}
           data-plot-element="grid"
@@ -22,7 +30,7 @@ export function PlotGrid({ grid, width, height }: { grid: GridSettings; width: n
           y1={0} y2={height}
         />
       ))}
-      {fractions.map((f) => (
+      {gridFractions(divisions, height).map((f) => (
         <line
           key={`gy-${f}`}
           data-plot-element="grid"

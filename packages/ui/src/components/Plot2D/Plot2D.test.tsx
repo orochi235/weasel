@@ -44,6 +44,11 @@ describe('Plot2D — rendering', () => {
     expect(container.querySelectorAll('[data-plot-element="grid"]').length).toBe(10);
   });
 
+  it('draws at most one grid line a pixel, an unbounded division count included', () => {
+    const { container } = render(<Plot2D width={20} height={10} grid={{ divisions: Infinity }} />);
+    expect(container.querySelectorAll('[data-plot-element="grid"]').length).toBe(30);
+  });
+
   it('renders no grid when grid is false / null / omitted', () => {
     for (const grid of [undefined, false as const, null]) {
       const { container } = render(<Plot2D width={200} height={100} grid={grid} />);
