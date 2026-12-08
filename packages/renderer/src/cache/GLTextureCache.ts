@@ -35,6 +35,8 @@ export class GLTextureCache {
   private readonly wraps = new Map<string, TextureWrap>();
   /** The source each image-backed id was last uploaded from. */
   private readonly sources = new Map<string, TexSource>();
+  /** What an image element under each id showed when uploaded; see `shownPixels`. */
+  private readonly shown = new Map<string, string>();
   /** Whether each image-backed id's texels were last written premultiplied. */
   private readonly premultiplied = new Map<string, boolean>();
   /** The ids that came from the texture registry, which a sweep may drop. */
@@ -75,8 +77,7 @@ export class GLTextureCache {
       }
       if (this.rewrites(id, source, premultiply)) {
         this.gpu.writeTexture(cached, { source, premultiply, bitmapAlpha });
-        this.sources.set(id, source);
-        this.premultiplied.set(id, premultiply);
+        this.remember(id, source, premultiply);
       }
       if (this.wraps.get(id) !== wrap) this.applyWrap(id, cached, wrap);
       return id;
@@ -85,9 +86,16 @@ export class GLTextureCache {
     const tex = this.gpu.createTexture('rgba8', sampled(wrap), { source, premultiply, bitmapAlpha });
     this.map.set(id, tex);
     this.wraps.set(id, wrap);
+    this.remember(id, source, premultiply);
+    return id;
+  }
+
+  private remember(id: string, source: TexSource, premultiply: boolean): void {
     this.sources.set(id, source);
     this.premultiplied.set(id, premultiply);
-    return id;
+    const pixels = shownPixels(source);
+    if (pixels === undefined) this.shown.delete(id);
+    else this.shown.set(id, pixels);
   }
 
   /** `upload` for an id from the texture registry, which a sweep deletes once
@@ -111,7 +119,10 @@ export class GLTextureCache {
   }
 
   private rewrites(id: string, source: TexSource, premultiply: boolean): boolean {
-    return this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply;
+    if (this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
+    // An image element loads a new src in place; it is re-read once the load completes.
+    const pixels = shownPixels(source);
+    return pixels !== undefined && (source as HTMLImageElement).complete && pixels !== this.shown.get(id);
   }
 
   /**
@@ -130,6 +141,7 @@ export class GLTextureCache {
       this.map.delete(id);
       this.wraps.delete(id);
       this.sources.delete(id);
+      this.shown.delete(id);
       this.premultiplied.delete(id);
       this.registered.delete(id);
     }
@@ -218,10 +230,18 @@ export class GLTextureCache {
     this.map.clear();
     this.wraps.clear();
     this.sources.clear();
+    this.shown.clear();
     this.premultiplied.clear();
     this.registered.clear();
     this.pages.clear();
   }
+}
+
+/** What an image element shows, which changes when it loads a new src; `undefined` for any other source, whose
+ *  pixels its identity fixes. */
+function shownPixels(source: TexSource): string | undefined {
+  if (typeof HTMLImageElement === 'undefined' || !(source instanceof HTMLImageElement)) return undefined;
+  return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}`;
 }
 
 function warnPageCollision(id: string): void {
