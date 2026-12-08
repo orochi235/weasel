@@ -63,3 +63,16 @@ export function wholeDropLandings<TPose, P>(
   }
   return out;
 }
+
+/** The lead's target for `landing`, its meta also naming where each follower lands, so a drop placed on it lands as
+ *  offered even under a snap whose pick among the rest changes once the lead's place is taken. */
+export function landingTarget<TPose, P>(landing: Landing<TPose, P>): DropTarget<TPose> {
+  const { target } = landing.lead;
+  return { ...target, meta: { ...(target.meta as object), followers: landing.followers } };
+}
+
+/** Where `target`'s landing put `count` followers, when {@link landingTarget} made it. */
+export function landedFollowers<P>(target: DropTarget<unknown>, count: number): P[] | undefined {
+  const followers = (target.meta as { followers?: P[] } | undefined)?.followers;
+  return followers?.length === count ? followers : undefined;
+}

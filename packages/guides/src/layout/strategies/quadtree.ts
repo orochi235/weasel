@@ -13,7 +13,7 @@ import {
 } from '@weasel-js/core';
 import { containedThenNearest } from '../snaps';
 import { defaultCenterOf } from './sequence';
-import { pickFollowers, wholeDropLandings, type Offer } from './followers';
+import { landedFollowers, landingTarget, pickFollowers, wholeDropLandings, type Offer } from './followers';
 
 
 /** Options for `quadtree`. */
@@ -213,7 +213,8 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
     const [lead, ...followers] = drop.members;
     if (!lead || !target) return new Map();
     const out = new Map<string, TPose>([[lead.id, target.pose]]);
-    const cells = pickFollowers(snap, followers, [target.meta as Cell], offersIn(container, children));
+    const cells =
+      landedFollowers<Cell>(target, followers.length) ?? pickFollowers(snap, followers, [target.meta as Cell], offersIn(container, children));
     cells?.forEach((cell, i) => out.set(followers[i]!.id, cellToPose(rectOf(container.bounds, cell), followers[i]!.pose)));
     return out;
   };
@@ -235,7 +236,7 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
       const [lead, ...followers] = drop.members;
       if (!lead) return [];
       const offered = offersIn(container, children);
-      return wholeDropLandings(snap, followers, offered(lead, []), offered, overlaps).map((l) => l.lead.target);
+      return wholeDropLandings(snap, followers, offered(lead, []), offered, overlaps).map(landingTarget);
     },
 
     reflowPoses: (container, children, drop, target) => landed(container, children, drop, target),
