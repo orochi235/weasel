@@ -143,12 +143,12 @@ describe('glyphFieldScale', () => {
 
 describe('textureCacheKey', () => {
   it('names each variant apart, back and forth', () => {
-    expect(textureCacheKey('inter', 400, 'normal')).toBe('inter|400|normal');
-    expect(textureCacheKey('inter', 400, 'normal')).toBe('inter|400|normal');
-    expect(textureCacheKey('inter', 700, 'normal')).toBe('inter|700|normal');
-    expect(textureCacheKey('inter', 700, 'italic')).toBe('inter|700|italic');
-    expect(textureCacheKey('mono', 700, 'italic')).toBe('mono|700|italic');
-    expect(textureCacheKey('inter', 400, 'normal')).toBe('inter|400|normal');
+    expect(textureCacheKey('inter', 400, 'normal')).toBe('font:inter|400|normal');
+    expect(textureCacheKey('inter', 400, 'normal')).toBe('font:inter|400|normal');
+    expect(textureCacheKey('inter', 700, 'normal')).toBe('font:inter|700|normal');
+    expect(textureCacheKey('inter', 700, 'italic')).toBe('font:inter|700|italic');
+    expect(textureCacheKey('mono', 700, 'italic')).toBe('font:mono|700|italic');
+    expect(textureCacheKey('inter', 400, 'normal')).toBe('font:inter|400|normal');
   });
 });
 

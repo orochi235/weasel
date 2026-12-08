@@ -150,8 +150,8 @@ export function isFontPending(family: string, weight = 400, style: FontStyle = '
 
 /**
  * Ensure the atlas for `(family, weight, style)` is uploaded to
- * `textureCache`. Cache key is `${family}|${weight}|${style}` so each
- * variant occupies its own texture slot.
+ * `textureCache`, under {@link textureCacheKey}, so each variant occupies its
+ * own texture slot.
  */
 export function ensureFontTexture(
   family: string,
