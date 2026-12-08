@@ -1,8 +1,8 @@
 import type { Contribution } from '../../../contributions/types';
-import { keyRouteName, routeGestureForSpecKind, specKindForRouteGesture } from '@weasel-js/gestures';
+import { keyRouteName, routeGestureForSpecKind, routeToSpec, specKindForRouteGesture } from '@weasel-js/gestures';
 import type { GestureSpec, ModSpec, TargetSpec, PhaseSpec } from '@weasel-js/gestures';
 import type { ParsedModifiers, ModifierKey, PhaseAtom } from '../routeGrammar';
-import { formatRoute } from '../routeGrammar';
+import { formatRoute, parseRoute } from '../routeGrammar';
 import { getGestureDescriptor, type GestureName } from '../gestures';
 
 /**
@@ -104,7 +104,10 @@ export function buildRouteRegistry(
  *
  * One string per arg alternative — a spec bound to `['ArrowUp','ArrowDown']`
  * yields two routes, because each is separately conflictable and separately
- * readable. Returns `[]` for spec kinds the grammar can't name.
+ * readable. Returns `[]` for spec kinds the grammar can't name, and leaves
+ * out a route that would read back as another binding: one whose target holds
+ * whitespace or a sigil (`kind:rating+shift` reads as kind `rating` with
+ * Shift), or whose key the grammar cannot spell.
  *
  * This is the display counterpart to {@link buildRouteRegistry}: same
  * projection of a spec onto the grammar, rendered as text instead of as a
@@ -125,7 +128,25 @@ export function routesForSpec(spec: GestureSpec): readonly string[] {
   const held = spec.kind === 'hover' && spec.held !== undefined
     ? { held: spec.held === true ? ('required' as const) : ('optional' as const) }
     : {};
-  return args.map((arg) => formatRoute({ phases, gesture, arg: routeArgShown(gesture, arg), target, modifiers, ...held }));
+  return args.flatMap((arg) => {
+    const route = formatRoute({ phases, gesture, arg: routeArgShown(gesture, arg), target, modifiers, ...held });
+    return readsBack(route, target, 'key' in spec ? arg : undefined) ? [route] : [];
+  });
+}
+
+/** Whether `route` reads back to a spec with the target and key it was written from. A predicate target, which
+ *  the grammar has no form for, is read as the wildcard. */
+function readsBack(route: string, target: string | undefined, key: string | undefined): boolean {
+  let back: GestureSpec;
+  try {
+    const parsed = parseRoute(route);
+    back = routeToSpec(target === PREDICATE_TARGET ? { ...parsed, target: '*' } : parsed);
+  } catch {
+    return false;
+  }
+  const backTarget = 'target' in back && typeof back.target === 'string' ? back.target : '*';
+  if (target !== PREDICATE_TARGET && (target ?? '*') !== backTarget) return false;
+  return key === undefined || ('key' in back && back.key === key);
 }
 
 /** A row's `arg` as a route writes it: a key gesture's key by the name the grammar reads back (`Space`, `Asterisk`). */
