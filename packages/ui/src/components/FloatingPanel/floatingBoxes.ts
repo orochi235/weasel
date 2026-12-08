@@ -30,11 +30,15 @@ export interface FloatingBoxes {
 const UNMEASURED: Size = { w: 0, h: 0 };
 const AT_BLOCK = { x: 0, y: 0 };
 
-/** How much `el`'s rendered box is scaled from its layout box on each axis, by a transform on it or above it. */
+/**
+ * How much `el`'s rendered box is scaled from its layout box on each axis, by a transform on it or above it. 1 within
+ * a pixel, since `offsetWidth` is rounded and the rendered box is not.
+ */
 export function scaleOf(el: Element): { x: number; y: number } {
   if (!(el instanceof HTMLElement) || el.offsetWidth === 0 || el.offsetHeight === 0) return { x: 1, y: 1 };
   const rect = el.getBoundingClientRect();
-  return { x: rect.width / el.offsetWidth || 1, y: rect.height / el.offsetHeight || 1 };
+  const axis = (rendered: number, laid: number) => (Math.abs(rendered - laid) < 1 ? 1 : rendered / laid || 1);
+  return { x: axis(rect.width, el.offsetWidth), y: axis(rect.height, el.offsetHeight) };
 }
 
 /** {@link FloatingBoxes.origin} for `el` floating over `container`. */
