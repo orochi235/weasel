@@ -21,6 +21,16 @@ describe('deleteAnchorsAt', () => {
     expect(pathToAnchors(out).anchors.map((sub) => sub.map((a) => a.x))).toEqual([[50]]);
   });
 
+  it("drops the removed segment's controls from an open path's new ends", () => {
+    const curves = () => pathToAnchors(new PathBuilder().moveTo(0, 0).curveTo(5, 5, 10, 5, 15, 0).curveTo(20, -5, 25, -5, 30, 0).build());
+    const head = curves();
+    deleteAnchorsAt(head, [0]);
+    expect(head.anchors[0][0].inHandle).toBeUndefined();
+    const tail = curves();
+    deleteAnchorsAt(tail, [2]);
+    expect(tail.anchors[0][1].outHandle).toBeUndefined();
+  });
+
   it('refuses a deletion that leaves nothing', () => {
     const set = pathToAnchors(new PathBuilder().moveTo(0, 0).lineTo(10, 0).build());
     expect(deleteAnchorsAt(set, [1])).toBe(false);

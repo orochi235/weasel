@@ -278,6 +278,11 @@ export function deleteAnchorsAt(set: AnchorSet, flatIndexes: Iterable<number>): 
         const { c1, c2 } = fitCubicThroughDeletion(prev, sub[i], next);
         prev.outHandle = c1;
         next.inHandle = c2;
+      } else if (!prev && next) {
+        // The new open end keeps no control of the segment that went with the old one.
+        delete next.inHandle;
+      } else if (prev && !next) {
+        delete prev.outHandle;
       }
       sub.splice(i, 1);
     }
