@@ -41,6 +41,7 @@
   display: flex;
   align-items: center;
   gap: var(--wzl-space-4);
+  padding-bottom: var(--rp-thumb-hang, 0px);
 }
 
 .track {
@@ -128,6 +129,11 @@
   text-shadow: 0 0 2px rgba(255, 255, 255, 0.7);
   /* Above the regions, which run from thumb center to thumb center and come later in the tree. */
   z-index: 1;
+}
+
+/* What hangs below the track starts past a dot thumb taller than it. */
+.dotThumbs {
+  --rp-thumb-hang: max(0px, (var(--rp-thumb-size, 14px) - var(--rp-track-height, 24px)) / 2);
 }
 
 /* A dot is a circle centered on the track; a tab spans it and spills 2px past each edge. */
@@ -223,14 +229,14 @@
  * height and anything after it — the below-thumb readouts — clears them.
  * Padding, not margin: a margin would collapse into whatever follows. */
 .withStopLabels .row {
-  padding-bottom: calc(var(--wzl-space-xs) + var(--wzl-font-size-xs) * var(--wzl-leading-tight));
+  padding-bottom: calc(var(--rp-thumb-hang, 0px) + var(--wzl-space-xs) + var(--wzl-font-size-xs) * var(--wzl-leading-tight));
 }
 
 .stopLabels {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + var(--wzl-space-xs));
+  top: calc(100% + var(--rp-thumb-hang, 0px) + var(--wzl-space-xs));
   height: calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight));
   pointer-events: none;
 }

@@ -36,6 +36,24 @@ test('an overhanging end thumb and its readout below share one center', async ()
   for (const i of [0, 1]) expect(Math.abs(center(readouts[i]!) - center(thumbs[i]!))).toBeLessThan(0.5);
 });
 
+for (const stopLabels of [false, true]) {
+  test(`a dot thumb taller than the track paints nothing into the ${stopLabels ? 'stop labels' : 'readouts'} below it`, async () => {
+    const { container } = render(
+      <div style={{ width: 300 }}>
+        <Slider
+          min={0} max={100} thumbShape="dot" thumbSize={32} trackHeight={8} readoutPlacement="below-thumb"
+          stops={stopLabels ? [{ value: 50, label: 'half' }] : undefined}
+          thumbs={[{ value: 50 }]} onInput={() => {}}
+        />
+      </div>,
+    );
+    await document.fonts.ready;
+    const [thumb] = thumbsIn(container);
+    const below = container.querySelector(stopLabels ? '[data-slider-stop-label]' : '[data-readout="below"]')!.getBoundingClientRect();
+    expect(below.top).toBeGreaterThanOrEqual(thumb!.bottom);
+  });
+}
+
 test('a press on the right half of an idle thumb lands on the thumb, not the region after it', () => {
   const { container } = render(
     <div style={{ width: 300 }}>
