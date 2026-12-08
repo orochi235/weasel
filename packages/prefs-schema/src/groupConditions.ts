@@ -69,9 +69,13 @@ const resolvedOf = createPart((schema: object): object => resolveNode(schema as 
 /**
  * `schema` with every condition test read from its node's group (`from: 'group'`) read from the root instead: the
  * form the condition readers, the status walks and the store's checks take. The same object comes back for the same
- * schema, and the schema itself where no test reads from its group.
+ * schema, and the schema itself where no test reads from its group. It is a `PrefGroup` or a `PrefSection` as `schema`
+ * is, but not the type of `schema` itself: the tests it rewrites no longer read from a group, nor along the same paths.
  */
-export function resolvePrefGroupConditions<T extends PrefGroup | PrefSection>(schema: T): T {
-  return resolvedOf(schema) as T;
+export function resolvePrefGroupConditions(schema: PrefGroup): PrefGroup;
+export function resolvePrefGroupConditions(schema: PrefSection): PrefSection;
+export function resolvePrefGroupConditions(schema: PrefGroup | PrefSection): PrefGroup | PrefSection;
+export function resolvePrefGroupConditions(schema: PrefGroup | PrefSection): PrefGroup | PrefSection {
+  return resolvedOf(schema) as PrefGroup | PrefSection;
 }
 

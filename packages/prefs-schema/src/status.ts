@@ -214,12 +214,17 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
  * looked for in `aliasOver`, and its side is asked of `aliasHolds`.
  * Parts with nothing dropped come back as the objects {@link resolvePrefGroupConditions} gives for them.
  */
-export function applyPrefConditions<T extends PrefGroup | PrefSection>(
-  schema: T,
+export function applyPrefConditions(schema: PrefGroup, holds: PrefConditionJudge, options?: PrefConditionsOptions): PrefConditionsApplied<PrefGroup>;
+export function applyPrefConditions(schema: PrefSection, holds: PrefConditionJudge, options?: PrefConditionsOptions): PrefConditionsApplied<PrefSection>;
+export function applyPrefConditions(
+  schema: PrefGroup | PrefSection, holds: PrefConditionJudge, options?: PrefConditionsOptions,
+): PrefConditionsApplied<PrefGroup | PrefSection>;
+export function applyPrefConditions(
+  given: PrefGroup | PrefSection,
   holds: PrefConditionJudge,
   { keepEmpty = false, keepHidden = false, aliasOver: overGiven, aliasHolds }: PrefConditionsOptions = {},
-): PrefConditionsApplied<T> {
-  schema = resolvePrefGroupConditions(schema);
+): PrefConditionsApplied<PrefGroup | PrefSection> {
+  const schema = resolvePrefGroupConditions(given);
   const aliasOver = overGiven && resolvePrefGroupConditions(overGiven);
   const inItem = deferEntryConditions(holds);
   const answers = (condition: PrefCondition, by: PrefConditionJudge): boolean => by !== inItem || !prefConditionReadsItem(condition);
@@ -244,7 +249,7 @@ export function applyPrefConditions<T extends PrefGroup | PrefSection>(
     return changed ? { ...node, children } : node;
   };
 
-  if (!isPrefSection(schema)) return { shown: group(schema, '', ROOT_PREF_STATUS) as T | null, disabled, hidden, active };
+  if (!isPrefSection(schema)) return { shown: group(schema, '', ROOT_PREF_STATUS), disabled, hidden, active };
   const status = prefStatusUnder(ROOT_PREF_STATUS, schema, holds);
   if (!status.shown && !keepHidden) return { shown: null, disabled, hidden, active };
   const kept = walk.members(schema.members, '', { node: schema, status, above: ROOT_PREF_STATUS }, holds);
