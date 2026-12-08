@@ -15,16 +15,17 @@ import {
   segmentAt,
   segmentBetween,
   translateAnchorBy,
+  unsatisfiedConstraints,
   type AnchorSet,
   type PathConstraint,
   type PolygonPath,
   type Point,
 } from '@weasel-js/geom';
 import {
-  annotationLayerIds, commitOps, pathEditPathOf, pathOperationTags, type EditAnchorsDep, type NodeId,
+  annotationLayerIds, commitOps, pathOperationTags, type EditAnchorsDep, type NodeId,
   type SceneNode, type AnyScene,
 } from '@weasel-js/core';
-import { editAnchorsAction } from '../pathEdit/editAnchors/editAnchors';
+import { editAnchorsAction, type LinkableAnchorDrag } from '../pathEdit/editAnchors/editAnchors';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
 import { isFiniteNumber } from '@weasel-js/registry';
 import { constraintLinkNode, constraintLinkOf } from './constraintLinks';
@@ -77,7 +78,7 @@ function landingOn(path: PolygonPath, p: Point, reachPx: number, scale: Point): 
   });
   if (best >= 0) return { kind: 'coincident', anchors: [best], at: { x: anchors[best].x, y: anchors[best].y } };
   const set = pathToAnchors(path) as AnchorSet;
-  const hit = segmentAt(set, p.x, p.y, { tolerancePx: reachPx, scale });
+  const hit = segmentAt(set, p.x, p.y, { tolerancePx: reachPx, scale, includeNearEnds: true });
   if (!hit) return null;
   const count = set.anchors[hit.sub].length;
   const a = flatIndex(set, hit.sub, hit.segIdx);
@@ -102,14 +103,19 @@ export function linkTargetAt(
   const nodes = [...scene.renderOrderNodes()].reverse() as SceneNode<unknown, string, unknown>[];
   let coincident: LinkTarget | null = null;
   let onPath: LinkTarget | null = null;
+  const distance = (hit: Point) => Math.hypot((hit.x - p.x) * scale.x, (hit.y - p.y) * scale.y);
   for (const node of nodes) {
     if (node.id === dep.editingId || constraintLinkOf(node.data)) continue;
     if (scene.isHidden?.(node.id) || scene.isLocked?.(node.id)) continue;
     const path = dep.getEditablePath(node.id) as PolygonPath | null | undefined;
     if (path?.kind !== 'polygon') continue;
     const landed = landingOn(path, p, reachPx, scale);
-    if (landed?.kind === 'coincident') coincident ??= { id: node.id, ...landed };
-    else if (landed) onPath ??= { id: node.id, ...landed };
+    if (!landed) continue;
+    if (landed.kind === 'coincident') {
+      if (coincident === null || distance(landed.at) < distance(coincident.at)) coincident = { id: node.id, ...landed };
+    } else if (onPath === null || distance(landed.at) < distance(onPath.at)) {
+      onPath = { id: node.id, ...landed };
+    }
   }
   return coincident ?? onPath;
 }
@@ -127,10 +133,10 @@ const pressedAnchor = (ctx: InvocationCtx): number => {
   return m ? parseInt(m[1], 10) : -1;
 };
 
-function linkLayer(scene: AnyScene, editedLayer: string, params: Readonly<LinkAnchorParams> | undefined): string {
-  if (params?.layer) return params.layer;
-  const [annotation] = annotationLayerIds(scene.layers);
-  return annotation ?? editedLayer;
+function linkLayer(scene: AnyScene, editedLayer: string, params: Readonly<LinkAnchorParams> | undefined): string | undefined {
+  const accepts = (id: string) => scene.layers.some((layer) => layer.id === id && !layer.locked);
+  if (params?.layer) return accepts(params.layer) ? params.layer : undefined;
+  return [...annotationLayerIds(scene.layers), editedLayer].find(accepts);
 }
 
 /** The ops that leave anchor `anchor` of `path`, the edit of the open node, on `target` and tied there. Empty when the dep cannot make them. */
@@ -140,15 +146,25 @@ function linkOps(deps: ActionDeps, path: PolygonPath, anchor: number, target: Li
   const edited = scene.get(dep.editingId as NodeId);
   const p = pathAnchorPoints(path)[anchor];
   if (!edited || !p || !dep.editOps) return [];
+  const layer = linkLayer(scene, edited.layer, params);
+  if (!layer) return [];
   const placed = editAnchorSetTracked(path, (set) => translateAnchorBy(set, anchor, target.at.x - p.x, target.at.y - p.y));
   const finalPath = placed?.path ?? path;
+  const finished = dep.finishEdit ? dep.finishEdit(dep.editingId, finalPath, placed?.origins) : { path: finalPath, others: [] };
+  if (!finished) return [];
+  const editedPoints = pathAnchorPoints(finished.path as PolygonPath);
+  const targetPath = finished.others.find((other) => other.id === target.id)?.path ?? dep.getEditablePath(target.id);
+  if (!targetPath || (targetPath as PolygonPath).kind !== 'polygon') return [];
+  const targetPoints = pathAnchorPoints(targetPath as PolygonPath);
+  const constraint = linkConstraint(anchor, editedPoints.length, target);
+  if (unsatisfiedConstraints([...editedPoints, ...targetPoints], [constraint], { float32: true }).length > 0) return [];
   const label = LABEL;
   const edit = dep.editOps(dep.editingId, finalPath, label, placed?.origins);
   if (edit.length === 0) return [];
   const spec = constraintLinkNode<unknown>({
-    layer: linkLayer(scene, edited.layer, params),
+    layer,
     nodes: [dep.editingId, target.id],
-    constraint: linkConstraint(anchor, pathAnchorPoints(finalPath).length, target),
+    constraint,
   });
   const node = { ...spec, id: scene.mintId(), parent: null } as SceneNode<unknown, string, unknown>;
   return [...edit, coreOps.insert({ node, label })];
@@ -185,8 +201,8 @@ export const linkAnchorAction = defineAction({
       const id = dep.editingId;
       // The dispatcher hands `onEnd` empty deps; the press's are the ones to read.
       const deps = ctx.deps;
-      const move = (editAnchorsAction.invoker as OngoingInvoker).start(ctx, opts);
-      if (!move.onEnd || !move.previewPose) return move;
+      const move = (editAnchorsAction.invoker as OngoingInvoker).start(ctx, opts) as LinkableAnchorDrag;
+      if (!move.onEnd || !move.editedPath || !move.finishLinked) return move;
       /** Where the drag left the path, for a replay to land it again. */
       let dropped: { path: PolygonPath; scale: Point | undefined } | null = null;
       const targetOf = (path: PolygonPath, params: Readonly<LinkAnchorParams> | undefined, scale: Point | undefined) => {
@@ -197,11 +213,7 @@ export const linkAnchorAction = defineAction({
         ...move,
         kind: 'link-anchor',
         onEnd(endCtx, reason): void {
-          const shown = reason === 'commit' && [...(move.previewIds?.() ?? [])].includes(id) ? move.previewPose!(id) : null;
-          const node = dep.getNodeShape(id);
-          const path = shown && node
-            ? pathEditPathOf({ pose: shown, data: move.previewData?.(id) ?? node.data }, dep.extensions)
-            : null;
+          const path = reason === 'commit' ? move.editedPath!() : null;
           const params = resolveParams(opts?.params);
           const scale = deps.view?.get().scale;
           const target = path && targetOf(path, params, scale);
@@ -211,7 +223,7 @@ export const linkAnchorAction = defineAction({
             move.onEnd!(endCtx, reason);
             return;
           }
-          move.onEnd!(endCtx, 'cancel');
+          move.finishLinked!();
           commitOps(deps, ops, LABEL);
         },
         replay(params): void {

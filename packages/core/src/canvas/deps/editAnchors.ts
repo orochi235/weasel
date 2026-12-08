@@ -193,10 +193,10 @@ function pathAccess(
       const storage = classifyPathStorage(node as { pose: unknown; data: unknown });
       return storage?.kind ?? null;
     },
-    getNodeShape(id: string) {
+    getNodeShape(id: string): { pose: unknown; data: unknown } | null {
       const node = shownNodeOf(sc, id);
       if (!node) return null;
-      return { kind: node.kind, pose: node.pose, data: node.data };
+      return { pose: node.pose, data: node.data };
     },
     storedPose(id: string, worldPose: unknown): unknown {
       const frame = nodeFrameOf(sc, sc.get(id as NodeId));
