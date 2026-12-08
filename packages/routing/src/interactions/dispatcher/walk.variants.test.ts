@@ -53,6 +53,25 @@ describe('two bindings of one action with different params', () => {
   });
 });
 
+describe('two bindings of one action whose params hold different sets', () => {
+  it('asks the second when the gate declines the first', () => {
+    const run = vi.fn();
+    const action: Action = {
+      id: 'remove',
+      label: 'remove',
+      defaultBinding: [
+        { spec: { kind: 'key', key: 'a' }, opts: { params: { targets: new Set<string>() } } },
+        { spec: { kind: 'key', key: 'a' }, opts: { params: { targets: new Set(['n1']) } } },
+      ],
+      enabled: (_deps, _world, _carried, params) =>
+        ((params?.targets as Set<string> | undefined)?.size ? true : 'nothing to remove'),
+      invoker: { timing: 'immediate', run },
+    };
+    expect(createDispatcher().handleInput(keyAEvent, makeCtx({ actions: makeRegistry([action]) }))).toBe('handled');
+    expect(run).toHaveBeenCalledOnce();
+  });
+});
+
 describe('two drag bindings of one action with the same params', () => {
   it("starts the second when the first's start declines under its own options", () => {
     const onEnd = vi.fn();
