@@ -29,6 +29,11 @@ describe('currency text in a locale reads back', () => {
     expect(parseAs('5k', currency('USD'))).toBe(5000);
   });
 
+  it('reads an unfinished exponent as unreadable, not as a sign', () => {
+    expect(parseAs('$1e-', currency('USD'))).toBeNaN();
+    expect(parseAs('-$1e3', currency('USD'))).toBe(-1000);
+  });
+
   it('reads a sign on either side of the symbol', () => {
     expect(parseAs('−$3.00', currency('USD'))).toBe(-3);
     expect(parseAs('$-3.00', currency('USD'))).toBe(-3);

@@ -209,10 +209,11 @@ export function numberWithin(text: string, locale: string): string {
   if (!m) return '';
   const tail = t.slice(m.index + m[0].length);
   const exponent = /^[eE][-−+]?\d+/.exec(tail)?.[0] ?? '';
-  const suffix = /^\s*([kmbt])(?!\p{L})/iu.exec(tail.slice(exponent.length));
-  const number = `${m[0]}${exponent}${suffix?.[1] ?? ''}`;
-  const around = t.slice(0, m.index) + tail.slice(exponent.length + (suffix?.[0].length ?? 0));
-  return `${/[-\u2212]/.test(around) ? '-' : ''}${number}`;
+  // An exponent begun and left unfinished (`1e-`) is unreadable, as parseNumber finds it, not a sign.
+  if (exponent === '' && /^[eE][-−+]?(?!\p{L})/u.test(tail)) return '';
+  const suffix = /^\s*([kmbt])(?!\p{L})/iu.exec(tail.slice(exponent.length))?.[1] ?? '';
+  // Intl writes a negative amount's sign before its digits in every locale.
+  return `${/[-\u2212]/.test(t.slice(0, m.index)) ? '-' : ''}${m[0]}${exponent}${suffix}`;
 }
 
 /** The mark `locale` writes before a fraction: `.` in `en-US`, `,` in `de-DE`. */
