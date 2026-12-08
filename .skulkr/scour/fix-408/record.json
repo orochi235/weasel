@@ -1,0 +1,263 @@
+{
+ "run": 408,
+ "area": "core.core.scene.history",
+ "commit": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T22:41:16.107Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/historyFacade.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/historyFacade.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/historyFacade.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/historyFacade.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/kitOps.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/kitOps.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/core/scene/kitOps.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/kitOps.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/effectivePose.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/effectivePose.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/effectivePose.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/editingSession.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/editingSession.ts",
+      "packages/core/src/core/scene/sceneJournals.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/layerOps.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/layerOps.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/inheritedPaint.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/layerStack.ts",
+      "packages/core/src/core/scene/staleReplay.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e9f920e675 (guided)",
+     "sha": "e9f920e675"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed e2c6710d82 (guided)",
+     "sha": "e2c6710d82"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 8294bbe766 (guided)",
+     "sha": "8294bbe766"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 19d68d6cf3 (guided)",
+     "sha": "19d68d6cf3"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8294bbe766 (guided)",
+     "sha": "8294bbe766"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed ebee34a33a (guided)",
+     "sha": "ebee34a33a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 711cc95555 (guided)",
+     "sha": "711cc95555"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed e3170b67cd (guided)",
+     "sha": "e3170b67cd"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 522edd761d (guided)",
+     "sha": "522edd761d"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed c4a6968920 (guided)",
+     "sha": "c4a6968920"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 47763750c6 (guided)",
+     "sha": "47763750c6"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 1cd384ac3f (guided)",
+     "sha": "1cd384ac3f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed cdff2ea4d2 (guided)",
+     "sha": "cdff2ea4d2"
+    },
+    {
+     "id": "D18",
+     "verdict": "not fixed",
+     "line": "[D18] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed c904e59da0 (guided)",
+     "sha": "c904e59da0"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour408-core.core.scene.history-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2936,
+     "total": 2936
+    },
+    "gui": true,
+    "tip": "47763750c644f68ac7b3c6596e707285f8a1f027"
+   },
+   "repairs": 0,
+   "costUsd": 5.374304800000002,
+   "minutes": 12.45705,
+   "guided": true
+  }
+ ]
+}

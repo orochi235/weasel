@@ -1,0 +1,588 @@
+{
+ "area": "core.core.scene.history",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/core/scene/editingSession.ts",
+  "packages/core/src/core/scene/effectivePose.ts",
+  "packages/core/src/core/scene/fieldEdits.ts",
+  "packages/core/src/core/scene/fontReads.ts",
+  "packages/core/src/core/scene/frameFixture.ts",
+  "packages/core/src/core/scene/historyFacade.ts",
+  "packages/core/src/core/scene/historyForm.ts",
+  "packages/core/src/core/scene/historyIds.ts",
+  "packages/core/src/core/scene/index.ts",
+  "packages/core/src/core/scene/inheritedPaint.ts",
+  "packages/core/src/core/scene/kitOps.ts",
+  "packages/core/src/core/scene/kitRegistry.ts",
+  "packages/core/src/core/scene/layerOps.ts",
+  "packages/core/src/core/scene/layerStack.ts",
+  "packages/core/src/core/scene/layerTypes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0617018,
+   "minutes": 1.9019666666666666,
+   "at": "2026-12-04T02:11:16.307Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.3636430000000002,
+   "minutes": 2.4227166666666666,
+   "at": "2026-12-04T02:13:42.604Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8172518000000001,
+   "minutes": 2.4036833333333334,
+   "at": "2026-12-04T02:16:07.894Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.9315528,
+   "minutes": 2.9046333333333334,
+   "at": "2026-12-04T02:19:05.883Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.9563666000000002,
+   "minutes": 2.6470499999999997,
+   "at": "2026-12-04T02:22:05.735Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.682936,
+   "minutes": 2.050483333333333,
+   "at": "2026-12-04T02:24:09.428Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.7946418000000001,
+   "minutes": 2.7443833333333334,
+   "at": "2026-12-04T02:26:56.020Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 1.1549444000000002,
+   "minutes": 3.2323,
+   "at": "2026-12-04T02:30:13.157Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2155718,
+   "minutes": 0.1169,
+   "at": "2026-12-04T04:52:36.292Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 0
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.0164008,
+   "minutes": 0.3006,
+   "at": "2026-12-05T18:08:47.511Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3643532,
+   "minutes": 2.29895,
+   "at": "2026-12-05T18:11:07.702Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "`kit:add` and `kit:remove` apply change state before a step that can throw, so a failed replay leaves a half-applied op the rollback never sees",
+   "where": "packages/core/src/core/scene/kitOps.ts:197 (registerAdd apply), packages/core/src/core/scene/kitOps.ts:236 (registerRemove apply)",
+   "severity": "high",
+   "scenario": "`scene.replay([{ name: 'kit:add', args: { id: 'n', parent: 'p', ... } }])` on a scene that does not hold `p`, which is the diverged case `SceneReplay.replay` documents. `kit:add` apply runs `state.nodes.set(p.id, node)` and then `attach(p.id, p.parent, p.index)`. `attach` calls `siblingsOf('p')` → `requireNode` and throws `SceneMembershipError`. `appliedLog.atomically` reverts only the ops already logged, and `logApplied` runs after `runOp` returns (recorder.ts:169–170, sceneRecording.ts:85), so this op is never taken back. The scene keeps node `n` in `state.nodes`, but `n` is in neither `roots` nor any `children` list. `scene.get('n')` finds it while the tree walk does not. A later replay or add of `n` then throws \"id collision\", and the dependents index never learns about it. `kit:remove` apply has the same problem: it detaches each `p.detached` id in turn, so if a later id is not held, the earlier ones are already unlinked from the tree but still sit in `state.nodes`. `kit:addLayer` (layerOps.ts:50) shows the intended pattern: it checks before it mutates.",
+   "fix": [
+    "packages/core/src/core/scene/kitOps.ts"
+   ],
+   "size": "function",
+   "cause": "map write before the fallible attach; no pre-validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    6,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     4,
+     6
+    ],
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Undo/redo on a journal set through setActiveJournalAccessor but not opened via scene.history runs without replay or notify",
+   "where": "packages/core/src/core/scene/historyFacade.ts:112 (methods.undo / methods.redo)",
+   "severity": "medium",
+   "scenario": "a caller opens a journal on some other `History`, or on the raw engine, and installs it with `scene.setActiveJournalAccessor(() => journal)`. `env.activeJournal()` hands that raw journal back, and `scene.undo()` calls `j.undo()` directly. The engine path goes through `step()`, which wraps the undo in `replay` and calls `notify()`. This path does neither, so the replayed kit ops run with scene-side recording still armed and subscribers never hear the change. A journal opened through `scene.history.beginJournal` is wrapped by `sceneJournals`, so it is not affected. Every in-repo caller of the accessor passes one of those wrapped journals, which keeps real-world reach low.",
+   "fix": [
+    "packages/core/src/core/scene/historyFacade.ts"
+   ],
+   "size": "function",
+   "cause": "the journal path skips the `step()` wrapper",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Cycle guard `resolving` is one module-wide set of bare NodeIds shared across scenes and readings, so it can flag false cycles",
+   "where": "packages/core/src/core/scene/effectivePose.ts:71 (resolving / derivedPoseIn)",
+   "severity": "medium",
+   "scenario": "while one scene is deriving node `g`, a `derivePose` (or something it calls) resolves a node with the same id `g` in another scene, or in the same scene under the other reading (`documentPose` called inside an effective derivation). The guard sees `g` as already on the stack, counts a cycle and returns `null`. That node then falls back to its authored pose, and `dropPoseKeyedMemoSlots` throws away the outer node's memo. Ids such as `'a'` and `'g'` are routinely reused across scenes. The set should be keyed by (source document, reading, id).",
+   "size": "function",
+   "cause": "guard key missing scene and reading",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    11
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4
+    ],
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A journal opened through an editing session's history records and restores the document's selection instead of the session's",
+   "where": "packages/core/src/core/scene/editingSession.ts:103 (createEditingSession / wrapped)",
+   "severity": "medium",
+   "scenario": "`wrapped(doc.history, run)` runs only the facade's own methods under `host.actingAs(state, …)`. `session.history.beginJournal(opts)` returns the scene's wrapped `Journal` (sceneJournals.ts `wrapJournal`), and its later `applyOps`, `undo`, `redo`, `cancel` and `commit` calls run outside `actingAs`, so `host.acting()` is the scene's own session. A mode machine given the session's `history` dep (the documented \"handle a mode machine opens journals against\") then records the document's selection on each journal entry and an undo inside the journal restores selection into the document's session, not the one the user is editing in. Expected: as the interface doc says, \"An edit made through a session records that session's selection on its history entry, and an undo or redo made through one restores the selection into it.\"",
+   "fix": [
+    "packages/core/src/core/scene/editingSession.ts",
+    "packages/core/src/core/scene/sceneJournals.ts"
+   ],
+   "size": "design",
+   "cause": "handles returned by wrapped methods escape the acting wrapper",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     3
+    ],
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "idsNamedBy throws on a removal op whose nodes holds a non-object, after the engine has already replaced the stacks",
+   "where": "packages/core/src/core/scene/historyIds.ts:16 (idsNamedBy)",
+   "severity": "low",
+   "scenario": "`restoreHistory(snapshot, { recovery: 'best-effort' })` with a `kit:remove` (or its revert) whose `args.nodes` is `[null]` or a non-iterable object (a hand-edited or corrupted snapshot). `engine.restore` succeeds first (historyFacade.ts:150), then `idsNamedBy(engine.serialize())` throws a TypeError on `n.id` / `for…of`. The history is now replaced, `named` is stale and `notify()` never runs, so subscribers miss the change and a best-effort restore that promised to report rather than throw throws. Expected: skip entries that are not objects, as the `args` check above already does.",
+   "fix": [
+    "packages/core/src/core/scene/historyIds.ts"
+   ],
+   "size": "line",
+   "cause": "unguarded element access in an untrusted payload",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "kit:removeLayer revert inserts a layer without the duplicate-id check kit:addLayer performs",
+   "where": "packages/core/src/core/scene/layerOps.ts:63 (kit:removeLayer revert)",
+   "severity": "low",
+   "scenario": "`scene.replay` of another scene's undo (`revert:kit:removeLayer`) onto a scene that already holds a layer with that id (diverged scenes). `kit:addLayer` apply throws \"duplicate layer id\" so the replay fails whole, but this path splices a second record with the same id; `rebuildLayerIndex` then maps the id to the later index only, and the earlier record becomes unreachable by id while still drawn in order. Expected: throw as `kit:addLayer` does, so `replay` rolls back and reports divergence (historyForm.ts `SceneReplay` doc).",
+   "size": "line",
+   "cause": "one of two insert paths skips the duplicate check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "kit:move can throw partway through and leave a half-moved node that the rollback never undoes",
+   "where": "packages/core/src/core/scene/kitOps.ts:72 (movesNode)",
+   "severity": "high",
+   "scenario": "`scene.replay([{ name: 'kit:add', args: { id: 'n', parent: 'p', … } }])` on a scene that does not hold `p` (the diverged-replay case `SceneReplay.replay` documents as all-or-nothing). `apply` runs `state.nodes.set('n', node)` and then `attach('n', 'p', i)`, whose `siblingsOf('p')` → `requireNode('p')` throws. `appliedLog.atomically` takes back only the ops it logged, and the throwing op never got that far, so `n` stays in `state.nodes`. It sits in no parent's `children` and not in `roots`, with `parent: 'p'` pointing at nothing. A later `add` of `n` then throws \"id collision\", and `get('n')` answers a node that renders nowhere. `kit:move` has the same shape: `detach(id)` succeeds, `attach(id, joined, …)` throws on a missing `joined`, and the node is left out of every child list with its old `parent`. A redo of a restored history against a diverged scene reaches the same path. The op should check its parent before it mutates anything, or undo its own partial write before rethrowing.",
+   "fix": [
+    "packages/core/src/core/scene/kitOps.ts"
+   ],
+   "size": "function",
+   "cause": "op mutates before validating, not self-atomic",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     4
+    ],
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "kit:setLayer revert puts a node on a layer the scene may not hold, without checking that the layer exists",
+   "where": "packages/core/src/core/scene/kitOps.ts:99 (registerSetLayer revert)",
+   "severity": "low",
+   "scenario": "`apply` checks `env.requireLayerIndex(to)`, but `revert` writes `from` with no check. A replayed `revert:kit:setLayer` (the `observe` stream forwards undo inverses) arrives at a scene that lacks the `from` layer. The node's `layer` becomes an unknown id, nothing throws, so the replay \"succeeds\". From then on every `requireLayerIndex(node.layer)` call (setLayer, moveLayer's order check, render order) throws or misreads. Revert should check `from` the same way apply checks `to`.",
+   "size": "line",
+   "cause": "missing validation on one side of the op",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "history.canUndo() answers from the open journal while undoDepth()/entries() answer from the engine, so the answers disagree",
+   "where": "packages/core/src/core/scene/historyFacade.ts:184 (createSceneHistory, history object)",
+   "severity": "medium",
+   "scenario": "open a journal through `scene.history.beginJournal(...)` on a scene with an empty engine stack and make one edit. `history.canUndo()` is `true` (it asks `env.activeJournal()`), but `history.undoDepth()` is `0` and `history.entries().undo` is empty. A consumer that enables its Undo button or draws a history list from `undoDepth()`/`entries()` shows nothing to undo while `history.undo()` does take an edit back. The same question gets two answers from one `History` object.",
+   "fix": [
+    "packages/core/src/core/scene/historyFacade.ts"
+   ],
+   "size": "function",
+   "cause": "canUndo/canRedo read `stack()`, depth and entries read `engine`",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "claude": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "restoreHistory, clear, prune and switchBranch run while a journal is open, though jumpToHistoryIndex and goto refuse to",
+   "where": "packages/core/src/core/scene/historyFacade.ts:146 (methods.restoreHistory), :170-176 (history.clear / prune / switchBranch / dropRedo)",
+   "severity": "low",
+   "scenario": "with a journal open (an ongoing gesture or text edit holding edits over the stack top), a caller restores a history snapshot or clears/prunes. `jumpToHistoryIndex` refuses exactly this (\"The journal's edits are applied over this stack's top, so stepping under them would rewrite what they edit\"), but these replace or rewrite the stacks under the journal anyway; the journal's commit then grafts its entry onto a stack whose top state is not the one its edits were made over (for `restoreHistory`, one whose head the scene no longer matches). The same question — may the engine's stacks change under an open journal — is answered two ways.",
+   "size": "function",
+   "cause": "journal guard only on the goto path",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Replaying a layer deletion can leave nodes on the deleted layer and omit them from render order.",
+   "where": "packages/core/src/core/scene/layerOps.ts:62",
+   "severity": "high",
+   "scenario": "The receiving scene still has a node on the layer being deleted after replaying the sender's recorded node removals. Replay deletes the layer, and the render walk skips the remaining node.",
+   "cause": "The layer removal handler does not check for remaining nodes before deleting the layer record.",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D12",
+   "claim": "Undoing a layer move can place a child's layer below its parent's layer.",
+   "where": "packages/core/src/core/scene/layerOps.ts:74",
+   "severity": "medium",
+   "scenario": "Move empty layer A from below layer B to above it, then add a child on A under a parent on B inside scene.untracked. Undoing the move puts A below B, so the child renders before its parent.",
+   "cause": "The history handler restores the recorded layer index without validating it against the current tree.",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/layerStack.ts",
+    "packages/core/src/core/scene/staleReplay.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D13",
+   "claim": "A document dependency exposes the live scene through its scene member.",
+   "where": "packages/core/src/core/scene/effectivePose.ts:297 (SceneDep.scene)",
+   "severity": "medium",
+   "scenario": "Use documentDepOf on a live scene, then resolve a related node through the dependency's scene, using effectivePose on that source. A pending preview reaches the result. The equivalent derivedDepOf(documentOf(scene), …) call yields a source with empty overrides and resolves the authored state.",
+   "size": "line",
+   "cause": "document reading does not follow the exposed source",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Replaying the inverse of a removal silently overwrites an existing node.",
+   "where": "packages/core/src/core/scene/kitOps.ts:264 (registerRemove)",
+   "severity": "high",
+   "scenario": "Replay a remote undo of a removal of root X into a replica that has already added a different node with id X. The restore loop replaces the existing node in the map and attaches X again, leaving two root-list entries for the same id. The replay should reject the collision before changing the tree.",
+   "size": "function",
+   "cause": "remove reversion restores ids without collision checks",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Pruning restored history leaves deleted nodes' IDs reserved.",
+   "where": "packages/core/src/core/scene/historyFacade.ts:172 (createSceneHistory)",
+   "severity": "low",
+   "scenario": "Restore a history whose undo entries name deleted nodes, then prune all those entries. A custom generator that cycles through those now-free ids still skips them and eventually throws if its pool is exhausted. The ids can no longer reappear through history and should be usable again. Dropping a restored redo future has the same problem.",
+   "size": "design",
+   "cause": "restored-id index outlives the entries it indexed",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Editing session subscribers receive selection changes from the default session.",
+   "where": "packages/core/src/core/scene/editingSession.ts:80 (sessionMembers)",
+   "severity": "low",
+   "scenario": "Subscribe to an editing session and then select a node using the document's setSelection. The editing session's own selection and getVersion stay the same, but the callback runs because it subscribes directly to the document's combined content-and-selection emitter. A session subscription is supposed to hear document changes and its own selection.",
+   "size": "function",
+   "cause": "forwarding the default session's combined notification stream",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Derived pose resolution calls custom childrenOf methods without their receiver.",
+   "where": "packages/core/src/core/scene/effectivePose.ts:110 (derivedPoseIn)",
+   "severity": "low",
+   "scenario": "Supply a PoseSource with a method childrenOf(id) that reads this.childrenById, and resolve a node with dependsOn set to 'children'. The method is passed as a bare callback to dependencyIdsOf, which calls it without the source receiver and throws. Dependency path resolution on the same source preserves the receiver.",
+   "size": "line",
+   "cause": "unbound structural source method",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Resolving inherited paint yields a value outside the declared return type.",
+   "where": "packages/core/src/core/scene/inheritedPaint.ts:112 (ResolvedPaintFields)",
+   "severity": "low",
+   "scenario": "Call withInheritedPaint with a data type whose fill is exactly Inherit and a resolved solid fill. The returned fill is typed as undefined because excluding Inherit leaves never, even though the function actually returns the solid fill. With no inherited paint it returns null, which the same type also excludes.",
+   "size": "line",
+   "cause": "inherited sentinel removed without adding its replacement value types",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "core.core.scene.part1",
+ "carried": {
+  "area": "core.core.scene.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1643134,
+    "minutes": 0.13391666666666666,
+    "at": "2026-11-25T21:14:21.652Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 2064,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "86793e5f3b0837896c460f0002ffdd206c2865f5",
+   "changed": true
+  }
+ ],
+ "reviewAt": "86793e5f3b0837896c460f0002ffdd206c2865f5",
+ "firstArea": "core.core.scene.part1_2"
+}
