@@ -168,6 +168,22 @@ describe('both axes', () => {
 });
 
 describe('bendSegmentSymmetric', () => {
+  it('bends the mirrored arc of a two-anchor oval whose ends the mirror holds', () => {
+    const oval: AnchorSet = {
+      anchors: [[
+        { x: -10, y: 0, inHandle: { x: -5, y: -6 }, outHandle: { x: -5, y: 6 } },
+        { x: 10, y: 0, inHandle: { x: 5, y: 6 }, outHandle: { x: 5, y: -6 } },
+      ]],
+      closed: [true],
+    };
+    const acrossX: Affine = [1, 0, 0, -1, 0, 0];
+    expect(bendSegmentSymmetric(oval, { sub: 0, segIdx: 0, t: 0.5 }, 0, 4, [anchorSymmetry(oval, acrossX)!])).toBe(true);
+    const [left, right] = oval.anchors[0];
+    expect(left.outHandle!.y).toBeGreaterThan(6);
+    expect(left.inHandle!.y).toBeCloseTo(-left.outHandle!.y);
+    expect(right.outHandle!.y).toBeCloseTo(-right.inHandle!.y);
+  });
+
   /** A kite symmetric about x = 50: top and bottom on the axis, wings either side. */
   const kite = (): AnchorSet => ({
     anchors: [[{ x: 50, y: 0 }, { x: 80, y: 40 }, { x: 50, y: 100 }, { x: 20, y: 40 }]],

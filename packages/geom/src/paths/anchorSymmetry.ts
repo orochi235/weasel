@@ -190,8 +190,8 @@ export function bendSegmentSymmetric(
     sum.k++;
     sums.set(key, sum);
   };
-  // A transform reverses the segment when it lands a and b with b first; a bare anchor's own pairing can't say.
-  const reverses = syms.map((s) => nextFlat(set, s.partners[ia]) !== s.partners[ib]);
+  // Endpoint order cannot say which way a segment lands when both ends map to themselves, as on a two-anchor loop.
+  const reverses = syms.map((s) => s.flips[ia]);
   for (const [flat, anchor, was] of [[ia, a, before.a], [ib, b, before.b]] as const) {
     for (const side of ['in', 'out'] as const) {
       const now = side === 'in' ? anchor.inHandle : anchor.outHandle;
