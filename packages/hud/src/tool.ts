@@ -24,6 +24,10 @@ function isHudHit(hit: unknown): boolean {
   return (hit as { kind?: string } | null | undefined)?.kind === HUD_AFFORDANCE_KIND;
 }
 
+function isObject(v: unknown): v is object {
+  return typeof v === 'object' && v !== null;
+}
+
 function widgetIn(affordance: unknown): Widget | null {
   return (affordance as { payload?: HudHitPayload } | null | undefined)?.payload?.widget ?? null;
 }
@@ -32,9 +36,18 @@ function hudIn(affordance: unknown): Hud | undefined {
   return (affordance as { payload?: HudHitPayload } | null | undefined)?.payload?.hud;
 }
 
-/** Whether `widget`, hit on `hud`, can still hear the pointer: not disposed, and still on `hud` when known. */
-function live(widget: Widget, hud: Hud | undefined): boolean {
+/** Whether `widget`, hit on `hud`, is still there to end a press: not disposed, and still on `hud` when known. */
+function present(widget: Widget, hud: Hud | undefined): boolean {
   return hud ? onHud(hud, widget) : widget.disposed !== true;
+}
+
+/** Whether `widget`, hit on `hud`, can still hear the pointer. */
+const live = present;
+
+/** Ends a press on `widget` with an `up` at screen (`x`, `y`). Nothing for a widget no longer present. */
+function endPress(widget: Widget, hud: Hud | undefined, x: number, y: number): void {
+  if (!present(widget, hud)) return;
+  widget.onPointer({ type: 'up', x, y, native: null } satisfies HudPointerEvent);
 }
 
 /** The affordance's widget when it can still hear the pointer; the
@@ -77,10 +90,11 @@ function pressAction(presses: OpenPresses): Action {
     invoker: {
       timing: 'immediate' as const,
       run: (deps, params) => {
-        const widget = liveWidgetIn(params?.affordance);
-        if (!widget || !params?.world) return;
+        const by = params?.affordance;
+        const widget = liveWidgetIn(by);
+        if (!widget || !isObject(by) || !params?.world) return;
+        if (!presses.opened(widget, hudIn(by), by)) return;
         const [x, y] = toScreen(deps, params.world.x, params.world.y);
-        presses.opened(widget, hudIn(params.affordance));
         widget.onPointer({ type: 'down', x, y, native: null } satisfies HudPointerEvent);
       },
     },
@@ -95,12 +109,12 @@ function releaseAction(presses: OpenPresses): Action {
     invoker: {
       timing: 'immediate' as const,
       run: (deps, params) => {
-        const widget = widgetIn(params?.affordance);
-        if (!widget || !params?.world) return;
-        presses.closed(widget);
-        if (!live(widget, hudIn(params.affordance))) return;
+        const by = params?.affordance;
+        const widget = widgetIn(by);
+        if (!widget || !isObject(by) || !params?.world) return;
+        if (!presses.closed(widget, by)) return;
         const [x, y] = toScreen(deps, params.world.x, params.world.y);
-        widget.onPointer({ type: 'up', x, y, native: null } satisfies HudPointerEvent);
+        endPress(widget, hudIn(by), x, y);
       },
     },
   });
@@ -114,9 +128,11 @@ function dragAction(presses: OpenPresses): Action {
     invoker: {
       timing: 'ongoing' as const,
       start: (ctx: InvocationCtx) => {
-        const widget = widgetIn(ctx.drag?.affordance);
-        if (!widget) return {};
-        const hud = hudIn(ctx.drag?.affordance);
+        const by = ctx.drag?.affordance;
+        const widget = widgetIn(by);
+        // A gesture whose press `hud.press` turned away, another pointer's press being open there, drives nothing.
+        if (!widget || !by || !presses.drives(widget, by)) return {};
+        const hud = hudIn(by);
         // Captured here because the dispatcher builds move/end pump ctxs with
         // an empty dep bag: reading `view` off those silently skips the
         // world→screen conversion and the drag runs in the wrong space.
@@ -130,14 +146,13 @@ function dragAction(presses: OpenPresses): Action {
             widget.onPointer({ type: 'move', x, y, native: null } satisfies HudPointerEvent);
           },
           onEnd: (endCtx: InvocationCtx, reason: 'commit' | 'cancel') => {
-            presses.closed(widget);
-            if (!live(widget, hud)) return;
+            if (!presses.closed(widget, by)) return;
             if (reason === 'cancel') {
-              widget.onPointer({ type: 'cancel', native: null } satisfies HudPointerEvent);
+              if (present(widget, hud)) widget.onPointer({ type: 'cancel', native: null } satisfies HudPointerEvent);
               return;
             }
             const [x, y] = toScreen(deps, endCtx.world.x, endCtx.world.y);
-            widget.onPointer({ type: 'up', x, y, native: null } satisfies HudPointerEvent);
+            endPress(widget, hud, x, y);
           },
         };
       },
@@ -236,9 +251,9 @@ export function createHudContribution(hud?: Hud, options?: AttachHudOptions): Su
       const key = surfaceKey(api);
       surfaces.add(key);
       const win = api.element?.ownerDocument.defaultView ?? (typeof window === 'undefined' ? null : window);
-      const unwatch = win ? presses.watch(win) : null;
+      const unwatch = win ? presses.watch(win, hud) : null;
       if (hud) api.requestRedraw();
-      return () => { surfaces.delete(key); detach?.(); unwatch?.(); };
+      return () => { surfaces.delete(key); unwatch?.(); detach?.(); };
     },
     eligibility: { claimed: true },
     actions: [

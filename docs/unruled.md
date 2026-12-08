@@ -5148,3 +5148,9 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): a reflectable's `push` throws a `RangeError` for a `NaN` rank, which no rank orders
   against, so a rank computed from bad input cannot put a lower tier live over a higher one. Reading `NaN` as the
   default rank of 0 was the alternative.
+
+## Audit scour fix 396 (2026-12-08): the HUD
+
+- 2026-12-08 (the fixer's call): the HUD tells one gesture from another by the affordance object the dispatcher hands
+  every event of a gesture (`createOpenPresses` keys each press by it), since a HUD widget event carries no pointer. A
+  pointer id threaded through the dispatcher's action params was the alternative.
