@@ -1,5 +1,12 @@
 import { SceneCanvas, WeaselProvider } from '@weasel-js/core';
-import { type CSSProperties, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { LabStoreContext } from '../state/context';
 import {
@@ -10,6 +17,7 @@ import {
 } from '../surface/useSurfaceTile';
 import { createMarkDrawOne } from './drawOne';
 import type { WorldRect } from './frac';
+import { fitMarksToContent } from './markContent';
 import { useMarkTools } from './markTools';
 import { useOverlayCanvas } from './overlayCanvas';
 import { useOverlayPlacement, useOverlayView } from './overlayPlacement';
@@ -59,6 +67,11 @@ export function AnnotationOverlay({
   const [input, setInput] = useState<HTMLDivElement | null>(null);
 
   const markTools = useMarkTools(target, activeToolId, config);
+  // Before the canvas paints or takes a press: marks hold their fractions through a change of `content`.
+  const { width: contentWidth, height: contentHeight } = target.content;
+  useLayoutEffect(() => {
+    fitMarksToContent(scene, { width: contentWidth, height: contentHeight });
+  }, [scene, contentWidth, contentHeight]);
   // The rail reads the lab's tool slot, so a tool the pane's own keymap picks is written there.
   const lab = useContext(LabStoreContext);
   const setLabTool = useCallback((tool: string) => lab?.store.getState().setLabTool(tool), [lab]);

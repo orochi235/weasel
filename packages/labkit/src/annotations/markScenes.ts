@@ -1,8 +1,14 @@
-import { createScene, loadScene, nodeShapesOf, type Scene } from '@weasel-js/core';
+import {
+  createScene,
+  loadScene,
+  nodeShapesOf,
+  type Scene,
+  type SerializedScene,
+} from '@weasel-js/core';
 import { ownAt } from '../config/path';
 import type { WorldRect } from './frac';
 import { type MarkHistory, restoreSceneHistory } from './history';
-import { migrateLegacyPoints, type SerializedMarks } from './markShape';
+import { fitMarksToContent } from './markContent';
 import { POINT_MARK_SHAPE } from './paint';
 import type { AnnotationData } from './types';
 
@@ -25,7 +31,7 @@ export interface MarkScenesOptions {
   historyJSON?: unknown;
   /** The ordering every scene opened here joins. */
   history: MarkHistory;
-  /** A target's content box, to migrate a legacy save into world units. */
+  /** A target's content box, which a scene's marks are fitted to when it opens. */
   contentOf: (target: string) => { width: number; height: number };
   /** Whether selecting in one target clears the others. Read at each change. */
   exclusive: () => boolean;
@@ -102,12 +108,11 @@ export function createMarkScenes(opts: MarkScenesOptions): MarkScenes {
     if (known) return known;
     const raw = restore ? ownAt(restore, target) : undefined;
     const scene = raw
-      ? loadScene<AnnotationData, 'marks', MarkPose>(
-          migrateLegacyPoints(raw as SerializedMarks, contentOf(target)),
-          {},
-        )
+      ? loadScene<AnnotationData, 'marks', MarkPose>(raw as SerializedScene<AnnotationData, 'marks', MarkPose>, {})
       : createMarkScene();
     if (raw) restoreSceneHistory(scene, target, opts.historyJSON);
+    // Before anything listens: what it changes is the units the marks are held in, not the marks.
+    fitMarksToContent(scene, contentOf(target));
     // In this scene's own shapes, so another scene's point-shaped nodes keep their own painter.
     nodeShapesOf(scene).register(POINT_MARK_SHAPE, { priority: 'high' });
     scenes.set(target, scene);

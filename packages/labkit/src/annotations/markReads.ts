@@ -1,5 +1,6 @@
 import { asNodeId } from '@weasel-js/core';
 import { fromShape, roundFrac, roundPoints, worldToFrac } from './frac';
+import { sceneBoxOf } from './markContent';
 import { markIdOf, splitMarkId } from './markId';
 import type { MarkPose, MarkScene } from './markScenes';
 import { settledMarkData } from './markShape';
@@ -40,9 +41,11 @@ export interface MarkReads {
 
 export function createMarkReads({ scenes, targets, contentOf }: MarkReadsOptions): MarkReads {
   const project = (target: string, node: string): Annotation | undefined => {
-    const found = scenes.get(target)?.get(asNodeId(node));
-    if (!found) return undefined;
-    const content = contentOf(target);
+    const scene = scenes.get(target);
+    const found = scene?.get(asNodeId(node));
+    if (!scene || !found) return undefined;
+    // The box its poses are in, which a resize not yet fitted to leaves behind the target's own.
+    const content = sceneBoxOf(scene) ?? contentOf(target);
     const pose = found.pose as MarkPose;
     const { shape, ...data } = settledMarkData(found.data, pose, content);
     const frac = roundFrac(worldToFrac(pose, content));
