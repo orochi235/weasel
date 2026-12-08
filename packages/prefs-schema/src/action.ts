@@ -28,7 +28,7 @@ export interface PrefAction extends PrefBase<'action', undefined> {
   action?: string;
   /** What to call when no `action` is named. */
   run?: (ctx: PrefActionContext) => void | Promise<void>;
-  /** The button's text. Default: the leaf's `name`. */
+  /** The button's text. Default: the leaf's `name`, and where that is empty, the registered action's label. */
   label?: string;
   /** `button` reads its label; `icon` is the icon alone, with the label in
    *  its tooltip. Unset: a button in a row, an icon in a bar. */
