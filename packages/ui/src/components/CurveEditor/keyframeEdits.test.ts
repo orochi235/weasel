@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyKeyframeDrag, keyframeLayerState, nudgedKey, withHandleAt } from './keyframeEdits';
+import { applyKeyframeDrag, keyframeLayerState, nudgedKey, snappedTime, withHandleAt } from './keyframeEdits';
 
 describe('keyframe bounds given high end first', () => {
   const state = keyframeLayerState([{ t: 0, value: 0 }, { t: 500, value: 5 }, { t: 1000, value: 10 }]);
@@ -44,5 +44,15 @@ describe('a handle dragged on a segment between two keys at one time', () => {
     };
     const next = withHandleAt(state, 1, 0, { x: 500, y: 5 });
     expect(next.drag).toEqual({ kind: 'handle', segment: 1, bezier: [0.4, 0.5, 0.6, 0.9] });
+  });
+});
+
+describe('a key drag snapping inside xClamp', () => {
+  it('measures the snap reach from the pointer, not from the bound it is held to', () => {
+    expect(snappedTime(5, [24], 6, [20, 80])).toBe(20);
+  });
+
+  it('snaps to the reachable time where a nearer one lies past the bound', () => {
+    expect(snappedTime(20, [19, 24], 6, [20, 80])).toBe(24);
   });
 });

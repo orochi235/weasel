@@ -1,5 +1,6 @@
 import type { Keyframe } from '@weasel-js/animator';
 import { clamp } from '@weasel-js/geom';
+import { attract } from '@weasel-js/ui-input';
 import type { ModelRange } from '../Plot2D/geometry';
 
 export type Bezier = readonly [number, number, number, number];
@@ -100,6 +101,15 @@ export function applyKeyframeDrag(state: KeyframeLayerState): KeyframeDragResult
 /** `v` held inside `range`, given either end first, or as it is with none. */
 export function clampTo(v: number, range?: readonly [number, number]): number {
   return range ? clamp(v, Math.min(range[0], range[1]), Math.max(range[0], range[1])) : v;
+}
+
+/**
+ * Time `t` drawn to the nearest of `targets` within `reach` of it, then held inside `range`. Only a target inside
+ * `range` draws, and the reach is measured from `t` itself, so a pointer past a bound snaps only where it could land.
+ */
+export function snappedTime(t: number, targets: readonly number[], reach: number, range?: readonly [number, number]): number {
+  const reachable = range ? targets.filter((s) => clampTo(s, range) === s) : targets;
+  return clampTo(attract(t, reachable, reach), range);
 }
 
 /** A step from `from` to `to`, held inside `range`; a value already outside it is never pushed back across `from`. */

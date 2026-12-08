@@ -10,12 +10,11 @@
 import type { ReactNode } from 'react';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
-import { attract } from '@weasel-js/ui-input';
 import { snapRadiusPx as kitSnapRadiusPx } from '../../snap';
 import type { MarkHold } from '../Disabled/controlHold';
 import type { CurveLayer, EmptyDownArgs, KeyDownArgs, LayerCtx, LayerGesture, LayerHit, LayerRenderCtx } from './layerTypes';
 import {
-  activeBezier, applyKeyframeDrag, clampTo, keyframeLayerState, nudgedBezier, nudgedKey, withHandleAt,
+  activeBezier, applyKeyframeDrag, clampTo, keyframeLayerState, nudgedBezier, nudgedKey, snappedTime, withHandleAt,
   type KeyframeDrag, type KeyframeDragResult, type KeyframeLayerState,
 } from './keyframeEdits';
 import { keyframeHitAt } from './keyframeCurve';
@@ -142,7 +141,7 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
         let t = clampTo(model.x, cfg.xClamp);
         if (cfg.snapX && !e.altKey) {
           const perPx = (ctx.modelRange.xMax - ctx.modelRange.xMin) / ctx.plotSize.width;
-          t = clampTo(attract(t, cfg.snapX, Math.abs(perPx) * snapRadiusPx(ctx)), cfg.xClamp);
+          t = snappedTime(model.x, cfg.snapX, Math.abs(perPx) * snapRadiusPx(ctx), cfg.xClamp);
         }
         return { ...state, drag: { kind: 'key', index: i, t, value: clampTo(model.y, cfg.yClamp) } };
       },
