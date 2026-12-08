@@ -25,10 +25,11 @@ export interface KeymapPasses {
   quiet?: boolean;
 }
 
-type Effects = Pick<KeymapStack, 'closeAll' | 'closeInnermost' | 'inputSeen' | 'swallowed' | 'cascaded'>;
+type Effects = Pick<KeymapStack, 'closeAll' | 'closeInnermost' | 'inputSeen' | 'swallowed' | 'spent' | 'cascaded'>;
 
 const NO_EFFECTS: Effects = {
-  closeAll: () => {}, closeInnermost: () => {}, inputSeen: () => {}, swallowed: () => {}, cascaded: () => {},
+  closeAll: () => {}, closeInnermost: () => {}, inputSeen: () => {}, swallowed: () => {}, spent: () => {},
+  cascaded: () => {},
 };
 
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
@@ -120,7 +121,7 @@ export function routeThroughKeymap(
     if (passes.engaged()) {
       passes.run('none', event);
       if (!passes.engaged()) {
-        effects.inputSeen();
+        effects.spent();
         return 'handled';
       }
     }
