@@ -26,6 +26,7 @@ const ALLOWED = new Map([
   ['packages/react/src/testing/leakProbe.ts', ['test helper, not a loop: wraps the frame and interval functions to count what a tree leaves scheduled, and puts them back', 4]],
   ['packages/core/src/canvas/testing/stubCanvasContext.ts', 'test helper, not a loop: waits for one frame so a test can read what the canvas painted'],
   ['packages/ui/src/useRowNavigation.ts', 'not a loop: a keyboard move waits one frame for its re-render before giving up on moving focus'],
+  ['packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx', 'not a loop: an arrow that re-sorts a key waits one frame for the plot to draw it before moving focus after it'],
   ['packages/labkit/src/lab/still.ts', 'not a loop: a still waits a bounded number of frames after its fonts settle before announcing it painted'],
   ['packages/forge/src/vite/watchProbe.ts', ['not a frame loop: the dev server rewrites a probe file in its Node process until the file watcher reports it or a deadline passes', 2]],
   ['packages/forge/src/vite/watchRecovery.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats served files while the file watcher is quiet', 2]],
