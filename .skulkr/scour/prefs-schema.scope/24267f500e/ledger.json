@@ -1,0 +1,608 @@
+{
+ "area": "prefs-schema.scope",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/prefs-schema/src/presets.ts",
+  "packages/prefs-schema/src/repair.ts",
+  "packages/prefs-schema/src/schema.ts",
+  "packages/prefs-schema/src/schemaIcon.typetest.ts",
+  "packages/prefs-schema/src/scope.ts",
+  "packages/prefs-schema/src/scopeSpec.ts",
+  "packages/prefs-schema/src/shown.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0081928,
+   "minutes": 0.11861666666666666,
+   "at": "2026-12-05T18:54:01.991Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3273332,
+   "minutes": 1.9128833333333333,
+   "at": "2026-12-05T18:55:58.161Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2587032,
+   "minutes": 1.8122166666666666,
+   "at": "2026-12-05T18:57:47.205Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.37011720000000004,
+   "minutes": 2.5615,
+   "at": "2026-12-05T19:00:21.166Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2738952,
+   "minutes": 1.83705,
+   "at": "2026-12-05T19:02:11.669Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1814596,
+   "minutes": 1.24185,
+   "at": "2026-12-05T19:03:26.443Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "repairPrefValue throws on a list or map leaf with no item, which status.ts says an app's leaf may have",
+   "where": "packages/prefs-schema/src/repair.ts:118 (repairMap), packages/prefs-schema/src/repair.ts:133 (repairList)",
+   "severity": "medium",
+   "scenario": "an app draws its own leaf under the built-in kind `list` (or `map`) with no `item`. status.ts:117 handles exactly this (\"A leaf an app's renderer draws under a built-in's kind may hold no item\"), and so do judge.ts `entryAt`, helpers.ts `visibleInside` and statusAt.ts `statusInside`. When a non-empty array (or object) is stored for that leaf, `repairList` maps each entry through `repairPrefValue(leaf.item, …)` with `leaf.item === undefined`. `leaf.kind` then throws a TypeError, so reading the stored value fails. It should pass the entries through unrepaired, or treat the leaf as an app-defined kind.",
+   "fix": [
+    "packages/prefs-schema/src/repair.ts"
+   ],
+   "size": "line",
+   "cause": "missing `item === undefined` guard, answered differently from the other walks",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "prefs-schema",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D6",
+    "sightings": [
+     4,
+     6
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "List repair leaves sparse entries unvalidated.",
+   "where": "packages/prefs-schema/src/repair.ts:124 (repairList)",
+   "severity": "low",
+   "scenario": "A caller passes a sparse two-slot numeric list with only index 1 set to 5 and an item default of 10. Reading it returns the same sparse array, so index 0 reads as undefined even though an explicit undefined at that index is repaired to 10.",
+   "fix": [
+    "packages/prefs-schema/src/repair.ts"
+   ],
+   "size": "function",
+   "cause": "map and every skip holes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Paint repair accepts a truncated gradient that crashes its preview.",
+   "where": "packages/prefs-schema/src/repair.ts:51 (repairPrefValue)",
+   "severity": "medium",
+   "scenario": "A stored paint contains only {\"kind\":\"linear-gradient\"}, for example after an incomplete settings import. Repair returns it unchanged because isPaint accepts any string kind. paintPreviewCss then dereferences paint.to.x and throws instead of receiving the leaf default.",
+   "fix": [
+    "packages/paint/src/isPaint.ts"
+   ],
+   "size": "function",
+   "cause": "shallow paint discriminator check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Scope override proposals bypass preference repair.",
+   "where": "packages/prefs-schema/src/scope.ts:101 (prefScopeOptionValue)",
+   "severity": "medium",
+   "scenario": "A number pref with max 10 has a closed mode override proposal of 20 for dark. Before the user writes it, the store returns 20. Writing the same 20 for dark makes it read as 10. The empty default scope goes through repairScope, but its proposal is selected only later, during scope resolution.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs-schema/src/judge.ts",
+    "packages/prefs-schema/src/scopeSpec.ts"
+   ],
+   "size": "design",
+   "cause": "declaration fallback bypasses member repair",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Using an unresolved scope as the fallback can cause an infinite loop.",
+   "where": "packages/prefs-schema/src/scope.ts:134 (prefScopeValue)",
+   "severity": "low",
+   "scenario": "A caller supplies an empty scope for an admitted document selector as the fallback, hoping to use that scope as a secondary default. With an empty selection and no shared value in either scope, resolution reaches the fallback and keeps resolving it to itself. weighScope also recurses on the same fallback if the selection instead names a document absent from both scopes.",
+   "fix": [
+    "packages/prefs-schema/src/scope.ts"
+   ],
+   "size": "function",
+   "cause": "scope resolution recursively reuses its terminal fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Numeric option names override the declared order when weighted reads tie.",
+   "where": "packages/prefs-schema/src/scope.ts:123 (weighScope)",
+   "severity": "low",
+   "scenario": "An enum selector declares options \"10\" then \"2\". A scoped boolean holds true for \"10\" and false for \"2\". At equal weights the store's first-option tie break gives false, although the README promises the first declared option. weightsUnder builds the record in schema order, but Object.entries enumerates integer-like keys numerically.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts"
+   ],
+   "size": "design",
+   "cause": "object key enumeration loses selector option order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Scope detection misclassifies an ordinary map with two matching keys as a scope.",
+   "where": "packages/prefs-schema/src/scope.ts:62 (isPrefScope)",
+   "severity": "low",
+   "scenario": "An unscoped map with an app-defined item kind stores {\"$by\":\"mode\",\"$in\":{}} as two user keys. On reading, the store interprets it as an empty scope for mode and returns the map default instead of the two entries. The map contract allows arbitrary string keys, and snapshot repair checks scope shape before the map kind.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/stamp.ts"
+   ],
+   "size": "design",
+   "cause": "scope wire shape overlaps valid preference data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The scopes declaration incorrectly tells readers that open settings can be split and joined.",
+   "where": "packages/prefs-schema/src/schema.ts:108 (PrefBase.scopes)",
+   "severity": "low",
+   "scenario": "A consumer follows the type documentation and reads an open document-scoped pref with two document selections, expecting the reader to split the value into per-document entries or join it back. Neither read changes the scope. The scope spec and prefs README explicitly assign that behavior to the declaration and writes.",
+   "fix": [
+    "packages/prefs-schema/src/schema.ts"
+   ],
+   "size": "line",
+   "cause": "stale description of scope ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Multiplying weights across nested scopes can turn unequal finite weights into ties.",
+   "where": "packages/prefs-schema/src/scope.ts:124 (weighScope)",
+   "severity": "low",
+   "scenario": "Give an outer scope a shared inner scope, assign the outer option weight `1e200`, and give the inner values 0 and 100 weights `1e200` and `2e200`. Both products become `Infinity`, so the number blend treats them as equal and returns 50 instead of roughly 66.67. Inputs can be unnormalized and all supplied weights are finite.",
+   "fix": [
+    "packages/prefs/src/blend.ts"
+   ],
+   "size": "design",
+   "cause": "unscaled multiplication before blend normalization",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Conditions decode a field of a lifted object without including its lifted sibling fields.",
+   "where": "packages/prefs-schema/src/shown.ts:43 (prefShownReader)",
+   "severity": "medium",
+   "scenario": "A scalar-backed stroke object lifts `3` to `{width: 3, dash: [3, 3]}`, and the dash enum recognizes a preset by comparing its lengths with the sibling width. With `prefJudge` over `prefReader`, the condition receives the lifted dash array, but the sibling lookup reads the original scalar and passes `undefined` to the encoding. The condition can reject the preset even though it has the matching dash and width.",
+   "fix": [
+    "packages/prefs-schema/src/holding.ts",
+    "packages/prefs-schema/src/judge.ts"
+   ],
+   "size": "design",
+   "cause": "field and sibling reads use different object representations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Icon field documentation describes names that the schema types reject.",
+   "where": "packages/prefs-schema/src/schema.ts:83 (PrefBase.icon), packages/prefs-schema/src/schema.ts:207 (PrefEnumBase.options)",
+   "severity": "low",
+   "scenario": "A consumer supplies the glyph name `'group'` to a leaf or enum option as the descriptions suggest. Both fields require an `IconSpec`, and `schemaIcon.typetest.ts` explicitly checks that a bare name fails. The descriptions should tell the consumer to supply an icon reference or composite.",
+   "size": "line",
+   "cause": "icon docs predate the typed icon specification",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The first scoped edit can change the migrated value of an untouched option.",
+   "where": "packages/prefs-schema/src/scope.ts:167 (writeDeclared)",
+   "severity": "medium",
+   "scenario": "A pref has a previously stored scalar 10. A new schema scopes it by mode with `{ light: 3 }` as the closed override list. Light initially still reads 10. Writing 20 in dark creates a shared member but leaves light's own member missing, so light now reads 3. The documented migration promises the first write changes only the value being written.",
+   "size": "function",
+   "cause": "converting a scalar activates proposed values that were bypassed before conversion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Adding a closed override to an existing leaf can leave the lookup open.",
+   "where": "packages/prefs-schema/src/scopeSpec.ts:39 (prefOverridesLookup)",
+   "severity": "low",
+   "scenario": "An app reads a leaf with an open mode scope, adds `overrides: ['dark']` on that scope spec, then opens a fresh store over the same leaf object. The direct lookup reports the new closed list, but the cached lookup still returns undefined. Light can retain an own value when it should now read the shared value.",
+   "size": "line",
+   "cause": "lookup availability is cached by leaf identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The open leaf type admits incomplete built-in enum declarations.",
+   "where": "packages/prefs-schema/src/schema.ts:249 (PrefCustom)",
+   "severity": "medium",
+   "scenario": "A plain schema author declares `{ kind: 'enum', name: 'Mode', description: '', default: 'dark' }` as a child and omits options. It satisfies the custom arm of PrefLeaf, even though enum is reserved. The renderer treats it as built-in and throws on `leaf.options.map`. The declaration should be rejected or diagnosed before dispatch.",
+   "fix": [
+    "packages/ui/src/components/Prefs/prefField.tsx"
+   ],
+   "size": "design",
+   "cause": "custom leaf kind overlaps every reserved built-in discriminant",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Compound repair discards validator changes from one signed zero to the other.",
+   "where": "packages/prefs-schema/src/repair.ts:86 (repairFields)",
+   "severity": "low",
+   "scenario": "A custom number validator canonicalizes negative zero to positive zero. A bare leaf returns positive zero as requested. The same leaf inside an object, map, or list retains negative zero because the compound repair sees both zeroes as equal. An app computing a reciprocal still gets negative infinity.",
+   "size": "line",
+   "cause": "strict equality is used to decide whether to retain the original compound value",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Tag-bearing class instances bypass union field repair.",
+   "where": "packages/prefs-schema/src/repair.ts:64 (repairPrefValue)",
+   "severity": "low",
+   "scenario": "Pass a class instance with own fields type = 'box' and width = 900 to a union whose box variant caps width at 100. prefVariantOf accepts the instance, but prefObjectField rejects it as a non-plain object, so the union returns the unchecked width. Either reject the instance as an invalid variant value or apply the variant's field repair.",
+   "size": "line",
+   "cause": "inconsistent object checks",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An adjacent pair declaration is dropped when its lead already belongs to a pair.",
+   "where": "packages/prefs-schema/src/schema.ts:362 (prefPairRows)",
+   "severity": "low",
+   "scenario": "Three adjacent sibling fields A, B, C declare A paired with B and B paired with C. Both references point to the next sibling as PrefPair requires, but the helper skips B's declaration because A already enrolled it. The surface leaves C on its own without resolving the two declarations together or flagging a conflict.",
+   "size": "function",
+   "cause": "assigned members skip their own declarations",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An unset selector can select the literal string option \"undefined\".",
+   "where": "packages/prefs-schema/src/scope.ts:81 (selectionWeights)",
+   "severity": "low",
+   "scenario": "A plain enum selector declares default: undefined and includes an option whose string value is \"undefined\". With no selection stored, the snapshot passes the missing value to selectionWeights, which makes the object key \"undefined\" and gives that option all the weight. A scoped pref with a distinct shared value reads the option's own value even though the selector has no option selected. An implicit write uses the shared member because writeDeclared sees the actual undefined.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts"
+   ],
+   "size": "function",
+   "cause": "missing selection coerced into an option key",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Repairing a union value on read can remove or change the discriminator of its active variant.",
+   "where": "packages/prefs-schema/src/repair.ts:63 (repairPrefValue)",
+   "severity": "low",
+   "scenario": "A union tagged by `type` has a `box` variant whose children include an enum for `type` with default `round` and only that option. Repairing `{ type: 'box', width: 3 }` selects the box schema and then rewrites the tag to `round`, leaving box fields under another tag. A tag determines the variant and should survive repair of that variant's fields.",
+   "size": "function",
+   "cause": "discriminator passed through ordinary field repair",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "prefs-schema",
+ "carried": {
+  "area": "prefs-schema",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17194340000000002,
+    "minutes": 0.17708333333333334,
+    "at": "2026-11-26T05:19:29.490Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.2319422,
+    "minutes": 3.1821333333333333,
+    "at": "2026-11-26T15:58:39.577Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2264336,
+    "minutes": 6.140816666666667,
+    "at": "2026-11-26T16:04:48.227Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.8244604,
+    "minutes": 3.1984833333333333,
+    "at": "2026-11-26T16:08:00.321Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8432276000000001,
+    "minutes": 3.8583333333333334,
+    "at": "2026-11-26T16:11:51.988Z",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.0317828,
+    "minutes": 4.860233333333333,
+    "at": "2026-11-26T16:16:43.987Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 893,
+ "firstArea": "prefs-schema_3"
+}
