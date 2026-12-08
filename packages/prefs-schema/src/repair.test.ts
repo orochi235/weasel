@@ -25,6 +25,10 @@ describe('repairPrefValue', () => {
     expect(repairPrefValue(num(), null)).toBe(10);
   });
 
+  it('reads a clearable number holding null as cleared, not as its default', () => {
+    expect(repairPrefValue(num({ clearable: true }), null)).toBeUndefined();
+  });
+
   it('keeps infinity only at an endless end', () => {
     expect(repairPrefValue(num({ endless: 'max' }), Infinity)).toBe(Infinity);
     expect(repairPrefValue(num({ endless: 'max' }), -Infinity)).toBe(0);

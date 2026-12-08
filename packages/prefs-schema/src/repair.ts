@@ -3,6 +3,7 @@ import { endlessAllows } from '@weasel-js/quantity';
 import { codePointFloor, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { prefClampNumber } from './bounds';
 import { prefSectionLeaves } from './helpers';
+import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefLiftScalar, prefObjectField, prefObjectWithField } from './object';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
@@ -14,7 +15,8 @@ import type { PrefBoolean, PrefEnum, PrefLeaf, PrefNumber, PrefObject, PrefStrin
 export type PrefValidator = (stored: unknown, leaf: PrefLeaf) => unknown;
 
 /** What `stored` reads as for `leaf`. Never writes anything back: a schema
- *  rolled back finds the original still in storage. */
+ *  rolled back finds the original still in storage. A clearable leaf holding
+ *  nothing, `null` included, reads as cleared: `undefined`. */
 export function repairPrefValue(
   leaf: PrefLeaf,
   stored: unknown,
@@ -24,6 +26,7 @@ export function repairPrefValue(
     if (stored === 'Infinity') stored = Infinity;
     else if (stored === '-Infinity') stored = -Infinity;
   }
+  if (prefIsClearable(leaf) && prefValueAbsent(leaf, stored)) return undefined;
   const validate = validators && getOwn(validators, leaf.kind);
   if (validate) {
     try {
