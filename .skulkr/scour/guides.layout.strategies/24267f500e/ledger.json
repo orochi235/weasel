@@ -1,0 +1,606 @@
+{
+ "area": "guides.layout.strategies",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/guides/src/layout/perContainer.ts",
+  "packages/guides/src/layout/snaps.ts",
+  "packages/guides/src/layout/strategies/arrangements.ts",
+  "packages/guides/src/layout/strategies/freeform.ts",
+  "packages/guides/src/layout/strategies/index.ts",
+  "packages/guides/src/layout/strategies/pack.ts",
+  "packages/guides/src/layout/strategies/quadtree.ts",
+  "packages/guides/src/layout/strategies/sequence.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.009972799999999999,
+   "minutes": 0.18166666666666667,
+   "at": "2026-12-06T04:50:49.480Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.27339559999999996,
+   "minutes": 2.58125,
+   "at": "2026-12-06T04:53:26.849Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.17254519999999998,
+   "minutes": 1.7048999999999999,
+   "at": "2026-12-06T04:55:09.591Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1975604,
+   "minutes": 2.2164166666666665,
+   "at": "2026-12-06T04:57:23.918Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.17033559999999998,
+   "minutes": 1.7810166666666667,
+   "at": "2026-12-06T04:59:12.399Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Null cellRect passes the legacy metadata guard and throws in rectContainsPointHalfOpen instead of falling back to the target origin",
+   "where": "packages/guides/src/layout/snaps.ts:78",
+   "severity": "medium",
+   "scenario": "custom layout target carrying cellRect: null metadata; nearest-target fallback throws instead of using the target origin",
+   "fix": [
+    "packages/guides/src/layout/snaps.ts"
+   ],
+   "size": "line",
+   "cause": "typeof null === 'object' in guard",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "guides.layout",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Quadtree offers the root cell as a fit for a child larger than the root, which is then shrunk to root size",
+   "where": "packages/guides/src/layout/strategies/quadtree.ts:158 (depthOf)",
+   "severity": "medium",
+   "scenario": "empty 100x100 container, child requiring 150 units passes the fit gate and default cellToPose shrinks it to the root dimensions",
+   "fix": [
+    "packages/guides/src/layout/strategies/quadtree.ts"
+   ],
+   "size": "function",
+   "cause": "depthOf clamps to zero without rejecting oversize",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "guides.layout",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Quadtree drop preview can offer a lead target as valid even though placement with an offer-dependent snap policy drops the lead alone.",
+   "where": "packages/guides/src/layout/strategies/followers.ts (wholeDropLandings); packages/guides/src/layout/strategies/quadtree.ts (getDropTargets, landed)",
+   "severity": "medium",
+   "scenario": "A snap policy accepts a follower target only if an alternative exists. The lead occupies the follower's unchosen alternative without overlapping its picked cell. Preview still offers the lead target, but placement can reject the follower and return only the lead.",
+   "cause": "The optimization reuses follower picks based on cell overlap even though removing an offer can change the snap policy's decision.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Wrapping a strategy changes what its fit hook sees during child replacement",
+   "where": "packages/guides/src/layout/perContainer.ts:74 (createPerContainerStrategy)",
+   "severity": "medium",
+   "scenario": "Replace a child in one batch in a growing container whose strategy defines fit but omits arrive and depart. The wrapper first calls fit with only the staying children and applies the resulting bounds, then calls fit again with the replacement included. The unwrapped strategy sees the full replacement once. For example, a fit that keeps children at their stored poses and sizes the container to their count observes and applies an intermediate shrink, and a fit that computes positions from the input bounds can write a different final arrangement.",
+   "fix": [
+    "packages/core/src/core/scene/layoutPass.ts",
+    "packages/core/src/layout/types.ts"
+   ],
+   "size": "design",
+   "cause": "synthesized hooks alter layout-pass dispatch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A NaN cache limit disables per-container eviction",
+   "where": "packages/guides/src/layout/perContainer.ts:51 (createPerContainerStrategy)",
+   "severity": "low",
+   "scenario": "Pass max: Number(configValue) with a nonnumeric setting, then create and delete containers with new ids over time. Every strategy and its closed-over state is retained because size > NaN is always false. An invalid limit should preserve a bounded cache or be rejected.",
+   "size": "line",
+   "cause": "unvalidated cache limit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Changing snap options gives the picker two different tolerances",
+   "where": "packages/guides/src/layout/snaps.ts:37 (nearestWithin)",
+   "severity": "low",
+   "scenario": "Create a picker with a shared options object whose tolerance is -5, then set tolerance to 1. A target four units away is accepted because the sign check reads 1 while the radius check uses the cached square of -5. Both checks should use the same tolerance value.",
+   "size": "line",
+   "cause": "mixed captured and live option reads",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A fixed ring inset can push slots outside a resized container",
+   "where": "packages/guides/src/layout/strategies/arrangements.ts:98 (ringSlots)",
+   "severity": "medium",
+   "scenario": "Use inset: 30 on a 100-wide container, then resize its height to 20. The vertical radius becomes -20, so the default first slot lands at y = 30 relative to a container spanning y = 0 through 20. Pulling slots inward should stop at the collapsed axis or decline the arrangement when the inset cannot fit.",
+   "size": "function",
+   "cause": "negative ellipse radius after inset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An elliptical slot's angle does not point outward from the center",
+   "where": "packages/guides/src/layout/strategies/arrangements.ts:107 (ringSlots)",
+   "severity": "medium",
+   "scenario": "Make an elliptical ring in a 200 by 100 container with start: Math.PI / 4 and use slot.angle to orient a child as the API describes. The slot's displacement from the center is about (70.7, 35.4), whose direction is about 26.6 degrees, but the child faces 45 degrees. The angle used to walk the ellipse is different from the outward direction.",
+   "size": "line",
+   "cause": "ellipse parameter used as facing angle",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A shelf can wrap children whose widths exactly fit at decimal scale",
+   "where": "packages/guides/src/layout/strategies/pack.ts:69 (shelve)",
+   "severity": "low",
+   "scenario": "With zero gap, offer widths 0.1 and 0.2 in a width-0.3 container that holds one shelf. The sum rounds to 0.30000000000000004, so the second child wraps and an otherwise fitting arrival is refused. The shelf should admit an exact-width fit within floating-point rounding.",
+   "size": "line",
+   "cause": "strict extent comparison at a rounding boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Narrowing a scrolling pack container can hide its remaining scrollable content",
+   "where": "packages/guides/src/layout/strategies/pack.ts:109 (contentExtent)",
+   "severity": "medium",
+   "scenario": "Pack two 60 by 20 children in a 100 by 20 scroll container so the second sits at y = 20. Narrow the container to 50. No new shelf arrangement is possible, so sequenceLayout keeps both stored poses, but contentExtent substitutes a reach of zero when shelve returns null. The wheel scroll range becomes zero even though the second child still occupies the next shelf.",
+   "size": "function",
+   "cause": "failed packing discards the extent of retained poses",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Quadtree arrival reserves moved sibling cells without moving the siblings",
+   "where": "packages/guides/src/layout/strategies/quadtree.ts:217 (arrive)",
+   "severity": "medium",
+   "scenario": "In a single edit narrow a 100 by 100 maxDepth: 1 container to width 80 and insert a 40 by 40 child in its top-right quadrant. An existing 40 by 40 sibling centered in the old top-left quadrant starts at x = 5 and ends at x = 45. arrive reserves the new top-left cell for it but leaves its pose untouched, while placing the arrival at x = 40. The children overlap by five units even though the occupancy test found two disjoint cells.",
+   "size": "function",
+   "cause": "occupancy uses hypothetical sibling poses",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A greedy sequence arrival rejects a batch that fits",
+   "where": "packages/guides/src/layout/strategies/sequence.ts:190 (arrive)",
+   "severity": "medium",
+   "scenario": "Batch insert width-8 C and width-9 D, in that order, into a 10 by 2 zero-gap pack with existing widths 1 (A) and 2 (B), all heights 1. Put C at the first shelf's origin and D far below the container so the resting-arrangement shortcut does not fire. C chooses index zero. No insertion of D into C,A,B fits in two shelves, so the batch is reverted. D,A,C,B fits exactly while preserving the existing A,B order.",
+   "size": "design",
+   "cause": "nearest insertion is committed before checking later arrivals",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/guides/src/layout/strategies/pack.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Sequence drop commits omit sibling pose changes at the same center",
+   "where": "packages/guides/src/layout/strategies/sequence.ts:162 (commitDrop)",
+   "severity": "medium",
+   "scenario": "Use slots with a custom slotToPose that applies slot angles. Define an arrangement whose existing slot stays at the same point but changes angle when a second slot is added. Dropping an outside child into the second slot makes reflowPoses return the sibling's new rotation, while commitDrop omits the corresponding op because centerOf returns the same point. A consumer applying the returned ops gets a sibling pose different from the preview unless a later scene pass repairs it.",
+   "size": "function",
+   "cause": "center equality used as full pose equality",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Sharing a per-container strategy across documents can share the wrong state",
+   "where": "packages/guides/src/layout/perContainer.ts:46 (createPerContainerStrategy)",
+   "severity": "medium",
+   "scenario": "Reuse one layout value across two scenes, each with a group explicitly given id \"tray\". Have the factory select a strategy from that group's node data. After the first scene is laid out, the second hits the first scene's cache entry and gets its settings and closure. Two distinct live containers should each get their own strategy.",
+   "fix": [
+    "packages/core/src/layout/types.ts",
+    "packages/core/src/core/scene/layoutPass.ts",
+    "packages/editing/src/actions/move/layout/dropPass.ts"
+   ],
+   "size": "design",
+   "cause": "document-local id used as global cache identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A zero-height shelf makes pack reorder itself on the next pass",
+   "where": "packages/guides/src/layout/strategies/pack.ts:54 (readingOrder)",
+   "severity": "medium",
+   "scenario": "In a 10-wide zero-gap pack, child z is 6 wide and 0 high at y = 0, followed by child a, 6 wide and 10 high at y = 1. The first reflow wraps a but makes both top-left positions (0, 0). A second reflow breaks that tie by id, puts a first, and moves z to y = 10 with no change to the children or container. Reapplying the same layout should preserve its placement and order.",
+   "size": "design",
+   "cause": "degenerate shelves erase the stored reading order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Sequence placement loses the dragged child's node metadata",
+   "where": "packages/guides/src/layout/strategies/sequence.ts:144 (getDropTargets)",
+   "severity": "medium",
+   "scenario": "Use a custom sequencer that places children in slots of their node's data-defined size, with a default size for children lacking a node. The moving child has that node in the scene and existing children carry it through LayoutChild, but getDropTargets and reflowPoses rebuild the moving child with only id and pose. The preview uses its default size, while arrive sees the actual node and can reposition the drop or reject it.",
+   "fix": [
+    "packages/core/src/layout/types.ts",
+    "packages/editing/src/actions/move/layout/dragged.ts",
+    "packages/editing/src/actions/move/layout/dropPass.ts"
+   ],
+   "size": "design",
+   "cause": "drag-to-sequence conversion drops node context",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Deleting a child can leave a gap in a reject-mode shelf layout.",
+   "where": "packages/guides/src/layout/strategies/pack.ts:94 (place)",
+   "severity": "medium",
+   "scenario": "A 100 × 100 container with no gap holds, in order, rectangles sized 40 × 40, 60 × 40, 40 × 60, and 60 × 60. Delete the first rectangle. Greedy wrapping combines the next two, making two shelves 60 units tall. The pack rejects that arrangement and departure emits no pose changes, so the surviving first child stays at x = 40. Keeping the two tall rectangles on their existing shelf lets the first survivor move to x = 0 while preserving order and fitting height 100.",
+   "size": "design",
+   "cause": "greedy wrapping can increase height after deletion",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A zero-width child can change shelf order on the next reflow.",
+   "where": "packages/guides/src/layout/strategies/pack.ts:51 (readingOrder)",
+   "severity": "low",
+   "scenario": "Pack a zero-width vertical child with ID z immediately before a 50-unit-wide child with ID a in a zero-gap shelf. After the first arrangement both have the same top-left, so the next reflow sorts a first and moves z 50 units right even though nothing changed. The stored arrangement should keep the sequence it just placed.",
+   "size": "design",
+   "cause": "coincident top-lefts lose order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Sequence commits and arrivals call centerOf without its receiver.",
+   "where": "packages/guides/src/layout/strategies/sequence.ts:94 (sequenceLayout)",
+   "severity": "medium",
+   "scenario": "A Sequencer implements centerOf as a method that calls this.order or reads another property of the sequencer. Target generation and nearest-index selection work with the receiver intact, but commitDrop or arrive can throw when moved invokes the extracted method with an undefined receiver.",
+   "size": "line",
+   "cause": "inconsistent method binding",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Infinite counts make the built-in arrangements grow slot arrays until failure.",
+   "where": "packages/guides/src/layout/strategies/arrangements.ts:37 (rowSlots), packages/guides/src/layout/strategies/arrangements.ts:69 (gridSlots), packages/guides/src/layout/strategies/arrangements.ts:102 (ringSlots)",
+   "severity": "low",
+   "scenario": "A caller previews slots using a count computed from available space divided by a configurable pitch that is zero. Passing the resulting Infinity directly to any built-in arrangement yields an unbounded loop that fills memory or fails at the array length limit.",
+   "size": "line",
+   "cause": "unvalidated iteration bound",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Reject-mode packing reports content extent for shelves it never places.",
+   "where": "packages/guides/src/layout/strategies/pack.ts:108 (contentExtent)",
+   "severity": "low",
+   "scenario": "Resize a reject-mode container holding two 60 × 40 children to 100 × 50. The shelf calculation needs 80 units of height, so place returns null and childPoses leaves the stored poses alone. Even if the children were previously side by side and end at y=40, contentExtent reports height 80 for the unplaced second shelf, exposing a blank vertical scroll range.",
+   "size": "function",
+   "cause": "extent calculation bypasses the overflow rule",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Sequence arrivals can treat distinct slot positions far from the origin as equal and omit the move.",
+   "where": "packages/guides/src/layout/strategies/sequence.ts:102 (moved)",
+   "severity": "low",
+   "scenario": "Use rowSlots in a unit-wide container at x=1,000,000,000. Existing child a is at x+0.5 and inserted child z is at x+0.125, both at the row's y center. Both are nearest the new left slot (a ties and takes the first), so reading the two-child order breaks the tie by ID as a,z. The roughly one-unit tolerance treats both poses as already arranged and sends z to x+0.75. Inserting by nearest slot would send z to x+0.25.",
+   "size": "function",
+   "cause": "rounding tolerance scales with absolute world coordinates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "guides.layout",
+ "carried": {
+  "area": "guides.layout",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17785440000000002,
+    "minutes": 0.13501666666666667,
+    "at": "2026-11-25T23:54:41.303Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 906,
+ "firstArea": "guides.layout_1"
+}
