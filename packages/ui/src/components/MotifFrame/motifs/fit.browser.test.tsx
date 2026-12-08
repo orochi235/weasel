@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { MotifFrame, stereo, tab } from '@weasel-js/ui/components/MotifFrame';
+import { MotifFrame, stereo, tab, well } from '@weasel-js/ui/components/MotifFrame';
 
 // Whether a heading's parts fit the frame they sit in is layout, which only a browser has.
 
@@ -46,4 +46,17 @@ it('keeps a long unbroken tab title inside its colored tab', () => {
   );
   const text = screen.getByText(name);
   expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(text.parentElement!.getBoundingClientRect().right);
+});
+
+it('sets a well’s inline control at the far end of its heading', () => {
+  render(
+    <div style={{ width: 400 }}>
+      <MotifFrame title="Snap" motif={well()} inline={<input type="checkbox" aria-label="Snap on" />}>
+        x
+      </MotifFrame>
+    </div>,
+  );
+  const heading = screen.getByRole('heading', { name: 'Snap' }).getBoundingClientRect();
+  const box = screen.getByRole('checkbox').getBoundingClientRect();
+  expect(heading.right - box.right).toBeLessThan(2);
 });
