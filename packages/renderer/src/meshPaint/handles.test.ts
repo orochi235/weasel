@@ -178,3 +178,33 @@ describe('meshGuides', () => {
     expect(stops).toEqual([{ offset: 0, color: '#000000ff' }, { offset: 1, color: '#ffffffff' }]);
   });
 });
+
+describe('mesh handles along a seam', () => {
+  /** `square(x0)` with both controls of the edge at `edge` (its first point's index) at that edge's midpoint. */
+  function pinched(x0: number, edge: number): MeshPatch {
+    const p = [...square(x0).points];
+    const a = p[edge];
+    const b = p[(edge + 3) % 12];
+    p[edge + 1] = p[edge + 2] = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    return { ...square(x0), points: p };
+  }
+
+  it('pairs coincident controls of a seam two patches walk in opposite directions end to end', () => {
+    // The left patch walks the shared edge x=1 upward from index 3, the right one downward from index 9.
+    const m = mesh(pinched(0, 3), pinched(1, 9));
+    const nearBottom = meshHandles(m).find((h) => h.refs.some((r) => r.patch === 0 && r.index === 4))!;
+    expect(nearBottom.refs).toEqual([{ patch: 0, index: 4 }, { patch: 1, index: 11 }]);
+    const moved = moveMeshHandle(m, nearBottom, { x: 1.2, y: 0.3 });
+    for (const t of [0.25, 0.5, 0.75]) {
+      const left = evalPatch(moved.patches[0], 1, t);
+      const right = evalPatch(moved.patches[1], 0, t);
+      expect(left.x).toBeCloseTo(right.x, 12);
+      expect(left.y).toBeCloseTo(right.y, 12);
+    }
+  });
+
+  it('keeps distinct points apart far from the origin', () => {
+    const far = (p: MeshPatch): MeshPatch => ({ ...p, points: p.points.map((q) => ({ x: q.x * 0.5 + 1e9, y: q.y * 0.5 })) });
+    expect(meshHandles(mesh(far(square(0)), far(square(1))))).toHaveLength(meshHandles(mesh(square(0), square(1))).length);
+  });
+});
