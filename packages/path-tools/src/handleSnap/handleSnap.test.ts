@@ -87,6 +87,12 @@ describe('handle snapping', () => {
     }
   });
 
+  it('snaps to the multiples of a negative step as of its size', () => {
+    const drag = start({ angleStep: -45 * DEG_TO_RAD, reachRad: 6 * DEG_TO_RAD });
+    drag.move(polar(43, 20));
+    expect(angleOf(drag.out())).toBeCloseTo(45, 4);
+  });
+
   it('does not snap when its options are null', () => {
     const drag = start(null);
     drag.move({ x: 20, y: 19 });
