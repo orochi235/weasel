@@ -52,7 +52,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
   const help = useRowHelp(cue, within);
   const inRow = within !== undefined;
   const icon = useKitSetting('help.icon') ?? HELP_ICON;
-  const { hoverProps } = useHover({ onHoverChange: help.setOpen });
+  const { hoverProps } = useHover({ onHoverChange: help.hover });
   const bare = inRow && drawn(children) && !icon;
   const { open, setOpen } = help;
   const host = inRow && cueEl ? textHostOf(cueEl) : null;
@@ -110,7 +110,8 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
     e.stopPropagation();
   };
   return (
-    <TooltipTrigger delay={0} {...(inRow ? { open: help.open, onOpenChange: help.setOpen, keepEscape: true } : {})}>
+    // In a row the pointer is followed here, not by the trigger, whose hover exit would end a wait for focus.
+    <TooltipTrigger delay={0} {...(inRow ? { open: help.open, onOpenChange: help.setOpen, keepEscape: true, trigger: 'focus' as const } : {})}>
       {children}
       <Focusable excludeFromTabOrder={inRow}>
         {inRow ? (
@@ -121,6 +122,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
             role="img"
             aria-hidden
             className={s.help}
+            {...hoverProps}
             onClick={stop}
             onMouseDown={(e) => {
               // A press would otherwise move focus here, off the control the reader was on.
