@@ -72,12 +72,9 @@ interface CellMeta {
 }
 
 function isCellMeta(m: unknown): m is CellMeta {
-  return (
-    typeof m === 'object' &&
-    m !== null &&
-    'cellRect' in m &&
-    typeof (m as { cellRect: unknown }).cellRect === 'object'
-  );
+  if (typeof m !== 'object' || m === null || !('cellRect' in m)) return false;
+  const { cellRect } = m as { cellRect: unknown };
+  return typeof cellRect === 'object' && cellRect !== null;
 }
 
 /**
