@@ -8,7 +8,7 @@
  * its caller.
  */
 import { containsComposed } from '../elementAt';
-import { claimEscape } from './claimEscape';
+import { offerEscape } from './escapeTakers';
 
 /** The DOM event that says capture went away mid-gesture. */
 const LOST_CAPTURE_EVENT = 'lostpointercapture';
@@ -137,6 +137,7 @@ export function openPointerSession(
   let active = true;
   let captured = opts.capture !== false;
   const escape = opts.escape !== false;
+  let withdrawEscape = () => {};
 
   const teardown = () => {
     active = false;
@@ -145,7 +146,7 @@ export function openPointerSession(
     doc.removeEventListener('pointerup', onUp, true);
     doc.removeEventListener('pointercancel', onPointerCancel, true);
     doc.removeEventListener('pointerdown', onRepress, true);
-    if (escape) keys.removeEventListener('keydown', onKey, true);
+    withdrawEscape();
     win?.removeEventListener('blur', onBlur);
     origin.removeEventListener(LOST_CAPTURE_EVENT, onLostCapture);
     doc.removeEventListener(LOST_CAPTURE_EVENT, onLostCapture, true);
@@ -196,11 +197,6 @@ export function openPointerSession(
   function onBlur() {
     abort('blur');
   }
-  function onKey(ev: Event) {
-    const e = ev as KeyboardEvent;
-    if (e.key !== 'Escape' || e.isComposing || !active || !claimEscape(e)) return;
-    abort('escape');
-  }
   // Losing capture only ends the gesture when the origin is gone, because
   // then nothing more is coming. While it is still in the document the
   // session keeps tracking: it listens there, not on the origin, so it needs
@@ -225,7 +221,7 @@ export function openPointerSession(
   doc.addEventListener('pointerup', onUp, true);
   doc.addEventListener('pointercancel', onPointerCancel, true);
   doc.addEventListener('pointerdown', onRepress, true);
-  if (escape) keys.addEventListener('keydown', onKey, true);
+  if (escape) withdrawEscape = offerEscape(keys, () => { abort('escape'); return true; });
   win?.addEventListener('blur', onBlur);
   // Chrome sends it to the document, not the origin, once the origin has left it.
   origin.addEventListener(LOST_CAPTURE_EVENT, onLostCapture);

@@ -308,17 +308,17 @@ describe('openPointerSession', () => {
     }
   });
 
-  it('backs out of one session per Escape press when two sessions take Escape', () => {
+  it('backs out of one session per Escape press, the one opened last first, when two sessions take Escape', () => {
     const first = vi.fn();
     const second = vi.fn();
     const a = openPointerSession(el(), down(1), { onCancel: first }, { blur: false });
     const b = openPointerSession(el(), down(2), { onCancel: second }, { blur: false });
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(first).toHaveBeenCalledWith('escape');
-    expect(second).not.toHaveBeenCalled();
-    expect([a.active, b.active]).toEqual([false, true]);
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(second).toHaveBeenCalledWith('escape');
+    expect(first).not.toHaveBeenCalled();
+    expect([a.active, b.active]).toEqual([true, false]);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(first).toHaveBeenCalledWith('escape');
   });
 
   it('ends as canceled on Escape by default', () => {

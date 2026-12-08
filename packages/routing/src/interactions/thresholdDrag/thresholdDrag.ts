@@ -1,6 +1,6 @@
 import { pastDragThreshold } from '@weasel-js/gestures';
 import { openPointerSession } from '../pointerSession';
-import { claimEscape } from '../pointerSession/claimEscape';
+import { offerEscape } from '../pointerSession/escapeTakers';
 
 /**
  * A drag that does not start until the pointer has moved far enough to mean
@@ -74,13 +74,12 @@ export function startThresholdDrag(
 
   const keys: EventTarget = origin.ownerDocument.defaultView ?? origin.ownerDocument;
   // Window capture, and stopped there: the Escape that ends a drag must not also close the dialog the drag is in.
-  const onKey = (ev: Event) => {
-    const key = ev as KeyboardEvent;
-    if (!activated || !session.active || key.key !== 'Escape' || key.isComposing || !claimEscape(key)) return;
+  // Before the press is a drag, Escape passes on to whatever else wants it.
+  const unlisten = offerEscape(keys, () => {
+    if (!activated || !session.active) return false;
     session.cancel();
-  };
-  const unlisten = () => keys.removeEventListener('keydown', onKey, true);
-  keys.addEventListener('keydown', onKey, true);
+    return true;
+  });
 
   // Below the threshold a release nobody saw is no click: where it came is unknown.
   const session = openPointerSession(origin, e, {

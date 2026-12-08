@@ -234,20 +234,26 @@ describe('startThresholdDrag', () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 
-  it('leaves a second live drag running when one Escape cancels the first', () => {
+  it('backs out of one live drag per Escape press, the one opened last first', () => {
     const start = makeStart(0, 0);
     const onCancel = vi.fn();
-    const other = vi.fn();
     const drag = startThresholdDrag(start as unknown as React.PointerEvent, { onMove: () => {}, onEnd: () => {}, onCancel });
     fireMove(50, 50);
-    const handle = document.createElement('div');
-    const session = openPointerSession(handle, new PointerEvent('pointerdown', { pointerId: 2 }), { onCancel: other }, { capture: false, blur: false });
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    const other = vi.fn();
+    const session = openPointerSession(document.createElement('div'), new PointerEvent('pointerdown', { pointerId: 2 }), { onCancel: other }, { capture: false, blur: false });
+    const later = vi.fn();
+    const below = startThresholdDrag({ ...makeStart(0, 0), pointerId: 3 } as unknown as React.PointerEvent, { onMove: () => {}, onEnd: () => {}, onCancel: later });
+    const pressEscape = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    // The threshold drag opened last is not a drag yet, so it passes the key on.
+    pressEscape();
+    expect(other).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(drag.isDragging()).toBe(true);
+    pressEscape();
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(other).not.toHaveBeenCalled();
-    expect(session.active).toBe(true);
-    session.cancel();
-    drag.cancel();
+    expect(later).not.toHaveBeenCalled();
+    expect(session.active).toBe(false);
+    below.cancel();
   });
 
   it('leaves an Escape that ends an IME composition to the composition', () => {
