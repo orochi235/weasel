@@ -74,3 +74,23 @@ describe("a group its enableIf turns off, in PrefsForm", () => {
     expect(dimmed(screen.getByText('Edge'))).toBe(false);
   });
 });
+
+describe("a group whose enableIf reads a row of its own, in PrefsForm", () => {
+  it('as panel: dims its title and leaves that row live', () => {
+    const schema: PrefGroup = {
+      name: '',
+      children: {
+        view: {
+          name: 'View',
+          children: {
+            glow: { name: 'Glow', as: 'panel', enableIf: { path: 'view.glow.on' }, children: { on: flag('Glow on'), size: num('Size') } },
+          },
+        },
+      },
+    };
+    render(<PrefsForm layout="rail" schema={schema} values={{ view: { glow: { on: false, size: 1 } } }} onChange={() => {}} />);
+    expect(dimmed(screen.getByText('Glow'))).toBe(true);
+    expect(screen.getByRole('checkbox', { name: 'Glow on' })).toBeEnabled();
+    expect(screen.getByRole('spinbutton', { name: 'Size' })).toBeDisabled();
+  });
+});

@@ -258,8 +258,8 @@ function PanePanel({ ctx, group, path, depth }: {
       motif={group.motif}
       fallback={FORM_FRAMES.box}
       role="region"
-      title={named ? group.name : undefined}
-      disabled={head.off}
+      // The title dims, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
+      title={named ? head.name : undefined}
       inline={named ? headingInline(marked, head.control) : undefined}
       note={group.description || undefined}
       level={depth === 0 ? 4 : 5}

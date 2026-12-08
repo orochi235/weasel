@@ -74,11 +74,11 @@ export function ObjectLeaf({
             key={`panel:${key}`}
             motif={section.motif}
             fallback={FORM_FRAMES.labeled}
-            title={labeled ? section.name : undefined}
+            // The title dims, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
+            title={labeled ? offTitle(section.name, off(path)) : undefined}
             note={section.description || undefined}
             level={4}
             className={`${s.panePanel} ${s.objectPanel}`}
-            disabled={off(path)}
           >
             {inner}
           </MotifFrame>,

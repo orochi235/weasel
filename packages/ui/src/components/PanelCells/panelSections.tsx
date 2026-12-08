@@ -257,12 +257,12 @@ function placed(items: ReadonlyArray<DrawnSection | DrawnRow | undefined>, marks
           key={key}
           motif={section.motif}
           fallback={FORM_FRAMES.labeled}
-          title={framed.titled ? section.name : undefined}
+          // The title dims, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
+          title={framed.titled ? offTitle(section.name, off) : undefined}
           inline={framed.inline}
           level={depth === 0 ? 3 : 5}
           className={s.sectionPanel}
           attrs={attrs}
-          disabled={off}
         >
           {/* One item for the well's column, so its gap falls under the heading and not between rows. */}
           <div>{framed.rows}</div>

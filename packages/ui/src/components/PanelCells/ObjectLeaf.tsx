@@ -88,8 +88,7 @@ export function ObjectLeaf({
     // Depth is drawn only where a label marks it.
     frame: (key, section, inner, { labeled, indent, path }) => [
       prefDrawsAsBox(section.as) ? (
-        <MotifFrame key={`group:${key}`} motif={section.motif} fallback={FORM_FRAMES.labeled} title={labeled ? section.name : undefined} level={5} className={s.objectPanel}
-          disabled={sectionOff(path)}>
+        <MotifFrame key={`group:${key}`} motif={section.motif} fallback={FORM_FRAMES.labeled} title={labeled ? offTitle(section.name, sectionOff(path)) : undefined} level={5} className={s.objectPanel}>
           <div>{inner}</div>
         </MotifFrame>
       ) : (
