@@ -45,3 +45,13 @@ describe('an attribute property set to undefined', () => {
     expect(Object.keys(overridesOf({ ...type, meta: { color: undefined } } as PrefLeaf, type))).toEqual(['meta']);
   });
 });
+
+describe('a leaf of a registered type', () => {
+  it('prints in full where its type id is a reserved word no variable can be named', () => {
+    const type = { ...leaf(undefined), type: 'default' } as PrefLeaf;
+    const tree: PrefGroup = { name: 'R', children: { a: type, b: { ...type, default: 2 } as PrefLeaf } };
+    const back = new Function(`return (${printSchema(tree, [type])});`)();
+    expect(back.children.a).toMatchObject({ kind: 'number', type: 'default', default: 1 });
+    expect(back.children.b).toMatchObject({ kind: 'number', type: 'default', default: 2 });
+  });
+});

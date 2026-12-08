@@ -94,6 +94,16 @@ export function overridesOf(leaf: PrefLeaf, type: PrefLeaf): Record<string, unkn
   return out;
 }
 
+/** Words a key may be but a variable may not, in strict code: `default` is a fine property and no name. */
+const RESERVED_WORDS = new Set((
+  'arguments await break case catch class const continue debugger default delete do else enum eval export extends false '
+  + 'finally for function if implements import in instanceof interface let new null package private protected public '
+  + 'return static super switch this throw true try typeof var void while with yield'
+).split(' '));
+
+/** Whether a type's id can be written as the variable its reader imports it as. */
+const isBinding = (id: string): boolean => isValidKey(id) && !RESERVED_WORDS.has(id);
+
 /** The leaf a list or a map holds in `item`, which prints as a node of its own. */
 const isEntry = (node: SchemaNode, k: string, x: unknown): x is PrefLeaf =>
   k === 'item' && isPrefLeaf(node) && (node.kind === 'list' || node.kind === 'map') && isPlain(x);
@@ -104,7 +114,7 @@ function printNode(node: SchemaNode, depth: number, types: PrefTypes): string {
   const slot = ownSlotOf(node);
   // A leaf made from a registered type prints as the type's name and what it sets over it.
   const type = isPrefLeaf(node) ? findType(types, node.type) : undefined;
-  const named = type && isValidKey(type.type!) ? type.type! : undefined;
+  const named = type && isBinding(type.type!) ? type.type! : undefined;
   const attrs = named ? overridesOf(node as PrefLeaf, type!) : (node as unknown as Record<string, unknown>);
   // A group's description is optional, and an empty one says nothing; a leaf's is required.
   const bare = (k: string, x: unknown) => k === 'description' && x === '' && !isPrefLeaf(node);
