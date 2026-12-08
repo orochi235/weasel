@@ -5157,3 +5157,6 @@ Calls the lanes made without a ruling:
 - 2026-12-08 (the fixer's call): a HUD widget hidden while pressed hears `cancel` when the click or drag ends, not
   `up`, and nothing more from the pointer meanwhile; the HUD's bindings stop claiming a hidden widget's gestures.
   Delivering nothing at all, which would leave a press-lit widget lit when it shows again, was the alternative.
+- 2026-12-08 (the fixer's call): HUD focus moving to another widget mid-composition clears the first edit's preedit and
+  drops the rest of that composition, committing it nowhere. Committing it into the first edit, no longer focused, was
+  the alternative.

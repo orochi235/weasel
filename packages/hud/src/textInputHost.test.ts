@@ -137,6 +137,24 @@ describe('the hidden text input', () => {
     expect(e.composed.at(-1)).toBe('');
   });
 
+  it('ends a composition in the edit it began in, not one focused since', () => {
+    const first = editor();
+    const second = editor();
+    const other: Widget = { ...second.w, id: 'other' };
+    hud.add(first.w);
+    hud.add(other);
+    hud.focus(first.w);
+    first.setEditing(true);
+    second.setEditing(true);
+    input().dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+    input().dispatchEvent(new CompositionEvent('compositionupdate', { data: 'に' }));
+    hud.focus(other);
+    input().dispatchEvent(new CompositionEvent('compositionend', { data: '日' }));
+    expect(first.composed).toEqual(['に', '']);
+    expect(first.inserted).toEqual([]);
+    expect(second.inserted).toEqual([]);
+  });
+
   it('enters text that arrives with no key, as from a character picker', () => {
     const e = editor();
     hud.add(e.w);

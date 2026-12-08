@@ -91,7 +91,15 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     if (holdsFocus(element)) input.focus({ preventScroll: true });
   };
 
+  // The edit a running composition began in: its updates and its end go there, not to an edit focused since.
+  let composition: { text: HudTextInput | undefined } | null = null;
+  const composer = () => (composition ? composition.text : target());
+
   const follow = (w: Widget | null) => {
+    if (composition && w !== source?.widget) {
+      composition.text?.compose('');
+      composition.text = undefined;
+    }
     source?.off();
     source = null;
     const text = w?.textInput;
@@ -111,9 +119,11 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     }
   };
   const onKeyUp = (e: KeyboardEvent) => { if (!imeKey(e)) on.keyup(e); };
-  const onUpdate = (e: CompositionEvent) => { target()?.compose(e.data); };
+  const onStart = () => { composition = { text: target() }; };
+  const onUpdate = (e: CompositionEvent) => { composer()?.compose(e.data); };
   const onEnd = (e: CompositionEvent) => {
-    const t = target();
+    const t = composer();
+    composition = null;
     if (e.data) t?.insert(e.data);
     else t?.compose('');
     input.value = '';
@@ -158,6 +168,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
 
   input.addEventListener('keydown', onKeyDown);
   input.addEventListener('keyup', onKeyUp);
+  input.addEventListener('compositionstart', onStart);
   input.addEventListener('compositionupdate', onUpdate);
   input.addEventListener('compositionend', onEnd);
   input.addEventListener('input', onInput);
