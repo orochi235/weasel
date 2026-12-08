@@ -6,16 +6,16 @@
  * in the key, and a document that animates stroke width or font size will miss
  * every frame. The width is quantized before it reaches the key: neighboring
  * sub-quantum widths would otherwise each get their own entry and evict each
- * other. Dropped when `faceGeneration()` moves, as `outlineMeshCache` is.
+ * other. Dropped when `outlineGeneration()` moves, as `outlineMeshCache` is.
  */
 
-import { faceGeneration } from '@weasel-js/font';
 import { defaultOpenFill, pathFromD } from '@weasel-js/geom';
 import { strokeToPath, tessellateStroke } from '@weasel-js/stroke';
 import { metricKey, type StrokeMetric } from '@weasel-js/stroke';
 import { strokeTrimKey, type Stroke } from '@weasel-js/paint';
 import { tessellate, type Mesh } from '@weasel-js/geom/tessellate';
 import { OUTLINE_FLATTEN_TOLERANCE } from './outlineMeshCache';
+import { outlineGeneration } from './outlineGeneration';
 
 /** Cached ribbons before the cache is dropped wholesale. */
 export const OUTLINE_STROKE_MESH_CACHE_LIMIT = 2048;
@@ -30,7 +30,7 @@ const WIDTH_QUANTUM = 1 / 1024;
 const RELATIVE_BITS = 8;
 
 let cache = new Map<string, Mesh>();
-let faces = faceGeneration();
+let generation = outlineGeneration();
 
 /** Quantized em width, exported so the key builder and the tessellator agree
  *  on the number rather than each rounding for themselves. */
@@ -66,8 +66,8 @@ export function outlineStrokeMesh(
     (stroke.align ?? 'center') === 'center' ? '' : defaultOpenFill(),
   ].join('|');
 
-  if (faces !== faceGeneration()) {
-    faces = faceGeneration();
+  if (generation !== outlineGeneration()) {
+    generation = outlineGeneration();
     cache = new Map();
   }
   const cached = cache.get(key);

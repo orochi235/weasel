@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { setDefaultOpenFill } from '@weasel-js/geom';
 import { outlineStrokeMesh, quantizeEmWidth, _resetOutlineStrokeMeshCacheForTests } from './outlineStrokeMeshCache';
 import { registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
+import { registerShaper, type TextShaper } from '@weasel-js/text';
 
 const SQUARE = 'M0 0L1 0L1 -1L0 -1Z';
 const LINE = 'M0 0L1 -1';
@@ -32,6 +33,12 @@ describe('outline stroke mesh cache', () => {
     const line = outlineStrokeMesh('k|g', LINE, 0.1, {});
     registerFontOutlines('outline-stroke-mesh-cache-test', {}, () => new ArrayBuffer(0));
     unregisterFontOutlines('outline-stroke-mesh-cache-test');
+    expect(outlineStrokeMesh('k|g', SQUARE, 0.1, {})).not.toBe(line);
+  });
+
+  it('drops its ribbons once a shaper is registered, which can hand the same key other paths', () => {
+    const line = outlineStrokeMesh('k|g', LINE, 0.1, {});
+    registerShaper({} as TextShaper)();
     expect(outlineStrokeMesh('k|g', SQUARE, 0.1, {})).not.toBe(line);
   });
 
