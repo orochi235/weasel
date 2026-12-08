@@ -137,3 +137,15 @@ describe('leafWrites over an object whose field is bounded by another', () => {
     expect(scene.get(asNodeId('a'))!.data.size).toEqual({ width: 5, height: 5 });
   });
 });
+
+describe('commitLeaf — a node with no data', () => {
+  it('makes the containers a nested data path names', () => {
+    const scene = createScene<{ style?: { opacity?: number } } | undefined, 'default', Record<string, number>>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }],
+    });
+    scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: { x: 0 }, data: undefined });
+    const style = { path: 'data.style.opacity', leaf: opacity };
+    leafWrites(scene).commit({ current: [asNodeId('a')] }, style, () => 0.3);
+    expect(scene.get(asNodeId('a'))!.data).toEqual({ style: { opacity: 0.3 } });
+  });
+});

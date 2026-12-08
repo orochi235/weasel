@@ -64,11 +64,12 @@ function writeLeaf<TData, TLayer extends string, TPose>(
     // consumer `pose`/`data` are assumed plain-object-shaped along
     // that path (a class instance's prototype would be dropped by
     // the spread) — the `as TPose`/`as TData` casts below rely on it.
+    // A node holding no data at all gets the containers the path names.
     const prev = { pose: node.pose as unknown, data: node.data as unknown };
     let written = head === 'pose'
-      ? { pose: setAtPath(node.pose as object, rest, value) as unknown, data: prev.data }
+      ? { pose: setAtPath((prev.pose ?? {}) as object, rest, value) as unknown, data: prev.data }
       : head === 'data'
-        ? { pose: prev.pose, data: setAtPath(node.data as object, rest, value) as unknown }
+        ? { pose: prev.pose, data: setAtPath((prev.data ?? {}) as object, rest, value) as unknown }
         : null;
     if (written === null) continue;
     const settle = settleOf(node as AnyNode);
