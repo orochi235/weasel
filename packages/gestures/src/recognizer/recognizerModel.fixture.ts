@@ -104,7 +104,8 @@ export function press(m: Model, s: SampleIn, pointerType: 'mouse' | 'touch' | 'p
     m.hold = { id: s.id, at: m.t + limits(m).longPressMs };
   }
   if (hand >= 2) {
-    const e = (m.episode ??= { fingers: 0, spent: false, joinedAt: new Map(), moved: false, startedAt: Infinity });
+    m.episode ??= { fingers: 0, spent: false, joinedAt: new Map(), moved: false, startedAt: Infinity };
+    const e = m.episode;
     e.fingers = Math.max(e.fingers, hand);
     for (const [id, p] of fingers(m)) {
       if (e.joinedAt.has(id)) continue;
