@@ -3,6 +3,14 @@ import type { CSSProperties, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import type { LoupeShape } from './types';
 
+/** The corner radius a square lens is drawn with (`.lk-loupe--square` in `Loupe.less`), as `el` resolves it, in px;
+ *  0 where it resolves none. */
+export function squareRadiusOf(el: Element | null): number {
+  const view = el?.ownerDocument.defaultView;
+  if (!el || !view) return 0;
+  return Number.parseFloat(view.getComputedStyle(el).getPropertyValue('--wzl-radius-sm')) || 0;
+}
+
 /** Props for `<LoupeBubble>`. */
 export interface LoupeBubbleProps {
   /** Where the lens is centered, in its container's own pixels: `into`'s when given. */

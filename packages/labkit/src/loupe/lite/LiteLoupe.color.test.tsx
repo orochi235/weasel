@@ -39,3 +39,26 @@ it('reports no color once its source is taken away under a still pointer', () =>
   rerender(<Host onColorChange={onColorChange} />);
   expect(onColorChange).toHaveBeenLastCalledWith(null);
 });
+
+it('picks the host’s own color in a square lens’s rounded-off corner, and the lens’s just inside it', () => {
+  const onPick = vi.fn();
+  // Dark near the host's corner, light where the lens maps a point near its middle.
+  const source: LensSource<unknown> = {
+    ...colored('#ffffff'),
+    sample: (p) => (p.x < 10 && p.y < 10 ? '#000001' : '#ffffff'),
+  };
+  const place = () => ({ center: { x: 100, y: 100 }, width: 200, height: 200 });
+  render(<Host source={source} shape="square" place={place} dropping onPick={onPick} />);
+  host().style.setProperty('--wzl-radius-sm', '20px');
+  const click = (x: number, y: number) => {
+    const at = { button: 0, pointerId: 1, clientX: x, clientY: y };
+    fireEvent.pointerMove(host(), at);
+    fireEvent.pointerDown(host(), at);
+    fireEvent.pointerUp(host(), at);
+    fireEvent.click(host(), at);
+  };
+  click(1, 1);
+  expect(onPick).toHaveBeenLastCalledWith('#000001');
+  click(15, 1);
+  expect(onPick).toHaveBeenLastCalledWith('#ffffff');
+});

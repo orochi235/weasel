@@ -14,6 +14,7 @@ import {
   type HostPointer,
   hostPointOf,
 } from './hostLoupe';
+import { squareRadiusOf } from './LoupeBubble';
 import type { LoupeLens, ResolvedLoupe } from './types';
 import { useLensReport } from './useLensReport';
 
@@ -68,11 +69,19 @@ function lensShown(over: boolean, enabled: boolean, peeking: boolean): boolean {
   return over && (enabled || peeking);
 }
 
-/** Whether a host point falls inside the lens as drawn: its box, or the ellipse a round one is clipped to. */
-function insideLens(lens: LoupeLens, p: LoupePoint): boolean {
-  const u = (p.x - lens.center.x) / (lens.width / 2);
-  const v = (p.y - lens.center.y) / (lens.height / 2);
-  return lens.shape === 'circle' ? u * u + v * v <= 1 : Math.abs(u) <= 1 && Math.abs(v) <= 1;
+/** Whether a host point falls inside the lens as drawn: the ellipse a round one is clipped to, or a square one's box
+ *  with its corners rounded by `radius`. */
+function insideLens(lens: LoupeLens, p: LoupePoint, radius: number): boolean {
+  const dx = Math.abs(p.x - lens.center.x);
+  const dy = Math.abs(p.y - lens.center.y);
+  const hw = lens.width / 2;
+  const hh = lens.height / 2;
+  if (lens.shape === 'circle') return (dx / hw) ** 2 + (dy / hh) ** 2 <= 1;
+  if (dx > hw || dy > hh) return false;
+  const r = Math.min(radius, hw, hh);
+  const cx = dx - (hw - r);
+  const cy = dy - (hh - r);
+  return cx <= 0 || cy <= 0 || cx * cx + cy * cy <= r * r;
 }
 
 /** The box the lens is drawn in and what it shows: where the host's `place` puts it, asked only while the lens
@@ -243,7 +252,8 @@ export function useLoupe({
     dropping: () => droppingRef.current,
     pickAtPointer: () => {
       const at = pointerOnHost();
-      if (at && shown() && insideLens(lensRef.current, at)) modelRef.current?.pick(at);
+      const radius = squareRadiusOf(hostRefRef.current.current);
+      if (at && shown() && insideLens(lensRef.current, at, radius)) modelRef.current?.pick(at);
       else if (at) void dropperRef.current?.pick(at);
     },
   });
