@@ -1,0 +1,389 @@
+{
+ "area": "renderer.effects",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/effects/EffectTargets.ts",
+  "packages/renderer/src/effects/builtins.ts",
+  "packages/renderer/src/effects/composite.ts",
+  "packages/renderer/src/effects/compositeOp.ts",
+  "packages/renderer/src/effects/effectPrelude.ts",
+  "packages/renderer/src/effects/types.ts",
+  "packages/renderer/src/glyphCorners.ts",
+  "packages/renderer/src/glyphOutlineMesh.ts",
+  "packages/renderer/src/images/bitmapHolds.ts",
+  "packages/renderer/src/images/bitmapNames.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0125676,
+   "minutes": 0.07886666666666667,
+   "at": "2026-12-06T00:51:23.103Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3335216,
+   "minutes": 2.04345,
+   "at": "2026-12-06T00:53:27.785Z",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.31989439999999997,
+   "minutes": 1.9979166666666666,
+   "at": "2026-12-06T00:55:30.205Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2917084,
+   "minutes": 2.0090166666666667,
+   "at": "2026-12-06T00:57:31.065Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3094232,
+   "minutes": 1.9493,
+   "at": "2026-12-06T00:59:28.371Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.30777800000000005,
+   "minutes": 1.7583,
+   "at": "2026-12-06T01:01:16.973Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Zero feather gives vignette an undefined falloff",
+   "where": "packages/renderer/src/effects/builtins.ts:49 (vignette)",
+   "severity": "medium",
+   "scenario": "Set feather to 0 for a hard edge, such as by dragging a feather control to zero. Both smoothstep bounds become 1, so the shader has undefined results instead of a defined hard cutoff. A sufficiently small positive feather can also round the lower bound to 1 in shader arithmetic.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgsl/effects.ts"
+   ],
+   "size": "function",
+   "cause": "degenerate smoothstep interval",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Isolated color matrices with an alpha bias paint the scratch buffer's padding",
+   "where": "packages/renderer/src/effects/effectPrelude.ts:62 (COMPOSITE_FRAG_SRC)",
+   "severity": "medium",
+   "scenario": "Isolate a 10 × 10 rectangle at (10, 10) on a 200 × 200 canvas and use a color matrix that adds 0.5 to alpha. The compositor turns untouched transparent pixels in the rounded 64 × 64 effect target into visible black. Changing the bounds or adding an unbounded effect changes the size of the unwanted rectangle. The matrix should color the isolated result without making allocator padding visible.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgsl/composite.ts",
+    "packages/renderer/src/draw/idComposite.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts",
+    "packages/renderer/src/draw/groupEffects.ts"
+   ],
+   "size": "design",
+   "cause": "alpha bias applies to untouched texels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Aligned pixel-width glyph strokes measure authored lengths in the stretched frame",
+   "where": "packages/renderer/src/glyphOutlineMesh.ts:62 (outlineGroupStrokeMesh)",
+   "severity": "medium",
+   "scenario": "Draw an outline glyph with a 2 px stroke and a trim end given as a world length. Apply a nonuniform transform, then switch from center to inner alignment. The center tessellator resolves the trim on the original em-space contour. The aligned branch transforms the contour into the stroke metric first through strokeToPath, then resolves the same em-space trim value against that transformed contour. The visible endpoint shifts along the glyph, although alignment should only move the stroke across its edge. Per-anchor world widths passed along the same path also miss the normal-dependent conversion the center branch performs.",
+   "fix": [
+    "packages/renderer/src/cache/outlineStrokeMeshCache.ts",
+    "packages/stroke/src/strokeToPath.ts"
+   ],
+   "size": "design",
+   "cause": "aligned branch measures authored lengths after changing coordinate spaces",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Releasing a bitmap hold leaves textures uploaded during the hold alive",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:39 (holdImageBitmaps)",
+   "severity": "medium",
+   "scenario": "Hold an export bitmap, release its cache entry while the hold is open, then draw the export's saved command on a live renderer. The draw uploads the still-open bitmap again after closeDropped freed its original texture. Releasing the final hold closes the bitmap but leaves the re-uploaded texture allocated until the bitmap is collected and the renderer begins another frame, or the renderer is disposed. A caller retaining its old command list keeps an unusable texture alive.",
+   "size": "line",
+   "cause": "deferred close skips texture cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A long-running bitmap hold retains evictions from unrelated scenes",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:14 (closeDropped)",
+   "severity": "medium",
+   "scenario": "While one export awaits resources, scroll through a large photo collection in another scene. Each decoded bitmap evicted from the global image cache is added to the strong closeLater set, even if no draw command still references it. The cache can repeatedly evict down to its budget while decoded memory grows with every unrelated eviction until the export releases its hold.",
+   "size": "function",
+   "cause": "deferred close strongly retains all global evictions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Dropping one cache name closes a bitmap still stored under another",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:12 (closeDropped)",
+   "severity": "medium",
+   "scenario": "A custom loader deduplicates two URLs for the same photo and returns the same ImageBitmap for both. Once both names are ready, release one. closeDropped closes the bitmap immediately, or on release of the last hold, although the second cache entry still returns it as ready. Drawing the second name then produces no image. The cache should keep the bitmap usable until its final owning entry goes away.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "bitmap disposal tracks drops without counting remaining owners",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A missing per-anchor width can crash outlined text rendering.",
+   "where": "packages/renderer/src/glyphOutlineMesh.ts:84 (emLengths)",
+   "severity": "medium",
+   "scenario": "Load outlined text whose stroke has vertexWidths [4, null, 8], as produced when a sparse width array is serialized to JSON. The stroke's width should supply the missing entry, as it does for path strokes through vertexHalfWidths. The glyph conversion maps the null through scaleVertexWidth, which reads its left property and throws before tessellation. An explicit undefined entry from a JavaScript caller triggers the same throw.",
+   "fix": [
+    "packages/paint/src/vertexWidth.ts"
+   ],
+   "size": "line",
+   "cause": "width scaling dereferences missing entries",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Merging glyph stroke meshes drops per-anchor stroke colors.",
+   "where": "packages/renderer/src/glyphOutlineMesh.ts:146 (mergeGlyphMeshes)",
+   "severity": "low",
+   "scenario": "Give a one-glyph text run a centered outline stroke with a placeholder solid paint and different RGBA colors at the anchors of the glyph outline. The stroke tessellator produces anchor interpolation data, but the glyph merge discards it and the text draw paints the entire ribbon with the placeholder. The same stroke on a path uses the per-anchor colors.",
+   "fix": [
+    "packages/renderer/src/draw/text.ts"
+   ],
+   "size": "design",
+   "cause": "merged stroke loses anchor interpolation data",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Named blend factors expose writable global renderer state.",
+   "where": "packages/renderer/src/effects/compositeOp.ts:49 (blendFactorsOf)",
+   "severity": "medium",
+   "scenario": "A caller takes the typed `BlendFactors` returned for `source-over` and sets its destination factor to `zero` to build a custom blend. The returned object is the shared operator entry, also held by the GPU's `PREMULTIPLIED` constant. Subsequent ordinary draws can overwrite prior color instead of blending over it.",
+   "size": "line",
+   "cause": "public mutable reference to a shared operator entry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Effect target pool entries never age during ID-only rendering.",
+   "where": "packages/renderer/src/effects/EffectTargets.ts:59 (reclaim)",
+   "severity": "medium",
+   "scenario": "A headless renderer calls `renderIdsAsync` for successive canvas sizes without calling `render`. Each new size allocates a color, ID and stencil target, and releasing it only puts it on the free list. Old sizes accumulate until disposal because only the color entry point runs the pool's frame accounting. If a child throws while drawing an isolated group, its loan also accumulates on each retry.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "line",
+   "cause": "target reclamation is skipped at ID frame boundaries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Pixel dash lengths vary with the font size of outlined text.",
+   "where": "packages/renderer/src/glyphOutlineMesh.ts:62 (outlineGroupStrokeMesh)",
+   "severity": "low",
+   "scenario": "At the same view scale, use a one-pixel outline stroke with `dash: [100, 100]` on large glyphs at 128 and 140 screen units per em. Both scales round to 128 for ribbon width caching. A 100-unit dash becomes 109.375 screen units at the second size, and dash offset drifts by the same ratio.",
+   "size": "line",
+   "cause": "dash conversion uses scale quantized for ribbon width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Merging a rebased glyph mesh drops its em-space origin.",
+   "where": "packages/renderer/src/glyphOutlineMesh.ts:137 (mergeGlyphMeshes)",
+   "severity": "low",
+   "scenario": "Register a custom outline parser that emits a glyph contour such as `M20000 0 L20001 0 L20001 1 Z`. The path parser rebases these coordinates, and the tessellator records the offset in `mesh.origin`. Merging reads only the relative vertices and draws the contour near the pen instead of at its authored offset. The mesh origin belongs in the em-space point before shear, scale and rotation.",
+   "size": "line",
+   "cause": "mesh-local offsets treated as absolute em coordinates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.part1",
+ "carried": {
+  "area": "renderer.part1",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17935339999999997,
+    "minutes": 0.21721666666666667,
+    "at": "2026-11-26T05:22:02.073Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 750,
+ "firstArea": "renderer.part1_4"
+}

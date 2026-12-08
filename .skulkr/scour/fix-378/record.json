@@ -1,0 +1,200 @@
+{
+ "run": 378,
+ "area": "renderer.effects",
+ "commit": "40ab8526e1f84a1dbaf10cb7bd45059687430080",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T02:57:27.614Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "40ab8526e1f84a1dbaf10cb7bd45059687430080",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/glyphOutlineMesh.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/glyphOutlineMesh.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/images/bitmapHolds.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/images/bitmapHolds.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/renderer/src/gpu/webgpu/wgsl/effects.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/effects/compositeOp.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/gpu/webgpu/wgsl/composite.ts",
+      "packages/renderer/src/draw/idComposite.ts",
+      "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts",
+      "packages/renderer/src/draw/groupEffects.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/WeaselRenderer.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/renderer/src/cache/outlineStrokeMeshCache.ts",
+      "packages/stroke/src/strokeToPath.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/paint/src/vertexWidth.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/text.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/images/imageCache.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed aa991ac184 (guided)",
+     "sha": "aa991ac184"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed d8c7eaf431 (guided)",
+     "sha": "d8c7eaf431"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed aff6e6d83e (guided)",
+     "sha": "aff6e6d83e"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d1649b8079 (guided)",
+     "sha": "d1649b8079"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f92f73beb7 (guided)",
+     "sha": "f92f73beb7"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e099fa1ed1 (guided)",
+     "sha": "e099fa1ed1"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a1462fce0f (guided)",
+     "sha": "a1462fce0f"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed cf95c742a5 (guided)",
+     "sha": "cf95c742a5"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 23a2a7eb7b (guided)",
+     "sha": "23a2a7eb7b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 70b51b416a (guided)",
+     "sha": "70b51b416a"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour378-renderer.effects-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3334,
+     "total": 3334
+    },
+    "gui": true,
+    "tip": "4f7e9f6d90c36626d9526cb5195c417c112b4dc4"
+   },
+   "repairs": 0,
+   "costUsd": 5.099543800000002,
+   "minutes": 12.387233333333333,
+   "guided": true
+  }
+ ]
+}
