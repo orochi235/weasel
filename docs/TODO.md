@@ -1257,6 +1257,11 @@ these entries are what is left of them.
 
 ## Backends (WebGL future)
 
+- **(P3) [agent] `tilePreviewSvg` writes a negative or infinite width for such a tile size** (2026-12-07). Found by
+  guided fix 377 on renderer.patterns, outside its area: `packages/paint-kinds/src/tileSvg.ts` passes the tile size
+  straight into the preview's `width`, where the renderer's tile now guards it. Closes when the preview clamps or
+  refuses a non-finite or non-positive size the way the renderer does, with a test.
+
 - **(P2) [agent] A pass drawn into a mipmapped color target leaves its levels past 0 stale** (2026-12-07). Found
   by guided fix 376 on renderer.gpu.webgpu.resources: on both backends only a resolve (that run's D5) drops the
   stale levels; drawing a pass into a target whose color is mipmapped does not, so sampling it minified reads the
