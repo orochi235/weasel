@@ -30,6 +30,7 @@ import { Caret } from '../Caret';
 import { FitSizer } from './optionLabels';
 import { CollectionRows } from './collectionRows';
 import { InTrigger, renderOption, SelectSection } from './selectItem';
+import { useSelectKey } from './selectKey';
 
 export { SelectItem, SelectSection, type SelectItemProps, type SelectSectionProps } from './selectItem';
 import { MIXED_HINT } from '../Field/mixedHint';
@@ -159,14 +160,13 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   } = given as typeof given & Partial<RACSelectProps<object>>;
 
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
-  // Uncontrolled, the key is held here rather than by React Aria, whose closed trigger changes it from the keyboard
-  // whatever `isOpen` says; a held select then drops the change with the rest.
-  const [ownKey, setOwnKey] = useState<T | null>(defaultSelectedKey ?? null);
-  const shownKey = selectedKey === undefined ? ownKey : selectedKey;
   const placeholder = mixed ? MIXED_HINT : placeholderProp;
   const triggerRef = useObjectRef(ref);
   const [pressRef, onPress] = useTriggerPress();
   const { probe, pick } = useHeldPick(SelectStateContext, triggerRef);
+  // Uncontrolled, the key is held here rather than by React Aria, whose closed trigger changes it from the keyboard
+  // whatever `isOpen` says; a held select then drops the change with the rest.
+  const { shownKey, onChange } = useSelectKey({ selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut: held, pick });
   const [nudge, setNudge] = useState(NO_NUDGE);
   const sized = useFieldSizeClass(size, className);
   // Named by nothing of its own, the select is named by its field, and so is its tooltip.
@@ -181,13 +181,9 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {...field}
       {...(held ? { isOpen: false, onOpenChange: undefined } : open !== undefined ? { isOpen: open } : {})}
       selectedKey={mixed ? null : shownKey}
-      onSelectionChange={(picked) => {
-        // A mixed select hands React Aria no value, so its arrows step from there.
-        const k = held ? undefined : pick(mixed ? null : shownKey, picked);
-        if (k === undefined) return;
-        if (selectedKey === undefined) setOwnKey(k as T | null);
-        onSelectionChange?.(k as T);
-      }}
+      // Only what a form's reset restores: React Aria otherwise restores the first key it was handed, none if mixed.
+      defaultSelectedKey={defaultSelectedKey}
+      onSelectionChange={onChange}
       className={selectClass({ orientation, width, variant, indicator, className: sized })}
     >
       {anchor}{probe}
