@@ -8,6 +8,7 @@
 import { anchorAt, moveHandleTo, translateAnchorBy, type AnchorSet } from './anchorEdits';
 import type { PenAnchor } from './anchors';
 import { DEG_TO_RAD, RAD_TO_DEG } from '../angle';
+import { lerp } from '../scalar';
 import { moveHandlesSymmetric, translateEachSymmetric, type AnchorSymmetry } from './anchorSymmetry';
 
 /** One number of an anchor. Handle angles are degrees counterclockwise from
@@ -119,7 +120,7 @@ function handleTarget(a: PenAnchor, h: Point, part: 'X' | 'Y' | 'Angle' | 'Lengt
     const nextLength = Math.max(0, apply(length, entry));
     if (nextLength === length) return h;
     // Scaling the handle keeps its direction exactly, where a round trip through its angle would not.
-    if (length > 0) return { x: a.x + (h.x - a.x) * (nextLength / length), y: a.y + (h.y - a.y) * (nextLength / length) };
+    if (length > 0) return { x: lerp(a.x, h.x, nextLength / length), y: lerp(a.y, h.y, nextLength / length) };
   }
   const angle = angleOf(a, h);
   const nextAngle = part === 'Angle' ? apply(angle, entry) : angle;
