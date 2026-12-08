@@ -72,6 +72,13 @@ describe('pack', () => {
     expect(got && xy(got.poses, ['a', 'b'])).toEqual([[0, 0], [0.1, 0]]);
   });
 
+  it('closes the gap a departure leaves along its shelf when shelving the rest afresh would not fit', () => {
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };
+    const left = [rect('b', 40, 0, 60, 40), rect('c', 0, 40, 40, 60), rect('d', 40, 40, 60, 60)];
+    const got = pack<P>().depart!(box, left, new Set(['a']));
+    expect(xy(got.poses, ['b', 'c', 'd'])).toEqual([[0, 0], [0, 40], [40, 40]]);
+  });
+
   it('grows the container to its content and gives the height back', () => {
     const growing = pack<P>({ gap: 5, overflow: 'grow', minHeight: 30 });
     const full = [rect('a', 10, 20, 100, 30), rect('b', 10, 55, 100, 25)];

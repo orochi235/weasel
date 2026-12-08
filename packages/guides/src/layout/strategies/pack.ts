@@ -1,5 +1,5 @@
 import type { Rect } from '@weasel-js/geom';
-import type { ContainerBounds, LayoutChild, LayoutSnap, LayoutStrategy } from '@weasel-js/core';
+import type { ContainerBounds, LayoutChild, LayoutContainer, LayoutSnap, LayoutStrategy } from '@weasel-js/core';
 import { nearestSnap } from '../snaps';
 import { sequenceLayout } from './sequence';
 
@@ -32,6 +32,30 @@ export interface PackOptions<TPose> {
   rectOf?(pose: TPose): Rect;
   /** `pose` with its box's top-left at `at`. Default writes `x` and `y`. */
   moveTo?(pose: TPose, at: { x: number; y: number }): TPose;
+}
+
+/** `sequence`, read shelf by shelf, with each child slid left along its own shelf to close the gaps: every shelf
+ *  stays at its height, so this never needs more room than the children already take. */
+function closeShelfGaps<TPose>(
+  bounds: ContainerBounds,
+  sequence: ReadonlyArray<LayoutChild<TPose>>,
+  gap: number,
+  rectOf: (pose: TPose) => Rect,
+  moveTo: (pose: TPose, at: { x: number; y: number }) => TPose,
+): Map<string, TPose> {
+  const poses = new Map<string, TPose>();
+  let shelf = NaN;
+  let x = 0;
+  for (const c of sequence) {
+    const r = rectOf(c.pose);
+    if (r.y !== shelf) {
+      shelf = r.y;
+      x = bounds.x;
+    }
+    poses.set(c.id, moveTo(c.pose, { x, y: r.y }));
+    x += r.width + gap;
+  }
+  return poses;
 }
 
 /**
@@ -87,6 +111,12 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
     return { poses, height: y + shelf };
   }
 
+  function place(container: LayoutContainer, sequence: ReadonlyArray<LayoutChild<TPose>>): Map<string, TPose> | null {
+    const shelved = shelve(container.bounds, sequence);
+    if (!shelved) return null;
+    return overflow === 'reject' && exceeds(shelved.height, container.bounds.height) ? null : shelved.poses;
+  }
+
   const layout = sequenceLayout<TPose>({
     snap: opts.snap ?? nearestSnap<TPose>(),
     labels: { drop: 'Pack drop', shift: 'Pack shift' },
@@ -97,11 +127,7 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
 
     order: (_container, children) => readingOrder(children),
 
-    place(container, sequence) {
-      const shelved = shelve(container.bounds, sequence);
-      if (!shelved) return null;
-      return overflow === 'reject' && exceeds(shelved.height, container.bounds.height) ? null : shelved.poses;
-    },
+    place,
 
     resize(container, sequence) {
       if (overflow !== 'grow') return undefined;
@@ -114,6 +140,12 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
 
   return {
     ...layout,
+    // Shelving the survivors afresh can need more height than they had; then each keeps its shelf instead.
+    depart(container, children, departed) {
+      const sequence = readingOrder(children);
+      if (place(container, sequence)) return layout.depart!(container, children, departed);
+      return { poses: closeShelfGaps(container.bounds, sequence, gap, rectOf, moveTo) };
+    },
     // Measured over the poses the children rest at, which are their own when no shelving fits.
     contentExtent(container, children) {
       let reach = 0;
