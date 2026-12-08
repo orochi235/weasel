@@ -57,8 +57,8 @@ describe('createOpenPresses', () => {
     presses.opened(widget(seen), undefined, {});
     fire('pointerup', 1);
     unwatch();
-    vi.runAllTimers();
-    expect(seen).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(seen).toEqual(['cancel']);
   });
 
   it('a press from a pointer that already holds one cancels the old one at once', () => {
