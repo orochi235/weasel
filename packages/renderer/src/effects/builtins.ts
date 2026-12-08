@@ -77,12 +77,15 @@ export function blur({ radius: asked }: { radius: number }): Effect[] {
   ];
 }
 
+/** The narrowest falloff: `smoothstep` over edges that meet has no defined result, on GL or WebGPU. */
+const MIN_FEATHER = 1 / 4096;
+
 /**
  * Darken toward the corners. `amount` is how dark the corner gets (0..1) and
- * `feather` how much of the radius the falloff occupies.
+ * `feather` how much of the radius the falloff occupies; 0 or less is a hard edge.
  */
 export function vignette(
   { amount, feather = 0.6 }: { amount: number; feather?: number },
 ): Effect[] {
-  return [{ program: VIGNETTE, uniforms: { u_amount: amount, u_feather: feather } }];
+  return [{ program: VIGNETTE, uniforms: { u_amount: amount, u_feather: Math.max(MIN_FEATHER, feather) } }];
 }

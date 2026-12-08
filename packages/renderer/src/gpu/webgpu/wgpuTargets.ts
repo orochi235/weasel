@@ -4,7 +4,7 @@
  *  over here. */
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import { BufferUsage, MapMode, TextureUsage } from './flags';
-import { createTexture, type ResourceHost, type Tracked, type WgpuTexture } from './wgpuResources';
+import { createTexture, dropMips, type ResourceHost, type Tracked, type WgpuTexture } from './wgpuResources';
 
 export const DEPTH_STENCIL: GPUTextureFormat = 'depth24plus-stencil8';
 const ATTACHMENT = TextureUsage.RENDER_ATTACHMENT | TextureUsage.COPY_SRC | TextureUsage.COPY_DST;
@@ -45,7 +45,32 @@ function attachmentKey(format: GPUTextureFormat, samples: number, stencil: boole
 }
 
 function emptyTexture(host: ResourceHost, width: number, height: number, filter: GpuFilter): WgpuTexture {
-  return createTexture(host, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' }, { width, height, data: null });
+  const texture = createTexture(host, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' }, { width, height, data: null });
+  texture.attachment = true;
+  return texture;
+}
+
+/** A view of `texture`'s level 0 alone, as a render attachment must be whatever the sampling view reads, made again
+ *  whenever the texture changes. */
+function createLevelZeroView(texture: WgpuTexture): () => GPUTextureView {
+  let version = -1;
+  let view: GPUTextureView | null = null;
+  return () => {
+    if (!view || texture.version !== version) {
+      view = texture.gpu.createView({ baseMipLevel: 0, mipLevelCount: 1 });
+      version = texture.version;
+    }
+    return view;
+  };
+}
+
+/** The bytes an RGBA8 texture's levels take. */
+function mipChainBytes(texture: WgpuTexture | null): number {
+  if (!texture) return 0;
+  const { width, height } = texture;
+  let texels = width * height;
+  for (let level = 1; level < texture.mipLevels; level++) texels += Math.max(1, width >> level) * Math.max(1, height >> level);
+  return texels * 4;
 }
 
 export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarget {
@@ -67,14 +92,15 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
   const msaaView = msaa?.createView();
   const depthView = depth?.createView();
   const attached = new Set<WgpuTexture>([color, ids].filter((t): t is WgpuTexture => t !== null));
-  const perPixel = samples * (4 + (stencil ? 4 : 0)) + (ids ? 4 : 0);
+  // The color and ids textures are counted with every mip level they hold.
+  const perPixel = samples * ((msaa ? 4 : 0) + (stencil ? 4 : 0));
   const target: WgpuTarget = {
     kind: 'target', width, height, samples: samples === 4 ? 4 : 0, sampleCount: samples, color, ids, msaa, depth, resolved: null, usedIn: -1,
     format: 'rgba8unorm', stencil, hasIds: ids !== null, key: attachmentKey('rgba8unorm', samples, stencil, ids !== null), attached,
-    get bytes() { return width * height * (perPixel + (this.resolved ? 4 : 0)); },
-    colorView: () => color?.view ?? msaaView!,
+    get bytes() { return width * height * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
+    colorView: color ? createLevelZeroView(color) : () => msaaView!,
     resolveView: () => undefined,
-    idsView: () => ids?.view,
+    idsView: ids ? createLevelZeroView(ids) : () => undefined,
     depthView: () => depthView,
     markUsed(serial) {
       this.usedIn = serial;
@@ -193,6 +219,7 @@ export function encodeResolve(
   const w = Math.min(width, source.width, dest.width - x) - x0;
   const h = Math.min(height, source.height, dest.height - y) - y0;
   if (w <= 0 || h <= 0) return;
+  dropMips(dest.color!);
   encoder.copyTextureToTexture(
     { texture: from, origin: [x0, source.height - y0 - h] },
     { texture: dest.color!.gpu, origin: [x + x0, dest.height - y - y0 - h] },

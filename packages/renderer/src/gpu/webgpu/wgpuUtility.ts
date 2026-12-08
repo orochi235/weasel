@@ -22,11 +22,41 @@ struct Cleared {
 }
 `;
 
+/** Each texel a box filter of the texels above it covers: two per axis where that axis halves evenly, and three
+ *  weighted by overlap where it is odd, so no texel above is skipped. */
 const MIP_WGSL = /* wgsl */ `${FULL_TRIANGLE_WGSL}
 @group(0) @binding(0) var above: texture_2d<f32>;
-@group(0) @binding(1) var above_sampler: sampler;
+
+struct Taps {
+  first: i32,
+  count: i32,
+  weights: vec3f,
+}
+
+fn taps(size: u32, at: u32) -> Taps {
+  if (size == 1u) {
+    return Taps(0, 1, vec3f(1.0, 0.0, 0.0));
+  }
+  if (size % 2u == 0u) {
+    return Taps(i32(2u * at), 2, vec3f(0.5, 0.5, 0.0));
+  }
+  let n = f32(size / 2u);
+  let x = f32(at);
+  return Taps(i32(2u * at), 3, vec3f(n - x, n, x + 1.0) / f32(size));
+}
+
 @fragment fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f {
-  return textureSampleLevel(above, above_sampler, p.xy / vec2f(max(textureDimensions(above) / 2u, vec2u(1u))), 0.0);
+  let size = textureDimensions(above);
+  let at = vec2u(p.xy);
+  let tx = taps(size.x, at.x);
+  let ty = taps(size.y, at.y);
+  var sum = vec4f(0.0);
+  for (var j = 0; j < ty.count; j++) {
+    for (var i = 0; i < tx.count; i++) {
+      sum += tx.weights[i] * ty.weights[j] * textureLoad(above, vec2i(tx.first + i, ty.first + j), 0);
+    }
+  }
+  return sum;
 }
 `;
 
@@ -42,25 +72,25 @@ export class UtilityDraws {
   private readonly empty: GPUPipelineLayout;
   private readonly clears = new Map<string, GPURenderPipeline>();
   private readonly mips = new Map<GPUTextureFormat, GPURenderPipeline>();
-  private readonly linear: GPUSampler;
 
   constructor(private readonly device: GPUDevice) {
     this.clearModule = device.createShaderModule({ code: CLEAR_WGSL });
     this.mipModule = device.createShaderModule({ code: MIP_WGSL });
     this.empty = device.createPipelineLayout({ bindGroupLayouts: [] });
-    this.linear = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
   }
 
   /** Draw a clear over the whole target, under whatever scissor the pass has. */
   clear(pass: GPURenderPassEncoder, target: PassAttachments, spec: ClearSpec): void {
-    const key = `${target.key}|${spec.color ? 1 : 0}|${spec.stencilMask}`;
+    // The attachment holds eight stencil bits: masks alike in those make one pipeline.
+    const stencilMask = spec.stencilMask & 0xFF;
+    const key = `${target.key}|${spec.color ? 1 : 0}|${stencilMask}`;
     let pipeline = this.clears.get(key);
     if (!pipeline) {
       const writeMask = spec.color ? ColorWrite.ALL : 0;
       const targets: GPUColorTargetState[] = [{ format: target.format, writeMask }];
       if (target.hasIds) targets.push({ format: 'rgba8unorm', writeMask });
-      const stencil = spec.stencilMask === 0 ? null
-        : { compare: 'always' as const, ref: 0, readMask: 0xFF, writeMask: spec.stencilMask, pass: 'zero' as const };
+      const stencil = stencilMask === 0 ? null
+        : { compare: 'always' as const, ref: 0, readMask: 0xFF, writeMask: stencilMask, pass: 'zero' as const };
       pipeline = this.device.createRenderPipeline({
         layout: this.empty,
         vertex: { module: this.clearModule, entryPoint: 'vs' },
@@ -103,7 +133,7 @@ export class UtilityDraws {
       const above = texture.gpu.createView({ baseMipLevel: level - 1, mipLevelCount: 1 });
       const group = this.device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
-        entries: [{ binding: 0, resource: above }, { binding: 1, resource: this.linear }],
+        entries: [{ binding: 0, resource: above }],
       });
       const pass = encoder.beginRenderPass({
         colorAttachments: [{

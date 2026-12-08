@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reflectWgsl } from './wgslReflect';
 import { reflectEntries } from './wgslEntries';
-import { declaresEntryPoints } from './wgsl/customPrelude';
+import { declaresEntryPoints, wgslModuleOf } from './wgsl/customPrelude';
 import { createUniformBlock } from './wgslUniforms';
 
 const STANDARD = { standardLayout: true };
@@ -122,6 +122,18 @@ struct U { a: vec4f }
 @group(0) @binding(0) var<uniform> u: U;
 `;
     expect(reflectWgsl(src, STANDARD).bindings.map((b) => b.name)).toEqual(['u']);
+  });
+
+  it('takes a stage with attributes between it and its fn for an entry point', () => {
+    const src = `
+@vertex @diagnostic(off, derivative_uniformity) fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f {
+  return vec4f(a_position, 0.0, 1.0);
+}
+@fragment @diagnostic(off, derivative_uniformity) fn fs() -> @location(0) vec4f { return vec4f(1.0); }
+`;
+    expect(declaresEntryPoints(src)).toBe(true);
+    expect(wgslModuleOf({ frag: src })).toBe(src);
+    expect([reflectEntries(src).vertex, reflectEntries(src).fragment]).toEqual(['vs', 'fs']);
   });
 
   it('takes an entry point inside a nested comment for no entry point', () => {

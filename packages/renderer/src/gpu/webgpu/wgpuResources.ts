@@ -7,7 +7,7 @@ import { BufferUsage, TextureUsage } from './flags';
 import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
 import { bytesOf, checkBufferWrite } from '../bufferWrite';
-import { checkTextureWrite, TEXEL_BYTES } from '../textureWrite';
+import { checkAttachmentWrite, checkTextureWrite, TEXEL_BYTES } from '../textureWrite';
 
 /** Something a command in the open encoder may read, which a write must not
  *  overtake: queue writes land before the encoder's commands run. */
@@ -23,6 +23,10 @@ export interface ResourceHost {
   beforeWrite(resource: Tracked): void;
   /** Destroy `object` once nothing submitted or pending can still use it. */
   retire(object: { destroy(): void }): void;
+  /** The open encoder's serial, which `Tracked.usedIn` holds for what it uses. */
+  readonly serial: number;
+  /** Run `encode` outside the open pass, which resumes after it with its attachments asked for again. */
+  outsidePass(encode: (encoder: GPUCommandEncoder) => void): void;
 }
 
 export interface WgpuBuffer extends GpuBuffer, Tracked {
@@ -55,6 +59,8 @@ export interface WgpuTexture extends GpuTexture, Tracked {
   version: number;
   /** Set once freed: a program still holding it samples the dummy, as a destroyed texture would void the submit. */
   deleted: boolean;
+  /** Whether a target draws into it, which fixes its size. */
+  attachment: boolean;
 }
 
 const align4 = (n: number) => Math.ceil(n / 4) * 4;
@@ -149,13 +155,25 @@ export function createTexture(
   host: ResourceHost, format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData,
 ): WgpuTexture {
   const { width, height } = textureSize(data);
-  const gpu = gpuTexture(host.device, format, width, height);
-  const texture: WgpuTexture = {
+  const gpu = createFilledTexture(host, format, width, height, 1, data);
+  return {
     kind: 'texture', id: nextTextureId++, format, gpu, view: gpu.createView(), width, height, mipLevels: 1,
-    mipmapped: false, sampling, version: 0, usedIn: -1, deleted: false,
+    mipmapped: false, sampling, version: 0, usedIn: -1, deleted: false, attachment: false,
   };
-  upload(host, texture, data);
-  return texture;
+}
+
+/** A new GPU texture holding `data`, destroyed at once if the upload throws (a tainted image), since nothing holds it. */
+function createFilledTexture(
+  host: ResourceHost, format: GpuTextureFormat, width: number, height: number, levels: number, data: GpuTextureData,
+): GPUTexture {
+  const gpu = gpuTexture(host.device, format, width, height, levels);
+  try {
+    upload(host, gpu, format, width, height, data);
+  } catch (err) {
+    gpu.destroy();
+    throw err;
+  }
+  return gpu;
 }
 
 /** Point `texture` at a new GPU texture, retiring the old one. */
@@ -171,31 +189,31 @@ export function replaceTexture(host: ResourceHost, texture: WgpuTexture, gpu: GP
   texture.usedIn = -1;
 }
 
-function upload(host: ResourceHost, texture: WgpuTexture, data: GpuTextureData): void {
-  const { width, height } = texture;
+function upload(host: ResourceHost, gpu: GPUTexture, format: GpuTextureFormat, width: number, height: number,
+  data: GpuTextureData): void {
   if ('source' in data) {
     host.device.queue.copyExternalImageToTexture(
       { source: data.source as GPUCopyExternalImageSource },
-      { texture: texture.gpu, premultipliedAlpha: data.premultiply },
+      { texture: gpu, premultipliedAlpha: data.premultiply },
       [width, height],
     );
   } else if (data.data) {
-    writeRegion(host, texture, 0, 0, width, height, data.data);
+    writeRegion(host, gpu, format, 0, 0, width, height, data.data);
   }
 }
 
-function writeRegion(host: ResourceHost, texture: WgpuTexture, x: number, y: number, width: number, height: number,
-  data: ArrayBufferView): void {
+function writeRegion(host: ResourceHost, gpu: GPUTexture, format: GpuTextureFormat, x: number, y: number, width: number,
+  height: number, data: ArrayBufferView): void {
   if (width === 0 || height === 0) return;
   const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   host.device.queue.writeTexture(
-    { texture: texture.gpu, origin: [x, y] }, bytes,
-    { bytesPerRow: width * TEXEL_BYTES[texture.format], rowsPerImage: height }, [width, height],
+    { texture: gpu, origin: [x, y] }, bytes,
+    { bytesPerRow: width * TEXEL_BYTES[format], rowsPerImage: height }, [width, height],
   );
 }
 
 /** Sample level 0 alone until mipmaps are generated again: a write leaves levels past 0 holding the old image. */
-function dropMips(texture: WgpuTexture): void {
+export function dropMips(texture: WgpuTexture): void {
   if (!texture.mipmapped) return;
   texture.view = texture.gpu.createView({ mipLevelCount: 1 });
   texture.mipmapped = false;
@@ -210,27 +228,34 @@ export function sampleMips(texture: WgpuTexture): void {
   texture.version++;
 }
 
+/** Replace `texture`'s image; one that throws (a tainted image) leaves the texture as it was. */
 export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
+  checkAttachmentWrite(texture, width, height);
   const resized = width !== texture.width || height !== texture.height;
   // GL's texImage2D of null leaves the texture empty, and a fresh one is.
   const empty = !('source' in data) && data.data === null;
-  if (resized || empty) {
-    const levels = resized ? 1 : texture.mipLevels;
-    replaceTexture(host, texture, gpuTexture(host.device, texture.format, width, height, levels), width, height, levels);
-  } else {
+  if (!resized && !empty) {
     host.beforeWrite(texture);
+    upload(host, texture.gpu, texture.format, width, height, data);
     dropMips(texture);
+    return;
   }
-  if (!empty) upload(host, texture, data);
+  const levels = resized ? 1 : texture.mipLevels;
+  const gpu = createFilledTexture(host, texture.format, width, height, levels, data);
+  const swap = () => replaceTexture(host, texture, gpu, width, height, levels);
+  // An open pass drawing into it holds the old texture's view until it resumes.
+  if (texture.usedIn === host.serial) host.outsidePass(swap);
+  else swap();
 }
 
 export function writeSubTexture(host: ResourceHost, texture: WgpuTexture, x: number, y: number, width: number,
   height: number, data: ArrayBufferView): void {
   checkTextureWrite(texture, texture.format, x, y, width, height, data);
+  if (width === 0 || height === 0) return;
   host.beforeWrite(texture);
   dropMips(texture);
-  writeRegion(host, texture, x, y, width, height, data);
+  writeRegion(host, texture.gpu, texture.format, x, y, width, height, data);
 }
 
 /** A sampler for each sampling, made once. Without mipmaps a sampler reads

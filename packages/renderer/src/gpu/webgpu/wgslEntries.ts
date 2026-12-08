@@ -1,7 +1,7 @@
 /** What a WGSL module's entry points read and write: the names its vertex
  *  stage takes attributes under, by location, and the locations its fragment
  *  stage writes. */
-import { attributeInt, moduleConsts, stripWgslComments } from './wgslLexical';
+import { attributeInt, moduleConsts, stripWgslComments, WGSL_ATTRIBUTES } from './wgslLexical';
 
 export interface WgslEntries {
   readonly vertex: string;
@@ -18,7 +18,7 @@ export interface WgslEntries {
 /** `@location(N) name: type` pairs in a parameter list or struct body. */
 function locationsIn(text: string, consts: ReadonlyMap<string, number>): Array<[string, number]> {
   const out: Array<[string, number]> = [];
-  const re = /(@location\s*\(([^)]*)\))\s*(?:@\w+(?:\s*\([^)]*\))?\s*)*(\w+)\s*:/g;
+  const re = new RegExp(String.raw`(@location\s*\(([^)]*)\))\s*${WGSL_ATTRIBUTES}(\w+)\s*:`, 'g');
   for (let m = re.exec(text); m; m = re.exec(text)) out.push([m[3], attributeInt(m[1], m[2], consts)]);
   return out;
 }
@@ -39,7 +39,7 @@ function parenthesized(src: string, open: number): string {
 }
 
 function entry(src: string, stage: 'vertex' | 'fragment'): { name: string; params: string; result: string } {
-  const m = new RegExp(`@${stage}\\s+fn\\s+(\\w+)\\s*\\(`).exec(src);
+  const m = new RegExp(String.raw`@${stage}\b\s*${WGSL_ATTRIBUTES}fn\s+(\w+)\s*\(`).exec(src);
   if (!m) throw new Error(`WGSL: the module has no @${stage} entry point`);
   const open = m.index + m[0].length - 1;
   const params = parenthesized(src, open);

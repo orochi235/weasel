@@ -20,7 +20,7 @@ const SLOT_STRUCTS: Readonly<Record<string, string>> = {
 export const NDC_WGSL = /* wgsl */ `
 @group(2) @binding(0) var<uniform> weasel_ndc: vec4f;
 fn weasel_clip(p: vec4f) -> vec4f {
-  return vec4f(p.xy * weasel_ndc.xy + weasel_ndc.zw, p.zw);
+  return vec4f(p.xy * weasel_ndc.xy + weasel_ndc.zw * p.w, p.zw);
 }
 `;
 

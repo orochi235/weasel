@@ -1,7 +1,7 @@
 import type { ShaderSource } from '../../../shaders/registerProgram';
 import { NDC_WGSL } from './common';
 import { ID_OUT_WGSL } from './idOut';
-import { stripWgslComments } from '../wgslLexical';
+import { liftDirectives, stripWgslComments, WGSL_ATTRIBUTES } from '../wgslLexical';
 
 /**
  * What a custom WGSL program is written against. A program supplies plain
@@ -70,7 +70,7 @@ export const CUSTOM_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
 /** Whether `code` is a whole module, declaring its own entry points, rather
  *  than the functions a prelude calls. */
 export function declaresEntryPoints(code: string): boolean {
-  return /@vertex\s+fn\b/.test(stripWgslComments(code));
+  return new RegExp(String.raw`@vertex\b\s*${WGSL_ATTRIBUTES}fn\b`).test(stripWgslComments(code));
 }
 
 /** The module a registered program's WGSL compiles to: a whole module as it
@@ -82,9 +82,10 @@ export function wgslModuleOf(src: ShaderSource): string {
 /** The module a custom WGSL program compiles to, with entry points `weasel_vs` and `weasel_fs`. */
 export function assembleCustomWgsl(src: ShaderSource): string {
   const vertex = src.vert === undefined ? 'kitVertex(v)' : 'vertex(v)';
-  return `${CUSTOM_PRELUDE_WGSL}
-${src.frag}
-${src.vert ?? ''}
+  const { directives, bodies: [frag, vert] } = liftDirectives(src.frag, src.vert ?? '');
+  return `${directives}${CUSTOM_PRELUDE_WGSL}
+${frag}
+${vert}
 @vertex fn weasel_vs(v: KitVertex) -> Varyings {
   var o = ${vertex};
   o.position = weasel_clip(o.position);

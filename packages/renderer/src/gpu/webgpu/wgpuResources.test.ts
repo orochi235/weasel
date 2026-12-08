@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { fakeGpuDevice } from '../../testing/fakeGpuDevice';
+import { WebGPUDevice } from './WebGPUDevice';
+import type { WgpuTexture } from './wgpuResources';
+import type { WgpuTarget } from './wgpuTargets';
+
+const SAMPLING = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' } as const;
+
+/** A device whose image copies throw, as a tainted image's does. */
+function tainted() {
+  const fake = fakeGpuDevice();
+  fake.device.queue.copyExternalImageToTexture = () => { throw new DOMException('tainted', 'SecurityError'); };
+  const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+  const flush = () => {
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.endPass();
+  };
+  return { fake, gpu, flush };
+}
+
+const image = (side: number) => ({ source: { width: side, height: side } as ImageData, premultiply: true });
+
+describe('a WebGPU texture upload that throws', () => {
+  it('destroys the texture it made for a first upload at once', () => {
+    const { fake, gpu } = tainted();
+    expect(() => gpu.createTexture('rgba8', SAMPLING, image(8))).toThrow('tainted');
+    expect(fake.textures.filter((t) => t.label === 'rgba8 8x8').map((t) => t.destroyed)).toEqual([true]);
+  });
+
+  it('keeps the image a resizing write would have replaced', () => {
+    const { fake, gpu, flush } = tainted();
+    const texture = gpu.createTexture('rgba8', SAMPLING, { width: 32, height: 32, data: new Uint8Array(32 * 32 * 4) }) as WgpuTexture;
+    const was = texture.gpu;
+    expect(() => gpu.writeTexture(texture, image(64))).toThrow('tainted');
+    flush();
+    expect([texture.gpu === was, texture.width, texture.height]).toEqual([true, 32, 32]);
+    const destroyed = (label: string) => fake.textures.filter((t) => t.label === label).map((t) => t.destroyed);
+    expect([destroyed('rgba8 32x32'), destroyed('rgba8 64x64')]).toEqual([[false], [true]]);
+  });
+});
+
+describe('a WebGPU target emptied while a pass draws into it', () => {
+  it('draws the rest of the pass into its new texture', () => {
+    const fake = fakeGpuDevice();
+    const passes: GPURenderPassDescriptor[] = [];
+    const make = fake.device.createCommandEncoder.bind(fake.device);
+    fake.device.createCommandEncoder = ((desc?: GPUCommandEncoderDescriptor) => {
+      const encoder = make(desc);
+      const begin = encoder.beginRenderPass.bind(encoder);
+      encoder.beginRenderPass = (pass: GPURenderPassDescriptor) => { passes.push(pass); return begin(pass); };
+      return encoder;
+    }) as GPUDevice['createCommandEncoder'];
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 4, height: 4 }) as WgpuTarget;
+    gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 4, height: 4 } });
+    gpu.writeTexture(target.color!, { width: 4, height: 4, data: null });
+    const textureOf = (view: GPUTextureView) => (view as unknown as { texture: unknown }).texture;
+    const attached = [...passes[passes.length - 1].colorAttachments][0]!.view;
+    expect(textureOf(attached)).toBe(textureOf(target.color!.gpu.createView()));
+    gpu.endPass();
+  });
+});
+
+describe('a WebGPU target whose color is mipmapped', () => {
+  it('counts every level its color holds in its bytes', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 256, height: 256 });
+    gpu.generateMipmaps(target.color!);
+    gpu.writeTexture(target.color!, { width: 256, height: 256, data: new Uint8Array(256 * 256 * 4) });
+    expect(target.bytes).toBe(349524);
+  });
+});

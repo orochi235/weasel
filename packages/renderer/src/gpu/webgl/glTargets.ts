@@ -2,7 +2,7 @@
  *  multisampled one, and reading ids back. */
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import type { GlCache } from './glCache';
-import { createTexture, deleteTexture, type GlTexture } from './glResources';
+import { createTexture, deleteTexture, dropTextureMips, type GlTexture } from './glResources';
 
 export interface GlTarget extends GpuTarget {
   readonly fbo: WebGLFramebuffer;
@@ -18,8 +18,10 @@ export interface GlTarget extends GpuTarget {
 function emptyTexture(gl: WebGL2RenderingContext, cache: GlCache, width: number, height: number, filter: GpuFilter): GlTexture {
   // Clamped, so a kernel reaching past the edge repeats the border instead of
   // wrapping the opposite side of the buffer into frame.
-  return createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
+  const texture = createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
     { width, height, data: null });
+  texture.attachment = true;
+  return texture;
 }
 
 function renderbuffer(gl: WebGL2RenderingContext, format: number, samples: number, width: number, height: number): WebGLRenderbuffer {
@@ -112,6 +114,7 @@ export function resolve(
   // A blit writes every enabled draw buffer, so an id target's ids too.
   if (dest.ids) cache.setDrawBuffers(dest.fbo, 'color');
   gl.blitFramebuffer(0, 0, width, height, x, y, x + width, y + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  if (dest.color) dropTextureMips(gl, cache, dest.color);
   // Both bindings changed under the cache's single one.
   cache.framebuffer = undefined;
   if (scissor) cache.setScissor(scissor);

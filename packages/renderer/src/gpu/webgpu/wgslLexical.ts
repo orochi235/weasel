@@ -13,23 +13,15 @@ export function stripWgslComments(src: string): string {
       const end = src.indexOf('\n', i);
       i = end < 0 ? src.length : end;
     } else {
-      i += 2;
-      for (let depth = 1; depth > 0 && i < src.length;) {
-        if (src[i] === '/' && src[i + 1] === '*') {
-          depth++;
-          i += 2;
-        } else if (src[i] === '*' && src[i + 1] === '/') {
-          depth--;
-          i += 2;
-        } else {
-          i++;
-        }
-      }
+      i = blockCommentEnd(src, i);
     }
     from = i;
   }
   return out + src.slice(from);
 }
+
+/** The pattern of any run of attributes, each `@name` with or without arguments, and the space after each. */
+export const WGSL_ATTRIBUTES = String.raw`(?:@\w+\s*(?:\([^)]*\))?\s*)*`;
 
 /** A WGSL integer literal's pattern: decimal or hex, with an optional `i` or `u` suffix. */
 export const WGSL_INT = String.raw`(?:0[xX][0-9a-fA-F]+|\d+)[iu]?`;
@@ -73,4 +65,56 @@ export function attributeInt(attr: string, arg: string | undefined, consts: Read
   const n = wgslInt(s) ?? consts.get(s);
   if (n === undefined) throw new Error(`WGSL: cannot read ${attr.trim()}; give it a literal or a module-scope const`);
   return n;
+}
+
+/** Where the run of space and comments from `from` in `src` ends. */
+function blankEnd(src: string, from: number): number {
+  let i = from;
+  while (i < src.length) {
+    if (/\s/.test(src[i])) i++;
+    else if (src.startsWith('//', i)) i = src.includes('\n', i) ? src.indexOf('\n', i) : src.length;
+    else if (src.startsWith('/*', i)) i = blockCommentEnd(src, i);
+    else break;
+  }
+  return i;
+}
+
+/** Where the block comment opening at `open` closes, past any it nests. */
+function blockCommentEnd(src: string, open: number): number {
+  let i = open + 2;
+  for (let depth = 1; depth > 0 && i < src.length;) {
+    if (src.startsWith('/*', i)) {
+      depth++;
+      i += 2;
+    } else if (src.startsWith('*/', i)) {
+      depth--;
+      i += 2;
+    } else {
+      i++;
+    }
+  }
+  return i;
+}
+
+const DIRECTIVE = /^(?:(?:enable|requires)\b|diagnostic\s*\()[^;]*;/;
+
+/**
+ * The directives (`enable`, `requires`, `diagnostic(…)`) opening each of `sources`, with the comments among them, and
+ * each source after them. A module's directives must precede every declaration, so an assembler that puts its own
+ * declarations ahead of a user's code emits these first.
+ */
+export function liftDirectives(...sources: string[]): { directives: string; bodies: string[] } {
+  let directives = '';
+  const bodies = sources.map((src) => {
+    let end = 0;
+    for (;;) {
+      const at = blankEnd(src, end);
+      const m = DIRECTIVE.exec(src.slice(at));
+      if (!m) break;
+      end = at + m[0].length;
+    }
+    if (end > 0) directives += `${src.slice(0, end)}\n`;
+    return src.slice(end);
+  });
+  return { directives, bodies };
 }

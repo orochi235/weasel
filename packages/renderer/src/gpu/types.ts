@@ -283,7 +283,7 @@ export interface GpuDevice {
   deleteGeometry(geometry: GpuGeometry): void;
 
   createTexture(format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData): GpuTexture;
-  /** Replace the whole texture's pixels. */
+  /** Replace the whole texture's pixels. Throws a `RangeError` for a write that would resize a target's color or ids. */
   writeTexture(texture: GpuTexture, data: GpuTextureData): void;
   /** Patch `width × height` texels at `x, y` from tightly packed bytes. Throws a `RangeError` for a patch past the
    *  texture or bytes too few for it. */
