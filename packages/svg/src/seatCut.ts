@@ -36,7 +36,7 @@ function insetOf(ref: SvgStroke['markerStart'], width: number): number {
  *  outlined stroke, or a path that is not one open subpath. */
 export function seatCutOf(path: Path, stroke: SvgStroke): SeatCut | null {
   if (path.kind !== 'polygon' || writesOutline(stroke)) return null;
-  const width = typeof stroke.width === 'number' ? stroke.width : stroke.width?.px ?? 1;
+  const width = typeof stroke.width === 'number' ? stroke.width : stroke.width.px;
   const start = insetOf(stroke.markerStart, width);
   const end = insetOf(stroke.markerEnd, width);
   if (!(start > 0) && !(end > 0)) return null;

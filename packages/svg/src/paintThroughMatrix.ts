@@ -158,7 +158,7 @@ export function strokeThroughMatrix(stroke: SvgStroke, m: Matrix, onWarn?: (mess
 }
 
 /** A vertex width under a mirror, which carries each edge to the path's other side. */
-const mirroredWidth = (w: VertexWidth): VertexWidth => (typeof w === 'object' && w !== null ? { left: w.right, right: w.left } : w);
+const mirroredWidth = (w: VertexWidth): VertexWidth => (typeof w === 'object' ? { left: w.right, right: w.left } : w);
 
 /** `nib` with its edge turned as `m` turns the geometry. Its angle is counterclockwise on a y-down
  *  screen, so the edge points along `(cos, -sin)`. */
