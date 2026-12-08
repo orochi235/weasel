@@ -1,23 +1,39 @@
 import { releaseImageSource } from '../cache/GLImageCache';
 
+/** How many cache entries hold each bitmap: a loader may answer two `src`s with one. */
+let owners = new WeakMap<ImageBitmap, number>();
+
 /** Open {@link holdImageBitmaps} holds, and the bitmaps dropped while one is open. */
 let holds = 0;
 let closeLater = new Set<ImageBitmap>();
 
+/** A cache entry takes `bitmap`. A close a hold deferred no longer reaches it. */
+export function owned(bitmap: ImageBitmap): void {
+  owners.set(bitmap, (owners.get(bitmap) ?? 0) + 1);
+  closeLater.delete(bitmap);
+}
+
 /**
- * Free `bitmap`'s textures and close it, for an owner dropping it: the image
- * cache owns every bitmap it loads or adopts. While a
+ * A cache entry gives `bitmap` up. Once no entry holds it, free its textures
+ * and close it: the image cache owns every bitmap it loads or adopts. While a
  * {@link holdImageBitmaps} hold is open the close waits.
  */
 export function closeDropped(bitmap: ImageBitmap): void {
+  const left = (owners.get(bitmap) ?? 0) - 1;
+  if (left > 0) {
+    owners.set(bitmap, left);
+    return;
+  }
+  owners.delete(bitmap);
   releaseImageSource(bitmap);
   if (holds > 0) closeLater.add(bitmap);
   else bitmap.close();
 }
 
-/** `bitmap` is owned again, so a close a hold deferred must not reach it. */
-export function reclaimed(bitmap: ImageBitmap): void {
-  closeLater.delete(bitmap);
+/** Close `bitmap`, a load no entry took, unless an entry holds it already. */
+export function closeUnlessOwned(bitmap: ImageBitmap): void {
+  owned(bitmap);
+  closeDropped(bitmap);
 }
 
 /**
@@ -42,6 +58,7 @@ export function holdImageBitmaps(): () => void {
 
 /** @internal test seam. */
 export function _resetBitmapHoldsForTests(): void {
+  owners = new WeakMap();
   holds = 0;
   closeLater = new Set();
 }

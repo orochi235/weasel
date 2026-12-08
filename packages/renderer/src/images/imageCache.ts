@@ -13,7 +13,7 @@
 
 import { createEmitter } from '@weasel-js/registry';
 import { imageSourceInLatestFrame, maxImageTextureSide, releaseImageSource } from '../cache/GLImageCache';
-import { _resetBitmapHoldsForTests, closeDropped, holdImageBitmaps, reclaimed } from './bitmapHolds';
+import { _resetBitmapHoldsForTests, closeDropped, closeUnlessOwned, holdImageBitmaps, owned } from './bitmapHolds';
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
 } from './bitmapNames';
@@ -166,10 +166,10 @@ function startLoad(src: string): void {
       // The entry may have been replaced/cleared mid-flight (reset, etc.);
       // only commit if this src is still the one we started loading.
       if (cache.get(src) !== entry) {
-        closeDropped(bitmap);
+        closeUnlessOwned(bitmap);
         return;
       }
-      reclaimed(bitmap);
+      owned(bitmap);
       cache.set(src, {
         status: 'ready',
         bitmap,
@@ -222,12 +222,12 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
   v.pendingDone = loader(src, size).then(
     (bitmap) => {
       if (cache.get(src) !== entry) {
-        closeDropped(bitmap);
+        closeUnlessOwned(bitmap);
         return;
       }
       v.pending = undefined;
       const old = entry.bitmap;
-      reclaimed(bitmap);
+      if (old !== bitmap) owned(bitmap);
       entry.bitmap = bitmap;
       v.shrunkTo = grow ? undefined : target;
       v.scale = target;
@@ -281,7 +281,7 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
 export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
   if (mintedHere(src)) throw new Error(`weasel imageCache: ${src} was minted here; there is nothing to adopt`);
   const old = cache.get(src)?.bitmap;
-  reclaimed(bitmap);
+  if (old !== bitmap) owned(bitmap);
   cache.set(src, { status: 'ready', bitmap, readAt: ++reads });
   if (old && old !== bitmap) closeDropped(old);
   enforceBudget(src);
