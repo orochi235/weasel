@@ -257,8 +257,13 @@ export function createPrefsStore<S extends PrefGroup>(
       changed = createEmitter();
       cache = createRecordCache({ storage: createMemoryAdapter(), prefix: persistent.prefix, initial: persistent.entries(), writable: false });
       void cache.close();
-      storedTree = null;
-      drop();
+      const invalidate = () => {
+        storedTree = null;
+        drop();
+      };
+      // A closed cache still holds local writes. Keep those reads fresh without sharing them.
+      cache.subscribe(invalidate);
+      invalidate();
       closing = persistent.close();
       onClose?.();
       return closing;

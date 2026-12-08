@@ -2,6 +2,6 @@
 "@weasel-js/prefs": patch
 ---
 
-Preference stores reject writes after closing begins.
+Preference writes stay local once closing begins.
 
 <!-- entry: fix -->
