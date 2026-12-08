@@ -45,4 +45,14 @@ describe('hoverReports', () => {
     core.setRoutedView('B');
     expect(reports.whereAt(release)).toBeUndefined();
   });
+
+  it('reports the hover-off to the view it last hovered in when an unheard press lets go in another', () => {
+    const { reports, sent, at } = twoViews(() => 1);
+    reports.hover(at(10));
+    reports.unheard();
+    sent.length = 0;
+    reports.released(at(150));
+    expect(sent.map(({ ev, view }) => [view, 'off' in ev && ev.off === true, ev.kind === 'hover' ? ev.from?.bodyTarget : null]))
+      .toEqual([['A', true, 'unselected-body']]);
+  });
 });

@@ -60,7 +60,10 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     /** The pointer let go at `at`: the next hover's `from` is there, not where it was pressed. */
     released(at: Hover): void {
       if (!stale) return;
-      facts = factsAt(at);
+      const next = factsAt(at);
+      // Let go in another view: the one it last hovered in hears its hover-off, as a hover crossing into it would send.
+      if (facts && facts.view !== next.view) reportOff(facts);
+      facts = next;
       stale = false;
     },
     /** The pointer, last at `at`, left: report the hover-off to the view it last hovered in. */
