@@ -45,7 +45,8 @@ layout(location = 1) out highp vec4 o_id;
 void main() {
   vec4 src = texture(u_source, v_uv);
   vec3 rgb = src.a > 0.0 ? src.rgb / src.a : vec3(0.0);
-  float a = clamp((u_colorMatrix * vec4(rgb, src.a) + u_colorBias).a, 0.0, 1.0) * u_alpha;
+  // Where nothing was painted claims nothing, as the color composite paints nothing there.
+  float a = src.a > 0.0 ? clamp((u_colorMatrix * vec4(rgb, src.a) + u_colorBias).a, 0.0, 1.0) * u_alpha : 0.0;
   vec4 inner = texelFetch(u_ids, ivec2(v_uv * u_resolution), 0);
   bool claims = a > 0.0 && a >= u_groupId.a;
   o_id = vec4(0.0);

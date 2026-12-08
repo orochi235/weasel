@@ -104,6 +104,15 @@ describe('renderIds, in a real context', () => {
     expect(at(ids, 2, 10)).toBe(0);
   });
 
+  it('claims only what an isolated group\'s children painted when its color matrix adds alpha', () => {
+    const showAll = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1];
+    const ids = open().renderIds([
+      { kind: 'group', pickId: 8, isolate: true, colorMatrix: showAll, children: [box(0, 0, 5, 5)] },
+    ]);
+    expect(at(ids, 2, 2)).toBe(8);
+    expect(at(ids, 30, 10)).toBe(0);
+  });
+
   it('claims with a fragment of at least minAlpha', () => {
     const faint: DrawCommand = { kind: 'group', pickId: 4, alpha: 0.3, children: [box(0, 0, 40, 20)] };
     expect(at(open().renderIds([faint]), 10, 10)).toBe(4);

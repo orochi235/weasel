@@ -28,8 +28,8 @@ describe('a group with effects under a color matrix, in an id frame', () => {
 });
 
 describe('the id composite pass', () => {
-  it('claims by the mapped alpha clamped to 0–1, the alpha the color composite draws', () => {
-    expect(ID_COMPOSITE_FRAG).toContain('clamp((u_colorMatrix * vec4(rgb, src.a) + u_colorBias).a, 0.0, 1.0) * u_alpha');
-    expect(ID_COMPOSITE_WGSL).toContain('saturate((u.u_colorMatrix * vec4f(rgb, src.a) + u.u_colorBias).a) * u.u_alpha');
+  it('claims by the mapped alpha clamped to 0–1, and nothing where nothing was painted, as the color composite draws', () => {
+    expect(ID_COMPOSITE_FRAG).toContain('src.a > 0.0 ? clamp((u_colorMatrix * vec4(rgb, src.a) + u_colorBias).a, 0.0, 1.0) * u_alpha : 0.0');
+    expect(ID_COMPOSITE_WGSL).toContain('select(0.0, saturate((u.u_colorMatrix * vec4f(rgb, src.a) + u.u_colorBias).a) * u.u_alpha, src.a > 0.0)');
   });
 });
