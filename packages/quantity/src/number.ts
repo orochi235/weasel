@@ -92,7 +92,7 @@ export function belowCompact(value: number, places: number): boolean {
 /** {@link parseNumber} in a given locale. */
 export function parseNumberIn(text: string, units: Readonly<UnitTable> | undefined, locale: string): number {
   const n = readNumber(delocalized(text, locale), units);
-  return Number.isNaN(n) && locale !== 'en-US' ? readNumber(delocalized(text, 'en-US'), units) : n;
+  return Number.isNaN(n) && locale !== 'en-US' ? readNumber(delocalized(latinDigits(text, locale), 'en-US'), units) : n;
 }
 
 /** `n`, or NaN when it is infinite: an infinity reads only from a word for it, never from digits. */

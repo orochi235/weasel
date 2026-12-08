@@ -308,6 +308,7 @@ describe('parseNumber in a locale', () => {
     expect(parseNumber('۱٬۲۳۴٬۵۶۷٫۵', undefined, 'fa-IR')).toBe(1_234_567.5);
     expect(parseNumber('१२,३४,५६७.५', undefined, 'hi-IN-u-nu-deva')).toBe(1_234_567.5);
     expect(parseNumber('1234', undefined, 'ar-EG')).toBe(1234);
+    expect(parseNumber('١,٢٣٤.٥', undefined, 'ar-EG')).toBe(1234.5);
   });
 
   it('does not take two-digit groups where the locale has none', () => {
