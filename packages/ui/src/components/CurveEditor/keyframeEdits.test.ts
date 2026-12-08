@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyframeLayerState, nudgedKey } from './keyframeEdits';
+import { keyframeLayerState, nudgedKey, withHandleAt } from './keyframeEdits';
 
 describe('keyframe bounds given high end first', () => {
   const state = keyframeLayerState([{ t: 0, value: 0 }, { t: 500, value: 5 }, { t: 1000, value: 10 }]);
@@ -8,5 +8,18 @@ describe('keyframe bounds given high end first', () => {
   it('hold a nudged key inside the pair as they do given low end first', () => {
     const moved = nudgedKey(state, 1, { dx: 1, dy: 1 }, range, { xClamp: [1000, 0], yClamp: [10, 0] })!;
     expect(moved.keys[moved.selectedKey]).toMatchObject({ t: 510, value: 5.1 });
+  });
+});
+
+describe('a handle dragged on a segment between two keys at one time', () => {
+  it('keeps its x fraction', () => {
+    const bezier = [0.4, 0.1, 0.6, 0.9] as const;
+    const state = {
+      ...keyframeLayerState([{ t: 500, value: 0 }, { t: 500, value: 10, easing: { bezier } }]),
+      selectedSegment: 1,
+      drag: { kind: 'handle' as const, segment: 1, bezier },
+    };
+    const next = withHandleAt(state, 1, 0, { x: 500, y: 5 });
+    expect(next.drag).toEqual({ kind: 'handle', segment: 1, bezier: [0.4, 0.5, 0.6, 0.9] });
   });
 });

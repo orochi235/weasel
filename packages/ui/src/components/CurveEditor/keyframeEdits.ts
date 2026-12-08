@@ -146,10 +146,9 @@ export function withHandleAt(
   const b = state.keys[segment];
   const d = state.drag;
   if (!a || !b || d?.kind !== 'handle') return state;
-  const xf = b.t === a.t ? 0 : Math.min(1, Math.max(0, (model.x - a.t) / (b.t - a.t)));
   const bezier = [...d.bezier] as [number, number, number, number];
-  bezier[handle * 2] = xf;
-  // On a flat segment the pointer says nothing about a handle's y, so it keeps the one it has.
+  // On a segment with no span in time or value the pointer says nothing about that axis, so the handle keeps it.
+  if (b.t !== a.t) bezier[handle * 2] = Math.min(1, Math.max(0, (model.x - a.t) / (b.t - a.t)));
   if (b.value !== a.value) bezier[handle * 2 + 1] = (model.y - a.value) / (b.value - a.value);
   return { ...state, drag: { kind: 'handle', segment, bezier } };
 }
