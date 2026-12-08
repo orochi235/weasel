@@ -46,12 +46,16 @@ export interface FloatingPlacementResult {
 /**
  * The panel's footprint is its border box — `contentRect` excludes padding and
  * border, which would place a panel that then overflows its corner by exactly
- * that much.
+ * that much. The observer reports it in logical sizes, which a vertical writing mode turns sideways.
  */
 function borderBoxOf(entry: ResizeObserverEntry): { w: number; h: number } {
   const box = entry.borderBoxSize?.[0];
-  if (box) return { w: box.inlineSize, h: box.blockSize };
-  return { w: entry.contentRect.width, h: entry.contentRect.height };
+  if (!box) return { w: entry.contentRect.width, h: entry.contentRect.height };
+  return isVertical(entry.target) ? { w: box.blockSize, h: box.inlineSize } : { w: box.inlineSize, h: box.blockSize };
+}
+
+function isVertical(el: Element): boolean {
+  return /^(vertical|sideways)/.test(getComputedStyle(el).writingMode);
 }
 
 /** The container's padding box, which an absolutely positioned child's `left` and `top` are measured in. */
