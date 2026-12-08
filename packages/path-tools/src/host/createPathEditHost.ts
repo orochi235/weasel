@@ -70,6 +70,8 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
   const changed = createEmitter();
   const inMode = () => !modes || modes.current().id === mode;
   const held = () => (target ? target.get() : id);
+  // The path the anchor selection counts the anchors of.
+  let owner = held();
   /** Open `next`, or close the open path for null, through the target or the registry. */
   function retarget(next: string | null, wasOpen: boolean): void {
     if (target) {
@@ -96,10 +98,18 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
       // Without a registry, only the held path says whether one is open.
       const wasOpen = modes ? inMode() : held() !== null;
       if (target && next === null && !wasOpen) return;
+      const kept = { anchors, owner };
+      if (next !== null && next !== owner) {
+        owner = next;
+        if (anchors.size > 0) anchors = new Set();
+      }
       let switched = false;
       const heard = modes?.subscribe(() => { switched = true; });
       try {
         retarget(next, wasOpen);
+      } catch (err) {
+        ({ anchors, owner } = kept);
+        throw err;
       } finally {
         heard?.();
       }

@@ -27,6 +27,15 @@ describe('createPathEditHost', () => {
     expect(heard).toHaveBeenCalledTimes(2);
   });
 
+  it('clears the anchor selection when another path opens, and keeps it when the same one reopens', () => {
+    const host = createPathEditHost({ id: 'a', anchors: [2] });
+    host.setEditingId(null);
+    host.setEditingId('a');
+    expect([...host.selectedAnchors()]).toEqual([2]);
+    host.setEditingId('b');
+    expect([...host.selectedAnchors()]).toEqual([]);
+  });
+
   it('as a mode: opening a path enters path edit, and closing it leaves for the exit mode', () => {
     const modes = createModeRegistry({ initial: 'normal' });
     const host = createPathEditHost({ modes });
