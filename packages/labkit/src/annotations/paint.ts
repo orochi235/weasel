@@ -124,7 +124,7 @@ export function markCommands(
       // A label the text tool just placed has no words yet: its box shows where it is until it gets some.
       if (!text) {
         const { x, y, width, height } = m.pose;
-        const box = { ...stroke, width: { px: 1 }, dash: UNTITLED_DASH };
+        const box = { ...stroke, width: { px: 1 }, dash: style.stale ? STALE_DASH : UNTITLED_DASH };
         return [{ kind: 'path', path: rectPath(x, y, width, height), stroke: box }];
       }
       const glyphs = textCommand(
