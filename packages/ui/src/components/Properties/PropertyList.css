@@ -6,8 +6,16 @@
   column-gap: var(--wzl-prop-column-gap, 16px);
   row-gap: var(--wzl-prop-row-gap, 4px);
   align-items: stretch;
-  /* Read from the container-level name so a spacing set further up is not
-     shadowed by this declaration. */
+}
+
+/* The field size a row's controls read, from the container-level names. A
+   `var()` in a custom property resolves where it is declared, so they are
+   declared again wherever a spacing is set: a group's own spacing would
+   otherwise reach its gaps and leave its fields at the list's height. */
+.list,
+.spacingTight,
+.spacingNormal,
+.spacingLoose {
   --wzl-field-h: var(--wzl-prop-field-h, var(--wzl-control-h-sm));
   --wzl-field-pad-x: var(--wzl-prop-field-pad-x, 6px);
   /* A kit `<Select>` in a row is a field like any other, and its trigger reads

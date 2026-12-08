@@ -57,3 +57,14 @@ test('a subpanel spans both columns of a paired group, as it does a paired list'
   expect(sub.gridColumnStart).toBe('1');
   expect(sub.gridColumnEnd).toBe('-1');
 });
+
+test("a group's own spacing sizes its fields, not only its gaps", () => {
+  const root = mount(`
+    <div class="${s.list} ${s.spacingTight}">
+      <div class="${s.group} ${s.spacingLoose}"><input data-part="field" /></div>
+    </div>`);
+  const field = getComputedStyle(root.querySelector('[data-part="field"]')!);
+  expect(field.getPropertyValue('--wzl-field-h').trim()).toBe('24px');
+  expect(field.getPropertyValue('--wzl-field-pad-x').trim()).toBe('8px');
+  expect(field.getPropertyValue('--wzl-select-h').trim()).toBe('24px');
+});
