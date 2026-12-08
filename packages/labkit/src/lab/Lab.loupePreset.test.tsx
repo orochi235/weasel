@@ -54,3 +54,18 @@ it('mounts the lite loupe under `LOUPE_LITE`, which the trial toolbar’s Loupe 
   fireEvent.pointerMove(body, { clientX: 40, clientY: 25 });
   expect(body.querySelector('.lk-loupe')).not.toBeNull();
 });
+
+it('warns about a dropped entry again in a lab mounted after the first unmounts', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const mine: LoupePreset = { id: 'mine', mount: () => <p>my loupe</p> };
+  const again: LabContribution = { id: 'mine', region: 'overlay', render: () => <p>again</p> };
+  const lab = () => <Lab title="T" instruments={[bare]} loupe={mine} labChrome={[again]} />;
+  const first = await renderSettled(lab(), { wrapper: withIcons });
+  first.unmount();
+  await renderSettled(lab(), { wrapper: withIcons });
+  const dropped = warn.mock.calls.filter(([m]) =>
+    /"mine" in `labChrome` is dropped/.test(String(m)),
+  );
+  expect(dropped).toHaveLength(2);
+  warn.mockRestore();
+});

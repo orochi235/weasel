@@ -1,5 +1,5 @@
 import { isDev } from '@weasel-js/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { labAnnotationTools } from '../annotations/toolMap';
 import { labContributions } from '../chrome/LabChrome';
 import type { LabContribution } from '../chrome/labTypes';
@@ -40,20 +40,21 @@ export function useLabChromeAll({
   labChrome,
   loupe = LOUPE_FULL,
 }: LabChromeAllOptions): LabChromeAll {
+  // Per lab, so the ids it warned about go with it.
+  const [warned] = useState(() => new Set<string>());
   return useMemo(() => {
     const allTools = [...(marks ? labAnnotationTools(instruments) : []), ...(tools ?? [])];
-    const all = labContributions(allTools, withLoupe(labChrome, loupe));
+    const all = labContributions(allTools, withLoupe(labChrome, loupe, warned));
     return {
       tools: allTools,
       all,
       hasFooter: all.some((c) => c.region === 'footer'),
     };
-  }, [instruments, marks, tools, labChrome, loupe]);
+  }, [instruments, marks, tools, labChrome, loupe, warned]);
 }
 
-const warned = new Set<string>();
-/** Dev only, once per id: the memo above recomputes whenever its inputs change. */
-function warnDropped(id: string): void {
+/** Dev only, once per id and lab: the memo above recomputes whenever its inputs change. */
+function warnDropped(id: string, warned: Set<string>): void {
   if (!isDev() || warned.has(id)) return;
   warned.add(id);
   console.warn(
@@ -65,13 +66,14 @@ function warnDropped(id: string): void {
 function withLoupe(
   labChrome: readonly LabContribution[] | undefined,
   loupe: LoupePreset | false,
+  warned: Set<string>,
 ): readonly LabContribution[] | undefined {
   if (!loupe) return labChrome;
   const taken = new Set([LOUPE_FULL.id, loupe.id]);
   const rest: LabContribution[] = [];
   for (const c of labChrome ?? []) {
     if (!taken.has(c.id)) rest.push(c);
-    else warnDropped(c.id);
+    else warnDropped(c.id, warned);
   }
   return [...rest, { id: loupe.id, region: 'overlay', render: () => loupe.mount() }];
 }
