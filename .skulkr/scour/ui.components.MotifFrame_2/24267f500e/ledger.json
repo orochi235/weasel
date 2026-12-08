@@ -1,0 +1,633 @@
+{
+ "area": "ui.components.MotifFrame_2",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/MotifFrame/motifs/rule.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/sheet.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/sheet.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/stereo.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/tab.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/tab.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/titlebar.tsx",
+  "packages/ui/src/components/MotifFrame/motifs/well.module.css",
+  "packages/ui/src/components/MotifFrame/motifs/well.tsx",
+  "packages/ui/src/components/MotifFrame/root.ts",
+  "packages/ui/src/components/MotifFrame/types.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0084888,
+   "minutes": 0.14535,
+   "at": "2026-12-06T03:05:39.601Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1744508,
+   "minutes": 1.6052166666666667,
+   "at": "2026-12-06T03:07:18.091Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1982812,
+   "minutes": 1.6815833333333332,
+   "at": "2026-12-06T03:08:59.478Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.25227520000000003,
+   "minutes": 2.4157166666666665,
+   "at": "2026-12-06T03:11:24.853Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2276928,
+   "minutes": 1.9780666666666666,
+   "at": "2026-12-06T03:13:24.154Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The rule motif exposes two decorative horizontal lines as structural separators.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:26 and :33",
+   "severity": "low",
+   "scenario": "In the untitled form with inline controls, both decorative lines appear in the ordinary content sequence as structural stops within a single section.",
+   "cause": "Decorative horizontal rules retain native separator semantics.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Empty React child arrays create headings and nameless groups.",
+   "where": "packages/ui/src/components/MotifFrame/root.ts:21 (drawn)",
+   "severity": "medium",
+   "scenario": "Pass `title={items.map(renderTitle)}` with no items. React renders no title text, but the frame gains a group or landmark with an empty accessible name and draws the motif's title chrome. An empty mapped `actions` array alone also produces an empty heading row.",
+   "size": "function",
+   "cause": "Any React child array is treated as visible content.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Adding a sheet header action resets the inline control.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/sheet.tsx:27 (sheet)",
+   "severity": "medium",
+   "scenario": "Type into an uncontrolled inline input next to a sheet title, then show a Reset action when the input becomes dirty. The title and input move from a direct child of the frame into a new header wrapper, so React remounts the input and discards its value and focus.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+   ],
+   "size": "function",
+   "cause": "Optional header controls change the title's parent element.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Adding a rule header action resets the inline control.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:38 (rule)",
+   "severity": "medium",
+   "scenario": "Type into an uncontrolled inline input on a rule heading, then show a Reset action when the input becomes dirty. The heading moves from a direct child of the frame into a new header wrapper. React replaces the input and loses its value and focus.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "Optional header controls change the title's parent element.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Long stereo titles overflow the frame along the bar.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:48 (.bar)",
+   "severity": "medium",
+   "scenario": "Give a 240px-wide frame a top stereo bar with a multiword title longer than 240px. The label forbids wrapping and has no clipping or truncation, so the text paints beyond the border and can cause horizontal scrolling.",
+   "size": "function",
+   "cause": "Unbounded nowrap text inside a constrained bar.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An untitled stereo frame reserves padding for a missing bar.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:111 (.stereo side-specific body borders)",
+   "severity": "low",
+   "scenario": "Remove the title from a left-side stereo frame with no heading controls. The bar disappears, but the body still has the extra transparent left border intended to separate content from the bar. The same extra inset persists on the selected edge for all four sides.",
+   "size": "line",
+   "cause": "The bar-side inset depends on the configured side alone.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Long unbroken tab titles spill past the colored tab.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/tab.module.css:41 (.text)",
+   "severity": "medium",
+   "scenario": "Use a long filename without spaces as the title in a narrow inspector. The tab respects its width cap, but the text flex item retains its min-content width and overflows the colored background and frame.",
+   "size": "line",
+   "cause": "The title's automatic minimum width preserves unbreakable text.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Gradient titlebars break the muted foreground color.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:26 (.strip)",
+   "severity": "medium",
+   "scenario": "Use the Win9x theme's gradient titlebar and give the frame low emphasis. `emphasisStyle` resolves low emphasis to `--wzl-fg-muted`, which supplies a gradient as an argument to `color-mix()`. A header control using that emphasis gets an invalid color value and falls back through the cascade instead of receiving the strip's muted ink.",
+   "size": "line",
+   "cause": "A background hook that accepts images is reused as a color operand.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A tint can make Platinum titlebar text disappear against its label patch.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:55 (.label)",
+   "severity": "medium",
+   "scenario": "Use light Platinum with a dark navy tint on a titlebar frame. The tint switches the title ink to white, but the label keeps Platinum's light surface patch behind the letters. The title loses contrast even though the strip is painted navy.",
+   "size": "line",
+   "cause": "The tinted strip overrides the ink and strip fill without adjusting the label's background.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A well's inline control stays next to short titles instead of reaching the far end.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/well.module.css:41 (.title)",
+   "severity": "low",
+   "scenario": "Put an inline checkbox next to a short title in a wide well. The heading flex item expands, but its two children still pack at the start with a fixed gap. The checkbox sits immediately after the label, contrary to the stylesheet's far-end placement.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/well.tsx"
+   ],
+   "size": "function",
+   "cause": "The inline control has no wrapper or flex alignment to absorb the heading's spare width.",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A long rule title can push the fold control outside the frame.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:28 (rule)",
+   "severity": "medium",
+   "scenario": "Render a collapsible rule frame with a width-filling title in a narrow sidebar. The title occupies the center grid track and the leading rule track can shrink below the fold control's width. The absolutely positioned control still hangs to the left of the title and can land outside the frame or be clipped by the sidebar.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "The out-of-flow control has no reserved track width.",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The Win9x titlebar hides the fold control’s plus and minus marks.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:22 (.strip)",
+   "severity": "medium",
+   "scenario": "A collapsible PropertyGroup draws in the titlebar motif under Win9x. The strip sets the disclosure lozenge fill to the title ink, which is white. The disclosure sign keeps the theme's white on-accent stroke, so the open and closed marks both look like the same white square.",
+   "fix": [
+    "packages/ui/src/components/Disclosure/Disclosure.module.css"
+   ],
+   "size": "line",
+   "cause": "disclosure fill overridden without its sign color",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A wide inline control can cover a titlebar action.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:41 (.mid)",
+   "severity": "medium",
+   "scenario": "A narrow inspector titlebar has a wide native select in `inline` and a compact close button in `actions`. The middle flex item can shrink below the select's width, while the select's wrapper cannot shrink and the middle allows visible overflow. Even after the title has clipped to zero, the select extends into the close button's space instead of the controls laying out without overlap.",
+   "size": "function",
+   "cause": "shrinking middle region with inflexible inline content",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An unbroken well title overlaps trailing controls.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/well.module.css:41 (.title)",
+   "severity": "medium",
+   "scenario": "A narrow settings well uses a long unbroken identifier as the title and has a trailing remove button. The heading can shrink, but its inner title span retains its min-content width and can paint over the remove button. The title should fit or wrap within the space left by the controls.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/well.tsx"
+   ],
+   "size": "line",
+   "cause": "unconstrained text flex item inside shrinkable heading",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A rule heading with only a disclosure control reserves almost no height.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:24 (rule)",
+   "severity": "medium",
+   "scenario": "Supply a normal disclosure button in twisty with no title or inline content. The central span contains only the absolutely positioned twisty, so only the one-pixel rules size the heading row. The button overhangs the frame and can overlap the first body control instead of getting its own row.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "out-of-flow control with no in-flow height",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Tab heading actions can inherit a foreground color that disappears against the tint.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/tab.module.css:33 (.label)",
+   "severity": "medium",
+   "scenario": "On a light theme, place a ghost Button action on a black-tinted tab or stereo bar. The title inherits the calculated white ink, but the button explicitly reads --wzl-fg and stays nearly black on the black background. A heading action should be legible on the same surface as the title.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+   ],
+   "size": "line",
+   "cause": "bar ink does not reach foreground tokens",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Stereo heading actions can inherit a foreground color that disappears against the tint.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/tab.module.css:33 (.label)",
+   "severity": "medium",
+   "scenario": "On a light theme, place a ghost Button action on a black-tinted tab or stereo bar. The title inherits the calculated white ink, but the button explicitly reads --wzl-fg and stays nearly black on the black background. A heading action should be legible on the same surface as the title.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+   ],
+   "size": "line",
+   "cause": "bar ink does not reach foreground tokens",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Stereo swaps physical edges under CSS direction overrides.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.module.css:20 (RTL side rules)",
+   "severity": "medium",
+   "scenario": "Put stereo({ side: 'left' }) inside an LTR document's inspector styled with direction: rtl. The flex row follows computed RTL, while :dir(rtl) follows document directionality and does not match. The bar appears on the right and its extra body inset is still on the left.",
+   "size": "design",
+   "cause": "semantic direction differs from computed CSS direction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The disabled prop documentation promises to block input, but the frame still allows it.",
+   "where": "packages/ui/src/components/MotifFrame/types.ts:105 (MotifFrameProps)",
+   "severity": "medium",
+   "scenario": "Use a native body button inside a disabled MotifFrame based on the documented “takes no input” behavior. The frame only adds a data attribute and dims the title, so the button remains focusable and its handler still runs. The prop documentation should describe the actual scope and say who disables the body.",
+   "size": "line",
+   "cause": "documentation conflates disabled styling with input suppression",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Decorative rules are rendered as invalid heading children.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/rule.tsx:26 (rule)",
+   "severity": "low",
+   "scenario": "Render a default titled PropertyGroup and navigate its contents with assistive technology. The title's two decorative lines are semantic horizontal rules, which introduce separators inside the heading. The lines should be visual decoration without separator semantics, and heading children should be phrasing content.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+   ],
+   "size": "function",
+   "cause": "semantic hr used for decoration",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An RTL stereo side bar starts at the opposite end from the one documented.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/stereo.tsx:10 (StereoParams)",
+   "severity": "low",
+   "scenario": "Under `dir=\"rtl\"`, request `stereo({ side: 'left', labelAlign: 'start' })` based on the documented bottom position. The sideways-lr flex axis reverses with RTL, so the label starts at the top. The right side similarly starts at the bottom. The public documentation should state that those physical positions describe LTR.",
+   "size": "line",
+   "cause": "LTR-specific coordinates documented as unconditional",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Titlebar controls shift a centered title away from the center of the titlebar.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:47 (.mid)",
+   "severity": "low",
+   "scenario": "In the Platinum theme, add a trailing Close action to a titlebar with no leading control. The title is centered in the remaining middle area and shifts left by half the space consumed by the action and gap. A titlebar configured to center its title should keep it centered along the strip while space permits.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/titlebar.tsx"
+   ],
+   "size": "design",
+   "cause": "center alignment is relative to the leftover flex column",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The keyboard-only panel disclosure detaches from the titlebar header.",
+   "where": "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css:19 (.strip)",
+   "severity": "medium",
+   "scenario": "Render a PropertyPanel with `motif={titlebar()}` and `twisty=\"folded\"`, then tab to the disclosure while the panel is open. The quiet trailing disclosure is absolutely positioned, but the strip establishes no containing block. It becomes visible at the end and vertical center of a positioned ancestor or of the initial containing block. It should appear at the end of its own header, as it does in a sheet.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/tab.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/well.module.css"
+   ],
+   "size": "line",
+   "cause": "alternative heading containers omit the disclosure's positioning anchor",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.MotifFrame",
+ "carried": {
+  "area": "ui.components.MotifFrame",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2196516,
+    "minutes": 0.3657166666666667,
+    "at": "2026-11-27T00:29:03.982Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 839
+}

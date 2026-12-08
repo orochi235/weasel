@@ -1,0 +1,317 @@
+{
+ "run": 363,
+ "area": "ui.components.MotifFrame_2",
+ "commit": "389968c2f3a3d9435888bb3df0d325605e42a1a9",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 21,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T00:07:16.359Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "389968c2f3a3d9435888bb3df0d325605e42a1a9",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/rule.module.css"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/tab.module.css"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+      "packages/ui/src/components/MotifFrame/motifs/tab.module.css",
+      "packages/ui/src/components/MotifFrame/motifs/well.module.css"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/stereo.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/well.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/well.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Disclosure/Disclosure.module.css"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/root.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/types.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed d62c1b7caf (guided)",
+     "sha": "d62c1b7caf"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed d62c1b7caf (guided)",
+     "sha": "d62c1b7caf"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f3059fefcf (guided)",
+     "sha": "f3059fefcf"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed f3059fefcf (guided)",
+     "sha": "f3059fefcf"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed db68668d09 (guided)",
+     "sha": "db68668d09"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed b00682c6d9 (guided)",
+     "sha": "b00682c6d9"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 22d87a7a31 (guided)",
+     "sha": "22d87a7a31"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 22d87a7a31 (guided)",
+     "sha": "22d87a7a31"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 37b53ffb9a (guided)",
+     "sha": "37b53ffb9a"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed a8c9122d05 (guided)",
+     "sha": "a8c9122d05"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 22d87a7a31 (guided)",
+     "sha": "22d87a7a31"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed f5ee08d2e9 (guided)",
+     "sha": "f5ee08d2e9"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed f710c4426e (guided)",
+     "sha": "f710c4426e"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 6c810097f9 (guided)",
+     "sha": "6c810097f9"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c60350241b (guided)",
+     "sha": "c60350241b"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed b831c94ed9 (guided)",
+     "sha": "b831c94ed9"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 34494f383f (guided)",
+     "sha": "34494f383f"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 73176e494c (guided)",
+     "sha": "73176e494c"
+    }
+   ],
+   "commits": 26,
+   "branch": "scour363-ui.components.MotifFrame_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 55,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1158,
+     "total": 1158
+    },
+    "gui": true,
+    "tip": "e41056af83d2dd549226206b8d95689183815ed5"
+   },
+   "repairs": 0,
+   "costUsd": 10.019661,
+   "minutes": 98.63678333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-08T01:41:59.805Z",
+ "relanded": "2026-12-08T01:46:02.652Z"
+}
