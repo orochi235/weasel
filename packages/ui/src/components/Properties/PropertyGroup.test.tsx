@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { PropertyGroup } from './PropertyGroup';
 import { Subpanel } from './Subpanel';
+import s from './Properties.module.css';
 
 describe('PropertyGroup', () => {
   it('renders title and children', () => {
@@ -120,7 +122,7 @@ describe('PropertyGroup description', () => {
         <div>child</div>
       </PropertyGroup>,
     );
-    expect(container.querySelector('p')).toBeNull();
+    expect(container.querySelector(`.${s.note}`)).toBeNull();
   });
 
   it('renders no description paragraph for one a condition left out', () => {
@@ -135,7 +137,17 @@ describe('PropertyGroup description', () => {
         </Subpanel>
       </>,
     );
-    expect(container.querySelector('p')).toBeNull();
+    expect(container.querySelector(`.${s.note}`)).toBeNull();
+  });
+
+  it('draws a description holding a list with no paragraph around it', () => {
+    const html = renderToString(
+      <PropertyGroup title="Aqua" description={<ul><li>Choose a fill.</li></ul>}>
+        <div>child</div>
+      </PropertyGroup>,
+    );
+    // A <ul> inside a <p> is closed out of it by the HTML parser, so the server markup would not hydrate.
+    expect(html).not.toMatch(/<p[\s>]/);
   });
 
   it('keeps the description visible while the rows are folded away', () => {
