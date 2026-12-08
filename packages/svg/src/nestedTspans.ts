@@ -10,6 +10,7 @@ import { holdsOnlyText, LINES_ATTR } from './tspanLines';
 import { tagOf } from './svgTag';
 import { undisplayed } from './hiddenElement';
 import { KeptChars, preservesSpace } from './textWhitespace';
+import { emsPer } from './fontSize';
 
 const LISTS = ['x', 'y', 'dx', 'dy', 'rotate'] as const;
 type ListName = (typeof LISTS)[number];
@@ -34,9 +35,22 @@ export function shownText(node: Node): string {
   return Array.from(node.childNodes, shownText).join('');
 }
 
-const tokensOf = (el: Element, name: ListName): string[] => {
+/** The size an `em` in an element's own lists is of, where its document ancestors' is not. */
+export type SizeOf = (el: Element) => number;
+
+const FONT_RELATIVE = /^([-+]?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?)(em|ex)$/i;
+
+/** `token` in user units where it is in ems or exes of `el`'s size, which a merged list can no longer tell. */
+function sized(token: string, el: Element, sizeOf: SizeOf | undefined): string {
+  const m = sizeOf ? FONT_RELATIVE.exec(token) : null;
+  return m ? String(Number(m[1]) * emsPer(m[2]!.toLowerCase())! * sizeOf!(el)) : token;
+}
+
+const tokensOf = (el: Element, name: ListName, sizeOf?: SizeOf): string[] => {
   const raw = el.getAttribute(name)?.trim();
-  return raw ? raw.split(/[\s,]+/) : [];
+  if (!raw) return [];
+  const tokens = raw.split(/[\s,]+/);
+  return name === 'rotate' ? tokens : tokens.map((t) => sized(t, el, sizeOf));
 };
 
 /** `rotate` spread over `n` glyphs: its last value turns every glyph past its end. */
@@ -45,10 +59,10 @@ const spread = (list: readonly string[], n: number): string[] =>
 
 /** The lists reaching `el`'s glyphs: its own values, then `outer`'s, glyph by glyph. A `rotate` of its own
  *  replaces the outer one for all its glyphs. */
-function listsOf(el: Element, outer: Lists | null, glyphs: number): Lists {
+function listsOf(el: Element, outer: Lists | null, glyphs: number, sizeOf?: SizeOf): Lists {
   const out = {} as Record<ListName, readonly string[]>;
   for (const name of LISTS) {
-    const own = tokensOf(el, name);
+    const own = tokensOf(el, name, sizeOf);
     const around = outer?.[name] ?? [];
     if (name === 'rotate') {
       out.rotate = own.length > 0 ? spread(own, glyphs) : around;
@@ -94,8 +108,12 @@ function viewOf(el: Element, lists: Lists, text: string, first: boolean): Elemen
  * way. Another element inside it is read as its text, and reported; one
  * under `display: none` is left out.
  */
-export function tspanStretches(sp: Element, onWarn: (m: string) => void): TspanStretch[] {
-  if (holdsOnlyText(sp)) return [{ at: sp, chain: [sp], text: sp.textContent ?? '' }];
+export function tspanStretches(sp: Element, onWarn: (m: string) => void, sizeOf?: SizeOf): TspanStretch[] {
+  if (holdsOnlyText(sp)) {
+    const text = sp.textContent ?? '';
+    const relative = sizeOf && LISTS.some((name) => name !== 'rotate' && tokensOf(sp, name).some((t) => FONT_RELATIVE.test(t)));
+    return [{ at: relative ? viewOf(sp, listsOf(sp, null, 0, sizeOf), text, true) : sp, chain: [sp], text }];
+  }
   const out: TspanStretch[] = [];
   // A list names the characters SVG keeps, so white space it collapses takes no place in one.
   const kept = keptBefore(sp);
@@ -109,8 +127,8 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void): TspanS
       const isTspan = child.nodeType === 1 && tagOf((child as Element)) === 'tspan';
       if (isTspan) {
         const inner = child as Element;
-        const n = kept.copy().take(text);
-        walk(inner, [...chain, inner], listsOf(inner, sliced(lists, at, n), n));
+        const n = keptIn(kept.copy(), inner);
+        walk(inner, [...chain, inner], listsOf(inner, sliced(lists, at, n), n, sizeOf));
         at += n;
         if (text) first = false;
       } else if (child.nodeType === 1 || isCharacterData(child)) {
@@ -118,15 +136,26 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void): TspanS
           onWarn(`<${(child as Element).tagName}> inside a <tspan> is read as that tspan's text: its own styling and position are dropped`);
         }
         const flat = child.nodeType === 1 ? { flat: child as Element } : {};
-        const n = kept.take(text);
+        const n = child.nodeType === 1 ? keptIn(kept, child as Element) : kept.take(text, preservesSpace(el));
         if (text) out.push({ at: viewOf(el, sliced(lists, at, n), text, first), chain, text, ...flat });
         if (text) first = false;
         at += n;
       }
     }
   };
-  walk(sp, [sp], listsOf(sp, null, kept.copy().take(shownText(sp))));
+  walk(sp, [sp], listsOf(sp, null, keptIn(kept.copy(), sp), sizeOf));
   return out;
+}
+
+/** How many of `el`'s shown characters `kept` keeps, each text read in the `xml:space` of the element it sits in. */
+function keptIn(kept: KeptChars, el: Element): number {
+  if (undisplayed(el)) return 0;
+  let n = 0;
+  for (const child of Array.from(el.childNodes)) {
+    if (child.nodeType === 1) n += keptIn(kept, child as Element);
+    else if (isCharacterData(child)) n += kept.take(child.textContent ?? '', preservesSpace(el));
+  }
+  return n;
 }
 
 /** The count of kept characters in `sp`'s text element up to `sp`. */
@@ -135,7 +164,10 @@ function keptBefore(sp: Element): KeptChars {
   const chain: Element[] = [];
   for (let e: Element | null = sp; e?.parentElement && tagOf(e) !== 'text'; e = e.parentElement) chain.unshift(e);
   for (const e of chain) {
-    for (let n = e.parentNode?.firstChild ?? null; n && n !== e; n = n.nextSibling) kept.take(shownText(n));
+    for (let n = e.parentNode?.firstChild ?? null; n && n !== e; n = n.nextSibling) {
+      if (n.nodeType === 1) keptIn(kept, n as Element);
+      else if (isCharacterData(n)) kept.take(n.textContent ?? '', preservesSpace(e.parentElement!));
+    }
   }
   return kept;
 }

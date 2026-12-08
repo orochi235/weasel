@@ -20,8 +20,16 @@ const COLLAPSIBLE = /^\s|\s$|\s\s|[\n\t\r]/;
 /** Whether `text`, `el`'s own by default, has white space SVG's default
  *  handling would drop or fold, which moves every glyph after it to another
  *  place in a list. `xml:space="preserve"` keeps every character a glyph. */
-export const collapses = (el: Element, text = el.textContent ?? ''): boolean =>
-  COLLAPSIBLE.test(text) && !preservesSpace(el);
+export const collapses = (el: Element, text?: string): boolean =>
+  text !== undefined ? COLLAPSIBLE.test(text) && !preservesSpace(el) : collapsesWithin(el);
+
+/** Whether any text in `el` has white space SVG collapses, each read in the `xml:space` of the element it sits in. */
+function collapsesWithin(el: Element): boolean {
+  return Array.from(el.childNodes).some((child) =>
+    child.nodeType === 1
+      ? collapsesWithin(child as Element)
+      : (child.nodeType === 3 || child.nodeType === 4) && COLLAPSIBLE.test(child.textContent ?? '') && !preservesSpace(el));
+}
 
 /** A glyph positioning list: `x`, `dx`, `y` or `dy`, an `em` in it of `fontSize` where given, else of `el`'s ancestors'. */
 export function readList(el: Element, name: 'x' | 'dx' | 'y' | 'dy', onWarn: (m: string) => void, fontSize?: number): number[] {

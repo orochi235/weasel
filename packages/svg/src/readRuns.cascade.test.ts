@@ -102,12 +102,12 @@ describe('a <tspan> opacity', () => {
   });
 });
 
-describe('a nested <tspan> resetting its baseline shift', () => {
-  it.each(['baseline', '0', '0%'])('sets its text on the baseline under baseline-shift="%s"', (v) => {
+describe('a nested <tspan> with a zero baseline shift', () => {
+  it.each(['baseline', '0', '0%'])('keeps the outer rise but not its size under baseline-shift="%s"', (v) => {
     const node = textOf(`<text><tspan baseline-shift="super">a<tspan baseline-shift="${v}">b</tspan></tspan></text>`);
     expect(runWith(node, 'a')?.script).toBe('super');
     expect(runWith(node, 'b')?.script).toBeUndefined();
-    expect(runWith(node, 'b')?.baselineShift).toBeUndefined();
+    expect(runWith(node, 'b')?.baselineShift).toBeCloseTo(0.333);
   });
 });
 

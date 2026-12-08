@@ -1,7 +1,7 @@
 /** Reading the runs of a `<text>`: its text and its `<tspan>` children. */
 
 import { resolveScreenLength } from '@weasel-js/core';
-import { type StyledRun, type TextStyle } from '@weasel-js/text';
+import { resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { holdsOnlyText, joinLines, LineTracker, statesLines } from './tspanLines';
 import { breaksOf } from './hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
@@ -72,11 +72,17 @@ export function readRuns(
   } else {
     // Every run is read before any is placed: the text's `x` list is folded
     // into spacing by measuring together the runs it reaches.
-    const styled = new ChainStyle(el, gradients, leafStyle, fontSize, onWarn);
+    const styled = new ChainStyle(el, gradients, leafStyle, textStyle, fontSize, onWarn);
+    // An `em` in a tspan's own lists is of its size in the text's cascade, which a `<use>` may have set.
+    const sizeOf = (e: Element): number => {
+      const chain: Element[] = [];
+      for (let n: Element | null = e; n && n !== el; n = n.parentElement) chain.unshift(n);
+      return fontSizeOf(styled.style(chain));
+    };
     const pieces = Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
       if (child.nodeType === 1 && undisplayed(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
-        return tspanStretches(child as Element, onWarn).map(({ at, chain, text, flat }) => {
+        return tspanStretches(child as Element, onWarn, sizeOf).map(({ at, chain, text, flat }) => {
           const run = styled.run(chain, text);
           const shifted = chain.some(declaresShift);
           return { tspan: at, run: spaced(flat ?? at, shifted ? run : { ...run, ...inheritedShift }), hidden: hiddenFlat(styled.style(chain), flat) };
@@ -159,6 +165,7 @@ class ChainStyle {
     private readonly text: Element,
     private readonly gradients: GradientTable,
     private readonly leafStyle: StyleContext,
+    private readonly textStyle: TextStyle,
     nodeSize: number,
     private readonly onWarn: (m: string) => void,
   ) {
@@ -180,22 +187,43 @@ class ChainStyle {
     return style;
   }
 
-  /** `text`'s run under `chain`: each tspan's own overrides over the ones around it, painted at their opacity. */
+  /** `text`'s run under `chain`: each tspan's own overrides over the ones around it, painted at their opacity.
+   *  Shifts nest: each tspan's is measured from the baseline the ones around it moved, so two or more add up. */
   run(chain: readonly Element[], text: string): StyledRun {
-    const out: StyledRun = { text };
-    let opacity = 1;
-    chain.forEach((e, i) => {
-      opacity *= ownValue(e, 'opacity') ?? 1;
-      let own = this.runs.get(e);
-      if (own === undefined) {
-        own = readTspanRun(e, this.gradients, this.style(chain.slice(0, i)), this.rootSize, this.onWarn);
-        this.runs.set(e, own);
-      }
-      overlay(out, own);
-    });
+    const out = this.merged(chain, text);
+    const shifting = chain.filter((e) => this.own(chain, e).script != null || this.own(chain, e).baselineShift != null);
+    if (shifting.length > 1) out.baselineShift = shifting.reduce((sum, e) => sum + this.rise(chain, chain.indexOf(e)), 0);
     // A shift of zero only stood for a reset of an outer tspan's.
     if (out.baselineShift === 0 && out.script == null) delete out.baselineShift;
+    const opacity = chain.reduce((o, e) => o * (ownValue(e, 'opacity') ?? 1), 1);
     return opacity < 1 ? fadeRun(this.painted(out, chain), opacity) : out;
+  }
+
+  /** The overrides `chain` lays on its text, innermost last, with no shift summed. */
+  private merged(chain: readonly Element[], text: string): StyledRun {
+    const out: StyledRun = { text };
+    for (const e of chain) overlay(out, this.own(chain, e));
+    return out;
+  }
+
+  /** `e`'s own overrides, read in the cascade of the part of `chain` around it. */
+  private own(chain: readonly Element[], e: Element): StyledRun {
+    let own = this.runs.get(e);
+    if (own === undefined) {
+      own = readTspanRun(e, this.gradients, this.style(chain.slice(0, chain.indexOf(e))), this.rootSize, this.onWarn);
+      this.runs.set(e, own);
+    }
+    return own;
+  }
+
+  /** How far `chain[i]`'s own shift raises its text, in ems of the root size; a script by its face's preset,
+   *  of the size around it. */
+  private rise(chain: readonly Element[], i: number): number {
+    const own = this.own(chain, chain[i]);
+    if (own.script == null) return own.baselineShift ?? 0;
+    const face = resolveRunFace(this.merged(chain.slice(0, i + 1), ''), resolveTextStyle(this.textStyle));
+    const { shift } = scriptMetricsFor(face.fontFamily, face.fontWeight, face.fontStyle)[own.script];
+    return (shift * fontSizeOf(this.style(chain.slice(0, i)))) / this.rootSize;
   }
 
   /** `run` with the fill and stroke it inherits from the node spelled out. */

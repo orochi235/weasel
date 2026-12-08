@@ -60,6 +60,15 @@ describe('a tspan dx list read as letter spacing', () => {
     expect(spacing(text('<text font-size="10"><tspan dx="0 0.5em">ab</tspan></text>').node)).toEqual([['a', 5], ['b', undefined]]);
   });
 
+  it('reads a shift in ems of the size a <use> gives the tspan', () => {
+    const used = (tspan: string) =>
+      text(`<defs><text id="t">${tspan}</text></defs><use href="#t" font-size="30"/>`).node;
+    const runsOf = (n: SvgTextNode | { kind: string; children?: unknown[] }): SvgTextNode =>
+      (n.kind === 'group' ? runsOf((n as { children: SvgTextNode[] }).children[0]!) : n) as SvgTextNode;
+    expect(spacing(runsOf(used('<tspan dx="0 1em">ab</tspan>')))).toEqual([['a', 30], ['b', undefined]]);
+    expect(spacing(runsOf(used('<tspan font-size="10" dx="0 1em"><tspan>a</tspan>b</tspan>')))).toEqual([['a', 10], ['b', undefined]]);
+  });
+
   it('survives export and import', () => {
     const { node } = text('<text x="10" y="5"><tspan dx="0 2 2">abc</tspan></text>');
     const back = parseSvg(serializeSvg([node])).nodes[0] as SvgTextNode;

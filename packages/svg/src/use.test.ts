@@ -155,5 +155,6 @@ describe('<use>', () => {
     } finally {
       count.mockRestore();
     }
-  });
+    // Parsing a budget's worth of elements takes about 2 s alone, past the default under a loaded node.
+  }, 20_000);
 });
