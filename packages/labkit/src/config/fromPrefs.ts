@@ -1,6 +1,7 @@
 import {
   isPrefLeaf,
   type PrefCondition,
+  type PrefGroup,
   type PrefLeaf,
   type PrefObject,
   type PrefSection,
@@ -224,15 +225,21 @@ function shapeOf(
  * It reads back what `prefsFromConfig` writes: an `object` leaf marked
  * `group` is that group, its children keyed below it, and what that wrote
  * beside a node's or a section's prefs fields is its options again, and an
- * `admits` on `given` the selectors the schema admits.
+ * `admits` on `given` the selectors the schema admits. It does not carry the
+ * schema a config was drawn over, which a lab supplies: pass it as `options.over`,
+ * as to `f.schema`, to read back a schema whose conditions read that one.
  */
-export function configFromPrefs(given: PrefSection): ConfigSchema<Record<string, unknown>> {
+export function configFromPrefs(
+  given: PrefSection,
+  options: { over?: PrefGroup | PrefSection } = {},
+): ConfigSchema<Record<string, unknown>> {
   const schema = resolvePrefGroupConditions(given);
   const leaves: Array<[string, PrefLeaf]> = [];
   const nodes = shapeOf(schema.members, '', leaves);
   const { admits } = given as PrefSection & { admits?: readonly string[] };
   return {
     nodes: nodes as ConfigShape,
+    ...(options.over === undefined ? {} : { over: options.over }),
     ...(admits?.length ? { admitted: admits } : {}),
     defaults: () =>
       leaves.reduce<Record<string, unknown>>(

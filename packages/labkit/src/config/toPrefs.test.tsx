@@ -129,6 +129,29 @@ describe('an exported group whose rows read from the group', () => {
   });
 });
 
+describe('a schema drawn over another, exported and read back', () => {
+  it('reads the settings of the schema given as `over` again', () => {
+    const over = {
+      name: 'Preferences',
+      children: {
+        view: {
+          name: 'View',
+          children: {
+            grid: { kind: 'boolean', name: 'Grid', description: '', default: true } as PrefLeaf,
+          },
+        },
+      },
+    };
+    const drawn = resolveConfigSchema(
+      f.schema({ angle: f.number(0).showIf({ path: 'view.grid', is: true }) }, { over }),
+      [],
+    );
+    const again = resolveConfigSchema(configFromPrefs(prefsFromConfig(drawn), { over }), []);
+    expect(again.over).toBe(over);
+    expect(isRowVisible(again, 'angle', { angle: 0 })).toBe(true);
+  });
+});
+
 function Live() {
   const [edited, setEdited] = useState(prefs);
   return <PrefSchemaEditor schema={edited} onChange={setEdited} />;
