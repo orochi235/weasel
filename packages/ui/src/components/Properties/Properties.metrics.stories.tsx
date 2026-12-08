@@ -103,8 +103,10 @@ export const Spacing: Story = {
 };
 
 /**
- * A typed number and its unit. The unit is a sibling of the input, not content
- * inside it — the field's border ends at the digits.
+ * A typed number and its unit. A word unit such as `px` or `ms` is a sibling of
+ * the input, outside it — the field's border ends at the digits. A glyph that
+ * attaches to the number, such as `°`, sits inside the border instead, in end
+ * padding widened to hold it.
  */
 export const NumberUnits: Story = {
   render: () => {
@@ -113,7 +115,7 @@ export const NumberUnits: Story = {
     const [deg, setDeg] = useState(45);
     const [plain, setPlain] = useState(8);
     return (
-      <PropertyPanel title="Units sit outside the field">
+      <PropertyPanel title="Word units outside, glyphs inside">
         <PropertyList>
           <PropertyField kind="number" label="Radius" value={px} onChange={setPx} unit="px" />
           <PropertyField kind="number" label="Duration" value={ms} onChange={setMs} unit="ms" />
