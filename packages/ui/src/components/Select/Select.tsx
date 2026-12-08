@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactNode, type Ref } from 'react';
+import { useContext, useMemo, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { useObjectRef } from 'react-aria';
 import {
   Select as RACSelect,
@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 import { Popover } from '../Popover';
 import { useHeldPick } from '../heldItem';
-import { AlignOverTrigger, BELOW, NO_NUDGE, useTriggerPress } from './alignOverTrigger';
+import { AlignOverTrigger, BELOW, NO_NUDGE, useTriggerPress, type Press } from './alignOverTrigger';
 import { FieldFoot, fieldRootClass, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
 import { useRacField } from '../Field/racField';
@@ -173,7 +173,6 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   // whatever `isOpen` says; a shut select then drops the change with the rest.
   const { shownKey, onChange } = useSelectKey({ selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut, pick });
   const opened = useSelectOpen({ open, defaultOpen, onOpenChange, shut });
-  const [nudge, setNudge] = useState(NO_NUDGE);
   const sized = useFieldSizeClass(size, className);
   // Named by nothing of its own, the select is named by its field, and so is its tooltip.
   const ownName = shows(label) || !!rest['aria-label'] || !!rest['aria-labelledby'];
@@ -215,34 +214,36 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
         </RACButton>
       </TriggerTooltip>
       <FieldFoot description={description} errorMessage={errorMessage} />
-      {/* `data-weasel-overlay` marks DOM that belongs to this control but
-          renders in a portal, outside the subtree the trigger sits in. Any
-          consumer reasoning about "did focus leave my component?" via
-          `closest()` gets the wrong answer without it — a text editor whose
-          font menu lives here would end its session the moment the menu is
-          clicked. */}
       {ready && provide(
-        <Popover
-          className={s.popover}
-          data-weasel-overlay=""
-          placement="bottom start"
-          offset={popup === 'over' ? nudge.offset : undefined}
-          crossOffset={popup === 'over' ? nudge.crossOffset : undefined}
-          // With no selected row to land on the trigger, an 'over' list hangs below it and flips like one.
-          shouldFlip={popup !== 'over' || nudge === BELOW}
-        >
-          {popup === 'over' && (
-            <AlignOverTrigger
-              triggerRef={triggerRef}
-              pressRef={pressRef}
-              applied={nudge}
-              onMeasure={setNudge}
-            />
-          )}
-          <SelectList options={options}>{children}</SelectList>
-        </Popover>
+        <SelectPopover popup={popup} triggerRef={triggerRef} pressRef={pressRef} options={options}>{children}</SelectPopover>,
       )}
     </RACSelect>,
+  );
+}
+
+/** A select's list in its popover, landed over the trigger for `popup='over'`, under it for `'below'`. */
+function SelectPopover<T extends OptionKey>({ popup, triggerRef, pressRef, options, children }: Pick<SelectProps<T>, 'options' | 'children'> & {
+  popup: SelectPopup;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  pressRef: RefObject<Press | null>;
+}) {
+  const [nudge, setNudge] = useState(NO_NUDGE);
+  // `data-weasel-overlay` marks DOM that belongs to this control but renders in a portal, outside the subtree the
+  // trigger sits in. Any consumer reasoning about "did focus leave my component?" via `closest()` gets the wrong answer
+  // without it — a text editor whose font menu lives here would end its session the moment the menu is clicked.
+  return (
+    <Popover
+      className={s.popover}
+      data-weasel-overlay=""
+      placement="bottom start"
+      offset={popup === 'over' ? nudge.offset : undefined}
+      crossOffset={popup === 'over' ? nudge.crossOffset : undefined}
+      // With no selected row to land on the trigger, an 'over' list hangs below it and flips like one.
+      shouldFlip={popup !== 'over' || nudge === BELOW}
+    >
+      {popup === 'over' && <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={nudge} onMeasure={setNudge} />}
+      <SelectList options={options}>{children}</SelectList>
+    </Popover>
   );
 }
 

@@ -55,30 +55,10 @@ export function AlignOverTrigger({
   const revealedAt = useRef(0);
   // The rows' text and the selected row as last measured: a change to either restarts the passes, since the row to
   // land has moved or is another. Read from the list itself, as a children list or inline `options` is a new object
-  // on every render of its parent.
-  const measured = useRef<{ rows: string | null; chosen: Element | null } | null>(null);
-  // The popover this marked, so the mark comes off when this unmounts while the popover stays, as a switch to `below` does.
-  const aligned = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => () => {
-    if (aligned.current) delete aligned.current.dataset.align;
-  }, []);
-  // React Aria moves the popover when the viewport resizes without rendering this, and the nudge was clamped to the
-  // old viewport: measure again, from fresh passes, keeping the list's scroll.
-  const [, remeasure] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    const view = triggerRef.current?.ownerDocument.defaultView;
-    if (!view) return;
-    const resized = () => {
-      passes.current = 0;
-      remeasure();
-    };
-    view.addEventListener('resize', resized);
-    view.visualViewport?.addEventListener('resize', resized);
-    return () => {
-      view.removeEventListener('resize', resized);
-      view.visualViewport?.removeEventListener('resize', resized);
-    };
-  }, [triggerRef]);
+  // on every render of its parent. A resize restarts them too, keeping the list's scroll.
+  const measured = useRef<{ rows: string | null; chosen: Element | null; resizes: number } | null>(null);
+  const resizes = useViewportResizes(triggerRef);
+  const aligned = useMarkCleared();
   const { direction } = useLocale();
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
@@ -88,11 +68,9 @@ export function AlignOverTrigger({
     const rows = popover.textContent;
     const chosen = popover.querySelector('[data-selected]');
     const last = measured.current;
-    if (!last || last.rows !== rows || last.chosen !== chosen) {
-      measured.current = { rows, chosen };
-      passes.current = 0;
-      settled.current = false;
-    }
+    measured.current = { rows, chosen, resizes };
+    if (!last || last.rows !== rows || last.chosen !== chosen) settled.current = false;
+    if (!last || last.rows !== rows || last.chosen !== chosen || last.resizes !== resizes) passes.current = 0;
     const value = trigger.querySelector(`.${s.value}`);
     // Nothing chosen yet, so there is no row that belongs over the trigger —
     // and putting an arbitrary one under the pointer arms it. A select showing
@@ -109,20 +87,8 @@ export function AlignOverTrigger({
       return;
     }
 
-    // The trigger's own text alignment decides which edge the two labels are
-    // matched on, and the list follows it so the selected row reads as the
-    // trigger with the others unfolded around it.
-    const style = getComputedStyle(trigger);
-    const align = style.getPropertyValue('--wzl-select-align').trim();
-    const rtlText = style.direction === 'rtl';
-    // A list with icons sets every row from its start, so there the selected row's label lands on the value's.
-    const tabled = popover.querySelector(`.${listbox.optionIcon}`) !== null;
-    const centered = !tabled && align === 'center';
-    const toRight = tabled ? rtlText : align === 'right' || (align === 'end' && !rtlText) || ((align === 'start' || align === '') && rtlText);
-    // Read against the popover's own direction, which its rows' `start` and `end` resolve in: it portals out of the
-    // trigger's subtree, so it can differ.
-    const rtlList = getComputedStyle(popover).direction === 'rtl';
-    popover.dataset.align = centered ? 'center' : toRight !== rtlList ? 'end' : 'start';
+    const { tabled, centered, toRight, align } = matchOf(trigger, popover);
+    popover.dataset.align = align;
 
     // Stated against each element's own box rather than measured as a gap to
     // close: React Aria repositions after this effect, so what is on screen
@@ -176,6 +142,52 @@ export function AlignOverTrigger({
   useKeepOpeningRelease(triggerRef, pressRef);
 
   return <span ref={markerRef} hidden />;
+}
+
+/** How the selected row is matched to the trigger's value, and the edge the list sets its rows on. The trigger's own
+ *  text alignment decides which edge the two labels are matched on, and the list follows it so the selected row reads
+ *  as the trigger with the others unfolded around it. */
+function matchOf(trigger: HTMLElement, popover: HTMLElement): {
+  tabled: boolean; centered: boolean; toRight: boolean; align: 'center' | 'start' | 'end';
+} {
+  const style = getComputedStyle(trigger);
+  const align = style.getPropertyValue('--wzl-select-align').trim();
+  const rtlText = style.direction === 'rtl';
+  // A list with icons sets every row from its start, so there the selected row's label lands on the value's.
+  const tabled = popover.querySelector(`.${listbox.optionIcon}`) !== null;
+  const centered = !tabled && align === 'center';
+  const toRight = tabled ? rtlText : align === 'right' || (align === 'end' && !rtlText) || ((align === 'start' || align === '') && rtlText);
+  // Read against the popover's own direction, which its rows' `start` and `end` resolve in: it portals out of the
+  // trigger's subtree, so it can differ.
+  const rtlList = getComputedStyle(popover).direction === 'rtl';
+  return { tabled, centered, toRight, align: centered ? 'center' : toRight !== rtlList ? 'end' : 'start' };
+}
+
+/** A count of the resizes of the window holding `triggerRef`, and of its visual viewport, rendering on each: React Aria
+ *  moves the popover on one without rendering what is in it, and a nudge clamped to the old viewport is stale. */
+function useViewportResizes(triggerRef: RefObject<HTMLElement | null>): number {
+  const [count, bump] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const view = triggerRef.current?.ownerDocument.defaultView;
+    if (!view) return;
+    view.addEventListener('resize', bump);
+    view.visualViewport?.addEventListener('resize', bump);
+    return () => {
+      view.removeEventListener('resize', bump);
+      view.visualViewport?.removeEventListener('resize', bump);
+    };
+  }, [triggerRef]);
+  return count;
+}
+
+/** Where to keep the popover a layout effect marks `data-align`, the mark taken off when the caller unmounts while
+ *  the popover stays, as a switch to `popup='below'` does. */
+function useMarkCleared(): RefObject<HTMLElement | null> {
+  const aligned = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => () => {
+    if (aligned.current) delete aligned.current.dataset.align;
+  }, []);
+  return aligned;
 }
 
 /** How tall `popover`, drawn as `box`, would stand in client px with its list at the list's own full height. */
