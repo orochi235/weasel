@@ -41,6 +41,10 @@ export function patternXml(id: string, paint: PatternPaint, onWarn?: (m: string)
   }
   const spec = tileSpecOf(paint);
   const geometry = tileGeometry(spec);
+  if (!(geometry.size >= 1 && geometry.size < Infinity)) {
+    onWarn?.(`${spec.kind} fill's tile size holds no whole pixel or is not finite — omitted from <defs>`);
+    return '';
+  }
   const body = geometry.shapes.map(tileShapeXml).join('');
   const attrs = [
     ...patternBoxAttrs(id, geometry.size, geometry.size, paint),

@@ -122,6 +122,15 @@ describe('pattern serialization', () => {
     expect(warnings.join(' ')).toContain('TextureHandle');
   });
 
+  it('warns and drops a tile whose size holds no pixel or is infinite, which no pattern extent can hold', () => {
+    for (const size of [-4096, Infinity]) {
+      const warnings: string[] = [];
+      const svg = serializeSvg(patternedRect({ kind: 'chunks', color: 'red', size }), { onWarn: (m) => warnings.push(m) });
+      expect(svg).not.toContain('<pattern ');
+      expect(warnings.join(' ')).toContain('tile size');
+    }
+  });
+
   it('says the TextureHandle warning once however many textures the document fills with', () => {
     const warnings: string[] = [];
     serializeSvg(

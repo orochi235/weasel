@@ -25,9 +25,10 @@ export interface TileGeometry {
 
 /** Defaults per tile kind, matching each factory's signature. A given `size` rounds to whole pixels, since
  *  the raster tile can only hold whole ones and the vector tile has to repeat at the same period, and is held
- *  to the raster tile's largest. */
+ *  to the raster tile's largest. An infinite one stays infinite: like `createTilePattern`'s, it draws no tile. */
 export function tileSize(spec: TilePatternSpec): number {
-  if (spec.size !== undefined) return Math.min(Math.round(spec.size), MAX_TILE_SIZE);
+  const { size } = spec;
+  if (size !== undefined) return Number.isFinite(size) ? Math.min(Math.round(size), MAX_TILE_SIZE) : size;
   switch (spec.kind) {
     case 'hatch': return 5;
     case 'crosshatch': return 6;
@@ -54,10 +55,11 @@ function mulberry32(seed: number): () => number {
 
 /** Resolve a pattern spec to the shapes that make up one tile. Consumers that
  *  want to draw a pattern swatch themselves — a picker, an SVG export — read
- *  this rather than rasterizing a texture. */
+ *  this rather than rasterizing a texture. A size holding no whole pixel, or an infinite one, has no shapes. */
 export function tileGeometry(spec: TilePatternSpec): TileGeometry {
   const s = tileSize(spec);
   const { color } = spec;
+  if (!(s >= 1 && s < Infinity)) return { size: s, shapes: [] };
 
   switch (spec.kind) {
     case 'hatch': {

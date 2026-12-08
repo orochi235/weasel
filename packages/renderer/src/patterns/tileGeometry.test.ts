@@ -81,6 +81,15 @@ describe('tileGeometry on sizes that draw nothing', () => {
     }
   });
 
+  it('has no shapes for a size holding no whole pixel, or an infinite one, as a custom tile draws none', () => {
+    for (const kind of ['hatch', 'crosshatch', 'dots', 'chunks'] as const) {
+      for (const size of [-4096, 0, 0.4, NaN, Infinity, -Infinity]) {
+        expect(tileGeometry({ kind, color: 'red', bg: 'blue', size }).shapes).toEqual([]);
+      }
+    }
+    expect(tileSize({ kind: 'hatch', color: 'red', size: Infinity })).toBe(Infinity);
+  });
+
   it('rounds a fractional size to the whole pixels a raster tile holds', () => {
     const geometry = tileGeometry({ kind: 'hatch', color: 'red', size: 5.5 });
     expect(geometry.size).toBe(6);
