@@ -36,21 +36,23 @@ export function useLensDamage(
   host: RefObject<RefObject<HTMLElement | null>>,
 ): (lens: LoupeLens | null) => void {
   const tiles = useSurfaceOptional();
-  const onLensLatest = useLatest(onLens);
   // Kept in the host's px and converted when it is invalidated: the host may have scrolled since it was drawn.
   const was = useRef<LoupeLens | null>(null);
   // Every report is heard even while solid, so a lens turned hollow where it stands knows where it is.
   const last = useRef<LoupeLens | null>(null);
   const damage = hollow ? tiles : null;
+  const damageLatest = useLatest(damage);
+  // A new `onLens` is a new report, so the loupe tells the one it replaced null and the new one the lens that shows.
   const report = useCallback(
     (lens: LoupeLens | null) => {
-      onLensLatest.current?.(lens);
+      onLens?.(lens);
       last.current = lens;
-      if (!damage) return;
-      invalidate(damage, host.current.current, [was.current, lens]);
+      const d = damageLatest.current;
+      if (!d) return;
+      invalidate(d, host.current.current, [was.current, lens]);
       was.current = lens;
     },
-    [damage, onLensLatest, host],
+    [onLens, damageLatest, host],
   );
   // Turning hollow on or off, or gaining or losing the surface, leaves the tiles under the lens showing the other
   // drawing unless they redraw now.

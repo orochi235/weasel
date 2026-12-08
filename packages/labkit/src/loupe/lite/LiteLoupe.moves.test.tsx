@@ -77,3 +77,22 @@ it('draws the bubble, and asks its source for a box, at the size a scaled host s
   expect(bubble.style.getPropertyValue('--lk-loupe-height')).toBe('100px');
   expect(requests.at(-1)?.size).toEqual({ width: 100, height: 100 });
 });
+
+it('moves a still lens’s report to a new onLens, telling the one it replaced null', () => {
+  function Reporting({ onLens }: { onLens: (l: unknown) => void }) {
+    const ref = useRef<HTMLDivElement | null>(null);
+    return (
+      <div ref={ref} data-testid="host">
+        <LiteLoupe hostRef={ref} hollow enabled onLens={onLens} />
+      </div>
+    );
+  }
+  const first = vi.fn();
+  const second = vi.fn();
+  const { rerender } = render(<Reporting onLens={first} />);
+  fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+  expect(first).toHaveBeenLastCalledWith(expect.objectContaining({ center: { x: 40, y: 25 } }));
+  rerender(<Reporting onLens={second} />);
+  expect(first).toHaveBeenLastCalledWith(null);
+  expect(second).toHaveBeenLastCalledWith(expect.objectContaining({ center: { x: 40, y: 25 } }));
+});
