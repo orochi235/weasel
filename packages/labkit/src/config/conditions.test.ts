@@ -2,7 +2,6 @@ import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it, vi } from 'vitest';
 import { f } from './builder';
 import { resolveConfigSchema } from './resolve';
-import type { ConfigEntry } from './types';
 import { isConfigNodeShown, isRowEnabled, isRowVisible } from './visible';
 
 const schema = () =>
@@ -162,7 +161,7 @@ describe('isConfigNodeShown', () => {
       }),
     });
     const { group } = resolveConfigSchema(grouped, []);
-    const aim = (grouped.nodes.tools as { children: { aim: ConfigEntry } }).children.aim;
+    const aim = grouped.nodes.tools.children.aim;
     expect(isConfigNodeShown(aim, { tools: { armed: true } }, group, undefined, 'tools.aim')).toBe(
       true,
     );
