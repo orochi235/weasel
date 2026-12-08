@@ -241,10 +241,18 @@ function useKeepOpeningRelease(triggerRef: RefObject<HTMLButtonElement | null>, 
     const press = pressRef.current;
     // React Aria opens a select on a touch's release, so that release is spent before the list exists.
     if (!doc || !press || press.pointerType === 'touch') return;
+    const disarm = () => {
+      doc.removeEventListener('pointerup', onUp, true);
+      doc.removeEventListener('pointercancel', onCancel, true);
+    };
+    // A canceled press has no release to keep: the pointer's next one is a new click's.
+    const onCancel = (e: PointerEvent) => {
+      if (e.pointerId === press.pointerId) disarm();
+    };
     const onUp = (e: PointerEvent) => {
       // Another pointer's release, with this one still down, is not the click's.
       if (e.pointerId !== press.pointerId) return;
-      doc.removeEventListener('pointerup', onUp, true);
+      disarm();
       if (performance.now() - press.at > limits.current.holdMs) return;
       if (pastDragThreshold({ clientX: press.x, clientY: press.y }, e, limits.current.dragPx)) return;
       e.preventDefault();
@@ -254,7 +262,8 @@ function useKeepOpeningRelease(triggerRef: RefObject<HTMLButtonElement | null>, 
       doc.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, pointerType: e.pointerType, bubbles: true }));
     };
     doc.addEventListener('pointerup', onUp, true);
-    return () => doc.removeEventListener('pointerup', onUp, true);
+    doc.addEventListener('pointercancel', onCancel, true);
+    return disarm;
   }, [triggerRef, pressRef]);
 }
 
