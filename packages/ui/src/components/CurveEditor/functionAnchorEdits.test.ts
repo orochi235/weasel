@@ -161,3 +161,10 @@ describe('a pinned-both endpoint outside the plot', () => {
     expect(withAnchorMoved(pinned, 0, { x: 0.3, y: 0.9 }, { xMin: 0.1, xMax: 1, yMin: 0, yMax: 1 }, rules)).toBe(pinned);
   });
 });
+
+describe('a press on an ordered segment lying wholly outside the xClamp', () => {
+  it('adds no anchor', () => {
+    const rules = anchorRulesFor({ domain: '1d', xClamp: [0, 0.3] });
+    expect(pressOnCurve(state([0.5, 1]), 0, { x: 0.75, y: 0.5 }, { xMin: 0, xMax: 1, yMin: 0, yMax: 1 }, rules)).toBeNull();
+  });
+});

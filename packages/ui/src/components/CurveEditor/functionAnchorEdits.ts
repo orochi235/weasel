@@ -163,17 +163,21 @@ function withPointAt(points: readonly ControlPoint[], index: number, p: ControlP
 /**
  * A press on the curve between anchors `segIdx` and `segIdx + 1`: the state with a new anchor at `model` and that
  * anchor active, or with the neighbor it would crowd active instead, and which anchor the press then drags. Null
- * where that neighbor may not move.
+ * where that neighbor may not move, or where an ordered segment holds no x the layer and plot allow.
  */
 export function pressOnCurve(
   state: FunctionLayerState, segIdx: number, model: ModelPoint, range: ModelRange, rules: AnchorRules,
 ): { next: FunctionLayerState; index: number } | null {
   const insertIndex = segIdx + 1;
   const at = insertPoint(model, range, rules);
+  let [lo, hi] = xRoom(range, rules);
   // A press beside a steep segment, or on a spline overshooting its anchors, lies outside the segment's x span.
-  const p = rules.ordered
-    ? { ...at, x: Math.max(state.points[segIdx].x, Math.min(state.points[insertIndex].x, at.x)) }
-    : at;
+  if (rules.ordered) {
+    lo = Math.max(lo, state.points[segIdx].x);
+    hi = Math.min(hi, state.points[insertIndex].x);
+    if (lo > hi) return null;
+  }
+  const p = { ...at, x: Math.max(lo, Math.min(hi, model.x)) };
   const neighbor = crowdedNeighbor(state.points, insertIndex, p.x, range, rules);
   if (neighbor !== null && !canAnchorMove(state.points, neighbor, rules.endpoints)) return null;
   if (neighbor !== null) return { next: { ...state, activeIndex: neighbor }, index: neighbor };
