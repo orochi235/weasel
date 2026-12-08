@@ -221,4 +221,27 @@ describe('the hidden text input', () => {
     expect(document.activeElement).toBe(el);
     expect(hud.focused).toBe(other);
   });
+
+  it('takes focus from a canvas in a shadow root, and keeps the edit when a press takes focus back', async () => {
+    detach();
+    el.remove();
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    el = document.createElement('canvas');
+    el.tabIndex = 0;
+    host.attachShadow({ mode: 'open' }).appendChild(el);
+    el.focus();
+    detach = attachHud(makeApi(el), hud, { font: 'sans-serif', theme });
+    const e = editor();
+    hud.add(e.w);
+    hud.focus(e.w);
+    e.setEditing(true);
+    expect(document.activeElement).toBe(input());
+    el.focus();
+    await Promise.resolve();
+    expect(hud.focused).toBe(e.w);
+    const cleanup = detach;
+    detach = () => { cleanup(); host.remove(); };
+  });
 });
+

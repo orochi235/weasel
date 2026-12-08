@@ -11,6 +11,27 @@ export interface TextInputHandlers {
   blur(): void;
 }
 
+/** The document, or the shadow root `el` is in, whose `activeElement` says whether `el` holds DOM focus. */
+function focusRootOf(el: Element): Document | ShadowRoot {
+  const root = el.getRootNode();
+  return 'activeElement' in root ? root as Document | ShadowRoot : el.ownerDocument;
+}
+
+/** Whether `el` holds DOM focus, in a shadow root as in the document. */
+export function holdsFocus(el: Element): boolean {
+  return focusRootOf(el).activeElement === el;
+}
+
+/** Whether `t` is the host of a shadow root `el` is inside: a focus event outside that tree names only the host. */
+function hostAround(t: EventTarget | null, el: Element): boolean {
+  const Shadow = el.ownerDocument.defaultView?.ShadowRoot;
+  if (t === null || !Shadow) return false;
+  for (let root = el.getRootNode(); root instanceof Shadow; root = root.host.getRootNode()) {
+    if (root.host === t) return true;
+  }
+  return false;
+}
+
 /**
  * A hidden `<input>` that holds DOM focus in place of `element`, the canvas, while the focused widget's
  * {@link HudTextInput} has an edit running, so an input method composes into it. It sits over the edit's caret,
@@ -67,7 +88,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     else input.removeAttribute('aria-label');
     // Only focus the canvas held is handed on: a widget focused from code while the page's focus is elsewhere
     // must not pull it in.
-    if (doc.activeElement === element) input.focus({ preventScroll: true });
+    if (holdsFocus(element)) input.focus({ preventScroll: true });
   };
 
   const follow = (w: Widget | null) => {
@@ -124,7 +145,13 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     // A window switch: the input stays the active element and gets DOM focus back on return.
     if (doc.activeElement === input) return;
     target()?.compose('');
-    if (e.relatedTarget !== element) on.blur();
+    if (e.relatedTarget === element) return;
+    // Focus entering the canvas's shadow tree names only its host: where it landed is known once it has.
+    if (hostAround(e.relatedTarget, element)) {
+      queueMicrotask(() => { if (!holdsFocus(element) && doc.activeElement !== input) on.blur(); });
+      return;
+    }
+    on.blur();
   };
   // A press on the canvas takes DOM focus back to it, mid-edit.
   const onElementFocus = () => { sync(); };

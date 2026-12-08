@@ -1,7 +1,7 @@
 import type { Hud } from './hud';
 import { claimsOf, isFocusable, type HudKeyEvent, type Widget } from './widget';
 import { hideVisually, mirrorFocusedTree } from './accessibleMirror';
-import { wireTextInput } from './textInputHost';
+import { holdsFocus, wireTextInput } from './textInputHost';
 
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Meta', 'Alt', 'AltGraph', 'CapsLock', 'Fn', 'OS']);
 
@@ -65,7 +65,7 @@ export function wireFocus(
   const text = wireTextInput(element, hud, { keydown: onKeyDown, keyup: onKeyUp, blur: () => { hud.focus(null); } });
   // A window switch blurs the canvas but leaves it the document's active element, and the browser refocuses it on return.
   const onBlur = (e: FocusEvent) => {
-    if (e.relatedTarget !== text.input && element.ownerDocument.activeElement !== element) hud.focus(null);
+    if (e.relatedTarget !== text.input && !holdsFocus(element)) hud.focus(null);
   };
 
   const region = createLiveRegion(element.ownerDocument);
