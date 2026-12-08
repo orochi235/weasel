@@ -42,11 +42,12 @@ export interface MarkStyle {
   stale?: boolean;
 }
 
-/** A mark's stored vertices placed in its pose, or the pose's diagonal — a
- *  stored mark whose `shape` did not survive still has to draw somewhere. */
+/** A mark's stored vertices placed in its pose, at least two of them, or the pose's diagonal — a stored mark whose
+ *  `shape` did not survive still has to draw somewhere. One vertex is drawn as a dot at it. */
 function vertices(m: PaintableMark): { x: number; y: number }[] {
-  const stored = m.data.shape;
-  if (stored && stored.length >= 2) return fromShape(stored, m.pose);
+  const placed = m.data.shape ? fromShape(m.data.shape, m.pose) : [];
+  if (placed.length >= 2) return placed;
+  if (placed[0]) return [placed[0], placed[0]];
   const { x, y, width, height } = m.pose;
   return [
     { x, y },
