@@ -35,7 +35,7 @@ import { useSelectOpen } from './selectOpen';
 
 export { SelectItem, SelectSection, type SelectItemProps, type SelectSectionProps } from './selectItem';
 import { MIXED_HINT } from '../Field/mixedHint';
-import type { OptionKey } from '../../optionKey';
+import { assertDistinctValues, type OptionKey } from '../../optionKey';
 
 /** A titled group of options in a {@link Select}'s `options` list. */
 export type SelectOptionGroup<T extends OptionKey = string> = {
@@ -309,7 +309,7 @@ function selectClass({ orientation, width, variant, indicator, className }: Pick
 
 /** A select's list: its `options`, or else its `children`. */
 function SelectList<T extends OptionKey>({ options, children }: Pick<SelectProps<T>, 'options' | 'children'>) {
-  if (options !== undefined) assertDistinct(options);
+  if (options !== undefined) assertDistinctValues('Select', options.flatMap((e) => (isGroup(e) ? e.options : [e])).map((o) => o.value));
   return (
     <RACListBox className={listbox.list}>
       {options !== undefined
@@ -327,12 +327,3 @@ function SelectList<T extends OptionKey>({ options, children }: Pick<SelectProps
   );
 }
 
-/** Throws on two option values that read the same as text, as `1` and `'1'` do: React Aria keys rows by that text. */
-function assertDistinct<T extends OptionKey>(options: ReadonlyArray<ListOption<T> | SelectOptionGroup<T>>): void {
-  const seen = new Set<string>();
-  for (const o of options.flatMap((e) => (isGroup(e) ? e.options : [e]))) {
-    const text = String(o.value);
-    if (seen.has(text)) throw new RangeError(`weasel: Select has two options whose values read "${text}"; each option's value must differ from every other's as text.`);
-    seen.add(text);
-  }
-}

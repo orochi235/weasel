@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A `ComboBox` whose options include both a number value and the string of its digits (`1` and `'1'`) keeps each row's identity when the options change.
+A `ComboBox` whose `options` hold two values that read the same as text (`1` and `'1'`, or one value twice) throws a `RangeError` naming it, as `Select` does, rather than drawing rows React Aria cannot tell apart.
 
-<!-- entry: fix -->
+<!-- entry: fix behavior -->

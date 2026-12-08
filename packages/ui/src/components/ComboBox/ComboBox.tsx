@@ -1,4 +1,4 @@
-import { useContext, useRef, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { useContext, useMemo, useRef, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   ComboBox as RACComboBox,
   ComboBoxStateContext,
@@ -21,7 +21,7 @@ import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
 import type { ListOption } from '../listOption';
-import { elementKeyFor, type OptionKey } from '../../optionKey';
+import { assertDistinctValues, elementKeyFor, type OptionKey } from '../../optionKey';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import f from '../Field/Field.module.css';
@@ -53,6 +53,7 @@ const admitEverything = () => true;
  */
 export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<object>, 'children' | 'className' | 'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired'> & FieldSlotProps & FieldStateProps & HoldProps & {
   placeholder?: string;
+  /** The rows. Two whose values read the same as text, as `1` and `'1'` do, throw a `RangeError`. */
   options?: ReadonlyArray<ListOption<T>>;
   children?: ReactNode;
   selectedKey?: T | null;
@@ -131,6 +132,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     ...rest
   } = hold.rest;
 
+  useMemo(() => options !== undefined && assertDistinctValues('ComboBox', options.map((o) => o.value)), [options]);
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
   // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports

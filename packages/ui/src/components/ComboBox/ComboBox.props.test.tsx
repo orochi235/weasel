@@ -26,14 +26,10 @@ describe('ComboBox and React Aria\'s own props', () => {
     expect(await screen.findByText("Couldn't load parts")).toBeTruthy();
   });
 
-  it('draws both rows of a number value and the string of its digits', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const user = userEvent.setup();
-    render(<ComboBox label="Part" options={[{ value: 1, label: 'One' }, { value: '1', label: 'One, as text' }]} />);
-    await user.click(screen.getByRole('button', { name: /Show options/ }));
-    await screen.findByRole('listbox');
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['One', 'One, as text']);
-    expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/);
-    error.mockRestore();
+  it('throws on a number value beside the string of its digits, which React Aria keys as one row', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => render(<ComboBox<number | string> label="Part" options={[{ value: 1, label: 'One' }, { value: '1', label: 'One, as text' }]} />))
+      .toThrow(/ComboBox has two options whose values read "1"/);
+    vi.restoreAllMocks();
   });
 });
