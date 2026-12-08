@@ -86,7 +86,10 @@ function orderedX(points: readonly ControlPoint[], index: number, x: number, ran
   return min > max ? points[index].x : Math.max(min, Math.min(max, x));
 }
 
-/** The state with the anchor at `index` moved toward `model`, as far as the rules let it go, and made active. */
+/**
+ * The state with the anchor at `index` moved toward `model`, as far as the rules let it go, and made active; `state`
+ * itself where the anchor may not move at all.
+ */
 export function withAnchorMoved(
   state: FunctionLayerState,
   index: number,
@@ -95,24 +98,20 @@ export function withAnchorMoved(
   rules: AnchorRules,
 ): FunctionLayerState {
   const points = state.points;
-  if (index < 0 || index >= points.length || points[index].locked) return state;
+  if (index < 0 || index >= points.length || !canAnchorMove(points, index, rules.endpoints)) return state;
   // Anchors sit in ascending x whichever way the axis runs, so the bounds are taken low to high.
   const [xLo, xHi] = layerXBounds(range, rules);
   const [roomLo, roomHi] = xRoom(range, rules);
   const isEndpoint = index === 0 || index === points.length - 1;
   let nx = Math.max(roomLo, Math.min(roomHi, model.x));
-  let ny = model.y;
 
-  if (rules.endpoints === 'pinned-both' && isEndpoint) {
-    nx = Math.max(roomLo, Math.min(roomHi, points[index].x));
-    ny = points[index].y;
-  } else if (rules.endpoints === 'pinned-x' && isEndpoint) {
+  if (rules.endpoints === 'pinned-x' && isEndpoint) {
     nx = Math.max(roomLo, Math.min(roomHi, index === 0 ? xLo : xHi));
   } else if (rules.ordered) {
     nx = orderedX(points, index, model.x, range, rules);
   }
 
-  const y = Math.max(Math.min(range.yMin, range.yMax), Math.min(Math.max(range.yMin, range.yMax), ny));
+  const y = Math.max(Math.min(range.yMin, range.yMax), Math.min(Math.max(range.yMin, range.yMax), model.y));
   const next = points.slice();
   next[index] = { ...points[index], x: nx, y };
   return { ...state, points: next, activeIndex: index };

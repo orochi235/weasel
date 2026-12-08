@@ -84,3 +84,14 @@ describe('a drag whose pointer returns to its press', () => {
     expect(back.points[1]).toEqual({ x: 0.5, y: 0.5 });
   });
 });
+
+describe('a press on a pinned-both endpoint', () => {
+  it('starts no drag', () => {
+    const start = functionLayerState([{ x: 0, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 1, y: 0.5 }]);
+    const commit = vi.fn();
+    const layer = createFunctionLayer({ endpoints: 'pinned-both' });
+    const gesture = layer.onPointerDown!(start, { kind: 'anchor', payload: { index: 0 } }, press, ctx, { plot: { x: 0, y: 50 }, model: { x: 0, y: 0.5 }, commit });
+    expect(gesture).toBeUndefined();
+    expect(commit).not.toHaveBeenCalled();
+  });
+});

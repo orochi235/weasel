@@ -153,3 +153,11 @@ describe('an ordered anchor whose neighbor sits just past the plot', () => {
     expect(next.points[0]).toEqual({ x: 0.8, y: 0.7 });
   });
 });
+
+describe('a pinned-both endpoint outside the plot', () => {
+  it('holds both coordinates when dragged', () => {
+    const pinned = state([0, 0.5, 1]);
+    const rules = anchorRulesFor({ endpoints: 'pinned-both' });
+    expect(withAnchorMoved(pinned, 0, { x: 0.3, y: 0.9 }, { xMin: 0.1, xMax: 1, yMin: 0, yMax: 1 }, rules)).toBe(pinned);
+  });
+});

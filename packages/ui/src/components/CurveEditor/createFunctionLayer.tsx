@@ -20,6 +20,7 @@ import { anchorLookFor, functionMarks } from './functionMarks';
 import {
   anchorRulesFor, pressOnCurve, withAnchorMoved, withAnchorNudged, withEmptyInsert, withoutAnchor,
 } from './functionAnchorEdits';
+import { canAnchorMove } from './anchorRules';
 import { keyTargetIn } from './layerMarks';
 import { draggedTo, trackedIndex } from './gestureTarget';
 
@@ -111,7 +112,7 @@ export function createFunctionLayer(cfg: FunctionLayerOptions = {}): CurveLayer<
     if (hit.kind === 'anchor') {
       const { index } = hit.payload as { index: number };
       dlog('function-layer', 'anchor-down', { id, index, shift: ctx.modifiers.shift, button: e.button });
-      if (state.points[index]?.locked) return;
+      if (!canAnchorMove(state.points, index, rules.endpoints)) return;
       if (ctx.modifiers.shift) {
         const next = withoutAnchor(state, index, rules);
         if (next) extra.commit(next);
