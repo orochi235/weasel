@@ -85,7 +85,7 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
         else return;
       } else {
         id = next;
-        if (modes && next) modes.setMode(mode);
+        if (modes && next !== null) modes.setMode(mode);
         else if (modes && wasOpen) modes.setMode(exitMode);
       }
       // A mode switch has told every subscriber already.

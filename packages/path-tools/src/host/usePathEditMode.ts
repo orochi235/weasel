@@ -36,7 +36,7 @@ export function usePathEditMode(scene: ModeMachineHost, opts: UsePathEditModeOpt
   const { mode = 'path-edit', id, anchors, definitions = DEFAULT_MODES } = mount;
   const machine = useModeMachine(scene, {
     modes: definitions,
-    ...(id ? { initial: mode, initialTargetId: id } : {}),
+    ...(id != null ? { initial: mode, initialTargetId: id } : {}),
     journalSoftModes: () => latest.current.journalSoftModes?.() ?? true,
   });
   return useMemo(() => {
