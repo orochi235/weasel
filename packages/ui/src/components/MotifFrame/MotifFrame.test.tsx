@@ -174,6 +174,8 @@ describe('an inverted stereo frame', () => {
   it.each([
     ['plaque', plaque, 'content'],
     ['titlebar', titlebar, 'strip'],
+    ['stereo', stereo, 'bar'],
+    ['tab', tab, 'label'],
   ] as [string, () => Motif, string][])('%s: controls on its redrawn part take the frame’s emphasis in that part’s colors', (id, make, part) => {
     render(
       <MotifFrame title="Audio" motif={make()} emphasis="high" actions={<button type="button">Clear</button>}>
@@ -184,10 +186,14 @@ describe('an inverted stereo frame', () => {
     const redrawn = screen.getByRole('button', { name: 'Clear' }).closest('[style]');
     expect(redrawn).not.toBe(group);
     expect((redrawn as HTMLElement).style.getPropertyValue('--wzl-emphasis-fg')).toBe('var(--wzl-accent-fg)');
-    const css = readFileSync(resolve(__dirname, `motifs/${id}.module.css`), 'utf8');
-    const rule = new RegExp(`\\.${part}\\s*\\{[^}]*--wzl-emphasis-fg:\\s*initial`);
-    expect(css).toMatch(rule);
-    expect(css).toMatch(new RegExp(`\\.${part}\\s*\\{[^}]*--wzl-accent-fg:`));
+    // A part that composes the shared ink rule takes these from it.
+    const own = readFileSync(resolve(__dirname, `motifs/${id}.module.css`), 'utf8');
+    const inked = new RegExp(`\\.${part}\\s*\\{\\s*composes:\\s*inked from`).test(own);
+    const css = inked ? readFileSync(resolve(__dirname, 'motifs/ink.module.css'), 'utf8') : own;
+    const block = inked ? 'inked' : part;
+    expect(css).toMatch(new RegExp(`\\.${block}\\s*\\{[^}]*--wzl-emphasis-fg:\\s*initial`));
+    expect(css).toMatch(new RegExp(`\\.${block}\\s*\\{[^}]*--wzl-accent-fg:`));
+    expect(css).toMatch(new RegExp(`\\.${block}\\s*\\{[^}]*--wzl-fg:`));
   });
 
   it('keeps a frame inside a panel from inheriting the slots only a panel sets', () => {

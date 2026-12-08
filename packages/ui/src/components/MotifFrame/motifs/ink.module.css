@@ -1,0 +1,13 @@
+/* A heading bar a motif paints in a color of its own, whose controls are drawn
+   in the bar's ink as its title is: the fold mark, a ghost button, an emphasis.
+   The motif sets `--_ink` on the element composing this. */
+.inked {
+  /* An emphasis resolved above against other colors; the frame's own is set again on the bar, inline. */
+  --wzl-emphasis-fg: initial;
+  --wzl-fg: var(--_ink);
+  --wzl-accent-fg: var(--_ink);
+  /* Against transparency, not the bar: a theme's bar may be a gradient, which `color-mix()` cannot take. */
+  --wzl-fg-muted: color-mix(in oklab, var(--_ink) 78%, transparent);
+  --wzl-disclosure-fill: var(--_ink);
+  color: var(--_ink);
+}

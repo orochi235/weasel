@@ -1,4 +1,4 @@
-import { drawn, headed, withMotifClass, twistySides } from '../root';
+import { drawn, emphasisStyle, headed, withMotifClass, twistySides } from '../root';
 import type { Motif } from '../types';
 import s from './stereo.module.css';
 
@@ -32,7 +32,7 @@ export function stereo(params: StereoParams = {}): Motif<StereoParams> {
       return (
         <div {...withMotifClass(root, s.stereo)} data-side={side} data-invert={invert || undefined}>
           {headed(heading) && (
-            <div className={s.bar} data-align={labelAlign}>
+            <div className={s.bar} style={emphasisStyle(root)} data-align={labelAlign}>
               {fold.start}
               {leading}
               {drawn(title) && (

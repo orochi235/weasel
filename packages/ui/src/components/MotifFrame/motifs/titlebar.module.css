@@ -17,19 +17,13 @@
 }
 
 .strip {
-  /* What sits on the strip is drawn in its ink: the fold mark, a ghost button. */
-  --wzl-fg: var(--_strip-ink);
-  --wzl-disclosure-fill: var(--_strip-ink);
-  /* An emphasis resolved above against other colors; the frame's own is set again here, inline. */
-  --wzl-emphasis-fg: initial;
-  --wzl-accent-fg: var(--_strip-ink);
-  --wzl-fg-muted: color-mix(in oklab, var(--_strip-ink) 78%, var(--_strip));
+  composes: inked from './ink.module.css';
+  --_ink: var(--_strip-ink);
   display: flex;
   align-items: center;
   gap: var(--wzl-space-3);
   padding: var(--wzl-space-1) var(--wzl-space-3);
   background: var(--_strip);
-  color: var(--_strip-ink);
   font-family: var(--_s-title-font);
   font-weight: var(--wzl-titlebar-weight, var(--wzl-font-weight-bold));
   font-size: var(--_s-title-size);

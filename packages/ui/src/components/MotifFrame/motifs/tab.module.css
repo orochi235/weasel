@@ -24,13 +24,14 @@
 }
 
 .label {
+  composes: inked from './ink.module.css';
+  --_ink: var(--_edge-ink);
   display: inline-flex;
   align-items: center;
   gap: var(--wzl-space-3);
   max-width: 100%;
   padding: var(--wzl-space-1) var(--wzl-space-5);
   background: var(--_edge);
-  color: var(--_edge-ink);
   border-radius: var(--wzl-radius-md) var(--wzl-radius-md) 0 0;
   font-family: var(--_s-title-font);
   font-weight: var(--_s-title-weight);

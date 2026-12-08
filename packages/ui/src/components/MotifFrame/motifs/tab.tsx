@@ -1,4 +1,4 @@
-import { drawn, headed, withMotifClass, twistySides } from '../root';
+import { drawn, emphasisStyle, headed, withMotifClass, twistySides } from '../root';
 import type { Motif } from '../types';
 import s from './tab.module.css';
 
@@ -21,7 +21,7 @@ export function tab(params: TabParams = {}): Motif<TabParams> {
         <div {...withMotifClass(root, s.tab)}>
           {headed(heading) && (
             <div className={s.tabRow} data-align={align}>
-              <div className={s.label}>
+              <div className={s.label} style={emphasisStyle(root)}>
                 {fold.start}
                 {leading}
                 {drawn(title) && (

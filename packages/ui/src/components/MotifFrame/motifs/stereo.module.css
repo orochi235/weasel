@@ -33,6 +33,8 @@
 }
 
 .bar {
+  composes: inked from './ink.module.css';
+  --_ink: var(--_edge-ink);
   flex: none;
   display: flex;
   align-items: center;
@@ -40,7 +42,6 @@
   padding-block: var(--wzl-space-1);
   padding-inline: var(--wzl-space-1);
   background: var(--_edge);
-  color: var(--_edge-ink);
   font-family: var(--_s-title-font);
   font-weight: var(--wzl-font-weight-bold);
   font-size: var(--_s-title-size);
@@ -90,8 +91,8 @@
 }
 
 .stereo[data-invert] > .bar {
+  --_ink: var(--_edge);
   background: var(--_edge-ink);
-  color: var(--_edge);
 }
 
 /* A heavy frame set in a tight grid of rows needs more air than the rows do. */
