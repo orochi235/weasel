@@ -36,7 +36,7 @@ function lay(root: HTMLElement, scale: number, listLeft = 100) {
   size(q('[data-testid=popover]'), 60 / scale, 40 / scale);
 }
 
-function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = [], chosen }: { selected: boolean; applied?: Nudge; onMeasure: (n: Nudge) => void; before?: () => void; rtl?: boolean; rows?: readonly string[]; chosen?: string }) {
+function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = [], chosen, off }: { selected: boolean; applied?: Nudge; onMeasure: (n: Nudge) => void; before?: () => void; rtl?: boolean; rows?: readonly string[]; chosen?: string; off?: boolean }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const pressRef = useRef(null);
   return (
@@ -44,7 +44,7 @@ function Harness({ selected, applied = NO_NUDGE, onMeasure, before, rtl, rows = 
       <button ref={triggerRef} data-testid="trigger" dir={rtl ? 'rtl' : undefined} style={rtl ? { direction: 'rtl' } : undefined}><span className={s.value}>Green</span></button>
       <div data-weasel-overlay="" data-testid="popover">
         <Before run={before} />
-        <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={applied} onMeasure={onMeasure} />
+        {!off && <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={applied} onMeasure={onMeasure} />}
         <div key={chosen} {...(selected ? { 'data-selected': '' } : {})}><span className={s.optionLabel}>Green</span></div>
         {rows.map((r) => <div key={r}>{r}</div>)}
       </div>
@@ -122,6 +122,13 @@ describe('AlignOverTrigger', () => {
     const { getByTestId, rerender } = render(<Harness selected onMeasure={onMeasure} />);
     expect(getByTestId('popover').dataset.align).toBe('start');
     rerender(<Harness selected={false} onMeasure={onMeasure} />);
+    expect(getByTestId('popover').dataset.align).toBeUndefined();
+  });
+
+  it('clears data-align when it unmounts from a popover that stays open', () => {
+    const { getByTestId, rerender } = render(<Harness selected onMeasure={vi.fn()} />);
+    expect(getByTestId('popover').dataset.align).toBe('start');
+    rerender(<Harness selected off onMeasure={vi.fn()} />);
     expect(getByTestId('popover').dataset.align).toBeUndefined();
   });
 

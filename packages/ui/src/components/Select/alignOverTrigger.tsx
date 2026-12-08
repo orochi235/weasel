@@ -54,11 +54,17 @@ export function AlignOverTrigger({
   // land has moved or is another. Read from the list itself, as a children list or inline `options` is a new object
   // on every render of its parent.
   const measured = useRef<{ rows: string | null; chosen: Element | null } | null>(null);
+  // The popover this marked, so the mark comes off when this unmounts while the popover stays, as a switch to `below` does.
+  const aligned = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => () => {
+    if (aligned.current) delete aligned.current.dataset.align;
+  }, []);
   const { direction } = useLocale();
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
     const popover = markerRef.current?.closest<HTMLElement>('[data-weasel-overlay]');
     if (!trigger || !popover) return;
+    aligned.current = popover;
     const rows = popover.textContent;
     const chosen = popover.querySelector('[data-selected]');
     const last = measured.current;
