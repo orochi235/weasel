@@ -12,7 +12,7 @@ import { projectPoint, type Viewport3d } from '../project';
 import { subjectOf } from '../snap/probes3d';
 import { alignPlaneSource, groundGridSource } from '../snap/sources';
 import type { Scene3d, World3d } from '../world';
-import { AXIS_DIRECTIONS, type WorldAxis } from './handles';
+import { AXIS_DIRECTIONS, axisHandleAt, type AxisHandle, type WorldAxis } from './handles';
 import { axisOfHit, createAxisMove } from './action';
 
 type W = World3d<object, 'solids'>;
@@ -89,6 +89,14 @@ describe('axis handles', () => {
     const tip = r.move.handles(r.vp).find((h) => h.axis === 'x')!.head[0];
     expect(r.move.handleAt(tip)).toMatchObject({ kind: 'move3d.axis:x', strength: 'exclusive', targetIds: [r.ids[0]] });
     expect(r.move.handleAt({ x: tip.x + 200, y: tip.y + 200 })).toBeNull();
+  });
+
+  it('takes a press just outside a wide head', () => {
+    const wide: AxisHandle = {
+      axis: 'x', from: { x: 0, y: 0 }, to: { x: 50, y: 0 }, color: '',
+      head: [{ x: 80, y: 0 }, { x: 50, y: 12 }, { x: 50, y: -12 }],
+    };
+    expect(axisHandleAt([wide], { x: 49, y: 13 })).toBe(wide);
   });
 
   it('has none with nothing selected', () => {

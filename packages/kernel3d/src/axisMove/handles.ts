@@ -113,7 +113,12 @@ export function axisHandleAt(handles: readonly AxisHandle[], point: Point, hitPx
   for (const h of handles) {
     const [tip, b1, b2] = h.head;
     const onHead = polygonContainsPoint([tip.x, tip.y, b1.x, b1.y, b2.x, b2.y], point.x, point.y);
-    const d = onHead ? 0 : pointSegmentDistance(point.x, point.y, h.from.x, h.from.y, tip.x, tip.y);
+    const d = onHead ? 0 : Math.min(
+      pointSegmentDistance(point.x, point.y, h.from.x, h.from.y, tip.x, tip.y),
+      pointSegmentDistance(point.x, point.y, tip.x, tip.y, b1.x, b1.y),
+      pointSegmentDistance(point.x, point.y, b1.x, b1.y, b2.x, b2.y),
+      pointSegmentDistance(point.x, point.y, b2.x, b2.y, tip.x, tip.y),
+    );
     if (d <= bestD) {
       best = h;
       bestD = d;
