@@ -127,6 +127,35 @@ describe('the lab’s menu bar', () => {
     expect(onActivate).toHaveBeenCalledTimes(1);
   });
 
+  it('lists a header menu as a submenu of the Lab menu, and runs its rows', async () => {
+    const run = vi.fn();
+    const labChrome: LabContribution[] = [
+      {
+        id: 'x-tools',
+        region: 'header',
+        item: {
+          kind: 'menu',
+          label: 'Tools',
+          entries: () => [
+            { kind: 'item', key: 'one', label: 'One', run },
+            { kind: 'separator', key: 'sep' },
+            {
+              kind: 'submenu',
+              key: 'more',
+              label: 'More',
+              entries: [{ kind: 'item', key: 'two', label: 'Two', run: () => run('two') }],
+            },
+          ],
+        },
+      },
+    ];
+    await mount({ labChrome });
+    await open('Lab');
+    await press(row('Tools'));
+    await press(row('One'));
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it('opens a declared menu by its access letter, with focus in the menu bar', async () => {
     const schema = pref.group('', {
       tools: {

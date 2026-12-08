@@ -2,7 +2,10 @@ import { isPrefLeaf, type PrefGroup, type PrefLeaf, pref } from '@weasel-js/pref
 import { mergeMenuDefs } from '@weasel-js/routing';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
 import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
-import { type LabContribution, labItemCommandId } from '../chrome/labTypes';
+import type { MenuEntry } from '@weasel-js/menu';
+import { setOwn } from '@weasel-js/registry';
+import { headerMenuEntries, labMenuEntryCommandId } from '../chrome/headerMenuEntries';
+import { type LabChromeContext, type LabContribution, labItemCommandId } from '../chrome/labTypes';
 import { groupsOf } from '../chrome/regions/groupsOf';
 import type { InstrumentList } from '../instrument/types';
 import { MODES } from './labModes';
@@ -29,6 +32,9 @@ export interface LabMenuBarInput {
   declared?: PrefGroup;
   /** End the Lab menu with the shortcut sheet's row. */
   shortcuts?: boolean;
+  /** What a header menu whose entries are a function of the lab reads them with. Without it, such a menu has
+   *  no rows in the Lab menu. */
+  ctx?: LabChromeContext;
 }
 
 const isMenu = (node: PrefLeaf | PrefGroup | undefined): node is PrefGroup =>
@@ -43,26 +49,57 @@ function addRows(instruments: InstrumentList): PrefLeaf | PrefGroup {
   return pref.group('Add trial', rows, { as: 'menu' });
 }
 
+/** A header menu's rows as a schema: each row that runs something names the command `LabCommands` registers
+ *  for it, a submenu is a menu of its own, and a separator starts a new section. */
+function menuRows(id: string, entries: readonly MenuEntry[], keys: readonly string[]): Children {
+  const sections: Children[] = [{}];
+  for (const e of entries) {
+    const at = sections[sections.length - 1]!;
+    if (e.kind === 'separator') sections.push({});
+    else if (e.kind === 'item')
+      setOwn(at, e.key, pref.action(labMenuEntryCommandId(id, [...keys, e.key])));
+    else if (e.kind === 'submenu') {
+      const rows = menuRows(id, e.entries, [...keys, e.key]);
+      if (Object.keys(rows).length > 0)
+        setOwn(at, e.key, pref.group(e.label, rows, { as: 'menu' }));
+    }
+  }
+  const filled = sections.filter((rows) => Object.keys(rows).length > 0);
+  if (filled.length <= 1) return filled[0] ?? {};
+  return Object.fromEntries(filled.map((rows, n) => [`~part${n}`, pref.group('', rows)]));
+}
+
 /** One section per run the header draws, in the header's order: a group, or an ungrouped item. */
-function itemSections(contributions: readonly LabContribution[]): Children {
-  const header = contributions.filter((c) => c.region === 'header');
+function itemSections(contributions: readonly LabContribution[], ctx?: LabChromeContext): Children {
+  const header = contributions.filter(
+    (c): c is LabContribution & { region: 'header' } => c.region === 'header',
+  );
   const sections: Children = {};
   groupsOf(header).forEach((g, n) => {
     const rows: Children = {};
     for (const c of g.entries) {
-      if (c.item) rows[`c-${c.id}`] = pref.action(labItemCommandId(c.id));
+      if (!c.item) continue;
+      if (c.item.kind !== 'menu') {
+        rows[`c-${c.id}`] = pref.action(labItemCommandId(c.id));
+        continue;
+      }
+      const entries = ctx ? headerMenuEntries(c.item, ctx) : c.item.entries;
+      if (typeof entries === 'function') continue;
+      const menu = menuRows(c.id, entries, []);
+      if (Object.keys(menu).length > 0)
+        rows[`c-${c.id}`] = pref.group(c.item.label, menu, { as: 'menu' });
     }
     if (Object.keys(rows).length > 0) sections[`s${n}`] = pref.group('', rows);
   });
   return sections;
 }
 
-function labMenu({ instruments, addTrial, header, shortcuts }: LabMenuBarInput): PrefGroup {
+function labMenu({ instruments, addTrial, header, shortcuts, ctx }: LabMenuBarInput): PrefGroup {
   const children: Children = addTrial ? { add: addRows(instruments) } : {};
   const help: Children = shortcuts
     ? { help: pref.group('', { shortcuts: pref.action(SHORTCUT_SHEET_ID) }) }
     : {};
-  return pref.group('Lab', { ...children, ...itemSections(header), ...help }, { as: 'menu' });
+  return pref.group('Lab', { ...children, ...itemSections(header, ctx), ...help }, { as: 'menu' });
 }
 
 function viewMenu(zoom: boolean, marks: boolean): PrefGroup {
