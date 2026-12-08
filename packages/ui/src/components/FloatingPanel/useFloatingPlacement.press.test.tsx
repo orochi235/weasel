@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloatingPlacement } from 'windease';
 import { useFloatingPlacement } from './useFloatingPlacement';
@@ -63,5 +64,28 @@ describe('a press whose panel goes before it becomes a drag', () => {
     fireEvent.pointerUp(document, { pointerId: 1, clientX: 200, clientY: 180 });
     expect(onChange).not.toHaveBeenCalled();
     expect((container.querySelector('[data-panel="b"]') as HTMLElement).style.left).toBe('12px');
+  });
+});
+
+describe('a press that React bubbles to the panel from outside it', () => {
+  function WithPortal({ children, onChange }: { children: ReactNode; onChange: (next: FloatingPlacement) => void }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const { style, startDrag } = useFloatingPlacement({ panelRef: ref, placement: HOME, onPlacementChange: onChange });
+    return <div data-panel="" onPointerDown={startDrag} ref={ref} style={style}>{children}</div>;
+  }
+
+  it('leaves a press on a control in a portal rendered from inside the panel alone', () => {
+    const onChange = vi.fn();
+    const onDown = vi.fn();
+    const { getByRole } = render(
+      <div data-host="" onPointerDown={onDown}>
+        <WithPortal onChange={onChange}>{createPortal(<button type="button">pick</button>, document.body)}</WithPortal>
+      </div>,
+    );
+    fireEvent.pointerDown(getByRole('button'), { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { ...pointer, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 200, clientY: 180 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onDown).toHaveBeenCalledTimes(1);
   });
 });

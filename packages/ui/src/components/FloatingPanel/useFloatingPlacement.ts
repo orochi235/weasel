@@ -107,7 +107,10 @@ export function useFloatingPlacement({
   });
 
   const startDrag = (e: ReactPointerEvent): void => {
-    if (!isPrimaryPress(e) || isInteractive(e, e.currentTarget as Element)) return;
+    const panel = e.currentTarget as Element;
+    // React bubbles a press in a portal rendered from inside the panel to it, though it landed elsewhere on the page.
+    if (!panel.contains(e.target as Node)) return;
+    if (!isPrimaryPress(e) || isInteractive(e, panel)) return;
     // The canvas stack underneath owns pan/zoom on the same pointer events.
     e.stopPropagation();
     drag.current?.handle.cancel();
