@@ -12,6 +12,10 @@ interface Parts { pose: unknown; data: unknown; field: unknown }
 /** What a node held before a draft wrote over it, part by part, and what the last draft left it holding. */
 interface Held { before: Parts; left?: Parts }
 
+/** A leaf's edit in flight: the nodes its first draft targeted, which its later drafts and its commit keep to
+ *  whatever the selection does meanwhile, and what each held before it. */
+interface Edit { ids: readonly NodeId[]; held: Map<NodeId, Held> }
+
 const PARTS = ['pose', 'data', 'field'] as const;
 
 /** The writes of one panel over `scene`. Keep one per panel: it holds what the drafts in flight wrote over. */
@@ -19,8 +23,17 @@ export function leafWrites<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   settleOf: SettleOf = NO_SETTLE,
 ): LeafWrites {
-  // By leaf path: what each node held before the first draft of the edit in flight.
-  const drafted = new Map<string, Map<NodeId, Held>>();
+  // By leaf path: the edit in flight.
+  const drafted = new Map<string, Edit>();
+
+  // A node deleted mid-edit has nothing to put back, and its id is kept no longer.
+  const prune = (): void => {
+    for (const [path, edit] of drafted) {
+      for (const id of edit.held.keys()) if (!scene.get(id)) edit.held.delete(id);
+      if (edit.held.size === 0) drafted.delete(path);
+      else edit.ids = edit.ids.filter((id) => scene.get(id) !== undefined);
+    }
+  };
 
   const partsOf = (id: NodeId, head: string | undefined): Parts | null => {
     const node = scene.get(id);
@@ -40,17 +53,18 @@ export function leafWrites<TData, TLayer extends string, TPose>(
   };
 
   const restore = (leaf: PanelLeaf): void => {
-    const before = drafted.get(leaf.path);
-    if (!before) return;
+    const edit = drafted.get(leaf.path);
+    if (!edit) return;
     drafted.delete(leaf.path);
     const head = leaf.path.split('.')[0];
     scene.untracked(() => {
-      for (const [id, held] of before) putBack(id, head, held);
+      for (const [id, held] of edit.held) putBack(id, head, held);
     });
   };
 
   return {
     reset: (selection, leaves, label) => {
+      prune();
       const ids = selection.current.map(asNodeId);
       const due = leaves.filter(writable);
       for (const leaf of due) restore(leaf);
@@ -60,16 +74,19 @@ export function leafWrites<TData, TLayer extends string, TPose>(
     },
     cancel: restore,
     commit: (selection, leaf, next) => {
+      prune();
+      const ids = drafted.get(leaf.path)?.ids ?? selection.current.map(asNodeId);
       // A batch records a write from what the document holds, so the drafts come out first.
       restore(leaf);
-      commitLeaf(scene, selection.current.map(asNodeId), leaf, next, settleOf);
+      commitLeaf(scene, ids, leaf, next, settleOf);
     },
     draft: (selection, leaf, next) => {
       if (!writable(leaf)) return;
-      const ids = selection.current.map(asNodeId);
+      prune();
       const head = leaf.path.split('.')[0];
-      const before = drafted.get(leaf.path) ?? new Map<NodeId, Held>();
-      drafted.set(leaf.path, before);
+      const edit = drafted.get(leaf.path) ?? { ids: selection.current.map(asNodeId), held: new Map<NodeId, Held>() };
+      drafted.set(leaf.path, edit);
+      const { ids, held: before } = edit;
       for (const id of ids) {
         const at = partsOf(id, head);
         if (!at) continue;

@@ -81,6 +81,37 @@ describe('leafWrites', () => {
     }
   });
 
+  it('keeps an edit on the nodes its first draft targeted when the selection changes mid-edit', () => {
+    const { scene, pose } = setup();
+    scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'default', pose: { x: 0, opacity: 0.2 }, data: { kind: 'thing' } });
+    const selection = { current: [asNodeId('a')] };
+    const w = leafWrites(scene);
+    const before = scene.historyEntries().length;
+    w.draft(selection, leaf, () => 0.7);
+    selection.current = [asNodeId('b')];
+    w.draft(selection, leaf, () => 0.8);
+    w.commit(selection, leaf, () => 0.9);
+    expect([pose().opacity, scene.get(asNodeId('b'))!.pose.opacity]).toEqual([0.9, 0.2]);
+    expect(scene.historyEntries()).toHaveLength(before + 1);
+    // The edit ended, so the next one goes to the selection again.
+    w.commit(selection, leaf, () => 0.1);
+    expect(scene.get(asNodeId('b'))!.pose.opacity).toBe(0.1);
+  });
+
+  it('forgets a node deleted while its edit was in flight', () => {
+    const { scene, selection } = setup();
+    scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'default', pose: { x: 0, opacity: 0.2 }, data: { kind: 'thing' } });
+    const w = leafWrites(scene);
+    w.draft(selection, leaf, () => 0.7);
+    scene.batch('Delete', () => scene.remove(asNodeId('a')));
+    const b = { current: [asNodeId('b')] };
+    w.draft(b, leaf, () => 0.6);
+    // With its one node gone, the edit was dropped, so this draft starts one of its own on b.
+    expect(scene.get(asNodeId('b'))!.pose.opacity).toBe(0.6);
+    w.cancel!(leaf);
+    expect(scene.get(asNodeId('b'))!.pose.opacity).toBe(0.2);
+  });
+
   it('undoes a committed edit to where it began, before its drafts', () => {
     const { scene, selection, pose } = setup();
     const w = leafWrites(scene);
