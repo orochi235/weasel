@@ -2,6 +2,6 @@
 '@weasel-js/routing': patch
 ---
 
-A Ctrl+Alt `over` shortcut on a canvas the pointer is over hears an AltGr character typed while another canvas holds the keys, though a keymap is open on the first.
+A Ctrl+Alt `over` shortcut hears an AltGr character typed over its canvas while another canvas holds the keys. That holds though a keymap is open on the first canvas.
 
 <!-- entry: fix -->
