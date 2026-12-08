@@ -90,20 +90,28 @@ export function fillConfigDefaults<T>(stored: unknown, defaults: T): T {
 }
 
 /** A node in a resolved schema tree, by dotted path: a group's key and an
- *  object leaf's field key are segments, a section's key is not. Structural
- *  rather than `isPrefLeaf` so this stays free of a runtime import. */
+ *  object leaf's field key are segments, a section's key is not, so a node a
+ *  section holds is found under the key of its own. Structural rather than
+ *  `isPrefLeaf` so this stays free of a runtime import. */
 export function schemaNodeAt(group: PrefGroup, path: string): PrefLeaf | PrefGroup | undefined {
   let node: PrefLeaf | PrefGroup | undefined = group;
   for (const segment of path.split('.')) {
     if (node === undefined || !('children' in node)) return undefined;
-    const next: PrefLeaf | PrefGroup | PrefSection | undefined = Object.hasOwn(
-      node.children,
-      segment,
-    )
-      ? node.children[segment]
-      : undefined;
-    if (next !== undefined && 'members' in next) return undefined;
-    node = next;
+    node = childAt(node.children, segment);
   }
   return node;
+}
+
+type SchemaChildren = Record<string, PrefLeaf | PrefGroup | PrefSection>;
+
+/** The node keyed `key` among `children`, or among the members of a section there, at any depth. */
+function childAt(children: SchemaChildren, key: string): PrefLeaf | PrefGroup | undefined {
+  const own = ownAt(children, key) as PrefLeaf | PrefGroup | PrefSection | undefined;
+  if (own !== undefined && !('members' in own)) return own;
+  for (const child of Object.values(children)) {
+    if (!('members' in child)) continue;
+    const found = childAt(child.members as SchemaChildren, key);
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }

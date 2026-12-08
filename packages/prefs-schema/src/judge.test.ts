@@ -295,3 +295,21 @@ describe('an entry a list does not hold', () => {
     expect(holds({ items: ['on'] })).toBe(true);
   });
 });
+
+describe('an encoded leaf holding nothing', () => {
+  const grid = {
+    kind: 'boolean', name: 'Grid', description: '', default: true,
+    encoding: { read: (stored: unknown) => stored === undefined || stored === 'on', write: (on: boolean) => (on ? 'on' : 'off') },
+  } as unknown as PrefLeaf;
+  const root: PrefGroup = { name: '', children: { grid } };
+
+  it('reads as on to a condition, as its encoding reads nothing stored', () => {
+    expect(prefJudge(root, prefReader(root, {}))({ path: 'grid', is: true }, 'showIf')).toBe(true);
+    expect(prefJudge(root, prefReader(root, { grid: 'off' }))({ path: 'grid', is: true }, 'showIf')).toBe(false);
+  });
+
+  it('reads the same through a schema drawn over', () => {
+    const own: PrefGroup = { name: '', children: { angle: num('Angle') } };
+    expect(prefJudge(own, prefReader(own, {}, root), undefined, root)({ path: 'grid', is: true }, 'showIf')).toBe(true);
+  });
+});

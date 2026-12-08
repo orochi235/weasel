@@ -2,6 +2,7 @@ import {
   applyPrefConditions,
   applyPrefEntryConditions,
   createAliasTargets,
+  isPrefLeaf,
   type PrefAction,
   type PrefAlias,
   type PrefAliasTargets,
@@ -10,21 +11,22 @@ import {
   type PrefLeaf,
   type PrefSection,
   type PrefStatus,
+  prefConditionInGroup,
   prefJudge,
   prefLeafAt,
   prefReader,
-  prefSchemaHolding,
   prefStatusAt,
   prefStatusUnder,
   ROOT_PREF_STATUS,
+  resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
-import { configValueAt, schemaNodeAt } from './path';
+import { ownAt, schemaNodeAt, setOwn } from './path';
 import type { ConfigEntry, ResolvedConfig } from './types';
 
 /**
  * The schema a panel's aliases point into, as its conditions leave it:
- * `over`, or the panel's own. A config holds a value for every leaf of its
- * own schema and none for another's, so `over` is read with its defaults.
+ * `over`, or the panel's own. Each is read as a form over it reads `config`:
+ * a value it does not hold, `over`'s every value included, as its leaf's default.
  */
 export function aliasTargetsOf(
   resolved: ResolvedConfig,
@@ -32,31 +34,22 @@ export function aliasTargetsOf(
   over?: PrefGroup | PrefSection,
 ): PrefAliasTargets {
   const of = over ?? resolved.group;
-  const read = over ? prefReader(over, config) : (at: string): unknown => configValueAt(config, at);
+  const read = prefReader(of, config);
   return createAliasTargets(of, (entry) => prefJudge(of, read, entry), { showHidden: true });
 }
 
 /**
- * Reads a value a condition of a panel's own schema names: what `config`
- * holds, and for a path only `over` holds, that leaf's default where
- * `config` holds nothing.
+ * Reads a value a condition of a panel's own schema names, as a form over
+ * that schema reads `config`: where `config` holds nothing, the default of the
+ * leaf there, a field of an object or an entry of a list included, and for a
+ * path only `over` holds, that leaf's.
  */
 export function conditionReader(
   resolved: ResolvedConfig,
   config: Record<string, unknown>,
   over: PrefGroup | PrefSection | undefined,
 ): (at: string) => unknown {
-  return readerOver(resolved.group, config, over);
-}
-
-function readerOver(
-  group: PrefGroup | PrefSection,
-  config: Record<string, unknown>,
-  over: PrefGroup | PrefSection | undefined,
-): (at: string) => unknown {
-  const beyond = over && prefReader(over, config);
-  return (at) =>
-    beyond && prefSchemaHolding(group, at, over) === over ? beyond(at) : configValueAt(config, at);
+  return prefReader(resolved.group, config, over);
 }
 
 /**
@@ -69,8 +62,9 @@ function statusAt(
   resolved: ResolvedConfig,
   path: string,
   config: Record<string, unknown>,
-  over?: PrefGroup | PrefSection,
+  overGiven?: PrefGroup | PrefSection,
 ): PrefStatus {
+  const over = overGiven ?? resolved.over;
   const targets = aliasTargetsOf(resolved, config, over);
   const data = prefStatusAt(
     resolved.group,
@@ -100,7 +94,8 @@ function statusAt(
  * holds, as a condition or a function, and so does that of every group above
  * it. `hidden` is the node's own static flag. Both are presentational — a
  * hidden leaf keeps its value and the instrument still reads it. `over` is
- * the schema the panel's aliases point into, where that is not its own.
+ * the schema the panel's aliases point into, where that is not its own:
+ * `resolved.over` where none is given, as for every helper here.
  */
 export function isRowVisible(
   resolved: ResolvedConfig,
@@ -131,15 +126,19 @@ export function isRowEnabled(
 /**
  * Whether the action at a dotted path is drawn pressed: it has an `activeIf`,
  * and that holds. `over` is the schema the panel is drawn over, which the
- * condition may read a setting of.
+ * condition may read a setting of, and where an alias's target action sits.
  */
 export function isRowActive(
   resolved: ResolvedConfig,
   path: string,
   config: Record<string, unknown>,
-  over?: PrefGroup | PrefSection,
+  overGiven?: PrefGroup | PrefSection,
 ): boolean {
-  const leaf = prefLeafAt(resolved.group, path);
+  const over = overGiven ?? resolved.over;
+  const leaf = prefLeafAt(resolvePrefGroupConditions(resolved.group), path);
+  // A path the panel's own schema holds no leaf at is an alias's target in `over`.
+  if (leaf === undefined && over !== undefined)
+    return aliasTargetsOf(resolved, config, over).activeAt(path);
   const { activeIf } = (leaf ?? {}) as Partial<PrefAction>;
   if (leaf?.kind !== 'action' || activeIf === undefined) return false;
   return prefJudge(
@@ -165,15 +164,18 @@ export function conditionedLeaf(
   path: string,
   leaf: PrefLeaf,
   config: Record<string, unknown>,
-  over?: PrefGroup | PrefSection,
+  overGiven?: PrefGroup | PrefSection,
 ): {
   leaf: PrefLeaf;
   disabledAt: (at: string) => boolean;
   entryAt: (item: PrefLeaf, at: string, value: unknown) => PrefEntryApplied;
 } {
+  const over = overGiven ?? resolved.over;
   const read = conditionReader(resolved, config, over);
   const judge = prefJudge(resolved.group, read, undefined, over);
-  const { shown, disabled } = applyPrefConditions(resolved.group, judge, { keepEmpty: true });
+  const { shown, disabled } = applyPrefConditions(withRowShown(resolved.group, path), judge, {
+    keepEmpty: true,
+  });
   const drawn = shown === null ? undefined : prefLeafAt(shown, path);
   // An alias draws its target under its own name, which the tree does not hold.
   const own =
@@ -186,21 +188,44 @@ export function conditionedLeaf(
   };
 }
 
+/** `group` with no `showIf` on the leaf at `path` or a group above it: an open dialog keeps its own leaf drawn while
+ *  its draft turns off the condition its row is shown by, and applies every condition inside it. */
+function withRowShown(group: PrefGroup, path: string): PrefGroup {
+  const [key, ...rest] = path.split('.');
+  const { showIf: _showIf, ...node } = group;
+  if (key === undefined || !Object.hasOwn(group.children, key)) return node;
+  const child = ownAt(group.children, key) as PrefLeaf | PrefGroup;
+  let next: PrefLeaf | PrefGroup = child;
+  if (isPrefLeaf(child)) {
+    const { showIf: _leafShowIf, ...leaf } = child;
+    next = leaf as PrefLeaf;
+  } else if (rest.length > 0) next = withRowShown(child, rest.join('.'));
+  const children = { ...group.children };
+  setOwn(children, key, next);
+  return { ...node, children };
+}
+
 /**
  * Whether a node met on a walk of a schema's own shape is drawn by its own
  * `showIf`, as a condition or a function. It answers for the node alone: a
  * walk that skips what is under a node not shown counts the nesting. `schema`
  * is that schema resolved, which a condition reads each leaf's `encoding` from.
  * `over` is the schema it was drawn over, whose defaults a condition reads where
- * `config` holds nothing.
+ * `config` holds nothing. `path` is the node's own dotted path, which a test
+ * reading from its group (`from: 'group'`) is read against, as the panel reads it.
  */
 export function isConfigNodeShown(
   entry: ConfigEntry,
   config: Record<string, unknown>,
   schema: PrefGroup | PrefSection,
   over?: PrefGroup | PrefSection,
+  path = '',
 ): boolean {
-  const judge = prefJudge(schema, readerOver(schema, config, over), undefined, over);
-  if (!prefStatusUnder(ROOT_PREF_STATUS, entry.annotations, judge).shown) return false;
+  const judge = prefJudge(schema, prefReader(schema, config, over), undefined, over);
+  const { showIf } = entry.annotations;
+  // A group's own tests read from the group itself, a leaf's from the group it sits in.
+  const group = 'children' in entry ? path : path.slice(0, Math.max(0, path.lastIndexOf('.')));
+  const own = showIf === undefined ? {} : { showIf: prefConditionInGroup(showIf, group) };
+  if (!prefStatusUnder(ROOT_PREF_STATUS, own, judge).shown) return false;
   return entry.options.showIf?.(config) ?? true;
 }

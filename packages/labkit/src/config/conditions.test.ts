@@ -1,6 +1,6 @@
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it, vi } from 'vitest';
-import { f } from './builder';
+import { f, isConfigBranch } from './builder';
 import { resolveConfigSchema } from './resolve';
 import { isConfigNodeShown, isRowEnabled, isRowVisible } from './visible';
 
@@ -151,6 +151,26 @@ describe('isConfigNodeShown', () => {
     expect(isConfigNodeShown(seed, { mode: 'column' }, group)).toBe(false);
     expect(isConfigNodeShown(grid, { mode: 'column' }, group)).toBe(false);
     expect(isConfigNodeShown(showGrid, {}, group)).toBe(true);
+  });
+
+  it("reads a test from the node's group against the path it is given, as the panel does", () => {
+    const grouped = f.schema({
+      tools: f.group({
+        armed: f.boolean(true),
+        aim: f.number(0).showIf({ from: 'group', path: 'armed' }),
+      }),
+    });
+    const { group } = resolveConfigSchema(grouped, []);
+    const { tools } = grouped.nodes;
+    if (tools === undefined || !isConfigBranch(tools)) throw new Error('tools is a group');
+    const aim = tools.children.aim;
+    if (aim === undefined) throw new Error('aim is a leaf of tools');
+    expect(isConfigNodeShown(aim, { tools: { armed: true } }, group, undefined, 'tools.aim')).toBe(
+      true,
+    );
+    expect(isConfigNodeShown(aim, { tools: { armed: false } }, group, undefined, 'tools.aim')).toBe(
+      false,
+    );
   });
 });
 

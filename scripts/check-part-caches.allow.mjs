@@ -80,7 +80,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/labkit/src/state/trialRestarts.ts', 'the emit reads it without making it'],
   ['packages/labkit/src/trial/watch3d.ts', ['set from what a wrapped WebGPU call returns, and read in another wrapper without being made', 2]],
   ['packages/prefs/src/usePrefsStore.ts', 'read without being made'],
-  ['packages/prefs-schema/src/judge.ts', 'set by prefReader to the reader over its second schema, from its own closure, and read without being made'],
+  ['packages/prefs-schema/src/judge.ts', ['set by prefReader to the reader over its second schema and to the reader taking stored forms, from its own closures, and read without being made', 2]],
   ['packages/react/src/testing/leakProbe.ts', 'set from the registration\'s target, and read without being made'],
   ['packages/routing/src/interactions/actions/ActionsProvider.tsx', 'set from a constructor and read elsewhere as a lookup'],
   ['packages/routing/src/interactions/actions/depNode.ts', ['set when a registry is made, from its arguments, and read elsewhere as a lookup', 2]],

@@ -36,4 +36,52 @@ describe('isRowActive', () => {
     expect(isRowActive(resolved, 'plain', { armed: true })).toBe(false);
     expect(isRowActive(resolved, 'armed', { armed: true })).toBe(false);
   });
+
+  it("reads a test written from the action's group in that group", () => {
+    const tools = {
+      name: 'Tools',
+      children: {
+        armed: { kind: 'boolean', name: 'Armed', description: '', default: false } as PrefLeaf,
+        fire: {
+          kind: 'action',
+          name: 'Fire',
+          description: '',
+          default: undefined,
+          run: () => {},
+          activeIf: { from: 'group', path: 'armed' },
+        } as PrefLeaf,
+      },
+    };
+    const withGroup = {
+      group: { name: 'Lab', children: { tools } },
+      sections: [],
+      showIf: new Map(),
+      renderers: {},
+      dialogs: {},
+    };
+    expect(isRowActive(withGroup, 'tools.fire', { tools: { armed: true } })).toBe(true);
+    expect(isRowActive(withGroup, 'tools.fire', { tools: { armed: false }, armed: true })).toBe(
+      false,
+    );
+  });
+
+  it("asks the schema drawn over for an alias's target action", () => {
+    const over = {
+      name: 'Preferences',
+      children: {
+        grid: { kind: 'boolean', name: 'Grid', description: '', default: true } as PrefLeaf,
+        snap: {
+          kind: 'action',
+          name: 'Snap',
+          description: '',
+          default: undefined,
+          run: () => {},
+          activeIf: { path: 'grid' },
+        } as PrefLeaf,
+      },
+    };
+    const aliased = resolveConfigSchema(f.schema({ shortcut: f.alias('snap') }, { over }));
+    expect(isRowActive(aliased, 'snap', {}, over)).toBe(true);
+    expect(isRowActive(aliased, 'snap', { grid: false }, over)).toBe(false);
+  });
 });

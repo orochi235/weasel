@@ -39,4 +39,13 @@ describe('visibility over another schema', () => {
     const entry = schema.nodes.angle!;
     expect(isConfigNodeShown(entry, config, resolved.group, over)).toBe(true);
   });
+
+  it('reads `over` from the resolved schema where none is given', () => {
+    const schema = f.schema(
+      { angle: f.number(0).showIf({ path: 'view.grid', is: true }) },
+      { over },
+    );
+    const resolved = resolveConfigSchema(schema);
+    expect(isRowVisible(resolved, 'angle', { angle: 0 })).toBe(true);
+  });
 });

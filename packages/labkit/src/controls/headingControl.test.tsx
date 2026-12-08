@@ -11,12 +11,15 @@ describe('stutters', () => {
     ['Surface', 'surface'],
     ['Pumping', 'Pump'],
     ['Pump', 'Pumping'],
+    ['Snap', 'Snapping'],
+    ['Scale', 'Scaling'],
   ])('%s over %s', (heading, label) => expect(stutters(heading, label)).toBe(true));
 
   it.each([
     ['Rubber', 'Rubber width'],
     ['Cut', 'Passes'],
     ['Look', 'Lo'],
+    ['Art', 'Article'],
     ['', ''],
   ])('not %s over %s', (heading, label) => expect(stutters(heading, label)).toBe(false));
 });

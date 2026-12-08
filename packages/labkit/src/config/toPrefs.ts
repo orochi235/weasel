@@ -4,21 +4,24 @@ import {
   type PrefLeaf,
   type PrefObject,
   type PrefSection,
+  resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
 import { entryAt } from './drawsOwn';
 import { setOwn } from './path';
+import { isEncodedLeaf } from './storedDefault';
 import type { ResolvedConfig, SectionSpec } from './types';
 
 /** What a section keeps that a `PrefSection` has no field for. */
 const SECTION_EXTRAS = ['collapsed', 'layout', 'pack', 'className'] as const;
 
-/** A section label as a member key no sibling holds. A section's key is no part of any path. */
+/** A section label as a member key no sibling holds. A section's key is no part of any path. An object lists an
+ *  integer key ahead of every other, so a label of digits alone is kept from becoming one. */
 function claimSlug(label: string, taken: Set<string>): string {
-  const base =
-    label
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'section';
+  const slug = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const base = slug === '' ? 'section' : /^\d+$/.test(slug) ? `section-${slug}` : slug;
   let key = base;
   for (let n = 2; taken.has(key); n += 1) key = `${base}-${n}`;
   taken.add(key);
@@ -52,12 +55,14 @@ function leafOf(resolved: ResolvedConfig, leaf: PrefLeaf, path: string): PrefLea
   );
 }
 
-/** Every value under `members` as a record, which is the `default` an `object` leaf holds. */
+/** Every value under `members` as a record, which is the `default` an `object` leaf holds: an encoded leaf's
+ *  absent, as holding nothing is what reads as its default. */
 function defaultsOf(members: PrefSection['members']): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(members)) {
-    if (isPrefLeaf(child)) setOwn(out, key, child.default);
-    else for (const [k, v] of Object.entries(defaultsOf(child.members))) setOwn(out, k, v);
+    if (!isPrefLeaf(child)) {
+      for (const [k, v] of Object.entries(defaultsOf(child.members))) setOwn(out, k, v);
+    } else if (!isEncodedLeaf(child)) setOwn(out, key, child.default);
   }
   return out;
 }
@@ -143,7 +148,10 @@ function membersOf(
  * `dialog`, `showWhen`, `enableWhen` and `validate`). The root's `admits` rides on the section returned.
  */
 export function prefsFromConfig(resolved: ResolvedConfig): PrefSection {
-  const out = { name: resolved.group.name, members: membersOf(resolved, resolved.group, '') };
+  // A group becomes an object leaf, whose fields read a test from the group the leaf sits in, so each test reads
+  // from the root before the group changes form.
+  const group = resolvePrefGroupConditions(resolved.group);
+  const out = { name: group.name, members: membersOf(resolved, group, '') };
   const { admits } = resolved.group;
   return (admits?.length ? { ...out, admits } : out) as PrefSection;
 }

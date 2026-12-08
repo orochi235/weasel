@@ -10,6 +10,7 @@ import { configFromPrefs } from './fromPrefs';
 import { resolveConfigSchema } from './resolve';
 import { prefsFromConfig } from './toPrefs';
 import type { LeafRenderer } from './types';
+import { isRowVisible } from './visible';
 
 const swatch: LeafRenderer = () => null;
 const listBody: LeafRenderer = () => null;
@@ -72,6 +73,82 @@ describe('prefsFromConfig', () => {
     expect(out.group).toEqual({ as: 'bar', lead: 'icon' });
     const again = resolveConfigSchema(configFromPrefs(prefsFromConfig(bar)), []);
     expect(again.group).toEqual(bar.group);
+  });
+});
+
+describe('a section titled with digits alone', () => {
+  it('keeps its place among the rows on export', () => {
+    const dated = resolveConfigSchema(
+      f.schema({ name: f.string(''), year: f.number(0).section('2026') }),
+      [],
+    );
+    const out = prefsFromConfig(dated);
+    expect(Object.keys(out.members)).toEqual(['name', 'section-2026']);
+    expect((out.members['section-2026'] as PrefSection).name).toBe('2026');
+  });
+});
+
+describe('an exported group holding an encoded leaf', () => {
+  it('leaves that leaf out of the default, as holding nothing reads as its default', () => {
+    const door = {
+      kind: 'boolean',
+      name: 'Open',
+      description: '',
+      default: false,
+      encoding: {
+        read: (stored: unknown) => stored === 'open',
+        write: (on: boolean) => (on ? 'open' : 'closed'),
+      },
+    } as PrefLeaf;
+    const width = { kind: 'number', name: 'Width', description: '', default: 2 } as PrefLeaf;
+    const out = prefsFromConfig({
+      group: { name: '', children: { door: { name: 'Door', children: { open: door, width } } } },
+      sections: [],
+      showIf: new Map(),
+      renderers: {},
+      dialogs: {},
+    });
+    expect((out.members.door as PrefLeaf).default).toEqual({ width: 2 });
+  });
+});
+
+describe('an exported group whose rows read from the group', () => {
+  it('reads back reading the same settings', () => {
+    const grid = resolveConfigSchema(
+      f.schema({
+        grid: f.group({
+          enabled: f.boolean(true),
+          size: f.number(8).showIf({ from: 'group', path: 'enabled' }),
+        }),
+      }),
+      [],
+    );
+    const again = resolveConfigSchema(configFromPrefs(prefsFromConfig(grid)), []);
+    expect(isRowVisible(again, 'grid.size', { grid: { enabled: true, size: 8 } })).toBe(true);
+    expect(isRowVisible(again, 'grid.size', { grid: { enabled: false, size: 8 } })).toBe(false);
+  });
+});
+
+describe('a schema drawn over another, exported and read back', () => {
+  it('reads the settings of the schema given as `over` again', () => {
+    const over = {
+      name: 'Preferences',
+      children: {
+        view: {
+          name: 'View',
+          children: {
+            grid: { kind: 'boolean', name: 'Grid', description: '', default: true } as PrefLeaf,
+          },
+        },
+      },
+    };
+    const drawn = resolveConfigSchema(
+      f.schema({ angle: f.number(0).showIf({ path: 'view.grid', is: true }) }, { over }),
+      [],
+    );
+    const again = resolveConfigSchema(configFromPrefs(prefsFromConfig(drawn), { over }), []);
+    expect(again.over).toBe(over);
+    expect(isRowVisible(again, 'angle', { angle: 0 })).toBe(true);
   });
 });
 

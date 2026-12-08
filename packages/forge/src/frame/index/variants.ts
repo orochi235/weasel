@@ -34,7 +34,7 @@ export function variantRows(schema: ConfigSchema<unknown>): VariantRow[] {
     for (const [key, entry] of Object.entries(shape)) {
       if (rows.length >= MAX_ROWS) return;
       const path = at === '' ? key : `${at}.${key}`;
-      if (!isConfigNodeShown(entry, defaults, group, over)) continue;
+      if (!isConfigNodeShown(entry, defaults, group, over, path)) continue;
       if (isConfigBranch(entry)) {
         walk(entry.children, path);
         continue;

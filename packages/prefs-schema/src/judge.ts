@@ -50,11 +50,14 @@ function entryValue({ item, value }: PrefEntry, path: string, read: Read): unkno
  * that reads from the entry (`from: 'item'`) reads `entry`, and finds nothing
  * held where none is given. `over` is the schema `schema` is drawn over: a
  * path no leaf of `schema` holds is compared as the leaf of `over` there
- * shows it.
+ * shows it. Given a reader {@link prefReader} made, it reads an encoded leaf
+ * holding nothing as holding nothing, which the leaf's encoding reads as its
+ * default, rather than as that default already decoded.
  */
 export function prefJudge(
-  schema: PrefGroup | PrefSection, read: (path: string) => unknown, entry?: PrefEntry, over?: PrefGroup | PrefSection,
+  schema: PrefGroup | PrefSection, given: (path: string) => unknown, entry?: PrefEntry, over?: PrefGroup | PrefSection,
 ): PrefConditionJudge {
+  const read = AS_STORED.get(given) ?? given;
   const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path, read) : read(path));
   const shown = shownReaderOver(schema, stored, entry?.item, over, BENEATH.get(read));
   return (condition) => prefConditionHolds(condition, shown);
@@ -81,6 +84,15 @@ export function deferEntryConditions(holds: PrefConditionJudge): PrefConditionJu
  * this reader reads them, so a selector `schema` redeclares picks the option.
  */
 export function prefReader(schema: PrefGroup | PrefSection, values: unknown, over?: PrefGroup | PrefSection): (path: string) => unknown {
+  const read = readerOf(schema, values, over, false);
+  AS_STORED.set(read, readerOf(schema, values, over, true));
+  return read;
+}
+
+/** {@link prefReader}, where `asStored` reads an encoded leaf holding nothing as nothing held rather than its default. */
+function readerOf(
+  schema: PrefGroup | PrefSection, values: unknown, over: PrefGroup | PrefSection | undefined, asStored: boolean,
+): Read {
   // A selector split by the leaf it selects for reads as nothing held while that leaf is being read.
   const reading = new Set<string>();
   const read = (path: string): unknown => {
@@ -101,11 +113,18 @@ export function prefReader(schema: PrefGroup | PrefSection, values: unknown, ove
     return fieldValue(leaf, value, path.slice(key.length + 1), read);
   };
   if (over) BENEATH.set(read, (path) => readIn(over, path));
+  if (asStored) STORED_FORM.add(read);
   return read;
 }
 
 /** For each reader {@link prefReader} made over a second schema, how that schema alone reads a path. */
 const BENEATH = new WeakMap<Read, Read>();
+
+/** For each reader {@link prefReader} made, the same reader taking an encoded leaf's values in their stored form. */
+const AS_STORED = new WeakMap<Read, Read>();
+
+/** The readers {@link AS_STORED} holds. */
+const STORED_FORM = new WeakSet<Read>();
 
 /** The leaf of `schema` at `path`, or the one whose value `path` names a part of, with that leaf's own path. */
 function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: string, leaf: PrefLeaf] | undefined {
@@ -159,7 +178,8 @@ function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: st
  * selects; a union's value whose tag names no variant, the union's default.
  */
 function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
-  const value = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf) : held, read);
+  const unset = STORED_FORM.has(read) && isEncoded(leaf) ? undefined : unsetValue(leaf);
+  const value = scopedValue(leaf, prefValueAbsent(leaf, held) ? unset : held, read);
   const stale = leaf.kind === 'union' && value !== undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
   return stale ? leaf.default : value;
 }
@@ -182,6 +202,10 @@ function scopedValue(leaf: PrefLeaf, value: unknown, read: Read): unknown {
   }
   return value;
 }
+
+/** Whether `leaf` stores something other than what its control shows, which its `encoding` reads back. */
+const isEncoded = (leaf: PrefLeaf): boolean =>
+  (leaf.kind === 'boolean' || leaf.kind === 'enum') && (leaf as { encoding?: unknown }).encoding !== undefined;
 
 function unsetValue(leaf: PrefLeaf): unknown {
   if (prefHoldsValue(leaf) && typeof leaf.auto === 'object' && leaf.auto !== null && leaf.auto.on === true) return leaf.auto.value;

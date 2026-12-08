@@ -253,6 +253,7 @@ export type {
   ConfigActionRun,
   ConfigBranch,
   ConfigEntry,
+  ConfigKeyNamed,
   ConfigNode,
   ConfigOf,
   ConfigOption,
@@ -274,6 +275,7 @@ export type {
   SectionOption,
   SectionSpec,
   ValueAtPath,
+  ValueAtPathIn,
 } from './config/types';
 export { useConfigSchema } from './config/useConfigSchema';
 export { useResolvedConfig } from './config/useResolvedConfig';

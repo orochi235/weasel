@@ -245,7 +245,7 @@ export function answerSchema(
     for (const [key, entry] of Object.entries(shape)) {
       const path = joinPath(at, key);
       const child = Object.hasOwn(node.children, key) ? node.children[key] : undefined;
-      if (!isConfigNodeShown(entry, record, group, over)) hidden.push(path);
+      if (!isConfigNodeShown(entry, record, group, over, path)) hidden.push(path);
       if (entry.options.enableIf && !entry.options.enableIf(record)) disabled.push(path);
       if (isConfigBranch(entry)) {
         if (child && 'children' in child) walk(entry.children, path, child);

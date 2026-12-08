@@ -27,8 +27,7 @@ export function useConfigSchema(
 ): ResolvedConfig {
   const lab = useLabCommandsOptional();
   const rules = lab?.configRules ?? NO_RULES;
-  return useMemo(
-    () => (instrument.config ? resolveConfigSchema(instrument.config, rules) : NO_CONFIG),
-    [instrument, rules],
-  );
+  // Keyed by the schema rather than the instrument, whose `config` may be replaced in place.
+  const schema = instrument.config;
+  return useMemo(() => (schema ? resolveConfigSchema(schema, rules) : NO_CONFIG), [schema, rules]);
 }
