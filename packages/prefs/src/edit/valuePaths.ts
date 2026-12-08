@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, mapPrefConditionPaths, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, type PrefConditionField, type PrefLeaf, type PrefScopeSpec } from '../index';
+import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, mapPrefConditionPaths, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, prefConditionInGroup, prefSchemaHolding, type PrefConditionField, type PrefLeaf, type PrefScopeSpec } from '../index';
 import { childrenOf, innerOf, isUnder, joinPath, keysOf, nodeAt, ownChildrenOf, pathOf, slotOf, withChildren, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 /**
@@ -274,6 +274,32 @@ export function rebaseValuePaths<R extends SchemaRoot>(root: R, moves: ReadonlyA
       if (!isPrefCondition(held)) continue;
       const followed = mapPrefConditionPaths(held, (path, from) => (from === 'item' ? inEntry(path) : from === 'group' ? inGroup(path) : rebased(path, live)));
       if (followed !== held) next = { ...next, [field]: followed } as SchemaNode;
+    }
+    return next;
+  });
+}
+
+/** Follow a layout's own condition targets while keeping pointers into its dialog at their original paths. */
+export function rebaseLayoutConditions<R extends SchemaRoot>(root: R, before: R, rows: readonly TreeMove[]): R {
+  const moves = rows.flatMap(([from, to]) => valueMoves(before, from, root, to)).filter(([from, to]) => from !== to);
+  const previous = scopesOf(before);
+  // An empty schema lets prefSchemaHolding distinguish a layout setting from a dialog pointer.
+  const empty = { name: '', children: {} };
+  return mapNodes(root, (node, _entry, group, at, tree) => {
+    const oldGroup = priorScopeAt(at, tree, moves, rows, previous)?.group ?? group;
+    let next = node;
+    for (const field of PREF_CONDITION_FIELDS) {
+      const condition = (node as { [F in PrefConditionField]?: unknown })[field];
+      if (!isPrefCondition(condition)) continue;
+      const absolute = oldGroup === group ? condition : prefConditionInGroup(condition, oldGroup);
+      const followed = mapPrefConditionPaths(absolute, (path, from) => {
+        if (from === 'item') return path;
+        const target = from === 'group' ? under(oldGroup, path) : path;
+        if (prefSchemaHolding(before, target, empty) !== before) return path;
+        const moved = rebased(target, moves);
+        return from === 'group' && group !== '' ? within(moved, group, path) : moved;
+      });
+      if (followed !== condition) next = { ...next, [field]: followed };
     }
     return next;
   });

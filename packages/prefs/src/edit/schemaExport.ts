@@ -183,7 +183,7 @@ function attrChanges(path: string, a: SchemaNode, b: SchemaNode): SchemaChange[]
 }
 
 /** Where a node sat in the schema a diff is measured from, when something has followed it there; `undefined` when nothing has. */
-export type OriginOf = (node: SchemaNode) => string | undefined;
+export type OriginOf = (node: SchemaNode, path?: string, root?: SchemaRoot) => string | undefined;
 
 /** How the nodes of `before` match those of `after`, by path. */
 export interface NodePairs {
@@ -210,9 +210,16 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
   const claimed = new Map<string, string>();
   const strayed = new Set<string>();
   // A copy holds its original's object, so shares its origin; the original still at home keeps it.
-  const home = (origin: string): boolean => b.has(origin) && originOf?.(b.get(origin)!) === origin;
+  const home = (origin: string): boolean => b.has(origin) && originOf?.(b.get(origin)!, origin, after) === origin;
+  const identity = new Map<SchemaNode, string[]>();
+  for (const [path, node] of a) {
+    const paths = identity.get(node) ?? [];
+    paths.push(path);
+    identity.set(node, paths);
+  }
   for (const [p, node] of b) {
-    const origin = originOf?.(node);
+    const exact = identity.get(node);
+    const origin = originOf?.(node, p, after) ?? (exact?.length === 1 && !b.has(exact[0]) ? exact[0] : undefined);
     if (origin === undefined || origin === p || !a.has(origin) || home(origin)) continue;
     strayed.add(p);
     if (!claimed.has(origin)) claimed.set(origin, p);

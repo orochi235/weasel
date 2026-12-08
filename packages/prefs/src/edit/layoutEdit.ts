@@ -1,18 +1,23 @@
 import { isPrefLeaf, prefHoldsValue } from '../index';
-import { childrenOf, joinPath, outermost, rekeyed, removeNode, shiftNodes, type SchemaNode, type SchemaRoot, type SchemaTarget } from './schemaEdit';
+import { childrenOf, joinPath, outermost, parentPath, rekeyed, removeNode, shiftNodes, type SchemaNode, type SchemaRoot, type SchemaTarget } from './schemaEdit';
+import { rebaseLayoutConditions } from './valuePaths';
 
 // A layout's pointers name value paths in its dialog, which no path in the layout's own tree is. `renameKey`,
 // `moveNodes`, and `removeNodes` take one for the other, and rewrite or remove pointers that named something else.
 
 export function renameLayoutKey<R extends SchemaRoot>(layout: R, path: string, next: string): R {
-  return rekeyed(layout, path, next);
+  const renamed = rekeyed(layout, path, next);
+  return renamed === layout ? layout : rebaseLayoutConditions(renamed, layout, [[path, joinPath(parentPath(path), next)]]);
 }
 
 /** As `moveNodes`: the tree, `layout` itself when nothing ends up anywhere new, and each moved node's old path in `from` beside its new one in `paths`. */
 export function moveLayoutNodes<R extends SchemaRoot>(
   layout: R, paths: readonly string[], target: SchemaTarget,
 ): { root: R; from: string[]; paths: string[] } {
-  return shiftNodes(layout, paths, target);
+  const moved = shiftNodes(layout, paths, target);
+  if (moved.root === layout) return moved;
+  const rows = moved.from.map((from, i) => [from, moved.paths[i]] as const);
+  return { ...moved, root: rebaseLayoutConditions(moved.root, layout, rows) };
 }
 
 /** `layout` without the nodes at `paths`; one beneath another goes with it. */

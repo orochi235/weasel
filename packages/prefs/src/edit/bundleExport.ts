@@ -53,7 +53,7 @@ export function bundleChanges(baseRoot: SchemaRoot, root: SchemaRoot, originOf?:
   const before = readBundles(baseRoot);
   const after = readBundles(root);
   const madeAt = presetPaths(baseRoot);
-  const origin: OriginOf = (node) => originOf?.(node) ?? madeAt.get(presetOf(node) ?? '');
+  const origin: OriginOf = (node, path, root) => originOf?.(node, path, root) ?? madeAt.get(presetOf(node) ?? '');
   const pairedTo = new Map(pairNodes(baseRoot, root, origin).pairs);
   const at = new Map(after.map((b) => [b.path, b]));
   const now = new Map<string, Bundle & { path: string }>();

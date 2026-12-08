@@ -5,7 +5,7 @@ import { carry } from './carry';
 import { SWAP, type DraftStorage } from './document';
 import { isPrefLeaf, type PrefLeaf } from '../index';
 import { childrenOf, joinPath, nodeAt, ownChildrenOf, ownSlotOf, slotOf, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaEdit';
-import { containsCode, overridesOf, STUB } from './schemaExport';
+import { containsCode, flatten, overridesOf, STUB } from './schemaExport';
 import { findType, NO_TYPES, type PrefTypes } from './types';
 
 export { SWAP, type DraftStorage };
@@ -75,6 +75,8 @@ type Origin = readonly [path: string | null, ...keys: string[]];
 
 interface Packing {
   origins: Map<unknown, Origin>;
+  source: SchemaRoot;
+  nodes: ReadonlyMap<SchemaNode, string>;
   types: PrefTypes;
 }
 
@@ -85,11 +87,16 @@ const isEntry = (node: SchemaNode, key: string, value: unknown): value is PrefLe
 /** Every code-holding attribute of `root`, by the value it holds. */
 function codeOrigins(root: SchemaRoot): Map<unknown, Origin> {
   const out = new Map<unknown, Origin>();
-  const attrs = (node: SchemaNode, at: Origin): void => {
-    for (const [key, value] of Object.entries(node)) {
-      if (containsCode(value)) out.set(value, [...at, key]);
-      if (isEntry(node, key, value)) attrs(value, [...at, key]);
+  const index = (value: unknown, at: Origin, seen: Set<unknown>): void => {
+    if (seen.has(value) || !containsCode(value)) return;
+    seen.add(value);
+    if (!out.has(value)) out.set(value, at);
+    if (isPlainObject(value) || Array.isArray(value)) {
+      for (const [key, child] of Object.entries(value)) index(child, [...at, key], seen);
     }
+  };
+  const attrs = (node: SchemaNode, at: Origin): void => {
+    for (const [key, value] of Object.entries(node)) index(value, [...at, key], new Set());
   };
   const walk = (node: SchemaNode, path: string | null): void => {
     attrs(node, [path]);
@@ -102,28 +109,43 @@ function codeOrigins(root: SchemaRoot): Map<unknown, Origin> {
 /** `fields`, wrapped when one of its keys is a marker, so it reads back as data and not as what the marker stands for. */
 const escaped = (fields: Record<string, unknown>): unknown => (MARKERS.some((m) => Object.hasOwn(fields, m)) ? { [DATA]: fields } : fields);
 
-function pack(value: unknown, origins: Map<unknown, Origin>, at: Origin | null): unknown {
+function valueAt(source: SchemaRoot, [path, ...keys]: Origin): unknown {
+  let held: unknown = nodeAt(source, path);
+  for (const key of keys) held = held == null ? undefined : getOwn(held as Record<string, unknown>, key);
+  return held;
+}
+
+function pack(value: unknown, ctx: Packing, at: Origin, ancestors = new Set<unknown>()): unknown {
   if (value === STUB) return { [NEW]: true };
   if (containsCode(value)) {
-    // An attribute keeps its value's identity through every edit beside it, so the value finds its place in the
-    // source wherever its node has moved to. One rebuilt since falls back to the place it sits now.
-    const origin = origins.get(value) ?? at;
-    return origin ? { [FROM]: origin } : undefined;
+    const exact = valueAt(ctx.source, at) === value ? at : ctx.origins.get(value);
+    if (exact) return { [FROM]: exact };
+    if (ancestors.has(value) || (!Array.isArray(value) && !isPlainObject(value))) {
+      return valueAt(ctx.source, at) === undefined ? undefined : { [FROM]: at };
+    }
   }
   if (typeof value === 'number' && !Number.isFinite(value)) return { [NUM]: String(value) };
   if (typeof value === 'bigint') return { [BIG]: String(value) };
-  if (Array.isArray(value)) return value.map((v) => pack(v, origins, null));
-  if (isPlainObject(value)) {
-    return escaped(Object.fromEntries(Object.entries(value).map(([k, v]) => [k, pack(v, origins, null)])));
+  if (Array.isArray(value) || isPlainObject(value)) {
+    ancestors.add(value);
+    const packed = Array.isArray(value)
+      ? value.map((v, i) => pack(v, ctx, [...at, String(i)], ancestors))
+      : escaped(Object.fromEntries(Object.entries(value).map(([k, v]) => [k, pack(v, ctx, [...at, k], ancestors)])));
+    ancestors.delete(value);
+    return packed;
   }
   return value;
+}
+
+function packing(source: SchemaRoot, types: PrefTypes): Packing {
+  return { source, types, origins: codeOrigins(source), nodes: new Map([...flatten(source)].map(([path, node]) => [node, path])) };
 }
 
 /** A node's own attributes, or a list's entry's: `at` is where the source would keep them. */
 function packAttrs(node: SchemaNode, at: Origin, ctx: Packing): Record<string, unknown> {
   const type = isPrefLeaf(node) ? findType(ctx.types, node.type) : undefined;
   const attr = (key: string, value: unknown): unknown =>
-    (isEntry(node, key, value) ? packAttrs(value, [...at, key], ctx) : pack(value, ctx.origins, [...at, key]));
+    (isEntry(node, key, value) ? packAttrs(value, [...at, key], ctx) : pack(value, ctx, [...at, key]));
   if (!type) return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, attr(key, value)]));
   // The type's own code needs no place in the source: it comes back with the type.
   const set = Object.entries(overridesOf(node as PrefLeaf, type));
@@ -138,7 +160,8 @@ function packAttrs(node: SchemaNode, at: Origin, ctx: Packing): Record<string, u
 
 function packNode(node: SchemaNode, path: string | null, ctx: Packing): unknown {
   const kids = ownChildrenOf(node);
-  const out = packAttrs(node, [path], ctx);
+  const own = nodeAt(ctx.source, path) === node ? path : ctx.nodes.get(node) ?? path;
+  const out = packAttrs(node, [own], ctx);
   const fields = (held: ChildMap) => escaped(Object.fromEntries(Object.entries(held).map(([k, child]) => [k, packNode(child, joinPath(path, k), ctx)])));
   if (kids) out[ownSlotOf(node)!] = fields(kids);
   // A leaf made from a type writes its entry only where it differs from the type's, which brings back the rest.
@@ -151,12 +174,12 @@ function packNode(node: SchemaNode, path: string | null, ctx: Packing): unknown 
  * leaf made from one of `types` as the type's name and what the leaf sets over it.
  */
 export function packDraft(schema: SchemaRoot, source: SchemaRoot, types: PrefTypes = NO_TYPES): unknown {
-  return packNode(schema, null, { origins: codeOrigins(source), types });
+  return packNode(schema, null, packing(source, types));
 }
 
 /** The nearest `keep` steps each way of `stacks`, whose ops are all {@link SWAP}s, and the schema they stand on. */
 export function packSteps(stacks: SerializedHistory, current: SchemaRoot, source: SchemaRoot, keep = STEPS_KEPT, types: PrefTypes = NO_TYPES): StoredSteps {
-  const ctx: Packing = { origins: codeOrigins(source), types };
+  const ctx: Packing = packing(source, types);
   const schemas: unknown[] = [];
   const seen = new Map<SchemaRoot, number>();
   const index = (schema: SchemaRoot): number => {
@@ -187,10 +210,7 @@ function unpack(value: unknown, source: SchemaRoot, types: PrefTypes): unknown {
   if (Object.hasOwn(value, BIG)) return BigInt(value[BIG] as string);
   if (Object.hasOwn(value, NEW)) return STUB;
   if (Object.hasOwn(value, FROM)) {
-    const [path, ...keys] = value[FROM] as Origin;
-    let held: unknown = nodeAt(source, path);
-    for (const key of keys) held = held == null ? undefined : getOwn(held as Record<string, unknown>, key);
-    return held;
+    return valueAt(source, value[FROM] as Origin);
   }
   const out = unpackFields(value, source, types, [TYPE, UNSET]);
   if (!Object.hasOwn(value, TYPE)) return out;
