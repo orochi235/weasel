@@ -515,6 +515,9 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] ui: `KeyDiagram` passes `inert` as a boolean, which React 18 drops** (2026-12-08). Guided fix 402's
+  D25 fixed the same mistake elsewhere in ui; `packages/ui/src/components/Keycaps/KeyDiagram.tsx:124` still passes
+  `inert: !up || undefined`, so the key stays focusable.
 - **(P3) [agent] editing: a paint swap or reset is two writes to the `ToolOptionValues` store** (2026-12-07). Guided
   fix 358's D33 makes subscribers to active paints (`useActivePaints` included) hear a swap or reset once, but a
   subscriber to the store itself still hears two sets: neither that interface nor the prefs store has a batched write.
