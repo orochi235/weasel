@@ -54,7 +54,7 @@ export interface StoredSteps {
 export const STEPS_KEPT = 20;
 
 /** Stands for an attribute that holds code: where the source schema keeps the same value. */
-const FROM = '$from';
+export const FROM = '$from';
 /** Stands for {@link STUB}, which no source holds. */
 const NEW = '$stub';
 /** Stands for a number JSON has no word for. */

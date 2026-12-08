@@ -48,3 +48,16 @@ describe('a submission holding a bigint default', () => {
     expect(nodeAt(afterTaken(edited, sent, big), 'cut')).toMatchObject({ default: 0n });
   });
 });
+
+describe('a leaf renamed before the submission and again after it', () => {
+  it('keeps its code once the source takes the first rename', () => {
+    const made = (key: string): PrefGroup => ({ ...SOURCE, children: { cut: SOURCE.children.cut!, [key]: { ...SOURCE.children.snap!, encoding: { read: (v: unknown) => !!v, write: (on: boolean) => on } } as PrefLeaf } });
+    const before = made('snap');
+    const submitted = renameKey(before, 'snap', 'snapping');
+    const later = renameKey(submitted, 'snapping', 'snapToGrid');
+    const taken = made('snapping');
+    const next = afterTaken(later, packSent(submitted, before), taken, undefined, before);
+    const encodingAt = (root: PrefGroup, path: string) => (nodeAt(root, path) as { encoding?: unknown }).encoding;
+    expect(encodingAt(next, 'snapToGrid')).toBe(encodingAt(taken, 'snapping'));
+  });
+});
