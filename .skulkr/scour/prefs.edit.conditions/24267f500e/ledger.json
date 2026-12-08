@@ -72,6 +72,39 @@
    "at": "2026-12-06T11:24:18.405Z",
    "matcher": "claude-opus-5-5",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.7062573999999999,
+   "minutes": 3.2755166666666664,
+   "at": "2026-12-07T02:19:31.545Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7364822,
+   "minutes": 3.592216666666667,
+   "at": "2026-12-07T02:23:19.081Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6850982,
+   "minutes": 2.9799,
+   "at": "2026-12-07T02:26:18.525Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
   }
  ],
  "defects": [
@@ -85,12 +118,14 @@
    "confidence": "sure",
    "sightings": [
     1,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      1,
-     5
+     5,
+     7
     ]
    },
    "carried": {
@@ -102,7 +137,10 @@
     ]
    },
    "firstOccasion": 1,
-   "size": "design"
+   "size": "design",
+   "fix": [
+    "packages/prefs/src/edit/draft.ts"
+   ]
   },
   {
    "id": "D2",
@@ -118,18 +156,23 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    8
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6,
+     8
     ]
    },
    "fix": [
-    "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx"
+    "packages/prefs-editor/src/PrefConditionEditor/ConditionRow.tsx",
+    "packages/prefs/src/edit/conditionRows.ts"
    ]
   },
   {
@@ -168,18 +211,25 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6,
+     7,
+     8
     ]
    },
    "fix": [
-    "packages/prefs/src/edit/schemaTree.ts"
+    "packages/prefs/src/edit/schemaTree.ts",
+    "packages/prefs/src/edit/conditionMarks.ts"
    ]
   },
   {
@@ -245,16 +295,25 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6,
+     7,
+     8
     ]
-   }
+   },
+   "fix": [
+    "packages/prefs/src/edit/draft.ts"
+   ]
   },
   {
    "id": "D8",
@@ -293,14 +352,21 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6,
+    8
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6,
+     8
     ]
-   }
+   },
+   "fix": [
+    "packages/prefs/src/edit/draft.ts"
+   ]
   },
   {
    "id": "D10",
@@ -314,18 +380,25 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6,
+     7,
+     8
     ]
    },
    "fix": [
     "packages/ui/src/components/Prefs/prefField.tsx",
     "packages/ui/src/components/Properties/fieldControls.tsx",
-    "packages/ui/src/components/PaintInput/PaintInput.tsx"
+    "packages/ui/src/components/PaintInput/PaintInput.tsx",
+    "packages/prefs/src/edit/kindSchemas.ts"
    ]
   },
   {
@@ -397,7 +470,8 @@
    "severity": "medium",
    "scenario": "Reuse one number leaf object at keys `a` and `b`, then change the key and display name of `b` in separate edits → the changes view reports a removal and an addition instead of a move and name edit. Both original rows need distinct origins even when they share the same object.",
    "fix": [
-    "packages/prefs/src/edit/schemaExport.ts"
+    "packages/prefs/src/edit/schemaExport.ts",
+    "packages/prefs/src/edit/nodeOrigins.ts"
    ],
    "size": "design",
    "cause": "node identity used as an occurrence identifier",
@@ -405,12 +479,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -426,14 +506,19 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      3,
-     5
+     5,
+     7
     ]
-   }
+   },
+   "fix": [
+    "packages/prefs/src/edit/conditionRows.ts"
+   ]
   },
   {
    "id": "D16",
@@ -526,18 +611,23 @@
    "severity": "medium",
    "scenario": "Change a list entry's kind to enum, which starts with default `a`, then enable Clearable in Entry attributes. The entry write replaces the outer item's object and bypasses setAttribute's enum check. The entry retains default `a` while its Default row disappears, violating the clearable enum contract.",
    "fix": [
-    "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx"
+    "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx",
+    "packages/prefs/src/edit/schemaEdit.ts"
    ],
    "size": "function",
    "cause": "independent attribute edit violates dependent default invariant",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    6,
+    7
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     6,
+     7
     ]
    }
   },
@@ -571,11 +661,13 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    6
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     6
     ]
    }
   },
@@ -662,6 +754,237 @@
      5
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "Section field names containing dots make the condition picker resolve a field to the wrong type",
+   "where": "packages/prefs/src/edit/conditionLeaves.ts:61 (conditionLeaves)",
+   "severity": "medium",
+   "scenario": "A property section declares an object at `style` with a numeric `width` child and a separate boolean leaf at `style.width`. The picker emits two entries with the same key, and `conditionLeafOf` returns the numeric leaf if the object comes first. The validator resolves the exact boolean field, so picking a numeric comparison can immediately produce a bad-condition mark. The picker should offer the resolved boolean leaf once.",
+   "size": "function",
+   "cause": "path enumeration ignores exact-field precedence",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/edit/conditionLeaves.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "An enum field shared by several union variants shows only the first variant's options in the condition picker",
+   "where": "packages/prefs/src/edit/conditionLeaves.ts:45 (fieldsOf)",
+   "severity": "medium",
+   "scenario": "Two shape variants both declare a `fill` enum, with `solid` in the first and `gradient` in the second. A test on `shape.fill` for `gradient` is valid and can hold, but the editor sources its choices from the first variant, so a user cannot author the test with the picker. The choices should include the options the field can hold across variants.",
+   "size": "function",
+   "cause": "shared enum uses only the first variant's options",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/edit/conditionLeaves.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "A bigint in schema metadata, which is supported, makes draft packing fail so the draft cannot reopen",
+   "where": "packages/prefs/src/edit/draft.ts:311 (openDraft), packages/prefs/src/edit/draft.ts:110 (pack)",
+   "severity": "medium",
+   "scenario": "A host gives a string pref `meta: { externalId: 123n }`, then a user edits its name and saves. Web Storage writes the bigint as decimal text. Reopening throws when `openDraft` stringifies the live baseline, because `pack` leaves the bigint in it. Packing should preserve the bigint in a JSON-safe representation so the draft opens and keeps the metadata type.",
+   "size": "function",
+   "cause": "bigint passes through the draft packer unencoded",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/edit/draft.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "The Default control of a non-clearable enum lets the user clear its default",
+   "where": "packages/prefs/src/edit/kindSchemas.ts:89 (valueAttr)",
+   "severity": "medium",
+   "scenario": "Select a non-clearable enum with a default and clear the editor's Default control. Its synthesized enum has `clearable: true`, so it emits `undefined` and the schema editor deletes the default. The control should require one of its options so that the non-clearable enum keeps a default.",
+   "size": "function",
+   "cause": "optional Auto value and required Default use the same clearable control",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The condition picker offers a nested union's fields that only one variant has, as if every variant had them",
+   "where": "packages/prefs/src/edit/conditionLeaves.ts:45 (fieldsOf)",
+   "severity": "medium",
+   "scenario": "Two union variants both declare an object field named `style`, but only the first object declares `width`. The picker offers `shape.style.width` as if it were shared, and changing variant makes that input disappear. The picker should apply its shared-field rule to the full path. Reversing variant declaration order currently changes whether this path appears.",
+   "fix": [
+    "packages/prefs/src/edit/conditionLeaves.ts"
+   ],
+   "size": "function",
+   "cause": "only the first level is intersected before walking the first variant",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Renaming a layout's own setting leaves conditions that read it pointing at the old key",
+   "where": "packages/prefs/src/edit/layoutEdit.ts:8 (renameLayoutKey)",
+   "severity": "medium",
+   "scenario": "A preexisting layout owns a boolean `grid`, and one of its groups has `showIf: { path: 'grid' }`. Rename the setting to `lines` or move it inside a group. The condition still reads `grid`, so the group becomes hidden, or starts reading a different setting supplied by the dialog. Conditions that resolve to an owned setting should follow it. Dialog pointers and conditions that resolve to the dialog should retain their targets.",
+   "fix": [
+    "packages/prefs/src/edit/layoutEdit.ts",
+    "packages/prefs/src/edit/assetSetEdit.ts"
+   ],
+   "size": "design",
+   "cause": "layout tree edits bypass rebasing even for locally resolved conditions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Renaming a union tag leaves the union's default naming a variant that no longer exists",
+   "where": "packages/prefs/src/edit/kindAttrTable.ts:83 (KIND_ATTRS union tag)",
+   "severity": "medium",
+   "scenario": "Create a union with the default `{ type: 'a' }`, then edit Tag from `type` to `kind`. The generic attribute update gives the union a new discriminator while leaving its default under the old discriminator. Even with no persisted value, variant lookup for that default now fails. Rename the key in the default along with the tag or reject the edit until a valid default can be supplied.",
+   "fix": [
+    "packages/prefs/src/edit/schemaEdit.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx"
+   ],
+   "size": "function",
+   "cause": "discriminator edits use independent attribute updates",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Converting to a custom kind can throw when the options attribute is not an enum's",
+   "where": "packages/prefs/src/edit/kindSchemas.ts:266 (carriesDefault)",
+   "severity": "medium",
+   "scenario": "Register a custom kind with a string default and a required string attribute named `options`, then switch an existing string pref to it. The matching default types reach `options.some` on the seeded string, throwing and aborting the kind change. The enum membership check should run only for a destination whose schema defines enum options.",
+   "fix": [
+    "packages/prefs/src/edit/kindSchemas.ts"
+   ],
+   "size": "line",
+   "cause": "default conversion assumes every options field is an enum option array",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "In-memory folds share the caller's saved array, so the folds change when the caller reuses that array",
+   "where": "packages/prefs/src/edit/folds.ts:49 (createFolds)",
+   "severity": "low",
+   "scenario": "Save a mutable array containing a folded path using `createFolds(undefined)`, then clear the array to reuse it for another asset. Reading the first asset's folds now returns an empty list. The storage-backed path saves a snapshot, and the in-memory path should also keep the contents as of the save.",
+   "fix": [
+    "packages/prefs/src/edit/folds.ts"
+   ],
+   "size": "line",
+   "cause": "in-memory save retains the caller's array",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Converting a clearable registered enum to a plain enum gives it an invalid default",
+   "where": "packages/prefs/src/edit/kindSchemas.ts:315 (convertLeaf)",
+   "severity": "medium",
+   "scenario": "Convert a registered clearable enum with options `light` and `dark` and an undefined default to the plain Enum kind. The conversion keeps the options and clearable flag, but it retains the blank enum's default `a`. The result has a default forbidden by the clearable enum contract, and the editor hides the Default row while the flag is set.",
+   "fix": [
+    "packages/prefs/src/edit/kindSchemas.ts"
+   ],
+   "size": "function",
+   "cause": "conversion keeps the seed default after carrying attributes that invalidate it",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -683,5 +1006,6 @@
   ]
  },
  "firstArea": "prefs.edit_2",
- "lines": 1411
+ "lines": 1411,
+ "reviewAt": "d793f27767eb6fb752981d7e9ee5ca022faa80e5"
 }
