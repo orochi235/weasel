@@ -8,9 +8,7 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { viewToMat3 } from '@weasel-js/renderer';
-import {
-  rectToRect, identity, invert, meanScale, multiply, pathToAnchors, poseFrameOf, transformPath, type Affine, type Path,
-} from '@weasel-js/geom';
+import { meanScale, pathToAnchors, poseFrameOf, transformPath, type Path } from '@weasel-js/geom';
 import { offsetPath, strokeToPath } from '@weasel-js/stroke';
 import type { CommandStroke, Stroke } from '@weasel-js/paint';
 import type { NodeId } from '@weasel-js/core';
@@ -20,6 +18,7 @@ import { findShapeInk } from '@weasel-js/core';
 import { nodeOutline } from '@weasel-js/core';
 import { strokeRegion } from '@weasel-js/core';
 import type { DrawnBoundsScene } from '@weasel-js/core';
+import { edgeCarryFor } from './edgeCarry';
 
 /** How a shape outline reads one node each frame. */
 export interface ShapeOutlineReads {
@@ -34,12 +33,16 @@ interface Edge {
   /** What the edge was built from: the silhouette, or the derived path that stands in for the pose. */
   key: Path;
   pose: unknown;
+  /** The stroke the band was built along, which an edit to the node's own stroke replaces. */
+  stroke: Stroke | undefined;
   /** The paint the node inherits from its containers, which `inheritedPaintIn` hands back as the
    *  same object while it holds: a container's stroke edit changes an inheriting band's caps
    *  and heads without touching the node or its silhouette. */
   inherited: unknown;
   distance: number;
   edge: Path;
+  /** The edge last carried to where the node is now, and the outline it was carried to. */
+  carried?: { key: Path; edge: Path };
 }
 
 /** Each node's drawn edge, kept between frames by the builder that traced it. */
@@ -48,9 +51,9 @@ export type EdgeCache = Map<string, Edge>;
 /**
  * A per-layer builder of shape outlines. It keeps each outlined node's drawn
  * edge between frames: growing a curved silhouette past its stroke costs
- * milliseconds, so it is rebuilt only when the shape or the stroke's reach
- * changes, and a node in flight reuses its committed edge, carried by the
- * move from the committed box to the previewed one.
+ * milliseconds, so it is rebuilt only when the shape or the stroke changes.
+ * A moved node's edge is carried by the move, and a node in flight reuses its
+ * committed edge, carried onto the previewed outline (`edgeCarryFor`).
  */
 export function createShapeOutliner(): {
   /** World-space paths to stroke, the id each traces, and the ids that have no shape to follow. */
@@ -129,14 +132,19 @@ export function edgeOfReach(
     return silhouette;
   }
   const held = edges.get(id);
-  if (held && held.key === key && held.inherited === inherited && held.distance === distance) return held.edge;
-  if (held && held.inherited === inherited && held.distance === distance && reads.inFlight(id)) {
-    const carry = boxMove(held.pose, pose);
-    if (carry) return transformPath(held.edge, carry);
+  if (held && held.inherited === inherited && held.distance === distance && held.stroke === reach.stroke) {
+    if (held.key === key) return held.edge;
+    if (held.carried?.key === key) return held.carried.edge;
+    const carry = edgeCarryFor(held.key, held.pose, key, pose, reads.inFlight(id));
+    if (carry) {
+      const edge = transformPath(held.edge, carry);
+      held.carried = { key, edge };
+      return edge;
+    }
   }
   const edge = open ? inkBand(silhouette, reach.stroke, pose, distance, scale) : offsetPath(silhouette, distance);
   if (edge.kind === 'polygon' && edge.commands.length === 0) return null;
-  edges.set(id, { key, pose, inherited, distance, edge });
+  edges.set(id, { key, pose, stroke: reach.stroke, inherited, distance, edge });
   return edge;
 }
 
@@ -160,18 +168,6 @@ function holdsMembers(scene: DrawnBoundsScene, id: NodeId): boolean {
 /** An open run encloses nothing, so its edge is the band its ink covers. */
 function isOpen(path: Path): boolean {
   return path.kind !== 'rect' && !pathToAnchors(path).closed.every(Boolean);
-}
-
-/** The map taking a box pose's drawing onto another box pose's, or `null` when either is not a box. */
-function boxMove(from: unknown, to: unknown): Affine | null {
-  const a = from as { x?: number; y?: number; width?: number; height?: number } | null;
-  const b = to as { x?: number; y?: number; width?: number; height?: number } | null;
-  if (a?.x == null || a.y == null || a.width == null || a.height == null) return null;
-  if (b?.x == null || b.y == null || b.width == null || b.height == null) return null;
-  const unframe = invert(poseFrameOf(from) ?? identity());
-  if (!unframe) return null;
-  const box = rectToRect(a.x, a.y, a.width, a.height, b.x, b.y, b.width, b.height);
-  return multiply(poseFrameOf(to) ?? identity(), multiply(box, unframe));
 }
 
 /** Screen-space commands stroking `paths` outward at `stroke`'s width in

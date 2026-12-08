@@ -23,6 +23,7 @@ function sceneOf() {
   scene.add({ id: asNodeId('wg'), kind: 'group', layer: 'main', data: { stroke: { paint: RED, width: 4, cap: 'butt' } }, pose: { x: 0, y: 0, width: 100, height: 60 } } as never);
   mark('heir', { path: pathFromD('M 0 0 L 100 0 L 100 60'), stroke: 'inherit' }, { parent: asNodeId('wg') });
   mark('bare', { path: pathFromD('M 0 0 L 100 60') });
+  scene.add({ id: asNodeId('line'), kind: 'mark', layer: 'main', data: { stroke: { paint: RED, width: 4 } }, pose: pathFromD('M 0 0 L 100 0 L 100 60') } as never);
   mark('labeled', { shape: 'ellipse' });
   mark('label', { text: 'x' }, { parent: asNodeId('labeled'), pickable: false });
   mark('holder', { shape: 'ellipse' });
@@ -123,6 +124,27 @@ describe("selection outline with follow: 'shape'", () => {
     expect(pathContainsPoint(edge, 50, 4)).toBe(false);
     // The head, wider than the line, near the end.
     expect(boundsOfPath(edge).x + boundsOfPath(edge).width).toBeGreaterThan(104);
+  });
+
+  it("carries a moved path's outline onto where it lands", () => {
+    const scene = sceneOf();
+    const layer = layerFor(scene, ['line']);
+    const before = boundsOfPath(traced(layer.draw(undefined, VIEW, DIMS))[0].path as Path);
+    scene.setPose(asNodeId('line'), pathFromD('M 30 20 L 130 20 L 130 80') as never);
+    const after = boundsOfPath(traced(layer.draw(undefined, VIEW, DIMS))[0].path as Path);
+    expect(after.x - before.x).toBeCloseTo(30, 4);
+    expect(after.y - before.y).toBeCloseTo(20, 4);
+    expect(after.width).toBeCloseTo(before.width, 4);
+  });
+
+  it("rebuilds an open path's band when its own stroke changes and its path does not", () => {
+    const scene = sceneOf();
+    const layer = layerFor(scene, ['line']);
+    const before = traced(layer.draw(undefined, VIEW, DIMS))[0].path as Path;
+    expect(pathContainsPoint(before, 100, 61.5)).toBe(false);
+    scene.update(asNodeId('line'), { data: { stroke: { paint: RED, width: 4, cap: 'square' } } });
+    const after = traced(layer.draw(undefined, VIEW, DIMS))[0].path as Path;
+    expect(pathContainsPoint(after, 100, 61.5)).toBe(true);
   });
 
   it("rebuilds an open path's band when the stroke it inherits changes", () => {
