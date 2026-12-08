@@ -1257,6 +1257,16 @@ these entries are what is left of them.
 
 ## Backends (WebGL future)
 
+- **(P2) [agent] A pass drawn into a mipmapped color target leaves its levels past 0 stale** (2026-12-07). Found
+  by guided fix 376 on renderer.gpu.webgpu.resources: on both backends only a resolve (that run's D5) drops the
+  stale levels; drawing a pass into a target whose color is mipmapped does not, so sampling it minified reads the
+  previous frame. Closes when a draw into a mipmapped target marks its upper levels stale on WebGPU and WebGL, with a
+  browser test sampling a minified level after a second draw.
+
+- **(P3) [agent] WebGL's render target `bytes` ignores mip levels** (2026-12-07). Found by guided fix 376: WebGPU's
+  counts them since that run's D16, so the two backends' memory figures differ for a mipmapped target. Closes when
+  WebGL's `bytes` counts every level and a test pins both backends equal.
+
 - **(P3) [agent] A PDF command dropped for a non-finite number leaves its finished objects in the file** (2026-12-06).
   Scour pdf_1 D16, ruled filed. A command the writer drops for a non-finite number rolls back its content operators
   and nulls only the objects it allocated but never wrote, so a completed shading, image, or pattern object and its
