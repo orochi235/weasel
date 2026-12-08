@@ -10,7 +10,7 @@
 import type { GradStop } from '@weasel-js/paint';
 import { DEG_TO_RAD, mat3, trimNumber, maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { PaintBindContext, PaintBinding, PaintDrawKind, PaintResources, PaintTexture } from '../paintKinds';
-import { parseColor, rgbaToHex } from '@weasel-js/paint';
+import { parseColor, rgbaToHex, sampleGradientStops } from '@weasel-js/paint';
 import { oklabToOklch, oklabToSrgbU8, oklchToOklab, srgbFloatToOklab } from '@weasel-js/paint';
 import type { ColorSpace, Paint, PaintUnits } from '@weasel-js/paint';
 import { bakeMesh, meshBounds, type MeshRect } from './bake';
@@ -133,23 +133,33 @@ function bandPatch(x0: number, x1: number, left: string, right: string): MeshPat
 /**
  * A stop list as a mesh: one full-height band per gap between neighboring
  * stops, colored left to right, and a band in the end color from 0 to the
- * first stop and from the last to 1, as a ramp pads. The bands blend exactly
- * the way the ramp does, so a horizontal gradient survives the switch
- * unchanged. A zero-width gap is a hard break and gets no band.
+ * first stop and from the last to 1, as a ramp pads. A stop outside 0..1 is
+ * replaced by the ramp's color at the edge it lies past. The bands blend
+ * exactly the way the ramp does in `space`, the gradient's `interpolate`, so a
+ * horizontal gradient survives the switch unchanged. A zero-width gap is a hard
+ * break and gets no band, and an empty list is transparent, as its ramp is.
  */
-export function meshFromStops(stops: readonly GradStop[]): MeshGradientPaint {
-  if (stops.length === 0) return seedMeshPatch('#000000ff');
-  const sorted = stops
-    .map((s) => ({ offset: Math.min(1, Math.max(0, s.offset)), color: s.color }))
-    .sort((a, b) => a.offset - b.offset);
-  const first = sorted[0];
-  const last = sorted[sorted.length - 1];
-  if (first.offset > 0) sorted.unshift({ offset: 0, color: first.color });
-  if (last.offset < 1) sorted.push({ offset: 1, color: last.color });
+export function meshFromStops(stops: readonly GradStop[], space: ColorSpace = 'rgb'): MeshGradientPaint {
+  if (stops.length === 0) {
+    return { kind: MESH_GRADIENT_KIND, patches: [bandPatch(0, 1, '#00000000', '#00000000')], units: 'bounds' };
+  }
+  const sorted = [...stops].sort((a, b) => a.offset - b.offset);
+  const inside = sorted
+    .filter((s) => s.offset >= 0 && s.offset <= 1)
+    .map((s) => ({ offset: s.offset, color: s.color }));
+  if (!(inside[0]?.offset === 0)) {
+    const color = sorted[0].offset < 0 ? sampleGradientStops(stops, 0, space) : sorted[0].color;
+    inside.unshift({ offset: 0, color });
+  }
+  if (!(inside[inside.length - 1].offset === 1)) {
+    const last = sorted[sorted.length - 1];
+    const color = last.offset > 1 ? sampleGradientStops(stops, 1, space) : last.color;
+    inside.push({ offset: 1, color });
+  }
   const patches: MeshPatch[] = [];
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const a = sorted[i];
-    const b = sorted[i + 1];
+  for (let i = 0; i < inside.length - 1; i++) {
+    const a = inside[i];
+    const b = inside[i + 1];
     if (b.offset > a.offset) patches.push(bandPatch(a.offset, b.offset, a.color, b.color));
   }
   return { kind: MESH_GRADIENT_KIND, patches, units: 'bounds' };

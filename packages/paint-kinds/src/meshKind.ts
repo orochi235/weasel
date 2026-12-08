@@ -24,7 +24,7 @@ export const meshGradientKind: PaintKindEntry = {
   // this is the one a fallback swatch and an SVG paint fallback both read.
   colorOf: (paint) => drawnPatches(asMesh(paint))[0]?.colors[0],
   stopsOf: (paint) => meshStops({ ...asMesh(paint), patches: drawnPatches(asMesh(paint)) }),
-  fromStops: (stops) => asFill(meshFromStops(stops)),
+  fromStops: (stops, space) => asFill(meshFromStops(stops, space)),
   toSvg: (id, fill) => meshGradientXml(id, asMesh(fill)),
 };
 
