@@ -11,7 +11,7 @@ export interface HeldPointers {
   has(pointerId: number): boolean;
   /** Call `listener` whenever {@link count} changes, until the returned function is called or this reader is released. */
   subscribe(listener: () => void): () => void;
-  /** Stop reading. The element's listeners go with its last reader. */
+  /** Stop reading. The element's listeners go with its last reader, and with them every hold. */
   release(): void;
 }
 
@@ -90,6 +90,8 @@ function attach(element: Element): Tracker {
     detach() {
       element.removeEventListener('pointerdown', down, true);
       unlisten();
+      // Nothing can clear a hold once the listeners go, and a released handle can still be read.
+      held.clear();
     },
   };
 }

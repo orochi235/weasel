@@ -107,6 +107,15 @@ describe('heldPointers', () => {
     send(el, 'pointerdown');
     expect(b.count()).toBe(0);
   });
+
+  it('holds nothing once the last reader lets go during a press', () => {
+    const el = mount();
+    const held = read(el);
+    send(el, 'pointerdown', { pointerId: 4 });
+    held.release();
+    send(document.body, 'pointerup', { pointerId: 4 });
+    expect([held.count(), held.has(4)]).toEqual([0, false]);
+  });
 });
 
 describe('heldPointers, for an element moved to another document', () => {
