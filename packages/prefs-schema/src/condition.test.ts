@@ -25,3 +25,14 @@ describe('a condition’s operands', () => {
     expect(isPrefCondition({ path: 'timeout', atMost: -Infinity })).toBe(false);
   });
 });
+
+describe('a condition that holds itself', () => {
+  it('is malformed, while one part held twice is not', () => {
+    const parts: unknown[] = [{ path: 'a' }];
+    const looped = { all: parts };
+    parts.push({ not: looped });
+    expect(isPrefCondition(looped)).toBe(false);
+    const shared = { path: 'a' };
+    expect(isPrefCondition({ any: [shared, { all: [shared] }] })).toBe(true);
+  });
+});

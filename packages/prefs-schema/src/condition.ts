@@ -90,10 +90,19 @@ export function partsOf(condition: unknown, form: Form): readonly unknown[] {
   return form === 'test' ? [] : form === 'not' ? [held.not] : Array.from(held[form] as unknown[]);
 }
 
-/** Whether `value` is a well-formed condition, all the way down. */
+/** Whether `value` is a well-formed condition, all the way down. One that holds itself, at any depth, is not. */
 export function isPrefCondition(value: unknown): value is PrefCondition {
+  return wellFormed(value, []);
+}
+
+/** {@link isPrefCondition} for `value` inside each condition of `above`. */
+function wellFormed(value: unknown, above: unknown[]): boolean {
   const form = formOf(value);
-  return form !== undefined && partsOf(value, form).every(isPrefCondition);
+  if (form === undefined || above.includes(value)) return false;
+  above.push(value);
+  const parts = partsOf(value, form).every((part) => wellFormed(part, above));
+  above.pop();
+  return parts;
 }
 
 const same = (held: unknown, value: PrefConditionValue): boolean => (value === null ? held == null : held === value);
