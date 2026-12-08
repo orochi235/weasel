@@ -1,0 +1,306 @@
+{
+ "run": 396,
+ "area": "hud.react",
+ "commit": "8251523edca2a358d846197a011c7df9b8488e73",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 20,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T19:06:02.065Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8251523edca2a358d846197a011c7df9b8488e73",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/openPresses.ts",
+      "packages/hud/src/tool.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/tool.ts",
+      "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/openPresses.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/openPresses.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/tool.ts",
+      "packages/hud/src/openPresses.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/hud/src/react/useHud.ts",
+      "packages/hud/src/attach.ts",
+      "packages/hud/src/tool.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/tool.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/tool.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/textInputHost.ts",
+      "packages/hud/src/domFocus.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/textInputHost.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/textInputHost.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/textInputHost.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/layerDraw.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/layerDraw.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/layerDraw.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/menu/textWidth.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/react/useLoupe.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/react/useLoupe.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/react/useLoupe.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/hud/src/loupe/loupeRoutes.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d052d19760 (guided)",
+     "sha": "d052d19760"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed d052d19760 (guided)",
+     "sha": "d052d19760"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed d052d19760 (guided)",
+     "sha": "d052d19760"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d052d19760 (guided)",
+     "sha": "d052d19760"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d052d19760 (guided)",
+     "sha": "d052d19760"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 4b776e8792 (guided)",
+     "sha": "4b776e8792"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 801814f43d (guided)",
+     "sha": "801814f43d"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 5127cff9cf (guided)",
+     "sha": "5127cff9cf"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 3c79b9c470 (guided)",
+     "sha": "3c79b9c470"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 8cab65ffde (guided)",
+     "sha": "8cab65ffde"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 8213335201 (guided)",
+     "sha": "8213335201"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 068a7fc7db (guided)",
+     "sha": "068a7fc7db"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed c729c25d35 (guided)",
+     "sha": "c729c25d35"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 5c28796eca (guided)",
+     "sha": "5c28796eca"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 679dc85704 (guided)",
+     "sha": "679dc85704"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 849c1056df (guided)",
+     "sha": "849c1056df"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 17fc98acf4 (guided)",
+     "sha": "17fc98acf4"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 17fc98acf4 (guided)",
+     "sha": "17fc98acf4"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 17fc98acf4 (guided)",
+     "sha": "17fc98acf4"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 96de3d5ef1 (guided)",
+     "sha": "96de3d5ef1"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour396-hud.react-b1",
+   "verify": {
+    "ok": true,
+    "files": 44,
+    "testFiles": {
+     "failed": 0,
+     "passed": 121,
+     "total": 121
+    },
+    "gui": true,
+    "tip": "d6ed1e7676e89c0f5f0ab50d04dcf2a15725d964"
+   },
+   "repairs": 0,
+   "costUsd": 10.346688600000006,
+   "minutes": 20.082716666666666,
+   "guided": true
+  }
+ ]
+}

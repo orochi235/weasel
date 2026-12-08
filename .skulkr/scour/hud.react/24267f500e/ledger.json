@@ -1,0 +1,1090 @@
+{
+ "area": "hud.react",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/hud/src/layerDraw.ts",
+  "packages/hud/src/measureEnv.ts",
+  "packages/hud/src/openPresses.ts",
+  "packages/hud/src/pbt.fixture.ts",
+  "packages/hud/src/react/index.ts",
+  "packages/hud/src/react/useHud.ts",
+  "packages/hud/src/react/useLoupe.ts",
+  "packages/hud/src/textInputHost.ts",
+  "packages/hud/src/tool.ts",
+  "packages/hud/src/widget.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0092088,
+   "minutes": 0.14381666666666668,
+   "at": "2026-12-05T21:27:45.700Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3690592,
+   "minutes": 2.4142333333333332,
+   "at": "2026-12-05T21:30:11.739Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.35304480000000005,
+   "minutes": 2.292733333333333,
+   "at": "2026-12-05T21:32:30.407Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4340424,
+   "minutes": 2.7828166666666667,
+   "at": "2026-12-05T21:35:17.643Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4651516,
+   "minutes": 2.8223833333333337,
+   "at": "2026-12-05T21:38:07.288Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A theme change can close an active HUD menu or end an edit on the same canvas.",
+   "where": "packages/hud/src/react/useHud.ts (useHud, useAttachOptions); packages/hud/src/attach.ts (bindHud cleanup)",
+   "severity": "medium",
+   "scenario": "When the theme provider value changes while a HUD menu or edit is active, the hook detaches and reattaches to the same canvas. Detach clears widget focus, which closes the menu or can end the edit.",
+   "cause": "A new theme options object triggers reattachment even when the canvas handle is unchanged.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/react/useHud.ts",
+    "packages/hud/src/attach.ts",
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "design"
+  },
+  {
+   "id": "D2",
+   "claim": "Cached widget frames can draw stale HUD focus visibility.",
+   "where": "packages/hud/src/layerDraw.ts:59 (cachedCommands)",
+   "severity": "medium",
+   "scenario": "A custom HUD widget with stable deps draws a keyboard-mode cue based on the documented HUD-wide ctx.focusVisible. When Tab focuses another widget, the layer invalidates but the cue's frame stays cached with focus 0 and still shows the old state.",
+   "fix": [
+    "packages/hud/src/layerDraw.ts"
+   ],
+   "size": "function",
+   "cause": "cache key tracks focus visibility only for the focused widget",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Detaching the contribution leaves open presses retained.",
+   "where": "packages/hud/src/openPresses.ts:81 (createOpenPresses.watch)",
+   "severity": "medium",
+   "scenario": "Hold a HUD stepper and remove the contribution before pointerup, leaving the HUD and widget alive. The unwatch removes the end listeners and cancels pending sweeps without closing open presses. The stepper never receives cancel and can keep repeating, and a retained contribution keeps references to the widget and HUD.",
+   "fix": [
+    "packages/hud/src/tool.ts",
+    "packages/hud/src/openPresses.ts"
+   ],
+   "size": "design",
+   "cause": "press ownership is not tied to attachment teardown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Window blur lets an old pointerdown label a later press.",
+   "where": "packages/hud/src/openPresses.ts:74 (createOpenPresses.watch)",
+   "severity": "low",
+   "scenario": "A pointerdown outside any HUD is captured by the watcher, then the window blurs before that pointer ends. A later programmatic press with no pointerdown inherits the old window and pointer ID, so a release that would close an unassociated press can leave it open.",
+   "fix": [
+    "packages/hud/src/openPresses.ts"
+   ],
+   "size": "line",
+   "cause": "blur sweeps open presses without clearing down",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A second pointer can overwrite a live press on the same widget.",
+   "where": "packages/hud/src/openPresses.ts:50 (createOpenPresses.opened)",
+   "severity": "medium",
+   "scenario": "Hold a mouse drag on a HUD widget on a touch-capable device, then touch that same widget with one finger. The recognizer can dispatch both eager presses because it counts touch fingers separately. The touch overwrites the mouse's open record. Ending either gesture can delete the other's record, and a touch release that needs the fallback sweep can cancel the widget while the mouse still drags it.",
+   "fix": [
+    "packages/hud/src/openPresses.ts",
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "design",
+   "cause": "press lifecycle is keyed only by widget",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A throwing widget cancel handler strands other presses in the same sweep.",
+   "where": "packages/hud/src/openPresses.ts:63 (createOpenPresses.watch)",
+   "severity": "low",
+   "scenario": "Blur a window with two widgets pressed by different pointers. If the first widget's cancel callback throws, the timer aborts after deleting its own pending ID. The second widget remains pressed indefinitely if no later pointer event arrives.",
+   "fix": [
+    "packages/hud/src/openPresses.ts"
+   ],
+   "size": "function",
+   "cause": "no per-widget error isolation in the cancellation loop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A HUD focus switch can deliver an IME commit to the next editor.",
+   "where": "packages/hud/src/textInputHost.ts:94 (wireTextInput)",
+   "severity": "medium",
+   "scenario": "Start composing in one widget, then switch HUD focus programmatically to a second widget that is already editing. The same DOM input keeps focus, follow swaps the subscription, and the eventual compositionend inserts the previous widget's text into the second widget.",
+   "fix": [
+    "packages/hud/src/textInputHost.ts"
+   ],
+   "size": "function",
+   "cause": "composition events resolve the current widget instead of the edit that started composition",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A HUD editor inside a shadow root cannot take IME focus.",
+   "where": "packages/hud/src/textInputHost.ts:70 (wireTextInput)",
+   "severity": "medium",
+   "scenario": "Focus a canvas in an open web component shadow root and start editing a HUD field. The document's activeElement is the shadow host. The equality check never sees the focused canvas and the hidden input never receives focus for composition.",
+   "fix": [
+    "packages/hud/src/textInputHost.ts",
+    "packages/hud/src/domFocus.ts"
+   ],
+   "size": "function",
+   "cause": "focus checks use document activeElement without following the shadow root",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The IME candidate anchor stays at the old position after a layout shift.",
+   "where": "packages/hud/src/textInputHost.ts:140 (watchLayout)",
+   "severity": "medium",
+   "scenario": "With a HUD text edit open, expand a banner above the canvas so the canvas shifts down without resizing or scrolling. The hidden fixed input remains at its previous client position and the IME candidate window is anchored away from the caret until another watched event or edit change.",
+   "fix": [
+    "packages/hud/src/textInputHost.ts"
+   ],
+   "size": "design",
+   "cause": "position-only layout changes do not trigger the registered listeners",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The loupe keeps using the old canvas when a stable ref receives a new canvas.",
+   "where": "packages/hud/src/react/useLoupe.ts:104 (useLoupe)",
+   "severity": "medium",
+   "scenario": "Keep the component owning the HUD and loupe mounted and replace its SceneCanvas with a differently keyed instance using the same ref. The HUD can reattach on that commit, but the loupe effect has no changed dependency. It keeps reading, redrawing and registering its aim against the old canvas.",
+   "fix": [
+    "packages/hud/src/react/useLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "effect tracks the ref object but not the attached API",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Replacing the loupe source fails to schedule a paint.",
+   "where": "packages/hud/src/react/useLoupe.ts:54 (useLoupe)",
+   "severity": "medium",
+   "scenario": "Give the loupe a vector source used only by the lens, park the aim and replace the source with a layer drawing a different color. The stable shim reads the replacement when it draws, but updating the ref never requests a redraw. On an idle canvas the old picture and reported color remain until some unrelated input or paint.",
+   "fix": [
+    "packages/hud/src/react/useLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "source updates only update a ref",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A stale HUD hit can claim a gesture without delivering it.",
+   "where": "packages/hud/src/tool.ts:54 (hudHitClaiming)",
+   "severity": "low",
+   "scenario": "Press a widget, then remove it while the pointer is held, for example when a transient overlay expires. On the buffered drag or click the routing predicate accepts the press's stale affordance because it checks claims without checking liveness. The action subsequently suppresses delivery to the removed widget, but the HUD binding has already won the gesture.",
+   "fix": [
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "line",
+   "cause": "routing and delivery use different hit validity checks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Switching a widget back to cached drawing can reuse an obsolete frame.",
+   "where": "packages/hud/src/layerDraw.ts:55 (cachedCommands)",
+   "severity": "low",
+   "scenario": "A custom readout with stable geometry and a deps getter alternates between cached and live drawing. It caches a red frame with deps [0], switches to uncached and draws blue, then re-enables caching with [0]. The cache still holds the red frame even though the previous draw was blue.",
+   "fix": [
+    "packages/hud/src/layerDraw.ts"
+   ],
+   "size": "line",
+   "cause": "uncached draws leave the old cache entry alive",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Native paste into a HUD text edit is discarded.",
+   "where": "packages/hud/src/textInputHost.ts:104 (wireTextInput)",
+   "severity": "medium",
+   "scenario": "Paste into a HUD menu text row with Cmd+V or Ctrl+V. The text editor has no paste operation for that chord, and the browser's paste into the focused hidden input emits insertFromPaste. The handler handles only insertText and clears the input, losing the pasted text.",
+   "size": "function",
+   "cause": "native insertion types are filtered to insertText",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "HUD measurement gives fallback glyphs different widths from their rendered advances.",
+   "where": "packages/hud/src/measureEnv.ts:22 (hudMeasureEnv)",
+   "severity": "medium",
+   "scenario": "Measure a HUD button label containing Japanese characters while using a bitmap family without those characters. Measurement assigns each missing glyph 0.55 em, but text layout resolves those characters through the canvas fallback and uses their actual advances. A label can pass the width check yet overflow its allotted space. The mismatch also affects emoji sequences that text layout renders as a single color glyph.",
+   "fix": [
+    "packages/hud/src/menu/textWidth.ts"
+   ],
+   "size": "function",
+   "cause": "measurement uses primary-face advances and estimates while drawing resolves fallback glyphs and clusters",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A hidden HUD button can still activate on pointer release.",
+   "where": "packages/hud/src/tool.ts:98 (releaseAction)",
+   "severity": "medium",
+   "scenario": "Press a button and hide it before releasing at the same point, for example when a panel closes from an external state change. Click uses the original affordance, live still accepts the hidden widget, and the button tests only its bounds when handling up. It emits press while hidden. Committing a drag goes through the same liveness check.",
+   "size": "function",
+   "cause": "terminal delivery checks membership and disposal but never visibility",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A shared routing contribution sends loupe hover and leave events to other canvases.",
+   "where": "packages/hud/src/tool.ts:245 (createHudContribution)",
+   "severity": "medium",
+   "scenario": "Install one routing-only contribution on two canvases with separately attached HUDs and visible loupes. Move the pointer across the first canvas or off it. loupeAimActions iterates every registered surface for every event, so the second canvas's loupe receives the first canvas's coordinates and leave.",
+   "fix": [
+    "packages/hud/src/loupe/loupeRoutes.ts"
+   ],
+   "size": "design",
+   "cause": "loupe action uses all attached surfaces without the invocation's surface",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A new pointerdown after a missed release can leave the old widget pressed.",
+   "where": "packages/hud/src/openPresses.ts:56 (createOpenPresses)",
+   "severity": "medium",
+   "scenario": "Press button A without crossing the drag threshold, lose the native release, then press button B with the same mouse. The dispatcher cancels the superseded pointer session on the new down, but its normalized cancel has no HUD drag to end. The window watcher just records the new down, so A stays pressed while B is held. A terminal cancellation should have reached A when the old session was superseded.",
+   "fix": [
+    "packages/hud/src/tool.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "eager HUD presses track native releases independently of dispatcher cancellation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Round widgets with rectangular bounds draw elliptical clips and rings.",
+   "where": "packages/hud/src/layerDraw.ts:32 (createLayerDraw)",
+   "severity": "low",
+   "scenario": "A custom widget declares shape round and puts a centered circular hit area inside 100 by 60 bounds, with a contentRect of the same proportions. Its frame paints a 60-pixel circle. The content clip and focus ring stretch almost to the ends of the 100-pixel box because both use ellipsePath on the full rectangle, despite the public Widget contract specifying an inscribed circle.",
+   "size": "function",
+   "cause": "circular widget contract implemented with full-bounds ellipses",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A parked vector loupe can display the new source while reporting a color from the previous source.",
+   "where": "packages/hud/src/react/useLoupe.ts:93 (useLoupe)",
+   "severity": "medium",
+   "scenario": "Supply a custom vector source whose layer draws red at the parked aim. Replace that source with a layer drawing blue at the same point and repaint with the same canvas camera and content version, as on a canvas using the default constant painted version. The shim reads the new source and draws blue, but the loupe's content watch sees no change and does not resample. The color reported through `onColorChange` should follow the picture.",
+   "size": "function",
+   "cause": "explicit source changes absent from the resampling signal",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An unrelated pointer release or cancel cancels every open HUD press, including held widgets and presses on other canvases",
+   "where": "packages/hud/src/openPresses.ts:30",
+   "severity": "medium",
+   "scenario": "A second pointer releases while a widget is held, or a contribution is reused across canvases; the window callback snapshots all open presses and cancels them",
+   "size": "function",
+   "cause": "window callback ignores the event's pointer and canvas",
+   "confidence": "sure",
+   "fix": [
+    "packages/hud/src/openPresses.ts",
+    "packages/hud/src/tool.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "useHud's attach effect omits canvasRef from its deps, so a new ref object leaves the HUD on the old canvas",
+   "where": "packages/hud/src/react/useHud.ts:37",
+   "severity": "medium",
+   "scenario": "A render supplies a different populated ref (or goes from no ref to one) while theme and font stay stable; the effect does not rerun",
+   "fix": [
+    "packages/hud/src/react/useHud.ts"
+   ],
+   "size": "line",
+   "cause": "missing effect dependency",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Captured drag calls a removed or disposed widget's handler on later moves and on end",
+   "where": "packages/hud/src/tool.ts:109",
+   "severity": "medium",
+   "scenario": "The widget is removed mid-drag; the next move or release reaches its disposed handler",
+   "size": "function",
+   "cause": "no disposal or membership check, unlike the open-press sweep",
+   "confidence": "sure",
+   "fix": [
+    "packages/hud/src/tool.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D5",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A failed attach leaves its surface key in the contribution's surfaces set",
+   "where": "packages/hud/src/tool.ts:221 (createHudContribution attach)",
+   "severity": "low",
+   "scenario": "one `createHudContribution(hud)` entry is installed on a second canvas while `hud` is already attached elsewhere, or with a `font` pair that differs from the registered one. `surfaces.add(key)` runs first, then `attachHud` throws, and the returned cleanup that would delete the key never exists. `loupeAimActions(hud, surfaces)` then treats that surface as live for as long as the entry exists.",
+   "size": "line",
+   "cause": "side effect before a throwing call",
+   "confidence": "sure",
+   "fix": [
+    "packages/hud/src/tool.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D6",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Pending sweep timeouts outlive watch's unwatch and still fire after it",
+   "where": "packages/hud/src/openPresses.ts:39 (sweep)",
+   "severity": "low",
+   "scenario": "a pointerup schedules `win.setTimeout(…, 0)`, then the contribution detaches in the same task (for example, the canvas unmounts on that click). The unwatch removes the listeners but not the queued timeout, so a widget still in the HUD's list gets `cancel` after its canvas detached. Teardown leaves a callback behind.",
+   "size": "function",
+   "cause": "timeout id not tracked or cleared",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The hidden IME input is positioned only when the edit changes, so it is left behind when the canvas moves on the page",
+   "where": "packages/hud/src/textInputHost.ts:46 (sync)",
+   "severity": "low",
+   "scenario": "a text edit is running in a HUD widget. The page scrolls, or the layout moves or resizes the canvas, and the caret's canvas-px rect does not change. `sync` runs only on focus changes, on the `textInput` subscription and on canvas focus, so the `position: fixed` input keeps the client coordinates of the old `layoutBoxOf(element)`. The platform's IME candidate window then opens at the stale spot, away from the caret. Nothing repositions the input on scroll or resize.",
+   "fix": [
+    "packages/hud/src/textInputHost.ts"
+   ],
+   "size": "function",
+   "cause": "position cached without layout invalidation",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D10",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Release and point actions deliver to a widget taken off the HUD since the press",
+   "where": "packages/hud/src/tool.ts:85 (releaseAction), packages/hud/src/tool.ts:140 (pointAction)",
+   "severity": "medium",
+   "scenario": "a press lands on a kit button; between `down` and the release (the press handler, a timer, or a React effect) the consumer calls `hud.remove(button)`, which disposes it. The click arrives with the affordance captured at press time and `hud.release` sends `{ type: 'up' }` to the disposed widget, which can run its click handler after disposal. Same for a `doubleclick`/`longpress`/`contextmenu` resolved from a stale affordance. `hud.drag` checks `live(widget, hud)` before every `move`/`up`, and the open-press sweep checks `onHud`, so the HUD answers \"does a removed widget still hear the pointer\" both ways. Expected: release and the point actions skip a widget for which `live(widget, payload.hud)` is false (release still calls `presses.closed`).",
+   "fix": [
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "function",
+   "cause": "missing liveness check on the click/point paths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D13",
+    "sightings": [
+     6,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "useHud never attaches when the ref is still empty on the effect's first run",
+   "where": "packages/hud/src/react/useHud.ts:28 (useHud)",
+   "severity": "medium",
+   "scenario": "the HUD owner renders `<SceneCanvas ref={ref}>` conditionally (for example after data loads, or behind a Suspense boundary that resolves later). On the first effect run `canvasRef.current` is null, so the effect returns. When the canvas mounts later, `hud`, `canvasRef` (the same object) and `attachOptions` are all unchanged, so the effect never runs again and the HUD is never attached. The doc says it \"attaches in an effect after the canvas ref populates\", which reads as if it waits for the ref. Expected: either attach once the ref fills in (for example a callback ref or a state flag), or document that the canvas must mount in the same commit as the hook's first effect.",
+   "fix": [
+    "packages/hud/src/react/useHud.ts"
+   ],
+   "size": "function",
+   "cause": "ref read once in an effect whose deps can't change when the ref fills in",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D14",
+    "sightings": [
+     6,
+     9,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Unwatching on contribution detach discards pending press sweeps, so pressed widgets stay lit",
+   "where": "packages/hud/src/openPresses.ts:72 (watch's unwatch), packages/hud/src/tool.ts:213 (createHudContribution attach)",
+   "severity": "low",
+   "scenario": "a long-press spends a press on a stepper chip (its `up` never comes), and the finger lifts. `pointerup` schedules the sweep on a 0 ms timeout. In that same task the canvas unmounts or the contribution is replaced (`useHudContribution`'s memo changes when the theme changes, which re-attaches). The unwatch clears the pending timeout and nothing else sends `cancel`, so the chip stays pressed and a held stepper keeps repeating on the HUD, which outlives the attachment. The same happens to any press still open at detach. Expected: on unwatch, send `cancel` to the presses this window still holds open (as the blur sweep does), rather than dropping them.",
+   "fix": [
+    "packages/hud/src/openPresses.ts",
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "function",
+   "cause": "teardown clears the timers without closing what they would have closed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D15",
+    "sightings": [
+     6,
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A focused widget that becomes hidden keeps HUD focus, so IME text, the accessibility mirror and the live region still go to it",
+   "where": "packages/hud/src/textInputHost.ts:105 (onUpdate / onEnd / onInput via target())",
+   "severity": "medium",
+   "scenario": "a HUD text row is editing (the hidden `<input>` holds DOM focus) and the app hides its widget with `setHidden(true)` (a menu or window closed from code). Nothing in `hud.ts` blurs on hide. `domFocus.liveFocused` drops focus only on the next key that reaches `onKeyDown`, and an IME's keys are keyCode 229, which `imeKey` filters out before `on.keydown`. So a Japanese/Chinese composition, or a character from the platform's emoji picker, goes through `target()` to `compose`/`insert` on the hidden widget's edit. Meanwhile `mirrorFocusedTree` keeps the hidden widget's tree in the DOM with the canvas's `aria-activedescendant` pointing into it. The expected result: once its widget hides, the edit stops getting text and the mirror clears, as `isFocusable` (`!w.hidden`) says it should.",
+   "fix": [
+    "packages/hud/src/textInputHost.ts",
+    "packages/hud/src/accessibleMirror.ts",
+    "packages/hud/src/hud.ts",
+    "packages/hud/src/domFocus.ts"
+   ],
+   "size": "function",
+   "cause": "focus liveness is checked lazily, only on the keydown/keyup path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D16",
+    "sightings": [
+     7,
+     9,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A printable key that the focused text-editing widget declines runs as a canvas shortcut and is also typed into the edit",
+   "where": "packages/hud/src/textInputHost.ts:116 (onInput), packages/hud/src/domFocus.ts:42 (onKeyDown)",
+   "severity": "low",
+   "scenario": "while a widget's `textInput` edit runs, the hidden input holds DOM focus. A key the widget's `onKey` returns `false` for is not `preventDefault`ed, so per `Widget.onKey` it falls through to the dispatcher's key bindings; the browser also inserts the character into the hidden input, and `onInput` hands it to `textInput.insert`. One key press does two things: e.g. `v` switches tool and inserts \"v\".",
+   "fix": [
+    "packages/hud/src/textInputHost.ts",
+    "packages/hud/src/domFocus.ts"
+   ],
+   "size": "function",
+   "cause": "the hidden input's default text insertion is not tied to whether the key fell through",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D18",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "openPresses keeps the last pointerdown's window and pointer id indefinitely, so a press with no watched pointerdown inherits stale ones",
+   "where": "packages/hud/src/openPresses.ts:51 (createOpenPresses, down)",
+   "severity": "low",
+   "scenario": "`down` is set on every watched `pointerdown` and cleared only on unwatch. A `hud.press` that no watched `pointerdown` preceded (the case the `Press` doc says leaves window and pointer unknown) instead records the previous press's `pointerId` and window, so a release of the real pointer does not sweep it, and a stuck button stays lit until a window blur.",
+   "size": "line",
+   "cause": "`down` not cleared once the press it belongs to is recorded or its pointer ends",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D19",
+    "sightings": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "hudMeasureEnv resolves var() against the theme alone, so a token that references another token ignores that token's widget-option override",
+   "where": "packages/hud/src/measureEnv.ts:19 (hudMeasureEnv → token)",
+   "severity": "low",
+   "scenario": "a widget passes `overrides = { '--wzl-field-font-size': '18px' }` (its `fontSize` option) and the theme defines another token the layout asks for in terms of it (e.g. a line height or padding written `calc(var(--wzl-field-font-size) * 1.4)`). `token()` returns the override for the overridden name, but for the dependent name it calls `expandVars(raw, tokens)` with the theme record only, so it expands to the theme's font size. The same env answers \"what is the field font size\" two ways: 18px directly, the theme's size through any reference. Expansion should read `overrides` over `tokens`.",
+   "fix": [
+    "packages/hud/src/measureEnv.ts"
+   ],
+   "size": "line",
+   "cause": "overrides not merged into expansion table",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D25",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Unwatching one watcher clears the shared `down` state for every other watcher of the same window",
+   "where": "packages/hud/src/openPresses.ts:68 (watch → unwatch)",
+   "severity": "low",
+   "scenario": "(a) the HUD contribution detaches (canvas unmounts, or `useHudContribution`'s memo changes on a theme switch) while a press is open — e.g. a long-press spent it and the pointer is still down. Unwatch clears pending timers and listeners but leaves the entry in `open`; no later release in that window is heard, so the widget never gets its `cancel` (button stays lit, a repeating stepper keeps repeating) and the Map holds the widget strongly for the contribution's life. (b) Two canvases in one window share a contribution (`presses` is per contribution, `watch` per surface): detaching one sets `down = null` while the other still watches, so a press on the remaining canvas between that pointerdown and `hud.press` is recorded with no window/pointer and is then swept by every pointer's release, including another finger's.",
+   "fix": [
+    "packages/hud/src/openPresses.ts"
+   ],
+   "size": "function",
+   "cause": "unwatch neither cancels its window's open presses nor counts watchers",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D26",
+    "sightings": [
+     14
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "hud",
+ "carried": {
+  "area": "hud",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1837284,
+    "minutes": 0.23316666666666666,
+    "at": "2026-11-26T05:06:22.466Z",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3199242,
+    "minutes": 2.328266666666667,
+    "at": "2026-11-26T23:36:19.614Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9654446,
+    "minutes": 2.6337333333333337,
+    "at": "2026-11-26T23:38:57.931Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.0223912000000002,
+    "minutes": 3.103883333333333,
+    "at": "2026-11-26T23:42:04.754Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7955858,
+    "minutes": 2.8054,
+    "at": "2026-11-26T23:44:53.743Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.5919554000000002,
+    "minutes": 3.0875,
+    "at": "2026-11-30T22:45:59.990Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3018154,
+    "minutes": 3.9427166666666666,
+    "at": "2026-11-30T22:49:58.850Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.8258144000000001,
+    "minutes": 2.4173833333333334,
+    "at": "2026-11-30T22:52:25.908Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.7637426,
+    "minutes": 2.2408,
+    "at": "2026-11-30T22:54:40.682Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.7909884,
+    "minutes": 2.280683333333333,
+    "at": "2026-11-30T22:56:58.043Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.3496222,
+    "minutes": 4.361116666666666,
+    "at": "2026-11-30T23:01:20.023Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.3551094000000001,
+    "minutes": 2.05085,
+    "at": "2026-12-01T00:50:06.068Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.9421522000000001,
+    "minutes": 2.8349333333333333,
+    "at": "2026-12-01T00:52:56.498Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.9119362,
+    "minutes": 2.7730166666666665,
+    "at": "2026-12-01T00:55:43.139Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.3241008,
+    "minutes": 4.019183333333333,
+    "at": "2026-12-01T00:59:44.537Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 1217,
+ "firstArea": "hud_2"
+}
