@@ -26,7 +26,9 @@ function outlined(nodes: DataNode[], id: string, containers?: Parameters<typeof 
     outline: { paint: { kind: 'solid', color: '#f00' }, width: 2, follow: 'shape' },
   });
   const cmds = layer.draw(undefined, VIEW, DIMS) as Cmd[];
-  return { traced: cmds.find((c) => c.kind === 'group')?.children?.[0]?.path, pose: scene.get(id as never)!.pose };
+  // A solid outline is the node's ink grown on the GPU: the shape it follows is the ink's path.
+  const grown = cmds.find((c) => c.kind === 'group')?.children?.[0];
+  return { traced: grown?.children?.[0]?.path, pose: scene.get(id as never)!.pose };
 }
 
 describe("a diagram node's selection outline", () => {
