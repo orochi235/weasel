@@ -95,10 +95,22 @@ const shares = (scope: PrefScope, option: string, overridesOf: PrefOverridesLook
  * nothing for reads as `absent`.
  */
 export function prefScopeOptionValue(scope: PrefScope, option: string | undefined, absent: unknown, overridesOf?: PrefOverridesLookup): unknown {
-  if (option === undefined || shares(scope, option, overridesOf)) return restOr(scope, absent);
+  const member = prefScopeMember(scope, option, overridesOf);
+  return member === PREF_NO_MEMBER ? absent : member;
+}
+
+/** What {@link prefScopeMember} answers for an option the scope holds nothing for. */
+export const PREF_NO_MEMBER: unique symbol = Symbol('no member');
+
+/**
+ * {@link prefScopeOptionValue}, answering {@link PREF_NO_MEMBER} where it would read `absent`. A walk down nested
+ * scopes stops there, so a fallback that is itself a scope is read as it is rather than resolved again.
+ */
+export function prefScopeMember(scope: PrefScope, option: string | undefined, overridesOf?: PrefOverridesLookup): unknown {
+  if (option === undefined || shares(scope, option, overridesOf)) return restOr(scope, PREF_NO_MEMBER);
   if (Object.hasOwn(scope.$in, option)) return scope.$in[option];
   const overrides = overridesOf?.(scope.$by);
-  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : restOr(scope, absent);
+  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : restOr(scope, PREF_NO_MEMBER);
 }
 
 /**
@@ -125,7 +137,10 @@ export function weighScope(
     }
     for (const option of inOrder(Object.keys(given), optionsOf?.(value.$by))) {
       const share = getOwn(given, option)!;
-      if (share > 0) walk(prefScopeOptionValue(value, option, absent, overridesOf), weight * share);
+      if (!(share > 0)) continue;
+      const member = prefScopeMember(value, option, overridesOf);
+      if (member === PREF_NO_MEMBER) out.push({ value: absent, weight: weight * share });
+      else walk(member, weight * share);
     }
   };
   walk(stored, 1);
@@ -136,10 +151,14 @@ export function weighScope(
 const inOrder = (keys: readonly string[], declared: readonly string[] | null | undefined): readonly string[] =>
   declared ? [...declared.filter((option) => keys.includes(option)), ...keys.filter((key) => !declared.includes(key))] : keys;
 
-/** The one value `selection` names. A selector it leaves out reads the shared value; an option the scope holds nothing for reads as `absent`. */
+/** The one value `selection` names. A selector it leaves out reads the shared value; an option the scope holds nothing
+ *  for reads as `absent`, as it is, a scope too. */
 export function prefScopeValue(stored: unknown, selection: PrefSelection, absent: unknown, overridesOf?: PrefOverridesLookup): unknown {
   let value = stored;
-  while (isPrefScope(value)) value = prefScopeOptionValue(value, getOwn(selection, value.$by), absent, overridesOf);
+  while (isPrefScope(value)) {
+    value = prefScopeMember(value, getOwn(selection, value.$by), overridesOf);
+    if (value === PREF_NO_MEMBER) return absent;
+  }
   return value;
 }
 

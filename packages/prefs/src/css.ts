@@ -4,7 +4,7 @@
 import { catalogUnit } from '@weasel-js/quantity';
 import { trimNumber } from '@weasel-js/geom';
 import { type PrefGroup, prefHoldsValue, prefLeaves, prefValueAt, isPrefScope, type PrefScope, type PrefOverridesLookup, type PrefSelection, type PrefEnum, type PrefLeaf, type PrefNumber, resolvePrefUnit } from '@weasel-js/prefs-schema';
-import { prefScopeOptionValue } from '@weasel-js/prefs-schema/internal';
+import { PREF_NO_MEMBER, prefScopeMember } from '@weasel-js/prefs-schema/internal';
 import { repairedOverridesOf } from './repairedOverrides';
 import { admittedSelectors, prefSelectors } from './splitCheck';
 import { unsetHeldOf } from './snapshot';
@@ -106,15 +106,20 @@ function toldApart(held: unknown, optionsOf: (selector: string) => readonly stri
       return;
     }
     const options = optionsOf(value.$by);
+    const scope = value;
+    // What a scope holds nothing for reads `absent` as it is, never resolved again, though it be a scope.
+    const step = (option: string | undefined, at: Told['under']): void => {
+      const member = prefScopeMember(scope, option, overridesOf);
+      if (member !== PREF_NO_MEMBER) walk(member, at);
+      else if (at.length > 0) out.push({ under: at, value: absent });
+    };
     // An admitted selector has no attribute to match, and a scope holding no value of an option's own tells none apart:
     // what no option is named for stands for all of them.
     if (options.length === 0 || Object.keys(value.$in).length === 0) {
-      walk(prefScopeOptionValue(value, undefined, absent, overridesOf), under);
+      step(undefined, under);
       return;
     }
-    for (const option of options) {
-      walk(prefScopeOptionValue(value, option, absent, overridesOf), [...under, [value.$by, option]]);
-    }
+    for (const option of options) step(option, [...under, [value.$by, option]]);
   };
   walk(held, []);
   return out;

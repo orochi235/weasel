@@ -53,6 +53,12 @@ describe('weighScope', () => {
     expect(weighScope({ $by: MODE, $in: { dark: 4 } }, selectionWeights({ [MODE]: 'light' }), 99)).toEqual([{ value: 99, weight: 1 }]);
   });
 
+  it('reads an absent value that is itself a scope as it is, without resolving it again', () => {
+    const fallback = { $by: MODE, $in: {} };
+    expect(weighScope({ $by: MODE, $in: {} }, selectionWeights({ [MODE]: 'light' }), fallback)[0]!.value).toBe(fallback);
+    expect(prefScopeValue({ $by: MODE, $in: {} }, {}, fallback)).toBe(fallback);
+  });
+
   it('has no members where the selector has no weight', () => {
     expect(weighScope(byMode(4, 8), {}, 0)).toEqual([]);
   });
