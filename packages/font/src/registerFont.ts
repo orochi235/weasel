@@ -24,6 +24,8 @@ export type { ResolveResult } from './resolveResult';
 
 /** Test helper. Do not call from product code. */
 export function _resetFontRegistryForTests(): void {
+  // As a replacement does, free the decoded images nothing will draw from again.
+  for (const { value } of registry.entries()) for (const face of value.values()) face.bitmap.close();
   registry.clear();
   inFlight.clear();
   loads.clear();

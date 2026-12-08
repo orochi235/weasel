@@ -2,7 +2,7 @@
  * What the registry's test reset leaves behind: nothing measured under the faces it drops still reads as current.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { _resetFontRegistryForTests } from './registerFont';
+import { getAtlasFont, _resetFontRegistryForTests } from './registerFont';
 import { _resetFallbackForTests, setDefaultFontFamily } from './fallback';
 import { faceGeneration } from './glyphReady';
 import { registerTestFont } from './testing/registerTestFont';
@@ -18,6 +18,13 @@ describe('_resetFontRegistryForTests', () => {
     const measured = faceGeneration();
     _resetFontRegistryForTests();
     expect(faceGeneration()).not.toBe(measured);
+  });
+
+  it('closes the atlas images of the faces it drops, as a replacement closes the one it replaces', async () => {
+    await registerTestFont('Inter');
+    const { bitmap } = getAtlasFont('Inter')!;
+    _resetFontRegistryForTests();
+    expect(bitmap.close).toHaveBeenCalledTimes(1);
   });
 });
 
