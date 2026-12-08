@@ -94,6 +94,13 @@ describe('repairPrefValue', () => {
     expect(repairPrefValue(p, 7)).toEqual({ color: '#000' });
   });
 
+  it('defaults a built-in paint missing a field it is drawn from, and keeps a registered kind', () => {
+    const p = { kind: 'paint', name: 'P', description: '', default: { color: '#000' } } as PrefLeaf;
+    expect(repairPrefValue(p, { kind: 'linear-gradient' })).toEqual({ color: '#000' });
+    const custom = { kind: 'noise', seed: 3 };
+    expect(repairPrefValue(p, custom)).toBe(custom);
+  });
+
   it('defaults an object leaf that is not a plain object, unless it lifts scalars', () => {
     const obj = { kind: 'object', name: 'O', description: '', default: { x: 1 }, children: {} } as PrefLeaf;
     const lifting = { ...obj, fromScalar: (v: unknown) => ({ x: v }) } as PrefLeaf;
