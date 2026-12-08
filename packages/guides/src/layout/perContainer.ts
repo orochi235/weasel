@@ -15,7 +15,8 @@ export interface PerContainerOptions<TPose> {
   /** Shared for the same reason. Absent, a container's body is its bounds. */
   contains?: LayoutStrategy<TPose>['contains'];
   /** How many containers' strategies to keep. Past it, the one used longest
-   *  ago is dropped and built again when next asked for. Default 256. */
+   *  ago is dropped and built again when next asked for. Default 256;
+   *  `Infinity` keeps every one. `NaN` or a negative throws a `RangeError`. */
   max?: number;
 }
 
@@ -40,6 +41,7 @@ export function createPerContainerStrategy<TPose>(
   opts: PerContainerOptions<TPose>,
 ): PerContainerStrategy<TPose> {
   const max = opts.max ?? 256;
+  if (!(max >= 0)) throw new RangeError(`createPerContainerStrategy: max must be zero or more, got ${max}`);
   const built = new Map<string, LayoutStrategy<TPose>>();
 
   const of = (container: LayoutContainer): LayoutStrategy<TPose> => {
