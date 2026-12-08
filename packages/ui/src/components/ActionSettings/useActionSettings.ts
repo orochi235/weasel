@@ -14,7 +14,7 @@ export interface ActionSettingsForm {
   onChange: (path: string, value: unknown) => void;
 }
 
-const NO_DEPS = { subscribe: (): (() => void) => () => {} };
+const noSubscribe = (): (() => void) => () => {};
 
 /**
  * The settings form `item`'s action carries, kept current as its deps change,
@@ -46,7 +46,7 @@ export function useActionSettings(item: ActionItem | undefined): ActionSettingsF
       version.current += 1;
       notify();
     };
-    const off = (depReg ?? NO_DEPS).subscribe(changed);
+    const off = (depReg?.subscribe ?? noSubscribe)(changed);
     // A dep published in the commit that rendered this, before it subscribed, is caught up here.
     changed();
     return off;
