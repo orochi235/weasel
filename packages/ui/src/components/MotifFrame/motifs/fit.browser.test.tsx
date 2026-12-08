@@ -22,3 +22,15 @@ it('clips a long title along a top stereo bar inside the frame', () => {
   expect(label.right).toBeLessThanOrEqual(frame.right);
   expect(frame.width).toBeLessThanOrEqual(240);
 });
+
+it.each(['top', 'right', 'bottom', 'left'] as const)('keeps no room for a %s stereo bar an untitled frame does not draw', (side) => {
+  const { container } = render(
+    <MotifFrame motif={stereo({ side })}>
+      <p>rows</p>
+    </MotifFrame>,
+  );
+  const body = screen.getByText('rows').parentElement!;
+  expect(container.querySelector('[data-motif="stereo"]')!.childElementCount).toBe(1);
+  const style = getComputedStyle(body);
+  for (const edge of ['Top', 'Right', 'Bottom', 'Left'] as const) expect(style[`border${edge}Width`]).toBe('0px');
+});
