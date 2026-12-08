@@ -38,3 +38,14 @@ describe('meshFromStops', () => {
     expect(back[1].offset).toBeCloseTo(0.8, 10);
   });
 });
+
+describe('meshStops', () => {
+  it('keeps a hard edge between two bands whichever is stored first', () => {
+    const mesh = meshFromStops([
+      { offset: 0, color: '#ff0000' }, { offset: 0.5, color: '#ff0000' },
+      { offset: 0.5, color: '#0000ff' }, { offset: 1, color: '#0000ff' },
+    ]);
+    const reversed = { ...mesh, patches: [...mesh.patches].reverse() };
+    expect(meshStops(reversed)).toEqual([{ offset: 0.5, color: '#ff0000' }, { offset: 0.5, color: '#0000ff' }]);
+  });
+});

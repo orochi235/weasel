@@ -177,18 +177,21 @@ export function meshStops(mesh: MeshGradientPaint): GradStop[] {
   const lo = minOf(xs);
   const span = maxOf(xs) - lo;
   const offsetOf = (x: number) => (span > 0 ? (x - lo) / span : 0);
-  const stops: GradStop[] = [];
+  // `side` is 0 for a patch's left corner and 1 for its right one. At an offset two patches share, the
+  // right corner of the patch ending there comes first, whichever order the patches are stored in.
+  const placed: (GradStop & { side: number })[] = [];
   const seen = new Set<string>();
   for (const patch of valid) {
-    for (const [point, color] of [[patch.points[0], patch.colors[0]], [patch.points[3], patch.colors[1]]] as const) {
+    for (const [side, point, color] of [[0, patch.points[0], patch.colors[0]], [1, patch.points[3], patch.colors[1]]] as const) {
       const offset = offsetOf(point.x);
       const key = `${offset} ${color}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      stops.push({ offset, color });
+      placed.push({ offset, color, side });
     }
   }
-  stops.sort((a, b) => a.offset - b.offset);
+  placed.sort((a, b) => a.offset - b.offset || b.side - a.side);
+  const stops: GradStop[] = placed.map(({ offset, color }) => ({ offset, color }));
   // An end stop repeating its neighbor's color is a pad band's, which the ramp pads by itself.
   while (stops.length > 1 && stops[0].color === stops[1].color) stops.shift();
   while (stops.length > 1 && stops[stops.length - 1].color === stops[stops.length - 2].color) stops.pop();
