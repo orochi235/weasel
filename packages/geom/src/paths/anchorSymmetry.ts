@@ -107,17 +107,18 @@ export function translateEachSymmetric(
 
 const other = (side: Side): Side => (side === 'in' ? 'out' : 'in');
 
+/** One handle to move, as {@link moveHandlesSymmetric} takes it: `side` of the anchor at `flat`, to `(x, y)`. */
+export interface HandleMove {
+  flat: number;
+  side: Side;
+  x: number;
+  y: number;
+}
+
 /**
  * Move one handle to `(toX, toY)` and every image of it under `syms` to the
  * image of that point, so a path that was its own image under each of them
- * still is. A handle a transform maps onto itself keeps to where that
- * transform allows; one mapped onto its own anchor's opposite handle drives
- * that handle.
- *
- * Otherwise a smooth anchor keeps the opposite handle opposite, as
- * `moveHandleTo` does, unless `breakSmoothness`, and that handle's images
- * follow it. Every handle is written once, from its target, so no anchor
- * re-aims a handle another image already placed.
+ * still is: {@link moveHandlesSymmetric} with one move.
  */
 export function moveHandleSymmetric(
   set: AnchorSet,
@@ -128,26 +129,53 @@ export function moveHandleSymmetric(
   breakSmoothness: boolean,
   syms: readonly AnchorSymmetry[],
 ): boolean {
-  const a = anchorAt(set, flat);
-  if (!a || !(side === 'in' ? a.inHandle : a.outHandle)) return false;
-  const sideUnder = (s: AnchorSymmetry, sd: Side): Side => (s.flips[flat] ? other(sd) : sd);
-  const fixesHandle = (s: AnchorSymmetry) => s.partners[flat] === flat && sideUnder(s, side) === side;
-  const to = averaged({ x: toX, y: toY }, syms, fixesHandle, image);
+  return moveHandlesSymmetric(set, [{ flat, side, x: toX, y: toY }], breakSmoothness, syms);
+}
 
+/**
+ * Move each handle in `moves` to its point and every image of it under `syms`
+ * to the image of that point, all in one pass, so a path that was its own
+ * image under each of them still is. A handle a transform maps onto itself
+ * keeps to where that transform allows; one mapped onto its own anchor's
+ * opposite handle drives that handle.
+ *
+ * Otherwise a smooth anchor keeps the opposite handle opposite, as
+ * `moveHandleTo` does, unless `breakSmoothness`, and that handle's images
+ * follow it. Every handle is written once, from its target: a handle in
+ * `moves` goes where it is sent, and images fill only the handles not in
+ * `moves`, so the result does not depend on their order. A move naming a
+ * handle its anchor lacks is skipped. Returns whether any move was made.
+ */
+export function moveHandlesSymmetric(
+  set: AnchorSet,
+  moves: readonly HandleMove[],
+  breakSmoothness: boolean,
+  syms: readonly AnchorSymmetry[],
+): boolean {
+  const sideUnder = (s: AnchorSymmetry, flat: number, sd: Side): Side => (s.flips[flat] ? other(sd) : sd);
   const targets = new Map<string, { flat: number; side: Side; to: Point }>();
   const put = (f: number, sd: Side, p: Point): void => {
     const key = `${f}:${sd}`;
     if (!targets.has(key)) targets.set(key, { flat: f, side: sd, to: p });
   };
-  put(flat, side, to);
-  for (const s of syms) put(s.partners[flat], sideUnder(s, side), image(s.m, to));
-
-  const opposite = side === 'in' ? a.outHandle : a.inHandle;
-  const drivenBySymmetry = targets.has(`${flat}:${other(side)}`);
-  if (!drivenBySymmetry && !breakSmoothness && opposite && isAnchorSmooth(a)) {
+  const own = moves.flatMap(({ flat, side, x, y }) => {
+    const a = anchorAt(set, flat);
+    if (!a || !(side === 'in' ? a.inHandle : a.outHandle)) return [];
+    const fixesHandle = (s: AnchorSymmetry) => s.partners[flat] === flat && sideUnder(s, flat, side) === side;
+    const to = averaged({ x, y }, syms, fixesHandle, image);
+    put(flat, side, to);
+    return [{ a, flat, side, to }];
+  });
+  if (own.length === 0) return false;
+  for (const { flat, side, to } of own) {
+    for (const s of syms) put(s.partners[flat], sideUnder(s, flat, side), image(s.m, to));
+  }
+  for (const { a, flat, side, to } of own) {
+    const opposite = side === 'in' ? a.outHandle : a.inHandle;
+    if (targets.has(`${flat}:${other(side)}`) || breakSmoothness || !opposite || !isAnchorSmooth(a)) continue;
     const opp = { x: 2 * a.x - to.x, y: 2 * a.y - to.y };
     put(flat, other(side), opp);
-    for (const s of syms) put(s.partners[flat], sideUnder(s, other(side)), image(s.m, opp));
+    for (const s of syms) put(s.partners[flat], sideUnder(s, flat, other(side)), image(s.m, opp));
   }
 
   for (const t of targets.values()) {

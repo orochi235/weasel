@@ -111,4 +111,19 @@ describe('writeAnchorField under a symmetry', () => {
     expect(writeAnchorField(set, [0, 2], 'x', { to: 10 }, [mirror])).toBe(true);
     expect(set.anchors[0].map((a) => a.x)).toEqual([10, 0, 10]);
   });
+
+  it('moves each selected handle by its own entry, whatever order the selection lists them in', () => {
+    const strokes = () => ({
+      anchors: [
+        [{ x: -10, y: 10, outHandle: { x: -10, y: 5 } }, { x: -10, y: -10, inHandle: { x: -10, y: -5 } }],
+        [{ x: 10, y: 10, outHandle: { x: 10, y: 5 } }, { x: 10, y: -10, inHandle: { x: 10, y: -5 } }],
+      ],
+      closed: [false, false],
+    });
+    for (const order of [[0, 2], [2, 0]]) {
+      const set = strokes();
+      writeAnchorField(set, order, 'outX', { by: 2 }, [anchorSymmetry(set, [-1, 0, 0, 1, 0, 0])!]);
+      expect([set.anchors[0][0].outHandle, set.anchors[1][0].outHandle]).toEqual([{ x: -8, y: 5 }, { x: 12, y: 5 }]);
+    }
+  });
 });

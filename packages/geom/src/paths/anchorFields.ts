@@ -8,7 +8,7 @@
 import { anchorAt, moveHandleTo, translateAnchorBy, type AnchorSet } from './anchorEdits';
 import type { PenAnchor } from './anchors';
 import { DEG_TO_RAD, RAD_TO_DEG } from '../angle';
-import { moveHandleSymmetric, translateEachSymmetric, type AnchorSymmetry } from './anchorSymmetry';
+import { moveHandlesSymmetric, translateEachSymmetric, type AnchorSymmetry } from './anchorSymmetry';
 
 /** One number of an anchor. Handle angles are degrees counterclockwise from
  *  +x as drawn, where y grows downward; lengths and positions are in the
@@ -63,7 +63,7 @@ export function readAnchorFields(set: AnchorSet, flatIndexes: Iterable<number>):
  * where it is. An anchor without that handle is skipped. An angle keeps the
  * handle's length, and a length keeps its angle. Under `syms` each anchor's
  * and handle's images move with it, as `translateEachSymmetric` and
- * `moveHandleSymmetric` move them. Returns whether anything moved.
+ * `moveHandlesSymmetric` move them. Returns whether anything moved.
  */
 export function writeAnchorField(
   set: AnchorSet,
@@ -88,7 +88,6 @@ export function writeAnchorField(
     return moved;
   }
   const side = field.startsWith('in') ? 'in' : 'out';
-  // Every target is read before any handle moves: under `syms` one anchor's move also moves its images.
   const targets = new Map<number, Point>();
   for (const flat of new Set(flatIndexes)) {
     const a = anchorAt(set, flat);
@@ -98,10 +97,11 @@ export function writeAnchorField(
     const to = handleTarget(a, h, field.slice(side.length) as 'X' | 'Y' | 'Angle' | 'Length', entry);
     if (to.x !== h.x || to.y !== h.y) targets.set(flat, to);
   }
-  for (const [flat, to] of targets) {
-    if (syms.length > 0) moveHandleSymmetric(set, flat, side, to.x, to.y, false, syms);
-    else moveHandleTo(set, flat, side, to.x, to.y, false);
+  if (syms.length > 0) {
+    // One pass, so a selected handle goes where it was sent whichever anchor's images are written first.
+    return moveHandlesSymmetric(set, [...targets].map(([flat, to]) => ({ flat, side, ...to })), false, syms);
   }
+  for (const [flat, to] of targets) moveHandleTo(set, flat, side, to.x, to.y, false);
   return targets.size > 0;
 }
 
