@@ -32,6 +32,9 @@ interface Held {
   /** Where the anchor sat before the edit: its subpath and its index there. */
   sub?: number;
   idx?: number;
+  /** On a closed subpath's first anchor: the point its closing curve ended on, a second
+   *  point at the same place that per-anchor arrays count as an anchor of its own. */
+  closing?: number;
 }
 
 const at = (x: number): Point => ({ x, y: x });
@@ -54,12 +57,18 @@ function heldBy(path: PolygonPath, set: AnchorSet): Held[][] {
   const pointOf = (h: Point | undefined) => (h ? h.x - 1 : undefined);
   return indexed.map((sub, s) => {
     // No two index points coincide, so a closing curve the real walk folded is unfolded here.
-    if (sub.length === set.anchors[s].length + 1) sub[0].inHandle = sub.pop()!.inHandle;
+    let closing: number | undefined;
+    if (sub.length === set.anchors[s].length + 1) {
+      const last = sub.pop()!;
+      sub[0].inHandle = last.inHandle;
+      closing = last.x - 1;
+    }
     return sub.map((a, i) => {
       const point = a.x - 1;
       const stored = point >= 0 && !claimed.has(point);
       claimed.add(point);
-      return { point: stored ? point : -1, in: pointOf(a.inHandle), out: pointOf(a.outHandle), sub: s, idx: i };
+      const held: Held = { point: stored ? point : -1, in: pointOf(a.inHandle), out: pointOf(a.outHandle), sub: s, idx: i };
+      return i === 0 && closing !== undefined ? { ...held, closing } : held;
     });
   });
 }
@@ -211,7 +220,7 @@ export function editAnchorSetTracked(
       // Handles are filed under where they are, for an anchor that comes back as a copy.
       if (anchor.inHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { point: held.in! });
       if (anchor.outHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.outHandle)}`, { point: held.out! });
-      byPlace.set(scope + keyOf(anchor), { point: held.point, sub: held.sub, idx: held.idx });
+      byPlace.set(scope + keyOf(anchor), { point: held.point, sub: held.sub, idx: held.idx, closing: held.closing });
     }
   });
 
@@ -236,10 +245,19 @@ export function editAnchorSetTracked(
 
   const flat = set.anchors.flat();
   const handleOf = (h: Point | undefined, side: number | undefined) => (h && byHandle.get(h)) ?? side;
+  const written = new Set<number>();
   const origins = Array.from(writtenFrom(set).filter((_, i) => i % 2 === 0), (code) => {
     const anchor = Math.floor(code / 3);
-    const handle = code % 3 === 1 ? handleOf(flat[anchor].inHandle, held[anchor]?.in)
-      : code % 3 === 2 ? handleOf(flat[anchor].outHandle, held[anchor]?.out) : undefined;
+    if (code % 3 === 0) {
+      // An anchor's point written a second time ends its subpath's closing curve.
+      const closing = written.has(anchor) ? held[anchor]?.closing : undefined;
+      written.add(anchor);
+      const o = own[anchor];
+      return closing === undefined ? o : { a: closing, b: closing, t: 0, ...(o?.reversed ? { reversed: true as const } : {}) };
+    }
+    const handle = code % 3 === 1
+      ? handleOf(flat[anchor].inHandle, held[anchor]?.in)
+      : handleOf(flat[anchor].outHandle, held[anchor]?.out);
     return handle === undefined ? own[anchor] : { a: handle, b: handle, t: 0 };
   });
   return { path: anchorsToPath(set.anchors, set.closed, path), origins };

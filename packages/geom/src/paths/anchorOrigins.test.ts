@@ -101,8 +101,8 @@ describe('editAnchorSetTracked', () => {
 
   it('follows a closed curve whose last segment ends on its first point', () => {
     const loop = new PathBuilder().moveTo(0, 0).curveTo(10, 0, 10, 10, 0, 10).curveTo(-5, 10, -5, 0, 0, 0).close().build();
-    // Points: anchor 0, out 1, in 2, anchor 3, out 4, in 5, the first point again 6.
-    expect(carried(loop, (set) => translateAnchorBy(set, 1, 1, 0))).toEqual([0, 1, 2, 3, 4, 5, 0]);
+    // Points: anchor 0, out 1, in 2, anchor 3, out 4, in 5, the first point again 6, which keeps its own.
+    expect(carried(loop, (set) => translateAnchorBy(set, 1, 1, 0))).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 });
 
@@ -142,5 +142,11 @@ describe('anchorOriginsOf', () => {
       .toEqual([2, 3, 0, 1].map((a) => ({ a, b: a, t: 0 })));
     expect(origins(curveThenLine(), (set) => { set.anchors[0] = reverseAnchors(set.anchors[0]); }))
       .toEqual([2, 1, 0].map((a) => ({ a, b: a, t: 0, reversed: true })));
+  });
+
+  it("keeps a closing curve's endpoint its own anchor, apart from the first point it lands on", () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(10, 0, 10, 10, 0, 10).curveTo(-5, 10, -5, 0, 0, 0).close().build();
+    expect(origins(loop, (set) => translateAnchorBy(set, 1, 1, 0)))
+      .toEqual([0, 1, 2].map((a) => ({ a, b: a, t: 0 })));
   });
 });
