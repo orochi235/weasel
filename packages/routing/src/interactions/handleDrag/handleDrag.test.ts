@@ -503,6 +503,29 @@ describe('useHandleDrag — callbacks from a later render', () => {
     scroller.remove();
   });
 
+  it('leaves out the scroll a stuck toolbar sticks in past a sticky wrapper with no inset, which never sticks', () => {
+    const onMove = vi.fn();
+    const { result } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove }));
+    const scroller = document.createElement('div');
+    scroller.style.overflow = 'auto';
+    const toolbar = document.createElement('div');
+    toolbar.style.position = 'sticky';
+    toolbar.style.top = '0';
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'sticky';
+    document.body.appendChild(scroller);
+    scroller.appendChild(toolbar);
+    toolbar.appendChild(wrapper);
+    const target = mount();
+    wrapper.appendChild(target);
+    offsetAt(toolbar, () => scroller.scrollTop);
+    result.current.onPointerDown(press(target, 10, 10));
+    scroller.scrollTop = 30;
+    target.dispatchEvent(makePointerEvent('pointermove', { clientX: 10, clientY: 10 }));
+    expect(onMove.mock.calls[0]![0]).toEqual({ x: 10, y: 10 });
+    scroller.remove();
+  });
+
   it('sticks a sticky rect in the scroller past an overflow: clip parent, which does not scroll', () => {
     const onMove = vi.fn();
     const { result } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove }));
