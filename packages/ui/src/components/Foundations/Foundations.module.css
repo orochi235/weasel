@@ -395,8 +395,13 @@
   height: 1px;
 }
 
+/* The sample keeps a visible length in a narrow pane; the token name wraps to make room for it. */
 .borderRow.lineRow {
-  grid-template-columns: 200px minmax(0, 360px) 1fr;
+  grid-template-columns: minmax(min-content, 200px) minmax(48px, 360px) 1fr;
+}
+
+.lineRow .borderToken {
+  overflow-wrap: anywhere;
 }
 
 .lineCaption {

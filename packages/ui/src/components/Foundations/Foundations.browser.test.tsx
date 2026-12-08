@@ -3,7 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { FamilyCards } from './fontFamilies.story';
-import { Colors } from './Foundations.stories';
+import { Colors, Lines } from './Foundations.stories';
 import s from './Foundations.module.css';
 
 // Whether a specimen fits its pane is layout, which jsdom does not do.
@@ -38,4 +38,11 @@ it('keeps every weight specimen inside its family card at the largest sample siz
     expect(samples.length).toBeGreaterThan(1);
     for (const sample of samples) expect(sample.right).toBeLessThanOrEqual(box.right + 0.5);
   }
+});
+
+it('gives every line sample a visible length in a 320px pane', () => {
+  const { container } = render(<>{Lines.render!({} as never, {} as never)}</>);
+  const lines = rectsOf(container, s.lineSample);
+  expect(lines).toHaveLength(3);
+  for (const line of lines) expect(line.width).toBeGreaterThanOrEqual(48);
 });
