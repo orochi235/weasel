@@ -10,6 +10,7 @@
 }
 
 .legend {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--wzl-space-3);

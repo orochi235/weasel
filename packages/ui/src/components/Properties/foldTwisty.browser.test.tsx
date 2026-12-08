@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, expect, it } from 'vitest';
-import { tab } from '@weasel-js/ui/components/MotifFrame';
+import { divider, notch, plaque, rule, stereo, tab, titlebar, well } from '@weasel-js/ui/components/MotifFrame';
 import { PropertyGroup, PropertyPanel, Subpanel } from '@weasel-js/ui/components/Properties';
 
 // `twisty="folded"` hides an open container's twisty until the keyboard reaches it. Whether the title
@@ -69,4 +69,31 @@ it('shows a panel\'s hidden twisty at the end of its header under keyboard focus
   expect(after.left).toBe(before.left);
   expect(after.top).toBe(before.top);
   expect(shown.left).toBeGreaterThanOrEqual(after.right);
+});
+
+it.each([
+  ['titlebar', titlebar()],
+  ['stereo', stereo({ side: 'top' })],
+  ['tab', tab()],
+  ['well', well()],
+  ['plaque', plaque()],
+  ['notch', notch()],
+  ['rule', rule()],
+  ['divider', divider()],
+] as const)('shows a panel\'s hidden twisty inside its own %s header under keyboard focus', (_, motif) => {
+  // A tall positioned ancestor: a twisty anchored to it rather than to its header shows far below the panel.
+  render(
+    <div style={{ position: 'relative', height: 800 }}>
+      <PropertyPanel title="Fill" motif={motif} twisty="folded" collapsible>
+        rows
+      </PropertyPanel>
+    </div>,
+  );
+  const twisty = screen.getByRole('button', { name: /Fill/ });
+  twisty.focus({ focusVisible: true } as FocusOptions);
+  const shown = twisty.getBoundingClientRect();
+  const panel = screen.getByText('rows').closest('[data-motif]')!.getBoundingClientRect();
+  expect(shown.top).toBeGreaterThanOrEqual(panel.top - 1);
+  expect(shown.bottom).toBeLessThanOrEqual(panel.bottom + 1);
+  expect(shown.right).toBeLessThanOrEqual(panel.right + 1);
 });

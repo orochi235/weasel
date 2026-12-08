@@ -26,6 +26,7 @@
 .label {
   composes: inked from './ink.module.css';
   --_ink: var(--_edge-ink);
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--wzl-space-3);
