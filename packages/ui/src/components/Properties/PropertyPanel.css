@@ -31,11 +31,13 @@
 }
 
 /* Hidden, it is out of the flow as well and holds no room. Under keyboard
-   focus it shows over the header's end, where it stands once folded. */
+   focus it shows over the header's end, where it stands once folded; on a
+   header shorter than its target (a notch's legend, which is the frame's top
+   edge) it hangs down from the header's top rather than rising above the frame. */
 .foldTwistyTrailing.foldTwistyQuiet {
   position: absolute;
   inset-inline-end: 0;
-  top: 50%;
+  top: max(50%, calc(var(--wzl-disclosure-target, var(--wzl-control-h-sm)) / 2));
   margin: 0;
   translate: 0 -50%;
 }
