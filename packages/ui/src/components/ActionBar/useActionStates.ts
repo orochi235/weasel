@@ -36,14 +36,15 @@ export function useActionStates(items: readonly ActionItem[]): ActionState[] {
   };
   // The snapshot is what the chrome shows, so a notice that changes none of
   // it costs no render.
-  const key = (state: ActionState): string => `${state.disabled}/${state.active}/${state.disabledReason ?? ''}`;
-  const states = (): string => items.map((item) => key(read(item))).join();
+  const key = (state: ActionState): [boolean, boolean | null, string | null] =>
+    [state.disabled, state.active ?? null, state.disabledReason ?? null];
+  const states = (): string => JSON.stringify(items.map((item) => key(read(item))));
   useSyncExternalStore(depReg?.subscribe ?? noSubscribe, states, states);
 
   const shown = items.map(read);
   const [, recheck] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => {
-    if (states() !== shown.map(key).join()) recheck();
+    if (states() !== JSON.stringify(shown.map(key))) recheck();
   });
   return shown;
 }
