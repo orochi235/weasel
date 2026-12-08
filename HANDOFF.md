@@ -4,68 +4,32 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: selection outline speed, SVG tspan fixes, blits passAt (2026-12-07 evening)
+## Landed, calls not yet acknowledged: selection outline speed, SVG tspan fixes (2026-12-07)
 
-Mike's requests, word for word (2026-12-07):
+Mike's asks (2026-12-07): blits `passAt` fix + release and the three SVG-import tspan entries; "weaseldraw
+selections of paths outline the stroke, which looks really nice but is incredibly slow"; on the two ways to
+make a path's first outline fast, "let's do both if both are useful". Then "tidy and land the branches".
 
-- "anything we can pick up to close out an arc?" → then "ok" to: blits `passAt` fix + release, and the three
-  SVG-import tspan entries.
-- "also, weaseldraw selections of paths outline the stroke, which looks really nice but is incredibly slow" /
-  "i'm actually not 100% sure it's the outline; single-select is snappy and multiselect is not"
-- On the two ways to make a path's first outline fast: "let's do both if both are useful"
+`svg-tspan-fixes`, `draw-selection-outline`, `draw-selection-highlight` and `stroke-offset-outline` merged
+to `main` through `batch/2026-12-07-selection` (not pushed). What each does is in its commits and
+changesets; numbers are in `packages/editing/src/chrome/shapeOutline.bench.runs.jsonl`,
+`tests/perf/selection-highlight.runs.jsonl` and `packages/stroke/src/strokeToPath.bench.runs.jsonl`.
 
-**Branches ready, waiting for the next batch run (not merged, not pushed):**
-
-- `svg-tspan-fixes` (`.worktrees/svg-tspan-fixes`): nested tspan baseline shifts sum; `em` in a tspan's own
-  x/y/dx/dy reads its own size (incl. one a `<use>` gives); list slots count in each part's own `xml:space`;
-  plus a timeout for `use.test.ts`'s 100k-element budget test. Its `test:fleet` was green apart from that
-  timeout, now fixed. The three TODO entries are retired on the branch.
-- `draw-selection-outline` (`.worktrees/draw-selection-outline`): cached outlines follow moved paths, banded
-  winding in `coverageBoundary`, moved handle boxes shifted not remeasured, draw's `layers` memoized, and core
-  holds `<SceneCanvas layers>` stable by content (`deepEqual`). Drag of 50 selected paths 11.4 s → 36 ms per
-  frame (teitou); raw runs in `packages/editing/src/chrome/shapeOutline.bench.runs.jsonl`. No branch fleet run.
-
-**A is built (2026-12-07 night), on `draw-selection-highlight`**, stacked on `draw-selection-outline` in the
-same worktree (`.worktrees/draw-selection-outline`, now checked out on the new branch; merge both). The
-outline is the selected ink drawn in the outline paint, grown by a new renderer `dilate` effect, with the ink
-cut back out (`destination-out`) — `packages/editing/src/chrome/shapeHighlight.ts`, wired through
-`shapeOutlinePass.ts`. A dashed or non-`outer` outline stroke still traces edges. Selected nodes now share one
-outline that doesn't cross each other's ink (a visible change, in the changeset). Numbers on teitou, 50
-selected open paths: CPU first draw 4,620 → 90 ms, drag 36 → 12 ms; GPU at 1280×800 dpr 2 2.5 → 6.6 ms still,
-4.8 ms moving (`tests/perf/selection-highlight.spec.ts`). Fringe shot on the wall looked clean. Still frames
-costing more GPU than moving ones is unexplained: `docs/PERF.md`. No branch fleet run; browser tests for both
-packages passed on the fleet.
-
-**B is built (2026-12-07 night), on `stroke-offset-outline`** (`.worktrees/stroke-offset-outline`), stacked
-on `draw-selection-highlight`: merge all three together. Mike's ask: "resume the handoff and look at implementing
-B" (2026-12-07). `strokeToPath` no longer unions the ribbon's triangles: `expandPolyline` reports each join's
-and cap's rim (`ribbon.ts` now returns them), `tessellate/ribbonRings.ts` reads one ring per run off the pieces
-(−n edge forward, end cap, +n edge back, start cap; each piece winds once, so nonzero fill = coverage), and
-geom's new `ringsToPath` unions them through `coverageBoundary`. `coverageBoundary` now casts rays along the
-outline's short side and `crossingsOf` sweeps its long side; point keys are numbers, the point merge is a sort.
-Not true offset curves (no curve refit): rings come from the same ribbon geometry, so outline and drawn stroke
-still can't disagree and there is no new cusp/curvature risk. Pinned by `ribbonRings.test.ts` (ring union vs
-triangle union across joins, caps, dash, taper). Numbers (msb-uai, interleaved, raw in
-`packages/stroke/src/strokeToPath.bench.runs.jsonl`): 200-cubic wave 5–7× faster (w6 84 → 15 ms, dashed 208 →
-31), w60 3.9×, million-wide 1.2×. Fleet: 67 test files using the changed code passed, `typecheck:packages geom
-stroke` and eslint clean. No `test:fleet` branch run (diff selects 2,619 files; leave it to the batch).
-Changesets: stroke perf+data (points no longer float32-rounded), geom `ringsToPath` api, geom perf.
-`trianglesToPath` keeps its public export but nothing in the repo calls it now.
-
-Also open from the outline work: zoom re-measures each selected path's handle box per scale (~2 ms/path);
-reusing across scales moves the box under a pixel. Mike hasn't ruled.
+- **Visible change:** selected nodes now share one outline that doesn't cross each other's ink (the solid
+  outline is the ink dilated on the GPU; a dashed or non-`outer` outline still traces).
+- **❓ Zoom:** zoom re-measures each selected path's handle box per scale (~2 ms/path); reusing across scales
+  moves the box under a pixel. Mike hasn't ruled.
+- **Unused export:** `trianglesToPath` (stroke) stays public, but nothing in the repo calls it now.
+- **❓ D88 overturned (2026-12-07):** scour D88 had a nested `baseline-shift="baseline"` inside a `super`
+  return to the baseline. `9e15383ab7` reverses it: SVG measures a tspan's shift from its parent's shifted
+  baseline, so it stays raised, dropping only super's size. D88's changeset was rewritten to match.
 
 **blits:** the `passAt` overflow fix (`03772fc4`, returns `Number.MAX_VALUE`, `phaseAt` 0) is on blits
-`origin/main` (a scour session pushed it) but **not released**: npm has 1.8.2. Release is 1.9.0 (Unreleased
-has **Added** entries). It was held because a scour round was committing in blits `main` and `release.mjs`
-commits with `-am`; it refused on that session's untracked `scripts/scour-guided/question-brief.md`. Mike
-hasn't said who runs it. After it ships: bump weasel's blits pin, delete the guard in
-`packages/clock/src/place.ts`, and the "Timing on blits" TODO section closes.
-
-**Decision made here (2026-12-07):** scour D88 (same day) had a nested `baseline-shift="baseline"` inside a
-`super` return to the baseline. Overturned on `svg-tspan-fixes` (`9e15383ab7`): SVG measures a tspan's shift
-from its parent's shifted baseline, so it stays raised, dropping only super's size. D88's changeset was
-rewritten to match. Not yet acknowledged by Mike.
+`origin/main` but **not released**: npm has 1.8.2. Release is 1.9.0 (Unreleased has **Added** entries). It
+was held because a scour round was committing in blits `main` and `release.mjs` commits with `-am`; it refused
+on that session's untracked `scripts/scour-guided/question-brief.md`. Mike hasn't said who runs it. After it
+ships: bump weasel's blits pin, delete the guard in `packages/clock/src/place.ts`, and the "Timing on blits"
+TODO section closes.
 
 ## Pushed, calls not yet acknowledged: four picks from the TODO queue (2026-12-05 night)
 
