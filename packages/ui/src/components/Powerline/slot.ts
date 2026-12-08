@@ -45,7 +45,10 @@ export function usePowerlineSegment(endCap: EdgeCap = 'flat'): PowerlineSegmentS
   // A function cap is reported as one stable stand-in reading the latest, so an inline profile made anew each
   // render reports nothing new, and the row's update does not render this segment into another report.
   const profile = useRef<EdgeProfile | null>(null);
-  const [standIn] = useState<EdgeProfile>(() => (t, d) => profile.current?.(t, d) ?? 0);
+  const [standIn] = useState(() => {
+    const read: EdgeProfile = (t, d) => profile.current?.(t, d) ?? 0;
+    return read;
+  });
   useLayoutEffect(() => { profile.current = typeof endCap === 'function' ? endCap : null; });
   const reported = typeof endCap === 'function' ? standIn : endCap;
   useLayoutEffect(() => {
