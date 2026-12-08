@@ -39,3 +39,12 @@ describe('a submission the source has taken', () => {
     expect(encodingAt(next, 'snapping')).toBe(encodingAt(taken, 'snap'));
   });
 });
+
+describe('a submission holding a bigint default', () => {
+  it('is packed and taken back with the same default', () => {
+    const big = setAttribute(SOURCE, 'cut', 'default', 0n);
+    const sent = packSent(big, SOURCE);
+    const edited = setAttribute(big, 'snap', 'name', 'Snap to grid');
+    expect(nodeAt(afterTaken(edited, sent, big), 'cut')).toMatchObject({ default: 0n });
+  });
+});
