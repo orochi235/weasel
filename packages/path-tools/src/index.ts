@@ -1,8 +1,10 @@
 /**
  * `@weasel-js/path-tools` — path-editing tools for a weasel canvas, each
  * family a `FeaturePreset` an app turns on beside core's. The presets are on
- * `@weasel-js/path-tools/presets`: `features={[presets.draw, pathTools.pathTools]}`
- * for all of them, or one at a time.
+ * `@weasel-js/path-tools/presets`: `features={[presets.draw, pathTools.pathTools]}`,
+ * with `presets` from `@weasel-js/editing/presets`, turns on every family but Drape
+ * and handle snapping, which an app adds on their own (`createDrapePreset`,
+ * `pathTools.handleSnap`); or turn the families on one at a time.
  *
  * @packageDocumentation
  */
