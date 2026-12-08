@@ -47,6 +47,7 @@
 .label {
   flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
   letter-spacing: var(--_s-title-tracking);
   text-transform: var(--_s-title-case);
 }

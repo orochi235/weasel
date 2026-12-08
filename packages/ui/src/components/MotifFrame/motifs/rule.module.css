@@ -56,6 +56,7 @@
 
 /* The title and disclosure share the middle track so either reserves its rendered size. */
 .mid {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: var(--wzl-disclosure-gap, 4px);

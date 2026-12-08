@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { MotifFrame, stereo, tab, well } from '@weasel-js/ui/components/MotifFrame';
+import { MotifFrame, notch, plaque, rule, sheet, stereo, tab, well } from '@weasel-js/ui/components/MotifFrame';
 
 // Whether a heading's parts fit the frame they sit in is layout, which only a browser has.
 
@@ -71,5 +71,24 @@ it('keeps a long unbroken well title clear of the controls after it', () => {
     </div>,
   );
   const title = screen.getByText(name).getBoundingClientRect();
+  expect(title.right).toBeLessThanOrEqual(screen.getByRole('button', { name: 'Remove' }).getBoundingClientRect().left);
+});
+
+it.each([
+  ['rule', rule],
+  ['sheet', sheet],
+  ['plaque', plaque],
+  ['notch', notch],
+] as const)('keeps a long unbroken %s title inside the frame', (_, make) => {
+  const name = 'render.pipeline.postprocess.bloom_threshold';
+  render(
+    <div style={{ width: 180 }}>
+      <MotifFrame title={name} motif={make()} actions={<button type="button">Remove</button>}>
+        x
+      </MotifFrame>
+    </div>,
+  );
+  const title = screen.getByText(name).getBoundingClientRect();
+  expect(title.right).toBeLessThanOrEqual(screen.getByRole('group').getBoundingClientRect().right);
   expect(title.right).toBeLessThanOrEqual(screen.getByRole('button', { name: 'Remove' }).getBoundingClientRect().left);
 });

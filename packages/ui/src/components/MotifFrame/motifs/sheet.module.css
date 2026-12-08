@@ -13,6 +13,7 @@
 }
 
 .title {
+  overflow-wrap: anywhere;
   font-family: var(--_s-title-font);
   font-weight: var(--_s-title-weight);
   font-size: var(--_s-title-size);
