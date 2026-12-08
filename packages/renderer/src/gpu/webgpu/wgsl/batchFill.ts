@@ -148,7 +148,7 @@ export function fragmentWgsl({ matrices, hulls, area }: BatchBuild): string {
   } else {
     texel = sampleSlot(in.v_texSlot, in.v_uv, ddx, ddy);
   }
-  texel = vec4f(mix(texel.rgb, straightRgb(texel), max(isGrad, step(${PAINT_MODE_IMAGE - 0.5}, in.v_paintMode))), texel.a);
+  texel = vec4f(mix(texel.rgb, straightRgb(texel), step(${PAINT_MODE_IMAGE - 0.5}, in.v_paintMode)), texel.a);
   let isGlyph = step(0.5, in.v_paintMode) * step(in.v_paintMode, 2.5);${area ? `
   tapSlot = in.v_texSlot;` : ''}
   let coverage = glyphCoverage(texel, in.v_paintMode, in.v_post * isGlyph, in.v_uv, u.u_fieldScale[in.v_texSlot].v${area ? ' * isGlyph, in.v_cell' : ''});

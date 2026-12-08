@@ -8,9 +8,8 @@
  * the same unit, so a run does not break per gradient. The atlas is
  * GL-context-bound; discard and recreate on context loss.
  *
- * Texels are stored premultiplied, so linear filtering between two of them blends
- * as the paint's own sampler does, a transparent stop lending no color. A shader
- * divides the alpha back out before its color matrix.
+ * Texels are stored as straight RGBA. The fragment shader applies
+ * premultiplication before writing outColor.
  */
 
 import type { ColorSpace, GradStop } from '@weasel-js/paint';
@@ -50,21 +49,15 @@ export const RAMP_ATLAS_MAX_ROWS = 1024;
  *  samples instead of evaluating stops per fragment. `space` is the gradient's
  *  `interpolate` — the ramp is where a non-sRGB blend is paid for, once. */
 export function buildGradientRamp(stops: GradStop[], space: ColorSpace = 'rgb'): Uint8ClampedArray {
-  return bakeRamp(stops, space, false);
-}
-
-/** The strip `buildGradientRamp` bakes, its color channels multiplied by alpha before rounding when `premultiply`. */
-function bakeRamp(stops: GradStop[], space: ColorSpace, premultiply: boolean): Uint8ClampedArray {
   const data = new Uint8ClampedArray(RAMP_WIDTH * 4);
   if (stops.length === 0) return data;
 
   const resolved = resolveGradientStops(stops);
   for (let i = 0; i < RAMP_WIDTH; i++) {
     const [r, g, b, a] = sampleResolvedStops(resolved, i / (RAMP_WIDTH - 1), space);
-    const k = premultiply ? a * 255 : 255;
-    data[i * 4]     = r * k;
-    data[i * 4 + 1] = g * k;
-    data[i * 4 + 2] = b * k;
+    data[i * 4]     = r * 255;
+    data[i * 4 + 1] = g * 255;
+    data[i * 4 + 2] = b * 255;
     data[i * 4 + 3] = a * 255;
   }
 
@@ -120,7 +113,7 @@ export class GradientRampAtlas {
     }
 
     // Baked before a row is claimed: a stop that fails to parse must leave every row where it was.
-    const ramp = bakeRamp(stops, space, true);
+    const ramp = buildGradientRamp(stops, space);
     const row = this.claimRow();
     this.writeRow(row, ramp);
     this.rowByKey.set(key, row);

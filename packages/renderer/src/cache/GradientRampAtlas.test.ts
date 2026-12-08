@@ -111,16 +111,6 @@ describe('GradientRampAtlas', () => {
     expect(Array.from(written[0][1].slice(0, 4))).toEqual([255, 0, 0, 255]);
   });
 
-  it('upload() writes a row premultiplied, so filtering toward a transparent stop lends it no color', () => {
-    const { gl, calls, reset } = createGLRecorder();
-    const atlas = new GradientRampAtlas(webglDevice(gl));
-    reset();
-    atlas.upload([{ offset: 0, color: 'rgba(0, 0, 255, 0)' }, { offset: 1, color: 'rgba(255, 0, 0, 0.5)' }]);
-    const texels = writtenRows(calls)[0][1];
-    expect(Array.from(texels.slice(0, 4))).toEqual([0, 0, 0, 0]);
-    expect(Array.from(texels.slice(-4))).toEqual([128, 0, 0, 128]);
-  });
-
   it('upload() for identical stops reuses the row without rewriting it', () => {
     const { gl, calls, reset } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
