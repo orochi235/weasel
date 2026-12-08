@@ -220,6 +220,7 @@ export const AtTheTopEdge: Story = {
       popover = trigger.ownerDocument.querySelector('[data-weasel-overlay][role="dialog"], [data-weasel-overlay]');
     }
     if (!popover) throw new Error('list never opened');
+    if (!popover.querySelector('[data-selected]')) throw new Error('the list opened with no selected row to land at the edge');
     for (let i = 0; i < 5; i++) await new Promise((r) => requestAnimationFrame(r));
     expect(popover.getBoundingClientRect().top).toBeGreaterThanOrEqual(12);
   },
