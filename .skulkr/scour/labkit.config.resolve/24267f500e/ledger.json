@@ -1,0 +1,566 @@
+{
+ "area": "labkit.config.resolve",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/config/params.fixtures.ts",
+  "packages/labkit/src/config/params.ts",
+  "packages/labkit/src/config/path.ts",
+  "packages/labkit/src/config/railConditions.ts",
+  "packages/labkit/src/config/resolve.ts",
+  "packages/labkit/src/config/rules.ts",
+  "packages/labkit/src/config/sectionTree.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0088028,
+   "minutes": 0.15658333333333332,
+   "at": "2026-12-05T22:01:33.578Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4312472,
+   "minutes": 2.6052,
+   "at": "2026-12-05T22:04:10.994Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3336752,
+   "minutes": 2.2643500000000003,
+   "at": "2026-12-05T22:06:27.138Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.40914960000000006,
+   "minutes": 2.6359500000000002,
+   "at": "2026-12-05T22:09:05.578Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3098276,
+   "minutes": 2.38435,
+   "at": "2026-12-05T22:11:28.936Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Restoring a trial can bring back deleted entries in a map preference.",
+   "where": "packages/labkit/src/config/path.ts (fillConfigDefaults); packages/labkit/src/state/hydrate.ts",
+   "severity": "medium",
+   "scenario": "A user deletes a key that exists in the default map. When the trial is restored, hydration adds that key back to the stored map.",
+   "cause": "Recursive default filling treats stored map entries as schema fields.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/hydrate.ts",
+    "packages/labkit/src/trial/trialOps.ts"
+   ],
+   "size": "design"
+  },
+  {
+   "id": "D2",
+   "claim": "Copying a sparse default array turns its holes into entries",
+   "where": "packages/labkit/src/config/path.ts:51 (copyTree)",
+   "severity": "low",
+   "scenario": "Use a sparse array such as [1, , 3] as an f.custom default. Each call to the schema's defaults produces an array with an own undefined element at index 1, so methods such as map now visit an index they skipped on the original.",
+   "size": "function",
+   "cause": "array iteration materializes holes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Filling defaults overflows on a circular record",
+   "where": "packages/labkit/src/config/path.ts:87 (fillConfigDefaults)",
+   "severity": "low",
+   "scenario": "Supply a circular plain object as an f.custom default, then seed the trial with a value for a different field. The schema's copy preserves the cycle, but filling the missing config field follows it recursively until a RangeError aborts trial creation.",
+   "size": "function",
+   "cause": "merge recursion has no visited-node tracking",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Config schema lookup cannot reach object fields under a section",
+   "where": "packages/labkit/src/config/path.ts:99 (schemaNodeAt)",
+   "severity": "medium",
+   "scenario": "Import a PrefObject whose children include a section named \"Dimensions\" containing width. Looking up \"box.width\" returns undefined, even though that is the object's field value path. The section key adds no segment, and passing it explicitly also fails.",
+   "size": "function",
+   "cause": "direct child lookup skips members of presentational sections",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Inferred labels miss camel-case boundaries next to accented letters",
+   "where": "packages/labkit/src/config/rules.ts:8 (titleCase)",
+   "severity": "low",
+   "scenario": "A field named \"duréeÉcoulée\" without a label is shown as \"Duréeécoulée\", where the two words should be separated just as they are for \"elapsedTime\".",
+   "size": "line",
+   "cause": "word-boundary regex uses ASCII-only letter ranges",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The rail evaluates enable predicates inside hidden groups",
+   "where": "packages/labkit/src/config/railConditions.ts:47 (withFunctions)",
+   "severity": "medium",
+   "scenario": "A group is shown only while config has loaded a selected record. One child's enable predicate reads a field of that record. On a render with no selection, the panel can skip the hidden subtree, but sectionTree runs the child predicate before visibility is applied and can throw while building the rail.",
+   "size": "design",
+   "cause": "eager enable-predicate folding before visibility pruning",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/config/sectionTree.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "An alias over another schema loses its target's disabled state in the rail verdict",
+   "where": "packages/labkit/src/config/railConditions.ts:141 (configVerdict)",
+   "severity": "medium",
+   "scenario": "Resolve a config containing f.alias('view.grid') over a prefs schema where view.grid has a failing enableIf. The panel's status lookup follows the target in the external schema and reports disabled. The rail verdict searches only the local group and never adds the alias to disabledPaths.",
+   "size": "function",
+   "cause": "alias schema and target judge omitted from the condition walk",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Section wrapping leaves aliases pointing at their former paths",
+   "where": "packages/labkit/src/config/sectionTree.ts:183 (sectionTree)",
+   "severity": "medium",
+   "scenario": "Put a leaf named grid in the View section and f.alias('grid') in Shortcuts. The rail moves the target to view.grid but keeps the alias's of as grid. PrefsForm over the produced group cannot find that target and shows an unresolved alias instead of the grid control.",
+   "size": "design",
+   "cause": "alias references survive renesting without path translation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/config/railConditions.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Hiding an earlier section changes the selected section's slug",
+   "where": "packages/labkit/src/config/sectionTree.ts:190 (sectionTree)",
+   "severity": "medium",
+   "scenario": "Open the second of two top-level sections named \"Hold on\" and \"Hold-on\", which share a slug base. Toggle a condition that hides the first. The still-visible second section takes the first section's slug, so the form's selected path no longer opens that section and may fall back to an unrelated page.",
+   "size": "function",
+   "cause": "synthetic paths allocated only after visibility filtering",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A config action in the rail receives neither the config nor its writer",
+   "where": "packages/labkit/src/config/railConditions.ts:153 (configVerdict)",
+   "severity": "medium",
+   "scenario": "Put f.action(({ setConfig }) => setConfig('grid', false)) in a section. The panel binds the config and writer before the action runs. The rail passes the same callback directly to PrefsForm, which invokes it with just the path, so pressing the button throws.",
+   "fix": [
+    "packages/labkit/src/config/sectionTree.ts",
+    "packages/labkit/src/controls/boundAction.ts"
+   ],
+   "size": "design",
+   "cause": "config action callback passed through as a prefs action callback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Dynamic numeric bounds read the wrong value tree in the rail",
+   "where": "packages/labkit/src/config/railConditions.ts:153 (configVerdict)",
+   "severity": "medium",
+   "scenario": "Import a section containing floor and width, with width specifying minAt as read => read('floor'). With floor stored at 30, the panel uses 30 as the minimum. The rail retains the callback but moves floor under the section slug, so the form's read('floor') returns undefined and width loses the minimum.",
+   "size": "function",
+   "cause": "bound callbacks left to read renested form values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Section wrapping breaks split-value selector lookup",
+   "where": "packages/labkit/src/config/sectionTree.ts:183 (sectionTree)",
+   "severity": "medium",
+   "scenario": "Put enum mode and width.per('mode') in View and pass the split width scope to PrefsForm under view.width. The form still looks for an enum at mode, though it now lives at view.mode, and omits the per-mode controls.",
+   "size": "design",
+   "cause": "scope selector addresses retained in the original namespace",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A lab rule enables alpha for an explicitly opaque color parameter.",
+   "where": "packages/labkit/src/config/params.ts:46 (leafFor)",
+   "severity": "low",
+   "scenario": "Convert a color param with `alpha: false` in a lab whose config rule fills `alpha: true` for color leaves. The converter leaves alpha unset, so the rule gives the row an opacity track and it can write an eight-digit color despite the declaration. The declared false should take precedence over rule inference.",
+   "fix": [
+    "packages/labkit/src/config/builder.ts"
+   ],
+   "size": "function",
+   "cause": "explicit false treated as a missing annotation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Numbered subsection titles can move their rows ahead of preceding controls.",
+   "where": "packages/labkit/src/config/sectionTree.ts:125 (prune)",
+   "severity": "low",
+   "scenario": "A group has a loose `mode` row followed by settings in a subsection labeled `2`. The subsection is inserted after `mode`, but the generated key `2` is an array-index property, so the form enumerates it before `mode`. The subsection should occupy the position of its first member as documented.",
+   "size": "line",
+   "cause": "numeric slugs use object keys with special enumeration order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Param keys containing dots compile into unreachable controls",
+   "where": "packages/labkit/src/config/params.ts:55 (shapeFor)",
+   "severity": "low",
+   "scenario": "A library describes a numeric param keyed \"grid.size\" in its plain ParamShape. The generated default and schema both store a literal key, but the panel reads and writes two segments. The control cannot access its declared value. The conversion should support the key or reject it before building an unusable schema.",
+   "fix": [
+    "packages/labkit/src/config/resolve.ts",
+    "packages/labkit/src/config/builder.ts"
+   ],
+   "size": "design",
+   "cause": "unvalidated delimiter in schema keys",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Filling defaults replaces an explicitly stored Auto value for an object",
+   "where": "packages/labkit/src/config/path.ts:84 (fillConfigDefaults)",
+   "severity": "low",
+   "scenario": "A caller gives a compound control an object default and stores the exported AUTO sentinel at that path. Filling defaults sees a plain-record default and substitutes an empty record for the sentinel, returning the pinned object instead of the stored Auto value.",
+   "size": "function",
+   "cause": "any non-record stored value is treated as a missing branch",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Group-relative action state passes validation but reads from the root",
+   "where": "packages/labkit/src/config/resolve.ts:83 (resolveConfigSchema)",
+   "severity": "medium",
+   "scenario": "An action inside \"tools\" has activeIf { from: \"group\", path: \"armed\", is: true } supplied by a rule or prefs schema. Validation resolves the reference to \"tools.armed\" internally, then the returned schema still holds the unresolved reference. ControlPanel's isRowActive sends it directly to prefJudge, so \"tools.armed\" can be true and the action still reads unpressed.",
+   "fix": [
+    "packages/labkit/src/config/visible.ts"
+   ],
+   "size": "function",
+   "cause": "validation normalizes conditions on a temporary tree",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Sectioned groups lose their rail entries",
+   "where": "packages/labkit/src/config/sectionTree.ts:184 (sectionTree)",
+   "severity": "medium",
+   "scenario": "A default f.group called Cards is assigned to the root section View. The adapter promises an indented rail item, but copying Cards unchanged under View puts it at a depth where PrefsForm defaults it to an inline subsection. View is the only rail entry unless the author separately sets Cards to page.",
+   "size": "function",
+   "cause": "group placement changes without preserving its rail role",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Rail conditions cannot read a concrete list entry",
+   "where": "packages/labkit/src/config/railConditions.ts:140 (configVerdict)",
+   "severity": "medium",
+   "scenario": "A schema enables a row with { path: \"stops.0\", above: 0 } and has a numeric list whose first entry is 1. Schema validation accepts the index as a numeric leaf, but the rail condition reader uses configValueAt, which stops at the array and returns undefined. The positive comparison fails and the row is disabled.",
+   "fix": [
+    "packages/labkit/src/config/visible.ts"
+   ],
+   "size": "function",
+   "cause": "condition validation accepts list indices but the value reader only descends into records",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Config rules skip the inferred item of a list.",
+   "where": "packages/labkit/src/config/resolve.ts:186 (resolveEntry)",
+   "severity": "medium",
+   "scenario": "A consumer rule assigns a unit suffix to every numeric leaf. It reaches an explicit `f.list([1], f.number(0))` item, but the inferred number item of `f.value([1])` lacks the suffix. The builtin synthesizes a plain prefs leaf with no builder source, so `innerLeaves` skips the rule chain for it.",
+   "fix": [
+    "packages/labkit/src/config/rules.ts",
+    "packages/labkit/src/config/compound.ts"
+   ],
+   "size": "function",
+   "cause": "inferred items bypass nested rule resolution",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.config",
+ "carried": {
+  "area": "labkit.config",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1684284,
+    "minutes": 0.14845,
+    "at": "2026-11-26T05:09:28.275Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1001,
+ "firstArea": "labkit.config_3"
+}
