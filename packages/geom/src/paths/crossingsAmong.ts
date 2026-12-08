@@ -63,9 +63,9 @@ export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
 }
 
 function sharedEnd(a: C, b: C, s: number, t: number): boolean {
-  const i = s < END ? 0 : s > 1 - END ? 6 : -1;
-  const j = t < END ? 0 : t > 1 - END ? 6 : -1;
-  return i >= 0 && j >= 0 && a[i] === b[j] && a[i + 1] === b[j + 1];
+  const i = s < END ? 0 : s > 1 - END ? 6 : undefined;
+  const j = t < END ? 0 : t > 1 - END ? 6 : undefined;
+  return i !== undefined && j !== undefined && a[i] === b[j] && a[i + 1] === b[j + 1];
 }
 
 /** Each transverse root of the cubic's signed distance to the line, on a monotone interval. */

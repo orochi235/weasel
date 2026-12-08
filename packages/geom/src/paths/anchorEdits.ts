@@ -26,7 +26,7 @@ import {
   type PenAnchor,
 } from './anchors';
 import { editAnchorSetTracked } from './anchorOrigins';
-import { cubicPointAt, splitCubicPoints } from './cubicMath';
+import { cubicPointAt, splitCubicPoints, type Point } from './cubicMath';
 import { fitCubicThroughDeletion } from './spanFit';
 import { lerp } from '../scalar';
 import type { Rect } from '../box';

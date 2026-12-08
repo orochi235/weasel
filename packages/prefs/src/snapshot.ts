@@ -102,7 +102,6 @@ export function unsetHeldOf(source: Pick<SnapshotSource, 'selectors' | 'readSele
 /** The store's snapshots: `current` builds one when there is none, and `drop` discards it when a record changed. */
 export function createSnapshots(source: SnapshotSource): { current: () => Snapshot; peek: () => Snapshot | null; drop: () => void } {
   const { leaves, cache } = source;
-  const selectors = readSelectorsOf(source);
   let snapshot: Snapshot | null = null;
   let previous: { raw: Map<string, unknown>; held: Map<string, unknown> } | null = null;
 
