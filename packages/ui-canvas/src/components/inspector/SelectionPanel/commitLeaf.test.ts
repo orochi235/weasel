@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene } from '@weasel-js/core';
 import { pref, type PrefLeaf } from '@weasel-js/prefs';
-import { leafWrites, warnUnwritable } from './commitLeaf';
+import { warnUnwritable } from './commitLeaf';
+import { leafWrites } from './leafWrites';
 
 const opacity: PrefLeaf = { kind: 'number', name: 'Opacity', description: '', default: 1 };
 const leaf = { path: 'pose.opacity', leaf: opacity };
@@ -60,6 +61,23 @@ describe('leafWrites', () => {
       if (end === 'reset') w.reset(selection, [leaf], 'Opacity');
       else w.commit(selection, leaf, () => 0.8);
       expect(pose()).toEqual({ x: 50, opacity: end === 'reset' ? 1 : 0.8 });
+    }
+  });
+
+  it("puts back only the parts a draft wrote when the node's data changes outside the edit", () => {
+    const x = { path: 'pose.x', leaf: { kind: 'number', name: 'X', description: '', default: 0 } as PrefLeaf };
+    for (const end of ['cancel', 'commit'] as const) {
+      const { scene, selection, pose } = setup();
+      const w = leafWrites(scene);
+      w.draft(selection, x, () => 40);
+      scene.batch('Label', () => scene.update(asNodeId('a'), { data: { kind: 'labeled' } }));
+      if (end === 'cancel') w.cancel!(x);
+      else {
+        w.commit(selection, x, () => 60);
+        expect(pose().x).toBe(60);
+        scene.undo();
+      }
+      expect([pose(), scene.get(asNodeId('a'))!.data]).toEqual([{ x: 0, opacity: 0.5 }, { kind: 'labeled' }]);
     }
   });
 

@@ -12,7 +12,8 @@ import {
   type NodeRoutingEntry,
   type Scene,
 } from '@weasel-js/core';
-import { leafWrites, nodeRecord, warnUnwritable } from './commitLeaf';
+import { nodeRecord, warnUnwritable } from './commitLeaf';
+import { leafWrites } from './leafWrites';
 import { panelSource } from '@weasel-js/ui/components/PanelCells';
 import { PrefsSource } from '@weasel-js/ui/components/PrefsSource';
 import type { LeafRenderer } from '@weasel-js/ui/components/PanelCells';
