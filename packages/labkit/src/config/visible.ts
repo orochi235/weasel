@@ -13,18 +13,17 @@ import {
   prefJudge,
   prefLeafAt,
   prefReader,
-  prefSchemaHolding,
   prefStatusAt,
   prefStatusUnder,
   ROOT_PREF_STATUS,
 } from '@weasel-js/prefs';
-import { configValueAt, schemaNodeAt } from './path';
+import { schemaNodeAt } from './path';
 import type { ConfigEntry, ResolvedConfig } from './types';
 
 /**
  * The schema a panel's aliases point into, as its conditions leave it:
- * `over`, or the panel's own. A config holds a value for every leaf of its
- * own schema and none for another's, so `over` is read with its defaults.
+ * `over`, or the panel's own. Each is read as a form over it reads `config`:
+ * a value it does not hold, `over`'s every value included, as its leaf's default.
  */
 export function aliasTargetsOf(
   resolved: ResolvedConfig,
@@ -32,31 +31,22 @@ export function aliasTargetsOf(
   over?: PrefGroup | PrefSection,
 ): PrefAliasTargets {
   const of = over ?? resolved.group;
-  const read = over ? prefReader(over, config) : (at: string): unknown => configValueAt(config, at);
+  const read = prefReader(of, config);
   return createAliasTargets(of, (entry) => prefJudge(of, read, entry), { showHidden: true });
 }
 
 /**
- * Reads a value a condition of a panel's own schema names: what `config`
- * holds, and for a path only `over` holds, that leaf's default where
- * `config` holds nothing.
+ * Reads a value a condition of a panel's own schema names, as a form over
+ * that schema reads `config`: where `config` holds nothing, the default of the
+ * leaf there, a field of an object or an entry of a list included, and for a
+ * path only `over` holds, that leaf's.
  */
 export function conditionReader(
   resolved: ResolvedConfig,
   config: Record<string, unknown>,
   over: PrefGroup | PrefSection | undefined,
 ): (at: string) => unknown {
-  return readerOver(resolved.group, config, over);
-}
-
-function readerOver(
-  group: PrefGroup | PrefSection,
-  config: Record<string, unknown>,
-  over: PrefGroup | PrefSection | undefined,
-): (at: string) => unknown {
-  const beyond = over && prefReader(over, config);
-  return (at) =>
-    beyond && prefSchemaHolding(group, at, over) === over ? beyond(at) : configValueAt(config, at);
+  return prefReader(resolved.group, config, over);
 }
 
 /**
@@ -200,7 +190,7 @@ export function isConfigNodeShown(
   schema: PrefGroup | PrefSection,
   over?: PrefGroup | PrefSection,
 ): boolean {
-  const judge = prefJudge(schema, readerOver(schema, config, over), undefined, over);
+  const judge = prefJudge(schema, prefReader(schema, config, over), undefined, over);
   if (!prefStatusUnder(ROOT_PREF_STATUS, entry.annotations, judge).shown) return false;
   return entry.options.showIf?.(config) ?? true;
 }
