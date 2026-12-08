@@ -18,7 +18,8 @@ import { isInControlWithin, isPrimaryPress, pressedElementOf } from '@weasel-js/
 export interface FloatingPlacementOptions {
   /** The floating box itself. */
   panelRef: RefObject<HTMLElement | null>;
-  /** The box it floats over. Default: the panel's offset parent, else its parent. */
+  /** The box it floats over. Default: the panel's offset parent, else its parent. One that is not the offset parent is
+   *  measured where it sits in it, again whenever either box resizes. */
   containerRef?: RefObject<HTMLElement | null>;
   /** Where it rests. Controlled: a drag reports its result through `onPlacementChange` and moves nothing itself. */
   placement: FloatingPlacement;
@@ -71,7 +72,7 @@ export function useFloatingPlacement({
   const options = useMemo(() => ({ inset }), [inset]);
   const dragPx = useKitSetting('gestures.dragPx');
 
-  const { container, size } = useFloatingBoxes(panelRef, containerRef);
+  const { container, size, origin } = useFloatingBoxes(panelRef, containerRef);
   // Where a drag has the box, and the placement it started from. After the release it holds until `placement` moves
   // off that one, so a host that commits a tick later never shows the box back where it was.
   const [live, setLive] = useState<{ at: FloatingPlacement; over: FloatingPlacement; dragging: boolean } | null>(null);
@@ -137,7 +138,7 @@ export function useFloatingPlacement({
   };
 
   return {
-    style: { position: 'absolute', left: `${rect?.x ?? 0}px`, top: `${rect?.y ?? 0}px` },
+    style: { position: 'absolute', left: `${(rect?.x ?? 0) + origin.x}px`, top: `${(rect?.y ?? 0) + origin.y}px` },
     startDrag,
     dragging: live?.dragging ?? false,
     placed: rect !== undefined,

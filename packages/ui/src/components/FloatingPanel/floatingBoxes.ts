@@ -20,11 +20,37 @@ export interface FloatingBoxes {
   container: Size;
   /** The box's border box. Zero until measured. */
   size: Size;
+  /** Where the container's padding box sits in the box's containing block, which `left` and `top` are measured from.
+   *  Zero where the container is that block. */
+  origin: { x: number; y: number };
   /** The elements measured, or null while either is missing. */
   boxes: FloatingElements | null;
 }
 
 const UNMEASURED: Size = { w: 0, h: 0 };
+const AT_BLOCK = { x: 0, y: 0 };
+
+/** How much `el`'s rendered box is scaled from its layout box on each axis, by a transform on it or above it. */
+export function scaleOf(el: Element): { x: number; y: number } {
+  if (!(el instanceof HTMLElement) || el.offsetWidth === 0 || el.offsetHeight === 0) return { x: 1, y: 1 };
+  const rect = el.getBoundingClientRect();
+  return { x: rect.width / el.offsetWidth || 1, y: rect.height / el.offsetHeight || 1 };
+}
+
+/** {@link FloatingBoxes.origin} for `el` floating over `container`. */
+function originOf(el: HTMLElement, container: Element): { x: number; y: number } {
+  const block = el.offsetParent;
+  if (!block || block === container) return AT_BLOCK;
+  const from = block.getBoundingClientRect();
+  const to = container.getBoundingClientRect();
+  const scale = scaleOf(block);
+  return {
+    x: (to.left - from.left) / scale.x + container.clientLeft - block.clientLeft + block.scrollLeft,
+    y: (to.top - from.top) / scale.y + container.clientTop - block.clientTop + block.scrollTop,
+  };
+}
+
+const sameAt = (a: { x: number; y: number }, b: { x: number; y: number }) => a.x === b.x && a.y === b.y;
 
 /**
  * The panel's footprint is its border box — `contentRect` excludes padding and
@@ -61,7 +87,12 @@ export function useFloatingBoxes(
 ): FloatingBoxes {
   const [container, setContainer] = useState(UNMEASURED);
   const [size, setSize] = useState(UNMEASURED);
+  const [origin, setOrigin] = useState(AT_BLOCK);
   const [boxes, setBoxes] = useState<FloatingElements | null>(null);
+  const place = (el: HTMLElement, parent: Element) => {
+    const next = originOf(el, parent);
+    setOrigin((was) => (sameAt(was, next) ? was : next));
+  };
 
   // No deps: a ref's target can change with the ref object the same, as when a panel mounts after the first commit.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,6 +101,7 @@ export function useFloatingBoxes(
     const parent = containerRef?.current ?? el?.offsetParent ?? el?.parentElement ?? null;
     if (el === boxes?.el && parent === boxes?.parent) return;
     setBoxes(el && parent ? { el, parent } : null);
+    if (el && parent) place(el, parent);
     // Measured before the first paint, since the observer's first report lands a frame later and the box has no place
     // until then. jsdom reports 0 for every DOM size, so there only the observer's entries count.
     if (el !== boxes?.el) setSize(el && el.offsetWidth > 0 ? { w: el.offsetWidth, h: el.offsetHeight } : UNMEASURED);
@@ -83,9 +115,11 @@ export function useFloatingBoxes(
     const { el, parent } = boxes;
     const onPanel = (entries: readonly ResizeObserverEntry[]) => {
       for (const entry of entries) setSize(borderBoxOf(entry));
+      place(el, parent);
     };
     const onContainer = (entries: readonly ResizeObserverEntry[]) => {
       for (const entry of entries) setContainer(paddingBoxOf(parent, entry.contentRect));
+      place(el, parent);
     };
     // Each box observed is the one that moves when what places the panel does: the panel's border box, and the
     // container's padding box, which changes with its content box or, at a fixed content size, its border box.
@@ -97,7 +131,9 @@ export function useFloatingBoxes(
     return () => {
       for (const stop of stops) stop();
     };
+    // `place` reads only its arguments and a state setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boxes]);
 
-  return { container, size, boxes };
+  return { container, size, origin, boxes };
 }

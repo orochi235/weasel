@@ -103,4 +103,32 @@ describe('useFloatingPlacement measuring', () => {
     rerender(<div data-box="host"><Host which="fresh" /></div>);
     expect(container.querySelector('[data-box="fresh"]')?.getAttribute('data-placed')).toBeNull();
   });
+
+  it('places against an explicit container that sits inside the panel\'s offset parent, not at that parent\'s origin', () => {
+    function Offset() {
+      const panelRef = useRef<HTMLDivElement | null>(null);
+      const containerRef = useRef<HTMLDivElement | null>(null);
+      const { style } = useFloatingPlacement({ panelRef, containerRef, placement: HOME, onPlacementChange: () => {} });
+      // jsdom does no layout: the wrapper is given its place 100px into the positioned block, and the panel that block.
+      const intoContainer = (node: HTMLDivElement | null) => {
+        containerRef.current = node;
+        if (node) node.getBoundingClientRect = () => new DOMRect(100, 40, 400, 300);
+      };
+      const intoPanel = (node: HTMLDivElement | null) => {
+        panelRef.current = node;
+        if (node) Object.defineProperty(node, 'offsetParent', { configurable: true, get: () => node.closest('[data-block]') });
+      };
+      return (
+        <div data-block="">
+          <div data-box="host" ref={intoContainer}>
+            <div data-box="panel" ref={intoPanel} style={style} />
+          </div>
+        </div>
+      );
+    }
+    const { container } = render(<Offset />);
+    const panel = container.querySelector('[data-box="panel"]') as HTMLElement;
+    expect(panel.style.left).toBe('112px'); // 100 + 12
+    expect(panel.style.top).toBe('52px'); // 40 + 12
+  });
 });
