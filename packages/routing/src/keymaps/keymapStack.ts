@@ -52,6 +52,9 @@ export interface KeymapStack {
   inputSeen(): void;
   /** A key no keymap binds was swallowed: held levels count it as input, and nothing closes. */
   swallowed(): void;
+  /** A gesture in flight took this keystroke ahead of the keymaps, as Escape canceling it: the keystroke is spent,
+   *  held levels count it as input, and nothing closes. */
+  spent(): void;
   /** This input went on past the keymaps: as `inputSeen`, remembered as a cascade. */
   cascaded(): void;
   /** What the keymaps made of the input in progress. */
@@ -165,6 +168,10 @@ export function createKeymapStack(): KeymapStack {
       later(settle);
     },
     swallowed: () => {
+      if (markUsed()) notify();
+    },
+    spent: () => {
+      if (depth > 0) verdict ??= 'taken';
       if (markUsed()) notify();
     },
     verdict: () => verdict,

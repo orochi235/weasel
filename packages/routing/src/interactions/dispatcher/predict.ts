@@ -28,9 +28,11 @@ interface Pass {
 }
 
 /** How a dispatch of `event` would route: the pass whose candidates it reaches, `null` when the keymap settled it
- *  without walking any or withheld it from those walked; the last pass walked; and the outcome it would report. */
+ *  without walking any or withheld it from those walked; every pass walked, in order; the last; and the outcome it
+ *  would report. */
 interface Route {
   pass: Pass | null;
+  walked: readonly Pass[];
   last: Pass | null;
   outcome: 'handled' | 'unhandled';
 }
@@ -45,30 +47,29 @@ function routed(
   collectBarred: boolean, evaluateShadowed: boolean,
 ): Route {
   const tried = createWalkMemo();
+  const walked: Pass[] = [];
   const walkPass = (passCtx: DispatcherContext): Pass => {
     const r = rank(event, passCtx, engaged, collectBarred);
-    return { ctx: passCtx, r, walked: walk(r, event, passCtx, null, evaluateShadowed, tried) };
+    const pass = { ctx: passCtx, r, walked: walk(r, event, passCtx, null, evaluateShadowed, tried) };
+    walked.push(pass);
+    return pass;
   };
-  let last: Pass | null = null;
   const outcome = routeThroughKeymap(event, ctx, {
-    run: (pass) => {
-      last = walkPass({ ...ctx, keymapPass: pass });
-      return last.walked.winner ? 'handled' : 'unhandled';
-    },
+    run: (pass) => (walkPass({ ...ctx, keymapPass: pass }).walked.winner ? 'handled' : 'unhandled'),
     binds: (ev) => bindsInKeymap(ev, ctx, engaged),
     engaged: () => busy,
     quiet: true,
   });
   if (outcome === undefined) {
     const pass = walkPass(ctx);
-    return { pass, last: pass, outcome: pass.walked.winner ? 'handled' : 'unhandled' };
+    return { pass, walked, last: pass, outcome: pass.walked.winner ? 'handled' : 'unhandled' };
   }
-  const pass = last as Pass | null;
+  const pass = walked.at(-1) ?? null;
   // The input reaches the candidates of the pass it ended on only when that pass's verdict is the outcome: a
   // keymap that swallows a key, keeps a press for a click, or closes on Escape withholds it.
   const reached = pass !== null && outcome === (pass.walked.winner ? 'handled' : 'unhandled')
     && (outcome === 'handled' || pass.ctx.keymapPass === 'none');
-  return { pass: reached ? pass : null, last: pass, outcome };
+  return { pass: reached ? pass : null, walked, last: pass, outcome };
 }
 
 export function resolveAll(
@@ -79,8 +80,8 @@ export function resolveAll(
   opts?: ResolveAllOptions,
 ): ResolvedCandidate[] {
   const evaluateShadowed = opts?.evaluateShadowed ?? false;
-  const { pass } = routed(event, ctx, engaged, busy, false, evaluateShadowed);
-  return pass ? verdictsOf(pass.r, pass.walked, evaluateShadowed) : [];
+  const { pass, walked } = routed(event, ctx, engaged, busy, false, evaluateShadowed);
+  return pass ? verdictsOf(walked, evaluateShadowed) : [];
 }
 
 export function resolveOnly(

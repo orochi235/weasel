@@ -118,9 +118,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   const controlsRef = useLatest(controls);
   const wheelFirstRef = useLatest(wheelFirst);
 
-  // Held here rather than in the effect: a re-bind of the listeners between
-  // two clicks would otherwise drop the double click.
-  const clicksRef = useRef<ClickMemory>({ last: null });
+  const takeClicks = useClickMemory();
 
   useToolLifecycle({
     entriesById,
@@ -129,7 +127,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     onSwitch: () => endOutgoingTool(allDispatchers(), registryRef.current),
   });
 
-  useKeyLease(actions, enabled && keyboard !== false);
+  useKeyLease(actions, enabled && keyboard !== false, canvasRef);
   useEffect(() => {
     if (enabled && claimKeys) actions.activate({ keys: keyboard !== false });
   }, [enabled, claimKeys, keyboard, actions]);
@@ -155,7 +153,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       kitSettings: () => kitSettingsRef.current,
       onClick: () => onClickRef.current,
       onDoubleClick: () => onDoubleClickRef.current,
-      clicks: clicksRef.current,
+      clicks: takeClicks(surface),
       controls: () => controlsRef.current,
       wheelFirst: () => wheelFirstRef.current?.() === true,
       yieldKeys,
@@ -169,7 +167,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       ingest: ingestChannel,
       carry: carryChannel,
     });
-  }, [enabled, keyboard, yieldKeys, surfaceSwaps, takeSurface, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
+  }, [enabled, keyboard, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
     allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
 }
 
@@ -200,6 +198,16 @@ function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, 
   });
   const take = useCallback(() => (takenRef.current = ref.current), [ref]);
   return [swaps, take];
+}
+
+/** The click memory for listeners on `surface`: kept across a re-bind to the same element, which would otherwise
+ *  drop a double click between its two clicks, and started over on another element. */
+function useClickMemory(): (surface: HTMLElement | null) => ClickMemory {
+  const heldRef = useRef<{ surface: HTMLElement | null; clicks: ClickMemory } | null>(null);
+  return useCallback((surface) => {
+    if (heldRef.current?.surface !== surface) heldRef.current = { surface, clicks: { last: null } };
+    return heldRef.current.clicks;
+  }, []);
 }
 
 /** Whether the host is mounted, cleared in the layout phase ahead of the listeners' teardown, so the cancel unmounting makes asks no redraw. */

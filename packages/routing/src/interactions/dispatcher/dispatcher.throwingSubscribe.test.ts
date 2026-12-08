@@ -72,4 +72,19 @@ describe('an ongoing handle whose subscription is told at once, and a listener c
     expect(onEnd).toHaveBeenCalledOnce();
     expect(off).toHaveBeenCalledOnce();
   });
+
+  it('is ended once when its subscribe throws after that', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const throwsAfter = (changed: () => void): (() => void) => { changed(); throw new Error('subscribe failed'); };
+    for (const begin of ['gesture', 'ui'] as const) {
+      const { d, ctx, down, onEnd } = setup(throwsAfter);
+      const stop = d.subscribe(() => { d.cancelAll('cancel'); });
+      if (begin === 'gesture') expect(d.handleInput(down, ctx)).toBe('handled');
+      else expect(d.beginUiOngoing('drag', {})).toBeNull();
+      stop();
+      expect(onEnd).toHaveBeenCalledOnce();
+      expect(d.inFlight().size).toBe(0);
+    }
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('threw on subscribe'), expect.any(Error));
+  });
 });

@@ -18,8 +18,8 @@ export interface InFlightGestures {
   /**
    * Put `handle` in flight. `ownerId` is the entry whose binding opened it,
    * `null` for an ambient action or a UI-driven handle. `false` when the handle left flight again while its
-   * `subscribe` ran (a listener canceled it), which ended it already. Throws what `subscribe` throws, the handle
-   * out of flight and not yet ended.
+   * `subscribe` ran (a listener canceled it), which ended it already; a throw from `subscribe` after that is
+   * logged. Otherwise throws what `subscribe` throws, the handle out of flight and not yet ended.
    */
   open(gestureId: string, handle: OngoingHandle, ownerId: string | null, by?: OpenedBy): boolean;
   /** Whether the gesture in flight under `gestureId` was opened by an `over` binding. */
@@ -69,12 +69,16 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
     unsubscribe(gestureId, off);
   };
 
-  const forget = (gestureId: string): void => {
+  /** Take `gestureId` out of every map, returning its unsubscribe for the caller to run once nothing is half-taken. */
+  const detach = (gestureId: string): (() => void) | undefined => {
+    const off = heard.get(gestureId);
     handles.delete(gestureId);
     owners.delete(gestureId);
     openedBy.delete(gestureId);
-    unhear(gestureId);
+    heard.delete(gestureId);
+    return off;
   };
+  const forget = (gestureId: string): void => { unsubscribe(gestureId, detach(gestureId)); };
 
   return {
     handles,
@@ -88,7 +92,11 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       try {
         off = handle.subscribe(changed);
       } catch (err) {
-        if (handles.get(gestureId) === handle) forget(gestureId);
+        if (handles.get(gestureId) !== handle) {
+          console.error(`weasel dispatcher: gesture "${gestureId}" threw on subscribe`, err);
+          return false;
+        }
+        forget(gestureId);
         throw err;
       }
       // A listener the subscription told at once may have canceled it already.
@@ -107,7 +115,9 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
     },
     takeAll(keep) {
       const all = keep ? [...handles].filter(([id]) => !keep(id)) : [...handles];
-      for (const [gestureId] of all) forget(gestureId);
+      // Every one out of flight before any unsubscribe runs, so one that takes gestures again finds none of these.
+      const offs = all.map(([gestureId]) => detach(gestureId));
+      all.forEach(([gestureId], i) => { unsubscribe(gestureId, offs[i]); });
       return all;
     },
     engagedOwners() {

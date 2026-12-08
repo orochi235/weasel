@@ -25,10 +25,11 @@ export interface KeymapPasses {
   quiet?: boolean;
 }
 
-type Effects = Pick<KeymapStack, 'closeAll' | 'closeInnermost' | 'inputSeen' | 'swallowed' | 'cascaded'>;
+type Effects = Pick<KeymapStack, 'closeAll' | 'closeInnermost' | 'inputSeen' | 'swallowed' | 'spent' | 'cascaded'>;
 
 const NO_EFFECTS: Effects = {
-  closeAll: () => {}, closeInnermost: () => {}, inputSeen: () => {}, swallowed: () => {}, cascaded: () => {},
+  closeAll: () => {}, closeInnermost: () => {}, inputSeen: () => {}, swallowed: () => {}, spent: () => {},
+  cascaded: () => {},
 };
 
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
@@ -61,10 +62,10 @@ function settled(event: InputEvent & { kind: 'pointerdown' | 'click' }, kind: In
   return { ...unbodied, kind, ...doubleClickBody } as InputEvent;
 }
 
-/** Whether the keymap `id` names is still installed and allowed by the active mode. */
+/** Whether the keymap `id` names is still installed as a keymap and allowed by the active mode. */
 function stillLive(id: string, ctx: DispatcherContext): boolean {
   const entry = ctx.entriesById.get(id);
-  if (!entry) return false;
+  if (!entry?.eligibility.keymap) return false;
   const allowed = ctx.getRuleCtx?.()?.allowedCapabilities;
   const allows = allowed ? (tags: readonly CapabilityTag[]) => capabilitiesAllowed(allowed, tags) : undefined;
   return liveScope(id, entry.eligibility, { focusedId: null, openKeymap: id, ...(allows ? { allows } : {}) }) !== null;
@@ -120,7 +121,7 @@ export function routeThroughKeymap(
     if (passes.engaged()) {
       passes.run('none', event);
       if (!passes.engaged()) {
-        effects.inputSeen();
+        effects.spent();
         return 'handled';
       }
     }
