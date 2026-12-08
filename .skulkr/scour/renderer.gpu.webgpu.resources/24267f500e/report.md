@@ -1,0 +1,55 @@
+# renderer.gpu.webgpu.resources: saturation
+
+Repeated blind reviews of the area `renderer.gpu.webgpu.resources` (10 files, 1142 lines) at the frozen commit
+`24267f500e`, with no fixes between them, from `codex`.
+Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
+defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
+finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
+Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.26. `skulkr scour report renderer.gpu.webgpu.resources` rewrites this file from the ledger.
+
+## Yield by occasion
+
+The estimates on each row are Chao2 over every occasion up to it. "Unseen" is the estimated number of defects no
+occasion has found; "next-new" is the chance the next occasion's finding is one of them. "$/defect" is what every
+occasion up to the row has cost, divided by the distinct defects found so far.
+
+|   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
+|----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
+|   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.1 |
+|   2 | codex  |       11 |  10 |       11 |  10 |   1 |       22.3 |   11.3 |    69.4% | $0.37 |    $0.03 |     2.6 |
+|   3 | codex  |        8 |   2 |       13 |   7 |   5 |       16.3 |    3.3 |    20.4% | $0.26 |    $0.05 |     1.8 |
+|   4 | codex  |        9 |   2 |       15 |   7 |   3 |       21.1 |    6.1 |    18.8% | $0.32 |    $0.06 |     2.2 |
+|   5 | codex  |        9 |   1 |       16 |   5 |   6 |       17.7 |    1.7 |     8.2% | $0.29 |    $0.08 |     2.0 |
+
+## Estimates
+
+Chao2 over one source is a floor for what that reviewer can find: its reviews resemble each other, so it misses
+the same things every time. Chapman between two sources is better while they find different kinds of defect.
+
+| over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
+|-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
+| codex       | Chao2     |         6 |       16 |       17.7 |    1.7 |     8.9% |       – |
+| all sources | Chao2     |         6 |       16 |        5.0 |    1.7 |     8.9% |       – |
+
+## Defects
+
+Each source's column counts the occasions that found the defect.
+
+| id  | defect                                                                                                                          | where                                                                             | first | codex | severity |
+|-----|---------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|------:|------:|----------|
+| D1  | WebGPU mipmap generation drops the outer texels in a 3-to-1 reduction, which can erase thin features and bias color or opacity. | packages/renderer/src/gpu/webgpu/wgpuUtility.ts:29                                |     1 |     5 | medium   |
+| D2  | Generating mipmaps for a target texture makes its next render pass invalid                                                      | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:75 (createTarget)                 |     2 |     4 | medium   |
+| D3  | A rejected resized image upload replaces the last good texture                                                                  | packages/renderer/src/gpu/webgpu/wgpuResources.ts:215 (writeTexture)              |     2 |     2 | medium   |
+| D4  | A rejected initial image upload leaves its allocation without explicit cleanup                                                  | packages/renderer/src/gpu/webgpu/wgpuResources.ts:154 (createTexture)             |     2 |     1 | low      |
+| D5  | Resolving new color into a mipmapped target leaves its old color visible when minified                                          | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:196 (encodeResolve)               |     2 |     4 | medium   |
+| D6  | A zero-area texture patch disables valid mipmaps                                                                                | packages/renderer/src/gpu/webgpu/wgpuResources.ts:232 (writeSubTexture)           |     2 |     1 | low      |
+| D7  | Straight-alpha bitmap uploads can corrupt a font atlas                                                                          | packages/renderer/src/gpu/webgpu/wgpuResources.ts:177 (upload)                    |     2 |     2 | medium   |
+| D8  | A pass from a second renderer overwrites the first renderer's region on a shared canvas                                         | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:158 (CanvasTarget.finish)         |     2 |     1 | medium   |
+| D9  | Viewport clipping shifts custom vertices with a non-unit perspective divisor                                                    | packages/renderer/src/gpu/webgpu/wgsl/common.ts:23 (weasel_clip)                  |     2 |     4 | medium   |
+| D10 | A vertex diagnostic attribute prevents a complete WGSL module from registering                                                  | packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:73 (declaresEntryPoints)   |     2 |     4 | low      |
+| D11 | A zero-feather vignette passes equal edges to smoothstep                                                                        | packages/renderer/src/gpu/webgpu/wgsl/effects.ts:37 (VIGNETTE_EFFECT_WGSL effect) |     2 |     2 | low      |
+| D12 | Stencil clear pipelines accumulate for masks with identical low eight bits                                                      | packages/renderer/src/gpu/webgpu/wgpuUtility.ts:56 (UtilityDraws.clear)           |     3 |     2 | low      |
+| D13 | Replacing an active target's pixels leaves the pass drawing into the old texture                                                | packages/renderer/src/gpu/webgpu/wgpuResources.ts:220 (writeTexture)              |     3 |     2 | medium   |
+| D14 | Kit shader assembly puts user WGSL directives after declarations.                                                               | packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:85 (assembleCustomWgsl)    |     4 |     1 | medium   |
+| D15 | Resizing a target texture leaves the rest of the framebuffer at its old dimensions.                                             | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:75 (createTarget)                 |     4 |     2 | medium   |
+| D16 | Target memory accounting omits allocated mip levels.                                                                            | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:74 (createTarget)                 |     5 |     1 | low      |

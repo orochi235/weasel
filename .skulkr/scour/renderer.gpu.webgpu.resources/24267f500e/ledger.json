@@ -1,0 +1,475 @@
+{
+ "area": "renderer.gpu.webgpu.resources",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/gpu/webgpu/wgpuResources.ts",
+  "packages/renderer/src/gpu/webgpu/wgpuTargets.ts",
+  "packages/renderer/src/gpu/webgpu/wgpuUtility.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/batchFill.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/common.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/composite.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/effectPrelude.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/effects.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/glyphCell.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0088788,
+   "minutes": 0.1349,
+   "at": "2026-12-05T23:29:44.833Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.36879559999999995,
+   "minutes": 2.6072833333333336,
+   "at": "2026-12-05T23:32:22.286Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.257254,
+   "minutes": 1.7690166666666667,
+   "at": "2026-12-05T23:34:08.709Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3214828,
+   "minutes": 2.1881000000000004,
+   "at": "2026-12-05T23:36:20.291Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.288212,
+   "minutes": 2.0066166666666665,
+   "at": "2026-12-05T23:38:20.979Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "WebGPU mipmap generation drops the outer texels in a 3-to-1 reduction, which can erase thin features and bias color or opacity.",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuUtility.ts:29",
+   "severity": "medium",
+   "scenario": "When a mipmap dimension shrinks from three texels to one, the lookup samples only the center texel, so the outer two contribute no color or alpha.",
+   "cause": "A single bilinear lookup misses the outer texels in a 3-to-1 reduction.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Generating mipmaps for a target texture makes its next render pass invalid",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:75 (createTarget)",
+   "severity": "medium",
+   "scenario": "Render into a 4×4 target, call generateMipmaps on its color texture, then render into the same target again. colorView returns the sampling view spanning three mip levels, but a render attachment must select exactly one. The pass should keep drawing into level 0.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.test.ts"
+   ],
+   "size": "design",
+   "cause": "shared attachment and sampling view",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A rejected resized image upload replaces the last good texture",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuResources.ts:215 (writeTexture)",
+   "severity": "medium",
+   "scenario": "Replace a populated 32×32 texture with a 64×64 cross-origin HTML image lacking CORS permission. copyExternalImageToTexture throws SecurityError after replaceTexture has already retired the old GPU texture and pointed the handle at the empty replacement. A caller that catches the upload failure should still be able to draw the old image.",
+   "size": "function",
+   "cause": "replacement published before upload succeeds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A rejected initial image upload leaves its allocation without explicit cleanup",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuResources.ts:154 (createTexture)",
+   "severity": "low",
+   "scenario": "Repeatedly attempt to create textures from a tainted canvas. The external image copy throws after the GPU texture has been allocated. Each failed call loses the handle and leaves GPU memory reclamation to garbage collection. The failed creation should destroy the allocation immediately.",
+   "size": "function",
+   "cause": "missing allocation cleanup on upload failure",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Resolving new color into a mipmapped target leaves its old color visible when minified",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:196 (encodeResolve)",
+   "severity": "medium",
+   "scenario": "Generate mipmaps for an 8×8 blue target color and enable mip sampling. Resolve an 8×8 red multisampled target into it and sample it at one pixel. The copy updates level 0 while the bound sampling view still exposes the old blue levels. Sampling should fall back to the new red level 0 until the mipmaps are regenerated.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuFrame.ts"
+   ],
+   "size": "function",
+   "cause": "resolve bypasses mip invalidation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A zero-area texture patch disables valid mipmaps",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuResources.ts:232 (writeSubTexture)",
+   "severity": "low",
+   "scenario": "Generate mipmaps for a checkerboard, then issue a clipped patch with width 0 and an empty byte array. Validation accepts the patch and writeRegion skips the upload, but dropMips has already switched the texture to a level-0-only view. A patch that changes no texels should preserve minified rendering.",
+   "size": "line",
+   "cause": "mip invalidation before the empty-write check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Straight-alpha bitmap uploads can corrupt a font atlas",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuResources.ts:177 (upload)",
+   "severity": "medium",
+   "scenario": "Load a font atlas through fetchAtlasFace, which calls createImageBitmap with default options, and upload it using GLTextureCache.upload with premultiply false. The native copy path still premultiplies the bitmap in the case recorded in docs/TODO.md, altering distance values at partially transparent texels. The atlas should retain its straight channels.",
+   "fix": [
+    "packages/font/src/fetchAtlasFace.ts",
+    "packages/renderer/src/cache/GLTextureCache.ts"
+   ],
+   "size": "function",
+   "cause": "external image copy relies on the destination alpha flag alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A pass from a second renderer overwrites the first renderer's region on a shared canvas",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:158 (CanvasTarget.finish)",
+   "severity": "medium",
+   "scenario": "Create two WebGPU renderers on the same canvas and device, then have each draw a different tile in the same frame. Each renderer loads its own private backing texture. Finishing the second pass copies its entire backing texture to the swapchain, wiping the first tile even though the second pass never drew over it.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/openWebGPU.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "design",
+   "cause": "per-renderer canvas backing with whole-surface presentation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Viewport clipping shifts custom vertices with a non-unit perspective divisor",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/common.ts:23 (weasel_clip)",
+   "severity": "medium",
+   "scenario": "Return homogeneous position (0, 0, 0, 2) from a custom vertex function and request a 100-pixel viewport starting at x = -50. The visible viewport is 50 pixels wide and its NDC offset is -1. Applying -1 in clip space moves the vertex to x = 12.5 after division, even though its requested viewport center is x = 0. The offset must be multiplied by the vertex's w.",
+   "size": "line",
+   "cause": "NDC translation applied before perspective division without w",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A vertex diagnostic attribute prevents a complete WGSL module from registering",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:73 (declaresEntryPoints)",
+   "severity": "low",
+   "scenario": "Register a complete WGSL module whose vertex signature begins with @vertex @diagnostic(off, derivative_uniformity) fn vs. The detector misses the legal attribute sequence and wraps the module as prelude functions, adding entry points that call missing functions. Passing the module through also requires the entry-point reflector to accept the same attribute sequence.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
+   ],
+   "size": "function",
+   "cause": "stage detection assumes fn immediately follows the stage attribute",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A zero-feather vignette passes equal edges to smoothstep",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/effects.ts:37 (VIGNETTE_EFFECT_WGSL effect)",
+   "severity": "low",
+   "scenario": "Request vignette({ amount: 1, feather: 0 }) for a hard falloff. The shader evaluates smoothstep(1, 1, d), whose equal-edge result is indeterminate. The zero-width falloff should have a defined hard threshold.",
+   "fix": [
+    "packages/renderer/src/effects/builtins.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked degenerate smoothstep interval",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Stencil clear pipelines accumulate for masks with identical low eight bits",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuUtility.ts:56 (UtilityDraws.clear)",
+   "severity": "low",
+   "scenario": "Repeatedly call clearStencilBits with 0x01 OR different high application mask bits → each distinct number creates and retains another GPU pipeline even though this attachment has eight stencil bits and all those calls perform the same clear. The key should use the effective eight-bit mask.",
+   "size": "line",
+   "cause": "unnormalized stencil mask in cache key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Replacing an active target's pixels leaves the pass drawing into the old texture",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuResources.ts:220 (writeTexture)",
+   "severity": "medium",
+   "scenario": "Begin a pass on a single-sampled target, draw, call writeTexture(target.color, { width, height, data: null }) to reset its pixels at the same size, then draw again before ending the pass → the replacement changes the public texture handle but the open render pass still holds the original attachment. The later draw never appears when the caller samples target.color.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuFrame.ts"
+   ],
+   "size": "design",
+   "cause": "backing texture swaps without rebinding an open attachment",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Kit shader assembly puts user WGSL directives after declarations.",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:85 (assembleCustomWgsl)",
+   "severity": "medium",
+   "scenario": "A custom fragment starts with a module directive such as `diagnostic(off, derivative_uniformity);` before its fragment function. The kit inserts its own struct and function declarations first, so the GPU rejects the assembled module. Effects assembled by `assembleEffectWgsl` fail the same way. Module directives need to precede the generated declarations.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgsl/effectPrelude.ts"
+   ],
+   "size": "design",
+   "cause": "prelude concatenation ignores directive placement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Resizing a target texture leaves the rest of the framebuffer at its old dimensions.",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:75 (createTarget)",
+   "severity": "medium",
+   "scenario": "Create a 64×64 target with stencil, use `writeTexture` to replace its color pixels with a 32×32 image, and begin a pass using the target's reported dimensions. The color view now points at 32×32 storage while the depth/stencil attachment, target bounds and viewport still use 64×64. WebGPU rejects the mismatched attachments. Target dimensions and attachments need to stay consistent, or the incompatible replacement needs to be rejected before changing the texture.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+   ],
+   "size": "design",
+   "cause": "attachment replacement lacks target size constraints",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Target memory accounting omits allocated mip levels.",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:74 (createTarget)",
+   "severity": "low",
+   "scenario": "Generate mipmaps on the color texture of a 256×256 single-sampled target. Its bytes getter still counts only 262144 color bytes, though the allocated chain holds 349524. Dropping the sampling view back to level 0 after a write leaves those allocated levels in memory.",
+   "size": "function",
+   "cause": "memory accounting counts base level only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "renderer.gpu.webgpu",
+ "carried": {
+  "area": "renderer.gpu.webgpu",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17057340000000001,
+    "minutes": 0.15273333333333333,
+    "at": "2026-11-26T05:21:43.597Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1142,
+ "firstArea": "renderer.gpu.webgpu_2"
+}
