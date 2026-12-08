@@ -24,7 +24,7 @@ import type { BmFont, BmFontChar } from '../FontAtlas';
 // `fallback.ts` imports nothing, so this edge cannot close a cycle; keep it
 // that way. (registerFont.ts imports both this module and fallback.ts.)
 import { getFontFallbackPolicy } from '../fallback';
-import { notifyGlyphReady, _clearGlyphReadySubscribers } from '../glyphReady';
+import { notifyGlyphReady, notifyGlyphReadySoon, _clearGlyphReadySubscribers } from '../glyphReady';
 import { PAGE_SIZE, MAX_PAGES, _resetPagesForTests } from './dynamicPages';
 import { dropBakes, onPagesEmptied, requestBake, retryStarved, _resetBakeQueueForTests } from './bakeQueue';
 import { familyKey, watchFontLoads } from './fontLoads';
@@ -95,24 +95,6 @@ let rasterizer: GlyphRasterizer | null = null;
 /** Set once building the default rasterizer has failed: there is no canvas here. */
 let noCanvas = false;
 let stopWatchingLoads: (() => void) | null = null;
-/** Bumped by the test reset, so a notify queued before it is dropped. */
-let notifyEpoch = 0;
-let notifyQueued = false;
-
-/**
- * `notifyGlyphReady`, once, when the code running now returns. A resolve can evict a face or enroll a family while a React
- * component renders, and a subscriber told then would update other components mid-render.
- */
-function notifyGlyphReadySoon(): void {
-  if (notifyQueued) return;
-  notifyQueued = true;
-  const epoch = notifyEpoch;
-  queueMicrotask(() => {
-    if (epoch !== notifyEpoch) return;
-    notifyQueued = false;
-    notifyGlyphReady();
-  });
-}
 
 function forgetGlyphs(face: Face): void {
   face.font.charMap.clear();
@@ -410,8 +392,6 @@ export function _resetDynamicFontsForTests(): void {
   _resetBakeQueueForTests();
   stopWatchingLoads?.();
   stopWatchingLoads = null;
-  notifyEpoch++;
-  notifyQueued = false;
   _clearGlyphReadySubscribers();
   rasterizer = null;
   noCanvas = false;
