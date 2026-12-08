@@ -1,6 +1,6 @@
 import type { Quantity } from './quantity';
 import { DEG_TO_RAD } from '@weasel-js/geom';
-import { unitSpellings } from './catalog';
+import { unitTexts } from './catalog';
 import { roundWhole, shiftedDecimal } from './places';
 
 /**
@@ -43,14 +43,14 @@ export interface UnitSystem {
 export type UnitTable = Record<string, UnitEntry>;
 
 /**
- * `units` with every other spelling the unit catalog knows for each of its
- * units: `"` wherever `in` is, `ft` wherever `'` is.
+ * `units` with every other text the unit catalog finds each of its units by:
+ * `"` and `inch` wherever `in` is, `ft` wherever `'` is.
  */
 export function withSpellings(units: Readonly<UnitTable>): Readonly<UnitTable> {
   const named = new Set(Object.keys(units));
   const added: [string, UnitEntry][] = [];
   for (const [known, entry] of Object.entries(units)) {
-    for (const n of unitSpellings(known)) {
+    for (const n of unitTexts(known)) {
       if (named.has(n)) continue;
       named.add(n);
       added.push([n, entry]);
@@ -76,10 +76,10 @@ export function unitScale(unitSystem: UnitSystem, unit: Unit): Required<UnitScal
   return entryScale(entry);
 }
 
-/** The name `unitSystem` carries `unit` under: itself, or the name it is a catalog spelling of (`ft` for `′`). */
+/** The name `unitSystem` carries `unit` under: itself, or the name it is another catalog text of (`ft` for `′` or `foot`). */
 export function systemNameOf(unitSystem: UnitSystem, unit: Unit): Unit | undefined {
   if (Object.hasOwn(unitSystem.units, unit)) return unit;
-  return Object.keys(unitSystem.units).find((known) => unitSpellings(known).includes(unit));
+  return Object.keys(unitSystem.units).find((known) => unitTexts(known).includes(unit));
 }
 
 function entryNamed(units: Readonly<UnitTable>, unit: Unit): UnitEntry | undefined {

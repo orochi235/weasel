@@ -256,6 +256,11 @@ describe('parseNumber with inch and foot marks', () => {
     expect(parseNumber('5’ 3”', imperialInInches)).toBe(63);
   });
 
+  it("reads a unit's catalog name wherever the unit is accepted", () => {
+    expect(parseNumber('2foot', imperialInInches)).toBe(24);
+    expect(parseNumber('5 foot 3 inch', imperialInInches)).toBe(63);
+  });
+
   it('reads the names wherever a mark is what the field accepts', () => {
     expect(parseNumber('5ft 3in', { '"': 1, "'": 12 })).toBe(63);
   });
