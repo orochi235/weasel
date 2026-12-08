@@ -49,6 +49,11 @@ describe('keyLegendsFromChord', () => {
     expect(keyLegendsFromChord('Mod+Ctrl+F', { platform: 'linux', legend: 'symbol' }).map((k) => k.label)).toEqual(['⎈', 'F']);
   });
 
+  it('draws each of two modifiers that share a custom label', () => {
+    const custom = keyLegendsFromChord('Ctrl+Alt+Z', { platform: 'windows', labels: { ctrl: '●', alt: '●' } });
+    expect(custom.map((k) => k.label)).toEqual(['●', '●', 'Z']);
+  });
+
   it('reads a part named like an Object.prototype member as the key, not a modifier', () => {
     expect(labels('Shift+constructor', 'windows')).toEqual(labels('Shift+x', 'windows').slice(0, -1).concat(['constructor']));
   });

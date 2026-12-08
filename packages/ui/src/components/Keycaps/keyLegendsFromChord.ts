@@ -1,5 +1,5 @@
 import type { KeyLegend } from './Keycaps';
-import { keyLegendFromKey, keyLegendsFromMods, VALID_MOD_NAMES, type KeyLegendOptions, type ModifierKey } from '@weasel-js/gestures';
+import { detectPlatform, keyLegendFromKey, keyLegendsFromMods, VALID_MOD_NAMES, type KeyLegendOptions, type ModifierKey } from '@weasel-js/gestures';
 
 const isModifier = (part: string): part is ModifierKey => (VALID_MOD_NAMES as readonly string[]).includes(part);
 
@@ -28,9 +28,10 @@ export function keyLegendsFromChord(chord: string, opts: KeyLegendOptions = {}):
   if (!chord.trim() && chord !== ' ') return [];
   const parts = chordParts(chord);
   const named = new Set(parts.map((part) => part.toLowerCase()));
-  const mods = VALID_MOD_NAMES.filter((name) => named.has(name)).map((name) => ({ name }));
-  const keys = parts.filter((part) => !isModifier(part.toLowerCase())).map((key) => keyLegendFromKey(key, opts));
-  // `Mod` resolves to the platform's Ctrl or Meta, so naming both holds one key.
-  const legends = keyLegendsFromMods(mods, opts).filter((legend, i, all) => all.findIndex((l) => l.label === legend.label) === i);
-  return [...legends, ...keys];
+  const platform = opts.platform ?? detectPlatform();
+  // `Mod` is the platform's Meta or Ctrl, so naming both holds one key.
+  const modAlias: ModifierKey = platform === 'macos' ? 'meta' : 'ctrl';
+  const mods = VALID_MOD_NAMES.filter((name) => named.has(name) && !(name === modAlias && named.has('mod'))).map((name) => ({ name }));
+  const keys = parts.filter((part) => !isModifier(part.toLowerCase())).map((key) => keyLegendFromKey(key, { ...opts, platform }));
+  return [...keyLegendsFromMods(mods, { ...opts, platform }), ...keys];
 }
