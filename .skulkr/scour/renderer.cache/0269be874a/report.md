@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.cache` (11 files, 1383 lines) at th
 `0269be874a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 15%, the next defect would cost over $1.96, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $1.75. `skulkr scour report renderer.cache` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
+Stopped: D4 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.79. `skulkr scour report renderer.cache` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,10 +16,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        3 |   3 |        3 |   3 |   0 |          – |      – |        – | $0.18 |    $0.06 |     0.2 |
-|   2 | claude |        0 |   0 |        3 |   3 |   0 |        4.5 |    1.5 |   100.0% | $1.13 |    $0.44 |     2.6 |
-|   3 | claude |        1 |   1 |        4 |   4 |   0 |        8.0 |    4.0 |   100.0% | $1.92 |    $0.81 |     3.7 |
-|   4 | claude |        2 |   1 |        5 |   4 |   1 |       11.0 |    6.0 |    57.1% | $1.52 |    $0.95 |     4.1 |
-|   5 | claude |        1 |   0 |        5 |   4 |   0 |        9.8 |    4.8 |    57.1% | $1.83 |    $1.32 |     4.5 |
+|   2 | claude |        0 |   0 |        3 |   3 |   0 |        4.5 |    1.5 |    50.0% | $1.13 |    $0.44 |     2.6 |
+|   3 | claude |        1 |   1 |        4 |   4 |   0 |        8.0 |    4.0 |    75.0% | $1.92 |    $0.81 |     3.7 |
+|   4 | claude |        2 |   1 |        5 |   4 |   1 |        7.3 |    2.3 |    57.1% | $1.52 |    $0.95 |     4.1 |
+|   5 | claude |        1 |   0 |        5 |   4 |   0 |        9.8 |    4.8 |    49.0% | $1.83 |    $1.32 |     4.5 |
+|   6 | codex  |        1 |   0 |        5 |   3 |   1 |        6.3 |    1.3 |    33.1% | $0.01 |    $1.32 |     0.1 |
+|   7 | codex  |        8 |   7 |       12 |  10 |   1 |       31.3 |   19.3 |    60.5% | $0.31 |    $0.58 |     1.8 |
+|   8 | codex  |       10 |   5 |       17 |  12 |   3 |       38.0 |   21.0 |    43.1% | $0.38 |    $0.43 |     2.5 |
 
 ## Estimates
 
@@ -28,19 +31,31 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        3 |          – |      – |        – |       – |
-| claude         | Chao2     |         4 |        2 |        2.0 |    0.0 |    25.0% |       – |
-| all sources    | Chao2     |         5 |        5 |        9.8 |    4.8 |    57.1% |       – |
-| codex × claude | Chapman   |         – |        5 |       11.0 |    6.0 |        – |       0 |
+| codex          | Chao2     |         4 |       16 |       27.3 |   11.3 |    40.2% |       – |
+| claude         | Chao2     |         4 |        2 |        2.0 |    0.0 |     0.0% |       – |
+| all sources    | Chao2     |         8 |       17 |        8.0 |   21.0 |    43.1% |       – |
+| codex × claude | Chapman   |         – |       17 |       24.5 |    7.5 |        – |       1 |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                                                                                    | where                                                                               | first | codex | claude | severity |
-|-----|-----------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|------:|------:|-------:|----------|
-| D1  | Failed page allocation leaves a phantom page claim in `pages`, so later uploads collide and texture(id) has nothing to bind                               | packages/renderer/src/cache/GLTextureCache.ts:146                                   |     1 |     1 |      0 | low      |
-| D2  | Image cache reused after disposal is never re-added to `live`, so releaseImageSource and the latest-frame query miss its new texture                      | packages/renderer/src/cache/GLImageCache.ts:156                                     |     1 |     1 |      0 | low      |
-| D3  | Failed attribute replacement leaves the old mesh entry cached, whose resources were already queued for transient cleanup and get deleted by freeTransient | packages/renderer/src/cache/GLMeshCache.ts:77                                       |     1 |     1 |      0 | low      |
-| D4  | subImageR8/subImageRGBA skip the kind check uploadR8/uploadRGBA enforce, so glyph bytes get written into a texture that belongs to an image               | packages/renderer/src/cache/GLTextureCache.ts:167 (subImageR8), :184 (subImageRGBA) |     3 |     0 |      3 | low      |
-| D5  | A font-atlas upload under an id already registered drops that id from the sweep, so its texture outlives the registry entry                               | packages/renderer/src/cache/GLTextureCache.ts:68 (upload)                           |     4 |     0 |      1 | low      |
+| id  | defect                                                                                                                                                    | where                                                                                                                                          | first | codex | claude | severity |
+|-----|-----------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|------:|------:|-------:|----------|
+| D1  | Failed page allocation leaves a phantom page claim in `pages`, so later uploads collide and texture(id) has nothing to bind                               | packages/renderer/src/cache/GLTextureCache.ts:146                                                                                              |     1 |     1 |      0 | low      |
+| D2  | Image cache reused after disposal is never re-added to `live`, so releaseImageSource and the latest-frame query miss its new texture                      | packages/renderer/src/cache/GLImageCache.ts:156                                                                                                |     1 |     1 |      0 | low      |
+| D3  | Failed attribute replacement leaves the old mesh entry cached, whose resources were already queued for transient cleanup and get deleted by freeTransient | packages/renderer/src/cache/GLMeshCache.ts:77                                                                                                  |     1 |     3 |      0 | medium   |
+| D4  | subImageR8/subImageRGBA skip the kind check uploadR8/uploadRGBA enforce, so glyph bytes get written into a texture that belongs to an image               | packages/renderer/src/cache/GLTextureCache.ts:167 (subImageR8), :184 (subImageRGBA)                                                            |     3 |     2 |      3 | low      |
+| D5  | A font-atlas upload under an id already registered drops that id from the sweep, so its texture outlives the registry entry                               | packages/renderer/src/cache/GLTextureCache.ts:68 (upload)                                                                                      |     4 |     0 |      1 | low      |
+| D6  | Disposing a mesh cache retains resource records for live meshes                                                                                           | packages/renderer/src/cache/GLMeshCache.ts:155 (dispose)                                                                                       |     7 |     2 |      0 | medium   |
+| D7  | Abandoning an image cache retains texture records for live image sources                                                                                  | packages/renderer/src/cache/GLImageCache.ts:151 (abandon)                                                                                      |     7 |     1 |      0 | low      |
+| D8  | Updating a registered HTML image in place leaves its old pixels on screen                                                                                 | packages/renderer/src/cache/GLTextureCache.ts:111 (rewrites)                                                                                   |     7 |     1 |      0 | medium   |
+| D9  | Aligning a screen-width glyph stroke moves its absolute trim endpoints                                                                                    | packages/renderer/src/cache/outlineStrokeMeshCache.ts:85 (outlineStrokeMesh)                                                                   |     7 |     2 |      0 | medium   |
+| D10 | Aligning a screen-width glyph stroke rescales its world-space vertex widths                                                                               | packages/renderer/src/cache/outlineStrokeMeshCache.ts:85 (outlineStrokeMesh)                                                                   |     7 |     2 |      0 | medium   |
+| D11 | Changing shapers can leave stale glyph outline meshes                                                                                                     | packages/renderer/src/cache/outlineMeshCache.ts:35 (outlineMesh), packages/renderer/src/cache/outlineStrokeMeshCache.ts:65 (outlineStrokeMesh) |     7 |     1 |      0 | low      |
+| D12 | The ramp cache conflates distinct stops provided by getters                                                                                               | packages/renderer/src/cache/GradientRampAtlas.ts:69 (rampKey)                                                                                  |     7 |     1 |      0 | low      |
+| D13 | Repeating a mesh within one frame promotes it to a persistent upload                                                                                      | packages/renderer/src/cache/GLMeshCache.ts:107 (uploadRecurring)                                                                               |     8 |     1 |      0 | low      |
+| D14 | Dropped image caches leave weak-reference entries in the global registry                                                                                  | packages/renderer/src/cache/GLImageCache.ts:101 (GLImageCache constructor)                                                                     |     8 |     1 |      0 | low      |
+| D15 | Gradient ramp filtering lets transparent stops contribute color to a fade                                                                                 | packages/renderer/src/cache/GradientRampAtlas.ts:51 (buildGradientRamp)                                                                        |     8 |     1 |      0 | low      |
+| D16 | A failed first gradient texture allocation prevents subsequent uploads                                                                                    | packages/renderer/src/cache/GradientRampAtlas.ts:194 (resize)                                                                                  |     8 |     1 |      0 | low      |
+| D17 | A marker caches a failed tile paint resolution and never retries it                                                                                       | packages/renderer/src/cache/markerCommandCache.ts:136 (cachedMarkerHeads)                                                                      |     8 |     1 |      0 | low      |

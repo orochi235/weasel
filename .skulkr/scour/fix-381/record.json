@@ -1,0 +1,286 @@
+{
+ "run": 381,
+ "area": "renderer.cache",
+ "commit": "517337e2dc0c5307de78f82aff2bcda37ecd5683",
+ "on": "main",
+ "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+ "size": 16,
+ "started": "2026-12-08T03:41:38.489Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "517337e2dc0c5307de78f82aff2bcda37ecd5683",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GLTextureCache.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GLTextureCache.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GLTextureCache.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/renderer/src/cache/GLTextureCache.ts",
+      "packages/font/src/dynamic/dynamicPages.ts",
+      "packages/font/src/textureSink.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GLImageCache.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GLImageCache.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GLImageCache.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GLMeshCache.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GLMeshCache.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GLMeshCache.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GradientRampAtlas.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/cache/GradientRampAtlas.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeToPath.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/stroke/src/strokeToPath.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/shaders/batchFill.ts",
+      "packages/renderer/src/shaders/gradFill.ts",
+      "packages/renderer/src/gpu/webgpu/wgsl/batchFill.ts",
+      "packages/renderer/src/gpu/webgpu/wgsl/gradFill.ts",
+      "packages/renderer/src/draw/paintBind.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/markerCommands.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "not a defect",
+     "line": "[D5] font atlas upload drops a registered id from the sweep (scour): not a defect. The font atlas still uses that texture after it takes the id over. Font atlas textures are never swept and live until `free()` by design (`ensureFontTexture` uploads one again on every draw), so \"freed once neither owner holds it\" already happens.",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] registered HTML image updated in place keeps its old pixels (scour): fixed 03f54ae30b",
+     "sha": "03f54ae30b"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] failed page allocation leaves a phantom page claim (scour): fixed 7fef75d879. I checked it with a throwaway test where `createTexture` throws, then deleted that test.",
+     "sha": "7fef75d879"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] `subImageR8`/`subImageRGBA` skip the page check (scour): fixed 89f138e4a5",
+     "sha": "89f138e4a5"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] dropped image caches leave WeakRefs in the module-level live set (scour): fixed 38f19fe921. There is no test, because the live set is module-private and can't be observed without exporting internals.",
+     "sha": "38f19fe921"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] abandoning an image cache keeps finalization registrations (scour): fixed e253607d3b. There is no permanent test: the only one I could write just showed that a fresh registry is empty, so I dropped it.",
+     "sha": "e253607d3b"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] image cache reused after dispose is not re-added to `live` (scour): fixed 886d29cea4",
+     "sha": "886d29cea4"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] failed attribute replacement leaves a stale mesh entry over deleted resources (scour): fixed 7068531c8e. I checked it with a throwaway test where `createBuffer` throws: it fails before the fix and passes after. That test is deleted.",
+     "sha": "7068531c8e"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] repeating a mesh within one frame promotes it to a persistent upload (scour): fixed 77da217e11, with test fix in 40bf032789's sibling update of `GLMeshCache.test.ts` in the same commit",
+     "sha": "77da217e11"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] disposing a mesh cache keeps finalization registrations (scour): fixed 1036882500",
+     "sha": "1036882500"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] ramp cache treats getter-backed stops as the same (scour): fixed dce0de5ff2",
+     "sha": "dce0de5ff2"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] failed first gradient texture allocation blocks later uploads (scour): fixed a6dbb4f0d3. I checked it with a throwaway test that retries after a failed `createTexture`, then deleted that test.",
+     "sha": "a6dbb4f0d3"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] aligned screen-width glyph stroke moves absolute trim endpoints (scour): fixed d719239108. `strokeToPath` gains a `metric` option. The new test fails on the old code (0.25 vs 0.5).",
+     "sha": "d719239108"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] aligned screen-width glyph stroke rescales world vertex widths (scour): fixed d719239108. It is in the same change as D9, as the ruling asked. The new test fails on the old code (0.4 vs 0.2).",
+     "sha": "d719239108"
+    },
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] ramp filtering lets transparent stops add color to a fade (scour): not fixed (a repair reverted its fix 60be4e2375 to pass verify)",
+     "sha": null
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] marker caches a failed tile paint resolution and never retries it (scour): fixed 771b16c053",
+     "sha": "771b16c053"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour381-renderer.cache-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3356,
+     "total": 3356
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 6.004604800000001,
+   "minutes": 48.40303333333333
+  },
+  {
+   "n": 2,
+   "on": "9685318f8ec1c57154b20280a61963285d66e475",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/text/src/layout/paintRuns.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] stale glyph outline meshes after a shaper swap (scour): fixed f0d3435584. Both outline mesh caches now also clear when `textEngineGeneration()` moves, not just `faceGeneration()`. The new `cache/outlineGeneration.ts` combines the two counters, and `textBounds.ts` now uses it too instead of building its own copy of the same string. One new test in each cache's test file registers a shaper and checks that the cache clears. I didn't run those tests before the fix to watch them fail; I relied on the code instead: `registerShaper` only moves `textEngineGeneration()`, which the old caches never checked.",
+     "sha": "f0d3435584"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour381-renderer.cache-b2",
+   "verify": {
+    "ok": true,
+    "files": 7,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3300,
+     "total": 3300
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.45028199999999996,
+   "minutes": 10.969516666666667
+  }
+ ]
+}
