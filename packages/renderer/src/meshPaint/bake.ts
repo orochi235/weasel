@@ -9,7 +9,7 @@
 
 import { tryParseColor } from '@weasel-js/paint';
 import { warnOnce } from '../warnOnce';
-import { lerpColorArray, type ColorSpace } from '@weasel-js/paint';
+import { lerpPremultiplied, type ColorSpace } from '@weasel-js/paint';
 import { evalPatch, isValidPatch, patchBounds, type MeshPatch } from './surface';
 import type { Rect } from '@weasel-js/geom';
 
@@ -62,14 +62,15 @@ export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
 type Rgba = readonly [number, number, number, number];
 
 /**
- * Corner colors blended at `(u, v)` in `space`. Three lerps rather than four
- * weights, because a perceptual space has no meaningful four-way mix — OKLCh's
- * hue is an arc, which only two endpoints define.
+ * Corner colors blended at `(u, v)` in `space`, premultiplied as a gradient's
+ * stops blend. Three lerps rather than four weights, because a perceptual space
+ * has no meaningful four-way mix — OKLCh's hue is an arc, which only two
+ * endpoints define.
  */
 function colorAt(corners: Rgba[], u: number, v: number, space: ColorSpace): number[] {
-  const bottom = lerpColorArray(corners[0], corners[1], u, space);
-  const top = lerpColorArray(corners[3], corners[2], u, space);
-  return lerpColorArray(bottom, top, v, space);
+  const bottom = lerpPremultiplied(corners[0], corners[1], u, space);
+  const top = lerpPremultiplied(corners[3], corners[2], u, space);
+  return lerpPremultiplied(bottom, top, v, space);
 }
 
 /**
@@ -176,7 +177,7 @@ interface Vertex {
 const EDGE_EPS = 1e-6;
 
 /**
- * One triangle, barycentric, colors interpolated across it. A pixel exactly on
+ * One triangle, barycentric, premultiplied colors interpolated across it. A pixel exactly on
  * an edge two cells share is claimed by both — harmless, because both carry
  * the same color there.
  */
@@ -211,7 +212,7 @@ function fillTriangle(
       const k = t * 4;
       const alpha = w0 * a.color[3] + w1 * b.color[3] + w2 * c.color[3];
       for (let ch = 0; ch < 3; ch++) {
-        pixels[k + ch] = (w0 * a.color[ch] + w1 * b.color[ch] + w2 * c.color[ch]) * alpha * 255;
+        pixels[k + ch] = (w0 * a.color[ch] * a.color[3] + w1 * b.color[ch] * b.color[3] + w2 * c.color[ch] * c.color[3]) * 255;
       }
       pixels[k + 3] = alpha * 255;
     }
