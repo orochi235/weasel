@@ -44,10 +44,13 @@ export interface FloatingPlacementResult {
   placed: boolean;
 }
 
-/** A pointerdown on a control, or on a child opting out, is the child's, not a drag. */
+/**
+ * A pointerdown on a control, or on a child opting out, is the child's, not a drag. Both are read from the press's
+ * composed path, which reaches inside an open shadow root where `target` names its host.
+ */
 function isInteractive(e: ReactPointerEvent, panel: Element): boolean {
   if (isInControlWithin(pressedElementOf(e.nativeEvent), panel)) return true;
-  return e.target instanceof Element && e.target.closest('[data-no-drag]') !== null;
+  return e.nativeEvent.composedPath().some((node) => node instanceof Element && node.hasAttribute('data-no-drag'));
 }
 
 /**

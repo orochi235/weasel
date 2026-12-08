@@ -89,3 +89,19 @@ describe('a press that React bubbles to the panel from outside it', () => {
     expect(onDown).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a child opting out of dragging inside a web component', () => {
+  it('keeps a press on a data-no-drag surface inside an open shadow root from dragging the panel', () => {
+    const onChange = vi.fn();
+    const { container } = renderHost('a', onChange);
+    const panel = container.querySelector('[data-panel="a"]') as HTMLElement;
+    const host = panel.appendChild(document.createElement('div'));
+    const surface = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+    surface.setAttribute('data-no-drag', '');
+    fireEvent.pointerDown(surface, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { ...pointer, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 200, clientY: 180 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(panel.style.left).toBe('12px');
+  });
+});
