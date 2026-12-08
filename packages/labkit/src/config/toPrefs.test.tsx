@@ -87,6 +87,30 @@ describe('a section titled with digits alone', () => {
   });
 });
 
+describe('an exported group holding an encoded leaf', () => {
+  it('leaves that leaf out of the default, as holding nothing reads as its default', () => {
+    const door = {
+      kind: 'boolean',
+      name: 'Open',
+      description: '',
+      default: false,
+      encoding: {
+        read: (stored: unknown) => stored === 'open',
+        write: (on: boolean) => (on ? 'open' : 'closed'),
+      },
+    } as PrefLeaf;
+    const width = { kind: 'number', name: 'Width', description: '', default: 2 } as PrefLeaf;
+    const out = prefsFromConfig({
+      group: { name: '', children: { door: { name: 'Door', children: { open: door, width } } } },
+      sections: [],
+      showIf: new Map(),
+      renderers: {},
+      dialogs: {},
+    });
+    expect((out.members.door as PrefLeaf).default).toEqual({ width: 2 });
+  });
+});
+
 function Live() {
   const [edited, setEdited] = useState(prefs);
   return <PrefSchemaEditor schema={edited} onChange={setEdited} />;
