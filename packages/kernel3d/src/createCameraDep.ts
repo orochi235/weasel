@@ -14,9 +14,10 @@ export interface CameraDepOptions {
   limits?: () => Partial<OrbitLimits>;
   /** Where `camera.home` returns it. Omitted, `camera.home` does nothing. */
   home?: () => Camera3d;
-  /** Where the pane's top-left sits on the canvas, as `Camera3dDep.origin`: the space a wheel's anchor arrives in,
-   *  which is not always the space the viewport's `originX`/`originY` are in. A pinch's centroid arrives view-local
-   *  and does not read it. Default the canvas origin. */
+  /** Where the pane's top-left sits in the routed view's own space, as `Camera3dDep.origin`: the space a wheel's and
+   *  a WebKit pinch's anchor arrive in, which is not always the space the viewport's `originX`/`originY` are in. Set
+   *  it only for a pane drawn as a sub-rect of that view, never under a `<CanvasView>`. A touch pinch's centroid does
+   *  not read it. Default the view's origin. */
   origin?: () => { x: number; y: number };
 }
 

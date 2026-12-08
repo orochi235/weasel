@@ -140,7 +140,7 @@ function paneAnchor(
   return { x: at.x - o.x, y: at.y - o.y };
 }
 
-/** The canvas-local point a wheel event carries, if it carries one. */
+/** The point a wheel event carries, in the routed view's own space, if it carries one. */
 function wheelPoint(params: Readonly<Partial<DollyParams>> | undefined): { x: number; y: number } | undefined {
   const x = params?.clientX;
   const y = params?.clientY;
@@ -196,7 +196,7 @@ export const cameraPinchDollyAction: Action = {
       const at = ctx.multiTouch?.centroid;
       const apply = cameraStepper(dep, 1, (a, b) => a / b, (origin, factor, d) => {
         const pane = d.size();
-        // The centroid is view-local already, where the wheel's point is canvas-local.
+        // The centroid is view-local and reads no `origin`, an open call in docs/unruled.md.
         return dollyToward(origin, factor, paneAnchor(at, undefined, pane), pane, d.limits?.(), d.up?.());
       });
       return {
