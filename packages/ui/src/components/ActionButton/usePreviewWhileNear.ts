@@ -27,9 +27,12 @@ export function usePreviewWhileNear(preview: (() => () => void) | undefined): Pr
   };
   // Keyed on whether there is one, not its identity: a caller builds it each render.
   const offered = preview !== undefined;
-  useEffect(() => () => {
-    stop.current?.();
-    stop.current = null;
+  useEffect(() => {
+    if (!offered) return undefined;
+    return () => {
+      stop.current?.();
+      stop.current = null;
+    };
   }, [offered]);
   return {
     pointerEnter: () => { near.current.pointer = true; show(); },
