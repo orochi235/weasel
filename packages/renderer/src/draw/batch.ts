@@ -14,6 +14,7 @@ import { type BatchPaint, rampVertices } from './gradient';
 import { pushPatternMesh } from './patternBatch';
 import type { Rect } from '@weasel-js/geom';
 import type { GpuTexture } from '../gpu/types';
+import type { TextureWrap } from '../cache/GLTextureCache';
 
 /**
  * Vertices above which a mesh keeps its own draw, by whether a run is open.
@@ -77,23 +78,25 @@ export function stagePlain(
  * would overflow or cannot give this bitmap a slot. A run adopts a bitmap it
  * has not seen rather than breaking, which is what lets a ground rect and the
  * atlas quad over it share a draw. Returns the slot the quad's vertices carry
- * and their tint.
+ * and their tint. A runtime bitmap's pattern tile stages its `vertices` here
+ * too, repeating.
  */
 export function stageImage(
   ctx: DrawContext, image: ImageBitmap, sampling: 'linear' | 'nearest', mips: boolean,
+  wrap: TextureWrap = 'clamp', vertices = 4,
 ): { slot: number; tint: Tint } {
   const under = texturedUnder(ctx, false);
   const open = ctx.batchState;
   if (open !== undefined
       && (!runTakes(ctx, open, under.colorMatrix, under.alpha)
-          || slotForBitmap(open, image, sampling, mips) < 0)) {
+          || slotForBitmap(open, image, sampling, mips, wrap) < 0)) {
     flushBatch(ctx);
   }
-  if (ctx.drawBatch.wouldOverflow(4)) flushBatch(ctx);
+  if (ctx.drawBatch.wouldOverflow(vertices)) flushBatch(ctx);
   const staged = openRun(ctx);
-  let slot = slotForBitmap(staged, image, sampling, mips);
+  let slot = slotForBitmap(staged, image, sampling, mips, wrap);
   if (slot > staged.textures.length) {
-    staged.textures.push({ kind: 'bitmap', image, sampling, mips });
+    staged.textures.push({ kind: 'bitmap', image, sampling, mips, wrap });
     slot = staged.textures.length;
   }
   under.slot = takeHulls(ctx, staged, withMatrix(slot, takeMatrix(staged, under.colorMatrix, under.alpha)));

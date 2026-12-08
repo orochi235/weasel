@@ -8,6 +8,7 @@ import { patternTileSpace } from '../math/patternSpace';
 import { devicePerCss, type DrawContext } from './drawContext';
 import { retryUncut } from './clip';
 import { flushBatch } from './flushBatch';
+import { stageImage } from './batch';
 import { openRun, runTakes, slotForAtlas, takeHulls, takeMatrix } from './batchRun';
 import { gradientSpaceInverse } from './gradient';
 import { texturedUnder } from './foldColor';
@@ -18,6 +19,8 @@ export interface PatternBatchPaint {
   kind: 'pattern';
   id: string;
   source: TextureEntry['source'];
+  /** Uploaded by the source's identity, as an image quad's bitmap: see `TextureEntry.weak`. */
+  weak: boolean;
   opacity: number;
   uv: GradientUV;
 }
@@ -48,7 +51,8 @@ export function patternBatchPaint(
   const [tw, th] = tileExtent(fill, entry);
   noteTileDrawnAt(ctx, fill.texture.id, tileSpace, tw, th);
   return {
-    kind: 'pattern', id: fill.texture.id, source: entry.source, opacity: fill.opacity ?? 1,
+    kind: 'pattern', id: fill.texture.id, source: entry.source, weak: entry.weak === true,
+    opacity: fill.opacity ?? 1,
     uv: {
       ux: g[0] / tw, uy: g[3] / tw, u0: g[6] / tw,
       vx: g[1] / th, vy: g[4] / th, v0: g[7] / th,
@@ -90,6 +94,11 @@ export function noteTileDrawnAt(ctx: DrawContext, id: string, tileSpace: GlMat3,
 function stagePattern(
   ctx: DrawContext, paint: PatternBatchPaint, vertices: number,
 ): { slot: number; tint: readonly [number, number, number, number] } {
+  if (paint.weak) {
+    const bitmap = paint.source as ImageBitmap;
+    ctx.imageCache.upload(bitmap, bitmap);
+    return stageImage(ctx, bitmap, 'linear', false, 'repeat', vertices);
+  }
   const under = texturedUnder(ctx, false);
   const open = ctx.batchState;
   if (open !== undefined

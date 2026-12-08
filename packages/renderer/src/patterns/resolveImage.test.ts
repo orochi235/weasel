@@ -7,7 +7,8 @@ import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
 import { _resetTextureRegistryForTests, getTexture, textureRegistry } from '../textures/registerTexture';
 import {
-  __setImageLoaderForTests, _resetImageCacheForTests, getImageBitmap, imageStatus, releaseImage, setImageCacheBudget,
+  __setImageLoaderForTests, _resetImageCacheForTests, bitmapSrc, getImageBitmap, imageStatus, releaseImage,
+  setImageCacheBudget,
 } from '../images/imageCache';
 import { resolvePaintPattern } from './resolveSpec';
 import { stencilledEvenOdd } from '../testing/stencilledEvenOdd';
@@ -109,6 +110,16 @@ describe('drawing an image pattern', () => {
     _resetImageCacheForTests();
     _resetTextureRegistryForTests();
     vi.restoreAllMocks();
+  });
+
+  it('draws a runtime bitmap through the image cache, keeping it out of the module-level registry', () => {
+    const bitmap = fakeBitmap(8, 4);
+    const paint = resolvePaintPattern({ kind: 'image', src: bitmapSrc(bitmap) }) as { texture: { id: string } };
+    expect(getTexture(paint.texture.id)?.source).toBe(bitmap);
+    const { rec } = draw(paint);
+    expect(textureRegistry.has(paint.texture.id)).toBe(false);
+    expect(rec.calls.some((c) => c.name === 'texImage2D' && c.args.at(-1) === bitmap)).toBe(true);
+    expect(rec.calls.some((c) => c.name === 'texParameteri' && c.args[2] === rec.gl.REPEAT)).toBe(true);
   });
 
   it('asks for a vector picture rastered at the device pixels one tile spans', async () => {

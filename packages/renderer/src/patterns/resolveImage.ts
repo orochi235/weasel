@@ -13,8 +13,9 @@ import {
 } from '../images/imageCache';
 import {
   ownTextureIds, registerTextureAs, textureRegistry, unregisterTexture,
-  type TextureHandle,
+  type TextureEntry, type TextureHandle,
 } from '../textures/registerTexture';
+import { mintedHere } from '../images/bitmapNames';
 import { IMAGE_PATTERN_ID_PREFIX as ID_PREFIX, imagePatternTextureId } from './imagePatternId';
 
 /** The texture that draws `paint`'s picture. Never `null`: an image that has
@@ -32,14 +33,17 @@ const seen = new Set<string>();
  *  cache owns that bitmap and closes it when it drops it, so an entry left
  *  pointing at the old one would upload a closed bitmap. */
 function sync(id: string): void {
+  const src = id.slice(ID_PREFIX.length);
+  if (mintedHere(src)) return;
   seen.add(id);
   // The cache's emitter is replaced on a test reset; subscribing the same listener again is a no-op otherwise.
   subscribeImageReady(onImageReady);
-  const src = id.slice(ID_PREFIX.length);
   place(id, src, getImageBitmap(src));
 }
 
 function place(id: string, src: string, bitmap: ImageBitmap | undefined): void {
+  // A bitmap made at runtime is held weakly, by its maker; the registry would hold it until released.
+  if (mintedHere(src)) return;
   const held = textureRegistry.get(id)?.source;
   if (bitmap === held) return;
   // An image node drawing the same SVG re-rasterizes it to its own size; the
@@ -64,4 +68,19 @@ function drawnAt(id: string, size: ImageRasterSize): void {
   place(id, src, getImageBitmap(src, size));
 }
 
-ownTextureIds(ID_PREFIX, { revive: sync, touched: sync, drawnAt });
+/** One entry per runtime bitmap, so a lookup on every draw makes none. */
+const weakEntries = new WeakMap<ImageBitmap, TextureEntry>();
+
+/** The entry of a `bitmapSrc` name minted here, answered from the bitmap it names now rather than
+ *  registered, so the pattern holds the bitmap no longer than an image node drawing it would. */
+function entry(id: string): TextureEntry | undefined {
+  const src = id.slice(ID_PREFIX.length);
+  if (!mintedHere(src)) return undefined;
+  const bitmap = getImageBitmap(src);
+  if (bitmap === undefined) return undefined;
+  let made = weakEntries.get(bitmap);
+  if (made === undefined) weakEntries.set(bitmap, made = { source: bitmap, weak: true });
+  return made;
+}
+
+ownTextureIds(ID_PREFIX, { revive: sync, touched: sync, entry, drawnAt });

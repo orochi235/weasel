@@ -15,6 +15,11 @@ export interface TextureEntry {
   /** The size the texture stands for, when `source` is a resampling of a
    *  picture whose raster can change size (a re-rasterized SVG). */
   size?: { width: number; height: number };
+  /** An entry the registry does not hold, answered by its id's owner from a
+   *  source it holds weakly: a renderer uploads it keyed by the source, as an
+   *  image node's bitmap, so its texture goes when the source does.
+   *  @internal */
+  weak?: boolean;
 }
 
 let counter = 0;
@@ -39,6 +44,9 @@ export interface TextureIdOwner {
   /** `id` was looked up and found: something is about to draw it. The
    *  owner may replace or drop the entry here; the lookup reads it after. */
   touched?(id: string): void;
+  /** The entry for `id` where the owner answers it itself rather than
+   *  registering it, consulted before the registry. */
+  entry?(id: string): TextureEntry | undefined;
   /** A draw is about to repeat `id` with one tile spanning `size` device
    *  pixels: the owner may want a raster sharp enough for it. */
   drawnAt?(id: string, size: { width: number; height: number }): void;
@@ -83,6 +91,8 @@ function ownerOf(id: string): TextureIdOwner | undefined {
  */
 export function getTexture(id: string): TextureEntry | null {
   const owner = owners.length > 0 ? ownerOf(id) : undefined;
+  const own = owner?.entry?.(id);
+  if (own) return own;
   const hit = registry.get(id);
   if (hit) {
     if (!owner?.touched) return hit;

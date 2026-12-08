@@ -1,5 +1,6 @@
 import type { ShaderDrawCommand } from '../DrawCommand';
 import { getTexture, type TextureHandle } from '../textures/registerTexture';
+import { uploadTexture } from './uploadTexture';
 import type { ShaderUniform } from '../shaders/registerProgram';
 import type { ShaderProgram, UniformArray } from '../shaders/ShaderProgram';
 import type { GpuTexture, GpuUniformType } from '../gpu/types';
@@ -57,8 +58,7 @@ export function setUniform(ctx: DrawContext, program: ShaderProgram, name: strin
       program.setTexture(name, null);
       return;
     }
-    ctx.textureCache.uploadRegistered(handle.id, entry.source);
-    program.setTexture(name, ctx.textureCache.texture(handle.id));
+    program.setTexture(name, uploadTexture(ctx, handle.id, entry));
     return;
   }
 
