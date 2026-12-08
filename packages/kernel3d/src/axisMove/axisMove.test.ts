@@ -147,6 +147,12 @@ describe('the axis move', () => {
     expect(r.move.handles(r.vp).find((h) => h.axis === 'x')!.from.x).toBeCloseTo(before.from.x + 20, 6);
   });
 
+  it('drags along a handle seen off to the side of a camera looking down its axis', () => {
+    const r = rig([pose3({ x: 5, y: 0, z: 0 })], undefined, createCamera({}));
+    dragAlong(r, 'z', -2);
+    expect(positionOf(r).z).toBeCloseTo(-2, 6);
+  });
+
   it('declines a drag that did not start on a handle', () => {
     const r = rig([pose3({ x: 0, y: 0, z: 0 })]);
     const ctx = {
