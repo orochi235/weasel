@@ -126,6 +126,14 @@ describe('slots', () => {
     expect(['z', 'y', 'X'].map((id) => final(id).x + 5)).toEqual([20, 60, 100]);
   });
 
+  it('places an arrival at its nearest slot in a container far from the origin', () => {
+    const far = { id: 'C', bounds: { x: 1e9, y: 0, width: 1, height: 1 } };
+    const dot = (id: string, cx: number): LayoutChild<P> => ({ id, pose: { x: cx - 0.05, y: 0.45, width: 0.1, height: 0.1 } });
+    const got = slots<P>({ arrangement: rowSlots() }).arrive!(far, [dot('a', 1e9 + 0.5), dot('z', 1e9 + 0.125)], new Set(['z']));
+    expect(got!.poses.get('z')!.x + 0.05 - 1e9).toBeCloseTo(0.25);
+    expect(got!.poses.get('a')!.x + 0.05 - 1e9).toBeCloseTo(0.75);
+  });
+
   it('closes up in order when a child departs', () => {
     const children = [at('a', 50), at('c', 250)];
     const got = layout.depart!(container, children, new Set(['b']));

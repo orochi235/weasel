@@ -105,7 +105,8 @@ export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPo
     const q = seq.centerOf(b);
     if (!within) return p.x !== q.x || p.y !== q.y;
     const { x, y, width, height } = within.bounds;
-    const tol = 1e-9 * (Math.abs(x) + Math.abs(y) + width + height);
+    // Rounding is a few ulps of where the container sits, and a little of its size for the arrangement's arithmetic.
+    const tol = 64 * Number.EPSILON * (Math.abs(x) + Math.abs(y)) + 1e-9 * (width + height);
     return !(Math.abs(p.x - q.x) <= tol && Math.abs(p.y - q.y) <= tol);
   };
 
