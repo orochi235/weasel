@@ -83,6 +83,8 @@ export function TokenField<T>({
   // Held for a reason, the text field stays focusable, read-only, and described by the reason.
   const hold = useNativeHold(own);
   const disabled = hold.refuses;
+  // Read-only, the chips still take focus so their values can be read.
+  const reachable = hold.access.state !== 'disabled';
   const [editing, setEditing] = useState<number | null>(null);
   const [seen, setSeen] = useState(value);
   const focus = useTokenFocus();
@@ -113,7 +115,7 @@ export function TokenField<T>({
     }
   };
   const onChipKey = (e: KeyboardEvent<HTMLElement>, at: number): void => {
-    const act = e.target === e.currentTarget && !disabled ? chipKey(e, inlineDirection(e.currentTarget)) : null;
+    const act = e.target === e.currentTarget && reachable ? chipKey(e, inlineDirection(e.currentTarget)) : null;
     if (act === null) return;
     e.preventDefault();
     if (act.kind === 'remove') remove(at);
@@ -151,8 +153,9 @@ export function TokenField<T>({
           count={value.length}
           drag={drag.state}
           chipRef={(el) => { focus.chips.current[i] = el; }}
-          onEdit={disabled ? undefined : () => edit(i)}
+          onEdit={editable(i) ? () => edit(i) : undefined}
           onRemove={removable ? () => remove(i) : undefined}
+          reachable={reachable}
           labelProps={{
             onKeyDown: (e) => onChipKey(e, i),
             ...(movable && { onPointerDown: drag.rowProps(idOf(i), i).onPointerDown }),
