@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from './builder';
-import { anchorAt, deleteAnchorsAt, editAnchorSet, flatAnchorIndex, insertAnchorOnSegment } from './anchorEdits';
+import { anchorAt, deleteAnchorsAt, editAnchorSet, flatAnchorIndex, insertAnchorOnSegment, segmentAt } from './anchorEdits';
 import { pathToAnchors } from './anchors';
 
 /** An open three-anchor line, then a lone point. */
@@ -40,5 +40,13 @@ describe('insertAnchorOnSegment', () => {
     const set = pathToAnchors(lineAndPoint());
     expect(insertAnchorOnSegment(set, { sub: 0, segIdx: 0.5, t: 0.5 })).toBe(-1);
     expect(set.anchors[0]).toHaveLength(3);
+  });
+});
+
+describe('segmentAt', () => {
+  it('hits a segment beside its end when the press is clear of the anchor, though the point under it is not', () => {
+    const set = pathToAnchors(new PathBuilder().moveTo(0, 0).lineTo(30, 0).build());
+    expect(segmentAt(set, 4, 4, { tolerancePx: 5 })).toMatchObject({ sub: 0, segIdx: 0, x: 4, y: 0 });
+    expect(segmentAt(set, 3, 3, { tolerancePx: 5 })).toBeNull();
   });
 });
