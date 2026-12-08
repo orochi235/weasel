@@ -28,6 +28,18 @@ describe('isInControlWithin', () => {
     expect(isInControlWithin(target, host)).toBe(true);
   });
 
+  it('is true for a press on a label that activates a control, wrapped or named by `for`', () => {
+    const wrapped = pressIn('<label><input type="checkbox"> <i id="t">Visible</i></label>');
+    expect(isInControlWithin(wrapped.target, wrapped.host)).toBe(true);
+    const named = pressIn('<label for="c"><i id="t">Visible</i></label><input id="c" type="checkbox">');
+    expect(isInControlWithin(named.target, named.host)).toBe(true);
+  });
+
+  it('is false for a press on a label that names no control', () => {
+    const { target, host } = pressIn('<label><i id="t">Visible</i></label>');
+    expect(isInControlWithin(target, host)).toBe(false);
+  });
+
   it('is false for a press on plain content, or on the host itself', () => {
     const { target, host } = pressIn('<span><i id="t"></i></span>');
     expect(isInControlWithin(target, host)).toBe(false);
