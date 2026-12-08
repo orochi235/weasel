@@ -117,6 +117,44 @@ describe('TimeRuler', () => {
     expect(onSeek).toHaveBeenLastCalledWith(600);
   });
 
+  it('seeks to where the pointer is released, though no move reached it first', () => {
+    const onSeek = vi.fn();
+    render(<TimeRuler {...props} onSeek={onSeek} />);
+    fireEvent.pointerDown(ruler(), { clientX: 100, clientY: 5, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 250, clientY: 5 });
+    fireEvent.pointerUp(document, { clientX: 350, clientY: 5 });
+    expect(onSeek).toHaveBeenLastCalledWith(700);
+  });
+
+  it('opens no scrub when its first seek unmounts the ruler', () => {
+    const onSeek = vi.fn();
+    let unmount = (): void => {};
+    const closes = (t: number): void => { onSeek(t); unmount(); };
+    ({ unmount } = render(<TimeRuler {...props} onSeek={closes} />));
+    fireEvent.pointerDown(ruler(), { clientX: 100, clientY: 5, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 5 });
+    expect(onSeek.mock.calls).toEqual([[200]]);
+  });
+
+  it('seeks from the keyboard as a slider: a hundredth of the window per arrow, ten with Shift, the bounds on Home and End', () => {
+    const onSeek = vi.fn();
+    render(<TimeRuler {...props} onSeek={onSeek} />);
+    const slider = screen.getByRole('slider', { name: 'Playhead' });
+    expect(slider.tabIndex).toBe(0);
+    expect(slider.getAttribute('aria-valuenow')).toBe('250');
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    fireEvent.keyDown(slider, { key: 'ArrowLeft', shiftKey: true });
+    fireEvent.keyDown(slider, { key: 'Home' });
+    fireEvent.keyDown(slider, { key: 'End' });
+    expect(onSeek.mock.calls).toEqual([[260], [150], [0], [1000]]);
+  });
+
+  it('is no slider without onSeek', () => {
+    render(<TimeRuler {...props} onSeek={undefined} />);
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(ruler().hasAttribute('tabindex')).toBe(false);
+  });
+
   it('stops scrubbing after pointerup', () => {
     const onSeek = vi.fn();
     render(<TimeRuler {...props} onSeek={onSeek} />);

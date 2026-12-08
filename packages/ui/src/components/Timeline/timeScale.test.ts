@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markTimeText, spanShare, spanPercent, spanFraction, toPercent, windowScale } from './timeScale';
+import { markPlacesOf, markTimeText, spanShare, spanPercent, spanFraction, toPercent, windowScale } from './timeScale';
 
 describe('windowScale', () => {
   it('puts every time at the track\'s start in an empty window, as spanFraction does', () => {
@@ -113,5 +113,24 @@ describe('markTimeText', () => {
     expect(markTimeText(1500, 'de-DE')).toBe('1,50s');
     expect(markTimeText(2000, 'de-DE')).toBe('2s');
     expect(markTimeText(1234.4, 'en-US')).toBe('1.234s');
+  });
+
+  it('writes the decimals of a ms it is asked for, and no trailing zero past the whole ms', () => {
+    expect(markTimeText(1000.1, 'en-US', 3)).toBe('1.0001s');
+    expect(markTimeText(1000.4, 'en-US', 3)).toBe('1.0004s');
+    expect(markTimeText(1000, 'en-US', 3)).toBe('1s');
+    expect(markTimeText(250.25, 'en-US', 1)).toBe('250.3ms');
+    expect(markTimeText(1500, 'en-US', 3)).toBe('1.50s');
+  });
+});
+
+describe('markPlacesOf', () => {
+  it('asks for a decimal of a ms per tenfold zoom past a second, up to three', () => {
+    expect(markPlacesOf({ from: 0, to: 10_000 })).toBe(0);
+    expect(markPlacesOf({ from: 0, to: 1000 })).toBe(0);
+    expect(markPlacesOf({ from: 0, to: 100 })).toBe(1);
+    expect(markPlacesOf({ from: 1000, to: 1001 })).toBe(3);
+    expect(markPlacesOf({ from: 0, to: 0 })).toBe(3);
+    expect(markPlacesOf({ from: 0, to: Infinity })).toBe(0);
   });
 });

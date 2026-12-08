@@ -277,6 +277,15 @@ describe('Lane', () => {
     expect(onInsert).toHaveBeenCalledWith(200);
   });
 
+  it('selects a key or event on a click with no press behind it, and not on a pointer\'s own click', () => {
+    const onSelectionChange = vi.fn();
+    render(<Lane {...base} row={laneOf(sampled)} onSelectionChange={onSelectionChange} />);
+    fireEvent.click(screen.getAllByTestId('timeline-key')[1]!, { detail: 1 });
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByTestId('timeline-key')[1]!, { detail: 0 });
+    expect(onSelectionChange).toHaveBeenCalledWith(1);
+  });
+
   it('does not insert on a double-click that lands on a key', () => {
     const onInsert = vi.fn();
     render(<Lane {...base} row={laneOf(sampled)} onInsert={onInsert} />);
@@ -367,6 +376,47 @@ describe('Lane in graph mode', () => {
     render(<Lane {...base} mode="graph" row={laneOf(sampled)} onInsert={onInsert} />);
     fireEvent.doubleClick(graphKeys()[1], { clientX: 250 });
     expect(onInsert).not.toHaveBeenCalled();
+  });
+
+  it('does not insert on a double-click inside a graphed key\'s hit area, off its mark', () => {
+    const onInsert = vi.fn();
+    render(<Lane {...base} mode="graph" row={laneOf(sampled)} onInsert={onInsert} />);
+    const plot = document.querySelector('svg[role="group"]')!;
+    // 6 px right of the key at (250, 1.6), inside its 8 px hit radius but on the bare plot.
+    for (let i = 0; i < 2; i++) {
+      fireEvent.pointerDown(plot, { clientX: 256, clientY: 1.6, button: 0 });
+      fireEvent.pointerUp(document, { clientX: 256, clientY: 1.6 });
+    }
+    fireEvent.doubleClick(plot, { clientX: 256, clientY: 1.6 });
+    expect(onInsert).not.toHaveBeenCalled();
+  });
+
+  it('inserts on a double-click on the plot away from any key', () => {
+    const onInsert = vi.fn();
+    render(<Lane {...base} mode="graph" row={laneOf(sampled)} onInsert={onInsert} />);
+    const plot = document.querySelector('svg[role="group"]')!;
+    fireEvent.pointerDown(plot, { clientX: 400, clientY: 18, button: 0 });
+    fireEvent.pointerUp(document, { clientX: 400, clientY: 18 });
+    fireEvent.doubleClick(plot, { clientX: 400, clientY: 18 });
+    expect(onInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes graphed keys and segments wholly outside the window out of the tab order', () => {
+    const four = { kind: 'sampled', label: 'x', keys: [0, 100, 600, 900].map((t) => ({ t, value: 0 })), onTick: () => {} } as Track;
+    render(<Lane {...base} mode="graph" window={{ from: 300, to: 800 }} row={laneOf(four)} />);
+    expect([...graphKeys()].map((k) => k.getAttribute('tabindex'))).toEqual(['-1', '-1', '0', '-1']);
+    const segments = [...document.querySelectorAll('[data-segment-index]')].map((k) => k.getAttribute('tabindex'));
+    expect(segments).toEqual(['-1', '0', '0']);
+  });
+
+  it('selects a graphed key or segment on a click with no press behind it', () => {
+    const onSelectionChange = vi.fn();
+    const onSelectSegment = vi.fn();
+    render(<Lane {...base} mode="graph" row={laneOf(sampled)} onSelectionChange={onSelectionChange} onSelectSegment={onSelectSegment} />);
+    fireEvent.click(graphKeys()[1]!, { detail: 0 });
+    fireEvent.click(document.querySelector('[data-segment-index]')!, { detail: 0 });
+    expect(onSelectionChange).toHaveBeenCalledWith(1);
+    expect(onSelectSegment).toHaveBeenCalledWith(1);
   });
 
   it('draws a curve for a numeric sampled track', () => {

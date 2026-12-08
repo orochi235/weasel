@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import s from './Timeline.module.css';
 import { decimalsOf, type TickSet } from '@weasel-js/scale';
-import { sliderAt, spanMap, spanPan, spanZoom, wheelPixels } from '@weasel-js/ui-input';
+import { sliderAt, sliderKey, spanMap, spanPan, spanZoom, wheelPixels } from '@weasel-js/ui-input';
 import { Ruler, RulerMark, type RulerSpacing } from '../Ruler';
-import { MIN_SPAN_MS, TICK_SPACING_PX, timeText, windowScale, type TimeWindow } from './timeScale';
+import { markPlacesOf, markTimeText, MIN_SPAN_MS, TICK_SPACING_PX, timeText, windowScale, type TimeWindow } from './timeScale';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { alongTrack } from '../../alongTrack';
 import { useFieldLocale } from '../../useFieldLocale';
@@ -21,7 +21,8 @@ export interface TimeRulerProps {
   bounds: TimeWindow;
   /** Where the playhead line sits, in ms. */
   playhead: number;
-  /** Called with the time under the pointer while the ruler is pressed or dragged. Omitted, a press scrubs nothing,
+  /** Called with the time under the pointer while the ruler is pressed or dragged, and with each step of the arrow,
+   *  Page, Home, and End keys, which it takes as a slider. Omitted, a press scrubs nothing, the ruler takes no focus,
    *  and a scrub in flight when it goes ends where it is. */
   onSeek?: (t: number) => void;
   /** Called with the new window when the wheel pans, or Ctrl+wheel zooms, within `bounds`. Omitted, the wheel is
@@ -65,17 +66,32 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!onSeek || !isPrimaryPress(e) || sessionRef.current?.active) return;
     const before = playhead;
-    seekTo.current(msAt(e.clientX));
-
+    const at = msAt(e.clientX);
     const end = (): void => { sessionRef.current = null; };
     sessionRef.current = openPointerSession(e.currentTarget, e, {
       onMove: (ev) => { scrubTo.current(ev.clientX); },
-      onEnd: end,
+      // A move missed for a release that came earlier carries no release point.
+      onEnd: (ev) => {
+        end();
+        if (ev.type === 'pointerup') scrubTo.current(ev.clientX);
+      },
       onCancel: (reason) => {
         end();
         if (reason === 'escape') seekTo.current(before);
       },
     }, { capture: false });
+    // After the session opens, so an `onSeek` that unmounts the ruler ends it in the unmount's cleanup.
+    seekTo.current(at);
+  };
+
+  // The arrows step a hundredth of the window (ten with Shift, as the Page keys do), and Home and End go to the bounds.
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (!onSeek || e.altKey || e.ctrlKey || e.metaKey) return;
+    const shape = { thumbs: [{ value: playhead }], index: 0, min: bounds.from, max: bounds.to, step: (win.to - win.from) / 100 };
+    const to = sliderKey(e.key, e.shiftKey, shape);
+    if (to === null) return;
+    e.preventDefault();
+    seekTo.current(to);
   };
 
   const onWheel = useLatest((e: WheelEvent): void => {
@@ -114,6 +130,10 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
       ticks={ticks}
       data-testid="timeline-ruler"
       onPointerDown={onPointerDown}
+      {...(onSeek ? {
+        role: 'slider', tabIndex: 0, 'aria-label': 'Playhead', 'aria-valuemin': bounds.from, 'aria-valuemax': bounds.to,
+        'aria-valuenow': playhead, 'aria-valuetext': markTimeText(playhead, locale, markPlacesOf(win)), onKeyDown,
+      } : {})}
     >
       <RulerMark at={playhead} cursor data-testid="timeline-playhead" />
     </Ruler>

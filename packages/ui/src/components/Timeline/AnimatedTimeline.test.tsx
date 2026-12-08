@@ -186,6 +186,20 @@ describe('AnimatedTimeline', () => {
   });
 });
 
+describe('AnimatedTimeline given another handle', () => {
+  it('ends a key drag begun on the old handle, writing to neither', () => {
+    const a = fakeHandle();
+    const b = fakeHandle();
+    const { rerender } = renderWithIcons(<AnimatedTimeline handle={a} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1], { clientX: 250, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 400, clientY: 10 });
+    rerender(<AnimatedTimeline handle={b} />);
+    fireEvent.pointerUp(document, { clientX: 400, clientY: 10 });
+    expect(a.edit).not.toHaveBeenCalled();
+    expect(b.edit).not.toHaveBeenCalled();
+  });
+});
+
 describe('AnimatedTimeline over an unbounded animation', () => {
   it('lays its keys out apart, across a window that ends past them', () => {
     const h = fakeHandle({ duration: () => Infinity });
