@@ -5,7 +5,7 @@ import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import type { DrawCommand } from './DrawCommand';
 import { FLOATS_PER_VERTEX, TEX_SLOT_OFFSET } from './drawBatch';
-import { paintModeOf } from './shaders/batchFill';
+import { PAINT_MODE_LINEAR, paintModeOf } from './shaders/batchFill';
 import { stencilledEvenOdd } from './testing/stencilledEvenOdd';
 import { glUniformLocation } from './gpu/webgl/GlProgram';
 import { rampPosition } from './testing/rampPosition';
@@ -82,10 +82,10 @@ describe('gradient units — which space a gradient measures its geometry in', (
 
     it('a linear gradient defaults to screen space, so a shape starts partway along', () => {
       shifted(LINEAR);
-      // Screen x 100..110 over a ramp spanning screen x 0..10, and no paint
-      // mode of its own — the plain path already samples (position, row).
+      // Screen x 100..110 over a ramp spanning screen x 0..10, sampled down the
+      // slot path at (position, row) in a mode that marks the texel premultiplied.
       expect(stagedUV().uv.map(([u]) => rampPosition(u))).toEqual([10, 11, 11, 10].map(near));
-      expect(stagedUV().mode).toBe(0);
+      expect(stagedUV().mode).toBe(PAINT_MODE_LINEAR);
       expect(stagedUV().post).toEqual([1, 1, 1, 1]);
     });
 

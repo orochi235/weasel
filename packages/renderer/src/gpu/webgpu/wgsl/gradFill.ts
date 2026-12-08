@@ -1,5 +1,5 @@
 import { rampU } from '../../../cache/GradientRampAtlas';
-import { COLOR_MATRIX_MEMBERS, SHADE_MAPPED_WGSL, textureWgsl, uniformsWgsl } from './common';
+import { COLOR_MATRIX_MEMBERS, SHADE_MAPPED_WGSL, STRAIGHT_RGB_WGSL, textureWgsl, uniformsWgsl } from './common';
 import { PAINT_FILL_LOCATIONS, PAINT_VERTEX_MEMBERS, PAINT_VERTEX_WGSL, type WgslPaint } from './paintVertex';
 
 /** `shaders/gradFill.ts`'s paint: linear, radial or conic off the ramp atlas
@@ -9,7 +9,7 @@ export const GRAD_PAINT_WGSL: WgslPaint = {
     ...COLOR_MATRIX_MEMBERS, 'u_rampV: f32', 'u_opacity: f32', 'u_gradKind: i32', 'u_gradDir: vec2f',
     'u_gradLen: f32', 'u_gradRadius: f32', 'u_gradAngle: f32',
   ],
-  code: /* wgsl */ `${textureWgsl('u_ramp', 0)}${SHADE_MAPPED_WGSL}
+  code: /* wgsl */ `${textureWgsl('u_ramp', 0)}${SHADE_MAPPED_WGSL}${STRAIGHT_RGB_WGSL}
 const PI = 3.14159265358979323846;
 
 fn shadePaint(world: vec2f) -> vec4f {
@@ -24,7 +24,7 @@ fn shadePaint(world: vec2f) -> vec4f {
   }
   t = saturate(t);
   let ramp = textureSample(u_ramp, u_ramp_sampler, vec2f(${rampU('t')}, u.u_rampV));
-  return shadeMapped(vec4f(ramp.rgb, ramp.a * u.u_opacity));
+  return shadeMapped(vec4f(straightRgb(ramp), ramp.a * u.u_opacity));
 }
 `,
 };

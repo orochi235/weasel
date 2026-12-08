@@ -1,7 +1,7 @@
 import type { ColorSpace, Paint, PaintUnits, GradStop, TexturePaint } from '@weasel-js/paint';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { GradientUV } from '../drawBatch';
-import { PAINT_MODE_PLAIN, PAINT_MODE_RADIAL, PAINT_MODE_CONIC } from '../shaders/batchFill';
+import { PAINT_MODE_LINEAR, PAINT_MODE_RADIAL, PAINT_MODE_CONIC } from '../shaders/batchFill';
 import { RAMP_U_OFFSET, RAMP_U_SCALE } from '../cache/GradientRampAtlas';
 import type { DrawContext } from './drawContext';
 import { patternBatchPaint, type PatternBatchPaint } from './patternBatch';
@@ -11,7 +11,7 @@ export type BatchPaint =
   | { kind: 'solid'; color: string; opacity?: number }
   | {
       kind: 'ramp'; stops: GradStop[]; space: ColorSpace; opacity?: number;
-      /** `PAINT_MODE_PLAIN` for a linear gradient, whose ramp position a vertex
+      /** `PAINT_MODE_LINEAR` for a linear gradient, whose ramp position a vertex
        *  carries outright; `PAINT_MODE_RADIAL` / `PAINT_MODE_CONIC` otherwise. */
       mode: number;
       uv: GradientUV;
@@ -29,7 +29,7 @@ export type BatchPaint =
  * is that the *coordinate* the ramp position is computed from is affine in all
  * three, so a vertex can carry that and the rasterizer's interpolation across a
  * triangle is exact. A linear gradient's coordinate is the ramp position
- * itself, which is why it needs no paint mode; the other two carry a
+ * itself, which the slot path samples; the other two carry a
  * gradient-space point and the shader takes a `length` or an `atan` of it.
  */
 export function batchPaint(
@@ -49,7 +49,7 @@ export function batchPaint(
   const grad = fill as Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>;
   const g = gradientMap(ctx, grad.units);
   if (!g) return null;
-  if (grad.kind === 'linear-gradient') return ramp(grad, PAINT_MODE_PLAIN, linearRampUV(g, grad));
+  if (grad.kind === 'linear-gradient') return ramp(grad, PAINT_MODE_LINEAR, linearRampUV(g, grad));
   if (grad.kind === 'radial-gradient') return ramp(grad, PAINT_MODE_RADIAL, radialRampUV(g, grad));
   return ramp(grad, PAINT_MODE_CONIC, conicRampUV(g, grad));
 }
@@ -141,7 +141,7 @@ function conicRampUV(
  * What a gradient's vertices carry once its row is known.
  *
  * A linear gradient's `a_uv` is (ramp position, row) and its `a_post` is the
- * plain 1, because that is what the plain paint mode already samples. A radial
+ * plain 1, because that is what the slot path samples. A radial
  * or conic one needs both `a_uv` channels for its coordinate, so its row goes
  * in `a_post` — which no gradient uses for alpha, its opacity riding the vertex
  * color instead.
@@ -149,7 +149,7 @@ function conicRampUV(
 export function rampVertices(
   paint: Extract<BatchPaint, { kind: 'ramp' }>, rowV: number,
 ): { uv: GradientUV; post: number } {
-  return paint.mode === PAINT_MODE_PLAIN
+  return paint.mode === PAINT_MODE_LINEAR
     ? { uv: { ...paint.uv, v0: rowV }, post: 1 }
     : { uv: paint.uv, post: rowV };
 }

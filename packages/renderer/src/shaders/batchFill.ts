@@ -17,9 +17,10 @@
  * before anything selects on the mode — see `GLYPH_COVERAGE_GLSL`.
  * `tests/perf/fill-rate.spec.ts` prices it.
  *
- * **A gradient is a textured quad off the ramp atlas.** A linear one needs no
- * mode: its ramp position is affine in position, so `a_uv` is (ramp position,
- * atlas row) and the plain path samples it. A radial or conic one carries the
+ * **A gradient is a textured quad off the ramp atlas.** A linear one's ramp
+ * position is affine in position, so `a_uv` is (ramp position, atlas row) and
+ * the slot path samples it; its mode only says the texel is premultiplied, as
+ * every ramp texel is. A radial or conic one carries the
  * gradient-space coordinate instead, with the row in `a_post`, and the
  * fragment takes a `length` or an `atan` of it behind a branch on the flat
  * mode. That branch carries the sample itself, not just the coordinate: a
@@ -41,9 +42,10 @@
  * is not known until it is sampled, so a gradient or an image under a group's
  * matrix names that matrix, and shares the draw with whatever is around it.
  *
- * **An image's texel is premultiplied, and nothing else's is.** The color
- * matrix wants straight color, so an image vertex says what it is with
- * `PAINT_MODE_IMAGE` and the fragment divides its alpha back out.
+ * **An image's texel is premultiplied, and so is a ramp's; nothing else's is.**
+ * The color matrix wants straight color, so an image vertex says what it is
+ * with `PAINT_MODE_IMAGE`, a gradient with its own mode, and the fragment
+ * divides the alpha back out.
  *
  * `a_post` is the alpha factor applied *after* the color matrix. An image quad
  * puts its opacity there. Solid geometry leaves it at 1 and folds its own
@@ -105,7 +107,7 @@ export const PAINT_MODE_PLAIN = 0;
  * Paint modes for the two gradients whose ramp position is not affine in
  * position. A vertex in these modes carries the *gradient-space coordinate*
  * in `a_uv` and its atlas row in `a_post`. A linear gradient uses
- * `PAINT_MODE_PLAIN`.
+ * `PAINT_MODE_LINEAR`.
  *
  * They sit above the glyph modes (1 and 2), so `isGlyph` is a range rather than
  * a threshold.
@@ -116,6 +118,10 @@ export const PAINT_MODE_CONIC = 4;
 /** Paint mode for an image quad, whose texel is premultiplied. Above the
  *  gradient modes, so `isGrad` is a range too. */
 export const PAINT_MODE_IMAGE = 5;
+
+/** Paint mode for a linear gradient: sampled down the slot path as an image is, and premultiplied as one is, so
+ *  above `PAINT_MODE_IMAGE`. */
+export const PAINT_MODE_LINEAR = 6;
 
 /** 1 / 2π, which turns a conic gradient's angle into a ramp position. */
 const INV_TAU = (1 / (2 * Math.PI)).toFixed(10);
@@ -299,7 +305,7 @@ void main() {
     texel = sampleSlot(v_texSlot, v_uv);
   }
   // At 0 the mix is the texel itself, so a solid still gets its color exactly.
-  texel.rgb = mix(texel.rgb, straightRgb(texel), step(${PAINT_MODE_IMAGE - 0.5}, v_paintMode));
+  texel.rgb = mix(texel.rgb, straightRgb(texel), max(isGrad, step(${PAINT_MODE_IMAGE - 0.5}, v_paintMode)));
   float isGlyph = step(0.5, v_paintMode) * step(v_paintMode, 2.5);
   // Unconditional, and multiplied out afterwards rather than branched around:
   // see the file header. A glyph's a_post is its synthetic-bold shift. A slot
