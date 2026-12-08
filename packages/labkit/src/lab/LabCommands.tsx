@@ -62,7 +62,9 @@ function ModeCommand({ mode, label }: { mode: LabMode; label: string }) {
 
 function MarksCommand() {
   const lab = useLabContext();
-  useCommand(MARKS_COMMAND, 'Marks', () => lab.setMarks(!lab.marks), { active: () => lab.marks });
+  useCommand(MARKS_COMMAND, 'Marks', () => lab.setMarks(!lab.marksSwitch), {
+    active: () => lab.marksSwitch,
+  });
   return null;
 }
 

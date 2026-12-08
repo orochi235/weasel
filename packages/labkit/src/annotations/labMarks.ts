@@ -21,6 +21,8 @@ export const withMarks = (instrument: Instrument, shown: boolean): Instrument =>
 export interface LabMarks {
   /** Whether marks show: the switch is on, or something holds them. */
   shown: boolean;
+  /** Whether the Marks switch is on, whatever holds them. */
+  switched: boolean;
   set: (shown: boolean) => void;
   hold: () => () => void;
 }
@@ -54,7 +56,7 @@ export function useLabMarks(records: RecordCache, initial: boolean): LabMarks {
       setHolds((n) => n - 1);
     };
   }, []);
-  return { shown: switched || holds > 0, set, hold };
+  return { shown: switched || holds > 0, switched, set, hold };
 }
 
 /**

@@ -1,4 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react';
+import { type ActionsRegistry, checkActive, useActionsRegistry } from '@weasel-js/core';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
@@ -7,7 +8,7 @@ import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
 import { LabContext, type LabContextValue } from '../lab/LabContext';
 import { useAnnotations } from './AnnotationsContext';
-import { useHoldMarks } from './labMarks';
+import { MARKS_COMMAND, useHoldMarks } from './labMarks';
 import type { AnnotationsApi } from './types';
 
 beforeAll(() => {
@@ -127,6 +128,31 @@ describe("a lab's Marks switch", () => {
     view.rerender(tree(false));
     await waitFor(() => expect(shows()).toBe(false));
     expect([...backing.values()]).not.toContain(true);
+  });
+
+  it('shows and flips the switch, not a hold, in the Marks command', async () => {
+    let registry: ActionsRegistry | null = null;
+    function Holder() {
+      useHoldMarks(true);
+      registry = useActionsRegistry() as ActionsRegistry;
+      return null;
+    }
+    await renderSettled(
+      <Lab instruments={[annotating]} marks={false}>
+        <CaptureLab />
+        <Holder />
+      </Lab>,
+      { wrapper: withIcons },
+    );
+    const command = () =>
+      (registry as ActionsRegistry | null)?.list().find((a) => a.id === MARKS_COMMAND);
+    await waitFor(() => expect(theLab().marks).toBe(true));
+    expect(theLab().marksSwitch).toBe(false);
+    expect(checkActive(command() as NonNullable<ReturnType<typeof command>>)).toBe(false);
+    await act(async () => {
+      (registry as ActionsRegistry | null)?.trigger(MARKS_COMMAND);
+    });
+    expect(theLab().marksSwitch).toBe(true);
   });
 
   it('is kept by a stored lab over the prop', async () => {

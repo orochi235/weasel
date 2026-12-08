@@ -51,6 +51,7 @@ function Harness() {
     mode: 'auto',
     setMode: noop,
     marks: true,
+    marksSwitch: true,
     setMarks: noop,
     holdMarks: () => noop,
   };

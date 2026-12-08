@@ -46,7 +46,7 @@ export function useStoreCommands(
   const savedSnapshots = useStore(store, (s) => s.savedSnapshots);
   const mode = useStore(store, (s) => s.mode);
   const loadHolds = useLoadHolds(store);
-  const { shown, set, hold } = marks;
+  const { shown, switched, set, hold } = marks;
   return useMemo<LabCommands>(() => {
     const replaceTrials = (next: TrialRecord[]): void => {
       const currentById = new Map(store.getState().trials.map((w) => [w.id, w]));
@@ -111,6 +111,7 @@ export function useStoreCommands(
         store.getState().setMode(m);
       },
       marks: shown,
+      marksSwitch: switched,
       setMarks: set,
       holdMarks: hold,
       configRules,
@@ -128,6 +129,7 @@ export function useStoreCommands(
     configRules,
     renderers,
     shown,
+    switched,
     set,
     hold,
   ]);
