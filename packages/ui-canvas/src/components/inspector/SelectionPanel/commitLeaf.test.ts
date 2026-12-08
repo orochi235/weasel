@@ -117,6 +117,23 @@ describe('commitLeaf — a declared field', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('units.drawnAt'));
     warn.mockRestore();
   });
+
+  it("runs the node's settle after a declared field's edit and its reset, in the same undo step", () => {
+    const scene = createScene<{ kind: string }, 'default', Record<string, number>>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }],
+    });
+    scene.add({ id: asNodeId('f'), kind: 'group', layer: 'default', pose: { x: 0 }, data: { kind: 'thing' } });
+    const settled = (next: { pose: unknown; data: unknown }) => ({ ...next, pose: { ...(next.pose as object), settled: 1 } });
+    const w = leafWrites(scene, () => settled);
+    const clip = { path: 'clip', leaf: { kind: 'string', name: 'Clip', description: '', default: '' } as PrefLeaf };
+    const f = () => scene.get(asNodeId('f'))!;
+    w.commit({ current: [asNodeId('f')] }, clip, () => 'outline');
+    expect([f().clip, f().pose]).toEqual(['outline', { x: 0, settled: 1 }]);
+    scene.undo();
+    expect([f().clip, f().pose]).toEqual([undefined, { x: 0 }]);
+    w.reset({ current: [asNodeId('f')] }, [clip], 'Clip');
+    expect(f().pose).toEqual({ x: 0, settled: 1 });
+  });
 });
 
 describe('leafWrites over an object whose field is bounded by another', () => {

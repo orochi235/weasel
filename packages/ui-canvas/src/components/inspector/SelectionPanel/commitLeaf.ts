@@ -34,7 +34,8 @@ function recordAfter(node: AnyNode, path: string, value: unknown): PanelRecord {
   };
 }
 
-/** Writes, into every node of `ids`, what `next` derives from the value that node holds at the leaf's path. */
+/** Writes, into every node of `ids`, what `next` derives from the value that node holds at the leaf's path. A node
+ *  whose properties entry has a `settle` stores what that returns, after a write to a declared field too. */
 function writeLeaf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   ids: readonly NodeId[],
@@ -43,13 +44,15 @@ function writeLeaf<TData, TLayer extends string, TPose>(
   settleOf: SettleOf,
 ): void {
   const [head, ...rest] = leaf.path.split('.');
+  const declared = declaredField(head);
   for (const id of ids) {
     const node = scene.get(id);
     if (!node) continue;
     const held = nodeValueAt(node as AnyNode, leaf.path);
     const given = next(nodeLeafValue(leaf.leaf, held), siblingsOf(node as AnyNode, leaf.path));
     const value = boundAt(leaf.leaf, recordAfter(node as AnyNode, leaf.path, given), given, held);
-    const declared = declaredField(head);
+    const prev = { pose: node.pose as unknown, data: node.data as unknown };
+    let written: Roots | null;
     if (declared) {
       const field = nodeRoot(node as AnyNode, head);
       if (rest.length > 0 && field == null) {
@@ -58,25 +61,26 @@ function writeLeaf<TData, TLayer extends string, TPose>(
       }
       const to = rest.length === 0 ? value : setAtPath(field as object, rest, value);
       if (to !== field) declared.write(scene, id, to);
-      continue;
-    }
-    // `setAtPath` spreads plain objects/arrays down the schema path;
-    // consumer `pose`/`data` are assumed plain-object-shaped along
-    // that path (a class instance's prototype would be dropped by
-    // the spread) — the `as TPose`/`as TData` casts below rely on it.
-    // A node holding no data at all gets the containers the path names.
-    const prev = { pose: node.pose as unknown, data: node.data as unknown };
-    let written = head === 'pose'
-      ? { pose: setAtPath((prev.pose ?? {}) as object, rest, value) as unknown, data: prev.data }
-      : head === 'data'
-        ? { pose: prev.pose, data: setAtPath((prev.data ?? {}) as object, rest, value) as unknown }
-        : null;
+      written = prev;
+    } else written = rootsWritten(prev, head, rest, value);
     if (written === null) continue;
-    const settle = settleOf(node as AnyNode);
+    const settle = settleOf((scene.get(id) ?? node) as AnyNode);
     if (settle) written = settle(written, prev);
     if (written.pose !== prev.pose) scene.setPose(id, written.pose as TPose);
     if (written.data !== prev.data) scene.update(id, { data: written.data as TData });
   }
+}
+
+interface Roots { pose: unknown; data: unknown }
+
+/** `prev` with `value` at `rest` under its `head` root, or `null` for a head naming neither `pose` nor `data`. */
+function rootsWritten(prev: Roots, head: string | undefined, rest: readonly string[], value: unknown): Roots | null {
+  // `setAtPath` spreads plain objects/arrays down the schema path; consumer `pose`/`data` are assumed
+  // plain-object-shaped along it (a class instance's prototype would be dropped by the spread), which the
+  // `as TPose`/`as TData` casts in `writeLeaf` rely on. A node holding no data gets the containers the path names.
+  if (head === 'pose') return { pose: setAtPath((prev.pose ?? {}) as object, rest, value), data: prev.data };
+  if (head === 'data') return { pose: prev.pose, data: setAtPath((prev.data ?? {}) as object, rest, value) };
+  return null;
 }
 
 /** The object the value at `path` is a field of in `node`: none for a field a path's first segment names. */
