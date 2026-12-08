@@ -224,7 +224,8 @@
 
 .colorsRow {
   display: grid;
-  grid-template-columns: 220px 1fr 1fr;
+  /* The token column gives way first, ellipsizing, so a narrow pane keeps both swatches in the row. */
+  grid-template-columns: minmax(0, 220px) repeat(2, minmax(min-content, 1fr));
   gap: 12px;
   align-items: center;
   background: var(--wzl-surface);
@@ -257,8 +258,9 @@
 
 .swatchPair {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .swatchPairChip {
