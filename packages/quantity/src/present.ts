@@ -55,7 +55,7 @@ export function resolutionOf(display: Display | undefined): { kind: DisplayKind<
   const fallback: { kind: string; infinity?: Display['infinity']; tones?: Display['tones'] } = { kind: 'decimal' };
   if (display.infinity !== undefined) fallback.infinity = display.infinity;
   if (display.tones !== undefined) fallback.tones = display.tones;
-  return { kind: decimalKind as unknown as DisplayKind<Display>, display: fallback };
+  return { kind: (KINDS.get('decimal') ?? decimalKind) as unknown as DisplayKind<Display>, display: fallback };
 }
 
 /** Options for presenting or parsing a quantity. */
