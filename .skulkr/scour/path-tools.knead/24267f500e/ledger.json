@@ -1,0 +1,589 @@
+{
+ "area": "path-tools.knead",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/path-tools/src/handleSnap/handleSnap.ts",
+  "packages/path-tools/src/host/createPathEditHost.ts",
+  "packages/path-tools/src/host/usePathEditMode.ts",
+  "packages/path-tools/src/icons.gen.ts",
+  "packages/path-tools/src/icons.table.ts",
+  "packages/path-tools/src/index.ts",
+  "packages/path-tools/src/kitSettings.ts",
+  "packages/path-tools/src/knead/knead.ts",
+  "packages/path-tools/src/knead/kneadTargets.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0091728,
+   "minutes": 0.1373,
+   "at": "2026-12-06T04:47:10.925Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.34030239999999995,
+   "minutes": 2.1118833333333336,
+   "at": "2026-12-06T04:49:19.270Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3914568,
+   "minutes": 2.4812166666666666,
+   "at": "2026-12-06T04:51:48.567Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.33208960000000004,
+   "minutes": 2.1436166666666665,
+   "at": "2026-12-06T04:53:57.655Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.338402,
+   "minutes": 2.1779,
+   "at": "2026-12-06T04:56:08.846Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Host keeps the caller's mutable selection Set, so later mutations change selectedAnchors without notifying subscribers",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:89 (setSelectedAnchors)",
+   "severity": "low",
+   "scenario": "Pass a Set holding anchor 0 to setSelectedAnchors, then add another anchor to that Set: selectedAnchors reports the new index, no notification is emitted, and subscribed panels keep showing the old selection",
+   "fix": [
+    "packages/path-tools/src/host/createPathEditHost.ts"
+   ],
+   "size": "line",
+   "cause": "stores caller's Set without copying",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.part1",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Knead uses a circular world radius from the larger axis extent, so under anisotropic scale it moves points outside the visible brush",
+   "where": "packages/path-tools/src/knead/knead.ts:67 (pxReach)",
+   "severity": "medium",
+   "scenario": "View scale x=4, y=1, brush radius 40px: the world radius becomes 40, so a point 20 world units away horizontally (80px from the center) is deformed",
+   "fix": [
+    "packages/path-tools/src/knead/knead.ts",
+    "packages/path-tools/src/knead/knead.test.ts"
+   ],
+   "size": "function",
+   "cause": "isotropic world radius under anisotropic scale",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "path-tools.part1",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "Knead applies the same brush movement twice when a group and its editable path descendant are both operands.",
+   "where": "packages/path-tools/src/knead/kneadTargets.ts:29; packages/path-tools/src/knead/knead.ts:92",
+   "severity": "medium",
+   "scenario": "When the operands include both a group and one of its editable path descendants, Knead visits the descendant twice and applies the same pointer movement to its already-updated geometry.",
+   "cause": "Group expansion does not deduplicate path targets.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/knead/kneadTargets.ts"
+   ],
+   "size": "line",
+   "confidence": "sure",
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A negative finite handle angle step silently disables step snapping",
+   "where": "packages/path-tools/src/handleSnap/handleSnap.ts:58 (handleSnapSource)",
+   "severity": "low",
+   "scenario": "Pass `angleStep: -Math.PI / 4` and drag a handle without an opposite handle to 43°. The source yields nothing, so the handle stays at 43° instead of snapping to 45°, which is a multiple of the supplied step. The option documents zero and non-finite values as disabling steps, and `stepAngles` supports negative steps.",
+   "fix": [
+    "packages/path-tools/src/handleSnap/handleSnap.ts"
+   ],
+   "size": "line",
+   "cause": "positive-only step guard",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A failed mode transition changes the host's held path",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:80 (setEditingId)",
+   "severity": "low",
+   "scenario": "Create a host on path A in the registered path-edit mode with an unregistered `exitMode`. Closing it assigns null before the registry throws for the unknown exit mode. The mode stays in path edit, readers now see no open path, and subscribers receive no change notification. A rejected close should leave A open.",
+   "fix": [
+    "packages/path-tools/src/host/createPathEditHost.ts"
+   ],
+   "size": "function",
+   "cause": "target mutation before a fallible mode switch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An empty-string path id is treated as a close in a mode-backed host",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:81 (setEditingId), packages/path-tools/src/host/usePathEditMode.ts:27 (usePathEditMode)",
+   "severity": "low",
+   "scenario": "Start the hook with `id: ''`, or call `setEditingId('')` on an existing mode-backed host. The hook starts in normal mode, and the setter either stays out of path edit or exits it. The host accepts a string id and uses null to mean closed. Without modes it already reports the empty-string id as open.",
+   "fix": [
+    "packages/path-tools/src/host/createPathEditHost.ts",
+    "packages/path-tools/src/host/usePathEditMode.ts"
+   ],
+   "size": "line",
+   "cause": "truthiness checks on nullable ids",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Changing the editable predicate leaves path-edit subscribers stale",
+   "where": "packages/path-tools/src/host/usePathEditMode.ts:24 (usePathEditMode)",
+   "severity": "medium",
+   "scenario": "Open A with selected anchors and change the hook's `editable` prop so A is ineligible. The predicate ref updates at commit, but the host and mode registry emit nothing. A panel subscribed to the same store can keep showing A's anchor controls until an unrelated update, even though `editingId()` now returns null. A panel that renders in the same update can also read the previous predicate because the ref is updated after render.",
+   "fix": [
+    "packages/path-tools/src/host/usePathEditMode.ts",
+    "packages/path-tools/src/host/createPathEditHost.ts",
+    "packages/path-tools/src/host/usePathEditMode.test.ts"
+   ],
+   "size": "function",
+   "cause": "predicate changes bypass store notifications",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A stationary or zero-strength Knead dab can replace editable text",
+   "where": "packages/path-tools/src/knead/knead.ts:90 (strokeFrom)",
+   "severity": "low",
+   "scenario": "Invoke Knead over a text node with `strength: 0`, then move and commit. The dab converts the text and commits that conversion even though `kneadPath` immediately returns its input. A repeated world point has the same effect if the brush meets text on a zero-motion dab. A dab that applies no deformation should leave editable text in place.",
+   "fix": [
+    "packages/path-tools/src/knead/knead.ts"
+   ],
+   "size": "line",
+   "cause": "outline conversion precedes no-op detection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The package entry example overstates what the combined preset enables",
+   "where": "packages/path-tools/src/index.ts:4 (package documentation)",
+   "severity": "low",
+   "scenario": "Mount the documented `features={[presets.draw, pathTools.pathTools]}` expecting all path-editing families. Handle snapping and Drape are absent because the combined preset deliberately excludes them. The example should identify those separate opt-ins.",
+   "fix": [
+    "packages/path-tools/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "aggregate preset documentation omits intentional exclusions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Knead drops motion between the last move event and release",
+   "where": "packages/path-tools/src/knead/knead.ts:160 (kneadAction)",
+   "severity": "medium",
+   "scenario": "Start a stroke at x=0, get a move at x=10, and release at x=20 before another move arrives. The dispatcher sends x=20 to `onEnd` without a final `onMove`. Knead discards that point, so geometry and last-operation replay both stop at x=10.",
+   "fix": [
+    "packages/path-tools/src/knead/knead.ts"
+   ],
+   "size": "function",
+   "cause": "release coordinates ignored",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A failing Knead commit can leave the text conversion journal open",
+   "where": "packages/path-tools/src/knead/knead.ts:105 (strokeFrom)",
+   "severity": "medium",
+   "scenario": "Knead converts a text node on a move, then the host's `applyOps` throws while committing the deformation. `outlineSession.commit` runs the apply callback before closing the journal. The dispatcher drops the gesture handle before calling `onEnd` and logs the exception, so no subsequent cancel puts the text back or closes the journal.",
+   "fix": [
+    "packages/path-tools/src/shared/outlineSession.ts"
+   ],
+   "size": "function",
+   "cause": "journal cleanup skipped when the apply callback throws",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Knead deforms unrelated artwork when the selection has no editable outlines",
+   "where": "packages/path-tools/src/knead/kneadTargets.ts:31 (kneadTargets)",
+   "severity": "medium",
+   "scenario": "Select a raster image beside an unlocked vector path and drag Knead over the vector path → the image produces no picked paths or text, so Knead falls back to all eligible artwork and deforms the unselected path. The selection should constrain the stroke even when it contains no eligible nodes, as ruled in docs/TODO.md.",
+   "size": "function",
+   "cause": "fallback keyed to eligible leaves instead of selection presence",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/knead/knead.test.ts"
+   ],
+   "movedTo": {
+    "area": "path-tools.outlines",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Knead misses text first reached on the last pointer move",
+   "where": "packages/path-tools/src/knead/knead.ts:90 (strokeFrom.dab)",
+   "severity": "medium",
+   "scenario": "Move the brush from just outside a text box's reach to overlap it, then release without another move → conversion tests only the previous center, so the visible brush reaches the text but it stays live. The documented contact rule calls for outlining as soon as the brush reaches its drawn box.",
+   "size": "function",
+   "cause": "contact checks lag one pointer sample",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/knead/knead.text.test.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Switching paths directly through the host carries the old path's anchor selection",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:87 (createPathEditHost)",
+   "severity": "medium",
+   "scenario": "Create a host on path A with anchor 2 selected, then call host.setEditingId('B') with another path that has a corner at index 2 → the host exposes B and A's selected index together, so the fillet panel treats B's corner as selected. The canvas dep clears anchor indices when it switches IDs, but direct host calls bypass that reset.",
+   "size": "function",
+   "cause": "selection persists across target identity changes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Handle snapping misses step directions across the half-turn for custom increments",
+   "where": "packages/path-tools/src/handleSnap/handleSnap.ts:59 (handleSnapSource)",
+   "severity": "low",
+   "scenario": "With a 70° step, 6° reach and opposite disabled, drag to −151° → the source offers −210°, −140° and −70°, none in reach. The 210° step is the same direction as −150° and is only 1° away. Candidate enumeration around atan2's signed angle omits that step before the snap session can wrap it.",
+   "size": "function",
+   "cause": "unwrapped candidate enumeration before circular comparison",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/handleSnap/handleSnap.test.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A target-only host calls close again after the target has closed",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:77 (createPathEditHost)",
+   "severity": "low",
+   "scenario": "Construct a host with a target and no modes registry, open a path and call setEditingId(null) twice → both calls invoke target.close() because inMode() is unconditionally true without a registry. A target that requires an active edit can throw on the second call, even though its contract promises close is called only while editing.",
+   "size": "function",
+   "cause": "absence of a registry treated as proof that the target is open",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Handle snapping ignores one direction of the opposite handle’s line",
+   "where": "packages/path-tools/src/handleSnap/handleSnap.ts:54 (handleSnapSource)",
+   "severity": "medium",
+   "scenario": "With angle steps off and the other handle pointing right, drag a corner handle to 3° above the rightward ray. It stays at 3° because the source offers only 180°. The documented line through the other handle also contains the rightward ray, which should catch the drag.",
+   "size": "function",
+   "cause": "only one direction emitted for a line",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/handleSnap/handleSnap.test.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Retargeting within the same mode emits an extra host notification",
+   "where": "packages/path-tools/src/host/createPathEditHost.ts:85 (createPathEditHost)",
+   "severity": "low",
+   "scenario": "The Draw target replaces path A with B by exiting to normal and entering path-edit on B. The host's modes subscription already reports both transitions. The final mode id equals the initial id, so the host then emits a third notification for the same final state even though the mode switch already reported it.",
+   "size": "function",
+   "cause": "final mode id comparison misses intervening transitions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/host/createPathEditHost.test.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Adjusting one Knead setting rewrites the other setting across the stroke",
+   "where": "packages/path-tools/src/knead/knead.ts:166 (kneadAction replay)",
+   "severity": "medium",
+   "scenario": "Change Strength during a stroke, keeping Size fixed, then adjust Size in the last-operation panel. The original stroke used a different strength on early dabs. Replay passes the final strength to every dab even though the panel only changed Size, so early deformations change in strength too.",
+   "size": "function",
+   "cause": "dab history omits live parameters",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/knead/knead.replay.test.tsx"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "The package reference points readers to a draw preset that core does not export.",
+   "where": "packages/path-tools/src/index.ts:3 (package documentation)",
+   "severity": "low",
+   "scenario": "Follow the reference’s instruction to put `presets.draw` beside the path-tools preset using core’s preset namespace. Core does not export `draw`. The working README example imports that namespace from `@weasel-js/editing/presets`.",
+   "fix": [
+    "packages/path-tools/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "stale package attribution in the usage example",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "path-tools.part1",
+ "carried": {
+  "area": "path-tools.part1",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1870434,
+    "minutes": 0.22328333333333333,
+    "at": "2026-11-26T05:15:55.863Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 884,
+ "firstArea": "path-tools.part1_5"
+}

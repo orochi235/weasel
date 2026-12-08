@@ -1,0 +1,281 @@
+{
+ "run": 406,
+ "area": "path-tools.knead",
+ "commit": "1347e6c59732099b610ccae91a63a9e1ab1bc851",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 18,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T21:03:47.436Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1347e6c59732099b610ccae91a63a9e1ab1bc851",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/host/createPathEditHost.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/host/createPathEditHost.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/host/createPathEditHost.ts",
+      "packages/path-tools/src/host/usePathEditMode.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/host/createPathEditHost.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/host/createPathEditHost.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/host/usePathEditMode.ts",
+      "packages/path-tools/src/host/createPathEditHost.ts",
+      "packages/path-tools/src/host/usePathEditMode.test.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/knead/knead.ts",
+      "packages/path-tools/src/knead/knead.test.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/knead/knead.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/knead/knead.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/handleSnap/handleSnap.test.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/handleSnap/handleSnap.test.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/index.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/index.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/handleSnap/handleSnap.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/host/createPathEditHost.test.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/knead/knead.text.test.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/shared/outlineSession.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/knead/knead.replay.test.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed f847edfac6 (guided)",
+     "sha": "f847edfac6"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed a60f8991b8 (guided)",
+     "sha": "a60f8991b8"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 6a530cd3a7 (guided)",
+     "sha": "6a530cd3a7"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 504580e983 (guided)",
+     "sha": "504580e983"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8919432b3a (guided)",
+     "sha": "8919432b3a"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 95ef440344 (guided)",
+     "sha": "95ef440344"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 2e79549a1d (guided)",
+     "sha": "2e79549a1d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 36d12bce08 (guided)",
+     "sha": "36d12bce08"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed bff3e5cdef (guided)",
+     "sha": "bff3e5cdef"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 86c698c353 (guided)",
+     "sha": "86c698c353"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 5bebc118fc (guided)",
+     "sha": "5bebc118fc"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed e159b9b50f (guided)",
+     "sha": "e159b9b50f"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e159b9b50f (guided)",
+     "sha": "e159b9b50f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 496892cf01 (guided)",
+     "sha": "496892cf01"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 6b20c4c4ac (guided)",
+     "sha": "6b20c4c4ac"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 734a0f26fd (guided)",
+     "sha": "734a0f26fd"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 928dd9e930 (guided)",
+     "sha": "928dd9e930"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour406-path-tools.knead-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5116,
+     "total": 5116
+    },
+    "gui": true,
+    "tip": "928dd9e930bd6bbfc89dee3c9a938396442ce3b6",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 6.3097862000000005,
+   "minutes": 61.95393333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-08T22:03:12.803Z",
+ "relanded": "2026-12-08T22:05:45.749Z"
+}
