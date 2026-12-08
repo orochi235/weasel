@@ -47,7 +47,7 @@ export function growAnchorSelection(set: AnchorSet, selected: Iterable<number>):
     }
   });
   const total = anchorCount(set);
-  return sorted([...out].filter((k) => k >= 0 && k < total));
+  return sorted([...out].filter((k) => Number.isInteger(k) && k >= 0 && k < total));
 }
 
 /**
