@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { solid } from '@weasel-js/paint';
+import { parseColor, solid } from '@weasel-js/paint';
 import {
   boundsOfPath as boundsOf,
   createScene,
@@ -223,9 +223,13 @@ describe('svgLeafFromKit', () => {
     expect(node.clip).toBeUndefined();
     expect(shadow.kind).toBe('group');
     expect(shadow.children.length).toBeGreaterThan(1);
-    // Each layer at its own opacity, stacking to the shadow's full color inside.
-    const opacities = shadow.children.map((c) => (c as SvgGroupNode).opacity ?? 1);
-    expect(1 - opacities.reduce((left, a) => left * (1 - a), 1)).toBeCloseTo(1, 10);
+    // Each layer at its own opacity in the shadow's color, stacking to that color's alpha inside.
+    const layers = shadow.children as SvgGroupNode[];
+    const fill = (layers[0]!.children[0] as SvgPathNode).fill as { kind: 'solid'; color: string; opacity?: number };
+    const colorAlpha = parseColor(fill.color)[3] * (fill.opacity ?? 1);
+    expect(colorAlpha).toBeCloseTo(0.2, 2);
+    const interior = 1 - layers.reduce((left, c) => left * (1 - (c.opacity ?? 1) * colorAlpha), 1);
+    expect(interior).toBeCloseTo(colorAlpha, 10);
     expect(framed.clip).toEqual(rect);
     expect(framed.children.map((c) => c.kind)).toEqual(['path', 'path', 'text']);
     const edge = framed.children[1] as SvgPathNode;
