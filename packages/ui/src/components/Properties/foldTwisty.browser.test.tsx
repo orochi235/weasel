@@ -11,9 +11,9 @@ import { PropertyGroup, PropertyPanel, Subpanel } from '@weasel-js/ui/components
 afterEach(cleanup);
 
 const CONTAINERS = [
-  ['Subpanel', <Subpanel title="Fill" twisty="folded" collapsible>rows</Subpanel>],
-  ['PropertyGroup', <PropertyGroup title="Fill" twisty="folded" collapsible>rows</PropertyGroup>],
-  ['PropertyGroup in the tab motif', <PropertyGroup title="Fill" motif={tab()} twisty="folded" collapsible>rows</PropertyGroup>],
+  ['Subpanel', <Subpanel key="subpanel" title="Fill" twisty="folded" collapsible>rows</Subpanel>],
+  ['PropertyGroup', <PropertyGroup key="group" title="Fill" twisty="folded" collapsible>rows</PropertyGroup>],
+  ['PropertyGroup in the tab motif', <PropertyGroup key="tab" title="Fill" motif={tab()} twisty="folded" collapsible>rows</PropertyGroup>],
 ] as const;
 
 it.each(CONTAINERS)('shows a hidden twisty under keyboard focus without moving the title of a %s', (_, container) => {
