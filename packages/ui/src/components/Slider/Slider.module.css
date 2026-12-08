@@ -226,10 +226,11 @@
 }
 
 /* The labels hang below the track out of flow, so the row reserves their
- * height and anything after it — the below-thumb readouts — clears them.
+ * height (the tallest label's, measured, `--rp-stop-labels-h`) and anything
+ * after it — the below-thumb readouts — clears them.
  * Padding, not margin: a margin would collapse into whatever follows. */
 .withStopLabels .row {
-  padding-bottom: calc(var(--rp-thumb-hang, 0px) + var(--wzl-space-xs) + var(--wzl-font-size-xs) * var(--wzl-leading-tight));
+  padding-bottom: calc(var(--rp-thumb-hang, 0px) + var(--wzl-space-xs) + var(--rp-stop-labels-h, var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
 }
 
 .stopLabels {
@@ -237,7 +238,7 @@
   left: 0;
   right: 0;
   top: calc(100% + var(--rp-thumb-hang, 0px) + var(--wzl-space-xs));
-  height: calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight));
+  height: var(--rp-stop-labels-h, calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
   pointer-events: none;
 }
 
@@ -346,9 +347,9 @@
   height: auto;
 }
 
-/* Down the run's normal, past the band: outside the circle on a bottom arc. */
+/* Down the run's normal, past the band: outside the circle on a bottom arc. Its near edge there, however many lines. */
 .curved .stopLabel {
-  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs) + 0.5lh)) var(--upright);
+  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs))) translateY(50%) var(--upright);
 }
 
 .readoutsAlong {
@@ -368,7 +369,7 @@
 
 /* Below the stop labels' line, one row per step of --row. */
 .readoutsAlong > .readoutAlong {
-  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs) + (var(--row, 0) + 1.5) * 1lh)) var(--upright);
+  transform: var(--on-run) translateY(calc(var(--rp-band-reach) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + (var(--row, 0) + 0.5) * 1lh)) var(--upright);
 }
 
 /* One stretch of track between neighboring thumbs, under the thumbs either side of it. */

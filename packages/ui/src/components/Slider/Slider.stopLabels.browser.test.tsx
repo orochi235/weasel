@@ -45,3 +45,23 @@ test('a wide end label moves in only as far as the track edge', async () => {
   expect(first.left).toBeLessThan(ticks[0] - 1);
   expect(last.right).toBeGreaterThan(ticks[3] + 1);
 });
+
+test('a stop label of two lines clears the readout below it', async () => {
+  const { container } = render(
+    <div style={{ width: 300 }}>
+      <Slider
+        min={0}
+        max={2}
+        stops={[{ value: 0, label: 'Still' }, { value: 1, label: <>Slow<br />motion</> }, { value: 2, label: 'Fast' }]}
+        thumbs={[{ value: 1 }]}
+        readoutPlacement="below-thumb"
+        onInput={() => {}}
+      />
+    </div>,
+  );
+  await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(r));
+  const label = container.querySelectorAll('[data-slider-stop-label]')[1]!.getBoundingClientRect();
+  const readout = container.querySelector('[data-readout="below"]')!.getBoundingClientRect();
+  expect(label.bottom).toBeLessThanOrEqual(readout.top);
+});

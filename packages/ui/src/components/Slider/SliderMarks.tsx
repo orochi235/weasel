@@ -1,4 +1,6 @@
-import type { ReactElement } from 'react';
+import { useLayoutEffect, useRef, type ReactElement } from 'react';
+import { maxOf } from '@weasel-js/geom';
+import { useLatest, watchResize } from '@weasel-js/react';
 import on from '../Along/onRun.module.css';
 import s from './Slider.module.css';
 import type { SliderGeometry } from './sliderGeometry';
@@ -43,15 +45,26 @@ function edgeOf(f: number, direction: 'ltr' | 'rtl'): 'left' | 'right' | undefin
 
 /** The labels under their stops. Inside the track so it shares the track's width, not the row's: an inline
  *  readout beside the track would otherwise shift every label off its stop. On a curve an end label is not
- *  held to the track's edge, which a curve does not have. */
-export function SliderStopLabels({ labeled, selected, valueToFraction, geometry }: {
+ *  held to the track's edge, which a curve does not have. `reserve` is told the tallest label's height after
+ *  layout, or null with no layout to measure, so what follows can clear a label of several lines. */
+export function SliderStopLabels({ labeled, selected, valueToFraction, geometry, reserve }: {
   labeled: readonly LabeledStop[];
   selected: readonly number[];
   valueToFraction: (v: number) => number;
   geometry: SliderGeometry;
+  reserve: (px: number | null) => void;
 }): ReactElement {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const latestReserve = useLatest(reserve);
+  const measure = useLatest(() => {
+    const tallest = maxOf([...(ref.current?.children ?? [])] as HTMLElement[], (el) => el.offsetHeight);
+    latestReserve.current(tallest > 0 ? tallest : null);
+  });
+  useLayoutEffect(() => measure.current());
+  useLayoutEffect(() => watchResize(ref.current?.children, () => measure.current()), [labeled.length, measure]);
+  useLayoutEffect(() => () => latestReserve.current(null), [latestReserve]);
   return (
-    <div className={s.stopLabels} data-slider-stop-labels aria-hidden="true">
+    <div ref={ref} className={s.stopLabels} data-slider-stop-labels aria-hidden="true">
       {labeled.map(({ stop }) => (
         <span
           key={stop.value}

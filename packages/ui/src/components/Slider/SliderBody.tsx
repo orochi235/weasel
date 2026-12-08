@@ -52,6 +52,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   const paintRef = useRef<HTMLDivElement | null>(null);
   const bandRef = useRef<SVGPathElement | null>(null);
   const thumbEls = useRef<(HTMLDivElement | null)[]>([]);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   // The track, the rail and the painted layer, then each thumb, in their own px as the pointers are.
   const boxes = useBoxes(() => [trackRef.current, railRef.current, paintRef.current, ...thumbs.map((_, i) => thumbEls.current[i] ?? null)], { untransformed: true });
   const thumbLength = useBoxes(() => [thumbEls.current[0] ?? null], { untransformed: true })[0]?.width || 14;
@@ -76,11 +77,18 @@ export function SliderBody<T extends Thumb = Thumb>(
   const rootClass = [s.root, props.thumbFit === 'overhang' && s.overhang, labeled.length > 0 && s.withStopLabels, dots && s.dotThumbs, strict && s.strict, curved && s.curved, className].filter(Boolean).join(' ');
   const painted = props.renderTrack?.(trackCtxOf(run, boxes[0], boxes[2], boxes[1], valueToFraction, direction));
 
+  // The tallest stop label's height, on the root, for the space below the track and the curved readouts to clear.
+  const reserveStopLabels = (px: number | null): void => {
+    const root = curved ? trackRef.current : rootRef.current;
+    if (px === null) root?.style.removeProperty('--rp-stop-labels-h');
+    else root?.style.setProperty('--rp-stop-labels-h', `${px}px`);
+  };
+
   const marks = (
     <>
       {(props.showStops ?? true) && stops.length > 0 && <SliderTicks stops={stops} valueToFraction={valueToFraction} geometry={geometry} />}
       {labeled.length > 0 && (
-        <SliderStopLabels labeled={labeled} selected={thumbs.map(t => t.value)} valueToFraction={valueToFraction} geometry={geometry} />
+        <SliderStopLabels labeled={labeled} selected={thumbs.map(t => t.value)} valueToFraction={valueToFraction} geometry={geometry} reserve={reserveStopLabels} />
       )}
       {/* One keyed list, so a region keeps its element, and its focus, as thumbs come and go after it. */}
       {[...thumbs.flatMap((thumb, i) => [
@@ -123,7 +131,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   }
 
   return hold.wrap(
-    <div className={rootClass} style={rootVarsOf(props)} data-held={hold.held}>
+    <div className={rootClass} style={rootVarsOf(props)} ref={rootRef} data-held={hold.held}>
       <div className={s.row}>
       <div className={s.track} ref={trackRef} onPointerDown={pointer.onTrackPointerDown} data-slider-track>
         {props.renderTrack && <div className={s.trackInner} ref={paintRef}>{painted}</div>}
