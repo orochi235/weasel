@@ -34,7 +34,25 @@ describe('WeaselRenderer (constructor)', () => {
     new WeaselRenderer({ gl: recorder.gl, width: 800, height: 600, dpr: 2 }).render([]);
     const viewportCall = recorder.calls.find((c) => c.name === 'viewport')!;
     expect(viewportCall.args).toEqual([0, 0, 1600, 1200]);
-  });});
+  });
+
+  it('deletes every buffer and program it made when a buffer allocation fails mid-construction', () => {
+    let buffers = 0;
+    const failing = new Proxy(recorder.gl, {
+      get(target, prop) {
+        if (prop === 'createBuffer') return () => (++buffers > 1 ? null : target.createBuffer());
+        return Reflect.get(target, prop);
+      },
+    });
+    expect(() => new WeaselRenderer({ gl: failing, width: 10, height: 10, dpr: 1 })).toThrow(/createBuffer/);
+    const results = (name: string) => recorder.calls.filter((c) => c.name === name).map((c) => c.result);
+    const deleted = (name: string) => recorder.calls.filter((c) => c.name === name).map((c) => c.args[0]);
+    expect(results('createProgram').length).toBeGreaterThan(0);
+    expect(deleted('deleteProgram')).toEqual(expect.arrayContaining(results('createProgram')));
+    expect(results('createBuffer')).toHaveLength(1);
+    expect(deleted('deleteBuffer')).toEqual(expect.arrayContaining(results('createBuffer')));
+  });
+});
 
 describe('WeaselRenderer.resize', () => {
   let recorder: ReturnType<typeof createGLRecorder>;

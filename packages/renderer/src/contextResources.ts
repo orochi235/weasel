@@ -58,25 +58,31 @@ export class ContextResources {
 
   constructor(gpu: GpuDevice, imageMinification: ImageMinification) {
     this.gpu = gpu;
-    this.pathFill = new LazyProgram(gpu, PATH_FILL_SPEC);
-    this.pathFillVColor = new LazyProgram(gpu, PATH_FILL_VCOLOR_SPEC);
-    this.gradFill = new LazyProgram(gpu, GRAD_FILL_SPEC);
-    this.patternFill = new LazyProgram(gpu, PATTERN_FILL_SPEC);
-    this.batchVariants = new BatchVariantPrograms(gpu);
-    this.batchFill = createBatchFill(gpu);
-    const glyph = (kind: GlyphPaintKind) => new LazyProgram(gpu, GLYPH_PAINT_SPECS[kind]);
-    this.glyphPaintPrograms = { pattern: glyph('pattern'), gradient: glyph('gradient'), texture: glyph('texture') };
-    this.glyphLayerPrograms = [new LazyProgram(gpu, GLYPH_LAYER_SPECS[0]), new LazyProgram(gpu, GLYPH_LAYER_SPECS[1])];
-    this.textLayers = new TextLayers(gpu);
+    try {
+      this.pathFill = new LazyProgram(gpu, PATH_FILL_SPEC);
+      this.pathFillVColor = new LazyProgram(gpu, PATH_FILL_VCOLOR_SPEC);
+      this.gradFill = new LazyProgram(gpu, GRAD_FILL_SPEC);
+      this.patternFill = new LazyProgram(gpu, PATTERN_FILL_SPEC);
+      this.batchVariants = new BatchVariantPrograms(gpu);
+      this.batchFill = createBatchFill(gpu);
+      const glyph = (kind: GlyphPaintKind) => new LazyProgram(gpu, GLYPH_PAINT_SPECS[kind]);
+      this.glyphPaintPrograms = { pattern: glyph('pattern'), gradient: glyph('gradient'), texture: glyph('texture') };
+      this.glyphLayerPrograms = [new LazyProgram(gpu, GLYPH_LAYER_SPECS[0]), new LazyProgram(gpu, GLYPH_LAYER_SPECS[1])];
+      this.textLayers = new TextLayers(gpu);
 
-    this.meshCache = new GLMeshCache(gpu);
-    this.textureCache = new GLTextureCache(gpu, (source) => this.imageCache.noteDrawn(source));
-    this.imageCache = new GLImageCache(gpu, imageMinification);
-    this.gradRamps = new GradientRampAtlas(gpu);
-    this.uploadQuadGeometry();
-    this.drawBatch = new DrawBatch(gpu, this.batchFill);
-    this.whiteTexture = createWhiteTexture(gpu);
-    this.startFirstFrame();
+      this.meshCache = new GLMeshCache(gpu);
+      this.textureCache = new GLTextureCache(gpu, (source) => this.imageCache.noteDrawn(source));
+      this.imageCache = new GLImageCache(gpu, imageMinification);
+      this.gradRamps = new GradientRampAtlas(gpu);
+      this.uploadQuadGeometry();
+      this.drawBatch = new DrawBatch(gpu, this.batchFill);
+      this.whiteTexture = createWhiteTexture(gpu);
+      this.startFirstFrame();
+    } catch (err) {
+      // The device may outlive this failure, so free what was built; a part never built throws, ignored here.
+      for (const free of this.frees()) settle(free);
+      throw err;
+    }
   }
 
   /** Where programs compile in the background, start the rest of `FIRST_FRAME_SPECS` beside the batch's own,
@@ -100,10 +106,13 @@ export class ContextResources {
   }
 
   private uploadQuadGeometry(): void {
-    this.quad = {
-      vertices: this.gpu.createBuffer('vertex', QUAD_VERTICES, 'static'),
-      indices: this.gpu.createBuffer('index', QUAD_INDICES, 'static'),
-    };
+    const vertices = this.gpu.createBuffer('vertex', QUAD_VERTICES, 'static');
+    try {
+      this.quad = { vertices, indices: this.gpu.createBuffer('index', QUAD_INDICES, 'static') };
+    } catch (err) {
+      this.gpu.deleteBuffer(vertices);
+      throw err;
+    }
   }
 
   /** Rebuild everything after the context comes back, rethrowing after the last what a paint kind's release threw.
@@ -144,28 +153,43 @@ export class ContextResources {
     if (this.lost) this.imageCache.abandon();
   }
 
-  /** Free every GPU resource held here, rethrowing after the last what a paint kind's release threw. */
+  /** Free every GPU resource held here. Every part is freed whatever another threw (a paint kind's release
+   *  included), and the first error is rethrown after the last. */
   dispose(): void {
+    const outcomes = this.frees().map(settle);
+    for (const rethrow of outcomes) rethrow();
+  }
+
+  /** How to free each part, in order. */
+  private frees(): Array<() => void> {
     const gpu = this.gpu;
-    this.meshCache.dispose();
-    this.textLayers.dispose();
-    const released = settle(() => this.paintResources.release());
-    for (const lazy of this.lazyPrograms()) lazy.release();
-    gpu.deleteProgram(this.batchFill);
-    if (this.idComposite) gpu.deleteProgram(this.idComposite);
-    this.idComposite = null;
-    this.textureCache.free();
-    this.imageCache.dispose();
-    this.gradRamps.free();
-    if (this.quad) {
-      gpu.deleteBuffer(this.quad.vertices);
-      gpu.deleteBuffer(this.quad.indices);
-    }
-    this.quad = null;
-    this.drawBatch.dispose();
-    if (this.whiteTexture) gpu.deleteTexture(this.whiteTexture);
-    this.whiteTexture = null;
-    released();
+    return [
+      () => this.meshCache.dispose(),
+      () => this.textLayers.dispose(),
+      () => this.paintResources.release(),
+      () => { for (const lazy of this.lazyPrograms()) lazy.release(); },
+      () => gpu.deleteProgram(this.batchFill),
+      () => {
+        if (this.idComposite) gpu.deleteProgram(this.idComposite);
+        this.idComposite = null;
+      },
+      () => this.textureCache.free(),
+      () => this.imageCache.dispose(),
+      () => this.gradRamps.free(),
+      () => {
+        const quad = this.quad;
+        this.quad = null;
+        if (quad) {
+          gpu.deleteBuffer(quad.vertices);
+          gpu.deleteBuffer(quad.indices);
+        }
+      },
+      () => this.drawBatch.dispose(),
+      () => {
+        if (this.whiteTexture) gpu.deleteTexture(this.whiteTexture);
+        this.whiteTexture = null;
+      },
+    ];
   }
 }
 
