@@ -38,6 +38,7 @@ export function ReadoutsBelow({ readouts, place }: { readouts: readonly Readout[
   });
 
   // The row, for its width, and each readout, which can resize alone: a font loading, a custom readout's content.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a readout added or removed is a child to watch or drop
   useLayoutEffect(() => {
     const row = ref.current;
     if (!row) return;

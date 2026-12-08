@@ -45,9 +45,12 @@ export function ReadoutsAlong({ readouts, place }: {
     for (const el of items) el.style.setProperty('--drop', '0px');
     const boxes = items.map(boxOf);
     if (boxes.some((b) => b === null)) return;
-    stackAlong(boxes as AlongBox[], GAP).forEach((drop, i) => items[i]!.style.setProperty('--drop', `${drop}px`));
+    stackAlong(boxes as AlongBox[], GAP).forEach((drop, i) => {
+      items[i]!.style.setProperty('--drop', `${drop}px`);
+    });
   });
   useLayoutEffect(() => restack.current());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a readout added or removed is a child to watch or drop
   useEffect(() => {
     return watchResize(ref.current?.children, () => restack.current());
   }, [readouts.length, restack]);

@@ -8,6 +8,14 @@ vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { t
 
 const { default: meta, Playground, RegionsOnALogScale } = await import('./Slider.stories');
 
+/** The Playground with its thumb count held as forge would hold the arg. */
+function PlaygroundHost() {
+  const [thumbCount, setThumbCount] = useState(3);
+  updateArgs = (patch) => setThumbCount(patch.thumbCount);
+  const args = { ...meta.args, ...Playground.args, thumbCount } as never;
+  return Playground.render!(args, {} as never);
+}
+
 describe('Slider Playground story', () => {
   it('never commits a thumb count the slider has not caught up with', () => {
     let count = 3;
@@ -32,16 +40,9 @@ describe('Slider Playground story', () => {
   });
 
   it('adds each thumb at its own place, keeping the values in order', () => {
-    function Host() {
-      const [thumbCount, setThumbCount] = useState(3);
-      updateArgs = (patch) => setThumbCount(patch.thumbCount);
-      const args = { ...meta.args, ...Playground.args, thumbCount } as never;
-      return <>{Playground.render!(args, {} as never)}</>;
-    }
-    const { rerender } = render(<Host />);
+    render(<PlaygroundHost />);
     fireEvent.click(screen.getByRole('button', { name: /Add/ }));
     fireEvent.click(screen.getByRole('button', { name: /Add/ }));
-    rerender(<Host />);
     const values = screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
     expect(values).toHaveLength(5);
     expect(new Set(values).size).toBe(5);

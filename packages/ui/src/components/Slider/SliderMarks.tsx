@@ -61,6 +61,7 @@ export function SliderStopLabels({ labeled, selected, valueToFraction, geometry,
     latestReserve.current(tallest > 0 ? tallest : null);
   });
   useLayoutEffect(() => measure.current());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a label added or removed is a child to watch or drop
   useLayoutEffect(() => watchResize(ref.current?.children, () => measure.current()), [labeled.length, measure]);
   useLayoutEffect(() => () => latestReserve.current(null), [latestReserve]);
   return (
