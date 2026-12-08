@@ -289,7 +289,7 @@ function Ring({ ring, align, entries, index, onLength }: RingProps): ReactElemen
   const row = useRunRow({ root, keyOf: ringKeyOf, run: ring.run, lengths: itemLengths, gap, align });
   return (
     <div ref={root} {...row.rootProps} className={s.ring} data-ring={index}>
-      <RunBand row={row} shape={ring.shape} />
+      <RunBand row={row} run={ring.run} />
       {entries.map((e, i) => e.render(row.place(i)))}
       <RunEnds row={row} run={ring.run} />
     </div>

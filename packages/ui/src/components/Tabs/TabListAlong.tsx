@@ -29,7 +29,7 @@ export const TabListAlong = forwardRef(function TabListAlong(
   const selected = state?.selectedKey == null ? null : String(state.selectedKey);
   return (
     <div ref={root} {...{ [RUN_HOST]: '' }} {...host.rootProps} className={s.along} data-shape={shape.kind}>
-      <RunBand row={host} shape={shape} />
+      <RunBand row={host} run={run} />
       <TabRule run={run} host={host} selected={selected} />
       <RunScope fresh>
         <RACTabList {...(rest as RACTabListProps<object>)} ref={ref} className={[s.list, s.joined, className].filter(Boolean).join(' ')} />

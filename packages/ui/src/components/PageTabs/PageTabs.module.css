@@ -36,8 +36,9 @@
   bottom: auto;
 }
 
+/* Composed with the fade a tab laid along a run takes as it slides off an end. */
 .dragging {
-  opacity: 0.5;
+  opacity: calc(0.5 * var(--along-shown, 1));
 }
 
 /* Where the drop would land: a line on the edge of the tab it would land against. */

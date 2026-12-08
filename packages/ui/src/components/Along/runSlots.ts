@@ -122,7 +122,7 @@ export interface RunSlotHost extends RunRow {
  * takes its place.
  */
 export function useRunSlotHost({ slots, root, run, gap, align, overflow }: RunSlotHostArgs): RunSlotHost {
-  const [seen, setSeen] = useState<Seen>({ keys: [], thickness: 0 });
+  const [seen, setSeen] = useState<Seen>({ items: [], keys: [], thickness: 0 });
   // A slot can grow taller with no commit here, as when a font lands; the item lengths only follow its width.
   const sizes = useRef<Watch | null>(null);
   useLayoutEffect(() => {
@@ -167,16 +167,20 @@ export function useRunSlotHost({ slots, root, run, gap, align, overflow }: RunSl
   return { ...row, keys: seen.keys, thickness: seen.thickness, placeOf, lengthOf: (key) => (index.has(key) ? (lengths.get(key) ?? 0) : 0) };
 }
 
+/** The slots a host last found, the elements themselves kept so one replaced under the same key commits the host,
+ *  which then watches the new element's size. */
 interface Seen {
+  items: readonly Element[];
   keys: readonly string[];
   thickness: number;
 }
 
-/** The slots under `el` and the tallest one's height, or `prev` itself when neither has changed. */
+/** The slots under `el` and the tallest one's height, or `prev` itself when none of them has changed. */
 function seenUnder(el: HTMLElement | null, prev: Seen): Seen {
   if (el === null) return prev;
   const items = slotItems(el) as HTMLElement[];
   const keys = items.map((item) => keyOf(item)!);
   const thickness = Math.max(0, maxOf(items, (item) => item.offsetHeight));
-  return prev.thickness === thickness && prev.keys.length === keys.length && prev.keys.every((key, i) => key === keys[i]) ? prev : { keys, thickness };
+  const same = prev.thickness === thickness && prev.items.length === items.length && items.every((item, i) => item === prev.items[i] && keys[i] === prev.keys[i]);
+  return same ? prev : { items, keys, thickness };
 }

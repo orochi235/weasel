@@ -33,6 +33,11 @@ describe('pathShape', () => {
     expect(s.nearest({ x: -1, y: 10 }, { open: true, about: 0.05 }).f).toBeCloseTo(-0.025);
     expect(s.nearest({ x: -1, y: 10 }).f).toBeCloseTo(0.975);
   });
+  test('a closed contour unwraps nearest about an `about` any number of laps out', () => {
+    const s = pathShape(pathFromD('M0 0 H100 V100 H0 Z'))!;
+    expect(s.nearest({ x: 1, y: 0 }, { open: true, about: 2.99 }).f).toBeCloseTo(3.0025);
+    expect(s.nearest({ x: -1, y: 10 }, { open: true, about: -2.01 }).f).toBeCloseTo(-2.025);
+  });
   test('open nearest on an open path clamps', () => {
     const s = pathShape(pathFromD('M0 0 L100 0'))!;
     expect(s.nearest({ x: 150, y: 0 }, { open: true }).f).toBe(1);

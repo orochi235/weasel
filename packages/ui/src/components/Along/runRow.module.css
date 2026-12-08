@@ -11,14 +11,22 @@
   pointer-events: auto;
 }
 
+/* Not inherited, so a rule that composes it, such as a disabled item's dimming, fades only the item it is set on. */
+@property --along-shown { syntax: '<number>'; inherits: false; initial-value: 1; }
+
 /* Set from how much of the item lies on the run, so one sliding off an end fades as it goes. */
 .item {
   opacity: var(--along-shown, 1);
 }
 
-/* Past either end of a scrolled run: kept focusable, so Tab reaches it and focus brings it into view. */
+/* Past either end of a scrolled run: kept focusable, so Tab reaches it and focus brings it into view. Nothing in it
+ * takes a pointer, a nested row's items and band included, which set their own. */
 .item[data-clipped='past'] {
   opacity: 0;
+}
+
+.item[data-clipped='past'],
+.item[data-clipped='past'] * {
   pointer-events: none;
 }
 

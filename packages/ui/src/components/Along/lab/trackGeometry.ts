@@ -53,14 +53,18 @@ export function specFromHandles(h: HandlePoints, direction: 'cw' | 'ccw'): ArcTr
 /** Whole degrees, so a handle dropped by hand reads as the angle it is near. */
 const round = (deg: number): number => Math.round(deg) % 360;
 
-/** Where each handle sits for `spec`: the angle handles on the circle, the radius handle at the arc's middle. */
+/**
+ * Where each handle sits for `spec`: the angle handles on the circle, the radius handle at the arc's middle. Where both
+ * ends share a bearing, as on a whole circle, the end handle sits a handle's width further out, so each can be grabbed.
+ */
 export function handlesFor(spec: ArcTrackSpec, probe: Point): HandlePoints {
   const shape = arcShape(spec);
+  const together = wrapPositive(spec.end - spec.start, 360) === 0;
   return {
     center: spec.center,
     radius: shape.at(0.5).point,
     start: onCircle(spec.center, spec.radius, spec.start),
-    end: onCircle(spec.center, spec.radius, spec.end),
+    end: onCircle(spec.center, spec.radius + (together ? HANDLE * 1.5 : 0), spec.end),
     probe,
   };
 }
@@ -100,7 +104,7 @@ export function sweepOf(spec: ArcTrackSpec): number {
 export function measureTrack(spec: ArcTrackSpec, probe: Point, stations: number): TrackMeasure {
   const shape = arcShape(spec);
   const run = trackRun(shape);
-  const n = Math.max(2, stations);
+  const n = Math.max(2, Math.round(stations));
   return {
     spec,
     shape,

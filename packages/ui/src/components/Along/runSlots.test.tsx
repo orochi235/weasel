@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { createContext, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { arcShape, lineShape, trackRun } from '@weasel-js/geom';
 import { bendAt, insideOf } from './runBend';
 import { createRunSlots, RUN_HOST, useRunSlot, useRunSlotHost, type RunSlots } from './runSlots';
@@ -32,6 +32,14 @@ function Row({ children }: { children: ReactNode }) {
 function Chip({ id, family = ChipSlots }: { id: string; family?: typeof ChipSlots }) {
   const slot = useRunSlot(family, id);
   return <span data-testid={id} {...slot}>{id}</span>;
+}
+
+/** A chip that replaces its own element, same key, in a commit of its own when `swapped.swap` is called. */
+const swapped = { swap: (): void => {} };
+function Swapped() {
+  const [n, setN] = useState(0);
+  swapped.swap = () => setN((m) => m + 1);
+  return <Chip key={n} id="a" />;
 }
 
 const x = (id: string) => screen.getByTestId(id).style.getPropertyValue('--at-x');
@@ -104,6 +112,28 @@ describe('slot host thickness', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  test('watches the size of a slot replaced under the same key in its own commit', async () => {
+    const watched = new Set<Element>();
+    const fire: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { fire.push(cb); }
+      observe(el: Element) { watched.add(el); }
+      unobserve(el: Element) { watched.delete(el); }
+      disconnect() {}
+    });
+    try {
+      render(<Thick><Swapped /></Thick>);
+      const first = screen.getByTestId('a');
+      expect(watched.has(first)).toBe(true);
+      await act(async () => swapped.swap());
+      const next = screen.getByTestId('a');
+      expect(next).not.toBe(first);
+      expect(watched.has(next)).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('bendAt and insideOf', () => {
@@ -121,6 +151,12 @@ describe('bendAt and insideOf', () => {
   test('a line does not bend', () => {
     expect(bendAt(run, 0.5)).toBe(0);
     expect(insideOf(run, 0.5)).toBe('bottom');
+  });
+  test('an item partly past the end of an arc reads its inside edge where it is drawn, turned upright there', () => {
+    const ending = trackRun(arcShape({ center: { x: 100, y: 100 }, radius: 50, start: 0, end: 89, direction: 'cw' }));
+    expect(insideOf(ending, 0.9)).toBe('bottom');
+    // 92 degrees, just past 3 o'clock: the item has turned upright, so its top faces the center.
+    expect(insideOf(ending, 92 / 89)).toBe('top');
   });
 
   test('parts whose keys join to the same string as the ones before them still take places of their own', () => {

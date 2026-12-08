@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
-import { lineShape, trackRun, type TrackRun } from '@weasel-js/geom';
+import { lineShape, trackRun, trackShapeD, type TrackRun } from '@weasel-js/geom';
 import { RunBand, RunEnds, shownOf, useRunRow, type RunOverflow } from './useRunRow';
 
 afterEach(() => {
@@ -19,7 +19,7 @@ function Chips({ count, overflow, length = 20, on = run }: { count: number; over
   const row = useRunRow({ root, keyOf, run: on, lengths: Array.from({ length: count }, () => length), gap: 10, align: 'start', overflow });
   return (
     <div ref={root} data-testid="row" {...row.rootProps}>
-      <RunBand row={row} shape={shape} />
+      <RunBand row={row} run={on} />
       {Array.from({ length: count }, (_, i) => {
         const at = row.place(i);
         return <button key={i} data-chip={`c${i}`} className={at.className} style={at.style} data-clipped={at.clipped}>{i}</button>;
@@ -43,6 +43,12 @@ describe('useRunRow', () => {
     const band = getByTestId('row').querySelector(':scope > svg');
     expect(band).not.toBeNull();
     expect(band!.querySelector('path')).toBeNull();
+  });
+
+  test("a scrolling row's band takes presses only along the stretch of its shape the run covers", () => {
+    const long = lineShape({ x: 0, y: 0 }, { x: 200, y: 0 });
+    const { getByTestId } = render(<Chips count={5} on={trackRun(long, 0.25, 0.75)} />);
+    expect(getByTestId('row').querySelector(':scope > svg path')).toHaveAttribute('d', trackShapeD(long, 0.25, 0.75));
   });
 
   test('a row on a run of no length does not scroll, nor take the wheel', () => {
