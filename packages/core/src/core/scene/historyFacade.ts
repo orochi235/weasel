@@ -118,15 +118,14 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const stack = (): Pick<History, 'canUndo' | 'canRedo' | 'undo' | 'redo'> => env.activeJournal() ?? engine;
 
   const methods: SceneHistoryMethods = {
+    // Through the raw journal, so one installed by the accessor replays and notifies as the engine's steps do.
     undo() {
-      const j = env.activeJournal();
-      if (j) { if (!j.canUndo()) return false; j.undo(); return true; }
-      return step(() => engine.canUndo(), () => engine.undo());
+      const s = journals.target() ?? engine;
+      return step(() => s.canUndo(), () => s.undo());
     },
     redo() {
-      const j = env.activeJournal();
-      if (j) { if (!j.canRedo()) return false; j.redo(); return true; }
-      return step(() => engine.canRedo(), () => engine.redo());
+      const s = journals.target() ?? engine;
+      return step(() => s.canRedo(), () => s.redo());
     },
     canUndo: () => stack().canUndo(),
     canRedo: () => stack().canRedo(),

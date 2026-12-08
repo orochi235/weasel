@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createScene } from './scene';
 import { asNodeId } from './types';
 import { createSetPoseOp } from 'core/ops/setPose';
+import { createHistory } from 'core/ops/createHistory';
 
 const POSE = { x: 0, y: 0, width: 10, height: 10 };
 const A = asNodeId('a');
@@ -127,6 +128,25 @@ describe('Scene — a journal opened on scene.history with no accessor', () => {
     expect(x()).toBe(2);
     move(2, 3);
     expect(mode.entries().undo).toHaveLength(2);
+  });
+});
+
+describe('Scene — a journal the accessor installs from another history', () => {
+  it('undoes and redoes through scene.undo with recording held off and subscribers told', () => {
+    const { scene, move, x } = makeScene();
+    const journal = createHistory(undefined).beginJournal({ label: 'session' });
+    scene.setActiveJournalAccessor(() => (journal.isActive() ? journal : null));
+    move(0, 5);
+    let heard = 0;
+    scene.subscribe(() => { heard++; });
+    expect(scene.undo()).toBe(true);
+    expect(x()).toBe(0);
+    expect(journal.entries().undo).toHaveLength(0);
+    expect(journal.canRedo()).toBe(true);
+    expect(heard).toBeGreaterThan(0);
+    expect(scene.redo()).toBe(true);
+    expect(x()).toBe(5);
+    expect(journal.entries().undo).toHaveLength(1);
   });
 });
 
