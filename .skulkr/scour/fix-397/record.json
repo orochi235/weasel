@@ -1,0 +1,300 @@
+{
+ "run": 397,
+ "area": "ui.components.actions",
+ "commit": "204927c806b346079aa8e466af7964d907280982",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 20,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T19:23:51.881Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "204927c806b346079aa8e466af7964d907280982",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionBar/useActionStates.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionBar/useActionStates.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionButton/ActionButton.module.css"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionButton/ActionButton.module.css"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionSettings/ActionSettings.module.css"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionSettings/ActionSettings.module.css"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionSettings/useActionSettings.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionSettings/useActionSettings.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Callout/Callout.module.css"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Callout/Callout.module.css"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionBar/ActionBar.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ActionButton/ActionButton.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/react/src/assignRef.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/ActionButton/usePreviewWhileNear.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useEditDraft.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/useOngoingAction.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/actions/action.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/scripts/stanceCss.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Callout/Callout.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 8558b4b9d4 (guided)",
+     "sha": "8558b4b9d4"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c5eedc3875 (guided)",
+     "sha": "c5eedc3875"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed b32474b793 (guided)",
+     "sha": "b32474b793"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed aeb11c3095 (guided)",
+     "sha": "aeb11c3095"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed a17d24d698 (guided)",
+     "sha": "a17d24d698"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed cee24a72ae (guided)",
+     "sha": "cee24a72ae"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 693d126c8f (guided)",
+     "sha": "693d126c8f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 9cda6016ff (guided)",
+     "sha": "9cda6016ff"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed df697e6770 (guided)",
+     "sha": "df697e6770"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 2ff945966c (guided)",
+     "sha": "2ff945966c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7472f69e24 (guided)",
+     "sha": "7472f69e24"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed cf67b96b95 (guided)",
+     "sha": "cf67b96b95"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 6a6308dd9a (guided)",
+     "sha": "6a6308dd9a"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 766fa0c68d (guided)",
+     "sha": "766fa0c68d"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 498a0aa7f3 (guided)",
+     "sha": "498a0aa7f3"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 652ae658a9 (guided)",
+     "sha": "652ae658a9"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 14c402375d (guided)",
+     "sha": "14c402375d"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 94839503c7 (guided)",
+     "sha": "94839503c7"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour397-ui.components.actions-b1",
+   "verify": {
+    "ok": true,
+    "files": 50,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3751,
+     "total": 3751
+    },
+    "gui": true,
+    "tip": "bdb1c17df51b74d8ae6e0337aba8cc9c9904e36b"
+   },
+   "repairs": 0,
+   "costUsd": 6.842867599999996,
+   "minutes": 15.874333333333333,
+   "guided": true
+  }
+ ]
+}

@@ -1,0 +1,556 @@
+{
+ "area": "ui.components.actions",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/ActionBar/ActionBar.stories.tsx",
+  "packages/ui/src/components/ActionBar/ActionBar.tsx",
+  "packages/ui/src/components/ActionBar/index.ts",
+  "packages/ui/src/components/ActionBar/reasonLabels.ts",
+  "packages/ui/src/components/ActionBar/useActionStates.ts",
+  "packages/ui/src/components/ActionButton/ActionButton.module.css",
+  "packages/ui/src/components/ActionButton/ActionButton.stories.tsx",
+  "packages/ui/src/components/ActionButton/ActionButton.tsx",
+  "packages/ui/src/components/ActionButton/controlForm.tsx",
+  "packages/ui/src/components/ActionButton/index.ts",
+  "packages/ui/src/components/ActionButton/usePreviewWhileNear.ts",
+  "packages/ui/src/components/ActionEdit/index.ts",
+  "packages/ui/src/components/ActionEdit/useActionEdit.ts",
+  "packages/ui/src/components/ActionSettings/ActionSettings.module.css",
+  "packages/ui/src/components/ActionSettings/ActionSettingsPopover.tsx",
+  "packages/ui/src/components/ActionSettings/index.ts",
+  "packages/ui/src/components/ActionSettings/useActionSettings.ts",
+  "packages/ui/src/components/Callout/Callout.module.css",
+  "packages/ui/src/components/Callout/Callout.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085448,
+   "minutes": 0.1445,
+   "at": "2026-12-05T18:16:49.491Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.289916,
+   "minutes": 1.9992333333333334,
+   "at": "2026-12-05T18:18:51.381Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2591176,
+   "minutes": 1.7694333333333334,
+   "at": "2026-12-05T18:20:37.964Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2378836,
+   "minutes": 1.7437166666666666,
+   "at": "2026-12-05T18:22:22.923Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.34187959999999995,
+   "minutes": 2.6256166666666667,
+   "at": "2026-12-05T18:25:02.801Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The action preview closes when the pointer leaves or the button loses focus, even if the other state remains active.",
+   "where": "packages/ui/src/components/ActionButton/ActionButton.tsx:114–117",
+   "severity": "medium",
+   "scenario": "Move the pointer away while the button retains keyboard focus. The preview closes despite the retained focus.",
+   "cause": "Pointer leave and blur each hide the shared preview independently.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ActionButton/usePreviewWhileNear.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Custom disabled reasons can leave action state stale after a dep update.",
+   "where": "packages/ui/src/components/ActionBar/useActionStates.ts:38 (useActionStates)",
+   "severity": "low",
+   "scenario": "Two disabled, non-toggle actions initially report reasons \"locked,true/undefined/remote\" and \"offline\". A dep update changes them to \"locked\" and \"remote,true/undefined/offline\". Both snapshots are identical, so subscribed chrome keeps the old reasons until another render. Each reason should update.",
+   "size": "line",
+   "cause": "Unescaped delimiters in the external-store snapshot",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "ActionButton drops React callback-ref cleanup.",
+   "where": "packages/ui/src/components/ActionButton/ActionButton.tsx:94 (ActionButton)",
+   "severity": "medium",
+   "scenario": "Pass a ref callback that observes the attached button with a ResizeObserver and returns a cleanup that disconnects it. On detach or unmount React invokes the wrapper, but the cleanup returned by the caller was discarded by assignRef. The observer stays connected.",
+   "fix": [
+    "packages/react/src/assignRef.ts"
+   ],
+   "size": "function",
+   "cause": "Callback refs are forwarded without forwarding their cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An unavailable action still appears to accept edits.",
+   "where": "packages/ui/src/components/ActionEdit/useActionEdit.ts:37 (useActionEdit)",
+   "severity": "medium",
+   "scenario": "Render a slider wired to this hook outside an ActionsProvider, or while its action rejects the edit. Drag from 5 to 9. The hook returns 9 as shown even though no action opened, then falls back to 5 on release. The documented no-op should leave the control at 5 throughout.",
+   "fix": [
+    "packages/routing/src/interactions/actions/useOngoingAction.ts"
+   ],
+   "size": "design",
+   "cause": "Draft updates unconditionally before action acceptance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A fresh non-plain settings value makes the external-store snapshot unstable.",
+   "where": "packages/ui/src/components/ActionSettings/useActionSettings.ts:34 (useActionSettings)",
+   "severity": "medium",
+   "scenario": "A settings reader for a custom field derives a Date from a numeric dep on each read. With the dep unchanged, each Date represents the same instant, but deepEqual treats distinct Date instances as unequal. React sees a new snapshot on each check and can rerender until maximum update depth is exceeded. A stable dep value should give React a stable snapshot.",
+   "size": "function",
+   "cause": "The snapshot cache relies on identity for non-plain field values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Editing a nested setting drops sibling parameters supplied by the variant.",
+   "where": "packages/ui/src/components/ActionSettings/useActionSettings.ts:47 (useActionSettings)",
+   "severity": "medium",
+   "scenario": "A variant supplies { stroke: { cap: \"round\", width: 2 } }. Change stroke.width to 3 with the default settings mapper. The invocation receives { stroke: { width: 3 } }, so a command that reads the cap as well loses the variant's round cap. Only the edited field should replace the variant data on this path.",
+   "size": "function",
+   "cause": "Shallow merging of a nested field patch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Long unbroken callout titles overflow the header.",
+   "where": "packages/ui/src/components/Callout/Callout.module.css:261 (.title)",
+   "severity": "low",
+   "scenario": "Use a long URL or generated identifier as the title of a dismissible callout. The title flex item keeps its min-content width because it has no wrapping rule for long tokens. The popover is capped at 320px, so the title overflows and pushes the close button beyond the edge. The title should wrap or truncate within the available space.",
+   "size": "line",
+   "cause": "Unbreakable text sets the title flex item's automatic minimum size",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Action state omits the world point that the trigger passes to enabled.",
+   "where": "packages/ui/src/components/ActionBar/useActionStates.ts:33 (useActionStates)",
+   "severity": "medium",
+   "scenario": "Give a variant params.world and an enabled predicate that requires a point inside an editable area. ActionBar disables the entry because the hook passes undefined for the point, while directly triggering the same variant passes params.world and can succeed. The button and trigger should evaluate the same point.",
+   "size": "function",
+   "cause": "The state reader omits the trigger's point extraction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "ActionBar documentation misstates its keyboard behavior.",
+   "where": "packages/ui/src/components/ActionBar/ActionBar.tsx:59 (ActionBar)",
+   "severity": "low",
+   "scenario": "Tab to a button in a populated horizontal ActionBar and press Right Arrow. Focus moves through BarLine's roving tabindex, contrary to the component documentation. The same comment promises a keybinding still fires an action whose enabled predicate refuses it, but action invocation checks enabled.",
+   "size": "line",
+   "cause": "Component comments describe earlier toolbar and registry behavior",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Hiding a row button's label removes its full-width row styling.",
+   "where": "packages/ui/src/components/ActionButton/ActionButton.tsx:87 (ActionButton)",
+   "severity": "low",
+   "scenario": "Render an action with an icon, form=\"row\", and labeled={false}. The button becomes an unbordered square with bar styling because the row class is skipped. The row should still span its container with the label hidden.",
+   "size": "line",
+   "cause": "row layout depends on label visibility",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Switching actions can leave the previous action's draft visible.",
+   "where": "packages/ui/src/components/ActionEdit/useActionEdit.ts:33 (useActionEdit)",
+   "severity": "medium",
+   "scenario": "Preview 8 for action A while its controlled value is 5, then reuse the mounted control for action B, also with controlled value 5. useOngoingAction ends A's run when the id changes, but useEditDraft still draws 8 because its base value equals B's value. The newly bound control should draw B's 5.",
+   "size": "function",
+   "cause": "draft lifetime tracks only the controlled value",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/useEditDraft.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A borderless Callout still draws a stroked arrow edge.",
+   "where": "packages/ui/src/components/Callout/Callout.module.css:232 (.arrow svg)",
+   "severity": "low",
+   "scenario": "Open a Callout with stance=\"clarify\" under the shipped weasel theme. Its stance token sets the panel border width to zero, but the arrow retains a solid one-pixel outline. Changing to a dashed border similarly keeps the arrow solid.",
+   "size": "function",
+   "cause": "the arrow stroke ignores stance border width and style",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Editing the Grades story args resets which Callout is open.",
+   "where": "packages/ui/src/components/Callout/Callout.stories.tsx:34 (Grades)",
+   "severity": "low",
+   "scenario": "Select the Danger Callout and change a live story arg such as placement. The render callback constructs a new Row component type on every render, so React remounts it and resets the open grade to Info. The current grade should remain selected as its props update.",
+   "size": "function",
+   "cause": "component type created inside story render",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The settings form exceeds its positioning boundary in a narrow host.",
+   "where": "packages/ui/src/components/ActionSettings/ActionSettings.module.css:7 (.body)",
+   "severity": "low",
+   "scenario": "Open the form in a 240px-wide embedded viewport. The dialog body alone insists on 280px, and the popover positioning can shift it but cannot shrink that fixed width. Some of the form extends outside the visible boundary instead of fitting the host.",
+   "size": "line",
+   "cause": "fixed inline size without a viewport cap",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Hovering a pressed action replaces its accent background with the border color.",
+   "where": "packages/ui/src/components/ActionButton/ActionButton.module.css:34",
+   "severity": "medium",
+   "scenario": "Hover a bar toggle with active=true, as in the Grid story. The hover selector includes a pseudo-class and a specificity contribution from :not(), so it wins over the later aria-pressed selector. The button loses its accent fill while keeping its text-on-accent color, so the pointer can obscure the visual indication that the toggle is on.",
+   "size": "line",
+   "cause": "hover selector outranks pressed selector",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Palette action buttons ignore their hover grade.",
+   "where": "packages/ui/src/components/ActionButton/ActionButton.module.css:52",
+   "severity": "low",
+   "scenario": "Render a palette action with grade=\"danger\". ActionButton puts the grade on the button, but palette buttons use the tool class and the graded hover rule only matches the action class. Hovering the button shows ordinary foreground even though the grade prop promises its color on hover.",
+   "size": "line",
+   "cause": "grade styling excludes the palette form",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Changes made in the settings form do not affect an ongoing action.",
+   "where": "packages/ui/src/components/ActionSettings/useActionSettings.ts:47 (useActionSettings)",
+   "severity": "medium",
+   "scenario": "Register an ongoing action with settings and change a field in its popover. The hook calculates the settings params and calls trigger, which immediately returns false for any invoker whose timing is ongoing. The control offers an edit but the action never runs. The Action type and settings contract allow this combination.",
+   "fix": [
+    "packages/routing/src/interactions/actions/action.ts"
+   ],
+   "size": "design",
+   "cause": "settings invocation assumes immediate timing",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The grade still controls the callout border and title when an explicit tint is set.",
+   "where": "packages/ui/src/components/Callout/Callout.module.css:186",
+   "severity": "medium",
+   "scenario": "Open a danger callout with an explicit blue tint. The background and local accent use blue, but the title and border use the danger grade, and the arrow stroke inherits the same red border slot. The appearance conventions specify that the named tint wins the hue.",
+   "fix": [
+    "packages/ui/scripts/stanceCss.ts"
+   ],
+   "size": "function",
+   "cause": "grade border and title slots bypass tint precedence",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Provider-only toolbars can evaluate an action's enabled predicate incorrectly.",
+   "where": "packages/ui/src/components/ActionBar/useActionStates.ts:30 (useActionStates)",
+   "severity": "medium",
+   "scenario": "Mount an ActionsProvider without a DepRegistryProvider and register a standalone action whose predicate returns true for an empty deps object and returns 'Not applicable' for undefined. The toolbar supplies undefined and disables the entry. Registry trigger supplies an empty object, so the same entry runs.",
+   "size": "line",
+   "cause": "different fallback deps for reflection and invocation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Tall settings forms can leave fields beyond the scrollable viewport.",
+   "where": "packages/ui/src/components/ActionSettings/ActionSettings.module.css:6 (body)",
+   "severity": "medium",
+   "scenario": "On a short viewport, open action settings with enough ordinary fields to exceed the available overlay height. Popover limits its own height for placement, but the fixed-width dialog grows to fit the fields with no inherited height cap or internal scroller, so lower fields can extend beyond the viewport.",
+   "size": "line",
+   "cause": "settings dialog lacks a scrollable height constraint",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Shared toolbar settings can display values from a different scope than the one they edit.",
+   "where": "packages/ui/src/components/ActionSettings/useActionSettings.ts:25 (useActionSettings)",
+   "severity": "medium",
+   "scenario": "Put a shared settings toolbar in a Yoke above two canvas input scopes with different selected stroke widths. The registry lists and triggers actions through the active child scope, but settings reads the toolbar's own nearest dep registry, which lacks the child's selection or has a different one. Switching canvases can therefore leave the form showing a default or the wrong width while changing the active selection. The same mismatch affects enabled and pressed state.",
+   "fix": [
+    "packages/ui/src/components/ActionBar/useActionStates.ts",
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "design",
+   "cause": "settings and button state use React context deps while invocation uses the registry's active scope",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part1",
+ "lines": 1242,
+ "firstArea": "ui.components.part1_1"
+}
