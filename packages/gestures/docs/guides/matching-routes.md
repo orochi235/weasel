@@ -70,8 +70,8 @@ should not depend on phase at all.
 | `keyDown` | A keystroke | a key name | no |
 | `keyHeld` | A key going down, to be held | a key name | no |
 | `keyUp` | A key release | a key name | no |
-| `multiTouch` | Several fingers down and moving | `2`, `3`, or `4` | no |
-| `multiTouchTap` | Several fingers down and up in place | `2`, `3`, or `4` | no |
+| `multiTouch` | Several fingers down and moving | a finger count, `2` through `10` | no |
+| `multiTouchTap` | Several fingers down and up in place | a finger count, `2` through `10` | no |
 | `drop` | External content dropped on the canvas | MIME globs | no |
 | `paste` | External content pasted | MIME globs | no |
 
