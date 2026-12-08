@@ -35,7 +35,7 @@ const usable = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 export function vertexHalfWidths(entry: VertexWidth | null | undefined, fallback: number): HalfWidths {
   const half = fallback / 2;
   if (typeof entry === 'number') return usable(entry) ? { left: entry / 2, right: entry / 2 } : { left: half, right: half };
-  if (entry == null || typeof entry !== 'object') return { left: half, right: half };
+  if (entry == null) return { left: half, right: half };
   return { left: usable(entry.left) ? entry.left : half, right: usable(entry.right) ? entry.right : half };
 }
 
@@ -50,7 +50,7 @@ export function scaleVertexWidth(entry: VertexWidth, k: number): VertexWidth;
 export function scaleVertexWidth(entry: VertexWidth | null | undefined, k: number): VertexWidth | null | undefined;
 export function scaleVertexWidth(entry: VertexWidth | null | undefined, k: number): VertexWidth | null | undefined {
   if (typeof entry === 'number') return entry * k;
-  if (entry == null || typeof entry !== 'object') return entry;
+  if (entry == null) return entry;
   return { left: entry.left * k, right: entry.right * k };
 }
 

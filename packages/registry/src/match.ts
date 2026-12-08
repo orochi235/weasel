@@ -23,7 +23,7 @@ export function matchQuery(query: string, entry: Findable): QueryMatch | null {
   const q = foldText(query.trim());
   if (q === '') return BY_TEXT;
   if (entry.text.some((t) => t !== undefined && foldText(t).includes(q))) return BY_TEXT;
-  const tag = entry.tags?.find((t) => typeof t === 'string' && foldText(t).includes(q));
+  const tag = entry.tags?.find((t) => foldText(t).includes(q));
   return tag === undefined ? null : { by: 'tag', tag };
 }
 

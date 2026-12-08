@@ -43,7 +43,7 @@ export function keySpecShortcuts(spec: GestureSpec): readonly ActionShortcut[] {
   const keycaps = new Set<string>();
   const out: ActionShortcut[] = [];
   for (const key of [spec.key].flat()) {
-    if (typeof key !== 'string' || key.length === 0 || keycaps.has(usKeycapOf(key))) continue;
+    if (key.length === 0 || keycaps.has(usKeycapOf(key))) continue;
     if (out.length > 0 && /^[^\x00-\x7f]$/u.test(key)) continue;
     keycaps.add(usKeycapOf(key));
     out.push({ key, mod: mods?.mod === true, alt: mods?.alt === true, shift: mods?.shift === true });
