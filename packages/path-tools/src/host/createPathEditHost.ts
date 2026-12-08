@@ -118,7 +118,7 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
     },
     selectedAnchors: () => anchors,
     setSelectedAnchors(next) {
-      anchors = next;
+      anchors = new Set(next);
       changed.emit();
     },
     editablePath: (node) => (read ? read(node) : undefined),

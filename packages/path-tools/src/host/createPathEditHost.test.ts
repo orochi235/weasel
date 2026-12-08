@@ -27,6 +27,14 @@ describe('createPathEditHost', () => {
     expect(heard).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps its own copy of the anchors it is handed', () => {
+    const host = createPathEditHost({ id: 'a' });
+    const given = new Set([0]);
+    host.setSelectedAnchors(given);
+    given.add(1);
+    expect([...host.selectedAnchors()]).toEqual([0]);
+  });
+
   it('clears the anchor selection when another path opens, and keeps it when the same one reopens', () => {
     const host = createPathEditHost({ id: 'a', anchors: [2] });
     host.setEditingId(null);
