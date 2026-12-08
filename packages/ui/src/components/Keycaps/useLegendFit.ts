@@ -31,6 +31,7 @@ export function useLegendFit(
   const wrap = wrapOverride ?? bank?.wrap ?? false;
   const spellings = bank?.spellings ?? KEY_SPELLINGS;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `look` is the signal that the type changed; the measurement reads the page
   useLayoutEffect(() => {
     const kbd = ref.current;
     if (!scale || !kbd || !fixed) return;
