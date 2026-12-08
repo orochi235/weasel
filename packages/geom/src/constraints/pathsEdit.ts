@@ -6,13 +6,14 @@
 
 import type { PolygonPath } from '../path';
 import { anchorPointIndices, type PointOrigin } from '../paths/anchorOrigins';
-import { unsatisfiedConstraints } from './check';
+import { unsatisfiedConstraints, type UnsatisfiedConstraintsOptions } from './check';
 import {
   anchorsBefore, pathAnchorPoints, remapConstraintsJoining, segmentBetween, withAnchorPoints,
 } from './pathConstraints';
 import { FLOAT32_EPSILON, type ConstraintPoint, type HandleRef } from './points';
+import type { ConstraintProjection } from './residuals';
 import { solveConstraints } from './solve';
-import { constraintFits, mapConstraintAnchors, type PathConstraint } from './types';
+import { constraintAnchors, constraintFits, mapConstraintAnchors, type PathConstraint } from './types';
 
 /** Options for {@link constrainPathEdit}. */
 export interface ConstrainPathEditOptions {
@@ -59,6 +60,8 @@ export interface PathsEditItem extends ConstrainPathEditOptions {
 export interface PathLink {
   constraint: PathConstraint;
   paths: readonly number[];
+  /** Maps from each path's world to the link's reference frame, parallel to `paths`. */
+  projections?: readonly (ConstraintProjection | null)[];
 }
 
 /** What {@link constrainPathsEdit} answers. */
@@ -127,6 +130,26 @@ function itemOf(g: number, offsets: readonly number[]): { item: number; anchor: 
   return { item, anchor: g - offsets[item] };
 }
 
+function projectionsOf(
+  constraints: readonly PathConstraint[],
+  origins: readonly number[],
+  offsets: readonly number[],
+  ownCount: number,
+  links: readonly PathLink[],
+): UnsatisfiedConstraintsOptions['projections'] {
+  return constraints.map((c, i) => {
+    const link = links[origins[i] - ownCount];
+    if (!link?.projections) return undefined;
+    const maps = new Map<number, ConstraintProjection>();
+    for (const a of constraintAnchors(c)) {
+      if (a < 0 || a >= offsets[offsets.length - 1]) continue;
+      const map = link.projections[link.paths.indexOf(itemOf(a, offsets).item)];
+      if (map) maps.set(a, map);
+    }
+    return maps;
+  });
+}
+
 /**
  * An edit of constrained paths, finished so their constraints and the links
  * between them hold, as one solve over every anchor: the anchors and handles
@@ -172,7 +195,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const wasAll = was.flat();
   const nowAll = now.flat();
   const wasFrom = items.flatMap((it, i) => was[i].map(() => it.before.origin));
-  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, float32: true, storedFrom: wasFrom }));
+  const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, projections: projectionsOf(all, all.map((_, i) => i), wasStart, ownCount, links), float32: true, storedFrom: wasFrom }));
   // An `onPath` whose segment the edit split or broke has no segment left to hold its anchor on;
   // one whose subpath the edit turned round reads its segment the way the path now runs it.
   const segmentAt = (ga: number, gb: number) => {
@@ -216,6 +239,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     reference,
     skip,
     axisAngles: from.map((old) => angles[old]),
+    projections: projectionsOf(kept, from, nowStart, ownCount, links),
     float32: true,
     storedFrom: keptFrom,
   });

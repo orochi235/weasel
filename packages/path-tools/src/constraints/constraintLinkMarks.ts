@@ -8,7 +8,7 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { nearestOnCubic, PathBuilder, viewWorldToScreen, type ConstraintPoint, type View, type Point } from '@weasel-js/geom';
-import type { CanvasExtensionApi, ContributionDepReader, RenderLayer, SurfaceContribution, AnyScene } from '@weasel-js/core';
+import { fromPlane, planeMap, type CanvasExtensionApi, type ContributionDepReader, type RenderLayer, type SurfaceContribution, type AnyScene, type NodeId } from '@weasel-js/core';
 import { constraintGlyphs, type ConstraintGlyphStyle } from './constraintGlyphs';
 import { brokenConstraintLinks, type BrokenConstraintLink } from './constraintLinks';
 
@@ -86,7 +86,13 @@ function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle, deps: Cont
     draw: (data, view) => {
       // The root pass covers the whole canvas; a view pass drawing it too would double it.
       if ((data as { viewId?: string | null } | null)?.viewId) return [];
-      return constraintLinkMarks(broken(), toScreenIn(view), style);
+      return broken().flatMap((link) => {
+        const node = link.referenceNode ? scene.get(link.referenceNode as NodeId) : undefined;
+        const parallax = node && scene.layers.find((layer) => layer.id === node.layer)?.parallax;
+        const plane = parallax && planeMap(view, parallax);
+        const screen = plane ? (p: Point) => viewWorldToScreen(view, fromPlane(plane, p)) : toScreenIn(view);
+        return constraintLinkMarks([link], screen, style);
+      });
     },
   };
 }

@@ -50,6 +50,8 @@ export interface SolveConstraintsOptions {
   axisAngle?: number;
   /** A frame per constraint, by index, over `axisAngle` — for constraints gathered from paths drawn in different frames. */
   axisAngles?: readonly (number | undefined)[];
+  /** See {@link UnsatisfiedConstraintsOptions.projections}. */
+  projections?: UnsatisfiedConstraintsOptions['projections'];
   /** Indices of constraints to leave out of the solve — ones already known not to hold. */
   skip?: Iterable<number>;
   /** Default 100, and as many again for a group of constraints sharing anchors that has to solve on its own. */
@@ -231,7 +233,9 @@ function buildSystem(
     const height = residualRows(c);
     if (height === 0) continue;
     const param = c.kind === 'onPath' ? size++ : -1;
-    rows.push({ c, index: i, at: rowCols.length, param, space: spaceAt(opts.axisAngles?.[i] ?? opts.axisAngle ?? 0) });
+    const space = spaceAt(opts.axisAngles?.[i] ?? opts.axisAngle ?? 0);
+    const projection = opts.projections?.[i];
+    rows.push({ c, index: i, at: rowCols.length, param, space: projection ? { ...space, projection } : space });
     const vars = Int32Array.from(coordinatesOf(c, count, param));
     for (let k = 0; k < height; k++) rowCols.push(vars);
   }
@@ -329,11 +333,11 @@ function judge(
   opts: SolveConstraintsOptions,
   tolerance: number,
 ): number[] {
-  const { axisAngle, axisAngles, reference, float32, storedFrom } = opts;
-  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, reference, tolerance, float32, storedFrom };
+  const { axisAngle, axisAngles, projections, reference, float32, storedFrom } = opts;
+  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, projections, reference, tolerance, float32, storedFrom };
   return [...new Set([
     ...unsatisfiedConstraints(out, constraints, judging),
-    ...collapsedBy(points, out, constraints, new Set(opts.skip ?? [])),
+    ...collapsedBy(points, out, constraints, new Set(opts.skip ?? []), projections),
   ])].sort((a, b) => a - b);
 }
 
@@ -350,12 +354,13 @@ function settle(
   const r0 = new Float64Array(2);
   for (const row of sys.rows) {
     if (row.c.kind !== 'onPath') continue;
-    y[row.param] = nearestParam(row.c, y, points.length);
+    y[row.param] = nearestParam(row.c, y, points.length, row.space.projection);
     const a = row.c.anchor;
     if (!held.has(a) || sys.pinned.has(a) || opts.locked?.has(a)) continue;
     writeResiduals(row.c, y, row.space, r0, 0, undefined, row.param);
-    y[2 * a] -= r0[0];
-    y[2 * a + 1] -= r0[1];
+    const scale = row.space.projection?.get(a)?.scale;
+    y[2 * a] -= r0[0] / (scale?.x ?? 1);
+    y[2 * a + 1] -= r0[1] / (scale?.y ?? 1);
   }
 
   let r = residualsOf(sys, y);

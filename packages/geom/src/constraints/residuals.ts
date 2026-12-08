@@ -27,7 +27,16 @@ export interface ResidualSpace {
   frame: ConstraintFrame;
   /** Anchors. */
   count: number;
+  projection?: Projection;
 }
+
+/** An axis-aligned map from an anchor's world to the frame a link was made in. */
+export interface ConstraintProjection {
+  scale: { x: number; y: number };
+  offset: { x: number; y: number };
+}
+
+type Projection = ReadonlyMap<number, ConstraintProjection>;
 
 /** Where anchor `i`'s in handle offset starts in a space of `count` anchors; its out handle follows. */
 export const handleAt = (count: number, i: number): number => 2 * count + 4 * i;
@@ -43,29 +52,45 @@ export function residualRows(c: PathConstraint): number {
   return c.kind === 'coincident' || c.kind === 'onPath' ? 2 : c.kind === 'fixed' ? 0 : 1;
 }
 
-/** The cubic from anchor `a` to anchor `b` of `x`, by `a`'s out handle and `b`'s in handle: [x0, y0, … x3, y3]. */
-function segmentCubic(x: ArrayLike<number>, count: number, [a, b]: AnchorPair): number[] {
+/** Read one packed coordinate in the link's frame. Handles are offsets, so their translation cancels. */
+function projected(x: ArrayLike<number>, count: number, v: number, projection: Projection | undefined): number {
+  const map = projection?.get(v < 2 * count ? v >> 1 : (v - 2 * count) >> 2);
+  if (!map) return x[v];
+  const axis = v % 2 === 0 ? 'x' : 'y';
+  return x[v] * map.scale[axis] + (v < 2 * count ? map.offset[axis] : 0);
+}
+
+/** The cubic from anchor `a` to anchor `b`, by `a`'s out handle and `b`'s in handle: [x0, y0, … x3, y3]. */
+function segmentCubic(read: (v: number) => number, count: number, [a, b]: AnchorPair): number[] {
   const out = handleAt(count, a) + 2;
   const inn = handleAt(count, b);
   return [
-    x[2 * a], x[2 * a + 1],
-    x[2 * a] + x[out], x[2 * a + 1] + x[out + 1],
-    x[2 * b] + x[inn], x[2 * b + 1] + x[inn + 1],
-    x[2 * b], x[2 * b + 1],
+    read(2 * a), read(2 * a + 1),
+    read(2 * a) + read(out), read(2 * a + 1) + read(out + 1),
+    read(2 * b) + read(inn), read(2 * b + 1) + read(inn + 1),
+    read(2 * b), read(2 * b + 1),
   ];
 }
 
-/** The parameter of the point on `c`'s segment nearest its anchor, in `x`. */
-export function nearestParam(c: PathConstraint & { kind: 'onPath' }, x: ArrayLike<number>, count: number): number {
-  const q = segmentCubic(x, count, c.segment);
-  return nearestOnCubic(x[2 * c.anchor], x[2 * c.anchor + 1], q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]).t;
+/** The parameter of the point on `c`'s segment nearest its anchor, in the link's frame. */
+export function nearestParam(
+  c: PathConstraint & { kind: 'onPath' }, x: ArrayLike<number>, count: number, projection?: Projection,
+): number {
+  const read = (v: number) => projected(x, count, v, projection);
+  const q = segmentCubic(read, count, c.segment);
+  return nearestOnCubic(read(2 * c.anchor), read(2 * c.anchor + 1), q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]).t;
+}
+
+function coordinateScale(projection: Projection | undefined, count: number, v: number): number {
+  const a = v < 2 * count ? v >> 1 : (v - 2 * count) >> 2;
+  return projection?.get(a)?.scale[v % 2 === 0 ? 'x' : 'y'] ?? 1;
 }
 
 /** The anchor less the point at parameter `x[param]` on the segment, as two rows. */
 function onPathRows(
   c: PathConstraint & { kind: 'onPath' },
   x: ArrayLike<number>,
-  count: number,
+  { count, projection }: ResidualSpace,
   out: Float64Array,
   at: number,
   grad: Grad | undefined,
@@ -73,19 +98,22 @@ function onPathRows(
 ): void {
   const t = x[param];
   const s = 1 - t;
-  const q = segmentCubic(x, count, c.segment);
+  const read = (v: number) => projected(x, count, v, projection);
+  const q = segmentCubic(read, count, c.segment);
   const w = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
   for (let k = 0; k < 2; k++) {
-    out[at + k] = x[2 * c.anchor + k] - (w[0] * q[k] + w[1] * q[2 + k] + w[2] * q[4 + k] + w[3] * q[6 + k]);
+    out[at + k] = read(2 * c.anchor + k) - (w[0] * q[k] + w[1] * q[2 + k] + w[2] * q[4 + k] + w[3] * q[6 + k]);
   }
   if (!grad) return;
+  // Apply the chain rule back to each world coordinate. The curve parameter is frame-independent.
+  const put = (k: number, v: number, d: number) => grad(k, v, d * coordinateScale(projection, count, v));
   const [a, b] = c.segment;
   for (let k = 0; k < 2; k++) {
-    grad(k, 2 * c.anchor + k, 1);
-    grad(k, 2 * a + k, -(w[0] + w[1]));
-    grad(k, 2 * b + k, -(w[2] + w[3]));
-    grad(k, handleAt(count, a) + 2 + k, -w[1]);
-    grad(k, handleAt(count, b) + k, -w[2]);
+    put(k, 2 * c.anchor + k, 1);
+    put(k, 2 * a + k, -(w[0] + w[1]));
+    put(k, 2 * b + k, -(w[2] + w[3]));
+    put(k, handleAt(count, a) + 2 + k, -w[1]);
+    put(k, handleAt(count, b) + k, -w[2]);
     grad(k, param, -(3 * s * s * (q[2 + k] - q[k]) + 6 * s * t * (q[4 + k] - q[2 + k]) + 3 * t * t * (q[6 + k] - q[4 + k])));
   }
 }
@@ -194,7 +222,7 @@ export function writeResiduals(
   switch (c.kind) {
     case 'fixed': return;
     case 'onPath':
-      onPathRows(c, x, space.count, out, at, grad, param);
+      onPathRows(c, x, space, out, at, grad, param);
       return;
     case 'tangent':
       out[at] = tangentRow(x, space.count, c.anchor, grad);
@@ -210,14 +238,19 @@ export function writeResiduals(
     case 'length':
       out[at] = lengthOf(x, c.segment, grad, 0, 1) - c.length;
       return;
-    case 'coincident':
-      out[at] = dx(x, c.anchors);
-      out[at + 1] = dy(x, c.anchors);
-      if (grad) {
-        segmentGrad(grad, 0, c.anchors, 1, 0);
-        segmentGrad(grad, 1, c.anchors, 0, 1);
+    case 'coincident': {
+      const { projection, count } = space;
+      const [a, b] = c.anchors;
+      for (let k = 0; k < 2; k++) {
+        const [u, v] = [2 * a + k, 2 * b + k];
+        out[at + k] = projected(x, count, v, projection) - projected(x, count, u, projection);
+        if (grad) {
+          grad(k, u, -coordinateScale(projection, count, u));
+          grad(k, v, coordinateScale(projection, count, v));
+        }
       }
       return;
+    }
     case 'equalLength':
       out[at] = lengthOf(x, c.segments[0], grad, 0, 1) - lengthOf(x, c.segments[1], grad, 0, -1);
       return;

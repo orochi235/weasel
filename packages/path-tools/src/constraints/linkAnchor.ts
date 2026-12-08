@@ -15,20 +15,21 @@ import {
   segmentAt,
   segmentBetween,
   translateAnchorBy,
-  unsatisfiedConstraints,
+  transformPath,
+  type View,
   type AnchorSet,
   type PathConstraint,
   type PolygonPath,
   type Point,
 } from '@weasel-js/geom';
 import {
-  annotationLayerIds, commitOps, pathOperationTags, type EditAnchorsDep, type NodeId,
+  annotationLayerIds, commitOps, pathOperationTags, planeMap, planeMatrix, planeToPlane, type PlaneMap, type EditAnchorsDep, type NodeId,
   type SceneNode, type AnyScene,
 } from '@weasel-js/core';
 import { editAnchorsAction, type LinkableAnchorDrag } from '../pathEdit/editAnchors/editAnchors';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
 import { isFiniteNumber } from '@weasel-js/registry';
-import { constraintLinkNode, constraintLinkOf } from './constraintLinks';
+import { constraintLinkNode, constraintLinkOf, linkHolds } from './constraintLinks';
 import type {} from '../actionParamSchema';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -58,6 +59,8 @@ const reachOf = (params: Readonly<LinkAnchorParams> | undefined): number =>
 export interface LinkTarget {
   id: string;
   at: Point;
+  /** Map from the target path to the edited path's plane at the drop. */
+  projection?: PlaneMap;
   /** `coincident`: the anchor it lands on; `onPath`: the segment's two anchors. */
   kind: 'coincident' | 'onPath';
   anchors: readonly [number] | readonly [number, number];
@@ -99,6 +102,7 @@ export function linkTargetAt(
   p: Point,
   reachPx: number,
   scale: Point = { x: 1, y: 1 },
+  projectionOf?: (id: string) => PlaneMap | null,
 ): LinkTarget | null {
   const nodes = [...scene.renderOrderNodes()].reverse() as SceneNode<unknown, string, unknown>[];
   let coincident: LinkTarget | null = null;
@@ -109,12 +113,15 @@ export function linkTargetAt(
     if (scene.isHidden?.(node.id) || scene.isLocked?.(node.id)) continue;
     const path = dep.getEditablePath(node.id) as PolygonPath | null | undefined;
     if (path?.kind !== 'polygon') continue;
-    const landed = landingOn(path, p, reachPx, scale);
+    const projection = projectionOf?.(node.id);
+    const editingPath = projection ? transformPath(path, planeMatrix(projection), { autoOrigin: true }) as PolygonPath : path;
+    const landed = landingOn(editingPath, p, reachPx, scale);
     if (!landed) continue;
+    const hit = { id: node.id, ...landed, ...(projection ? { projection } : {}) };
     if (landed.kind === 'coincident') {
-      if (coincident === null || distance(landed.at) < distance(coincident.at)) coincident = { id: node.id, ...landed };
+      if (coincident === null || distance(landed.at) < distance(coincident.at)) coincident = hit;
     } else if (onPath === null || distance(landed.at) < distance(onPath.at)) {
-      onPath = { id: node.id, ...landed };
+      onPath = hit;
     }
   }
   return coincident ?? onPath;
@@ -155,9 +162,9 @@ function linkOps(deps: ActionDeps, path: PolygonPath, anchor: number, target: Li
   const editedPoints = pathAnchorPoints(finished.path as PolygonPath);
   const targetPath = finished.others.find((other) => other.id === target.id)?.path ?? dep.getEditablePath(target.id);
   if (!targetPath || (targetPath as PolygonPath).kind !== 'polygon') return [];
-  const targetPoints = pathAnchorPoints(targetPath as PolygonPath);
   const constraint = linkConstraint(anchor, editedPoints.length, target);
-  if (unsatisfiedConstraints([...editedPoints, ...targetPoints], [constraint], { float32: true }).length > 0) return [];
+  const projections = target.projection ? [null, target.projection] : undefined;
+  if (!linkHolds([finished.path as PolygonPath, targetPath as PolygonPath], constraint, projections)) return [];
   const label = LABEL;
   const edit = dep.editOps(dep.editingId, finalPath, label, placed?.origins);
   if (edit.length === 0) return [];
@@ -165,9 +172,22 @@ function linkOps(deps: ActionDeps, path: PolygonPath, anchor: number, target: Li
     layer,
     nodes: [dep.editingId, target.id],
     constraint,
+    projections,
   });
   const node = { ...spec, id: scene.mintId(), parent: null } as SceneNode<unknown, string, unknown>;
   return [...edit, coreOps.insert({ node, label })];
+}
+
+/** The drop is measured in the edited path's plane, with every other plane mapped into it at that camera. */
+function dropFrame(scene: AnyScene, editingId: string, camera: View | undefined) {
+  const planeOf = (id: string) => {
+    const node = scene.get(id as NodeId);
+    const parallax = scene.layers.find((layer) => layer.id === node?.layer)?.parallax;
+    return camera && parallax ? planeMap(camera, parallax) : null;
+  };
+  const edited = planeOf(editingId);
+  const scale = camera && { x: camera.scale.x / (edited?.scale.x ?? 1), y: camera.scale.y / (edited?.scale.y ?? 1) };
+  return { scale, projectionOf: (id: string) => planeToPlane(planeOf(id), edited) };
 }
 
 /**
@@ -204,10 +224,12 @@ export const linkAnchorAction = defineAction({
       const move = (editAnchorsAction.invoker as OngoingInvoker).start(ctx, opts) as LinkableAnchorDrag;
       if (!move.onEnd || !move.editedPath || !move.finishLinked) return move;
       /** Where the drag left the path, for a replay to land it again. */
-      let dropped: { path: PolygonPath; scale: Point | undefined } | null = null;
-      const targetOf = (path: PolygonPath, params: Readonly<LinkAnchorParams> | undefined, scale: Point | undefined) => {
+      let dropped: { path: PolygonPath; camera: View | undefined } | null = null;
+      const targetOf = (path: PolygonPath, params: Readonly<LinkAnchorParams> | undefined, camera: View | undefined) => {
         const p = pathAnchorPoints(path)[anchor];
-        return p ? linkTargetAt(deps.scene as AnyScene, dep, p, reachOf(params), scale) : null;
+        const scene = deps.scene as AnyScene;
+        const { scale, projectionOf } = dropFrame(scene, id, camera);
+        return p ? linkTargetAt(scene, dep, p, reachOf(params), scale, projectionOf) : null;
       };
       return {
         ...move,
@@ -215,9 +237,9 @@ export const linkAnchorAction = defineAction({
         onEnd(endCtx, reason): void {
           const path = reason === 'commit' ? move.editedPath!() : null;
           const params = resolveParams(opts?.params);
-          const scale = deps.view?.get().scale;
-          const target = path && targetOf(path, params, scale);
-          if (path) dropped = { path, scale };
+          const camera = deps.view?.get();
+          const target = path && targetOf(path, params, camera);
+          if (path) dropped = { path, camera };
           const ops = path && target ? linkOps(deps, path, anchor, target, params) : [];
           if (ops.length === 0) {
             move.onEnd!(endCtx, reason);
@@ -228,8 +250,8 @@ export const linkAnchorAction = defineAction({
         },
         replay(params): void {
           if (!dropped) return;
-          const { path, scale } = dropped;
-          const target = targetOf(path, params, scale);
+          const { path, camera } = dropped;
+          const target = targetOf(path, params, camera);
           const ops = target ? linkOps(deps, path, anchor, target, params) : [];
           if (ops.length > 0) commitOps(deps, ops, LABEL);
           else dep.applyEdit(id, path, 'Edit anchors');
