@@ -89,9 +89,10 @@
 
 /* `width: 0` keeps the input's 20-character intrinsic width out of the track
    sizing — the sizer is what the column measures — and `min-width` then
-   stretches it back across whatever that came to. */
+   stretches it back across whatever that came to, padding included. */
 .fit .frame input {
   grid-area: 1 / 1;
+  box-sizing: border-box;
   width: 0;
   min-width: 100%;
 }
