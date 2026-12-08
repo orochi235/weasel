@@ -23,14 +23,14 @@ export function rule(): Motif<Record<string, never>> {
       const named = drawn(title) && (drawn(twisty) || drawn(inline));
       const titled = headed(heading) && (
         <Heading className={s.title} aria-labelledby={named ? titleId : undefined}>
-          <hr />
+          <span className={s.line} aria-hidden="true" />
           <span className={s.mid}>
             {ruleTwisty(fold.start)}
             {drawn(title) && <span id={titleId}>{title}</span>}
             {inline}
             {ruleTwisty(fold.end)}
           </span>
-          <hr />
+          <span className={s.line} aria-hidden="true" />
         </Heading>
       );
       return (

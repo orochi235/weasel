@@ -43,6 +43,17 @@ describe('MotifFrame heading parts', () => {
     expect(within(heading).getByRole('checkbox', { name: 'Glow on' })).toBeInTheDocument();
   });
 
+  it('rule: draws the lines either side of its title as decoration, not as separators in the heading', () => {
+    render(
+      <>
+        <MotifFrame title="Glow">x</MotifFrame>
+        <MotifFrame inline={<input type="checkbox" aria-label="Spread on" />}>y</MotifFrame>
+      </>,
+    );
+    expect(screen.getByRole('heading', { name: 'Glow' }).querySelector('hr')).toBeNull();
+    expect(screen.queryAllByRole('separator', { hidden: true })).toHaveLength(0);
+  });
+
   it('is a region on request, named by its title', () => {
     render(
       <MotifFrame title="Glow" role="region">

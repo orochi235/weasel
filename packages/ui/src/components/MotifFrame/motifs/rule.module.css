@@ -49,10 +49,9 @@
   color: var(--_s-title-color);
 }
 
-.title hr {
-  border: 0;
+/* Drawn lines rather than `hr`s: a heading holds only phrasing content, and the lines separate nothing. */
+.line {
   border-top: 1px solid var(--_s-border-color);
-  margin: 0;
 }
 
 /* The title and disclosure share the middle track so either reserves its rendered size. */

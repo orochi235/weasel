@@ -22,7 +22,7 @@ for (const mode of ['light', 'dark']) {
     );
     const frame = screen.getByRole('group', { name: 'Aqua' });
     const fill = getComputedStyle(frame).backgroundColor;
-    const rules = frame.querySelectorAll('h3 > hr');
+    const rules = frame.querySelectorAll('h3 > [aria-hidden="true"]');
     expect(rules).toHaveLength(2);
     for (const rule of rules) {
       expect(rule.getBoundingClientRect().width).toBeGreaterThan(0);
