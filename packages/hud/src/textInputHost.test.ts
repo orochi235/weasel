@@ -231,6 +231,22 @@ describe('the hidden text input', () => {
     expect(input().style.top).toBe('-60px');
   });
 
+  it('moves the input with the canvas when the canvas shifts without a scroll or a resize', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    try {
+      const e = editor();
+      hud.add(e.w);
+      hud.focus(e.w);
+      e.setEditing(true);
+      expect(input().style.top).toBe('40px');
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 60, 0, 0));
+      vi.advanceTimersToNextFrame();
+      expect(input().style.top).toBe('100px');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not pull focus in when the canvas does not hold it', () => {
     const e = editor();
     hud.add(e.w);

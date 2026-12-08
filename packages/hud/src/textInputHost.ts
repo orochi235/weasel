@@ -195,11 +195,26 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   };
 }
 
-/** Calls `place` while started whenever `element` may have moved in the viewport: a scroll, a resize, or its own resize. */
+/**
+ * Calls `place` while started whenever `element` may have moved in the viewport: a scroll, a resize, its own resize,
+ * or, read once a frame since no event reports it, a move with neither, as when content above it grows.
+ */
 function watchLayout(element: HTMLElement, place: () => void): { start(): void; stop(): void } {
   const win = element.ownerDocument.defaultView;
   let observer: ResizeObserver | null = null;
   let on = false;
+  let frame = 0;
+  let left = 0;
+  let top = 0;
+  const watchMoves = (): void => {
+    const r = element.getBoundingClientRect();
+    if (r.left !== left || r.top !== top) {
+      left = r.left;
+      top = r.top;
+      place();
+    }
+    if (on && win) frame = win.requestAnimationFrame(watchMoves);
+  };
   return {
     start() {
       if (on || !win) return;
@@ -210,10 +225,13 @@ function watchLayout(element: HTMLElement, place: () => void): { start(): void; 
         observer = new ResizeObserver(place);
         observer.observe(element);
       }
+      ({ left, top } = element.getBoundingClientRect());
+      if (typeof win.requestAnimationFrame === 'function') frame = win.requestAnimationFrame(watchMoves);
     },
     stop() {
       if (!on || !win) return;
       on = false;
+      win.cancelAnimationFrame(frame);
       win.removeEventListener('scroll', place, { capture: true });
       win.removeEventListener('resize', place);
       observer?.disconnect();
