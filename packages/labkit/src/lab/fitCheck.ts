@@ -52,17 +52,37 @@ function edgesOf(el: Element): Edges {
   return { top: r.top, left: r.left, bottom: r.bottom, right: r.right };
 }
 
-function clips(el: Element): boolean {
-  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
-  return !!style && (style.overflowX !== 'visible' || style.overflowY !== 'visible');
+interface Open {
+  x: boolean;
+  y: boolean;
 }
 
-/** `root`'s descendants with their edges, in document order. What a box that
- *  clips its overflow holds cannot reach past it, so its subtree is not walked. */
-function* descendants(root: Element): Iterable<{ item: Element; edges: Edges }> {
+/** Which axes of `el`'s overflow still reach past it, given which already did. */
+function openAfter(el: Element, open: Open): Open {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  if (!style) return open;
+  return { x: open.x && style.overflowX === 'visible', y: open.y && style.overflowY === 'visible' };
+}
+
+/** An edge on an axis clipped above the element cannot reach past any bound. */
+function edgesWithin(el: Element, open: Open): Edges {
+  const edges = edgesOf(el);
+  if (!open.x) edges.right = Number.NEGATIVE_INFINITY;
+  if (!open.y) edges.bottom = Number.NEGATIVE_INFINITY;
+  return edges;
+}
+
+/** `root`'s descendants with their edges, in document order. A box that clips its
+ *  overflow on an axis holds what it contains on that axis, so their edges on it do
+ *  not count, and a subtree clipped on both axes is not walked. */
+function* descendants(
+  root: Element,
+  open: Open = { x: true, y: true },
+): Iterable<{ item: Element; edges: Edges }> {
   for (const el of root.children) {
-    yield { item: el, edges: edgesOf(el) };
-    if (!clips(el)) yield* descendants(el);
+    yield { item: el, edges: edgesWithin(el, open) };
+    const inner = openAfter(el, open);
+    if (inner.x || inner.y) yield* descendants(el, inner);
   }
 }
 

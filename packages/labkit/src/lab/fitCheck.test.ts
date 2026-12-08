@@ -167,4 +167,16 @@ describe('explainLabScroll', () => {
       "the page scrolls: div.lk-lab reaches 300px past the lab's box (y)",
     );
   });
+
+  it('names what reaches past a box that clips only the other axis', () => {
+    const { lab, shell } = shellOverflowingBy6(document);
+    const wrap = child(document, shell, 'wrap', { rect: { bottom: 500 } });
+    wrap.style.overflowX = 'hidden';
+    wrap.style.overflowY = 'visible';
+    child(document, wrap, 'tall', { rect: { bottom: 606, right: 900 } });
+    expect(explainLabScroll(lab, shell)).toBe(
+      '.lk-shell-body scrolls: div.tall reaches 6px past it (y)',
+    );
+    lab.remove();
+  });
 });
