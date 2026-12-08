@@ -33,7 +33,7 @@ export function resolveTicks(
     values = settings.values.filter((v) => v >= lo - eps && v <= hi + eps);
     const gaps = values.slice(1).map((v, i) => v - values[i]);
     const even = gaps.length > 0 && gaps.every((g) => Math.abs(g - gaps[0]) <= Math.abs(gaps[0]) * 1e-9);
-    ctx = { decimals: tickDecimals(values), step: even ? gaps[0] : 0 };
+    ctx = { decimals: tickDecimals(values), step: even ? Math.abs(gaps[0]) : 0 };
   } else {
     const set = linearScale({ domain: range, range: [0, pixels] }).spacedTicks({
       minSpacing: settings.minSpacing ?? TICK_SPACING_PX[axis],

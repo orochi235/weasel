@@ -233,6 +233,12 @@ describe('Plot2D — ticks', () => {
     expect(labels(text.container, 'y').length).toBeGreaterThan(0);
   });
 
+  it('hands the formatter the distance between descending given values as a positive step', () => {
+    const format = vi.fn((v: number) => String(v));
+    render(<Plot2D width={200} height={100} xRange={[20, 0]} xTicks={{ values: [20, 10, 0], format }} />);
+    expect(format).toHaveBeenCalledWith(10, expect.objectContaining({ step: 10 }));
+  });
+
   it('draws given values inside the range as given', () => {
     const { container } = render(
       <Plot2D width={200} height={100} xRange={[0, 10]} xTicks={{ values: [-1, 0, 2.5, 10, 11] }} />,
