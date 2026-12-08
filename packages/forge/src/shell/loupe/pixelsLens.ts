@@ -162,7 +162,7 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     }
     // The last image stays up, and nothing is said over it, until the new one arrives.
     say(null);
-    if (wanted?.key === key && (pending !== null || timer !== undefined)) return;
+    if (wanted?.key === key && pending !== null) return;
     pending = null;
     wanted = { key, payload };
     schedule();
