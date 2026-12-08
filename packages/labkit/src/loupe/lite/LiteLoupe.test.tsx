@@ -240,4 +240,3 @@ describe('<LiteLoupe>', () => {
     expect(b.getAttribute('data-wzl-mode')).toBe('dark');
   });
 });
-

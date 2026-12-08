@@ -10,7 +10,11 @@ export interface LiteTheme {
 function clips(el: Element): boolean {
   const cs = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
   const overflow = (v: string | undefined) => v !== undefined && v !== '' && v !== 'visible';
-  return /paint|strict|content/.test(cs.contain ?? '') || overflow(cs.overflowX) || overflow(cs.overflowY);
+  return (
+    /paint|strict|content/.test(cs.contain ?? '') ||
+    overflow(cs.overflowX) ||
+    overflow(cs.overflowY)
+  );
 }
 
 /** The nearest portal host around `host` that does not clip, or null when only the body is left. */

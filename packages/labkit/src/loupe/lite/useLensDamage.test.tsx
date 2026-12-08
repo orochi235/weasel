@@ -127,9 +127,7 @@ describe('a hollow loupe unmounted from a surface that stays', () => {
     function Page({ shown }: { shown: boolean }) {
       return (
         <Surface>
-          <div data-testid="page">
-            {shown && <LiteLoupe hollow enabled />}
-          </div>
+          <div data-testid="page">{shown && <LiteLoupe hollow enabled />}</div>
         </Surface>
       );
     }

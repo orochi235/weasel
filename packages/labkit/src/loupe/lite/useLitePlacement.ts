@@ -20,6 +20,8 @@ export interface LitePlacement {
    *  the size the host shows it, under an ancestor scale the host and the portal do not share. */
   scale: LoupePoint;
   dpr: number;
+  /** The theme the bubble carries when seated past its host's themed ancestor, which clipped it. */
+  theme: LiteTheme | null;
 }
 
 /** `p`, a point in `host`'s own px, in client px. */
@@ -52,7 +54,10 @@ function placementOf(
     // The bubble is positioned absolutely in the body: from inside its border, in its scrolled content.
     const box = layoutBoxOf(body);
     const [x, y] = clientToCanvasRect(box, client.x, client.y);
-    const aim = { x: x - body.clientLeft + body.scrollLeft, y: y - body.clientTop + body.scrollTop };
+    const aim = {
+      x: x - body.clientLeft + body.scrollLeft,
+      y: y - body.clientTop + body.scrollTop,
+    };
     return {
       into: body,
       fixed: false,
