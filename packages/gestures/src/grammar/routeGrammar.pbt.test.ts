@@ -18,7 +18,7 @@ const RUNS = 300;
 const charsOf = (chars: string, max: number): fc.Arbitrary<string> =>
   fc.string({ unit: fc.constantFrom(...chars), minLength: 1, maxLength: max });
 
-const toolId = charsOf('abrz09-_.() =>+?/', 6)
+const toolId = charsOf('abrz09-_.() =>+?/:', 6)
   .filter((s) => s === s.trim() && !RESERVED_ID_NAMES.has(s) && !RESERVED_ID_PREFIXES.has(s[0]!));
 const atom: fc.Arbitrary<PhaseAtom> = fc.record({
   channel: fc.oneof(fc.constantFrom('&', '*'), toolId),
