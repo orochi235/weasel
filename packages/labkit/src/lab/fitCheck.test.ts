@@ -179,4 +179,23 @@ describe('explainLabScroll', () => {
     );
     lab.remove();
   });
+
+  it('does not blame the lab for a long host page’s scroll', () => {
+    const other = document.implementation.createHTMLDocument('host');
+    const lab = other.createElement('div');
+    lab.className = 'lk-lab';
+    other.body.appendChild(lab);
+    place(lab, { rect: { bottom: 300, right: 400 } });
+    const shell = child(other, lab, 'lk-shell-body', {
+      rect: { bottom: 300, right: 400 },
+      client: { height: 300, width: 400 },
+      scroll: { height: 300, width: 400 },
+    });
+    child(other, shell, 'decoration', { rect: { bottom: 320, right: 420 } });
+    place(other.scrollingElement ?? other.documentElement, {
+      client: { height: 600, width: 1000 },
+      scroll: { height: 2000, width: 1000 },
+    });
+    expect(explainLabScroll(lab, shell)).toBeNull();
+  });
 });

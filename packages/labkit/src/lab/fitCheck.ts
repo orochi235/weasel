@@ -91,15 +91,17 @@ function* candidates(root: Element): Iterable<{ item: Element; edges: Edges }> {
   yield* descendants(root);
 }
 
-function overflows(el: Element): boolean {
-  return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+/** The axes on which `el` scrolls. */
+function overflowsOn(el: Element): Open {
+  return { x: el.scrollWidth > el.clientWidth + 1, y: el.scrollHeight > el.clientHeight + 1 };
 }
 
-/** Why a mounted lab scrolls, or null when it fits. The document only counts
- *  when the lab is what reaches past the viewport, so a lab embedded in a long
- *  page does not report the page's own scroll. */
+/** Why a mounted lab scrolls, or null when it fits, naming a box only on an axis
+ *  that scrolls. The document only counts when the lab is what reaches past the
+ *  viewport, so a lab embedded in a long page does not report the page's own scroll. */
 export function explainLabScroll(lab: Element, shellBody: Element): string | null {
-  if (overflows(shellBody)) {
+  const shellOver = overflowsOn(shellBody);
+  if (shellOver.x || shellOver.y) {
     const r = shellBody.getBoundingClientRect();
     // Where the padding box would sit unscrolled, since its descendants' rects move with the scroll.
     const top = r.top + shellBody.clientTop - shellBody.scrollTop;
@@ -107,8 +109,8 @@ export function explainLabScroll(lab: Element, shellBody: Element): string | nul
     const bound = {
       top,
       left,
-      bottom: top + shellBody.clientHeight,
-      right: left + shellBody.clientWidth,
+      bottom: shellOver.y ? top + shellBody.clientHeight : Number.POSITIVE_INFINITY,
+      right: shellOver.x ? left + shellBody.clientWidth : Number.POSITIVE_INFINITY,
     };
     const hit = findOvershoot(bound, descendants(shellBody));
     return hit
@@ -117,13 +119,20 @@ export function explainLabScroll(lab: Element, shellBody: Element): string | nul
   }
 
   const doc = lab.ownerDocument.scrollingElement ?? lab.ownerDocument.documentElement;
-  if (!overflows(doc)) return null;
+  const over = overflowsOn(doc);
+  if (!over.x && !over.y) return null;
+  // A box counts on an axis only where the page scrolls on it, and only past both the
+  // lab's box and the page's first screen, so a long host page's own scroll is not the lab's.
   const r = lab.getBoundingClientRect();
   const bound = {
     top: r.top,
     left: r.left,
-    bottom: r.top + Math.min(r.height, doc.clientHeight),
-    right: r.left + Math.min(r.width, doc.clientWidth),
+    bottom: over.y
+      ? Math.max(r.top + Math.min(r.height, doc.clientHeight), doc.clientHeight - doc.scrollTop)
+      : Number.POSITIVE_INFINITY,
+    right: over.x
+      ? Math.max(r.left + Math.min(r.width, doc.clientWidth), doc.clientWidth - doc.scrollLeft)
+      : Number.POSITIVE_INFINITY,
   };
   const hit = findOvershoot(bound, candidates(lab));
   return hit
