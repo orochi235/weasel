@@ -75,9 +75,10 @@ export function PropertyField<T extends string = string>(props: PropertyFieldPro
   const id = useId();
   // Internally a field's option type is erased to `string`: nothing below
   // reads it, and the caller's `onChange` still receives its own `T`.
-  // The control takes its id and name from the row, which is its field.
-  const control = { ...field, className: controlClassName } as unknown as PropertyControlProps;
-  const shape = rowShape(control);
+  // The control takes its name from the row, which is its field, unless it has a `name` of its own. The id is
+  // handed over outright: a control that names itself takes no id from its field, and the row's label points at it.
+  const shape = rowShape(field as unknown as PropertyControlProps);
+  const control = { ...field, ...(shape.group ? {} : { id }), className: controlClassName } as unknown as PropertyControlProps;
 
   const row = {
     label,
