@@ -39,14 +39,21 @@ describe('weighScope', () => {
     expect(weighScope(byMode(4, 8), selectionWeights({ [MODE]: 'light' }), 0)).toEqual([{ value: 8, weight: 1 }]);
   });
 
-  it('multiplies weights down a nested scope, and gives an unsplit side its whole share', () => {
+  it('multiplies weights down a nested scope, gives an unsplit side its whole share, and scales the heaviest to 1', () => {
     const value = byMode(byDensity(4, 8), 6);
     const weights = { [MODE]: { dark: 0.5, light: 0.5 }, [DENSITY]: { compact: 0.5, roomy: 0.5 } };
     expect(weighScope(value, weights, 0)).toEqual([
-      { value: 4, weight: 0.25 },
-      { value: 8, weight: 0.25 },
-      { value: 6, weight: 0.5 },
+      { value: 4, weight: 0.5 },
+      { value: 8, weight: 0.5 },
+      { value: 6, weight: 1 },
     ]);
+  });
+
+  it('keeps finite weights apart where their product would overflow', () => {
+    const weights = { [MODE]: { dark: 1e200 }, [DENSITY]: { compact: 1e200, roomy: 2e200 } };
+    const members = weighScope(byMode(byDensity(0, 100), 6), weights, 0);
+    expect(members[0]!.weight).toBeCloseTo(0.5, 12);
+    expect(members[1]!.weight).toBe(1);
   });
 
   it('reads an option the scope has no member for as the absent value', () => {
