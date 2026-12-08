@@ -32,7 +32,8 @@ function step(
     if (!isPlainArray(a) || !isPlainArray(b) || a.length !== b.length) return false;
     if (!enter(pairs, a, b)) return true;
     if (!sameKeys(a, b, extraKeysOf, opts, todo)) return false;
-    for (let i = a.length - 1; i >= 0; i--) todo.push([own(a, String(i)), own(b, String(i))]);
+    // Only indices either side holds: a position neither holds reads as `undefined` on both, so a sparse array costs its entries, not its length.
+    for (const k of new Set([...indicesOf(a), ...indicesOf(b)])) todo.push([own(a, k), own(b, k)]);
     return true;
   }
   if (!isPlainObject(a) || !isPlainObject(b)) return false;
@@ -74,6 +75,11 @@ function keysOf(o: object): Key[] {
 /** An array's own enumerable keys other than its indices. */
 function extraKeysOf(o: object): Key[] {
   return keysOf(o).filter((k) => typeof k === 'symbol' || !isIndex(k));
+}
+
+/** An array's own enumerable indices. */
+function indicesOf(o: object): string[] {
+  return Object.keys(o).filter(isIndex);
 }
 
 function isIndex(k: string): boolean {

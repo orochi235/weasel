@@ -154,6 +154,24 @@ function untake<V>(
   if (live) store.release(id, live);
 }
 
+/** Frees a released id's place in `since` on the next tick unless `holds` it again by then. Only the latest release of
+ *  an id frees it, so an earlier one's cleanup never drops a place a later one reserved. */
+function createFreeing(since: Map<string, number>, holds: (id: string) => boolean) {
+  const latest = new Map<string, object>();
+  return {
+    free(id: string): void {
+      const mine = {};
+      latest.set(id, mine);
+      queueMicrotask(() => {
+        if (latest.get(id) !== mine) return;
+        latest.delete(id);
+        if (!holds(id)) since.delete(id);
+      });
+    },
+    clear(): void { latest.clear(); },
+  };
+}
+
 /** Bring `seen` up to the ids `parent` resolves: drop the gone, and order the new after everything so far. */
 function see(parent: Reflection<unknown>, seen: Map<string, number>): void {
   const ids = new Set(parent.entries().map((e) => e.key));
@@ -168,9 +186,18 @@ function earlier(a: number | undefined, b: number | undefined): number | undefin
 /** A registry's own listeners, so subscribing to it never shares a subscription a listener holds on its store or
  *  its parent; it hears the store and the parent only while it has listeners, and calls `beforeParent` before
  *  passing on a change of the parent. */
-function createChanges(store: Reflection<unknown>, parent: Reflection<unknown> | null, beforeParent: () => void) {
+function createChanges(
+  store: Reflection<unknown>, parent: Reflection<unknown> | null, beforeParent: () => void, getVersion: () => number,
+) {
   const changes = createEmitter();
-  const notify = (): void => { changes.emit(); };
+  /** The version listeners last heard, so a change the store and the parent both announce reaches them once. */
+  let heard = -1;
+  const notify = (): void => {
+    const version = getVersion();
+    if (version === heard) return;
+    heard = version;
+    changes.emit();
+  };
   let offUpstream: (() => void) | null = null;
   const subscribe = (listener: () => void): (() => void) => {
     if (changes.size === 0) {
@@ -199,6 +226,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
   const held = new Map<string, Holding>();
   /** When this registry's store came to hold each id it holds. */
   const since = new Map<string, number>();
+  const freeing = createFreeing(since, (id) => held.has(id));
   const knownOrder = parent ? orderOfRegistry.get(parent) : undefined;
   const foreignParent = parent !== null && knownOrder === undefined;
   /** For a parent this module did not make, which keeps no order to read: when this registry first saw each id. */
@@ -211,7 +239,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     return earlier(mine, parentOrder?.(id));
   };
   let cached: { version: number; entries: readonly ReflectedEntry<V>[] } | null = null;
-  const { notify, subscribe } = createChanges(store, parent, () => { leans?.settle(); });
+  const { notify, subscribe } = createChanges(store, parent, () => { leans?.settle(); }, () => getVersion());
   const leans = parent ? createLeans(parent, same, {
     take(id, lean) {
       held.set(id, lean.holding);
@@ -246,9 +274,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       held.delete(id);
       const live = store.stack(id).at(-1);
       if (live) store.release(id, live);
-      queueMicrotask(() => {
-        if (!held.has(id)) since.delete(id);
-      });
+      freeing.free(id);
     };
   }
 
@@ -286,16 +312,19 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
         return createRelease(id, lean.holding);
       }
       if (have !== undefined && !same(have, value) && !opts.replace) throw new ExtensionConflictError(kind, id);
+      if (foreignParent) seeParent();
+      // An id already resolved keeps the place it has, so the parent dropping it later moves nothing.
+      const place = orderOf(id);
       const next: Holding = { token: {}, count: 1 };
       held.set(id, next);
       leans?.drop(id);
-      if (foreignParent) seeParent();
-      if (!since.has(id)) since.set(id, nextOrder++);
+      if (!since.has(id)) since.set(id, place ?? nextOrder++);
       store.set(id, value, opts.source !== undefined ? { source: opts.source } : undefined);
       return createRelease(id, next);
     },
     clear() {
       held.clear();
+      freeing.clear();
       const leaned = leans?.clear() ?? false;
       since.clear();
       const version = store.getVersion();

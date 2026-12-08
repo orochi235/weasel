@@ -2,7 +2,8 @@
 export const LONGEST_TIMER_MS = 2 ** 31 - 1;
 
 /** Run `fn` once `ms` have passed, as `setTimeout` would, but waiting out an `ms` longer than one timer holds rather
- *  than firing at once, and never for an infinite `ms`. Answers what cancels it. */
+ *  than firing at once, and never for an `ms` of `Infinity`. A negative `ms`, `-Infinity` included, is no wait, as
+ *  for `setTimeout`. Answers what cancels it. */
 export function after(ms: number, fn: () => void): () => void {
   if (ms === Infinity) return () => {};
   let timer: ReturnType<typeof setTimeout>;

@@ -70,7 +70,7 @@ export interface PushOptions extends RegisterOptions {
   /** The tier the registrant joins. A key's registrants stack by rank, then by
    *  age: a newer registrant goes over every one of its rank or lower and under
    *  every one ranked higher, so an override tier can stay live over registrants
-   *  that arrive after it. Default 0. */
+   *  that arrive after it. Default 0. `NaN`, which orders against no rank, throws a `RangeError`. */
   rank?: number;
   /** An engine default, meant to be replaced. Pushing over a registrant of the
    *  same rank that is not a fallback, holding a different value, is a clash, warned of once in development;
@@ -118,6 +118,7 @@ export interface Reflectable<V, K = string> extends Reflection<V, K> {
 const NONE: readonly never[] = Object.freeze([]);
 
 function registrantOf<V>(value: V, options: PushOptions | undefined): Registrant<V> {
+  if (Number.isNaN(options?.rank)) throw new RangeError('weasel: a registrant\'s rank cannot be NaN, which no other rank orders against');
   const registrant: { value: V; source: string | undefined; rank?: number; fallback?: true } = { value, source: options?.source };
   if (options?.rank !== undefined) registrant.rank = options.rank;
   if (options?.fallback) registrant.fallback = true;
@@ -134,21 +135,33 @@ function createClashWarnings<K, V>(name: string | undefined) {
   const warned = new Map<K, Set<string>>();
   const named = (r: Registrant<V>) => (r.source === undefined ? 'an unnamed registrant' : `"${r.source}"`);
   return {
-    warn(key: K, under: Registrant<V>, over: Registrant<V>, live: boolean): void {
+    /** `above` is how many registrants rank over `over`. */
+    warn(key: K, under: Registrant<V>, over: Registrant<V>, above: number): void {
       const pair = JSON.stringify([under.source ?? null, over.source ?? null]);
       const seen = warned.get(key) ?? new Set<string>();
       if (seen.has(pair)) return;
       warned.set(key, seen.add(pair));
       if (seen.size > CLASH_PAIRS_KEPT) seen.delete(seen.values().next().value!);
       console.warn(
-        `${prefix}: ${named(over)} registered "${String(key)}" over ${named(under)}, which is not an engine default. ` +
-        (live ? 'The newer one is live' : 'The newer one is under a higher-ranked registrant, and goes live over it once that one is released') +
+        `${prefix}: ${named(over)} registered "${keyText(key)}" over ${named(under)}, which is not an engine default. ` +
+        (above === 0 ? 'The newer one is live'
+          : above === 1 ? 'The newer one is under a higher-ranked registrant, and goes live over it once that one is released'
+            : `The newer one is under ${above} higher-ranked registrants, and goes live once all of them are released`) +
         '; release one, or push the override at a higher rank.',
       );
     },
     forget: (key: K) => { warned.delete(key); },
     clear: () => { warned.clear(); },
   };
+}
+
+/** `key` as a warning names it; a key no `String` call can spell, such as an object with no prototype, by its type. */
+function keyText(key: unknown): string {
+  try {
+    return String(key);
+  } catch {
+    return `<${typeof key}>`;
+  }
 }
 
 /** Every key's live registrant and what it shadows, skipping keys only holding their place. */
@@ -242,7 +255,7 @@ export function createReflectable<V, K = string>(options?: ReflectableOptions): 
       let at = stack.length;
       while (at > 0 && (stack[at - 1]!.rank ?? 0) > rank) at--;
       const under = stack[at - 1];
-      if (under && !layered && !under.fallback && under.value !== value && (under.rank ?? 0) === rank && isDev()) clashes.warn(key, under, registrant, at === stack.length);
+      if (under && !layered && !under.fallback && under.value !== value && (under.rank ?? 0) === rank && isDev()) clashes.warn(key, under, registrant, stack.length - at);
       stacks.set(key, Object.freeze([...stack.slice(0, at), registrant, ...stack.slice(at)]));
       changed();
       return () => {

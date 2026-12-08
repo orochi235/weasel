@@ -82,6 +82,62 @@
    "at": "2026-11-26T17:37:50.976Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.24534060000000002,
+   "minutes": 0.5319833333333334,
+   "at": "2026-12-08T00:22:09.025Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4977374,
+   "minutes": 2.5671666666666666,
+   "at": "2026-12-08T00:24:44.487Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 17
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.47421300000000005,
+   "minutes": 3.1114166666666665,
+   "at": "2026-12-08T00:27:53.057Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 15
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.42893819999999994,
+   "minutes": 2.4124999999999996,
+   "at": "2026-12-08T00:30:25.344Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4640362,
+   "minutes": 2.528166666666667,
+   "at": "2026-12-08T00:32:59.225Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
   }
  ],
  "defects": [
@@ -95,13 +151,20 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     8,
+     9,
+     10
     ]
-   }
+   },
+   "size": "function"
   },
   {
    "id": "D2",
@@ -129,23 +192,31 @@
    "id": "D3",
    "claim": "A child registry's entries() keeps a stale order when a release and re-register in the same tick turn its own copy into a lean",
    "where": "packages/registry/src/extensionRegistry.ts:255 (register, lean branch) and :213 (entries cache)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "child registers `a` = V before the parent does (child `since` = 1); the parent later registers `a` = V (parent order 5). A React effect in the child re-runs: its release drops the own copy (store emits; a `useSyncExternalStore` listener reads `entries()` and caches it at version N, with `a` inherited and sorted at the parent's order 5), then in the same tick it re-registers V, which finds the parent's V and adds a lean whose `order` is the still-held `since` 1. Adding a lean changes nothing `getVersion` counts, so `entries()` keeps returning the version-N array with `a` at position 5, and `a` jumps back to position 1 only on the next unrelated change. The same happens in reverse when the lean is released (order goes back to the parent's with no version step). `orderOf` depends on `leans`, but the cache key does not.",
    "fix": [
     "packages/registry/src/extensionRegistry.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "cache keyed on store+parent version, ignores lean order changes",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
     3,
-    4
+    4,
+    7,
+    8,
+    10
    ],
    "sources": {
     "claude": [
      3,
      4
+    ],
+    "codex": [
+     7,
+     8,
+     10
     ]
    }
   },
@@ -207,11 +278,15 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    10
    ],
    "sources": {
     "claude": [
      5
+    ],
+    "codex": [
+     10
     ]
    }
   },
@@ -226,17 +301,568 @@
    ],
    "size": "function",
    "cause": "no guard against re-entry between has() and set()",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    7,
+    10
    ],
    "sources": {
     "claude": [
      5
+    ],
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Strict deepEqual treats an array hole as equal to an explicit undefined entry, because array indices are left out of the key-presence comparison",
+   "where": "packages/registry/src/deepEqual.ts:34 (step)",
+   "severity": "medium",
+   "scenario": "Comparing [ , 1] with [undefined, 1] under strict comparison returns equal, so a caller using it to suppress updates misses the structural change",
+   "fix": [
+    "packages/registry/src/deepEqual.ts"
+   ],
+   "size": "function",
+   "cause": "array indices excluded from key-presence check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Comparing sparse arrays takes time proportional to their length even when they hold no entries",
+   "where": "packages/registry/src/deepEqual.ts:35 (step)",
+   "severity": "medium",
+   "scenario": "Compare two distinct arrays constructed with Array(2 ** 32 - 1). Neither contains an enumerable key, but comparison tries to allocate billions of work items before it can return true.",
+   "size": "function",
+   "cause": "every array position is queued",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Subscribing the same listener to a key repeatedly piles up cleanup closures for that one listener",
+   "where": "packages/registry/src/emitter.ts:89 (createKeyedEmitter)",
+   "severity": "medium",
+   "scenario": "Repeatedly attach the same stable callback to one key, relying on listener deduplication and retaining only the latest unsubscribe. Size stays at one while offs retains another closure per call for as long as the key stays live.",
+   "size": "function",
+   "cause": "cleanup set uses unsubscribe identity instead of subscription identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A cached snapshot keeps removed registrants alive after clear",
+   "where": "packages/registry/src/reflectable.ts:190 (changed)",
+   "severity": "medium",
+   "scenario": "Populate a long-lived registry with document-owned values, read entries once, then clear it on document teardown. The cached snapshot still holds all the cleared values and their shadowed registrants until someone next calls entries, even when the registry is never reflected again.",
+   "size": "design",
+   "cause": "writes invalidate the revision without releasing the old snapshot",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/registry/src/extensionRegistry.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A NaN rank stops later higher-ranked values from reaching their proper tier",
+   "where": "packages/registry/src/reflectable.ts:243 (push)",
+   "severity": "low",
+   "scenario": "Push ranks 10, NaN, then 0 for one key, as can happen when a configurable rank is computed from an invalid number. NaN makes the insertion test false on both pushes, leaving rank 0 live above rank 10. An invalid rank should be rejected or normalized before it can break the stack ordering.",
+   "size": "function",
+   "cause": "non-orderable rank enters the ordered stack",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "During a parent clear, a child listener can see held ids missing",
+   "where": "packages/registry/src/extensionRegistry.ts:106 (settle)",
+   "severity": "medium",
+   "scenario": "Register x and y in a parent, hold both through it in a child, subscribe to the child, then clear the parent. The first takeover emits synchronously while the second ID still has no own copy and no live parent entry. A child listener sees y absent even though the child holds it throughout the operation.",
+   "size": "design",
+   "cause": "each takeover publishes before all affected holds settle",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Re-registering while a takeover is being reversed loses the new child's hold",
+   "where": "packages/registry/src/extensionRegistry.ts:116 (relean)",
+   "severity": "medium",
+   "scenario": "A child holds x through its parent. Release and re-register x with the same value on the parent in one tick. When the child's own reflection notifies that the temporary copy is removed, register x on the child again from the listener. That call installs a new lean because the old one is absent from both holding maps. Reversal then overwrites the new lean. Releasing the original child hold leaves no lean even though the new hold remains, so a later parent release drops x too early.",
+   "size": "function",
+   "cause": "reversal publishes before restoring the holding token",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "When a wrapped parent reacquires an id, the id keeps its obsolete order",
+   "where": "packages/registry/src/extensionRegistry.ts:151 (see)",
+   "severity": "low",
+   "scenario": "Use a forwarding parent wrapper as in the registry tests. Register parent x then child y, and read the child's entries. Release x, let the tick pass, then register x again without any intervening child read. Child entries still order x before y because the old sighting was never cleared. With a direct parent, the same sequence orders y before x.",
+   "size": "design",
+   "cause": "foreign parent history is inferred from occasional snapshots",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The merged entries cache keeps cleared extension values alive",
+   "where": "packages/registry/src/extensionRegistry.ts:226 (entries)",
+   "severity": "medium",
+   "scenario": "Reflect a long-lived child extension registry once, then remove the inherited or own entries during teardown. Even if the underlying reflection drops all its references, the child's merged entries cache holds the previous registrants until the next entries read.",
+   "size": "design",
+   "cause": "merged snapshot is invalidated only by a later read",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Uppercase German queries miss labels containing sharp S",
+   "where": "packages/registry/src/match.ts:33 (foldText)",
+   "severity": "medium",
+   "scenario": "Searching for STRASSE does not find a label or tag named Straße. These are common uppercase and mixed-case forms of the same word, but lowercasing preserves ß and leaves SS as ss.",
+   "size": "function",
+   "cause": "lowercase mapping lacks full case folding",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A delay of negative infinity runs the callback immediately",
+   "where": "packages/registry/src/after.ts:7 (after)",
+   "severity": "low",
+   "scenario": "Pass -Infinity as a computed delay. The documented infinite-delay behavior is to never fire, but only positive infinity is intercepted and the timer receives -Infinity as its delay.",
+   "size": "line",
+   "cause": "infinity guard covers one sign",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "One takeover calls child subscribers twice at the same version",
+   "where": "packages/registry/src/extensionRegistry.ts:238 (subscribe)",
+   "severity": "low",
+   "scenario": "Subscribe to a child holding x through its parent, then release parent x. Taking x over emits from the child's store. The parent listener also calls notify, so the child subscriber sees two calls with the same resolved entries and version for the one transition.",
+   "size": "function",
+   "cause": "parent and own-store notifications publish the same settled state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An override can move an id that stays resolved throughout, when the parent releases it",
+   "where": "packages/registry/src/extensionRegistry.ts:269 (register)",
+   "severity": "low",
+   "scenario": "Register x in a parent, y in its child, then override x in the child. Child order starts as x then y. Releasing parent x moves the child's x after y although the ID stays present and its live registration stays the same.",
+   "size": "function",
+   "cause": "a local override records a new timestamp for an already resolved ID",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Sparse tags end a query before it reaches later tags",
+   "where": "packages/registry/src/match.ts:26 (matchQuery)",
+   "severity": "low",
+   "scenario": "Allocate a two-element string array and assign only index 1 to 'boolean'. Querying for 'bool' with no matching text throws because find visits the empty slot and foldText receives undefined. The same entry can answer a tag lookup through hasTag.",
+   "size": "line",
+   "cause": "find visits holes and the predicate assumes a string",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "On a large valid document, the mutation generator can exceed the argument limit",
+   "where": "packages/registry/src/testing/hostile.fixture.ts:85 (mutated)",
+   "severity": "low",
+   "scenario": "Give the fixture an arbitrary producing a flat JSON array with 200,000 entries. Path collection succeeds, but constantFrom receives more than 200,000 separate arguments and throws on Node instead of choosing one path. Nested wide arrays can hit the same limit earlier when pathsOf spreads a child's path list into push.",
+   "size": "function",
+   "cause": "unbounded path lists are spread into calls",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Array equality compares non-enumerable index properties, unlike the enumerable-only comparison used for objects",
+   "where": "packages/registry/src/deepEqual.ts:35 (step)",
+   "severity": "medium",
+   "scenario": "Set index 0 of a length-one array with Object.defineProperty and leave it non-enumerable. Compare that array with Array(1). A hidden value of 42 makes the comparison return false even though the arrays have the same length and no own enumerable keys. An inherited index likewise leaks into a hole instead of the hole reading as undefined.",
+   "size": "function",
+   "cause": "array indices bypass own-key comparison",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "setOwn can throw when assigning to a writable own property in an otherwise valid assignment",
+   "where": "packages/registry/src/setOwn.ts:4 (setOwn)",
+   "severity": "low",
+   "scenario": "Call setOwn(Object.seal({ x: 1 }), 'x', 2). The existing own property is writable, but requesting configurable: true throws a TypeError instead of assigning 2 to the sealed record.",
+   "size": "function",
+   "cause": "existing own descriptor redefined with creation flags",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The shadowed-registrant warning tells the user to release the wrong thing",
+   "where": "packages/registry/src/reflectable.ts:145 (warn)",
+   "severity": "low",
+   "scenario": "Push two overrides at ranks 10 and 20, then push two different values at rank 0. The warning says the newest value goes live once the higher-ranked registrant is released, but releasing either one of the overrides alone leaves the other live.",
+   "size": "line",
+   "cause": "warning assumes at most one higher-ranked registrant",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "hasOwnKey's type guard narrows a numeric own key to string, which does not match its real type",
+   "where": "packages/registry/src/getOwn.ts:9 (hasOwnKey)",
+   "severity": "low",
+   "scenario": "For a table typed as { 0: string }, pass the string '0' from Object.keys into hasOwnKey. It returns true and narrows the key to numeric literal 0, though the runtime value remains a string. Passing it on to a Map keyed by 0 or using numeric addition then gives a different result than the narrowed type promises.",
+   "size": "design",
+   "cause": "JavaScript property-key coercion ignored by predicate type",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The hostile-input mutation generator can return the original value unchanged, so the test case is not actually mutated",
+   "where": "packages/registry/src/testing/hostile.fixture.ts:85 (mutated)",
+   "severity": "low",
+   "scenario": "Generate a mutation of { data: null }. The generator can pick the data path and retype it to null, sending the original valid input to a property expecting inputs with a changed field.",
+   "size": "function",
+   "cause": "replacement generated independently of the selected value",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A parent subscriber can call get and find a child-held id missing, because the child's takeover has not run yet",
+   "where": "packages/registry/src/extensionRegistry.ts:197 (createExtensionRegistry.get)",
+   "severity": "medium",
+   "scenario": "A host subscribes to the parent and reads child.get('x') in its listener. Later it registers the same x in both registries. On releasing the parent registration, the older parent listener runs before the child's takeover listener and reads undefined even though the child still owns a live hold. The child's has and entries likewise can report x absent at this point.",
+   "size": "design",
+   "cause": "child lookup depends on notification order to settle inherited holds",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "escapeText's documentation describes a carriage-return change that its output prevents",
+   "where": "packages/registry/src/xmlEscape.ts:33 (escapeText)",
+   "severity": "low",
+   "scenario": "Serialize \"a\\rb\" with escapeText and parse it as XML text → the emitted character reference &#13; preserves the carriage return, while the function comment says it is read back as a newline.",
+   "size": "line",
+   "cause": "comment describes literal XML line ending normalization while output uses a character reference",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An earlier release can erase the order a later release reserved",
+   "where": "packages/registry/src/extensionRegistry.ts:213 (createRelease)",
+   "severity": "low",
+   "scenario": "In a child registry, register x then y. Release x, immediately re-register x, queue a microtask to register x again, then release the second registration. The first release's cleanup sees x absent and deletes since before the queued registration, even though the second release's own cleanup has not run yet. The child now reports y before x while child.own still reports x before y.",
+   "size": "function",
+   "cause": "delayed cleanup checks whether an ID is live without checking which release reserved its place",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Formatting the clash warning can throw, which stops an otherwise valid registration",
+   "where": "packages/registry/src/reflectable.ts:144 (createClashWarnings.warn)",
+   "severity": "low",
+   "scenario": "Use an Object.create(null) object as a key in a reflectable and push two distinct values at the default rank. In development, String(key) throws on the clash, preventing the second value from registering. The same key works in production, and the warning should leave the stack behavior intact.",
+   "size": "function",
+   "cause": "diagnostics assume every generic key can be converted to a string",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A dictionary (null-prototype) prototype makes objects that inherit from it pass as plain objects",
+   "where": "packages/registry/src/isPlainObject.ts:7 (isPlainPrototype)",
+   "severity": "low",
+   "scenario": "Use a null-prototype dictionary containing ordinary data entries named hasOwnProperty and isPrototypeOf as a prototype. Objects inheriting from that dictionary are classified as plain, so deepEqual can compare a pair of distinct inheriting objects as equal even when their inherited defaults differ. The prototype test should reject these dictionaries.",
+   "size": "function",
+   "cause": "foreign prototype heuristic checks key presence alone",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
  ],
- "lines": 1390
+ "lines": 1390,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "to": "621026d0f0a27ff3169cc87ec91a04d4b5840022",
+   "changed": true
+  }
+ ],
+ "reviewAt": "621026d0f0a27ff3169cc87ec91a04d4b5840022"
 }
