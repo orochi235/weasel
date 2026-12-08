@@ -116,6 +116,17 @@ describe('titlebar', () => {
     expect(getComputedStyle(titleOf('Display')).backgroundColor).toBe('rgb(221, 221, 221)');
   });
 
+  it('patches the title in the tint, not the theme’s patch, on a tinted strip', () => {
+    render(
+      <Scope vars={{ '--wzl-titlebar-label-surface': 'rgb(221, 221, 221)' }}>
+        <MotifFrame title="Display" motif={titlebar()} tint={cssColorLiteral('rgb(10, 20, 120)')}>
+          x
+        </MotifFrame>
+      </Scope>,
+    );
+    expect(getComputedStyle(titleOf('Display')).backgroundColor).toBe('rgb(10, 20, 120)');
+  });
+
   it('draws the frame in the raised bevel, and the border and inset a theme gives it', () => {
     const vars = {
       '--wzl-bevel-raised': 'inset 1px 1px 0 rgb(255, 0, 0)',
