@@ -263,9 +263,17 @@ function blankBefore(text: string, end: number): number {
 
 const isDigit = (c: string | undefined) => c !== undefined && c >= '0' && c <= '9';
 
-/** Where the longest unsigned number (digits, with an optional `.` fraction) ending at `end` starts, if one does. */
+/**
+ * Where the longest unsigned number ending at `end` starts, if one does: digits with an optional `.` and fraction
+ * (`5`, `5.`, `5.25`), or a fraction alone (`.25`), as a single term reads them.
+ */
 function termNumberEndingAt(text: string, end: number): number | undefined {
   let at = end;
+  if (text[at - 1] === '.') {
+    at--;
+    while (isDigit(text[at - 1])) at--;
+    return at === end - 1 ? undefined : at;
+  }
   while (isDigit(text[at - 1])) at--;
   if (at === end) return undefined;
   if (text[at - 1] !== '.') return at;

@@ -212,6 +212,10 @@ describe('parseNumber with compound values', () => {
     expect(parseNumber('2m2 3cm2', { m2: 10_000, cm2: 1 })).toBe(20_003);
   });
 
+  it('reads a term whose number ends in a decimal point, as a single term does', () => {
+    expect(parseNumber('5.ft 3in', imperialInInches)).toBe(63);
+  });
+
   it('carries the leading sign across the whole value', () => {
     expect(parseNumber('-5ft 3in', imperialInInches)).toBe(-63);
   });
