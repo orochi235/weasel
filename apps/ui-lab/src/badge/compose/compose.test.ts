@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addEffect } from '../effects';
-import { type ComposeConfig, composeConfig, composedBaseParams, composedPadding } from './composeConfig';
+import { type ComposeConfig, composeConfig, composedBaseParams, composedLabelStyle, composedPadding } from './composeConfig';
 import { LAB_PRESETS, presetShape } from './presets';
 import { composeSnippet } from './snippet';
 
@@ -114,7 +114,16 @@ describe('composeSnippet', () => {
       type: { ...config.type, font: 'system-ui, sans-serif', sizeDelta: 3, bold: true, italic: true, caps: 'small-caps' },
     })).toBe(
       '><span style={{ display: "inline-block", transform: "translate(2px, -1px)", fontFamily: "system-ui, sans-serif", '
-      + 'fontSize: "calc(1em + 3px)", fontWeight: 700, fontStyle: "italic", fontVariantCaps: "small-caps" }}>COMPOSE</span></Badge>',
+      + 'fontSize: "calc(1em + 3px)", fontWeight: 700, fontStyle: "italic", fontVariantCaps: "small-caps", '
+      + 'textTransform: "none" }}>COMPOSE</span></Badge>',
     );
+  });
+
+  it("keeps a small-caps label's lowercase letters from Badge's uppercasing", () => {
+    const config = defaults();
+    for (const caps of ['small-caps', 'all-small-caps'] as const) {
+      expect(composedLabelStyle({ ...config, type: { ...config.type, caps } })).toEqual({ fontVariantCaps: caps, textTransform: 'none' });
+    }
+    expect(composedLabelStyle(config).textTransform).toBeUndefined();
   });
 });

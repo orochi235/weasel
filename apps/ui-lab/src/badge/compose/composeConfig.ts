@@ -112,6 +112,10 @@ export function composedLabelStyle({ look, type }: Pick<ComposeConfig, 'look' | 
   if (type.sizeDelta !== 0) style.fontSize = `calc(1em + ${type.sizeDelta}px)`;
   if (type.bold) style.fontWeight = 700;
   if (type.italic) style.fontStyle = 'italic';
-  if (type.caps !== 'normal') style.fontVariantCaps = type.caps;
+  if (type.caps !== 'normal') {
+    style.fontVariantCaps = type.caps;
+    // Badge uppercases its label, which would leave small caps no lowercase letter to draw.
+    style.textTransform = 'none';
+  }
   return style;
 }
