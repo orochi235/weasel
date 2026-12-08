@@ -1100,6 +1100,11 @@ only story runner in the repo.
 
 ## Demos & visual regression
 
+- **(P2) [agent] labkit: `LabLightbox.browser.test.tsx`'s expanded-marks test flakes on an accent pixel** (2026-12-08).
+  On teitou, "an expanded trial keeps its marks over it and takes new ones" read `67,56,202` (the kit accent) 2px
+  inside the expanded pane's edge where it expects the pane's flat blue, failing guided fix 406's verify, which
+  touched no labkit code; the same commit passed it three times running on studio. Something accent-colored (a seam's
+  hover bar, a focus ring) sometimes lies over the pane's edge.
 - **(P2) [agent] labkit: `LabLightbox.browser.test.tsx` reads a mark's pixel color flakily** (2026-12-06). "an
   expanded trial keeps its marks over it and takes new ones" failed once in guided fix 294's gate (`expected
   '67,56,202' to be '0,0,255'`), then passed on the same tree in the capstone retest and on `main`; the batch
