@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext, useId } from 'react';
 import { useAppearance, type Emphasis } from '../appearance';
+import { Disabled } from '../Disabled';
 import s from './MotifFrame.module.css';
 import { divider } from './motifs/divider';
 import { rule } from './motifs/rule';
@@ -101,15 +102,17 @@ export function MotifFrame({
     ...appearance,
     className: [s.frame, className].filter(Boolean).join(' '),
     ...(drawn(title) ? { role, 'aria-labelledby': titleId } : {}),
-    ...(disabled ? { 'data-disabled': '', inert: true } : {}),
+    ...(disabled ? { 'data-disabled': '' } : {}),
     'data-inherited-emphasis': inheritedEmphasis,
     'data-motif': chosen.id,
     ...(onContextMenu ? { onContextMenu } : {}),
   };
   const shownTitle = disabled && drawn(title) ? <span className={s.titleDisabled}>{title}</span> : title;
+  // A scope, not `inert` on the root, so the heading's controls stay live: one of them may turn the frame back on.
+  const body = <Disabled when={disabled === true}>{children}</Disabled>;
   return (
     <FrameEmphasis.Provider value={effectiveEmphasis}>
-      {chosen.render({ heading: { title: shownTitle, titleId, inline, note, level, twisty, twistyAt, leading, actions }, body: children, root })}
+      {chosen.render({ heading: { title: shownTitle, titleId, inline, note, level, twisty, twistyAt, leading, actions }, body, root })}
     </FrameEmphasis.Provider>
   );
 }

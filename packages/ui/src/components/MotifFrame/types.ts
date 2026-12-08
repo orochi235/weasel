@@ -35,7 +35,6 @@ export interface RootProps extends FrameAttrs {
   /** A titled frame is a group, or a region where it asks to be a landmark, named by its title; an untitled one is neither. */
   role?: 'group' | 'region';
   'aria-labelledby'?: string;
-  inert?: boolean;
   'data-motif': string;
   'data-stance'?: string;
   'data-grade'?: string;
@@ -103,8 +102,9 @@ export interface MotifFrameProps extends AppearanceProps {
   attrs?: FrameAttrs;
   /** When true the frame renders nothing. */
   hidden?: boolean;
-  /** What the frame holds takes no input: its title dims as a disabled row's label does. Its `inline`,
-   *  `leading` and `actions` do not, since one of them may be the switch that turns it back on. */
+  /** Disables every kit control the frame holds, as a `<Disabled>` scope around its body does, and dims its
+   *  title as a disabled row's label is dimmed. Its `inline`, `leading`, `actions` and `twisty` stay live, since one
+   *  of them may be the switch that turns it back on. A native element in the body is the caller's to disable. */
   disabled?: boolean;
   children?: ReactNode;
   className?: string;

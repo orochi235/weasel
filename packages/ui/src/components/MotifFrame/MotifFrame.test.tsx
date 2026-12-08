@@ -3,9 +3,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { useDisabled } from '../Disabled';
 import { DefaultMotif, MotifFrame } from './MotifFrame';
 import { divider, notch, plaque, rule, sheet, stereo, tab, titlebar, well } from './motifs';
 import type { Motif } from './types';
+
+/** Says whether a kit control drawn where it is would be disabled. */
+function HeldProbe({ name }: { name: string }) {
+  return <span>{`${name}: ${useDisabled().disabled ? 'held' : 'live'}`}</span>;
+}
 
 const MOTIFS: readonly [string, () => Motif][] = [
   ['rule', rule],
@@ -170,6 +176,21 @@ describe('an inverted stereo frame', () => {
     expect(screen.getByText('Glow').className).toMatch(/_titleDisabled_/);
     expect(screen.getByRole('checkbox', { name: 'on' }).closest('[class*="_titleDisabled_"]')).toBeNull();
   });
+
+  it.each([...MOTIFS, ['sheet', sheet], ['well', () => well()]] as [string, () => Motif][])(
+    '%s: disabled disables the controls it holds and none beside its title',
+    (_, make) => {
+      render(
+        <MotifFrame title="Glow" motif={make()} disabled inline={<HeldProbe name="inline" />} actions={<HeldProbe name="actions" />}>
+          <HeldProbe name="body" />
+        </MotifFrame>,
+      );
+      expect(screen.getByText('body: held')).toBeInTheDocument();
+      expect(screen.getByText('inline: live')).toBeInTheDocument();
+      expect(screen.getByText('actions: live')).toBeInTheDocument();
+      expect(screen.getByRole('group')).not.toHaveAttribute('inert');
+    },
+  );
 
   it.each([
     ['plaque', plaque, 'content'],
