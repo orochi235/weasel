@@ -52,9 +52,6 @@ export function parseSignedNumber(text: string): number {
 /** `text` with every {@link MINUS_SIGN} an ASCII hyphen: an exponent's sign as well as the number's. */
 const hyphenated = (text: string): string => text.replaceAll(MINUS_SIGN, '-');
 
-/** One unsigned number in the text `readNumber` sees: digits, with an optional `.` fraction. */
-const TERM_NUMBER = String.raw`\d+(?:\.\d+)?|\.\d+`;
-
 const DECIMAL_NUMBER = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?$/i;
 
 /** Powers of ten a typed magnitude suffix stands for. */
@@ -229,26 +226,33 @@ function scaled(n: number, factor: number): number {
   return factor < 1 && Number.isFinite(reciprocal) ? n / reciprocal : n * factor;
 }
 
+/** One `<number><unit>` term of a compound value: its unsigned number's text, and its unit. */
+interface Term {
+  number: string;
+  unit: [string, UnitEntry];
+}
+
 /**
- * The unit names in `text`, in reading order, when every one of them closes a
+ * The terms of `text`, in reading order, when every unit name in it closes a
  * `<number><unit>` term — which is what tells `5ft 3in` from a malformed
  * `5ft 3`. Undefined when the text is not a run of whole terms.
  */
-function compoundTermsOf(text: string, named: readonly [string, UnitEntry][]): [string, UnitEntry][] | undefined {
-  const names: [string, UnitEntry][] = [];
+function compoundTermsOf(text: string, named: readonly [string, UnitEntry][]): Term[] | undefined {
+  const terms: Term[] = [];
   // Walked as an index from the end, without slicing or a regex, so it runs in time linear in the text.
   let end = blankBefore(text, text.length);
   while (end > 0) {
     const unit = unitEndingAt(text, end, named);
     if (unit === undefined) return undefined;
-    names.push(unit);
-    const start = termNumberEndingAt(text, blankBefore(text, end - unit[0].length));
+    const numberEnd = blankBefore(text, end - unit[0].length);
+    const start = termNumberEndingAt(text, numberEnd);
     if (start === undefined) return undefined;
+    terms.push({ number: text.slice(start, numberEnd), unit });
     end = blankBefore(text, start);
     // A sign leads the whole value, so it ends the walk rather than a term.
     if (end === 1 && (text[0] === '-' || text[0] === '+' || text[0] === MINUS_SIGN)) end = 0;
   }
-  return names.length === 0 ? undefined : names.reverse();
+  return terms.length === 0 ? undefined : terms.reverse();
 }
 
 /** Where the run of whitespace ending at `end` starts. */
@@ -259,7 +263,7 @@ function blankBefore(text: string, end: number): number {
 
 const isDigit = (c: string | undefined) => c !== undefined && c >= '0' && c <= '9';
 
-/** Where the longest `TERM_NUMBER` ending at `end` starts, if one does. */
+/** Where the longest unsigned number (digits, with an optional `.` fraction) ending at `end` starts, if one does. */
 function termNumberEndingAt(text: string, end: number): number | undefined {
   let at = end;
   while (isDigit(text[at - 1])) at--;
@@ -276,15 +280,13 @@ function termNumberEndingAt(text: string, end: number): number | undefined {
  * −57. Offsets have no meaning in a sum — 1K + 2degC is not a temperature —
  * so a term carrying one makes the whole value unreadable.
  */
-function compoundValue(names: [string, UnitEntry][], text: string): number {
-  const digits = text.match(new RegExp(TERM_NUMBER, 'g'));
-  if (!digits || digits.length !== names.length) return Number.NaN;
+function compoundValue(terms: readonly Term[], text: string): number {
   const sign = /^\s*[-\u2212]/.test(text) ? -1 : 1;
   let total = 0;
-  for (const [i, [, entry]] of names.entries()) {
+  for (const { number, unit: [, entry] } of terms) {
     const { factor, offset } = entryScale(entry);
     if (offset !== 0) return Number.NaN;
-    total += scaled(Number(digits[i]), factor);
+    total += scaled(Number(number), factor);
   }
   return sign * total;
 }

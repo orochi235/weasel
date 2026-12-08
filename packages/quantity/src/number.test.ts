@@ -208,6 +208,10 @@ describe('parseNumber with compound values', () => {
     expect(parseNumber('5ft3in', imperialInInches)).toBe(63);
   });
 
+  it('reads terms whose unit names hold digits', () => {
+    expect(parseNumber('2m2 3cm2', { m2: 10_000, cm2: 1 })).toBe(20_003);
+  });
+
   it('carries the leading sign across the whole value', () => {
     expect(parseNumber('-5ft 3in', imperialInInches)).toBe(-63);
   });
