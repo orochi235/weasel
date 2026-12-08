@@ -234,6 +234,13 @@ function readConicGradient(
   };
 }
 
+/** A mesh's `units`: `gradientUnits`, refined by the `units` attribute weasel writes for a screen or node space. */
+function meshUnitsOf(el: Element): 'bounds' | 'world' | 'screen' | 'local' {
+  if (el.getAttribute('gradientUnits') === 'objectBoundingBox') return 'bounds';
+  const space = el.getAttribute('units') ?? el.getAttributeNS(WEASEL_NS, 'units');
+  return space === 'screen' || space === 'local' ? space : 'world';
+}
+
 /**
  * A `<wzl:meshGradient>` back into the `mesh-gradient` paint core registers.
  *
@@ -277,7 +284,7 @@ function readMeshGradient(el: Element, onWarn?: (m: string) => void): Paint | nu
   return {
     kind: 'mesh-gradient',
     patches,
-    units: el.getAttribute('gradientUnits') === 'objectBoundingBox' ? 'bounds' : 'world',
+    units: meshUnitsOf(el),
     ...(space === 'oklab' || space === 'oklch' ? { interpolate: space } : {}),
   } as unknown as Paint;
 }

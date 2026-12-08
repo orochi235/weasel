@@ -47,6 +47,14 @@ describe('mesh gradients in SVG', () => {
     });
   });
 
+  it('round-trips a screen-fixed or node-local mesh in its own space, not the world', () => {
+    for (const units of ['screen', 'local', 'world'] as const) {
+      expect(paintOf(serializeSvg(meshSquare({ ...MESH, units }))).units).toBe(units);
+    }
+    const { units: _u, ...unstated } = MESH;
+    expect(paintOf(serializeSvg(meshSquare(unstated))).units).toBe('screen');
+  });
+
   it('round-trips corner colors written in functional notation', () => {
     const colors = ['rgb(255, 0, 0)', 'oklch(0.7 0.1 30)', 'hsl(120 50% 50% / 0.5)', '#fff'];
     const mesh = { ...MESH, patches: [{ ...MESH.patches[0], colors }] };

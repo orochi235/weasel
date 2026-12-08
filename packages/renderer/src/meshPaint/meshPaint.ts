@@ -328,7 +328,9 @@ export const meshDrawKind: PaintDrawKind = {
 export function meshGradientXml(id: string, mesh: MeshGradientPaint): string {
   const P = 'wzl';
   const units = mesh.units === 'bounds' ? 'objectBoundingBox' : 'userSpaceOnUse';
-  const space = mesh.interpolate && mesh.interpolate !== 'rgb'
+  // `gradientUnits` has no screen or node space; this keeps the one a reader restores beside it.
+  const space = mesh.units === 'bounds' || mesh.units === 'world' ? '' : ` units="${escapeAttr(mesh.units ?? 'screen')}"`;
+  const mix = mesh.interpolate && mesh.interpolate !== 'rgb'
     ? ` interpolate="${escapeAttr(mesh.interpolate)}"` : '';
   const valid = patchesOf(mesh).filter(isValidPatch);
   const xPlaces = placesFor(valid.flatMap((p) => p.points.map((q) => q.x)));
@@ -340,7 +342,7 @@ export function meshGradientXml(id: string, mesh: MeshGradientPaint): string {
     return `<${P}:patch points="${points}" colors="${escapeAttr(colors)}"/>`;
   }).join('');
   return (
-    `<${P}:meshGradient id="${escapeAttr(id)}" gradientUnits="${units}"${space}>` +
+    `<${P}:meshGradient id="${escapeAttr(id)}" gradientUnits="${units}"${space}${mix}>` +
     `${patches}</${P}:meshGradient>`
   );
 }
