@@ -24,4 +24,14 @@ describe('useEditDraft', () => {
     rerender({ value: { a: 1 } });
     expect(result.current.shown).toEqual({ a: 2 });
   });
+
+  it('drops the draft when the control is rebound to another owner over an equal value', () => {
+    const { result, rerender } = renderHook(
+      ({ value, owner }) => useEditDraft(value, {}, undefined, owner),
+      { initialProps: { value: 5, owner: 'a' } },
+    );
+    act(() => result.current.onInput(8));
+    rerender({ value: 5, owner: 'b' });
+    expect(result.current.shown).toBe(5);
+  });
 });

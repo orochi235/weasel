@@ -3,8 +3,14 @@
   flex: none;
 }
 
+/* React Aria caps the popover's height to the room it has; the form takes that cap and scrolls inside it. */
 .body {
   inline-size: 280px;
+  /* Held to the window inside React Aria's 12px edge on each side, as a Select's list is. */
+  max-inline-size: calc(100vw - 24px);
+  box-sizing: border-box;
+  max-block-size: inherit;
+  overflow-y: auto;
 }
 
 .title {

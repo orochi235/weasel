@@ -31,8 +31,9 @@
   padding: 0 var(--wzl-space-3);
 }
 
-.action:hover:not([disabled], [aria-disabled='true']),
-.action[aria-expanded='true'] {
+/* A pressed action keeps its accent fill under the pointer. */
+.action:hover:not([disabled], [aria-disabled='true'], [aria-pressed='true']),
+.action[aria-expanded='true']:not([aria-pressed='true']) {
   background: var(--wzl-border);
 }
 
@@ -49,7 +50,8 @@
 }
 
 /* A graded action stays quiet until pointed at, then shows its grade, as a graded ghost Button does. */
-.action[data-grade]:hover:not([disabled], [aria-disabled='true'], [aria-pressed='true']) {
+.action[data-grade]:hover:not([disabled], [aria-disabled='true'], [aria-pressed='true']),
+.tool[data-grade]:hover:not([disabled], [aria-disabled='true'], [aria-current='true']) {
   color: var(--wzl-grade);
 }
 
@@ -64,9 +66,10 @@
   display: block;
 }
 
-/* A form's or a popover's row: its icon and label once, across the row. */
+/* A form's or a popover's row: its icon and label once, across the row, its label hidden or not. */
 .row {
   inline-size: 100%;
+  padding: 0 var(--wzl-space-3);
   justify-content: flex-start;
   border: 1px solid var(--wzl-border);
   background: var(--wzl-surface);

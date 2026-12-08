@@ -1,7 +1,7 @@
 import { useLayoutEffect, useReducer, useSyncExternalStore } from 'react';
-import { createActionDeps, eligibleNow, checkActive, type ActionItem } from '@weasel-js/routing';
+import { eligibleNow, checkActive, type ActionItem } from '@weasel-js/routing';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
-import { itemEnabledFor } from './itemEnabled';
+import { itemDepsFor, itemEnabledFor } from './itemEnabled';
 
 /** What chrome shows of one action: whether it can run, and whether it is on. */
 export interface ActionState {
@@ -28,7 +28,7 @@ const noSubscribe = (): (() => void) => () => {};
 export function useActionStates(items: readonly ActionItem[]): ActionState[] {
   const depReg = useOptionalDepRegistry();
   const read = (item: ActionItem): ActionState => {
-    const deps = depReg ? createActionDeps(item.action, depReg) : undefined;
+    const deps = itemDepsFor(item, depReg);
     const active = checkActive(item.action, deps, item.params);
     if (!eligibleNow(item.action, depReg?.get('ruleCtx'))) return { disabled: true, active };
     const { enabled, reason } = itemEnabledFor(item, deps);
@@ -36,14 +36,15 @@ export function useActionStates(items: readonly ActionItem[]): ActionState[] {
   };
   // The snapshot is what the chrome shows, so a notice that changes none of
   // it costs no render.
-  const key = (state: ActionState): string => `${state.disabled}/${state.active}/${state.disabledReason ?? ''}`;
-  const states = (): string => items.map((item) => key(read(item))).join();
+  const key = (state: ActionState): [boolean, boolean | null, string | null] =>
+    [state.disabled, state.active ?? null, state.disabledReason ?? null];
+  const states = (): string => JSON.stringify(items.map((item) => key(read(item))));
   useSyncExternalStore(depReg?.subscribe ?? noSubscribe, states, states);
 
   const shown = items.map(read);
   const [, recheck] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => {
-    if (states() !== shown.map(key).join()) recheck();
+    if (states() !== JSON.stringify(shown.map(key))) recheck();
   });
   return shown;
 }

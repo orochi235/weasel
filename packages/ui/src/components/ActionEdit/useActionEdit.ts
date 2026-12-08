@@ -21,7 +21,8 @@ export type ActionEdit<V> = Required<EditCallbacks<V>> & {
  * A key step, which the protocol reports as a preview and its commit, is a run and an undo step of its own, as a
  * nudge is.
  *
- * With no action reachable all three do nothing, as `useOngoingAction`'s handle does.
+ * With no action reachable, or one that refuses the edit, all three do nothing and `shown` stays `value`, as
+ * `useOngoingAction`'s handle does.
  */
 export function useActionEdit<Id extends string, V>(
   actionId: Id,
@@ -30,12 +31,13 @@ export function useActionEdit<Id extends string, V>(
 ): ActionEdit<V> {
   const edit = useOngoingAction(actionId);
   const map = useLatest(toParams);
-  const draft = useEditDraft<V>(value, { onChange: (v) => edit.commit(map.current(v)), onCancel: () => edit.cancel() });
+  const draft = useEditDraft<V>(
+    value, { onChange: (v) => edit.commit(map.current(v)), onCancel: () => edit.cancel() }, undefined, actionId,
+  );
   const { onInput: drawInput, onChange, onCancel } = draft;
   const callbacks = useMemo(() => ({
     onInput: (v: V) => {
-      drawInput(v);
-      edit.input(map.current(v));
+      if (edit.input(map.current(v))) drawInput(v);
     },
     onChange,
     onCancel,

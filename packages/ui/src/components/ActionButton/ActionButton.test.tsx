@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { Bar } from '../Bar/Bar';
 import { ToolGroup } from '../ToolGroup/ToolGroup';
@@ -125,6 +125,23 @@ describe('ActionButton', () => {
     fireEvent.pointerEnter(flip);
     expect(preview).toHaveBeenCalledOnce();
     fireEvent.pointerLeave(flip);
+    expect(down).toHaveBeenCalledOnce();
+  });
+
+  test('keeps the preview up while either the pointer or focus is still on it', () => {
+    const down = vi.fn();
+    const preview = vi.fn(() => down);
+    render(<ActionButton label="Flip" preview={preview} onPress={() => {}} />);
+    const flip = screen.getByRole('button', { name: 'Flip' });
+    act(() => flip.focus());
+    fireEvent.pointerEnter(flip);
+    fireEvent.pointerLeave(flip);
+    expect(down).not.toHaveBeenCalled();
+    fireEvent.pointerEnter(flip);
+    act(() => flip.blur());
+    expect(down).not.toHaveBeenCalled();
+    fireEvent.pointerLeave(flip);
+    expect(preview).toHaveBeenCalledOnce();
     expect(down).toHaveBeenCalledOnce();
   });
 

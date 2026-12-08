@@ -10,7 +10,9 @@ import { useLatest } from '@weasel-js/react';
  * through a gesture.
  *
  * - `input(params)` opens the action on the first call and moves it on every
- *   later one: the live preview.
+ *   later one: the live preview. Returns whether an edit is open after the
+ *   call, `false` when no action is reachable or the action refused to open,
+ *   so a control draws the input only where an action took it.
  * - `commit(params?)` moves it to `params`, if given, and ends it as one
  *   undoable edit. With nothing open, a commit carrying params is a whole edit
  *   on its own — a click on a swatch, a switch of paint kind.
@@ -24,7 +26,7 @@ import { useLatest } from '@weasel-js/react';
  * same with or without a canvas in scope.
  */
 export interface OngoingAction<P = Record<string, unknown>> {
-  input(params: P): void;
+  input(params: P): boolean;
   commit(params?: P): void;
   cancel(): void;
 }
@@ -55,17 +57,18 @@ export function useOngoingAction<Id extends string>(actionId: Id): OngoingAction
     /** Move the open edit to `params`, or open one there: the dispatcher may
      *  have ended the one this control held, and one opened on an earlier id
      *  or in an earlier registry is committed rather than handed the new action's params. */
-    const drive = (params: InvokeParams<Id>): void => {
+    const drive = (params: InvokeParams<Id>): boolean => {
       const id = idRef.current;
       const reg = regRef.current;
       const open = ctrlRef.current;
       if (open?.ctrl.active && open.id === id && open.reg === reg) {
         open.ctrl.update(params);
-        return;
+        return open.ctrl.active;
       }
       if (open?.ctrl.active) endFor('commit');
       const ctrl = reg?.begin(id, params) ?? null;
       ctrlRef.current = ctrl && reg ? { id, reg, ctrl } : null;
+      return ctrl?.active ?? false;
     };
     const edit: OngoingAction<InvokeParams<Id>> = {
       input: drive,

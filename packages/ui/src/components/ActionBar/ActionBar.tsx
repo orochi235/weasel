@@ -56,9 +56,9 @@ export interface ActionBarOptions extends ControlSizeProps, DisableableProps {
  * an action that declares `variants` — in registry order. `tag`, `only`,
  * `icons`, and `labels` have no form in a schema, and reach the leaf's
  * buttons as a filter over what it expands to. A button whose action's
- * `enabled` predicate fails greys out and swallows clicks, while the
- * keybinding — if any — still fires through the registry's keydown listener.
- * No keyboard navigation (roving tabindex).
+ * `enabled` predicate fails grays out and swallows clicks, and its keybinding,
+ * if any, is refused by the same predicate. Its buttons keep plain tab order:
+ * the arrow keys do not move between them.
  */
 export function ActionBar(props: ActionBarProps) {
   const { group, tag, orientation, icons, labels, only, size, className } = props;
