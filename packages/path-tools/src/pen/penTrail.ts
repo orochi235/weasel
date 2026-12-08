@@ -21,12 +21,17 @@ export function createPenTrail(s: PenScratch, snaps: PointSnap, closePx: () => n
   let followed: ActionDeps | undefined;
   const follower = createPointerFollower(() => track());
   const track = (): void => {
-    if (!s.current && s.finishedSubpaths.length === 0) follower.unfollow();
-    const at = s.current ? follower.pointer()?.get() ?? null : null;
+    if (!s.current) {
+      follower.unfollow();
+      followed = undefined;
+    }
+    const at = follower.pointer()?.get() ?? null;
+    const view = at && followed?.rootView?.viewFor?.(at.viewId);
+    const deps = view && followed ? { ...followed, view } : followed;
     // A handle drag snaps through its own session, and hides the rubber band.
     let snapped = false;
     const landing = at && s.draggingHandleAt === null
-      ? placeAt(s, followed ?? {}, at.world.x, at.world.y, closePx(), (p) => {
+      ? placeAt(s, deps ?? {}, at.world.x, at.world.y, closePx(), (p) => {
         snapped = true;
         return snaps.trail(followed?.snap, p, s.current?.anchors.at(-1));
       })
@@ -45,6 +50,7 @@ export function createPenTrail(s: PenScratch, snaps: PointSnap, closePx: () => n
     },
     stop() {
       follower.unfollow();
+      followed = undefined;
       snaps.stop();
       repaint();
     },

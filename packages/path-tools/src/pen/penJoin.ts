@@ -4,6 +4,7 @@ import type { ActionDeps } from '@weasel-js/routing';
 import { anchorsToPath, boundsOfPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, type PathAnchorHit, type PolygonPath } from '@weasel-js/geom';
 import { commitPen, type PenCommitSettings } from './penCommit';
 import { penOptionValues } from './penOptions';
+import { mapPenPath, penPathPlane } from './penTargets';
 import { refreshContinuation } from './penContinuation';
 import { buildPath, insertedPathFor, resetScratch } from './penScratch';
 import type { PenScratch } from './usePenTool';
@@ -42,7 +43,9 @@ export function commitJoin(
   const current = s.current!;
   const { anchors: added, closed: addedClosed } = pathToAnchors(buildPath([...s.finishedSubpaths, current], null));
 
-  const otherSet = pathToAnchors(edit.getEditablePath(hit.id) as PolygonPath);
+  const cont = s.continuing;
+  const otherPlane = cont?.id === hit.id ? cont.plane : penPathPlane(deps, hit.id);
+  const otherSet = pathToAnchors(mapPenPath(edit.getEditablePath(hit.id) as PolygonPath, otherPlane, null));
   const tail = hit.end === 'last' ? reverseAnchors(otherSet.anchors[hit.sub]) : otherSet.anchors[hit.sub];
   const joined = added[added.length - 1];
   const joint = joined[joined.length - 1];
@@ -50,7 +53,6 @@ export function commitJoin(
   if (out) joint.outHandle = { ...out };
   joined.push(...tail.slice(1));
 
-  const cont = s.continuing;
   const sameNode = cont?.id === hit.id;
   const rest = sameNode ? { anchors: [], closed: [] } : {
     anchors: otherSet.anchors.filter((_, i) => i !== hit.sub),
@@ -61,12 +63,15 @@ export function commitJoin(
   let keptId: string;
   let made: ReturnType<NonNullable<NonNullable<ActionDeps['insert']>['build']>> = null;
   if (cont) {
-    if (cont.reversed) added[0] = reverseAnchors(added[0]);
+    const combined = pathToAnchors(mapPenPath(
+      anchorsToPath([...added, ...rest.anchors], [...addedClosed, ...rest.closed]), null, cont.plane,
+    ));
+    if (cont.reversed) combined.anchors[0] = reverseAnchors(combined.anchors[0]);
     const next = editAnchorSetTracked(cont.original, (set) => {
-      set.anchors.splice(cont.sub, 1, added[0]);
-      set.closed.splice(cont.sub, 1, addedClosed[0]);
-      set.anchors.push(...added.slice(1), ...rest.anchors);
-      set.closed.push(...addedClosed.slice(1), ...rest.closed);
+      set.anchors.splice(cont.sub, 1, combined.anchors[0]);
+      set.closed.splice(cont.sub, 1, combined.closed[0]);
+      set.anchors.push(...combined.anchors.slice(1));
+      set.closed.push(...combined.closed.slice(1));
       if (!sameNode) return;
       set.anchors.splice(hit.sub, 1);
       set.closed.splice(hit.sub, 1);

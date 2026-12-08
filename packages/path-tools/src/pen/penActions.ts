@@ -70,7 +70,7 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
     id: 'pen.placeAnchor',
     label: 'Pen — place anchor',
     eligible: { capability: 'creates-paths' },
-    requires: ['view', 'pointer', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
+    requires: ['view', 'rootView', 'pointer', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
     invoker: {
       timing: 'immediate',
       run: (deps, p) => {
@@ -161,7 +161,7 @@ function createDragHandleAction(env: PenActionEnv): Action {
     label: 'Pen — drag out a bezier handle',
     eligible: { capability: 'creates-paths' },
     modifierRoles: PEN_HANDLE_ROLES,
-    requires: ['view', 'pointer', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
+    requires: ['view', 'rootView', 'pointer', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
     invoker: {
       timing: 'ongoing' as const,
       start: (ctx: InvocationCtx) => {

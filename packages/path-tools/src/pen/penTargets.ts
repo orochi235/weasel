@@ -1,6 +1,7 @@
 /** What a pen press lands on: the first anchor's close zone, an open path's end, or a snapped point. */
+import { planeMap, planeMatrix, planeToPlane, type PlaneMap } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
-import { nearestPathAnchor, pxExtent, withinPxRadius, type PathAnchorHit, type Point, type PolygonPath } from '@weasel-js/geom';
+import { nearestPathAnchor, pxExtent, transformPath, withinPxRadius, type PathAnchorHit, type Point, type PolygonPath } from '@weasel-js/geom';
 import type { PenScratch } from './usePenTool';
 
 /** Where an anchor lands, the open subpath end it landed on, if any, and
@@ -59,6 +60,18 @@ export function viewScale(deps: ActionDeps): { x: number; y: number } {
   return deps.view?.get().scale ?? { x: 1, y: 1 };
 }
 
+/** The plane of an editable path in the view where the pen is drawing. */
+export function penPathPlane(deps: ActionDeps, id: string): PlaneMap | null {
+  const layer = deps.scene?.get(id as never)?.layer;
+  const parallax = deps.scene?.layers?.find((candidate) => candidate.id === layer)?.parallax;
+  return parallax && deps.view ? planeMap(deps.view.get(), parallax) : null;
+}
+
+export function mapPenPath(path: PolygonPath, from: PlaneMap | null, to: PlaneMap | null): PolygonPath {
+  const map = planeToPlane(from, to);
+  return map ? transformPath(path, planeMatrix(map), { autoOrigin: true }) as PolygonPath : path;
+}
+
 /** Existing editable paths, world coords, with ink within `px` screen
  *  pixels of `(wx, wy)` — front-to-back, as the area query returns them.
  *  Empty when the host publishes no `areaSelect` or `editAnchors` dep. */
@@ -79,9 +92,9 @@ function pathsNear(
   e.y += Number.EPSILON * Math.max(1, Math.abs(wy), e.y);
   const ids = area.hitTestArea({ x: wx - e.x, y: wy - e.y, width: 2 * e.x, height: 2 * e.y }, view);
   const out: Array<{ id: string; path: PolygonPath }> = [];
-  for (const id of ids) {
+  for (const id of [...ids].reverse()) {
     const path = edit.getEditablePath(id) as PolygonPath | null;
-    if (path?.kind === 'polygon') out.push({ id, path });
+    if (path?.kind === 'polygon') out.push({ id, path: mapPenPath(path, penPathPlane(deps, id), null) });
   }
   return out;
 }
