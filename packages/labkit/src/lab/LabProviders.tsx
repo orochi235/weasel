@@ -15,6 +15,8 @@ export interface LabProvidersProps {
   contextMenus?: readonly MenuDef[];
   /** The app's values for the schemas configs are drawn over; omitted, kept here. */
   over?: LabOver;
+  /** The lab's root element, which decides which keys on its page are the lab's. */
+  root?: Element | null;
   children: ReactNode;
 }
 
@@ -25,7 +27,14 @@ export interface LabProvidersProps {
  * not re-render then.
  * This is the lab's one subscriber to the trials' records.
  */
-export function LabProviders({ store, commands, contextMenus, over, children }: LabProvidersProps) {
+export function LabProviders({
+  store,
+  commands,
+  contextMenus,
+  over,
+  root = null,
+  children,
+}: LabProvidersProps) {
   const trials = useStore(store, (s) => s.trials);
   const lab = useMemo(() => ({ ...commands, trials }), [commands, trials]);
   const kept = useKeptOver(over);
@@ -36,7 +45,7 @@ export function LabProviders({ store, commands, contextMenus, over, children }: 
         <LabCommandsContext.Provider value={commands}>
           <LabContext.Provider value={lab}>
             <LabMarkStoresContext.Provider value={markStores}>
-              <LabActions contextMenus={contextMenus} menuHost={false}>
+              <LabActions contextMenus={contextMenus} menuHost={false} root={root}>
                 {children}
               </LabActions>
             </LabMarkStoresContext.Provider>

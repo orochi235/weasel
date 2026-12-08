@@ -233,7 +233,13 @@ function LabRuntime({
   const addsTrial = !trialless && (addTrial ?? true);
 
   return (
-    <LabProviders store={store} commands={commands} contextMenus={contextMenus} over={over}>
+    <LabProviders
+      store={store}
+      commands={commands}
+      contextMenus={contextMenus}
+      over={over}
+      root={labBody?.closest('.lk-lab') ?? null}
+    >
       <LabCommands contributions={chromeAll.all} addTrial={addsTrial} />
       <PresentationCommands presentation={presentation} />
       <LabRuntimeContexts
