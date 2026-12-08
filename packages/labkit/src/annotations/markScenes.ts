@@ -59,10 +59,11 @@ export function createMarkScenes(opts: MarkScenesOptions): MarkScenes {
       fn();
     } finally {
       holding -= 1;
-    }
-    if (holding === 0 && heldDirty) {
-      heldDirty = false;
-      notify();
+      // In here too: a change `fn` made before it threw is still made.
+      if (holding === 0 && heldDirty) {
+        heldDirty = false;
+        notify();
+      }
     }
   };
 
