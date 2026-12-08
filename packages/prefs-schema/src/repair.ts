@@ -85,7 +85,7 @@ function repairFields(leaf: PrefObject, stored: Record<string, unknown>, validat
     const held = prefObjectField(stored, key);
     if (held === undefined) continue;
     const read = repairPrefValue(field, held, validators);
-    if (read !== held) out = prefObjectWithField(leaf, out, key, read);
+    if (!Object.is(read, held)) out = prefObjectWithField(leaf, out, key, read);
   }
   return out;
 }
@@ -109,7 +109,7 @@ function repairMap(leaf: PrefMap, stored: unknown, validators: Validators): unkn
   let out: Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(held)) {
     const read = repairPrefValue(leaf.item, value, validators);
-    if (read !== value) setOwn((out ??= { ...held }), key, read);
+    if (!Object.is(read, value)) setOwn((out ??= { ...held }), key, read);
   }
   return out ?? stored;
 }
@@ -125,7 +125,7 @@ function repairList(
   if (leaf.minItems !== undefined && stored.length < leaf.minItems) return leaf.default;
   const kept = leaf.maxItems !== undefined && stored.length > leaf.maxItems ? stored.slice(0, leaf.maxItems) : stored;
   const read = Array.from(kept, (entry) => repairPrefValue(leaf.item, entry, validators));
-  const same = kept === stored && read.every((entry, i) => Object.hasOwn(stored, i) && entry === stored[i]);
+  const same = kept === stored && read.every((entry, i) => Object.hasOwn(stored, i) && Object.is(entry, stored[i]));
   return same ? stored : read;
 }
 
