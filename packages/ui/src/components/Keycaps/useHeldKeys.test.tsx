@@ -71,3 +71,15 @@ it('keeps the other keys held on macOS while the other Command key is still down
   });
   expect([...result.current].sort()).toEqual(['KeyK', 'MetaRight']);
 });
+
+it('hears a key-up that a handler under the target stops from propagating', () => {
+  const field = document.body.appendChild(document.createElement('input'));
+  field.addEventListener('keyup', (e) => e.stopPropagation());
+  const { result } = renderHook(() => useHeldKeys());
+  act(() => {
+    fireEvent.keyDown(field, { code: 'KeyA' });
+    fireEvent.keyUp(field, { code: 'KeyA' });
+  });
+  expect([...result.current]).toEqual([]);
+  field.remove();
+});

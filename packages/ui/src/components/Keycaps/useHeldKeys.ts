@@ -37,13 +37,14 @@ export function useHeldKeys(target?: EventTarget | null): ReadonlySet<string> {
       const to = (e as FocusEvent).relatedTarget;
       if (!(on instanceof Node && to instanceof Node && on.contains(to))) clear();
     };
-    on.addEventListener('keydown', down);
-    on.addEventListener('keyup', up);
+    // Captured, so a handler under the target that stops a key event's propagation cannot hide it.
+    on.addEventListener('keydown', down, true);
+    on.addEventListener('keyup', up, true);
     if (on !== window) on.addEventListener('focusout', left);
     window.addEventListener('blur', clear);
     return () => {
-      on.removeEventListener('keydown', down);
-      on.removeEventListener('keyup', up);
+      on.removeEventListener('keydown', down, true);
+      on.removeEventListener('keyup', up, true);
       on.removeEventListener('focusout', left);
       window.removeEventListener('blur', clear);
       clear();
