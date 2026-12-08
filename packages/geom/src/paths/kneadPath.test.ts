@@ -54,6 +54,15 @@ describe('kneadPath', () => {
     expect(push(0.5)[0].y).toBeCloseTo(5);
   });
 
+  it('reaches `radius` along x and `radiusY` along y', () => {
+    const p = polygonFromPoints([{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 0, y: 8 }]);
+    const out = anchors(kneadPath(p, {
+      center: { x: 0, y: 0 }, delta: { x: 1, y: 1 }, radius: 4, radiusY: 16, detail: Infinity,
+    }));
+    expect(out[1]).toMatchObject({ x: 8, y: 0 });
+    expect(out[2].y).toBeCloseTo(8 + (1 - 0.25) ** 2);
+  });
+
   it('carries handles with their anchor, so a curve stays smooth', () => {
     const p = { kind: 'polygon' as const, fillRule: 'nonzero' as const,
       commands: new Uint8Array([0, 2, 2]), coords: new Float32Array([0, 0, 10, 0, 20, 10, 30, 10, 40, 10, 50, 0, 60, 0]) };

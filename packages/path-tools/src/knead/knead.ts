@@ -6,7 +6,7 @@ import {
   type ActionDeps, ActionDisabledReason, defineAction, type InvocationCtx, type OngoingHandle, resolveParams,
 } from '@weasel-js/routing';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
-import { pxReach, kneadPath, type PolygonPath, type Point, type Rect } from '@weasel-js/geom';
+import { pxExtent, kneadPath, type PolygonPath, type Point, type Rect } from '@weasel-js/geom';
 import { brushRing } from '@weasel-js/cursor';
 import {
   commitOps, drawnAabbOf, reshapeOps, shownNodeOf, withPath, type PathNode, pathOperationTags,
@@ -55,16 +55,16 @@ function strengthOf(params: KneadParams | undefined): number {
   return Math.min(1, Math.max(0, num(params?.strength, DEFAULT_KNEAD_STRENGTH)));
 }
 
-/** Whether the disc at `c` of radius `r` meets box `b`. */
-function discMeetsBox(c: Point, r: number, b: Rect): boolean {
-  const dx = c.x - Math.max(b.x, Math.min(c.x, b.x + b.width));
-  const dy = c.y - Math.max(b.y, Math.min(c.y, b.y + b.height));
-  return dx * dx + dy * dy <= r * r;
+/** Whether the brush at `c`, reaching `r.x` along x and `r.y` along y, meets box `b`. */
+function brushMeetsBox(c: Point, r: Point, b: Rect): boolean {
+  const dx = (c.x - Math.max(b.x, Math.min(c.x, b.x + b.width))) / r.x;
+  const dy = (c.y - Math.max(b.y, Math.min(c.y, b.y + b.height))) / r.y;
+  return dx * dx + dy * dy <= 1;
 }
 
-/** The brush's radius in world units: `radiusPx` on screen at the view's `scale`. */
-function worldRadius(scale: { x: number; y: number } | undefined, radiusPx: number): number {
-  return pxReach(radiusPx, scale ?? { x: 1, y: 1 });
+/** The brush's reach along each axis in world units: a circle of `radiusPx` on screen at the view's `scale`. */
+function worldRadius(scale: { x: number; y: number } | undefined, radiusPx: number): Point {
+  return pxExtent(radiusPx, scale ?? { x: 1, y: 1 });
 }
 
 /** One dab: where the pointer moved to, and the view's scale as it did. */
@@ -88,11 +88,12 @@ function strokeFrom(deps: ActionDeps, start: Point) {
     dab({ to, scale }: Dab, params: KneadParams | undefined): void {
       const radius = worldRadius(scale, radiusOf(params));
       nodes.push(...text.convert((id, scene) =>
-        discMeetsBox(at, radius, drawnAabbOf(scene, id, shownNodeOf(scene, id)!.pose, scale ? { scale } : {}))));
+        brushMeetsBox(at, radius, drawnAabbOf(scene, id, shownNodeOf(scene, id)!.pose, scale ? { scale } : {}))));
       for (const node of nodes) {
         const from = shapes.get(node.id)?.path ?? node.path;
         const next = kneadPath(from, {
-          center: at, delta: { x: to.x - at.x, y: to.y - at.y }, radius, strength: strengthOf(params),
+          center: at, delta: { x: to.x - at.x, y: to.y - at.y }, radius: radius.x, radiusY: radius.y,
+          strength: strengthOf(params),
         });
         if (next !== from) shapes.set(node.id, { node, path: next });
       }
