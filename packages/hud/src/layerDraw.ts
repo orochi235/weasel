@@ -3,7 +3,7 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import { ellipsePath } from '@weasel-js/geom';
 import type { ResolvedTheme } from '@weasel-js/theme';
 import type { Hud } from './hud';
-import type { HudDrawCtx, Widget } from './widget';
+import type { HudDrawCtx, Widget, WidgetBounds } from './widget';
 
 /** The HUD layer's `draw`: each widget's content, then every frame, then the focus ring. `ctx`
  *  carries the attachment's theme, font and colors; the canvas size comes with each draw. */
@@ -29,7 +29,7 @@ export function createLayerDraw(
       if (children.length === 0) continue;
       out.push({
         kind: 'group',
-        clip: w.shape === 'round' ? ellipsePath(rect) : { kind: 'rect', ...rect },
+        clip: w.shape === 'round' ? ellipsePath(circleBox(rect)) : { kind: 'rect', ...rect },
         children,
       });
     }
@@ -86,13 +86,19 @@ interface CachedFrame {
   x: number; y: number; width: number; height: number;
 }
 
+/** The square the circle inscribed in `r` fills: centered, its side `r`'s shorter one. */
+function circleBox(r: WidgetBounds): WidgetBounds {
+  const d = Math.min(r.width, r.height);
+  return { x: r.x + (r.width - d) / 2, y: r.y + (r.height - d) / 2, width: d, height: d };
+}
+
 const RING_WIDTH = 2;
 const RING_GAP = 2;
 
 /** `w`'s outline stroked just outside its bounds, so the ring never covers the
- *  widget's own edge. */
+ *  widget's own edge; a round widget's outline is the circle inscribed in them. */
 function focusRing(w: Widget, color: string): DrawCommand {
-  const { x, y, width: bw, height: h } = w.bounds;
+  const { x, y, width: bw, height: h } = w.shape === 'round' ? circleBox(w.bounds) : w.bounds;
   const out = RING_GAP + RING_WIDTH / 2;
   const box = { x: x - out, y: y - out, width: bw + out * 2, height: h + out * 2 };
   return {
