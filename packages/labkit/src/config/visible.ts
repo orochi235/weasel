@@ -2,6 +2,7 @@ import {
   applyPrefConditions,
   applyPrefEntryConditions,
   createAliasTargets,
+  isPrefLeaf,
   type PrefAction,
   type PrefAlias,
   type PrefAliasTargets,
@@ -18,7 +19,7 @@ import {
   ROOT_PREF_STATUS,
   resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
-import { schemaNodeAt } from './path';
+import { ownAt, schemaNodeAt, setOwn } from './path';
 import type { ConfigEntry, ResolvedConfig } from './types';
 
 /**
@@ -171,7 +172,9 @@ export function conditionedLeaf(
   const over = overGiven ?? resolved.over;
   const read = conditionReader(resolved, config, over);
   const judge = prefJudge(resolved.group, read, undefined, over);
-  const { shown, disabled } = applyPrefConditions(resolved.group, judge, { keepEmpty: true });
+  const { shown, disabled } = applyPrefConditions(withRowShown(resolved.group, path), judge, {
+    keepEmpty: true,
+  });
   const drawn = shown === null ? undefined : prefLeafAt(shown, path);
   // An alias draws its target under its own name, which the tree does not hold.
   const own =
@@ -182,6 +185,23 @@ export function conditionedLeaf(
     entryAt: (item, at, value) =>
       applyPrefEntryConditions(item, at, prefJudge(resolved.group, read, { item, value }, over)),
   };
+}
+
+/** `group` with no `showIf` on the leaf at `path` or a group above it: an open dialog keeps its own leaf drawn while
+ *  its draft turns off the condition its row is shown by, and applies every condition inside it. */
+function withRowShown(group: PrefGroup, path: string): PrefGroup {
+  const [key, ...rest] = path.split('.');
+  const { showIf: _showIf, ...node } = group;
+  if (key === undefined || !Object.hasOwn(group.children, key)) return node;
+  const child = ownAt(group.children, key) as PrefLeaf | PrefGroup;
+  let next: PrefLeaf | PrefGroup = child;
+  if (isPrefLeaf(child)) {
+    const { showIf: _leafShowIf, ...leaf } = child;
+    next = leaf as PrefLeaf;
+  } else if (rest.length > 0) next = withRowShown(child, rest.join('.'));
+  const children = { ...group.children };
+  setOwn(children, key, next);
+  return { ...node, children };
 }
 
 /**
