@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, mapPrefConditionPaths, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, type PrefConditionField, type PrefLeaf } from '../index';
+import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, mapPrefConditionPaths, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, type PrefConditionField, type PrefLeaf, type PrefScopeSpec } from '../index';
 import { childrenOf, innerOf, joinPath, keysOf, nodeAt, ownChildrenOf, pathOf, slotOf, withChildren, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 /**
@@ -136,26 +136,42 @@ function rebased(path: string, moves: readonly ValueMove[]): string {
   return path;
 }
 
-/** `value` with the selector of each split it holds, at any depth, followed through `moves`; itself where none moved. */
-function rebasedScope(value: unknown, moves: readonly ValueMove[]): unknown {
-  if (!isPrefScope(value)) return value;
+/** `value` with the selector of each split it holds, at any depth, followed through `moves`; itself where none moved.
+ *  Where `paths`, the value is a `field` leaf's, so each it splits into is a value path, followed too. */
+function rebasedScope(value: unknown, moves: readonly ValueMove[], paths = false): unknown {
+  if (!isPrefScope(value)) return paths && typeof value === 'string' ? rebased(value, moves) : value;
   const by = rebased(value.$by, moves);
-  const options = Object.entries(value.$in).map(([k, v]): [string, unknown] => [k, rebasedScope(v, moves)]);
-  const held = Object.hasOwn(value, PREF_ELSE) ? rebasedScope(value[PREF_ELSE], moves) : undefined;
+  const options = Object.entries(value.$in).map(([k, v]): [string, unknown] => [k, rebasedScope(v, moves, paths)]);
+  const held = Object.hasOwn(value, PREF_ELSE) ? rebasedScope(value[PREF_ELSE], moves, paths) : undefined;
   const same = by === value.$by && options.every(([k, v]) => v === getOwn(value.$in, k)) && held === value[PREF_ELSE];
   if (same) return value;
   return { ...value, $by: by, $in: Object.fromEntries(options), ...(Object.hasOwn(value, PREF_ELSE) ? { [PREF_ELSE]: held } : {}) };
 }
 
+/** `spec` with its selector followed through `moves`, and where `paths`, each value its override list starts an
+ *  option on. */
+function rebasedSpec(spec: PrefScopeSpec, moves: readonly ValueMove[], paths: boolean): PrefScopeSpec {
+  const selector = rebased(spec.selector, moves);
+  const { overrides } = spec;
+  const starts = paths && overrides !== undefined && !Array.isArray(overrides)
+    ? Object.entries(overrides).map(([k, v]): [string, unknown] => [k, rebasedScope(v, moves, true)])
+    : undefined;
+  const moved = starts?.some(([k, v]) => v !== getOwn(overrides as Record<string, unknown>, k)) ?? false;
+  if (selector === spec.selector && !moved) return spec;
+  return { ...spec, selector, ...(moved ? { overrides: Object.fromEntries(starts!) } : {}) };
+}
+
 /** `leaf` with the selectors its value is split by followed through `moves`: its `scopes`, and the splits its
- *  `defaultScope` and its auto value hold. */
+ *  `defaultScope` and its auto value hold. A `field` leaf's auto value and the values it splits into are value
+ *  paths, and follow too. */
 function rebasedScopes(leaf: PrefLeaf, moves: readonly ValueMove[]): PrefLeaf {
   let next = leaf;
-  const scopes = leaf.scopes?.map((s) => (rebased(s.selector, moves) === s.selector ? s : { ...s, selector: rebased(s.selector, moves) }));
+  const paths = leaf.kind === 'field';
+  const scopes = leaf.scopes?.map((s) => rebasedSpec(s, moves, paths));
   if (scopes && scopes.some((s, i) => s !== leaf.scopes![i])) next = { ...next, scopes };
-  const split = rebasedScope(leaf.defaultScope, moves);
+  const split = rebasedScope(leaf.defaultScope, moves, paths);
   if (split !== leaf.defaultScope) next = { ...next, defaultScope: split } as PrefLeaf;
-  const auto = leaf.auto && rebasedScope(leaf.auto.value, moves);
+  const auto = leaf.auto && rebasedScope(leaf.auto.value, moves, paths);
   if (leaf.auto && auto !== leaf.auto.value) next = { ...next, auto: { ...leaf.auto, value: auto } } as PrefLeaf;
   return next;
 }

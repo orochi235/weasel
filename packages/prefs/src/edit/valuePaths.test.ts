@@ -75,3 +75,22 @@ describe('a row that holds no value', () => {
     expect(nodeAt(renameKey(root, 'data', 'heading'), 'shown')).toBe(root.members.shown);
   });
 });
+
+describe('a field selector', () => {
+  const mode = { kind: 'enum', name: 'Mode', description: '', default: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } as PrefLeaf;
+  const target = {
+    kind: 'field', name: 'Target', description: '', default: 'width',
+    auto: { value: 'width' },
+    scopes: [{ selector: 'mode', overrides: { b: 'width' } }],
+    defaultScope: { $by: 'mode', $in: { b: 'width' }, $else: 'width' },
+  } as unknown as PrefLeaf;
+  const root: PrefSection = { name: 'R', members: { width: num('Width'), mode, target } };
+
+  it('follows a renamed target in its auto value and the values it splits into, as in its default', () => {
+    const t = nodeAt(renameKey(root, 'width', 'strokeWidth'), 'target') as unknown as Record<string, unknown>;
+    expect(t.default).toBe('strokeWidth');
+    expect(t.auto).toEqual({ value: 'strokeWidth' });
+    expect(t.scopes).toEqual([{ selector: 'mode', overrides: { b: 'strokeWidth' } }]);
+    expect(t.defaultScope).toEqual({ $by: 'mode', $in: { b: 'strokeWidth' }, $else: 'strokeWidth' });
+  });
+});
