@@ -5148,3 +5148,9 @@ Calls the lanes made without a ruling:
 - 2026-12-07 (the fixer's call): a reflectable's `push` throws a `RangeError` for a `NaN` rank, which no rank orders
   against, so a rank computed from bad input cannot put a lower tier live over a higher one. Reading `NaN` as the
   default rank of 0 was the alternative.
+
+## Audit scour fix 395 (2026-12-08): guides' layout strategies
+
+- 2026-12-08 (the fixer's call): `rowSlots`, `gridSlots`, and `ringSlots` give a count that is not finite no slots, so
+  `slots` refuses every child, as `gridSlots` already does for columns that are not finite. An infinite count looped
+  until the array failed. Throwing a `RangeError` was the alternative; an arrangement runs on every drag frame.

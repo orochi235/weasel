@@ -13,9 +13,13 @@ export interface Slot {
 /**
  * Where a container's slots are when it holds `count` children, in fill
  * order. Returning fewer than `count` caps the container: `slots` refuses
- * whatever would not fit.
+ * whatever would not fit. The built-in arrangements give a count that is not
+ * finite no slots.
  */
 export type Arrangement = (bounds: ContainerBounds, count: number) => Slot[];
+
+/** `count`, or none when it is not finite, so no arrangement lays out slots without end. */
+const finiteCount = (count: number): number => (Number.isFinite(count) ? count : 0);
 
 /** Options for `rowSlots`. */
 export interface RowSlotsOptions {
@@ -29,7 +33,8 @@ export interface RowSlotsOptions {
 /** Slots in a line, centered across the container. */
 export function rowSlots(opts: RowSlotsOptions = {}): Arrangement {
   const alongX = opts.axis !== 'y';
-  return (bounds, count) => {
+  return (bounds, asked) => {
+    const count = finiteCount(asked);
     const length = alongX ? bounds.width : bounds.height;
     const pitch = opts.pitch ?? length / Math.max(count, 1);
     const first = length / 2 - (pitch * (count - 1)) / 2;
@@ -60,7 +65,8 @@ export interface GridSlotsOptions {
 export function gridSlots(opts: GridSlotsOptions): Arrangement {
   const cols = Math.floor(opts.cols);
   const least = Math.floor(opts.rows ?? 1);
-  return (bounds, count) => {
+  return (bounds, asked) => {
+    const count = finiteCount(asked);
     if (!(cols >= 1 && cols < Infinity)) return [];
     const rows = Math.max(least >= 1 && least < Infinity ? least : 1, Math.ceil(count / cols));
     const cw = bounds.width / cols;
@@ -94,7 +100,8 @@ export function ringSlots(opts: RingSlotsOptions = {}): Arrangement {
   const sweep = opts.sweep ?? Math.PI * 2;
   const inset = opts.inset ?? 0;
   const closed = Math.abs(sweep) >= Math.PI * 2;
-  return (bounds, count) => {
+  return (bounds, asked) => {
+    const count = finiteCount(asked);
     const rx = bounds.width / 2 - inset;
     const ry = bounds.height / 2 - inset;
     const steps = closed ? count : Math.max(count - 1, 1);
