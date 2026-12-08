@@ -5,6 +5,8 @@ import { createTileChrome, FloatingPanels, type PanelDescriptor } from './tileCh
 import {
   panelNodeId,
   type TrialLayout,
+  trialIdOf,
+  trialNodeId,
   useLayoutReport,
   useSurfaceRetile,
   useTileSync,
@@ -122,7 +124,7 @@ export function Workspace({
   // every tile forever.
   const panelKey = JSON.stringify(tilePanels.map((p) => panelNodeId(p.key)));
   const idKey = JSON.stringify([
-    ...slots.map((i) => ids?.[i] ?? `lk-ws-${i}`),
+    ...slots.map((i) => trialNodeId(ids?.[i] ?? `lk-ws-${i}`)),
     ...JSON.parse(panelKey),
   ]);
   const nodeIds = useMemo(() => (JSON.parse(idKey) as string[]).map(asNodeId), [idKey]);
@@ -134,8 +136,8 @@ export function Workspace({
   useLayoutReport(store, onLayoutChange);
 
   const commitOrder = useCallback(
-    (nextIds: NodeId[]) => onReorder?.(nextIds.map(String).filter((id) => !panelIds.has(id))),
-    [onReorder, panelIds],
+    (nextIds: NodeId[]) => onReorder?.(nextIds.flatMap((id) => trialIdOf(String(id)) ?? [])),
+    [onReorder],
   );
 
   const chrome = useMemo(
