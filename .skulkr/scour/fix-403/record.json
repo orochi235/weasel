@@ -1,0 +1,288 @@
+{
+ "run": 403,
+ "area": "ui.components.Properties.fields",
+ "commit": "326d791c03bedd520f6cbba44e7f5f1ebd610eac",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T21:00:27.379Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "326d791c03bedd520f6cbba44e7f5f1ebd610eac",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/Properties.metrics.stories.tsx"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/Properties.metrics.stories.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyControl.stories.tsx"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyControl.stories.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyGroup.css"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyGroup.css"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyGroup.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyGroup.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyHelp.tsx"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyHelp.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyAutoReadout.stories.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyRow.auto.css"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyField.stories.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyField.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Field/fieldSemantics.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/MotifFrame.tsx",
+      "packages/ui/src/components/MotifFrame/types.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyList.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyHelp.stories.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/rowHelp.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed aea8855a8e (guided)",
+     "sha": "aea8855a8e"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 1e09c41937 (guided)",
+     "sha": "1e09c41937"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed b45ef088a5 (guided)",
+     "sha": "b45ef088a5"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed b45ef088a5 (guided)",
+     "sha": "b45ef088a5"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 71e254357c (guided)",
+     "sha": "71e254357c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 0c8654c140 (guided)",
+     "sha": "0c8654c140"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed acb8ff32ef (guided)",
+     "sha": "acb8ff32ef"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 53e2b1e428 (guided)",
+     "sha": "53e2b1e428"
+    },
+    {
+     "id": "D35",
+     "verdict": "not fixed",
+     "line": "[D35] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 64817ecb22 (guided)",
+     "sha": "64817ecb22"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed b6b79af016 (guided)",
+     "sha": "b6b79af016"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed fe16c8fbb6 (guided)",
+     "sha": "fe16c8fbb6"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed abb593aa0d (guided)",
+     "sha": "abb593aa0d"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 9e147787af (guided)",
+     "sha": "9e147787af"
+    },
+    {
+     "id": "D28",
+     "verdict": "not fixed",
+     "line": "[D28] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 71cc205482 (guided)",
+     "sha": "71cc205482"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 80347546fc (guided)",
+     "sha": "80347546fc"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 4f928689c5 (guided)",
+     "sha": "4f928689c5"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour403-ui.components.Properties.fields-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1168,
+     "total": 1168
+    },
+    "gui": true,
+    "tip": "99708961d2d2b1f32c7eb638d0ab8876ca0dbb0c"
+   },
+   "repairs": 0,
+   "costUsd": 6.769379599999996,
+   "minutes": 19.164066666666667,
+   "guided": true
+  }
+ ]
+}

@@ -74,6 +74,39 @@
    "at": "2026-12-06T03:19:39.974Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5513994,
+   "minutes": 1.9167999999999998,
+   "at": "2026-12-07T02:10:10.639Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6289802,
+   "minutes": 2.6432666666666664,
+   "at": "2026-12-07T02:12:50.025Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.533153,
+   "minutes": 1.9941833333333334,
+   "at": "2026-12-07T02:14:51.009Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -87,12 +120,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    4
+    4,
+    6
    ],
    "sources": {
     "codex": [
      1,
-     4
+     4,
+     6
     ]
    },
    "size": "line",
@@ -110,14 +145,21 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6,
+     7
     ]
-   }
+   },
+   "fix": [
+    "packages/ui/src/components/Field/fieldSemantics.tsx"
+   ]
   },
   {
    "id": "D3",
@@ -201,21 +243,28 @@
    "sightings": [
     2,
     4,
-    5
+    5,
+    6,
+    8
    ],
    "sources": {
     "codex": [
      2,
      4,
-     5
+     5,
+     6,
+     8
     ]
-   }
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyGroup.css"
+   ]
   },
   {
    "id": "D7",
    "claim": "Mixed fields lose the row's warning state.",
    "where": "packages/ui/src/components/Properties/PropertyField.tsx:82 (PropertyField)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Render a mixed Opacity slider, or mark a changed Radius field as mixed after multiselect. The control switches to its mixed presentation but the label stays ordinary or retains the changed color. PropertyRow has a mixed prop for the warning label, which PropertyField leaves at false.",
    "size": "line",
    "cause": "mixed flag forwarded to the control only",
@@ -225,14 +274,20 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -292,13 +347,17 @@
    "sightings": [
     2,
     4,
-    5
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      2,
      4,
-     5
+     5,
+     6,
+     7
     ]
    }
   },
@@ -339,12 +398,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    5
+    5,
+    8
    ],
    "sources": {
     "codex": [
      2,
-     5
+     5,
+     8
     ]
    }
   },
@@ -363,12 +424,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    8
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     8
     ]
    }
   },
@@ -451,11 +514,13 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     6
     ]
    }
   },
@@ -666,6 +731,173 @@
      5
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Disabling a group also disables the actions in its header.",
+   "where": "packages/ui/src/components/Properties/PropertyGroup.tsx:88 (PropertyGroup)",
+   "severity": "medium",
+   "scenario": "Render a disabled group with a Remove button in actions, as in the HeaderSlots story with disabled turned on. The button cannot be clicked or reached by Tab because MotifFrame applies inert to the entire frame. The group's rows should be held while header actions remain available.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/MotifFrame.tsx",
+    "packages/ui/src/components/MotifFrame/types.ts"
+   ],
+   "size": "design",
+   "cause": "body disabled state forwarded as frame-level inert",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "When the auto value is conditionally absent, help still shows an empty auto line.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.tsx:75 (PropertyHelp)",
+   "severity": "medium",
+   "scenario": "Render a described PropertyHelp with autoValue={isAuto && value} while isAuto is false. The tooltip ends with a line that says only \"auto\", and the control's accessible description in row mode also gains \"auto\". A false React child draws no value so neither description should announce one.",
+   "size": "design",
+   "cause": "nullish check used for ReactNode presence",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The number-units story says the degree suffix is detached, but the field attaches it.",
+   "where": "packages/ui/src/components/Properties/Properties.metrics.stories.tsx:104 (NumberUnits)",
+   "severity": "low",
+   "scenario": "Open NumberUnits and inspect Angle. The story says the unit is outside the field and the border ends at the digits. NumberInput recognizes ° as an attached unit, so unitAttach.css positions the suffix inside the field border and pads the input for it. The explanation should distinguish that example from the detached px and ms units.",
+   "size": "line",
+   "cause": "story predates attached glyph units",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Moving the pointer off the label closes help that keyboard focus opened.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.tsx:55 (PropertyHelp)",
+   "severity": "low",
+   "scenario": "Tab into a described text field with the default iconless help, then move the mouse across the label and off it before the focus delay expires. The hover exit closes the tooltip and cancels the pending keyboard-open timer in useRowHelp. Help never reopens while the field stays focused, even though focus rests there beyond the configured delay.",
+   "fix": [
+    "packages/ui/src/components/Properties/rowHelp.ts"
+   ],
+   "size": "function",
+   "cause": "hover exit and focus dismissal share the same timer-canceling close",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The BothLayouts story shows inline rows in its Block column.",
+   "where": "packages/ui/src/components/Properties/PropertyField.stories.tsx:82 (BothLayouts)",
+   "severity": "low",
+   "scenario": "Open BothLayouts and compare Visible, Snap, or Fill. The left column is labeled Block, but it passes no layout, so the checkbox and color variants default to inline and appear inline in both columns. The comparison should set block on its Block side, as the column heading promises. AttachedUnits also leaves its Block side implicit, but its numeric rows default to block.",
+   "size": "line",
+   "cause": "intrinsic layout used for an explicit layout comparison",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The CellsLine story gives the same id argument to several PropertyControl cells, so the ids are duplicated.",
+   "where": "packages/ui/src/components/Properties/PropertyControl.stories.tsx:32 (CellsLine)",
+   "severity": "low",
+   "scenario": "Give the Cells story the supported control argument `id=\"measurement\"`. The X and Y inputs both receive that id because each spreads the same shared args, so querying or labeling the Y input by id instead resolves to X. The story should keep the ids unique when demonstrating several standalone controls.",
+   "size": "function",
+   "cause": "one element's id forwarded to multiple sample controls",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The Disabled story gives the same id to several PropertyControl cells, so the ids are duplicated.",
+   "where": "packages/ui/src/components/Properties/PropertyControl.stories.tsx:81 (Disabled)",
+   "severity": "low",
+   "scenario": "Set the PropertyControl id argument to example in the gallery. The story spreads that id into independent X and Title fields and other controls, producing duplicate IDs. A label targeting example can then resolve to the wrong control. The Cells and Mixed stories reuse the shared argument in the same way.",
+   "size": "function",
+   "cause": "an instance-specific id is fanned out to the whole story",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "In-row help drops an auto value that is rendered by a component.",
+   "where": "packages/ui/src/components/Properties/PropertyHelp.tsx:90 (PropertyHelp)",
+   "severity": "medium",
+   "scenario": "Supply autoValue={<FormattedLength value={24} />} where FormattedLength renders “24 px” from its props. The visual tooltip shows “auto 24 px” but the control's aria-describedby text only says “auto.” The extraction follows the element's children prop and therefore misses the value the component actually renders.",
+   "size": "function",
+   "cause": "React element props are used as a substitute for rendered text",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -688,5 +920,6 @@
   ]
  },
  "lines": 1373,
- "firstArea": "ui.components.Properties.part1_2"
+ "firstArea": "ui.components.Properties.part1_2",
+ "reviewAt": "d793f27767eb6fb752981d7e9ee5ca022faa80e5"
 }
