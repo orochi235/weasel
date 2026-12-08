@@ -46,7 +46,10 @@ out vec4 outColor;
 void main() {
   vec4 src = texture(u_source, v_uv);
   float d = distance(v_uv, vec2(0.5)) * 1.41421356;
-  float shade = 1.0 - u_amount * smoothstep(1.0 - u_feather, 1.0, d);
+  // smoothstep is undefined over an empty interval, so a feather that rounds to none cuts hard at the edge.
+  float edge = 1.0 - u_feather;
+  float t = edge < 1.0 ? clamp((d - edge) / (1.0 - edge), 0.0, 1.0) : step(1.0, d);
+  float shade = 1.0 - u_amount * t * t * (3.0 - 2.0 * t);
   // Premultiplied in, premultiplied out: scaling all four channels darkens
   // toward transparent black, which is what a vignette over a transparent
   // canvas should do.
@@ -79,7 +82,8 @@ export function blur({ radius: asked }: { radius: number }): Effect[] {
 
 /**
  * Darken toward the corners. `amount` is how dark the corner gets (0..1) and
- * `feather` how much of the radius the falloff occupies.
+ * `feather` how much of the radius the falloff occupies; 0 is a hard edge at
+ * the corner's distance.
  */
 export function vignette(
   { amount, feather = 0.6 }: { amount: number; feather?: number },

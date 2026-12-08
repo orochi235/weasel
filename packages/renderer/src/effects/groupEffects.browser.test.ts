@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
-import { WeaselRenderer, registerEffect, registerTexture, blur } from '@weasel-js/renderer';
+import { WeaselRenderer, registerEffect, registerTexture, blur, vignette } from '@weasel-js/renderer';
 import type { DrawCommand } from '../DrawCommand';
 
 const SIZE = 8;
@@ -140,6 +140,14 @@ void main() { outColor = texture(u_source, v_uv) * texture(u_tint, vec2(0.5)); }
       children: [RED],
     }]);
     expect(at(4, 4)).toEqual([255, 0, 0, 255]);
+  });
+});
+
+describe('a vignette with no feather, in a real context', () => {
+  it.each([0, 1e-9])('cuts hard at the corner distance, leaving everything inside it as drawn (feather %s)', (feather) => {
+    const at = paint([{ kind: 'group', effects: vignette({ amount: 1, feather }), children: [RED] }]);
+    expect(at(4, 4)).toEqual([255, 0, 0, 255]);
+    expect(at(0, 0)).toEqual([255, 0, 0, 255]);
   });
 });
 
