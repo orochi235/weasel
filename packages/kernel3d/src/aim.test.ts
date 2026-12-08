@@ -71,6 +71,13 @@ describe('aimOf3d', () => {
     expect(aimSpace3d(zUp, null).unproject({ x: 100, y: 80 })).toEqual(aimSpace3d(VP, null, Z_UP).unproject({ x: 100, y: 80 }));
   });
 
+  it('outlines nothing for a pane with no width', () => {
+    const collapsed = aimOf3d({ ...VP, width: 0 }, 'p');
+    const overview = aimSpace3d({ ...VP, camera: createCamera({ distance: 30, yaw: 1 }) }, null);
+    expect(collapsed.outlineIn(overview)).toBeNull();
+    expect(collapsed.outlineIn(FLAT)).toBeNull();
+  });
+
   it('names the view it was read in', () => {
     expect(aimOf3d(VP, 'p').viewId).toBe('p');
   });

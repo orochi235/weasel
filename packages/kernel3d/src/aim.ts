@@ -38,21 +38,24 @@ function paneCorners(viewport: Viewport3d): { x: number; y: number }[] {
   ];
 }
 
-function frustumOf(viewport: Viewport3d): Frustum3d {
+/** The frustum, and whether every corner of the pane cast a ray. One that did not, as through a pane with no area,
+ *  stands at the eye, and the frustum outlines nothing. */
+function frustumOf(viewport: Viewport3d): { frustum: Frustum3d; cast: boolean } {
   const { camera } = viewport;
   const { eye, forward } = cameraBasis(camera, viewport.up);
+  const rays = paneCorners(viewport).map((c) => rayAt(viewport, c));
   const at = (depth: number): Vec3[] =>
-    paneCorners(viewport).map((c) => {
-      const ray = rayAt(viewport, c);
+    rays.map((ray) => {
       if (!ray) return eye;
       const d = normalize(ray.direction);
       return add(eye, scale(d, depth / dot(d, forward)));
     });
-  return {
+  const frustum = {
     eye,
     near: at(camera.near) as unknown as Frustum3d['near'],
     far: at(camera.far) as unknown as Frustum3d['far'],
   };
+  return { frustum, cast: rays.every((ray) => ray !== null) };
 }
 
 /**
@@ -102,13 +105,14 @@ export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOpt
   const up = opts.up ?? given.up ?? DEFAULT_UP;
   const viewport = { ...given, up };
   const axes = groundAxes(up);
-  const extent = frustumOf(viewport);
+  const { frustum: extent, cast } = frustumOf(viewport);
   return {
     viewId,
     kind: 'frustum',
     extent,
     viewport,
     outlineIn(space) {
+      if (!cast) return null;
       if (space.kind === '3d') return projectAll(space, extent.far.map((p) => toAimPoint(p, axes)));
       const onGround = footprint(extent, up, axes);
       return onGround && projectAll(space, onGround);
