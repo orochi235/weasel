@@ -28,3 +28,13 @@ it("keeps a long mark's vertices where they were placed, rounding only what a re
   expect((shape[1]?.x ?? 0) * 60_000).toBeCloseTo(12_345, 6);
   expect(store.get(id)?.points?.[1]?.x).toBe(0.2058);
 });
+
+it("keeps a mark's rotation when its bounds move", () => {
+  const store = storeOn({ width: 200, height: 100 });
+  const id = store.add({ target: 't', kind: 'rect', frac: { x: 0, y: 0, width: 0.1, height: 0.1 } });
+  const scene = store.openScene('t');
+  const node = asNodeId(splitMarkId(id)?.node ?? '');
+  scene.setPose(node, { x: 0, y: 0, width: 20, height: 10, rotation: 0.5 } as never);
+  store.update(id, { frac: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 } });
+  expect(scene.get(node)?.pose).toMatchObject({ x: 100, y: 50, rotation: 0.5 });
+});
