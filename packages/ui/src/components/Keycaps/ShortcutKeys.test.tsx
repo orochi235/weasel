@@ -12,6 +12,12 @@ describe('KeySequence leader', () => {
     expect(chips(container)).toEqual(['⌘', '2']);
     expect(container.textContent).toBe('View▸Loupe▸⌘2');
   });
+
+  it('keeps the keymaps leading to a shortcut with no keys, before the em dash', () => {
+    const { container } = renderWithIcons(<KeySequence leader={[{ label: 'Loupe' }]} keys={[]} />);
+    expect(chips(container)).toEqual([]);
+    expect(container.textContent).toBe('Loupe▸—');
+  });
 });
 
 describe('ShortcutKeys', () => {
