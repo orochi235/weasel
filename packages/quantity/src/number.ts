@@ -145,7 +145,8 @@ function shapeOf(locale: string): NumberShape {
 
 function readShape(locale: string): NumberShape {
   const parts = new Intl.NumberFormat(locale).formatToParts(123_456_789.5);
-  const sizes = parts.filter((p) => p.type === 'integer').map((p) => p.value.length);
+  // Counted in code points: a digit outside the BMP (`𝟏` in `-u-nu-mathbold`) is two code units.
+  const sizes = parts.filter((p) => p.type === 'integer').map((p) => [...p.value].length);
   const primary = sizes.at(-1)!;
   const secondary = sizes.length > 2 ? sizes.at(-2)! : primary;
   const groupChar = parts.find((p) => p.type === 'group')?.value ?? ',';
