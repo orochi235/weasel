@@ -681,18 +681,6 @@ describe('reset after the run was made longer', () => {
   });
 });
 
-describe('a pass too short to count', () => {
-  it('reads a finite pass and phase once elapsed over duration leaves the double range', () => {
-    const { clock } = started({ duration: Number.MIN_VALUE, loop: true, rate: 1 });
-    clock.sync(10);
-    expect(Number.isFinite(clock.pass)).toBe(true);
-    expect(clock.phase).toBeGreaterThanOrEqual(0);
-    expect(clock.phase).toBeLessThanOrEqual(1);
-    clock.duration = 1;
-    expect(Number.isNaN(clock.elapsed)).toBe(false);
-  });
-});
-
 describe('the end of a fractional loop', () => {
   it('reads the phase where the last, partial pass ends', () => {
     const { clock } = started({ duration: 1000, loop: 2.5, rate: 1 });

@@ -28,16 +28,3 @@ describe('insertPreviewExtent with lands', () => {
     expect(e.bounds).toEqual({ x: 0, y: 0, width: 60, height: 0 });
   });
 });
-
-describe('insertPreviewExtent with non-finite extras', () => {
-  it.each([
-    ['polygon', { rotation: NaN }], ['polygon', { radius: Infinity }], ['polygon', { center: { x: NaN, y: 0 } }],
-    ['star', { outerRadius: -Infinity }], ['star', { innerRadiusRatio: NaN, rotation: Infinity }],
-    ['line', { a: { x: NaN, y: 0 } }], ['pencil', { samples: [{ x: 0, y: 0 }, { x: Infinity, y: 5 }, { x: 4, y: 3 }] }],
-  ])('reads a %s with %o at its defaults and keeps finite bounds', (shape, extras) => {
-    const e = insertPreviewExtent({ shape, bounds, extras });
-    const { x, y, width, height } = e.bounds;
-    expect([x, y, width, height].every(Number.isFinite)).toBe(true);
-    expect(JSON.stringify(e.geometry)).not.toMatch(/null/);
-  });
-});

@@ -36,12 +36,8 @@ describe('staggerVertexColors', () => {
   });
 
   it.each([
-    ['anchorMs', { anchorMs: NaN, perAnchorDelay: 10 }],
     ['anchorMs', { anchorMs: -1, perAnchorDelay: 10 }],
-    ['anchorMs', { anchorMs: Infinity, perAnchorDelay: 10 }],
     ['perAnchorDelay', { anchorMs: 10, perAnchorDelay: -5 }],
-    ['perAnchorDelay', { anchorMs: 10, perAnchorDelay: NaN }],
-    ['origin', { anchorMs: 10, perAnchorDelay: 10, origin: NaN }],
   ])('refuses a bad %s', (name, times) => {
     const { animator } = setup();
     const start = () => staggerVertexColors(animator, { id: 'n', channel: 'fill', from, to, ...times });

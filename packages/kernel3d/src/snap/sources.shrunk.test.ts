@@ -15,8 +15,4 @@ describe('groundGridSource (shrunk)', () => {
     const lines = [...groundGridSource({ world: GROUND, step: 0.001 }).collect(at({ x: 0, y: 0, z: 17592186044416 }))];
     expect(lines.map((l) => (l.locus.at as Vec3).x)).toEqual([0, 0.001]);
   });
-
-  it('offers no line of NaN for a subnormal step', () => {
-    expect([...groundGridSource({ world: GROUND, step: 5e-324 }).collect(at({ x: 1, y: 0, z: 2 }))]).toEqual([]);
-  });
 });

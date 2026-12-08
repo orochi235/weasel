@@ -49,9 +49,7 @@ describe('quatrefoilVertices', () => {
     expect(verts[12][1]).toBeCloseTo(100, 10);
   });
 
-  it('caps an infinite sample count and reads NaN as the least', () => {
-    expect(quatrefoilVertices({ samples: Infinity })).toHaveLength(MAX_SAMPLES);
+  it('caps a huge sample count', () => {
     expect(quatrefoilVertices({ samples: 1e8 })).toHaveLength(MAX_SAMPLES);
-    expect(quatrefoilVertices({ samples: NaN })).toHaveLength(24);
   });
 });

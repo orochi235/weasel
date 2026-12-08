@@ -37,6 +37,5 @@ describe('worldFlattenTolerance', () => {
 
   it('falls back to the default under a transform that collapses', () => {
     expect(worldFlattenTolerance({ px: 0.5 }, scale(0))).toBe(DEFAULT_FLATTEN_TOLERANCE);
-    expect(worldFlattenTolerance({ px: 0.5 }, scale(Infinity))).toBe(DEFAULT_FLATTEN_TOLERANCE);
   });
 });

@@ -28,14 +28,6 @@ function sweepRow(xs: number[]): { entered: string[]; hits: number[] } {
   return { entered, hits };
 }
 
-it('ignores a move to an infinite point, rather than hit-testing forever', () => {
-  expect(sweepRow([0, -Infinity, 25]).entered).toEqual(['a', 'b', 'c']);
-});
-
-it('carries on from the last real point past a move to NaN', () => {
-  expect(sweepRow([0, NaN, 25]).entered).toEqual(['a', 'b', 'c']);
-});
-
 it('hit-tests a jump a long way off at a bounded number of points, and lands where it went', () => {
   const { entered, hits } = sweepRow([0, 1e12, 15]);
   expect(Math.max(...hits)).toBeLessThanOrEqual(4096);

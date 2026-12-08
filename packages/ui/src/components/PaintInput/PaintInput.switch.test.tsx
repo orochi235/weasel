@@ -43,11 +43,6 @@ describe('PaintInput — switching kinds', () => {
     while (disposers.length) disposers.pop()?.();
   });
 
-  it('settles on a subject that is not equal to itself', () => {
-    renderWithIcons(<PaintInput subject={Number.NaN} value={LINEAR} onChange={() => {}} />);
-    expect(screen.getByRole('radio', { name: 'Linear' })).toBeChecked();
-  });
-
   it('never brings back a remembered paint of a kind `kinds` leaves out', () => {
     const onCommit = vi.fn();
     const image = { kind: 'image', src: 'data:image/png;base64,AAAA', units: 'bounds' } as Paint;

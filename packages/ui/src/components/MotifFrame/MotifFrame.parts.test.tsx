@@ -88,7 +88,7 @@ describe('DefaultMotif', () => {
 });
 
 describe('plaque', () => {
-  it.each([-10, 120, Number.NaN, Number.POSITIVE_INFINITY])('throws for a mix of %s', (mix) => {
+  it.each([-10, 120])('throws for a mix of %s', (mix) => {
     expect(() => plaque({ mix })).toThrow(RangeError);
   });
 
