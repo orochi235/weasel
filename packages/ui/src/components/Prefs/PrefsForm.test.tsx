@@ -158,6 +158,12 @@ describe('PrefsForm', () => {
     expect(screen.getByText('(registry-enum: no renderer)')).toBeTruthy();
   });
 
+  it('renders a labeled placeholder naming what an enum declared with no options lacks', () => {
+    const bare: PrefGroup = { name: 'Bare', children: { mode: { kind: 'enum', name: 'Mode', description: '', default: 'dark' } } };
+    renderWithIcons(<PrefsForm schema={bare} onChange={() => {}} />);
+    expect(screen.getByText('(enum: no renderer, no options)')).toBeTruthy();
+  });
+
   it('renderer overrides win over built-in kinds', () => {
     renderWithIcons(
       <PrefsForm

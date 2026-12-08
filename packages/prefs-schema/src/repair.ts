@@ -53,7 +53,8 @@ export function repairPrefValue(
       return stored === null || isPaint(stored) ? stored : leaf.default;
     case 'enum': {
       const e = leaf as PrefEnum;
-      if (e.encoding) return stored;
+      // An enum declared as data with no options has none to hold its value to.
+      if (e.encoding || !Array.isArray(e.options)) return stored;
       return e.options.some((o) => o.value === stored) ? stored : leaf.default;
     }
     case 'object':
