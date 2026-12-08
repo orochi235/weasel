@@ -72,6 +72,27 @@ describe('hover-cursor pump, painted tier', () => {
     expect(painted.current()?.cursor).toEqual(PAINTED_RING);
   });
 
+  it('places a painted glyph the in-flight handle switches to with the pointer still', () => {
+    let spec: typeof RING | undefined;
+    let changed = (): void => {};
+    const { painted, fire } = mount(brush({
+      activeCursor: 'grabbing',
+      invoker: {
+        timing: 'ongoing',
+        start: () => ({
+          onMove: () => {}, onEnd: () => {}, cursor: () => spec,
+          subscribe: (fn) => { changed = fn; return () => { changed = () => {}; }; },
+        }),
+      },
+    }));
+    fire('pointermove', { clientX: 5, clientY: 5 });
+    fire('pointerdown', { clientX: 5, clientY: 5, pointerId: 1 });
+    fire('pointermove', { clientX: 40, clientY: 40, pointerId: 1 });
+    expect(painted.current()).toBeNull();
+    act(() => { spec = RING; changed(); });
+    expect(painted.current()?.cursor).toEqual(PAINTED_RING);
+  });
+
   it('stops painting the base cursor while a CSS hover cursor shows', () => {
     let overHandle = false;
     const { painted, canvas, fire } = mount(

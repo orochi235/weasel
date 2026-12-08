@@ -149,15 +149,18 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     override.apply(idleCursor(core, last, reports.whereAt));
   };
 
-  const refresh = (): void => {
-    resolve();
-    // After the cursor is resolved, not before: on the move that first selects
-    // a painted cursor, a position written ahead of the decision is discarded.
-    // Guarded on `active()`, so a CSS cursor costs no layout read per move.
+  /** Place a painted cursor at the pointer, after the cursor is chosen: a position written ahead of the choice that
+   *  first selects a painted cursor is discarded. Guarded on `active()`, so a CSS cursor costs no layout read. */
+  const placePainted = (): void => {
     const painted = paintedCursor();
     if (!painted?.active() || !canvas || !last) return;
     const local = core.toCanvasLocal(last.clientX, last.clientY);
     painted.setPointer(local.x, local.y);
+  };
+
+  const refresh = (): void => {
+    resolve();
+    placePainted();
   };
   // A tick later, so state the event changed (hotkey stack, active tool,
   // selection) has committed before the prediction reruns.
@@ -224,7 +227,10 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       const on = flyingOn(core, src.dispatchers);
       flying = on !== null;
       if (!canvas || !last) return;
-      if (on) showFlying(on);
+      if (on) {
+        showFlying(on);
+        placePainted();
+      }
       // The last gesture ended with no release or keyup over the pointer to resolve the idle cursor.
       else if (was) refreshSoon();
     },
