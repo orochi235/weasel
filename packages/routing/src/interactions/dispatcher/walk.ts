@@ -189,10 +189,11 @@ export function walk(
   for (const match of r.ordered) {
     if (!r.eligible(match)) continue;
     const push = (step: WalkStep): void => { steps.push({ match, step }); };
+    // Ahead of its params, whose thunk may read state the winner just changed.
+    if (stop !== 'exhausted' && !evaluateShadowed) { push({ kind: 'not-asked' }); continue; }
     const actionId = match.binding.actionId;
     const params = paramsOfMatch(match);
     if (tried.get(actionId, params)) { push({ kind: 'duplicate' }); continue; }
-    if (stop !== 'exhausted' && !evaluateShadowed) { push({ kind: 'not-asked' }); continue; }
     tried.set(actionId, params, true);
     const action = r.actionMap.get(actionId);
     if (!action) {

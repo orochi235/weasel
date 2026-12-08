@@ -45,3 +45,24 @@ describe('two bindings of one action with different params', () => {
     expect(enabled).toHaveBeenCalledOnce();
   });
 });
+
+describe('a binding the winner outranks', () => {
+  it('has its params thunk left alone once the winner has fired', () => {
+    let selected: { id: string } | null = { id: 'n1' };
+    const run = vi.fn(() => { selected = null; });
+    const action: Action = {
+      id: 'clear',
+      label: 'clear',
+      defaultBinding: [
+        { spec: { kind: 'key', key: 'a' } },
+        { spec: { kind: 'key', key: 'a' }, opts: { params: () => {
+          if (selected === null) throw new Error('nothing selected');
+          return { id: selected.id };
+        } } },
+      ],
+      invoker: { timing: 'immediate', run },
+    };
+    expect(createDispatcher().handleInput(keyAEvent, makeCtx({ actions: makeRegistry([action]) }))).toBe('handled');
+    expect(run).toHaveBeenCalledOnce();
+  });
+});
