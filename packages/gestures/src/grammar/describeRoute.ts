@@ -88,6 +88,15 @@ function leftClause(target: string | undefined): string {
   return `off ${targetNoun(target)}`;
 }
 
+/** What a hover route asks of the buttons. A pointer leaving the surface matches whatever is held, so the rule binds
+ *  only a leave onto another target, and a leave with no target, which only the surface's own exit matches, has none. */
+function heldClause(held: ParsedRoute['held'], leave: boolean, target: string | undefined): string {
+  if (held === undefined) return '';
+  if (held === 'optional') return leave && (target === undefined || target === '*') ? '' : ' whether or not a button is held';
+  if (!leave) return ' with a button held';
+  return target === undefined || target === '*' ? '' : ', with a button held unless it leaves the surface';
+}
+
 function phaseAtomParts({ channel, phase }: PhaseAtom): RouteDescriptionPart[] {
   if (channel === '*' && phase === 'initial') return ['no tool is ', term('mid-gesture')];
   const subject = channel === '&' ? 'the tool'
@@ -196,11 +205,8 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
     case 'pointerDown':
       return userDoes(required, `presses${target}`);
     case 'hover': {
-      const held = parsed.held === 'required' ? ' with a button held'
-        : parsed.held === 'optional' ? ' whether or not a button is held'
-        : '';
       const where = arg === 'leave' ? ` ${leftClause(parsed.target)}` : target;
-      return userDoes(required, `moves the pointer${where}${held}`);
+      return userDoes(required, `moves the pointer${where}${heldClause(parsed.held, arg === 'leave', parsed.target)}`);
     }
     case 'doubleClick':
       return userDoes(required, `double-clicks${target}`);

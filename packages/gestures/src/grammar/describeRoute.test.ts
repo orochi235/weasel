@@ -128,6 +128,16 @@ describe('describeRoute — hover', () => {
     expect(describeRoute(parseRoute('[initial] hover ?held'))).toContain('moves the pointer anywhere whether or not a button is held, while');
     expect(describeRoute(parseRoute('[initial] hover +held'))).toContain('moves the pointer anywhere with a button held, while');
   });
+
+  it('holds a leave to its button rule only where the pointer stays on the surface, as the matcher does', () => {
+    expect(describeRoute(parseRoute('[*:*] hover(leave) +held'))).toBe('Fires when the user moves the pointer off the surface.');
+    expect(describeRoute(parseRoute('[*:*] hover(leave) => kind:rect +held'))).toBe(
+      'Fires when the user moves the pointer off a rect, with a button held unless it leaves the surface.',
+    );
+    expect(describeRoute(parseRoute('[*:*] hover(leave) => kind:rect ?held'))).toBe(
+      'Fires when the user moves the pointer off a rect whether or not a button is held.',
+    );
+  });
 });
 
 
