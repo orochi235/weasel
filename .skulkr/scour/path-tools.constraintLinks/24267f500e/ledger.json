@@ -1,0 +1,608 @@
+{
+ "area": "path-tools.constraintLinks",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/path-tools/src/constraints/constraintLinks.ts",
+  "packages/path-tools/src/constraints/constraintsExtension.ts",
+  "packages/path-tools/src/constraints/linkAnchor.ts",
+  "packages/path-tools/src/constraints/pathConstraints.ts",
+  "packages/path-tools/src/drape/drape.ts",
+  "packages/path-tools/src/extremes/addExtremes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0142676,
+   "minutes": 0.121,
+   "at": "2026-12-05T22:48:18.332Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.35988960000000003,
+   "minutes": 2.36895,
+   "at": "2026-12-05T22:50:41.485Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3406852,
+   "minutes": 2.3318166666666666,
+   "at": "2026-12-05T22:53:01.688Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.315472,
+   "minutes": 2.301,
+   "at": "2026-12-05T22:55:20.050Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.28214639999999996,
+   "minutes": 2.1083499999999997,
+   "at": "2026-12-05T22:57:26.816Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Link Anchor can snap to a farther anchor on a higher-stacked path.",
+   "where": "packages/path-tools/src/constraints/linkAnchor.ts:111",
+   "severity": "medium",
+   "scenario": "Dropping directly on an eligible anchor can link to a farther anchor within snap range on a higher-stacked path.",
+   "cause": "The search takes the first eligible path in reverse render order without comparing anchor distances across paths.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Link drops miss hittable segments near their endpoints",
+   "where": "packages/path-tools/src/constraints/linkAnchor.ts:80 (landingOn)",
+   "severity": "medium",
+   "scenario": "Drop at (5,5) near a segment from (0,0) to (100,0) with 6 px reach at unit scale. Neither anchor is within reach of the drop, and the segment is 5 px away. The drop produces no link because segmentAt excludes projections within 6 px of an endpoint.",
+   "fix": [
+    "packages/geom/src/paths/anchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "reuses segment picking with an endpoint exclusion based on the projected point",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Link drops use parent-local coordinates for nested paths",
+   "where": "packages/path-tools/src/constraints/linkAnchor.ts:203 (linkAnchorAction)",
+   "severity": "medium",
+   "scenario": "Alt-drag an anchor on a rect-backed path inside a group translated 100 px in x and drop it exactly on an unrelated root path's anchor. The drag preview supplies a stored parent-local pose, so the link searches 100 px away from the visible drop and may attach to a different path. Reusing the reconstructed path for editOps also supplies local geometry to a world-space edit.",
+   "fix": [
+    "packages/path-tools/src/pathEdit/editAnchors/preview.ts",
+    "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+   ],
+   "size": "function",
+   "cause": "reconstructs a world-space drop from a stored pose without composing its parent frame",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Changing a path's own constraints can break an existing link",
+   "where": "packages/path-tools/src/constraints/constraintsExtension.ts:38 (setConstraints)",
+   "severity": "medium",
+   "scenario": "Link the endpoint of a horizontal 10-unit line to an anchor of another path, then set the line's length constraint to 20. The isolated least-motion solve moves both endpoints and store commits that path directly. The linked partner stays put and the new constraint reports success while the existing link breaks. Deleting a constraint with deleteMark uses the same isolated solve and direct store.",
+   "fix": [
+    "packages/path-tools/src/constraints/constraintLinks.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/path-tools/src/constraints/pathConstraints.ts"
+   ],
+   "size": "design",
+   "cause": "the constraint-list update bypasses the linked edit solve",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Link creation can insert a link that the same edit already violates",
+   "where": "packages/path-tools/src/constraints/linkAnchor.ts:146 (linkOps)",
+   "severity": "medium",
+   "scenario": "Alt-drag a fixed anchor with an unlocked target anchor 4 px from its fixed position. The preview keeps the dragged anchor fixed, so the target is within drop reach. editOps pins the anchor back at its fixed position after linkOps snaps it to the target. linkOps then appends a coincident link that starts out broken. The new relation should participate in the solve or the action should fall back to a plain move.",
+   "fix": [
+    "packages/path-tools/src/constraints/constraintLinks.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "new relation is appended after the constraint solve",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A locked annotation layer can swallow an otherwise valid anchor move",
+   "where": "packages/path-tools/src/constraints/linkAnchor.ts:132 (linkLayer)",
+   "severity": "medium",
+   "scenario": "Lock the first annotation layer, then Alt-drag between two unlocked paths. The action cancels the plain drag and attempts to insert the link on the locked layer. The scene rejects the batch, so the move is lost even though the action promises a plain move when it cannot make a link. A missing explicit layer produces the same failure.",
+   "size": "function",
+   "cause": "link layer is selected without checking that it accepts insertion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Successful link drags restore the pre-press anchor selection",
+   "where": "packages/path-tools/src/constraints/linkAnchor.ts:214 (linkAnchorAction)",
+   "severity": "medium",
+   "scenario": "With anchor 0 selected, Alt-drag unselected anchor 1 onto another path. The wrapped drag selects anchor 1 during the drag. On a successful link the wrapper calls its cancel path, restoring anchor 0, while the same drag ending off-target commits normally and keeps anchor 1 selected.",
+   "fix": [
+    "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+   ],
+   "size": "function",
+   "cause": "uses drag cancellation to suppress its standalone geometry commit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Linked transforms try to write followers that were locked after linking",
+   "where": "packages/path-tools/src/constraints/constraintLinks.ts:211 (finishLinkedTransform)",
+   "severity": "medium",
+   "scenario": "Link an anchor to a second node's segment, lock the linked follower, then move the segment perpendicular to itself. The extension includes a follower pose write in the batch, which the scene's lock guard refuses. The same unchecked writes can come from finishLinkedEdit. A solve should treat locked followers as immovable or report the resulting conflict.",
+   "fix": [
+    "packages/core/src/canvas/deps/pathEditCommits.ts",
+    "packages/core/src/domains/paths/pathEditExtension.ts"
+   ],
+   "size": "design",
+   "cause": "link propagation has no lock information",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Constraint commands solve against the wrong anchors on represented paths",
+   "where": "packages/path-tools/src/constraints/pathConstraints.ts:96 (solveNodeConstraints)",
+   "severity": "medium",
+   "scenario": "With both Spiro and constraints enabled, select two Spiro control points where an intermediate generated curve anchor lies between them and add a length constraint. The command numbers the displayed control points. The solve uses the rendered polygon's numbering, so it constrains a generated anchor instead, and passes the rendered polygon to store as though it were the edited control polygon. The same coordinate source is used for conflict checks and ordinary unlinked edits.",
+   "fix": [
+    "packages/path-tools/src/constraints/constraintsExtension.ts"
+   ],
+   "size": "design",
+   "cause": "resolves the rendered polygon instead of the active path-edit representation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Link conflict reporting reads a different anchor numbering from the link solver",
+   "where": "packages/path-tools/src/constraints/constraintLinks.ts:229 (brokenConstraintLink)",
+   "severity": "medium",
+   "scenario": "Link a regular path to the second displayed control point of a Spiro path whose first and second control points have an intermediate generated curve anchor between them. The link targets control anchor 1, and the linked edit solver uses the control polygon. The conflict query uses rendered anchor 1, so it reports the intact link as broken.",
+   "fix": [
+    "packages/path-tools/src/constraints/constraintLinkMarks.ts",
+    "packages/path-tools/src/constraints/linkAnchor.ts",
+    "packages/core/src/domains/paths/editablePath.ts"
+   ],
+   "size": "design",
+   "cause": "ignores the path-edit representation when resolving linked paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Add Extremes reports itself enabled when a path-edit extension refuses the split",
+   "where": "packages/path-tools/src/extremes/addExtremes.ts:95 (addExtremeAnchorsAction.enabled)",
+   "severity": "low",
+   "scenario": "A host installs a finishEdit extension that refuses edits changing the anchor count for a path. On a cubic with an interior extremum, the action appears enabled because its scratch decode can split the curve. Invoking it does nothing because commitAnchorEdit runs finishEdit and gets a refusal.",
+   "fix": [
+    "packages/path-tools/src/pathEdit/anchorEditing.ts"
+   ],
+   "size": "function",
+   "cause": "enablement checks the raw geometry edit without the commit's finishing step",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Link target picking compares coordinates across different parallax planes",
+   "where": "packages/path-tools/src/constraints/linkAnchor.ts:194 (linkAnchorAction)",
+   "severity": "medium",
+   "scenario": "Offset a parallax layer with camera pan, then Alt-drag a path on that layer onto the visible anchor of a normal layer. The wrapped move returns the edited path in its own plane. Picking compares that path's drop point directly with the target's coordinates in the other plane, using the main view's scale, so visibly aligned anchors can miss each other.",
+   "size": "function",
+   "cause": "link picking omits plane mapping outside the wrapped drag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A transform can commit follower positions from a solution that moved the transformed node.",
+   "where": "packages/path-tools/src/constraints/constraintLinks.ts:206 (finishLinkedTransform)",
+   "severity": "medium",
+   "scenario": "A's anchor is coincident with a pinned anchor on B and with a free anchor on C. Move A horizontally. The joint solver can relax A back to B and find a solution, but the function discards the solved A path. With additional constraints that move followers in that solve, those paths can be committed even though the caller's actual transformed A breaks their links. For example, give A another anchor linked to a free anchor on D. D follows, while the same solve's correction of A's first anchor is discarded. The documented failure path calls for no follower changes when the links cannot hold with A as moved.",
+   "fix": [
+    "packages/geom/src/constraints/pathsEdit.ts"
+   ],
+   "size": "design",
+   "cause": "solver treats transformed anchors as soft-held and caller discards their corrections",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Moving a frame leaves paths linked to its children behind.",
+   "where": "packages/path-tools/src/constraints/constraintLinks.ts:195 (finishLinkedTransform)",
+   "severity": "medium",
+   "scenario": "Put a rect-pose path in a frame and link one of its anchors to a free path outside the frame. Move the frame. The child's stored pose is unchanged while its world path moves. The transform finisher receives the frame id, and even if dependency traversal discovers the link, it treats the child as a stationary follower and reads it through the committed parent frame. The external path stays put and the link breaks.",
+   "fix": [
+    "packages/core/src/canvas/deps/pathEditCommits.ts"
+   ],
+   "size": "design",
+   "cause": "transformed descendants and their new world frames are missing from the solve",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A pathless link endpoint disables otherwise valid links in the same component.",
+   "where": "packages/path-tools/src/constraints/constraintLinks.ts:152 (finishLinkedEdit), packages/path-tools/src/constraints/constraintLinks.ts:204 (finishLinkedTransform)",
+   "severity": "medium",
+   "scenario": "Connect path A to paths B and C with two independent links, then replace B's geometry with a shape that exposes no editable path while keeping its scene id. Editing or moving A now exits linked propagation as soon as B's missing path is read. A valid link between A and C should still be enforced.",
+   "size": "function",
+   "cause": "one unavailable path aborts the whole connected solve",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Undoing Add Extremes leaves newly selected indices pointing at different anchors.",
+   "where": "packages/path-tools/src/extremes/addExtremes.ts:88 (addExtremeAnchorsAction)",
+   "severity": "medium",
+   "scenario": "With no anchors selected, split the first segment of an open path at its sole interior extreme. The new anchor at index 1 becomes selected. Undo restores the old topology but the out-of-band selection remains at index 1, which now denotes the original endpoint of the first segment. A subsequent nudge therefore edits an anchor the user did not select.",
+   "fix": [
+    "packages/path-tools/src/pathEdit/anchorEditing.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "topology and its selection update use separate history paths",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Adding a constraint to a pose-only rectangle can silently do nothing.",
+   "where": "packages/path-tools/src/constraints/constraintsExtension.ts:38 (setConstraints)",
+   "severity": "medium",
+   "scenario": "Open a fallback-painted mark with a rect pose and no data.path, select two corners and add a constraint. getEditablePath can expose the corners and enable the command because it reads the full scene node. setConstraints instead solves using getNodeShape, which omits kind. The pose-only rectangle classifier requires kind === 'mark', so the solve returns null and the command stores nothing.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "line",
+   "cause": "constraint solve receives incomplete editable shape",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Moving the anchor side of an on-path link leaves the target path behind.",
+   "where": "packages/path-tools/src/constraints/constraintLinks.ts:209 (finishLinkedTransform)",
+   "severity": "medium",
+   "scenario": "A node has an anchor at (40, 0) linked to another node's horizontal segment from (0, 0) to (100, 0). Move the anchor's node 30 px down. The solver projects the moved anchor back onto the original segment and declares success without moving the target. The caller discards the solver's correction to the moved node, so the committed anchor ends up 30 px off the target despite a solution in which the target follows.",
+   "fix": [
+    "packages/geom/src/constraints/pathsEdit.ts",
+    "packages/geom/src/constraints/solve.ts"
+   ],
+   "size": "design",
+   "cause": "solver can move transformed anchors whose corrections are discarded",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Drape consumes horizontal scroll input without changing the radius.",
+   "where": "packages/path-tools/src/drape/drape.ts:49 (drapeDrag)",
+   "severity": "low",
+   "scenario": "During a Drape drag on a canvas with wheel panning, use a trackpad to scroll horizontally with deltaX nonzero and deltaY zero. The radius stays the same, yet Drape calls onRadius and claims the wheel event. The dispatcher therefore never delivers the horizontal scroll to the canvas pan binding.",
+   "size": "line",
+   "cause": "wheel handler claims events with no vertical travel",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Setting constraints on a Spiro path feeds its rendered curve back as control geometry.",
+   "where": "packages/path-tools/src/constraints/constraintsExtension.ts:38 (setConstraints)",
+   "severity": "medium",
+   "scenario": "With Spiro and constraints both enabled, add a fixed constraint to a control point of a Spiro curve with a span rendered by multiple cubics. The action numbers the constraint over the control points, but solveNodeConstraints reads the rendered cubic anchors. Even for a fixed constraint that should leave the curve unchanged, store then passes those cubic anchors back to the Spiro representation as control points, adding points and associating the constraint with the wrong geometry.",
+   "fix": [
+    "packages/path-tools/src/constraints/pathConstraints.ts"
+   ],
+   "size": "design",
+   "cause": "constraint commands and solves use different path representations",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Drape draws the middle of a long straight segment inside the falloff band.",
+   "where": "packages/path-tools/src/drape/drape.ts:56 (drapeDrag)",
+   "severity": "low",
+   "scenario": "Select both endpoints of a 300-pixel straight segment and drag with a 50-pixel Drape radius. The overlay shows the whole segment as affected, although only the first and last 50 pixels are within reach. The band computation samples only the two ends of each straight segment and cannot detect the out-of-band interval between two inside samples.",
+   "fix": [
+    "packages/geom/src/paths/drape.ts"
+   ],
+   "size": "function",
+   "cause": "threshold crossings inferred only from sample endpoint states",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "path-tools.part1",
+ "carried": {
+  "area": "path-tools.part1",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1870434,
+    "minutes": 0.22328333333333333,
+    "at": "2026-11-26T05:15:55.863Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 850,
+ "firstArea": "path-tools.part1_2"
+}
