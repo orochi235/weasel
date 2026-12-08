@@ -88,6 +88,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/routing/src/interactions/actions/tunedForm.ts', 'records what a wrap was made from, walked as a chain of reads'],
   ['packages/routing/src/interactions/actions/tuning.ts', ['records what a wrap was made from, walked as a chain of reads', 2]],
   ['packages/routing/src/interactions/dispatcher/channels/keyPeers.ts', 'deleted when empty, and read when iterated'],
+  ['packages/routing/src/interactions/pointerSession/escapeTakers.ts', 'deleted when its last drag withdraws, its listener removed with it'],
   ['packages/routing/src/interactions/dispatcher/useKeyLease.ts', 'a count that is replaced and deleted'],
   ['packages/ui-input/src/selection.ts', 'set from the caller\'s mode and value, and copied between edits'],
   ['packages/ui/src/components/Dialog/ContainedModal.tsx', 'a count of holds, lowered on release and deleted with the last'],
