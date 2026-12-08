@@ -1,4 +1,4 @@
-import { cornerFrames, withCorner, type CornerFrame, type CornerShape, type PolygonPath } from '@weasel-js/geom';
+import { cornerFrames, withCorners, type CornerFrame, type CornerShape, type PolygonPath } from '@weasel-js/geom';
 
 /** A corner to set: its flat anchor index, shape, and the radius asked of it. */
 export interface CornerRadius {
@@ -15,7 +15,7 @@ export interface CornerRadius {
  */
 export function withCornerRadii(path: PolygonPath, targets: readonly CornerRadius[]): PolygonPath {
   const set = (radiusOf: (t: CornerRadius) => number) =>
-    targets.reduce((out, t) => withCorner(out, t.index, { shape: t.shape, radius: radiusOf(t) }), path);
+    withCorners(path, targets.map((t) => ({ index: t.index, spec: { shape: t.shape, radius: radiusOf(t) } })));
   // With every target at zero, a frame's room is what the corners left alone leave it.
   const room = framesByIndex(cornerFrames(set(() => 0)));
   const capped = set((t) => Math.max(0, Math.min(t.radius, room.get(t.index)?.maxTrim ?? 0)));

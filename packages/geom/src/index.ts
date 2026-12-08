@@ -72,7 +72,7 @@ export {
 export { offsetCornerTraces } from './paths/cornerOffset';
 export {
   compactCorners, cornerAt, cornerSpecAt, hasCorners, lerpCorners, scaleCorners, withCorner,
-  withoutCorners, type CornerSpec,
+  withCorners, withoutCorners, type CornerEntry, type CornerSpec,
 } from './paths/cornerSpec';
 export {
   CORNER_FIT_TOLERANCE, CORNER_KEYWORDS, cornerCenter, cornerKeywordOf, cornerShapeK, cornerShapePieces,

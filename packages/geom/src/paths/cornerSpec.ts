@@ -58,25 +58,48 @@ export function withoutCorners(path: PolygonPath): PolygonPath {
 /** `path` with the corner at flat anchor `index` set to `spec`, or cleared
  *  when `spec` is null. A zero radius keeps the shape and cuts nothing.
  *  Never mutates `path`. An `index` that numbers none of the path's anchors
- *  throws a `RangeError`. */
+ *  throws a `RangeError`. Writing a closed contour's first anchor clears the
+ *  spec at the end of a straight line closing it back there, which names the
+ *  same corner, so the spec written is the one drawn. */
 export function withCorner(path: PolygonPath, index: number, spec: CornerSpec | null): PolygonPath {
-  if (!Number.isInteger(index) || index < 0 || index >= anchorCount(path)) {
-    throw new RangeError(`withCorner: no anchor at index ${index}`);
-  }
+  return withCorners(path, [{ index, spec }]);
+}
+
+/** One corner {@link withCorners} sets: its flat anchor index and spec, or null to clear it. */
+export interface CornerEntry {
+  index: number;
+  spec: CornerSpec | null;
+}
+
+/** `path` with every entry of `entries` set as {@link withCorner} sets one,
+ *  in order, copying the corner array once. */
+export function withCorners(path: PolygonPath, entries: readonly CornerEntry[]): PolygonPath {
+  const { count, twins } = cornerSlots(path);
   const next: (CornerSpec | null)[] = path.corners ? [...path.corners] : [];
-  while (next.length <= index) next.push(null);
-  next[index] = spec ? { shape: spec.shape, radius: Math.max(0, spec.radius) } : null;
+  for (const { index, spec } of entries) {
+    if (!Number.isInteger(index) || index < 0 || index >= count) {
+      throw new RangeError(`withCorner: no anchor at index ${index}`);
+    }
+    while (next.length <= index) next.push(null);
+    next[index] = spec ? { shape: spec.shape, radius: Math.max(0, spec.radius) } : null;
+    const twin = twins.get(index);
+    if (twin !== undefined && twin < next.length) next[twin] = null;
+  }
   const corners = compactCorners(next);
   const bare = withoutCorners(path);
   return corners ? { ...bare, corners } : bare;
 }
 
-/** The corner slots of `path`, including an explicit closing line's twin. */
-function anchorCount(path: PolygonPath): number {
-  return decodeContours(path).reduce(
-    (count, c) => count + c.anchors.length - Number(c.implicit === true) + Number(c.twin !== undefined),
-    0,
-  );
+/** How many corner slots `path` has, an explicit closing line's twin
+ *  included, and each closed contour's first anchor's twin. */
+function cornerSlots(path: PolygonPath): { count: number; twins: Map<number, number> } {
+  let count = 0;
+  const twins = new Map<number, number>();
+  for (const c of decodeContours(path)) {
+    count += c.anchors.length - Number(c.implicit === true) + Number(c.twin !== undefined);
+    if (c.twin !== undefined && !c.implicit) twins.set(c.first, c.twin);
+  }
+  return { count, twins };
 }
 
 /** `path` with every corner radius multiplied by `factor`, as a uniform
