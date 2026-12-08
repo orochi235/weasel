@@ -34,30 +34,40 @@ interface Bend {
 export function useRunText(root: RefObject<HTMLElement | null>, run: TrackRun, frame?: RefObject<Element | null>): void {
   const bends = useRef(new Map<Text, Bend>());
   const runNow = useLatest(run);
+  const watching = useRef<MutationObserver | null>(null);
   const draw = useRef(() => {
     const el = root.current;
+    // A draw reads the layout every change so far has made, so changes still queued need no draw of their own.
+    watching.current?.takeRecords();
     if (el !== null) bendText(el, frame?.current ?? el, runNow.current, bends.current);
   });
   useLayoutEffect(() => draw.current());
   useEffect(() => {
     const el = root.current;
     if (el === null || typeof MutationObserver === 'undefined') return;
-    // A label can change without the row re-rendering: a child's own state, or a web font landing.
+    // A label can change without the row re-rendering: a child's own state, its class or style moving its text, or a
+    // web font landing.
     const watch = new MutationObserver((records) => {
-      if (records.some((r) => !ours(r.target) && !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(ours)))) draw.current();
+      if (records.some(moves)) draw.current();
     });
-    watch.observe(el, { subtree: true, childList: true, characterData: true });
+    watch.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
+    watching.current = watch;
     const fonts = el.ownerDocument.fonts as FontFaceSet | undefined;
     const redraw = (): void => draw.current();
     fonts?.addEventListener?.('loadingdone', redraw);
     const all = bends.current;
     return () => {
       watch.disconnect();
+      watching.current = null;
       fonts?.removeEventListener?.('loadingdone', redraw);
       for (const [node, bend] of all) drop(node, bend, all);
     };
   }, [root]);
 }
+
+/** Whether a change under the row can move its text: any but one to the copies, or to the marker their drawing sets. */
+const moves = (r: MutationRecord): boolean =>
+  !ours(r.target) && r.attributeName !== HIDES && !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(ours));
 
 const ours = (node: Node): boolean => (node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement)?.closest(`[${BEND}]`) != null;
 

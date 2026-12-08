@@ -133,3 +133,27 @@ test("a row's text pass leaves a curved row nested in one of its items to that r
   expect(inner.hasAttribute('data-run-text-hides')).toBe(false);
   expect(inner.querySelector('[data-run-text-bend]')).toBeNull();
 });
+
+test("a class change inside an item, with no render of the row, draws its text again", async () => {
+  const root = document.createElement('div');
+  const item = document.createElement('span');
+  item.className = row.item!;
+  const label = document.createElement('b');
+  label.textContent = 'Label';
+  item.append(label);
+  root.append(item);
+  document.body.append(root);
+  Object.defineProperty(root, 'offsetWidth', { value: 100 });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 50 }));
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  let top = 20;
+  Range.prototype.getBoundingClientRect = () => DOMRect.fromRect({ x: 20, y: top, width: 20, height: 10 });
+  renderHook(() => useRunText({ current: root }, trackRun(lineShape({ x: 0, y: 25 }, { x: 100, y: 25 }))));
+  const path = () => root.querySelector('[data-run-text-bend]')?.shadowRoot?.querySelector('path')?.getAttribute('d');
+  const was = path();
+  top = 30;
+  await act(async () => {
+    label.className = 'big';
+  });
+  expect(path()).not.toBe(was);
+});
