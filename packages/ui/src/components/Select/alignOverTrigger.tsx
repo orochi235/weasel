@@ -58,13 +58,13 @@ export function AlignOverTrigger({
   // on every render of its parent. A resize restarts them too, keeping the list's scroll.
   const measured = useRef<{ rows: string | null; chosen: Element | null; resizes: number } | null>(null);
   const resizes = useViewportResizes(triggerRef);
-  const aligned = useMarkCleared();
+  const alignedRef = useMarkCleared();
   const { direction } = useLocale();
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
     const popover = markerRef.current?.closest<HTMLElement>('[data-weasel-overlay]');
     if (!trigger || !popover) return;
-    aligned.current = popover;
+    alignedRef.current = popover;
     const rows = popover.textContent;
     const chosen = popover.querySelector('[data-selected]');
     const last = measured.current;
