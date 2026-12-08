@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { boundsOfPath, rectPath } from '@weasel-js/geom';
 import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
 import { asNodeId, createScene, derivedDepOf, derivedPartsOf, effectivePose, RIGID_POSE_COMPOSITION, type NodeId, PATH_EFFECT_DERIVATIONS, pathEffectOf, pathEffectParts, type RectPose, resolveFill, type Scene, loadScene, withPathEffectsRegistry } from '@weasel-js/core';
-import { tweenAction, bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction } from './actions';
+import { tweenAction, bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction, roughenAction } from './actions';
 import { pathEffectSettingsParams, readPathEffectSettings } from './settingsForm';
 import { effectSettings } from './params';
 import { moveAction } from '@weasel-js/editing';
@@ -265,6 +265,33 @@ describe('expand', () => {
     expect(made.map((n) => n.pose.x)).toEqual([0, 90, 180]);
     scene.undo();
     expect(scene.get(effect as NodeId)).toBeDefined();
+  });
+
+  it('expands an effect along with one it is a source of, each in its own slot', () => {
+    const { scene, deps, selected } = setup(['a']);
+    const operands = deps.operands as unknown as { set(ids: string[]): void };
+    run(roughenAction, deps);
+    const lower = selected()[0]!;
+    operands.set(['b']);
+    run(roughenAction, deps);
+    const upper = selected()[0]!;
+    operands.set([lower, upper]);
+    run(tweenAction, deps);
+    const tween = selected()[0]!;
+    const effects = [lower, tween, upper];
+    const counts = effects.map((id) => partsOf(scene, id).length);
+    expect(scene.roots.filter((id) => effects.includes(id))).toEqual(effects);
+    operands.set(effects);
+    run(expandPathEffectAction, deps);
+    expect(effects.every((id) => scene.get(id as NodeId) === undefined)).toBe(true);
+    const made = new Set(selected());
+    expect(made.size).toBe(counts.reduce((a, b) => a + b, 0));
+    // Back to front: the lower roughen's paths, the tween's, then the upper roughen's.
+    const order = scene.roots.filter((id) => made.has(id));
+    const fills = order.map((id) => (scene.get(id as NodeId)!.data as { fill?: unknown }).fill);
+    expect(fills[0]).toMatchObject({ paint: { color: '#ff0000' } });
+    expect(fills.at(-1)).toMatchObject({ paint: { color: '#0000ff' } });
+    expect(order).toHaveLength(made.size);
   });
 });
 
