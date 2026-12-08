@@ -209,9 +209,11 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
   // A destination an origin names is that node's, whichever node before it a path or a name would also match.
   const claimed = new Map<string, string>();
   const strayed = new Set<string>();
+  // A copy holds its original's object, so shares its origin; the original still at home keeps it.
+  const home = (origin: string): boolean => b.has(origin) && originOf?.(b.get(origin)!) === origin;
   for (const [p, node] of b) {
     const origin = originOf?.(node);
-    if (origin === undefined || origin === p || !a.has(origin)) continue;
+    if (origin === undefined || origin === p || !a.has(origin) || home(origin)) continue;
     strayed.add(p);
     if (!claimed.has(origin)) claimed.set(origin, p);
   }
