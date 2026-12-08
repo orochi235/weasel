@@ -225,9 +225,10 @@ export function useLoupe({
   const lensRef = useLatest(lens);
 
   useLensReport(options.onLens, visible ? lens : null);
+  // Sampled again when the subscription goes too: a source taken away leaves no color to report.
   useEffect(() => {
-    if (!visible || !subscribeResample) return;
-    const off = subscribeResample(() => model.resample());
+    if (!visible) return;
+    const off = subscribeResample?.(() => model.resample());
     model.resample();
     return off;
   }, [visible, subscribeResample, model]);
