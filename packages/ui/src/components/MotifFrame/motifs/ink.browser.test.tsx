@@ -3,6 +3,7 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { CSSProperties } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { DisclosureMark } from '@weasel-js/ui/components/Disclosure';
 import { MotifFrame, stereo, tab, titlebar } from '@weasel-js/ui/components/MotifFrame';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
 
@@ -41,5 +42,17 @@ describe('a painted heading bar', () => {
     );
     // An invalid mix would leave the control the red it inherits.
     expect(getComputedStyle(screen.getByTestId('--wzl-fg-muted')).color).not.toBe('rgb(255, 0, 0)');
+  });
+
+  it('titlebar: draws the fold mark’s sign in a color apart from its lozenge, on a white-inked strip', () => {
+    const { container } = render(
+      <div style={{ '--wzl-titlebar-fg': 'rgb(255, 255, 255)', '--wzl-fg-on-accent': 'rgb(255, 255, 255)' } as CSSProperties}>
+        <MotifFrame title="Mix" motif={titlebar()} twisty={<DisclosureMark open />}>
+          x
+        </MotifFrame>
+      </div>,
+    );
+    const [lozenge, sign] = container.querySelectorAll('svg > *');
+    expect(getComputedStyle(sign!).stroke).not.toBe(getComputedStyle(lozenge!).fill);
   });
 });

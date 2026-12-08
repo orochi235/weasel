@@ -9,5 +9,7 @@
   /* Against transparency, not the bar: a theme's bar may be a gradient, which `color-mix()` cannot take. */
   --wzl-fg-muted: color-mix(in oklab, var(--_ink) 78%, transparent);
   --wzl-disclosure-fill: var(--_ink);
+  /* The fold mark's lozenge is the ink, so its sign is the ink's opposite. */
+  --_disclosure-sign: oklch(from var(--_ink) calc(1 - l) 0 h);
   color: var(--_ink);
 }
