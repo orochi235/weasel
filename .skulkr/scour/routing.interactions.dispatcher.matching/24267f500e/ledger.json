@@ -75,6 +75,40 @@
    "at": "2026-12-06T01:31:49.220Z",
    "matcher": "gpt-6.2-sol",
    "findings": 17
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.26470859999999996,
+   "minutes": 1.7894833333333333,
+   "at": "2026-12-07T15:50:08.084Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6858861999999999,
+   "minutes": 3.6930666666666667,
+   "at": "2026-12-07T16:52:15.500Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.607585,
+   "minutes": 3.585116666666667,
+   "at": "2026-12-07T16:56:01.742Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
   }
  ],
  "defects": [
@@ -120,14 +154,20 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6,
+     7,
+     8
     ]
    },
    "fix": [
@@ -228,14 +268,16 @@
     2,
     3,
     4,
-    5
+    5,
+    8
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     8
     ]
    },
    "fix": [
@@ -679,11 +721,13 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    8
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     8
     ]
    }
   },
@@ -731,6 +775,639 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "`isEmptyOngoingHandle` treats a handle with only `onWheel` or `cursor` as empty, so the dispatcher drops it",
+   "where": "packages/routing/src/interactions/dispatcher/inFlightGestures.ts:118 (isEmptyOngoingHandle)",
+   "severity": "medium",
+   "scenario": "a held-key action returns `{ onWheel }` from `start`, for \"hold a key and scroll to scrub\" (the case `OngoingHandle.onWheel` documents). It could also return `{ cursor, subscribe }` to show a mode cursor while the key is held. `isEmptyOngoingHandle` only checks `onMove`, `onEnd`, `overlay`, `previewIds` and `previewPose`, so `invokeAction` reports `'empty-handle'`. The walk then falls through to the next candidate and the handle is never put in flight, so its `onWheel` and `cursor` are never read. `uiOngoing.begin` returns `null` for the same handle. What should happen: any engaged member (`onWheel`, `cursor`, `subscribe`, `previewData`, `previewOpaqueIds`, `kind`) counts as engagement.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts",
+    "inFlightGestures.ts"
+   ],
+   "size": "line",
+   "cause": "incomplete emptiness predicate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1,
+     7,
+     9,
+     10,
+     14,
+     15,
+     16,
+     17,
+     31,
+     35
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "`explain` reports a keymap's own Escape binding as firing when a plain Escape only closes the keymap",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:31 (routed / explain)",
+   "severity": "low",
+   "scenario": "a keymap is open and binds plain `Escape`; nothing is in flight. `routeThroughKeymap` takes the `isPlainEscape` branch, calls `closeInnermost` and returns `'handled'` without ever calling `passes.run`, so `last` stays null and `routed` falls back to `{ ...ctx, keymapPass: 'only' }` with `fires: false`. `resolveOnly` correctly answers null, but `explain` then walks the `'only'` pass anyway, finds the keymap's Escape binding as `would-fire`, and returns a record with `fired: <that action>` and `outcome: 'handled'`. A real dispatch fires no action (it closes the keymap). The same question gets two different answers in `resolveOnly` and `explain`.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "predict.ts"
+   ],
+   "size": "function",
+   "cause": "fallback ctx walked when no pass ran",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D5",
+    "sightings": [
+     2,
+     16,
+     18,
+     24,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "In-flight cursor evaluates a function-valued Action.cursor without params, so the mid-gesture cursor can differ from the hover cursor",
+   "where": "packages/routing/src/interactions/dispatcher/inFlightGestures.ts:104 (cursor)",
+   "severity": "medium",
+   "scenario": "An action has a function `cursor` that reads its params, e.g. `cursor: (p) => p?.axis === 'x' ? 'ew-resize' : 'ns-resize'`, and no `activeCursor`. It is bound with `opts.params: { axis: 'x' }`. While hovering, hoverCursor resolves `actionCursor(r.action, r.params)` and shows `ew-resize`. Once the drag starts, `inFlight.cursor()` calls `actionCursor(action)` with no params, so the function gets `undefined` and returns `ns-resize`. A function that dereferences `params` throws instead. The gesture's cursor should be resolved with the params of the binding that opened it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "binding params not kept with the in-flight handle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D7",
+    "sightings": [
+     3,
+     4,
+     10,
+     12,
+     19,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "explain reports an action as fired for an input that an open keymap withholds",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:84 (explain)",
+   "severity": "low",
+   "scenario": "While a keymap is open and the keystroke's twin was already ruled `taken` (`stack.verdict() === 'taken'`), `routeThroughKeymap` returns `'unhandled'` without calling `run`. `routed` then hands back `{...ctx, keymapPass: 'only'}` with `fires: false`. `explain` still ranks and walks under that pass, so a keymap binding that matches comes back as `winner`. The record has `fired: '<that action>'` and `ranked[..].walk: would-fire`, but `outcome: 'unhandled'`, which is contradictory. A plain Escape the keymap binds is the same case: dispatch closes the keymap, but the record says the keymap's Escape action would fire. When `!route.fires`, `explain` should walk nothing, or report `fired: null`.",
+   "size": "function",
+   "cause": "walk run under a pass the router never took",
+   "confidence": "likely",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D9",
+    "sightings": [
+     3,
+     18,
+     35,
+     36
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "resolveAll labels an ineligible candidate ranked below the winner `shadowed`, contradicting its contract",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:206 (verdictsOf)",
+   "severity": "low",
+   "scenario": "two bindings match a key; the first passes and would fire, the second's action has an `eligible` rule that is false. `resolveAll` (default `evaluateShadowed: false`) reports the second as `{ kind: 'shadowed' }`. `Dispatcher.resolveAll`'s doc (dispatcherApi.ts) says \"Nothing is dropped: candidates that resolveOnly's walk would filter out are kept here and labeled `ineligible` instead\", and `shadowed` means \"never asked\". Eligibility was already evaluated in `rank` (`r.eligible`), so the rule's verdict is known and free; an inspector showing why a binding is dead reads \"shadowed\" for an action that could never fire in this context.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcherApi.ts"
+   ],
+   "size": "line",
+   "cause": "ineligible branch gated on `fired && !evaluateShadowed`",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D13",
+    "sightings": [
+     5,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "immediateRunParams lets the dispatcher's `viewId` and `roles` overwrite the binding's own params",
+   "where": "packages/routing/src/interactions/dispatcher/inputFacts.ts:118 (immediateRunParams)",
+   "severity": "low",
+   "scenario": "a binding declares `opts.params: { viewId: 'minimap' }` (or a `roles` param) for an immediate action. `immediateParams` spreads `resolved` last so the binding wins, as `ImmediateParams`' doc promises (\"beneath the binding's own params, which win on a clash\"), but `immediateRunParams` then assigns `params.viewId = run.viewId` and `params.roles = …` after it, so the binding's value is silently replaced. The same function feeds drop previews (dropPreview.ts), so both paths disagree with the documented precedence.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/inputFacts.ts"
+   ],
+   "size": "line",
+   "cause": "post-spread assignment ignores the binding-wins rule",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D14",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An ongoing action started from a click, double click or context menu gets no drag.affordance even though the event carries the hit",
+   "where": "packages/routing/src/interactions/dispatcher/invocationCtx.ts:37 (pressDrag)",
+   "severity": "low",
+   "scenario": "an ongoing action bound to `contextmenu` or `click` over a handle (the event's `affordance` is filled by `underPointer` in contextMenu.ts and the recognizer) reads `ctx.drag.affordance` in `start` and finds `undefined`, because `pressDrag` copies the affordance only for `pointerdown`. `InvocationCtx` has no other place that carries the hit, so the action can't tell which handle it was started on. The immediate path gets it through `landed()` in inputFacts.ts, so the two paths answer the same question differently. The affordance should be copied for every kind `pressDrag` handles.",
+   "size": "line",
+   "cause": "kind check narrower than the kinds handled",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D22",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A binding to an unregistered action warns on every input, including every pointer move for a hover binding",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:186 (walk)",
+   "severity": "low",
+   "scenario": "a contribution binds `{ kind: 'hover' }` (or a key that autorepeats) to an action id that is not registered. `dispatcher.hover` walks with an `attempt` on every mouse move, so `console.warn(\"binding resolved actionId … Skipping\")` fires once per move with no dedupe, where the misbound case right beside it (`reportMisbound` in gestureRun.ts) reports once per action. The console floods.",
+   "size": "line",
+   "cause": "warning not deduplicated",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D24",
+    "sightings": [
+     10,
+     21,
+     22,
+     28,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The claimKeys effect takes the keys even when the dispatcher's keyboard channel is off",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:150 (useDispatcherIn, claimKeys effect)",
+   "severity": "low",
+   "scenario": "a mount with `keyboard: false, claimKeys: true` calls `actions.activate()` with no options, and the default is `keys: true`. This takes the page's keys away from another canvas, but this dispatcher binds no key listeners, so the keys go nowhere. Every pointerdown and wheel activation passes `{ keys: src.keys !== false }` (dispatchCore.ts `activate`), so the same decision is answered two ways. What should happen: the mount effect passes `{ keys: keyboard !== false }`, as the core does.",
+   "size": "line",
+   "cause": "activate option dropped on one path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D26",
+    "sightings": [
+     11,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A pointer cancel ends its drag with a context at world (0,0) and no `drag` or trail",
+   "where": "packages/routing/src/interactions/dispatcher/invocationCtx.ts:151 (buildInvocationCtx), reached from gestureRun.ts:57 (endGesture)",
+   "severity": "medium",
+   "scenario": "a drag is in flight and the recognizer dispatches `{ kind: 'pointercancel', pointerId, …mods }`, which carries no x/y (gestures/src/ui/inputEvent.ts:168). Examples are a session cancel, window blur (`cancelHeld`), or a lost capture. `endGesture` builds the onEnd context with `buildInvocationCtx`. `worldPointOf` has no `pointercancel` case and returns undefined, so `world` is `{0,0}`. `pumpDrag` runs only for `pointermove`/`pointerup`, so `ctx.drag` is absent: no start, no delta and no `points`. gestureFacts' contract says `onEnd` \"is handed the same trail\". An onEnd that reads `ctx.drag` on cancel (to revert to `drag.start`, or to finish a lasso from `drag.points`) gets undefined, or throws, where a commit would get the trail. The cancel context should be built from the gesture's facts: its origin and its last sampled point.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/invocationCtx.ts"
+   ],
+   "size": "function",
+   "cause": "pointercancel not given drag facts",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D35",
+    "sightings": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "resolveAll returns no candidates for an input that an open keymap passes on when nothing in the keymap pass fires",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:41 (routed / resolveAll)",
+   "severity": "low",
+   "scenario": "a keymap is open; a Ctrl/Cmd chord, a bare modifier, Tab, or a cascaded key is passed on with `run('none', …)`. Every candidate in that pass is disabled (`enabled()` refuses). `routed` reports `fires: false` because the pass was unhandled, and `resolveAll` returns `[]` at `if (!route.fires) return []`. With no keymap open the same input lists each candidate with a `disabled` verdict. The doc says only an input the keymap *withholds* (a key it swallows, a press kept for a click) lists none; an input passed on and merely unhandled should still list its candidates with their verdicts.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "function",
+   "cause": "\"not fired\" conflated with \"withheld by the keymap\"",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D41",
+    "sightings": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Immediate params for wheel and pinch drop the bodyTarget and bodyKind the event carries",
+   "where": "packages/routing/src/interactions/dispatcher/inputFacts.ts:147 (carried, 'wheel' / 'pinch' cases)",
+   "severity": "low",
+   "scenario": "the wheel and pinch channels spread `underPointer(...)` onto the event, so it carries `bodyTarget`/`bodyKind` (wheel.ts:50, webkitPinch.ts:63). `carried()` copies only `affordance` for these two kinds. An immediate wheel action, for example \"scroll a hovered node's value\", reads `params.bodyTarget` and gets undefined. Click, press, contextmenu and hover pass the same fields through `landed()`. The option is silently dropped on one path.",
+   "size": "line",
+   "cause": "wheel/pinch branches omit fields landed() copies",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D43",
+    "sightings": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An open keymap takes an inFields chord typed in a text field ahead of the ordinary field-enabled binding",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:66 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "A page Ctrl+S and a keymap Ctrl+S both set inFields: true. With the keymap open and a text field focused, Ctrl+S runs the keymap's action instead of the page's",
+   "fix": [
+    "keymapRoute.ts",
+    "channels/keyboard.ts"
+   ],
+   "size": "function",
+   "cause": "keymap routing not excluded for field reach",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D48",
+    "sightings": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "With a keymap open, prediction calls `enabled()` one more time than the dispatch it predicts, so its verdict can differ from what dispatch does",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:22 (routed), :48 (resolveAll), :62 (resolveOnly), :88 (explain)",
+   "severity": "low",
+   "scenario": "a keymap is open and the hover cursor calls `resolveOnly(press)` per move. `routed` runs `routeThroughKeymap`, whose `run` callback already walks (asking `enabled()` on the candidates) to learn whether the pass fires; then `resolveOnly` / `resolveAll` / `explain` walk the same ranked context again, asking every gate a second time. `ResolveAllOptions.evaluateShadowed`'s doc promises that the default walk keeps `resolveOnly`'s `enabled()` call count identical to a real dispatch, which walks each pass once. Expected: keep the walk `routed` already made (its `Walked`) and reuse it rather than walking again.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "function",
+   "cause": "walk result of the keymap pass discarded and recomputed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D51",
+    "sightings": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Bulk cancellation through takeAll can end a gesture that has a subscription twice",
+   "where": "packages/routing/src/interactions/dispatcher/inFlightGestures.ts:108 (takeAll)",
+   "severity": "medium",
+   "scenario": "Two ongoing actions are in flight. During cancel-all, the first handle's unsubscribe synchronously calls cancel-all again. The nested call takes and ends the second handle, then the outer call returns its original snapshot and ends that same handle again. Each handle should end once.",
+   "size": "function",
+   "cause": "bulk removal calls user cleanup before detaching the whole batch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Binding variants with equal params but different gesture options are treated as duplicates, so the fallback variant is suppressed",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:185 (walk)",
+   "severity": "medium",
+   "scenario": "Two matching drag bindings call the same action with the same params but different role overrides. Its start declines with an empty handle when the first binding's role is inactive. The next binding would activate the role and start, but the walk skips it as a duplicate. Distinct invocation options should remain eligible for fallback.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "gate deduplication also suppresses invocation attempts",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A subscription that cancels its gesture and then throws causes the gesture to end twice",
+   "where": "packages/routing/src/interactions/dispatcher/inFlightGestures.ts:90 (open)",
+   "severity": "medium",
+   "scenario": "A handle's subscribe calls its listener immediately. A dispatcher subscriber cancels the gesture, which runs onEnd. Subscribe then throws while setting up its own listener. Open rethrows even though the handle is already gone, so the UI and input callers run their failed-open cancellation and call onEnd again. The subscription error should be reported with a single onEnd call.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+   ],
+   "size": "function",
+   "cause": "throwing subscription path loses the already-ended result",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "An Escape that cancels a gesture also dismisses a tapped keymap",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:123 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "Open a tapped keymap while a UI scrub is in flight and press Escape with an outside Escape binding that calls cancelAll. The router sees the scrub disappear, but inputSeen also settles and closes the tapped keymap. The documented Escape precedence leaves the keymap open when the gesture took Escape to cancel.",
+   "fix": [
+    "packages/routing/src/keymaps/keymapStack.ts"
+   ],
+   "size": "function",
+   "cause": "marking the keystroke taken also settles the keymap",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A disabled held binding in the keymap can intercept a key that would otherwise cascade",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:138 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "A cascade keymap has a held H action whose enabled gate declines, and the ordinary scope binds immediate H. The key half is withheld by the held-binding probe, then the held half declines and cascades only the held event. The ordinary H action never sees its event, even though the keymap took neither form.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "design",
+   "cause": "reservation of the first key half has no fallback when the second declines",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Binding variants whose collection-valued params differ are treated as duplicates",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:152 (variantsJudged)",
+   "severity": "medium",
+   "scenario": "Two bindings for one action carry params containing different Sets, for example an empty target set followed by a set with a selected target. The gate declines the first set. sameParams compares enumerable keys, so both sets look empty and the second binding never gets its gate checked. The same comparison recurses without a bound on independently created cyclic param graphs.",
+   "fix": [
+    "packages/routing/src/interactions/actions/bindingOpts.ts"
+   ],
+   "size": "function",
+   "cause": "recursive enumerable-key equality assumes acyclic record-shaped values",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A shadowed binding's params thunk is evaluated after the winner has run and can throw",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:184 (walk)",
+   "severity": "medium",
+   "scenario": "The first binding's immediate action changes the selection or switches the tool. A lower-ranked match has a params thunk reading the selected object or tool state that just disappeared. The walk evaluates that thunk before its not-asked check and can throw out of handleInput after the winner has already made its changes. Ordinary dispatch should leave the lower binding's thunk untouched once the winner has fired.",
+   "size": "line",
+   "cause": "params resolution precedes the shadowed-candidate check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Prediction for a key that is already held can name an action that dispatch does not run",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:48 (routed)",
+   "severity": "low",
+   "scenario": "Hold Space to start an ongoing pan and query resolveOnly or explain for its next keyHeld down. Prediction walks the bindings and names a winner. Real dispatch handles the repeat in pumpGesture without walking or invoking any binding. The prediction should reflect that the held key is already accounted for.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "prediction receives aggregate engagement without the held gesture id",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A keyboard dispatcher with no canvas keeps the key lease of a canvas that has been removed",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:131 (useDispatcherIn)",
+   "severity": "medium",
+   "scenario": "Mount a canvas plus a canvas-less app-wide dispatcher with yieldKeys on the same registry. Press the canvas, then unmount it while another scope remains mounted. The canvas-less dispatcher still counts toward the registry lease, so the removed canvas's registry stays at the head of key order and the app-wide dispatcher continues to yield to it. Removing the last canvas should release the canvas lease and allow keyboard routing to recover.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useKeyLease.ts"
+   ],
+   "size": "function",
+   "cause": "lease counts keyboard listeners without checking which have a surface",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A keymap stays open after its entry binding becomes an ordinary contribution",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:65 (stillLive)",
+   "severity": "low",
+   "scenario": "Open a modal keymap, then replace entriesById with a contribution under the same id that declares always eligibility and no keymap. liveScope returns ambient, so the stale keymap remains open and can keep swallowing ordinary keys or run the replacement's bindings in the keymap-only pass. Removing keymap eligibility should stop the old modal routing.",
+   "size": "line",
+   "cause": "liveness accepts an entry without keymap eligibility",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Binding params are evaluated separately for the gate and for the action, so the action can run with params different from those that passed the gate",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:219 (walk)",
+   "severity": "medium",
+   "scenario": "An immediate click binding computes a scheduled time from the clock in its params thunk. Its pure enabled callback checks whether that time is within the selected slot. If the clock ticks past the boundary before invocation, the second thunk call supplies a time the gate would have declined. resolveOnly can also report the second time as the one that passed. Both should use the params resolved for the gate.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "design",
+   "cause": "resolved params discarded after gating",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "resolveAll leaves out the declined candidates from the first keymap pass",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:82 (resolveAll)",
+   "severity": "low",
+   "scenario": "An open keymap binds a wheel gesture to an action that declines, and an ambient wheel binding then wins. resolveAll returns the ambient winner alone because routed retains only the last pass for candidates. The API promises every matching candidate with a verdict, including the first pass's disabled candidate.",
+   "size": "function",
+   "cause": "prediction retains candidates from one pass only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A replacement surface inherits the old surface's pending double-click state",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:122 (useDispatcherIn)",
+   "severity": "medium",
+   "scenario": "Click a drawing surface, replace its DOM element under the same hook and ref, then click the replacement at the same coordinates within the double-click interval. The element swap reattaches input, but the new recognizer gets the old ClickMemory and emits a double-click on the replacement even though it received only one click. Memory should survive listener reattachment to the same element and reset when the element changes.",
+   "size": "function",
+   "cause": "click memory follows the hook across surface identities",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }
@@ -1120,5 +1797,35 @@
   ]
  },
  "lines": 2067,
- "firstArea": "routing.interactions.dispatcher_3"
+ "firstArea": "routing.interactions.dispatcher_3",
+ "reviewAt": "36fbd6c7eed0503330a3ff62bce9ea183402aadc",
+ "fixMoves": [
+  {
+   "run": 341,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "609eda13e1ccc875d0548184018ca0f2d54335fb",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "609eda13e1ccc875d0548184018ca0f2d54335fb",
+   "to": "c6685d996c36901f824eb712bc99dbd23318c5c8",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "c6685d996c36901f824eb712bc99dbd23318c5c8",
+   "to": "36fbd6c7eed0503330a3ff62bce9ea183402aadc",
+   "changed": false
+  }
+ ]
 }
