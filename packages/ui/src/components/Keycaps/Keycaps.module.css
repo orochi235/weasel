@@ -162,6 +162,11 @@
   padding: 0 var(--wzl-space-4);
 }
 
+/* A width given in the key's style is the width it gets, under the wider kinds' minimums too. */
+.key[data-sized] {
+  min-width: 0;
+}
+
 /* Inverse variant: light face, slightly-darker-than-face border, dark
    glyph — reads as a real keycap rather than a recessed slot in the panel. */
 .key[data-variant='inverse'] {

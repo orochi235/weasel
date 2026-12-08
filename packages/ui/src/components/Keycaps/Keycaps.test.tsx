@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import { readModuleCss } from '../../testing/readModuleCss';
 import { renderWithIcons } from '../../testing/withIcons';
 import { KeyCap } from './Keycap';
 import { KeySequence } from './Keycaps';
@@ -37,6 +39,14 @@ describe('KeyCap', () => {
     const kbd = renderWithIcons(<KeyCap label="constructor" />).container.querySelector('kbd')!;
     expect(kbd.querySelector('svg')).toBeNull();
     expect(kbd.textContent).toBe('constructor');
+  });
+
+  it('lets a width in its style override a wide key\'s minimum width', () => {
+    const kbd = renderWithIcons(<KeyCap label="Enter" style={{ width: 28 }} />).container.querySelector('kbd')!;
+    expect(kbd.getAttribute('data-kind')).toBe('wide');
+    expect(kbd.hasAttribute('data-sized')).toBe(true);
+    const sheet = readModuleCss(resolve(__dirname, 'Keycaps.module.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(/\.key\[data-sized\]\s*\{([^}]*)\}/.exec(sheet)?.[1]).toMatch(/min-width:\s*0;/);
   });
 
   it('draws a symbol legend as an icon, keeping its character as hidden text', () => {

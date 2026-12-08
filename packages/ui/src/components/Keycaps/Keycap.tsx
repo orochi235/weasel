@@ -45,7 +45,8 @@ export interface KeyCapProps {
   className?: string;
   /** Optional inline style. Useful for one-off width overrides (e.g.
    *  building a keyboard-layout where the space bar spans several
-   *  standard-key widths). The component sets no inline styles of its
+   *  standard-key widths); a `width` here overrides the wider kinds'
+   *  minimum width. The component sets no inline styles of its
    *  own — everything else comes from the CSS module — save one: a key in
    *  a `KeyBank` printing a two-line spelling carries its own
    *  `--key-legend-scale`. */
@@ -71,7 +72,8 @@ export interface KeyCapProps {
 export function KeyCap({ label, inverted = false, variant = 'default', className, style, font, wrap, fixed }: KeyCapProps) {
   const ref = useRef<HTMLElement>(null);
   const kind = inferKeycapKind(label);
-  const fit = useLegendFit(ref, label, { wrap, font, fixed: fixed ?? (style?.width !== undefined || kind === 'square') });
+  const sized = style?.width !== undefined;
+  const fit = useLegendFit(ref, label, { wrap, font, fixed: fixed ?? (sized || kind === 'square') });
   const fitted = fit.scale === undefined ? style : ({ ...style, '--key-legend-scale': String(fit.scale) } as CSSProperties);
   const resolvedStyle = font ? { ...fitted, fontFamily: font } : fitted;
   const glyph = getOwn(LEGEND_ICONS, fit.label);
@@ -80,6 +82,7 @@ export function KeyCap({ label, inverted = false, variant = 'default', className
       ref={ref}
       className={[s.key, className].filter(Boolean).join(' ')}
       data-kind={kind}
+      data-sized={sized || undefined}
       data-fn={FUNCTION_KEY.test(label) || undefined}
       data-banked={fit.banked || undefined}
       data-variant={variant === 'default' ? undefined : variant}
