@@ -9,17 +9,21 @@ import type { Action } from '../actions/action';
 import type { ActionsRegistry } from '../actions/registry';
 import { useGestureDispatcher } from './useGestureDispatcher';
 
+function Probe({ actions, seen }: { actions: readonly Action[]; seen: (registry: ActionsRegistry) => void }) {
+  const registry = useActionsRegistry()!;
+  seen(registry);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  for (const action of actions) registry.register(action);
+  useGestureDispatcher({ canvasRef, actions: registry, entriesById: new Map(), classifyTarget: () => ({ bodyTarget: 'empty' }) });
+  return <canvas ref={canvasRef} />;
+}
+
 function mount(actions: readonly Action[]) {
   let registry: ActionsRegistry | null = null;
-  function Probe() {
-    registry = useActionsRegistry();
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
-    for (const action of actions) registry?.register(action);
-    useGestureDispatcher({ canvasRef, actions: registry!, entriesById: new Map(), classifyTarget: () => ({ bodyTarget: 'empty' }) });
-    return <canvas ref={canvasRef} />;
-  }
   const { container } = render(
-    <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><Probe /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>,
+    <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider>
+      <Probe actions={actions} seen={(r) => { registry = r; }} />
+    </ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>,
   );
   const canvas = container.querySelector('canvas')!;
   const fire = (type: string, init: PointerEventInit = {}): void => {

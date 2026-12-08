@@ -114,19 +114,19 @@ describe('hover-cursor pump, painted tier', () => {
   });
 });
 
-describe('tearing down the listeners with the pointer over the canvas', () => {
-  function Toggle({ enabled, painted, trace }: { enabled: boolean; painted: PaintedCursorState; trace: DispatchTrace }) {
-    const registry = useActionsRegistry();
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
-    registry?.register(brush({}));
-    useGestureDispatcher({
-      canvasRef, actions: registry!, entriesById: new Map(), enabled, trace,
-      classifyTarget: () => ({ bodyTarget: 'empty' }),
-      paintedCursor: () => painted,
-    });
-    return <canvas ref={canvasRef} />;
-  }
+function Toggle({ enabled, painted, trace }: { enabled: boolean; painted: PaintedCursorState; trace: DispatchTrace }) {
+  const registry = useActionsRegistry();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  registry?.register(brush({}));
+  useGestureDispatcher({
+    canvasRef, actions: registry!, entriesById: new Map(), enabled, trace,
+    classifyTarget: () => ({ bodyTarget: 'empty' }),
+    paintedCursor: () => painted,
+  });
+  return <canvas ref={canvasRef} />;
+}
 
+describe('tearing down the listeners with the pointer over the canvas', () => {
   it('withdraws the painted pointer and the trace\'s live prediction', () => {
     const painted = createPaintedCursorState();
     painted.setBase(PAINTED_RING as never);
