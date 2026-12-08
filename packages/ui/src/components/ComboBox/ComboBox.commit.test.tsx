@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ComboBox } from './ComboBox';
+import { ComboBox, ComboBoxItem } from './ComboBox';
 
 const OPTIONS = [
   { value: 'r' as const, label: 'Red' },
@@ -47,6 +47,23 @@ describe('what a ComboBox commits', () => {
     await user.tab();
     await user.keyboard('3001{Control>}{Enter}{/Control}');
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter', repeat: true });
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('commits no option for Enter on a selected row that runs an action', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    const onAction = vi.fn();
+    render(
+      <ComboBox label="Color" defaultSelectedKey="g" onCommit={onCommit}>
+        <ComboBoxItem id="r">Red</ComboBoxItem>
+        <ComboBoxItem id="g" onAction={onAction}>Green</ComboBoxItem>
+      </ComboBox>,
+    );
+    await user.click(screen.getByRole('button', { name: /Show options/ }));
+    await screen.findByRole('option', { name: 'Green' });
+    await user.keyboard('{Enter}');
+    expect(onAction).toHaveBeenCalledTimes(1);
     expect(onCommit).not.toHaveBeenCalled();
   });
 });

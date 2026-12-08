@@ -259,6 +259,9 @@ function ComboBoxFrame({
       return;
     }
     if (focused != null) {
+      const row = state!.collection.getItem(focused)?.props;
+      // React Aria runs the row's action, or follows its link, and selects nothing.
+      if (row?.onAction || row?.href) return;
       pickRef.current = true;
       if (state!.selectionManager.isSelected(focused)) repickRef.current = focused;
       return;
