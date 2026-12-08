@@ -88,6 +88,17 @@ describe('f.params', () => {
     expect(children.ink).toMatchObject({ kind: 'color', alpha: false });
   });
 
+  it('refuses a param key holding a dot, which no config path can reach', () => {
+    expect(() =>
+      resolveConfigSchema(f.params({ 'grid.size': { kind: 'number', default: 4 } })),
+    ).toThrow(
+      /config key "grid.size" contains "."/,
+    );
+    expect(() =>
+      resolveConfigSchema(f.schema({ view: f.group({ 'a.b': f.number(1) }) })),
+    ).toThrow(/"view.a.b"/);
+  });
+
   it('types the config from the description', () => {
     expectTypeOf<ConfigOf<ReturnType<typeof f.params<typeof AGNEW>>>>().toEqualTypeOf<{
       axis: 'x' | 'y' | 'z';

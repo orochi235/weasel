@@ -112,6 +112,9 @@ function resolveShape(shape: ConfigShape, at: string, name: string, sink: Sink):
 
   for (const [key, entry] of Object.entries(shape)) {
     const path = at === '' ? key : `${at}.${key}`;
+    // A config is read and written by dotted path, so a dotted key names a value no path can reach.
+    if (key.includes('.'))
+      throw new Error(`[labkit] config key "${path}" contains "."; a key is one path segment`);
     setOwn(children, key, resolveEntry(entry, key, path, sink));
 
     const { section, showIf: predicate, enableIf } = entry.options;
