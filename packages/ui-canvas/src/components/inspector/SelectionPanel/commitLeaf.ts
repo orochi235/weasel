@@ -1,7 +1,7 @@
 import type { NodeId, SelectionApi } from '@weasel-js/routing';
 import { asNodeId, type NodePropertiesEntry, type Scene } from '@weasel-js/core';
 import { prefHoldsValue, prefObjectField, prefStoredReset } from '@weasel-js/prefs';
-import { isDev } from '@weasel-js/registry';
+import { createWarnOnce, isDev } from '@weasel-js/registry';
 import { boundAt } from '@weasel-js/ui/components/PanelCells';
 import { declaredField, nodeRoot } from './declaredFields';
 import { nodeLeafValue, setAtPath, type PanelLeaf, type PanelPaintAbove, type PanelRecord } from '@weasel-js/ui/components/PanelCells';
@@ -87,20 +87,17 @@ function siblingsOf(node: AnyNode, path: string): Record<string, unknown> | unde
   return typeof parent === 'object' && parent !== null ? (parent as Record<string, unknown>) : undefined;
 }
 
-const warnedPartial = new Set<string>();
+// It keeps only the latest paths it warned of, so a session of generated schemas cannot grow it without end.
+const warnOnce = createWarnOnce();
 
 /** Warn once per path, in dev, of an edit to one field of a declared field a node does not hold, which would
  *  store a partial record of a type with required fields. */
 function warnPartial(path: string, head: string): void {
-  if (!isDev() || warnedPartial.has(path)) return;
-  warnedPartial.add(path);
-  console.warn(`weasel: SelectionPanel left "${path}" unsaved on a node with no "${head}" of its own, since one field of it is no whole "${head}". Key the whole "${head}" field, or give the node one first.`);
+  warnOnce(`weasel: SelectionPanel left "${path}" unsaved on a node with no "${head}" of its own, since one field of it is no whole "${head}". Key the whole "${head}" field, or give the node one first.`, `partial\0${path}`);
 }
 
 const writable = (leaf: PanelLeaf): boolean =>
   /^(pose|data)\../.test(leaf.path) || declaredField(leaf.path.split('.')[0]) !== undefined;
-
-const warnedUnwritable = new Set<string>();
 
 /** Warn once per kind and path, in dev, of a value leaf that `kinds`' schemas key where no edit can land. */
 export function warnUnwritable(kinds: readonly string[], leaves: readonly PanelLeaf[]): void {
@@ -108,10 +105,7 @@ export function warnUnwritable(kinds: readonly string[], leaves: readonly PanelL
   for (const leaf of leaves) {
     if (writable(leaf) || !prefHoldsValue(leaf.leaf)) continue;
     for (const kind of new Set(kinds)) {
-      const key = `${kind}\0${leaf.path}`;
-      if (warnedUnwritable.has(key)) continue;
-      warnedUnwritable.add(key);
-      console.warn(`weasel: the properties schema of kind "${kind}" keys a field at "${leaf.path}", which SelectionPanel draws but cannot save. Key it under "pose." or "data." (such as "data.${leaf.path}"), or as a field a node declares ("clip", "units").`);
+      warnOnce(`weasel: the properties schema of kind "${kind}" keys a field at "${leaf.path}", which SelectionPanel draws but cannot save. Key it under "pose." or "data." (such as "data.${leaf.path}"), or as a field a node declares ("clip", "units").`, `unwritable\0${kind}\0${leaf.path}`);
     }
   }
 }
