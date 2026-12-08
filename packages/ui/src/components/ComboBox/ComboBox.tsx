@@ -78,10 +78,11 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
    */
   loadError?: unknown | null;
   /**
-   * Fires when the user commits — Enter on the highlighted option, a click on
-   * one, or, when `allowsCustomValue` is set, Enter with no option highlighted.
-   * That last one is a text commit even when the text is an option's own label.
-   * Empty text commits nothing.
+   * Fires when the user commits — Enter or Tab on the highlighted option, a
+   * click on one, or, when `allowsCustomValue` is set, Enter with no option
+   * highlighted, or Tab with none highlighted while the list is open. Those last
+   * two are text commits even when the text is an option's own label. Empty text
+   * commits nothing.
    */
   onCommit?: (commit: ComboBoxCommit<T>) => void;
   /** Receives the text `<input>`, to move focus to it. */
@@ -268,7 +269,8 @@ function ComboBoxFrame({
       if (state!.selectionManager.isSelected(focused)) repickRef.current = focused;
       return;
     }
-    if (e.key !== 'Enter') return;
+    // React Aria commits on a Tab only while the list is open.
+    if (e.key === 'Tab' && !state?.isOpen) return;
     const text = e.currentTarget.value;
     if (text !== '') onCommitText?.(text);
   };

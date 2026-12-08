@@ -66,4 +66,16 @@ describe('what a ComboBox commits', () => {
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onCommit).not.toHaveBeenCalled();
   });
+
+  it('commits typed text on a Tab while the list is open, as React Aria does', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<><ComboBox label="Part" options={OPTIONS} allowsCustomValue onCommit={onCommit} /><button type="button">next</button></>);
+    await user.tab();
+    await user.keyboard('bl');
+    await screen.findByRole('listbox');
+    await user.tab();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith({ source: 'text', text: 'bl' });
+  });
 });
