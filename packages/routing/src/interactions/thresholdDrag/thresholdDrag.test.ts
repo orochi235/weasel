@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DRAG_THRESHOLD_PX } from '@weasel-js/gestures';
 import { startThresholdDrag } from './thresholdDrag';
+import { openPointerSession } from '../pointerSession';
 
 interface FakeReactPointer {
   clientX: number;
@@ -109,6 +110,14 @@ describe('startThresholdDrag', () => {
     fireMove(50, 50);
     expect(handle.isDragging()).toBe(true);
     fireUp(50, 50);
+    expect(handle.isDragging()).toBe(false);
+  });
+
+  it('isDragging() reads false once a live drag is canceled', () => {
+    const handle = startThresholdDrag(makeStart(0, 0) as unknown as React.PointerEvent, { onMove: () => {}, onEnd: () => {} });
+    fireMove(50, 50);
+    handle.cancel();
+    expect(handle.isDragging()).toBe(false);
   });
 
   it('calls onEnd on pointerup when activated; releases pointer capture', () => {
@@ -225,6 +234,28 @@ describe('startThresholdDrag', () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 
+  it('backs out of one live drag per Escape press, the one opened last first', () => {
+    const start = makeStart(0, 0);
+    const onCancel = vi.fn();
+    const drag = startThresholdDrag(start as unknown as React.PointerEvent, { onMove: () => {}, onEnd: () => {}, onCancel });
+    fireMove(50, 50);
+    const other = vi.fn();
+    const session = openPointerSession(document.createElement('div'), new PointerEvent('pointerdown', { pointerId: 2 }), { onCancel: other }, { capture: false, blur: false });
+    const later = vi.fn();
+    const below = startThresholdDrag({ ...makeStart(0, 0), pointerId: 3 } as unknown as React.PointerEvent, { onMove: () => {}, onEnd: () => {}, onCancel: later });
+    const pressEscape = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    // The threshold drag opened last is not a drag yet, so it passes the key on.
+    pressEscape();
+    expect(other).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(drag.isDragging()).toBe(true);
+    pressEscape();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(later).not.toHaveBeenCalled();
+    expect(session.active).toBe(false);
+    below.cancel();
+  });
+
   it('leaves an Escape that ends an IME composition to the composition', () => {
     const start = makeStart(0, 0);
     const onCancel = vi.fn();
@@ -253,6 +284,42 @@ describe('startThresholdDrag', () => {
     document.removeEventListener('keydown', outer);
     expect(outer).toHaveBeenCalledTimes(2);
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('ends a drag whose onStart throws as a cancel, with no later move or end', () => {
+    const quiet = (e: Event) => e.preventDefault();
+    window.addEventListener('error', quiet);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const calls: string[] = [];
+    startThresholdDrag(makeStart() as unknown as React.PointerEvent, {
+      onStart: () => { calls.push('start'); throw new Error('item gone'); },
+      onMove: () => { calls.push('move'); },
+      onEnd: () => { calls.push('end'); },
+      onCancel: () => { calls.push('cancel'); },
+    });
+    fireMove(200, 200);
+    fireMove(220, 220);
+    fireUp(220, 220);
+    window.removeEventListener('error', quiet);
+    logged.mockRestore();
+    expect(calls).toEqual(['start', 'cancel']);
+  });
+
+  it('ends a drag whose onStart throws on its release as a cancel, not an end', () => {
+    const calls: string[] = [];
+    startThresholdDrag(makeStart() as unknown as React.PointerEvent, {
+      onStart: () => { calls.push('start'); throw new Error('item gone'); },
+      onMove: () => { calls.push('move'); },
+      onEnd: () => { calls.push('end'); },
+      onCancel: () => { calls.push('cancel'); },
+    });
+    const quiet = (e: Event) => e.preventDefault();
+    window.addEventListener('error', quiet);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fireUp(220, 220);
+    window.removeEventListener('error', quiet);
+    logged.mockRestore();
+    expect(calls).toEqual(['start', 'cancel']);
   });
 
   it('delivers no move after onStart cancels the drag', () => {

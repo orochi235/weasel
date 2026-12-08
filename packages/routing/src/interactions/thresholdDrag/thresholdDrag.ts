@@ -1,5 +1,6 @@
 import { pastDragThreshold } from '@weasel-js/gestures';
 import { openPointerSession } from '../pointerSession';
+import { offerEscape } from '../pointerSession/escapeTakers';
 
 /**
  * A drag that does not start until the pointer has moved far enough to mean
@@ -19,6 +20,8 @@ export interface ThresholdDragOptions {
   /** When the origin captures the pointer: at the press (the default), or only once the press is a drag. Capture at
    *  the press retargets the release, so the click a press below the threshold means lands off what was pressed. */
   captureAt?: 'press' | 'threshold';
+  /** The press became a drag. One that throws ends the gesture as a cancel, calling `onCancel`, and the error is
+   *  rethrown. */
   onStart?: (e: PointerEvent) => void;
   onMove: (e: PointerEvent) => void;
   onEnd: (e: PointerEvent) => void;
@@ -36,7 +39,7 @@ export interface ThresholdDragOptions {
 
 /** Handle returned by `startThresholdDrag` exposing live gesture state. */
 export interface ThresholdDragHandle {
-  /** True after the pointer has moved past `threshold` and the drag is live. */
+  /** True after the pointer has moved past `threshold` while the drag is live; false again once it ends or cancels. */
   isDragging: () => boolean;
   /** End the gesture now, as a cancel. For an unmount, or any other rule the caller owns. */
   cancel: () => void;
@@ -58,20 +61,25 @@ export function startThresholdDrag(
     if (activated || !pastDragThreshold(start, ev, opts.threshold)) return;
     activated = true;
     if (late && capture) session.capture();
-    opts.onStart?.(ev);
+    try {
+      opts.onStart?.(ev);
+    } catch (err) {
+      // A drag that failed to start must not move or commit: it ends as a cancel, and the error still surfaces.
+      canceled = true;
+      if (session.active) session.cancel();
+      else opts.onCancel?.();
+      throw err;
+    }
   };
 
   const keys: EventTarget = origin.ownerDocument.defaultView ?? origin.ownerDocument;
   // Window capture, and stopped there: the Escape that ends a drag must not also close the dialog the drag is in.
-  const onKey = (ev: Event) => {
-    const key = ev as KeyboardEvent;
-    if (!activated || key.key !== 'Escape' || key.isComposing) return;
-    ev.preventDefault();
-    ev.stopPropagation();
+  // Before the press is a drag, Escape passes on to whatever else wants it.
+  const unlisten = offerEscape(keys, () => {
+    if (!activated || !session.active) return false;
     session.cancel();
-  };
-  const unlisten = () => keys.removeEventListener('keydown', onKey, true);
-  keys.addEventListener('keydown', onKey, true);
+    return true;
+  });
 
   // Below the threshold a release nobody saw is no click: where it came is unknown.
   const session = openPointerSession(origin, e, {
@@ -94,7 +102,7 @@ export function startThresholdDrag(
   }, { capture: !late, escape: false, missedRelease: () => (activated || opts.missedRelease === 'click' ? 'end' : 'cancel') });
 
   return {
-    isDragging: () => activated,
+    isDragging: () => activated && !canceled && session.active,
     cancel: () => {
       canceled = true;
       session.cancel();

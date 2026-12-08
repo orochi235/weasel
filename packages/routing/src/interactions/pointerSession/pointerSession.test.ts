@@ -103,6 +103,17 @@ describe('openPointerSession', () => {
     expect(s.active).toBe(false);
   });
 
+  it('cancels when capture is lost with the origin moved into another document', () => {
+    const onCancel = vi.fn();
+    const target = el();
+    const s = openPointerSession(target, down(), { onCancel });
+    const frame = document.implementation.createHTMLDocument('frame');
+    frame.body.appendChild(frame.adoptNode(target));
+    target.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }));
+    expect(onCancel).toHaveBeenCalledWith('lostcapture');
+    expect(s.active).toBe(false);
+  });
+
   it('keeps tracking when capture is lost but the origin is still there', () => {
     // Chrome releases capture implicitly a beat before it delivers pointerup.
     // Cancelling on that threw away a release already on its way — and the
@@ -228,6 +239,19 @@ describe('openPointerSession', () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
+  it('leaves the capture a new session on the same origin took when the press it opened on supersedes the old one', () => {
+    const origin = el();
+    const onCancel = vi.fn();
+    openPointerSession(origin, down(), { onCancel });
+    const press = down();
+    const next = openPointerSession(origin, press, {});
+    origin.dispatchEvent(press);
+    expect(onCancel).toHaveBeenCalledWith('superseded');
+    expect(origin.releasePointerCapture).not.toHaveBeenCalled();
+    next.cancel();
+    expect(origin.releasePointerCapture).toHaveBeenCalledTimes(1);
+  });
+
   it('a press from another pointer is not evidence about this one', () => {
     // A second finger landing is not a release of the first.
     const onCancel = vi.fn();
@@ -282,6 +306,19 @@ describe('openPointerSession', () => {
     } finally {
       document.removeEventListener('keydown', dialog, true);
     }
+  });
+
+  it('backs out of one session per Escape press, the one opened last first, when two sessions take Escape', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const a = openPointerSession(el(), down(1), { onCancel: first }, { blur: false });
+    const b = openPointerSession(el(), down(2), { onCancel: second }, { blur: false });
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(second).toHaveBeenCalledWith('escape');
+    expect(first).not.toHaveBeenCalled();
+    expect([a.active, b.active]).toEqual([true, false]);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(first).toHaveBeenCalledWith('escape');
   });
 
   it('ends as canceled on Escape by default', () => {

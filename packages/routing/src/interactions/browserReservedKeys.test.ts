@@ -50,6 +50,16 @@ describe('browserReservedChord', () => {
     expect(browserReservedChord({ kind: 'key', key: 'ρ', code: 'KeyG', mods: { mod: true } })).toBeNull();
   });
 
+  it("flags Firefox's private window chord, Mod+Shift+P", () => {
+    expect(browserReservedChord({ kind: 'key', key: 'p', mods: { mod: true, shift: true } }, false)?.use).toMatch(/private window/);
+    expect(browserReservedChord({ kind: 'key', key: 'p', mods: { mod: true, shift: true } }, true)?.use).toMatch(/private window/);
+  });
+
+  it('reads a code in the wrong case as no key, since the key matcher compares codes exactly', () => {
+    expect(browserReservedChord({ kind: 'key', key: 'x', code: 'keyr', mods: { mod: true } })).toBeNull();
+    expect(browserReservedChord({ kind: 'key', key: 'x', code: 'bracketleft', mods: { mod: true } }, true)).toBeNull();
+  });
+
   it.each([true, false])('takes Ctrl+Tab, Ctrl+Shift+Tab and Ctrl+PageDown, the tab switcher (apple: %s)', (apple) => {
     expect(browserReservedChord({ kind: 'key', key: 'Tab', mods: { ctrl: true } }, apple)?.use).toMatch(/tab/);
     expect(browserReservedChord({ kind: 'key', key: 'Tab', mods: { ctrl: true, shift: true } }, apple)).not.toBeNull();

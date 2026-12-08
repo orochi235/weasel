@@ -33,7 +33,7 @@ const chord = (keys: string | readonly string[], mods: Omit<ReservedChord, 'key'
 /** Every chord the module's header describes, one entry per key. */
 export const BROWSER_RESERVED_CHORDS: readonly ReservedChord[] = [
   ...chord('nqtwlrpmh', { mod: true }, 'new window, quit, new or close tab, address bar, reload, print, minimize, hide'),
-  ...chord('ntwrbo', { mod: true, shift: true }, 'private window, reopen or close tab, hard reload, bookmarks, bookmark manager'),
+  ...chord('ntwrbop', { mod: true, shift: true }, 'private window (N, or P in Firefox), reopen or close tab, hard reload, bookmarks, bookmark manager'),
   ...chord('ijck', { mod: true, shift: true }, 'devtools, console and inspector on Windows and Linux; Firefox Browser and Web Console'),
   ...chord('ijcukbrlemhdwfn', { mod: true, alt: true }, 'devtools, console, inspector, view source, bookmarks, reload from origin, downloads, empty caches, minimize all, hide others, Dock, close all, search field'),
   ...chord('fevsbthd', { alt: true, platform: 'other' }, 'menu accelerators and address bar on Windows and Linux'),
@@ -84,14 +84,19 @@ const allows = (policy: boolean | 'optional' | undefined, held: boolean): boolea
 
 /** The US-layout key each physical code that is not `Key?`, `Digit?` or `Numpad?` types. */
 const CODE_KEYS: Readonly<Record<string, string>> = {
-  bracketleft: '[', bracketright: ']', backquote: '`', space: ' ', minus: '-', equal: '=', comma: ',',
-  period: '.', slash: '/', backslash: '\\', semicolon: ';', quote: "'",
+  BracketLeft: '[', BracketRight: ']', Backquote: '`', Space: ' ', Minus: '-', Equal: '=', Comma: ',',
+  Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'",
 };
 
-/** The keys a spec fires on: its `key`s, and each `code` as the US-layout key it names (`KeyR` is `r`). */
+/** The key a physical `code` names, read case-sensitively as the key matcher compares codes (`KeyR` is `r`); none
+ *  for a code no keyboard reports, such as `keyr`, which fires nothing. */
+const codeKey = (code: string): string | undefined =>
+  getOwn(CODE_KEYS, code) ?? /^(?:Key|Digit|Numpad)(.)$/.exec(code)?.[1]?.toLowerCase() ?? (/^[A-Z]/.test(code) ? code.toLowerCase() : undefined);
+
+/** The keys a spec fires on: its `key`s, and each `code` as the US-layout key it names. */
 const keysOf = (spec: KeySpec): string[] => [
   ...lower(spec.key),
-  ...(spec.code === undefined ? [] : lower(spec.code).map((c) => getOwn(CODE_KEYS, c) ?? c.replace(/^(key|digit|numpad)(?=.$)/, ''))),
+  ...(spec.code === undefined ? [] : (typeof spec.code === 'string' ? [spec.code] : [...spec.code]).flatMap((c) => codeKey(c) ?? [])),
 ];
 
 type Policy = boolean | 'optional' | undefined;

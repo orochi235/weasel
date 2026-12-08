@@ -108,4 +108,12 @@ describe('typedWithAltGraph', () => {
   it.each([[' ', 'Space'], ['5', 'Numpad5'], ['+', 'NumpadAdd']])('reads Ctrl+Alt+%j on %s, which no layout moves, as a chord', (key, code) => {
     expect(typedWithAltGraph(ctrlAlt(key, code))).toBe(false);
   });
+
+  it.each([['é', 'Digit2'], ['à', 'Digit0'], ['ě', 'Digit2']])('reads Ctrl+Alt on a number key reporting its own letter %j (%s) as a chord', (key, code) => {
+    expect(typedWithAltGraph(ctrlAlt(key, code))).toBe(false);
+  });
+
+  it('reads AltGr on a number key typing a symbol as typed', () => {
+    expect(typedWithAltGraph(ctrlAlt('~', 'Digit2'))).toBe(true);
+  });
 });

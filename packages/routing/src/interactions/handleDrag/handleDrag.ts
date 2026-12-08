@@ -74,15 +74,26 @@ const holdsFixed = (style: CSSStyleDeclaration, root: boolean): boolean => {
     || /auto|hidden/.test(style.getPropertyValue('content-visibility'));
 };
 
-/** Whether a box with `style` is the containing block of a descendant positioned as `position`. */
+/** Whether a box with `style` is the containing block of a descendant positioned as `position`. An element with
+ *  `display: contents` has no box to hold or scroll anything, whatever its style says; the root's is read as `block`. */
 const holds = (position: string | undefined, style: CSSStyleDeclaration | undefined, root: boolean): boolean =>
-  position === 'fixed' ? !!style && holdsFixed(style, root)
+  !root && style?.display === 'contents' ? false
+  : position === 'fixed' ? !!style && holdsFixed(style, root)
   : position === 'absolute' ? !!style && (style.position !== 'static' || holdsFixed(style, root))
   : true;
 
 /** Whether a box with `style` is a scroll container, which `visible` and `clip` on both axes are not. */
 const scrollsBox = (style: CSSStyleDeclaration | undefined): boolean =>
   !!style && ['overflow-x', 'overflow-y'].some((axis) => ['hidden', 'scroll', 'auto'].includes(style.getPropertyValue(axis)));
+
+type Point = { x: number; y: number };
+
+const X_SIDES = ['left', 'right'] as const;
+const Y_SIDES = ['top', 'bottom'] as const;
+
+/** Whether a sticky box with `style` has an inset on either of `sides`; on an axis with none it never sticks. */
+const insetOn = (style: CSSStyleDeclaration | undefined, sides: readonly string[]): boolean =>
+  !!style && sides.some((side) => !['', 'auto'].includes(style.getPropertyValue(side)));
 
 /** The ancestors whose scrolling moves `el` on screen: each box's containing block, up the chain, but not the
  *  viewport a fixed box is held by. */
@@ -91,10 +102,12 @@ function scrollersOf(el: Element): Scroller[] {
   const root = el.ownerDocument.documentElement;
   const styleOf = (n: Element) => view?.getComputedStyle(n);
   const out: Scroller[] = [];
-  let sticky: Element | null = null;
+  // Innermost first. One with no inset never sticks, so it moves as a relative box would.
+  let stickies: Element[] = [];
   for (let n: Element = el; ;) {
-    const position = styleOf(n)?.position;
-    if (position === 'sticky') sticky ??= n;
+    const style = styleOf(n);
+    const position = style?.position;
+    if (position === 'sticky' && (insetOn(style, X_SIDES) || insetOn(style, Y_SIDES))) stickies.push(n);
     let p = flatParentOf(n);
     while (p && !holds(position, styleOf(p), p === root)) p = flatParentOf(p);
     if (!p) {
@@ -102,9 +115,9 @@ function scrollersOf(el: Element): Scroller[] {
       if (position === 'absolute' && n !== root) out.push(scrollerOf(root));
       return out;
     }
-    if (sticky && (p === root || scrollsBox(styleOf(p)))) {
-      out.push(stickyScrollerOf(sticky, p, styleOf(sticky)));
-      sticky = null;
+    if (stickies.length > 0 && (p === root || scrollsBox(styleOf(p)))) {
+      out.push(stickyScrollerOf(stickies, p, styleOf));
+      stickies = [];
     } else out.push(scrollerOf(p));
     n = p;
   }
@@ -121,40 +134,62 @@ function scrollerOf(el: Element): Scroller {
   return { moved: () => ({ x: from.scrollLeft * scale.x, y: from.scrollTop * scale.y }) };
 }
 
-/** The scroller `box`, positioned sticky, sticks in. On an axis with an inset the box rides the scroll only until it
- *  sticks, so there what it moved is the scroll less how far sticking pushed it back; on the others it rides it. */
-function stickyScrollerOf(box: Element, scroller: Element, style: CSSStyleDeclaration | undefined): Scroller {
-  const inset = (a: string, b: string) => !!style && [a, b].some((side) => !['', 'auto'].includes(style.getPropertyValue(side)));
-  const stuckX = inset('left', 'right');
-  const stuckY = inset('top', 'bottom');
+/** The scroller sticky `boxes`, innermost first, stick in. On an axis with an inset a box rides the scroll only until
+ *  it sticks, so there what the innermost moved is the scroll less how far sticking pushed each box back; on the
+ *  others it rides it. */
+function stickyScrollerOf(
+  boxes: readonly Element[], scroller: Element, styleOf: (n: Element) => CSSStyleDeclaration | undefined,
+): Scroller {
   const scroll = scrollerOf(scroller);
-  const stuck = stuckOffsetOf(box, scroller);
+  const parts: { x: boolean; y: boolean; stuck: (s: Point) => Point }[] = [];
+  // A box read off its rect measures the sticking of every box outside it too, on the axes it reads.
+  const covered = { x: false, y: false };
+  for (const box of boxes) {
+    const style = styleOf(box);
+    const { of, rect } = stuckOffsetOf(box, scroller);
+    const part = { x: !covered.x && insetOn(style, X_SIDES), y: !covered.y && insetOn(style, Y_SIDES), stuck: of };
+    if (part.x || part.y) parts.push(part);
+    if (rect) Object.assign(covered, { x: covered.x || part.x, y: covered.y || part.y });
+  }
   return {
     moved: () => {
       const s = scroll.moved();
-      if (!stuckX && !stuckY) return s;
-      const o = stuck(s);
-      return { x: stuckX ? s.x - o.x : s.x, y: stuckY ? s.y - o.y : s.y };
+      let { x, y } = s;
+      for (const part of parts) {
+        const o = part.stuck(s);
+        if (part.x) x -= o.x;
+        if (part.y) y -= o.y;
+      }
+      return { x, y };
     },
   };
 }
 
+/** The nearest ancestor of `n` as laid out that has a box: the one whose space `n`'s layout offset is in. */
+function boxParentOf(n: Element): Element | null {
+  const view = n.ownerDocument.defaultView;
+  let p = flatParentOf(n);
+  while (p && p !== n.ownerDocument.documentElement && view?.getComputedStyle(p).display === 'contents') p = flatParentOf(p);
+  return p;
+}
+
 /** How far sticking has pushed `box` along, in client px and up to a constant, given the scroll `s` it sticks in. An
  *  HTML box reads it off its offset, which its own transform leaves alone, since the box is often the handle the drag
- *  moves; another reads its rect against the scroller's. */
-function stuckOffsetOf(box: Element, scroller: Element): (s: { x: number; y: number }) => { x: number; y: number } {
+ *  moves, and scales it as its parent shows it; another reads its rect against the scroller's. */
+function stuckOffsetOf(box: Element, scroller: Element): { of: (s: Point) => Point; rect: boolean } {
   const el = box as Partial<HTMLElement>;
   if (typeof el.offsetTop === 'number' && typeof el.offsetLeft === 'number') {
-    const scale = clientScaleOf(box);
-    return () => ({ x: el.offsetLeft! * scale.x, y: el.offsetTop! * scale.y });
+    const scale = clientScaleOf(boxParentOf(box) ?? box);
+    return { of: () => ({ x: el.offsetLeft! * scale.x, y: el.offsetTop! * scale.y }), rect: false };
   }
   // The root's own box scrolls with the page; a box stuck to the viewport sticks to the viewport's edge.
   const viewport = scroller === scroller.ownerDocument.documentElement;
-  return (s) => {
+  const of = (s: Point): Point => {
     const b = box.getBoundingClientRect();
     const p = viewport ? { left: 0, top: 0 } : scroller.getBoundingClientRect();
     return { x: s.x + b.left - p.left, y: s.y + b.top - p.top };
   };
+  return { of, rect: true };
 }
 
 /** How far `scrollers` have moved what they hold, in client pixels. */

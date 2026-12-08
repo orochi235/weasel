@@ -418,6 +418,29 @@ describe('useHandleDrag — callbacks from a later render', () => {
     scroller.remove();
   });
 
+  it('leaves out a scroll between an absolute rect and its holder past a display: contents wrapper', () => {
+    const onMove = vi.fn();
+    const { result } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove }));
+    const outer = document.createElement('div');
+    outer.style.position = 'relative';
+    const panel = document.createElement('div');
+    panel.style.overflow = 'auto';
+    const wrapper = document.createElement('div');
+    wrapper.style.display = 'contents';
+    wrapper.style.position = 'relative';
+    document.body.appendChild(outer);
+    outer.appendChild(panel);
+    panel.appendChild(wrapper);
+    const target = mount();
+    target.style.position = 'absolute';
+    wrapper.appendChild(target);
+    result.current.onPointerDown(press(target, 10, 10));
+    panel.scrollTop = 30;
+    target.dispatchEvent(makePointerEvent('pointermove', { clientX: 10, clientY: 10 }));
+    expect(onMove.mock.calls[0]![0]).toEqual({ x: 10, y: 10 });
+    outer.remove();
+  });
+
   it('leaves out the scroll a sticky rect sticks in', () => {
     const onMove = vi.fn();
     const { result } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove }));
@@ -455,6 +478,51 @@ describe('useHandleDrag — callbacks from a later render', () => {
     dragged = 20;
     target.dispatchEvent(makePointerEvent('pointermove', { clientX: 10, clientY: 30 }));
     expect(onMove.mock.calls[0]![0]).toEqual({ x: 10, y: 30 });
+    scroller.remove();
+  });
+
+  it('leaves out the scroll a scaled sticky rect sticks in, at its parent\'s scale rather than its own', () => {
+    const onMove = vi.fn();
+    const { result } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove }));
+    const scroller = document.createElement('div');
+    scroller.style.overflow = 'auto';
+    document.body.appendChild(scroller);
+    const target = mount();
+    target.style.position = 'sticky';
+    target.style.top = '0';
+    target.style.transform = 'scale(2)';
+    mockRect(target, { left: 0, top: 0, width: 200, height: 200 });
+    Object.defineProperty(target, 'offsetWidth', { value: 100 });
+    Object.defineProperty(target, 'offsetHeight', { value: 100 });
+    scroller.appendChild(target);
+    offsetAt(target, () => scroller.scrollTop);
+    result.current.onPointerDown(press(target, 10, 10));
+    scroller.scrollTop = 20;
+    target.dispatchEvent(makePointerEvent('pointermove', { clientX: 10, clientY: 10 }));
+    expect(onMove.mock.calls[0]![0]).toEqual({ x: 5, y: 5 });
+    scroller.remove();
+  });
+
+  it('leaves out the scroll a stuck toolbar sticks in past a sticky wrapper with no inset, which never sticks', () => {
+    const onMove = vi.fn();
+    const { result } = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove }));
+    const scroller = document.createElement('div');
+    scroller.style.overflow = 'auto';
+    const toolbar = document.createElement('div');
+    toolbar.style.position = 'sticky';
+    toolbar.style.top = '0';
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'sticky';
+    document.body.appendChild(scroller);
+    scroller.appendChild(toolbar);
+    toolbar.appendChild(wrapper);
+    const target = mount();
+    wrapper.appendChild(target);
+    offsetAt(toolbar, () => scroller.scrollTop);
+    result.current.onPointerDown(press(target, 10, 10));
+    scroller.scrollTop = 30;
+    target.dispatchEvent(makePointerEvent('pointermove', { clientX: 10, clientY: 10 }));
+    expect(onMove.mock.calls[0]![0]).toEqual({ x: 10, y: 10 });
     scroller.remove();
   });
 

@@ -137,10 +137,11 @@ export function startCarry(
       return;
     }
     leave(at);
-    // The leave can cancel the carry, which must enter nothing after it.
+    // The leave can cancel the carry, which must enter nothing after it, or remove the surface it was bound for.
     if (ended) return;
-    over = next;
-    next?.receive('enter', payload, at, pointerId);
+    const into = next && !surfaces.has(next) ? surfaceAt(doc, at.clientX, at.clientY) : next;
+    over = into;
+    into?.receive('enter', payload, at, pointerId);
   };
 
   let last: CarryPointer = down;
@@ -159,16 +160,24 @@ export function startCarry(
         cb.onEnd?.({ taken: false, event: e });
         return;
       }
-      step(e);
-      const on = over;
-      over = null;
-      const taken = on !== null && surfaces.has(on) && on.receive('drop', payload, e, pointerId) === 'handled';
-      cb.onEnd?.({ taken, event: e });
+      // The source hears the end even when a surface throws on the way: it may be holding a ghost to take down.
+      let taken = false;
+      try {
+        step(e);
+        const on = over;
+        over = null;
+        taken = on !== null && surfaces.has(on) && on.receive('drop', payload, e, pointerId) === 'handled';
+      } finally {
+        cb.onEnd?.({ taken, event: e });
+      }
     },
     onCancel: (reason) => {
       ended = true;
-      leave(last);
-      cb.onCancel?.(reason);
+      try {
+        leave(last);
+      } finally {
+        cb.onCancel?.(reason);
+      }
     },
   }, { missedRelease: 'cancel' });
 

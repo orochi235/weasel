@@ -83,12 +83,15 @@ export function undoKeyStep(
  * rather than a chord. A basic Latin letter, or a key that reports its own
  * unshifted digit, typed nothing through AltGr: Firefox on Windows reports
  * AltGraph for a plain Ctrl+Alt too, and that one is a chord. No common layout
- * types a letter a-z through AltGr, wherever the layout puts it. Nor does a key
+ * types a letter a-z through AltGr, wherever the layout puts it, nor any letter on
+ * the number row, where a letter is the layout's own (French AZERTY's é on
+ * the 2 key) and AltGr types symbols. Nor does a key
  * whose character no layout moves (Space, the number pad) when it reports that
  * character.
  */
 export function typedWithAltGraph(e: KeyboardEvent): boolean {
   if (!e.ctrlKey || !e.altKey || !isOneChar(e.key) || /^[a-z]$/i.test(e.key) || !e.getModifierState?.('AltGraph')) return false;
+  if (/^Digit\d$/.test(e.code) && /^\p{L}$/u.test(e.key)) return false;
   const base = codeLetter(e.code) ?? fixedKeyChar(e.code);
   return base === undefined || base.toLowerCase() !== e.key.toLowerCase();
 }
