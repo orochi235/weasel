@@ -73,10 +73,10 @@ export function formatCompactIn(value: number, places: number, locale: string): 
   const beyond = of('integer').replaceAll(',', '').length > 3;
   if (beyond) parts = SCIENTIFIC_EN.formatToParts(Math.abs(value));
   const shown = of('fraction').length;
-  const mantissa = Number(`${of('integer').replaceAll(',', '')}.${of('fraction') || '0'}`)
-    .toLocaleString(locale, { minimumFractionDigits: shown, maximumFractionDigits: shown });
+  const magnitude = Number(`${of('integer').replaceAll(',', '')}.${of('fraction') || '0'}`);
+  const mantissa = numberTextIn(value < 0 ? -magnitude : magnitude, locale, { minimumFractionDigits: shown, maximumFractionDigits: shown });
   const suffix = beyond ? `e${Number(of('exponentInteger')).toLocaleString(locale, { useGrouping: false })}` : of('compact');
-  return `${value < 0 ? MINUS_SIGN : ''}${mantissa}${suffix}`;
+  return `${mantissa}${suffix}`;
 }
 
 const SIGNIFICANT_3 = { minimumSignificantDigits: 3, maximumSignificantDigits: 3 } as const;
