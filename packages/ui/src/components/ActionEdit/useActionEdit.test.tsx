@@ -104,4 +104,12 @@ describe('useActionEdit', () => {
     expect(runs.start).toEqual([{ width: 6 }, { width: 6 }]);
     expect(runs.end).toEqual(['commit', 'commit']);
   });
+
+  it('leaves the control at its value while a drag has no action to run', () => {
+    render(<Range />);
+    const range = screen.getByLabelText('Width');
+    fireEvent.pointerDown(range);
+    fireEvent.input(range, { target: { value: '9' } });
+    expect(range).toHaveValue('5');
+  });
 });

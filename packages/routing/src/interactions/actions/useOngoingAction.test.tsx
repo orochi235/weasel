@@ -41,4 +41,18 @@ describe('useOngoingAction', () => {
     act(() => { edit.input({}); });
     expect(log).toEqual(['a:begin fill', 'a:commit', 'b:begin fill']);
   });
+
+  it('says whether an input left an edit open', () => {
+    const log: string[] = [];
+    const refusing = { begin: () => null } as unknown as ActionsRegistry;
+    let edit!: OngoingAction;
+    const grab = (e: OngoingAction) => { edit = e; };
+    const view = render(<Control grab={grab} />);
+    expect(edit.input({})).toBe(false);
+    view.rerender(<ActionsContext.Provider value={refusing}><Control grab={grab} /></ActionsContext.Provider>);
+    expect(edit.input({})).toBe(false);
+    view.rerender(<ActionsContext.Provider value={fakeRegistry('a', log)}><Control grab={grab} /></ActionsContext.Provider>);
+    expect(edit.input({})).toBe(true);
+    expect(edit.input({})).toBe(true);
+  });
 });
