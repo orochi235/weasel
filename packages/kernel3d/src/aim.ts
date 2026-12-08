@@ -24,7 +24,7 @@ export type Aim3d = ViewAim<Frustum3d> & { readonly kind: 'frustum'; readonly vi
 /** How a kernel3d view meets a 2D one. */
 export interface Aim3dOptions {
   /** The world's up: the axis the camera turns about and the ground, where a 2D world lies, is at right angles to.
-   *  `World3d.up`, as `createInsert3dDep` takes it. Default `+y`. */
+   *  `World3d.up`, as `createInsert3dDep` takes it. Default the viewport's own `up`, else `+y`. */
   up?: Vec3;
 }
 
@@ -99,7 +99,7 @@ function projectAll(space: AimSpace, points: readonly AimPoint[]): AimOutline | 
  * outlines its footprint on the ground, the ground's two axes carrying the 2D world's x and y.
  */
 export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOptions = {}): Aim3d {
-  const up = opts.up ?? DEFAULT_UP;
+  const up = opts.up ?? given.up ?? DEFAULT_UP;
   const viewport = { ...given, up };
   const axes = groundAxes(up);
   const extent = frustumOf(viewport);
@@ -129,7 +129,7 @@ export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOpt
  * so a 2D world's points lie on the ground. It projects through `projectPoint` and unprojects onto the ground.
  */
 export function aimSpace3d(given: Viewport3d, viewId: string | null, opts: Aim3dOptions = {}): AimSpace {
-  const up = opts.up ?? DEFAULT_UP;
+  const up = opts.up ?? given.up ?? DEFAULT_UP;
   const viewport = { ...given, up };
   const axes = groundAxes(up);
   const { x: ox, y: oy } = rectOf(viewport);

@@ -65,6 +65,12 @@ describe('aimOf3d', () => {
     const moved = aimOf3d(VP, 'p', Z_UP).pannedIn(FLAT, { x: 0, y: 0 }, { x: 1, y: 0 }) as Aim3d;
     expect(cameraOfAim3d(moved).target).toEqual({ x: 1, y: 0, z: 0 });
   });
+  it('takes the viewport’s own up when no option names one', () => {
+    const zUp = { ...VP, up: Z_UP.up };
+    expect(aimOf3d(zUp, 'p').outlineIn(FLAT)).toEqual(aimOf3d(VP, 'p', Z_UP).outlineIn(FLAT));
+    expect(aimSpace3d(zUp, null).unproject({ x: 100, y: 80 })).toEqual(aimSpace3d(VP, null, Z_UP).unproject({ x: 100, y: 80 }));
+  });
+
   it('names the view it was read in', () => {
     expect(aimOf3d(VP, 'p').viewId).toBe('p');
   });
