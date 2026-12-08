@@ -19,11 +19,17 @@ interface Edit { ids: readonly NodeId[]; held: Map<NodeId, Held> }
 
 const PARTS = ['pose', 'data', 'field'] as const;
 
+/** A panel's writes, and the end of every edit it has in flight. */
+export interface PanelWrites extends LeafWrites {
+  /** Cancel every edit in flight, as a panel going away does: what its drafts wrote over goes back. */
+  cancelAll(): void;
+}
+
 /** The writes of one panel over `scene`. Keep one per panel: it holds what the drafts in flight wrote over. */
 export function leafWrites<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   settleOf: SettleOf = NO_SETTLE,
-): LeafWrites {
+): PanelWrites {
   // By leaf path: the edit in flight.
   const drafted = new Map<string, Edit>();
 
@@ -53,11 +59,11 @@ export function leafWrites<TData, TLayer extends string, TPose>(
     if (field && due('field')) field.write(scene, id, held.before.field);
   };
 
-  const restore = (leaf: PanelLeaf): void => {
-    const edit = drafted.get(leaf.path);
+  const restore = ({ path }: Pick<PanelLeaf, 'path'>): void => {
+    const edit = drafted.get(path);
     if (!edit) return;
-    drafted.delete(leaf.path);
-    const head = leaf.path.split('.')[0];
+    drafted.delete(path);
+    const head = path.split('.')[0];
     // What a draft wrote over was legal when it was written, so it goes back to a node locked since, as undo does.
     scene.unlocked(() => scene.untracked(() => {
       for (const [id, held] of edit.held) putBack(id, head, held);
@@ -85,6 +91,9 @@ export function leafWrites<TData, TLayer extends string, TPose>(
       });
     },
     cancel: restore,
+    cancelAll: () => {
+      for (const path of [...drafted.keys()]) restore({ path });
+    },
     commit: (selection, leaf, next) => {
       prune();
       const ids = drafted.get(leaf.path)?.ids ?? selection.current.map(asNodeId);

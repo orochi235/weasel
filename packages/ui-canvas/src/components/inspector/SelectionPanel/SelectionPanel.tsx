@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { UnitScope } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
@@ -140,6 +140,8 @@ export function SelectionPanel<TData, TLayer extends string, TPose>(
       panelEntryOf(traits.current.properties, routeKind(traits.current.routing, node.data, node))?.settle),
     [scene, traits],
   );
+  // A control that goes away mid-edit (a live-typed field's draft waiting on its blur) ends no edit of its own.
+  useEffect(() => () => writes.cancelAll(), [writes]);
 
   const nodes = selection.current
     .map((id) => scene.get(asNodeId(id)))
