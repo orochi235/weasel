@@ -97,7 +97,7 @@ describe('PatternPicker rotation', () => {
 
   it('keeps the tile in use as it is when its pressed swatch is clicked', () => {
     const onChange = vi.fn();
-    const value: PatternFill = { ...seedPattern('chunks', '#123456'), bg: '#ffffff', density: 0.7 };
+    const value: PatternFill = { kind: 'chunks', color: '#123456', bg: '#ffffff', density: 0.7, units: 'bounds' };
     render(<PatternPicker value={value} color="#123456" onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'chunks' }));
     expect(onChange).not.toHaveBeenCalled();
