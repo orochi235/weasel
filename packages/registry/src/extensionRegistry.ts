@@ -243,6 +243,8 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     notify();
   };
 
+  /** The release whose cleanup may free each released id's `since`: a later release of the id takes the slot over. */
+  const reserved = new Map<string, object>();
   function createRelease(id: string, holding: Holding): () => void {
     let done = false;
     return () => {
@@ -255,7 +257,11 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       held.delete(id);
       const live = store.stack(id).at(-1);
       if (live) store.release(id, live);
+      const mine = {};
+      reserved.set(id, mine);
       queueMicrotask(() => {
+        if (reserved.get(id) !== mine) return;
+        reserved.delete(id);
         if (!held.has(id)) since.delete(id);
       });
     };
@@ -305,6 +311,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     },
     clear() {
       held.clear();
+      reserved.clear();
       const leaned = leans?.clear() ?? false;
       since.clear();
       const version = store.getVersion();
