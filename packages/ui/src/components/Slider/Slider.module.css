@@ -123,6 +123,8 @@
    * backgrounds (e.g. labels 'T' / 'P' / 'B' over teal, hue 200° over
    * yellow-green, etc.). */
   text-shadow: 0 0 2px rgba(255, 255, 255, 0.7);
+  /* Above the regions, which run from thumb center to thumb center and come later in the tree. */
+  z-index: 1;
 }
 
 /* A dot is a circle centered on the track; a tab spans it and spills 2px past each edge. */
@@ -141,7 +143,7 @@
 
 .thumbActive {
   /* Visual marker for the dragging/focused thumb; subclass-overridable. */
-  z-index: 1;
+  z-index: 2;
 }
 
 /* The row holds absolutely-positioned labels, so it has to state its own
