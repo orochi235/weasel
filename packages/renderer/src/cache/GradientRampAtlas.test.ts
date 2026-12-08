@@ -126,6 +126,20 @@ describe('GradientRampAtlas', () => {
     expect(atlas.upload(BLACK_WHITE)).not.toBe(atlas.upload(RED_BLUE));
   });
 
+  it('upload() tells apart stops whose fields are getters', () => {
+    class Stop implements GradStop {
+      readonly #offset: number;
+      readonly #color: string;
+      constructor(offset: number, color: string) { this.#offset = offset; this.#color = color; }
+      get offset() { return this.#offset; }
+      get color() { return this.#color; }
+    }
+    const { gl } = createGLRecorder();
+    const atlas = new GradientRampAtlas(webglDevice(gl));
+    const of = (stops: GradStop[]) => stops.map((s) => new Stop(s.offset, s.color));
+    expect(atlas.upload(of(BLACK_WHITE))).not.toBe(atlas.upload(of(RED_BLUE)));
+  });
+
   it('every ramp in the atlas shares one texture', () => {
     const { gl, calls } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));

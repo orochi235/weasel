@@ -64,15 +64,12 @@ export function buildGradientRamp(stops: GradStop[], space: ColorSpace = 'rgb'):
   return data;
 }
 
-/** The row identity. Two gradients with the same stops and different
- *  `interpolate` bake to different texels, so the space is part of the key. */
+/** The row identity: the stop fields the baker reads, read the same way, so a stop whose fields are getters keys
+ *  by their values. Two gradients with the same stops and different `interpolate` bake to different texels, so the
+ *  space is part of the key. */
 function rampKey(stops: GradStop[], space: ColorSpace): string {
-  return `${space}|${JSON.stringify(stops, keepNonFinite)}`;
-}
-
-/** `JSON.stringify` writes NaN and both infinities as `null`, and stops resolve each differently. */
-function keepNonFinite(_key: string, value: unknown): unknown {
-  return typeof value === 'number' && !Number.isFinite(value) ? String(value) : value;
+  // String() keeps NaN and both infinities apart, which JSON writes alike as null and stops resolve each differently.
+  return `${space}|${JSON.stringify(stops.map((s) => [String(s.offset), s.color]))}`;
 }
 
 export class GradientRampAtlas {
