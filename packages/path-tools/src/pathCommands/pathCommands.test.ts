@@ -223,7 +223,7 @@ describe('per-anchor stroke data on the pieces a command makes', () => {
     const pieces = batches[0].ops.filter((o) => o.name === 'insert').map((o) => args(o).node!)
       .filter((n) => (n.data as { stroke?: unknown }).stroke !== undefined);
     const widths = pieces.map((n) => strokeOf(n).vertexWidths as number[]);
-    pieces.forEach((n, i) => expect(widths[i]).toHaveLength(countPathAnchors(n.pose as PolygonPath)));
+    pieces.forEach((n, i) => { expect(widths[i]).toHaveLength(countPathAnchors(n.pose as PolygonPath)); });
     expect(widths.flat().filter((w) => !Number.isInteger(w)).sort()).toEqual([2.5, 2.5, 2.5, 2.5]);
   });
 

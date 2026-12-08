@@ -58,9 +58,9 @@ export function leavesOf(
     if (scene.isLocked?.(id) || scene.isHidden?.(id)) return;
     const kids = scene.childrenOf?.(id) ?? [];
     if (kids.length === 0) out.add(id);
-    else kids.forEach(visit);
+    else for (const kid of kids) visit(kid);
   };
-  ids.forEach((id) => visit(id as NodeId));
+  for (const id of ids) visit(id as NodeId);
   return [...out];
 }
 

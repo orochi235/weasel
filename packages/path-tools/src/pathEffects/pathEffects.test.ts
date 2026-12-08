@@ -69,7 +69,7 @@ describe('tween', () => {
     // The middle step sits halfway, turned halfway, and is violet-ish.
     const mid = boundsOfPath(parts[1]!.path);
     expect(mid.x + mid.width / 2).toBeCloseTo(110, 3);
-    expect((resolveFill(parts[1]!.fill)?.paint as { color: string }).color).not.toBe('#ff0000');
+    expect((resolveFill(parts[1]!.fill)!.paint as { color: string }).color).not.toBe('#ff0000');
 
     // Moving a source moves the steps.
     scene.setPose('b' as NodeId, { x: 400, y: 0, width: 20, height: 20, rotation: Math.PI / 2 });
