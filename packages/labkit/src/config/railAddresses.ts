@@ -58,7 +58,7 @@ export function withScopesMapped(value: unknown, map: PathMap): unknown {
     setOwn($in, option, withScopesMapped(held, map));
   const out: Record<string, unknown> = { $by: map(value.$by) ?? value.$by, $in };
   if (Object.hasOwn(value, PREF_ELSE))
-    setOwn(out, PREF_ELSE, withScopesMapped(ownAt(value, PREF_ELSE), map));
+    setOwn(out, PREF_ELSE, withScopesMapped(value[PREF_ELSE], map));
   return out;
 }
 

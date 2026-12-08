@@ -13,15 +13,15 @@ describe('titleCase', () => {
 
 describe('a list item a rule infers', () => {
   it('answers to the lab’s rules as an item the author built does', () => {
-    const suffixed: ConfigRule = (ctx) => (ctx.leaf.kind === 'number' ? { suffix: 'px' } : null);
+    const suffixed: ConfigRule = (ctx) => (ctx.leaf.kind === 'number' ? { step: 5 } : null);
     const { children } = resolveConfigSchema(
       f.schema({ built: f.list([1], f.number(0)), inferred: f.value([1]) }),
       [suffixed],
     ).group;
-    expect((children.built as { item: object }).item).toMatchObject({ suffix: 'px' });
+    expect((children.built as { item: object }).item).toMatchObject({ step: 5 });
     expect((children.inferred as { item: object }).item).toMatchObject({
       kind: 'number',
-      suffix: 'px',
+      step: 5,
     });
   });
 });

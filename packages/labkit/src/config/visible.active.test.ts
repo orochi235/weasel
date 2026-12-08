@@ -2,6 +2,7 @@ import type { PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { f } from './builder';
 import { resolveConfigSchema } from './resolve';
+import type { ConfigRule } from './types';
 import { isRowActive } from './visible';
 
 describe('isRowActive', () => {
@@ -66,16 +67,14 @@ describe('isRowActive', () => {
   });
 
   it('hands back a group-relative test a rule supplied read from the root', () => {
-    const armedFrom = (ctx: { leaf: { kind?: string } }) =>
-      ctx.leaf.kind === 'action'
-        ? { activeIf: { from: 'group' as const, path: 'armed', is: true } }
-        : null;
+    const armedFrom: ConfigRule = (ctx) =>
+      ctx.key === 'aim' ? { enableIf: { from: 'group', path: 'armed', is: true } } : null;
     const resolved = resolveConfigSchema(
-      f.schema({ tools: f.group({ armed: f.boolean(false), fire: f.action(() => {}) }) }),
+      f.schema({ tools: f.group({ armed: f.boolean(false), aim: f.number(0) }) }),
       [armedFrom],
     );
     const tools = resolved.group.children.tools as { children: Record<string, object> };
-    expect(tools.children.fire).toMatchObject({ activeIf: { path: 'tools.armed', is: true } });
+    expect(tools.children.aim).toMatchObject({ enableIf: { path: 'tools.armed', is: true } });
   });
 
   it("asks the schema drawn over for an alias's target action", () => {

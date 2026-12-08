@@ -1,3 +1,4 @@
+import type { PrefGroup } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { AUTO } from './auto';
 import { f } from './builder';
@@ -22,10 +23,12 @@ describe('fillConfigDefaults by schema', () => {
   });
 
   it('keeps AUTO stored where an object leaf defaults to a record', () => {
-    const boxed = resolveConfigSchema(f.schema({ box: f.custom('object', { w: 1 }) }));
-    const group = boxed.group;
-    const box = group.children.box as unknown as Record<string, unknown>;
-    box.children = {};
+    const group = {
+      name: '',
+      children: {
+        box: { kind: 'object', name: 'Box', description: '', default: { w: 1 }, children: {} },
+      },
+    } as unknown as PrefGroup;
     expect(fillConfigDefaults({ box: AUTO }, { box: { w: 1 } }, group)).toEqual({ box: AUTO });
     expect(fillConfigDefaults({ box: AUTO }, { box: { w: 1 } })).toEqual({ box: AUTO });
   });
@@ -33,7 +36,7 @@ describe('fillConfigDefaults by schema', () => {
   it('closes a cycle in the defaults rather than following it', () => {
     const loop: Record<string, unknown> = { n: 1 };
     loop.self = loop;
-    const filled = fillConfigDefaults({ other: 2 }, { other: 0, loop }) as {
+    const filled = fillConfigDefaults({ other: 2 }, { other: 0, loop }) as unknown as {
       loop: { self: unknown };
     };
     expect(filled.loop.self).toBe(filled.loop);

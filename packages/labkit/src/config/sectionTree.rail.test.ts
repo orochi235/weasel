@@ -58,7 +58,9 @@ describe('sectionTree slugs', () => {
     const shown = sectionTree(resolved, { on: true, a: 1, b: 2 });
     const hidden = sectionTree(resolved, { on: false, a: 1, b: 2 });
     const slugOfB = (t: typeof shown) =>
-      Object.keys(t.group.children).find((k) => t.pathAt(`${k}.b`) === 'b');
+      Object.keys(t.group.children).find((k) =>
+        Object.hasOwn((t.group.children[k] as PrefGroup).children ?? {}, 'b'),
+      );
     expect(slugOfB(hidden)).toBe(slugOfB(shown));
   });
 });
