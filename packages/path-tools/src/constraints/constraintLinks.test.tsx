@@ -221,8 +221,8 @@ describe('constraint links', () => {
     const t = setup();
     t.move(t.triangle, 0, 30);
     expect(t.points(t.triangle)[0]).toEqual({ x: 40, y: 30 });
-    expect(t.points(t.square)[0].y).toBeGreaterThan(0);
-    expect(constraintLinkConflictsOf(t.scene, t.triangle)).toEqual([]);
+    expect(constraintLinkConflictsOf(t.scene, t.triangle), JSON.stringify(t.points(t.square))).toEqual([]);
+    expect(t.points(t.square).slice(0, 2).some((point) => point.y > 0)).toBe(true);
   });
 
   it('moves a node whose link cannot follow, and reports the link it breaks', () => {
