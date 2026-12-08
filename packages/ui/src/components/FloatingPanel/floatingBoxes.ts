@@ -54,7 +54,9 @@ function originOf(el: HTMLElement, container: Element): { x: number; y: number }
   };
 }
 
-const sameAt = (a: { x: number; y: number }, b: { x: number; y: number }) => a.x === b.x && a.y === b.y;
+/** An origin update that keeps the old object when nothing moved, so an unmoved container rerenders nothing. */
+const movedTo = (next: { x: number; y: number }) => (was: { x: number; y: number }) =>
+  was.x === next.x && was.y === next.y ? was : next;
 
 /**
  * The panel's footprint is its border box — `contentRect` excludes padding and
@@ -93,10 +95,6 @@ export function useFloatingBoxes(
   const [size, setSize] = useState(UNMEASURED);
   const [origin, setOrigin] = useState(AT_BLOCK);
   const [boxes, setBoxes] = useState<FloatingElements | null>(null);
-  const place = (el: HTMLElement, parent: Element) => {
-    const next = originOf(el, parent);
-    setOrigin((was) => (sameAt(was, next) ? was : next));
-  };
 
   // No deps: a ref's target can change with the ref object the same, as when a panel mounts after the first commit.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -105,7 +103,7 @@ export function useFloatingBoxes(
     const parent = containerRef?.current ?? el?.offsetParent ?? el?.parentElement ?? null;
     if (el === boxes?.el && parent === boxes?.parent) return;
     setBoxes(el && parent ? { el, parent } : null);
-    if (el && parent) place(el, parent);
+    if (el && parent) setOrigin(movedTo(originOf(el, parent)));
     // Measured before the first paint, since the observer's first report lands a frame later and the box has no place
     // until then. jsdom reports 0 for every DOM size, so there only the observer's entries count.
     if (el !== boxes?.el) setSize(el && el.offsetWidth > 0 ? { w: el.offsetWidth, h: el.offsetHeight } : UNMEASURED);
@@ -119,11 +117,11 @@ export function useFloatingBoxes(
     const { el, parent } = boxes;
     const onPanel = (entries: readonly ResizeObserverEntry[]) => {
       for (const entry of entries) setSize(borderBoxOf(entry));
-      place(el, parent);
+      setOrigin(movedTo(originOf(el, parent)));
     };
     const onContainer = (entries: readonly ResizeObserverEntry[]) => {
       for (const entry of entries) setContainer(paddingBoxOf(parent, entry.contentRect));
-      place(el, parent);
+      setOrigin(movedTo(originOf(el, parent)));
     };
     // Each box observed is the one that moves when what places the panel does: the panel's border box, and the
     // container's padding box, which changes with its content box or, at a fixed content size, its border box.
@@ -135,8 +133,6 @@ export function useFloatingBoxes(
     return () => {
       for (const stop of stops) stop();
     };
-    // `place` reads only its arguments and a state setter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boxes]);
 
   return { container, size, origin, boxes };

@@ -105,7 +105,6 @@ export function useFloatingPlacement({
 
   useEffect(() => () => drag.current?.handle.cancel(), []);
   // A panel replaced or removed takes its press with it, though the hook stays mounted.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (drag.current && drag.current.el !== panelRef.current) drag.current.handle.cancel();
   });

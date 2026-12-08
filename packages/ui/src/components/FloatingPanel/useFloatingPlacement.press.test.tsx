@@ -67,13 +67,13 @@ describe('a press whose panel goes before it becomes a drag', () => {
   });
 });
 
-describe('a press that React bubbles to the panel from outside it', () => {
-  function WithPortal({ children, onChange }: { children: ReactNode; onChange: (next: FloatingPlacement) => void }) {
-    const ref = useRef<HTMLDivElement>(null);
-    const { style, startDrag } = useFloatingPlacement({ panelRef: ref, placement: HOME, onPlacementChange: onChange });
-    return <div data-panel="" onPointerDown={startDrag} ref={ref} style={style}>{children}</div>;
-  }
+function WithPortal({ children, onChange }: { children: ReactNode; onChange: (next: FloatingPlacement) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { style, startDrag } = useFloatingPlacement({ panelRef: ref, placement: HOME, onPlacementChange: onChange });
+  return <div data-panel="" onPointerDown={startDrag} ref={ref} style={style}>{children}</div>;
+}
 
+describe('a press that React bubbles to the panel from outside it', () => {
   it('leaves a press on a control in a portal rendered from inside the panel alone', () => {
     const onChange = vi.fn();
     const onDown = vi.fn();

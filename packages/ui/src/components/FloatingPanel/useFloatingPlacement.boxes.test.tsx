@@ -61,6 +61,34 @@ function Panel({ anchor = 'top-left', panelStyle }: { anchor?: Corner; panelStyl
   return <div data-box="panel" ref={ref} style={{ ...panelStyle, ...style }} />;
 }
 
+function Host({ which }: { which: 'panel' | 'fresh' | null }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { placed } = useFloatingPlacement({ panelRef: ref, placement: HOME, onPlacementChange: () => {} });
+  return which && <div data-box={which} data-placed={placed ? 'true' : undefined} key={which} ref={ref} />;
+}
+
+function Offset() {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { style } = useFloatingPlacement({ panelRef, containerRef, placement: HOME, onPlacementChange: () => {} });
+  // jsdom does no layout: the wrapper is given its place 100px into the positioned block, and the panel that block.
+  const intoContainer = (node: HTMLDivElement | null) => {
+    containerRef.current = node;
+    if (node) node.getBoundingClientRect = () => new DOMRect(100, 40, 400, 300);
+  };
+  const intoPanel = (node: HTMLDivElement | null) => {
+    panelRef.current = node;
+    if (node) Object.defineProperty(node, 'offsetParent', { configurable: true, get: () => node.closest('[data-block]') });
+  };
+  return (
+    <div data-block="">
+      <div data-box="host" ref={intoContainer}>
+        <div data-box="panel" ref={intoPanel} style={style} />
+      </div>
+    </div>
+  );
+}
+
 function renderIn(ui: React.ReactElement) {
   const result = render(<div data-box="host">{ui}</div>);
   return { ...result, panel: result.container.querySelector('[data-box="panel"]') as HTMLElement };
@@ -91,11 +119,6 @@ describe('useFloatingPlacement measuring', () => {
   });
 
   it('withholds a replacement panel\'s place until the replacement is measured', () => {
-    function Host({ which }: { which: 'panel' | 'fresh' | null }) {
-      const ref = useRef<HTMLDivElement>(null);
-      const { placed } = useFloatingPlacement({ panelRef: ref, placement: HOME, onPlacementChange: () => {} });
-      return which && <div data-box={which} data-placed={placed ? 'true' : undefined} key={which} ref={ref} />;
-    }
     const { container, rerender } = render(<div data-box="host"><Host which="panel" /></div>);
     expect(container.querySelector('[data-box="panel"]')?.getAttribute('data-placed')).toBe('true');
     rerender(<div data-box="host"><Host which={null} /></div>);
@@ -105,27 +128,6 @@ describe('useFloatingPlacement measuring', () => {
   });
 
   it('places against an explicit container that sits inside the panel\'s offset parent, not at that parent\'s origin', () => {
-    function Offset() {
-      const panelRef = useRef<HTMLDivElement | null>(null);
-      const containerRef = useRef<HTMLDivElement | null>(null);
-      const { style } = useFloatingPlacement({ panelRef, containerRef, placement: HOME, onPlacementChange: () => {} });
-      // jsdom does no layout: the wrapper is given its place 100px into the positioned block, and the panel that block.
-      const intoContainer = (node: HTMLDivElement | null) => {
-        containerRef.current = node;
-        if (node) node.getBoundingClientRect = () => new DOMRect(100, 40, 400, 300);
-      };
-      const intoPanel = (node: HTMLDivElement | null) => {
-        panelRef.current = node;
-        if (node) Object.defineProperty(node, 'offsetParent', { configurable: true, get: () => node.closest('[data-block]') });
-      };
-      return (
-        <div data-block="">
-          <div data-box="host" ref={intoContainer}>
-            <div data-box="panel" ref={intoPanel} style={style} />
-          </div>
-        </div>
-      );
-    }
     const { container } = render(<Offset />);
     const panel = container.querySelector('[data-box="panel"]') as HTMLElement;
     expect(panel.style.left).toBe('112px'); // 100 + 12

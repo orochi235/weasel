@@ -133,12 +133,12 @@ describe('fontFamilyOptions', () => {
   });
 });
 
-describe('useFontFamilyOptions', () => {
-  function FamilySelect({ value, onChange }: { value?: string; onChange: (family: string) => void }) {
-    const options = useFontFamilyOptions({ value });
-    return <Select<string> aria-label="Font" options={options} selectedKey={value ?? null} onSelectionChange={onChange} />;
-  }
+function FamilySelect({ value, onChange }: { value?: string; onChange: (family: string) => void }) {
+  const options = useFontFamilyOptions({ value });
+  return <Select<string> aria-label="Font" options={options} selectedKey={value ?? null} onSelectionChange={onChange} />;
+}
 
+describe('useFontFamilyOptions', () => {
   it('feeds a Select that reports the picked family', () => {
     listAtlasFonts.mockReturnValue([{ family: 'sans-serif', variants: [] }]);
     const onChange = vi.fn();
