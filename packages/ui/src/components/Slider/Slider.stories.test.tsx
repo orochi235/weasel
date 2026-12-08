@@ -30,6 +30,23 @@ describe('Slider Playground story', () => {
     expect(screen.getAllByRole('slider')).toHaveLength(2);
     expect(seen.filter(([want, got]) => want !== got)).toEqual([]);
   });
+
+  it('adds each thumb at its own place, keeping the values in order', () => {
+    function Host() {
+      const [thumbCount, setThumbCount] = useState(3);
+      updateArgs = (patch) => setThumbCount(patch.thumbCount);
+      const args = { ...meta.args, ...Playground.args, thumbCount } as never;
+      return <>{Playground.render!(args, {} as never)}</>;
+    }
+    const { rerender } = render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    rerender(<Host />);
+    const values = screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
+    expect(values).toHaveLength(5);
+    expect(new Set(values).size).toBe(5);
+    expect(values).toEqual([...values].sort((a, b) => a - b));
+  });
 });
 
 describe('Slider RegionsOnALogScale story', () => {
