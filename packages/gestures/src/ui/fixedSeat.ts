@@ -1,4 +1,5 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
+import { composedParentOf } from './domNode';
 
 /**
  * Elements an overlay may portal into: anything a theme has been stamped on
@@ -12,10 +13,13 @@ const HOST_SELECTOR = HOST_ATTRIBUTES.map((name) => `[${name}]`).join(',');
 
 /**
  * The nearest element `from` sits inside that can host a portalled overlay,
- * or `null` when there is none and the body is the only answer.
+ * or `null` when there is none and the body is the only answer. The walk goes
+ * as the page is drawn: out of a shadow root to its host, and from slotted
+ * content into its slot.
  */
 export function nearestPortalHost(from: Element | null | undefined): HTMLElement | null {
-  return (from?.closest(HOST_SELECTOR) as HTMLElement | null) ?? null;
+  for (let el = from ?? null; el; el = composedParentOf(el)) if (el.matches(HOST_SELECTOR)) return el as HTMLElement;
+  return null;
 }
 
 const HOST_WATCHERS = new WeakMap<Document, { observer: MutationObserver; changed: Emitter }>();

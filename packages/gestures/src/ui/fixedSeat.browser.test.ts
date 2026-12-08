@@ -65,4 +65,19 @@ describe('fixedSeat, in a browser', () => {
         + '<div data-wzl-theme="x"><i id="from"></i></div></div>',
     ));
   });
+
+  it('seats on a host outside the shadow root it sits in, under that host\'s transform', () => {
+    const from = mount(
+      '<div data-wzl-theme="x" id="stage" class="box" '
+        + 'style="position: absolute; left: 50px; top: 40px; transform: scale(2); transform-origin: 0 0">'
+        + '<span id="shadow"></span></div>',
+      '<i id="from"></i>',
+    );
+    const seat = fixedSeat(from);
+    expect(seat.host).toBe(document.getElementById('stage'));
+    expect(seat.left).toBeCloseTo(50, 3);
+    expect(seat.top).toBeCloseTo(40, 3);
+    expect(seat.scale.x).toBeCloseTo(2, 6);
+    expectLands(from);
+  });
 });

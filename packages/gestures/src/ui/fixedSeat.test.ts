@@ -15,6 +15,15 @@ describe('nearestPortalHost', () => {
     expect(nearestPortalHost(mount('<i id="from"></i>'))).toBeNull();
     expect(nearestPortalHost(null)).toBeNull();
   });
+
+  it('steps out of a shadow root to its host, and from slotted content into its slot', () => {
+    document.body.innerHTML = '<div data-wzl-theme="x" id="h"><span id="outer"><i id="slotted"></i></span></div>';
+    const outer = document.getElementById('outer')!;
+    const root = outer.attachShadow({ mode: 'open' });
+    root.innerHTML = '<div data-wzl-portal-host id="inner"><slot></slot></div><i id="deep"></i>';
+    expect(nearestPortalHost(root.getElementById('deep'))?.id).toBe('h');
+    expect(nearestPortalHost(document.getElementById('slotted'))?.id).toBe('inner');
+  });
 });
 
 describe('subscribePortalHosts', () => {
