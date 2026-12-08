@@ -563,6 +563,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   and `remapRotatedLeaf` share. The true factor is past the double range.
 
 ## Rendering, canvas, and paint
+- 2026-12-07 (my call, scour fix 379): a `render` span whose `end` reaches past the frame's last command is cut to
+  it, with a development warning once per span id, and the frame draws; throwing, which blanks the frame for a
+  profiling option, was the alternative.
 - 2026-11-29 (the fixer's call, scour fix 67): `geometry.boundsOf` answers a node's box in its own layer's world, as
   its pose is stored, and the canvas maps it through the node's parallax plane as it does the default box. Taking the
   override's box as already drawn, in the camera's world, was the alternative.
