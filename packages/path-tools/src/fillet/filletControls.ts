@@ -44,7 +44,7 @@ export const FILLET_CONTROLS: PrefGroup = {
     k: {
       kind: 'number', name: 'Curvature', description: 'The superellipse() parameter: 1 is round, 0 a bevel, -1 a scoop.',
       // Clearable with no default, so a sharp corner, which has no parameter, shows none.
-      clearable: true, min: -FILLET_K_SLIDER_RANGE, max: FILLET_K_SLIDER_RANGE, step: 0.05, control: 'slider', enableIf: ENABLED,
+      default: undefined, clearable: true, min: -FILLET_K_SLIDER_RANGE, max: FILLET_K_SLIDER_RANGE, step: 0.05, control: 'slider', enableIf: ENABLED,
     },
     radius: {
       kind: 'number', name: 'Radius', description: 'How far along each edge the corner is cut.',
