@@ -5175,3 +5175,14 @@ Calls the lanes made without a ruling:
 - 2026-12-08 (the fixer's call): `createPerContainerStrategy` throws a `RangeError` for a `max` that is `NaN` or
   negative, as `createTraceRing` does for its limit, and keeps every container's strategy for `Infinity`. A `NaN` max
   never evicted. Falling back to the default 256 was the alternative.
+## Audit scour fix 396 (2026-12-08): the HUD
+
+- 2026-12-08 (the fixer's call): the HUD tells one gesture from another by the affordance object the dispatcher hands
+  every event of a gesture (`createOpenPresses` keys each press by it), since a HUD widget event carries no pointer. A
+  pointer id threaded through the dispatcher's action params was the alternative.
+- 2026-12-08 (the fixer's call): a HUD widget hidden while pressed hears `cancel` when the click or drag ends, not
+  `up`, and nothing more from the pointer meanwhile; the HUD's bindings stop claiming a hidden widget's gestures.
+  Delivering nothing at all, which would leave a press-lit widget lit when it shows again, was the alternative.
+- 2026-12-08 (the fixer's call): HUD focus moving to another widget mid-composition clears the first edit's preedit and
+  drops the rest of that composition, committing it nowhere. Committing it into the first edit, no longer focused, was
+  the alternative.

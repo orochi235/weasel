@@ -5,6 +5,8 @@ import { useHud, useHudContribution } from './useHud';
 import type { CanvasExtensionApi } from '@weasel-js/core';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { createPaintedCursorState } from '@weasel-js/core';
+import { ThemeProvider } from '@weasel-js/theme/react';
+import type { ReactNode } from 'react';
 
 const IDENTITY_VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
@@ -129,4 +131,28 @@ describe('useHud', () => {
     expect(api.requestRedraw).not.toHaveBeenCalled();
     detach();
   });
+
+  it('restyles in place on a theme change, keeping the canvas, the entry, and focus', () => {
+    const api = makeApi();
+    let mode = 'light';
+    const wrapper = ({ children }: { children: ReactNode }) => <ThemeProvider selection={{ mode }}>{children}</ThemeProvider>;
+    const { result, rerender } = renderHook(() => {
+      const ref = useRef<CanvasExtensionApi>(api);
+      const hud = useHud(ref);
+      return { hud, entry: useHudContribution(hud) };
+    }, { wrapper });
+    const { hud, entry } = result.current;
+    const w = { id: 'w', bounds: { x: 0, y: 0, width: 10, height: 10 }, hidden: false, focusable: true,
+      draw: () => [], hitTest: () => true, onPointer: () => {}, dispose: () => {} };
+    hud.add(w);
+    hud.focus(w);
+    vi.mocked(api.requestRedraw).mockClear();
+    mode = 'dark';
+    act(() => { rerender(); });
+    expect(api.registerLayer).toHaveBeenCalledTimes(1);
+    expect(hud.focused).toBe(w);
+    expect(result.current.entry).toBe(entry);
+    expect(api.requestRedraw).toHaveBeenCalled();
+  });
 });
+

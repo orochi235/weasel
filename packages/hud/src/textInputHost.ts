@@ -11,6 +11,27 @@ export interface TextInputHandlers {
   blur(): void;
 }
 
+/** The document, or the shadow root `el` is in, whose `activeElement` says whether `el` holds DOM focus. */
+function focusRootOf(el: Element): Document | ShadowRoot {
+  const root = el.getRootNode();
+  return 'activeElement' in root ? root as Document | ShadowRoot : el.ownerDocument;
+}
+
+/** Whether `el` holds DOM focus, in a shadow root as in the document. */
+export function holdsFocus(el: Element): boolean {
+  return focusRootOf(el).activeElement === el;
+}
+
+/** Whether `t` is the host of a shadow root `el` is inside: a focus event outside that tree names only the host. */
+function hostAround(t: EventTarget | null, el: Element): boolean {
+  const Shadow = el.ownerDocument.defaultView?.ShadowRoot;
+  if (t === null || !Shadow) return false;
+  for (let root = el.getRootNode(); root instanceof Shadow; root = root.host.getRootNode()) {
+    if (root.host === t) return true;
+  }
+  return false;
+}
+
 /**
  * A hidden `<input>` that holds DOM focus in place of `element`, the canvas, while the focused widget's
  * {@link HudTextInput} has an edit running, so an input method composes into it. It sits over the edit's caret,
@@ -67,10 +88,18 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     else input.removeAttribute('aria-label');
     // Only focus the canvas held is handed on: a widget focused from code while the page's focus is elsewhere
     // must not pull it in.
-    if (doc.activeElement === element) input.focus({ preventScroll: true });
+    if (holdsFocus(element)) input.focus({ preventScroll: true });
   };
 
+  // The edit a running composition began in: its updates and its end go there, not to an edit focused since.
+  let composition: { text: HudTextInput | undefined } | null = null;
+  const composer = () => (composition ? composition.text : target());
+
   const follow = (w: Widget | null) => {
+    if (composition && w !== source?.widget) {
+      composition.text?.compose('');
+      composition.text = undefined;
+    }
     source?.off();
     source = null;
     const text = w?.textInput;
@@ -90,18 +119,22 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     }
   };
   const onKeyUp = (e: KeyboardEvent) => { if (!imeKey(e)) on.keyup(e); };
-  const onUpdate = (e: CompositionEvent) => { target()?.compose(e.data); };
+  const onStart = () => { composition = { text: target() }; };
+  const onUpdate = (e: CompositionEvent) => { composer()?.compose(e.data); };
   const onEnd = (e: CompositionEvent) => {
-    const t = target();
+    const t = composer();
+    composition = null;
     if (e.data) t?.insert(e.data);
     else t?.compose('');
     input.value = '';
   };
-  // Text that arrives with no key and no composition, as from the platform's character picker.
+  // Text that arrives with no key and no composition: the platform's character picker, a drop, a paste the clipboard
+  // event left to the browser, a mobile keyboard's replacement. The input is emptied after each, so it holds just that.
   const onInput = (e: Event) => {
     const ie = e as InputEvent;
     if (ie.isComposing) return;
-    if (ie.inputType === 'insertText' && ie.data) target()?.insert(ie.data);
+    const text = ie.data ?? input.value;
+    if (ie.inputType.startsWith('insert') && text) target()?.insert(text);
     input.value = '';
   };
   // The input holds no text of its own, so the clipboard reads and writes the edit's selection instead.
@@ -124,13 +157,20 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
     // A window switch: the input stays the active element and gets DOM focus back on return.
     if (doc.activeElement === input) return;
     target()?.compose('');
-    if (e.relatedTarget !== element) on.blur();
+    if (e.relatedTarget === element) return;
+    // Focus entering the canvas's shadow tree names only its host: where it landed is known once it has.
+    if (hostAround(e.relatedTarget, element)) {
+      queueMicrotask(() => { if (!holdsFocus(element) && doc.activeElement !== input) on.blur(); });
+      return;
+    }
+    on.blur();
   };
   // A press on the canvas takes DOM focus back to it, mid-edit.
   const onElementFocus = () => { sync(); };
 
   input.addEventListener('keydown', onKeyDown);
   input.addEventListener('keyup', onKeyUp);
+  input.addEventListener('compositionstart', onStart);
   input.addEventListener('compositionupdate', onUpdate);
   input.addEventListener('compositionend', onEnd);
   input.addEventListener('input', onInput);
@@ -155,11 +195,26 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   };
 }
 
-/** Calls `place` while started whenever `element` may have moved in the viewport: a scroll, a resize, or its own resize. */
+/**
+ * Calls `place` while started whenever `element` may have moved in the viewport: a scroll, a resize, its own resize,
+ * or, read once a frame since no event reports it, a move with neither, as when content above it grows.
+ */
 function watchLayout(element: HTMLElement, place: () => void): { start(): void; stop(): void } {
   const win = element.ownerDocument.defaultView;
   let observer: ResizeObserver | null = null;
   let on = false;
+  let frame = 0;
+  let left = 0;
+  let top = 0;
+  const watchMoves = (): void => {
+    const r = element.getBoundingClientRect();
+    if (r.left !== left || r.top !== top) {
+      left = r.left;
+      top = r.top;
+      place();
+    }
+    if (on && win) frame = win.requestAnimationFrame(watchMoves);
+  };
   return {
     start() {
       if (on || !win) return;
@@ -170,10 +225,13 @@ function watchLayout(element: HTMLElement, place: () => void): { start(): void; 
         observer = new ResizeObserver(place);
         observer.observe(element);
       }
+      ({ left, top } = element.getBoundingClientRect());
+      watchMoves();
     },
     stop() {
       if (!on || !win) return;
       on = false;
+      win.cancelAnimationFrame(frame);
       win.removeEventListener('scroll', place, { capture: true });
       win.removeEventListener('resize', place);
       observer?.disconnect();

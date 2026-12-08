@@ -5,8 +5,9 @@ import { createLayerDeps } from './layerDeps';
 import type { HudDrawCtx, Widget } from './widget';
 
 const tokens = resolveTheme(weaselTheme);
+const color = (): undefined => undefined;
 const ctx = (width = 400, height = 300): HudDrawCtx =>
-  ({ dims: { width, height }, defaultFont: 'sans-serif', tokens, color: () => undefined });
+  ({ dims: { width, height }, defaultFont: 'sans-serif', tokens, color });
 
 function plain(extra: Partial<Widget> = {}): Widget {
   return {
@@ -62,6 +63,15 @@ describe('the HUD layer\'s deps', () => {
     expect(focused).not.toBe(before);
     hud.focus(w, { visible: true });
     expect(deps(ctx())).not.toBe(focused);
+  });
+
+  it('move when the theme or its colors change', () => {
+    const { hud, deps } = setup();
+    hud.add(plain({ deps: () => [] }));
+    const first = deps(ctx());
+    const restyled = deps({ ...ctx(), tokens: { ...tokens } });
+    expect(restyled).not.toBe(first);
+    expect(deps({ ...ctx(), color: () => undefined })).not.toBe(restyled);
   });
 
   it('follow a hand-written widget\'s own deps by value', () => {

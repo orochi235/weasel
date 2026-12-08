@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import type { CanvasExtensionApi, RenderLayer } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
 import { createPaintedCursorState } from '@weasel-js/core';
 import { attachHud } from './attach';
 import { createHud, type Hud } from './hud';
@@ -260,6 +261,21 @@ describe('focus ring', () => {
     // Outset from the bounds so it does not cover the widget's own edge.
     expect(path.x).toBeLessThan(40);
     expect(path.x + path.width).toBeGreaterThan(60);
+  });
+
+  it('rings a round widget with the circle inscribed in its bounds, and clips its content to one', () => {
+    const a = box('a', 0, [], {
+      bounds: { x: 0, y: 0, width: 100, height: 60 }, shape: 'round',
+      contentRect: { x: 0, y: 0, width: 100, height: 60 },
+      content: () => [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 100, height: 60 } }],
+    });
+    hud.add(a.w);
+    hud.focus(a.w, { visible: true });
+    const ring = boundsOfPath((rings()[0] as { path: Path }).path);
+    expect(ring.x).toBeGreaterThan(15);
+    expect(ring.x + ring.width).toBeLessThan(85);
+    const clip = boundsOfPath((draw()[0] as { clip: Path }).clip);
+    expect(clip).toMatchObject({ x: 20, y: 0, width: 60, height: 60 });
   });
 
   it('paints nothing for pointer focus, or with nothing focused', () => {

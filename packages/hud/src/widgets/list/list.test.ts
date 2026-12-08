@@ -52,7 +52,7 @@ describe('list widget', () => {
   it('rings its active row when the HUD shows focus, as on Tab, and not after a press', () => {
     const hud = createHud();
     const l = hud.list({ id: 'l', x: 0, y: 0, width: 200, rows, selectionMode: 'single', onActivate: () => {} });
-    const draw = createLayerDraw(hud, { defaultFont: 'D', tokens, color: () => '#000000' });
+    const draw = createLayerDraw(hud, 'D', { get: () => ({ tokens, color: () => '#000000' }) });
     const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     const rings = () => (draw(undefined, view, { ...ctx.dims, dpr: 1 }) as DrawCommand[]).filter((c) =>
       c.kind === 'path' && c.stroke !== undefined && (c.stroke.paint as { color: string }).color === tokens['--wzl-focus-ring']).length;

@@ -140,4 +140,24 @@ describe('a press no click or drag closes', () => {
     settle();
     expect(types(seen)).toEqual(['down', 'cancel']);
   });
+
+  it('a press after a lost release cancels the old press before the new one opens', async () => {
+    const seen: HudPointerEvent[] = [];
+    const canvas = await mount(seen);
+    send(canvas, pointer('pointerdown', 'mouse', 30, 20));
+    send(canvas, pointer('pointerdown', 'mouse', 40, 20));
+    expect(types(seen)).toEqual(['down', 'cancel', 'down']);
+  });
+
+  it('a second pointer pressing a held widget neither presses nor releases it', async () => {
+    const seen: HudPointerEvent[] = [];
+    const canvas = await mount(seen);
+    send(canvas, Object.assign(pointer('pointerdown', 'mouse', 30, 20), { pointerId: 1 }));
+    send(canvas, Object.assign(pointer('pointerdown', 'touch', 40, 20), { pointerId: 8 }));
+    send(canvas, Object.assign(pointer('pointerup', 'touch', 40, 20), { pointerId: 8 }));
+    settle();
+    send(canvas, Object.assign(pointer('pointerup', 'mouse', 30, 20), { pointerId: 1 }));
+    settle();
+    expect(types(seen)).toEqual(['down', 'up']);
+  });
 });

@@ -33,6 +33,7 @@ const ALLOWED = new Map([
   ['packages/devtools/src/page/hook.ts', ['not a loop: a devtools session waits one frame to send the change notices that frame gathered as one, where the platform has frames', 2]],
   ['packages/forge/src/frame/index/startIndex.tsx', 'not a loop: an index page waits for one painted frame after its fonts settle before announcing it rendered'],
   ['apps/chart/src/testing/pointer.ts', 'test helper, not a loop: waits a given number of frames for a dispatched pointer event to paint'],
+  ['packages/hud/src/textInputHost.ts', 'not React-owned: while a HUD text edit runs, its hidden input reads the canvas\'s rect once a frame to follow a move no event reports, and stops with the edit'],
   ['packages/replay/src/replay.ts', ['not a loop: a recording replays one event per frame, and finishes', 2]],
 ]);
 

@@ -137,6 +137,24 @@ describe('the hidden text input', () => {
     expect(e.composed.at(-1)).toBe('');
   });
 
+  it('ends a composition in the edit it began in, not one focused since', () => {
+    const first = editor();
+    const second = editor();
+    const other: Widget = { ...second.w, id: 'other' };
+    hud.add(first.w);
+    hud.add(other);
+    hud.focus(first.w);
+    first.setEditing(true);
+    second.setEditing(true);
+    input().dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+    input().dispatchEvent(new CompositionEvent('compositionupdate', { data: 'に' }));
+    hud.focus(other);
+    input().dispatchEvent(new CompositionEvent('compositionend', { data: '日' }));
+    expect(first.composed).toEqual(['に', '']);
+    expect(first.inserted).toEqual([]);
+    expect(second.inserted).toEqual([]);
+  });
+
   it('enters text that arrives with no key, as from a character picker', () => {
     const e = editor();
     hud.add(e.w);
@@ -144,6 +162,19 @@ describe('the hidden text input', () => {
     e.setEditing(true);
     input().dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: '😀' }));
     expect(e.inserted).toEqual(['😀']);
+  });
+
+  it('enters text the browser inserts itself, as from a drop or a paste', () => {
+    const e = editor();
+    hud.add(e.w);
+    hud.focus(e.w);
+    e.setEditing(true);
+    input().value = 'pasted';
+    input().dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }));
+    input().value = 'dropped';
+    input().dispatchEvent(new InputEvent('input', { inputType: 'insertFromDrop' }));
+    expect(e.inserted).toEqual(['pasted', 'dropped']);
+    expect(input().value).toBe('');
   });
 
   it('copies and cuts the edit\'s selection, and pastes into it without line breaks', () => {
@@ -200,6 +231,22 @@ describe('the hidden text input', () => {
     expect(input().style.top).toBe('-60px');
   });
 
+  it('moves the input with the canvas when the canvas shifts without a scroll or a resize', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    try {
+      const e = editor();
+      hud.add(e.w);
+      hud.focus(e.w);
+      e.setEditing(true);
+      expect(input().style.top).toBe('40px');
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 60, 0, 0));
+      vi.advanceTimersToNextFrame();
+      expect(input().style.top).toBe('100px');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not pull focus in when the canvas does not hold it', () => {
     const e = editor();
     hud.add(e.w);
@@ -221,4 +268,27 @@ describe('the hidden text input', () => {
     expect(document.activeElement).toBe(el);
     expect(hud.focused).toBe(other);
   });
+
+  it('takes focus from a canvas in a shadow root, and keeps the edit when a press takes focus back', async () => {
+    detach();
+    el.remove();
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    el = document.createElement('canvas');
+    el.tabIndex = 0;
+    host.attachShadow({ mode: 'open' }).appendChild(el);
+    el.focus();
+    detach = attachHud(makeApi(el), hud, { font: 'sans-serif', theme });
+    const e = editor();
+    hud.add(e.w);
+    hud.focus(e.w);
+    e.setEditing(true);
+    expect(document.activeElement).toBe(input());
+    el.focus();
+    await Promise.resolve();
+    expect(hud.focused).toBe(e.w);
+    const cleanup = detach;
+    detach = () => { cleanup(); host.remove(); };
+  });
 });
+

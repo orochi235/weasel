@@ -147,6 +147,18 @@ describe('attachHud: widget command cache', () => {
     expect(draw).toHaveBeenCalledTimes(4);
   });
 
+  it('rebuilds an unfocused widget when the HUD starts or stops showing focus', () => {
+    const { hud, paint } = attached();
+    const draw = vi.fn(() => []);
+    hud.add(plain({ draw, deps: () => [] }));
+    const other = plain({ id: 'other', focusable: true });
+    hud.add(other);
+    paint();
+    hud.focus(other, { visible: true }); paint();
+    hud.focus(other, { visible: false }); paint(); paint();
+    expect(draw).toHaveBeenCalledTimes(3);
+  });
+
   it('rebuilds a button whose hover state changed', () => {
     const { hud, paint } = attached();
     const btn = hud.button({ id: 'b', x: 0, y: 0, width: 40, height: 20, label: 'Go' });
@@ -174,6 +186,23 @@ describe('attachHud: widget command cache', () => {
     label.setText('changed');
     expect(layerDeps()).not.toBe(held);
     expect(layerDeps({ ...DIMS, width: 500 })).not.toBe(held);
+  });
+
+  it('draws afresh when a widget caches again after drawing uncached', () => {
+    const { hud, paint } = attached();
+    let color = 'red';
+    const w = plain({
+      deps: () => [0],
+      draw: () => [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 1, height: 1 }, fill: { paint: { kind: 'solid', color } } }],
+    });
+    hud.add(w);
+    paint();
+    const deps = w.deps;
+    delete w.deps;
+    color = 'blue';
+    paint();
+    w.deps = deps;
+    expect(paint()[0]).toMatchObject({ fill: { paint: { color: 'blue' } } });
   });
 
   it('rebuilds a widget that declares no deps on every repaint', () => {

@@ -3,18 +3,19 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import { ellipsePath } from '@weasel-js/geom';
 import type { ResolvedTheme } from '@weasel-js/theme';
 import type { Hud } from './hud';
-import type { HudDrawCtx, Widget } from './widget';
+import type { HudDrawCtx, Widget, WidgetBounds } from './widget';
+import type { HudStyle } from './attach';
 
-/** The HUD layer's `draw`: each widget's content, then every frame, then the focus ring. `ctx`
- *  carries the attachment's theme, font and colors; the canvas size comes with each draw. */
+/** The HUD layer's `draw`: each widget's content, then every frame, then the focus ring, in `defaultFont` and
+ *  the theme and colors `style` holds when it draws; the canvas size comes with each draw. */
 export function createLayerDraw(
-  hud: Hud, base: Omit<HudDrawCtx, 'dims'>,
+  hud: Hud, defaultFont: string, style: { get(): HudStyle },
 ): NonNullable<RenderLayer<unknown>['draw']> {
-  const { defaultFont, tokens: theme, color } = base;
   // Keyed weakly, so a widget removed from the HUD takes its entry with it.
   const cache = new WeakMap<Widget, CachedFrame>();
 
   return (data, view, dims): DrawCommand[] => {
+    const { tokens: theme, color } = style.get();
     const ctx = { dims, defaultFont, tokens: theme, color, focusVisible: hud.focusVisible };
     const out: DrawCommand[] = [];
     // Pass 1: interiors. All content precedes all frames so one window's
@@ -29,7 +30,7 @@ export function createLayerDraw(
       if (children.length === 0) continue;
       out.push({
         kind: 'group',
-        clip: w.shape === 'round' ? ellipsePath(rect) : { kind: 'rect', ...rect },
+        clip: w.shape === 'round' ? ellipsePath(circleBox(rect)) : { kind: 'rect', ...rect },
         children,
       });
     }
@@ -37,7 +38,8 @@ export function createLayerDraw(
     const f = hud.focused;
     for (const w of hud.widgets()) {
       if (w.hidden) continue;
-      const focus = f !== w ? 0 : hud.focusVisible ? 2 : 1;
+      // `focusVisible` is the HUD's, which any widget's draw may read, focused or not.
+      const focus = (f === w ? 1 : 0) + (hud.focusVisible ? 2 : 0);
       for (const cmd of cachedCommands(cache, w, ctx, focus)) out.push(cmd);
     }
     // Pass 3: the focus ring, over every frame so a neighbor can't hide it.
@@ -50,11 +52,15 @@ export function createLayerDraw(
 function cachedCommands(
   cache: WeakMap<Widget, CachedFrame>, w: Widget, ctx: HudDrawCtx, focus: number,
 ): DrawCommand[] {
-  if (!w.deps) return w.draw(ctx);
+  if (!w.deps) {
+    // A frame drawn uncached outdates the cached one: caching again must not hand that back.
+    cache.delete(w);
+    return w.draw(ctx);
+  }
   const deps = w.deps(ctx);
   const b = w.bounds;
   const hit = cache.get(w);
-  if (hit && hit.focus === focus && hit.tokens === ctx.tokens && hit.font === ctx.defaultFont
+  if (hit && hit.focus === focus && hit.tokens === ctx.tokens && hit.color === ctx.color && hit.font === ctx.defaultFont
     && hit.canvasWidth === ctx.dims.width && hit.canvasHeight === ctx.dims.height
     && hit.x === b.x && hit.y === b.y && hit.width === b.width && hit.height === b.height
     && depsUnchanged(hit.deps, deps)) {
@@ -63,13 +69,13 @@ function cachedCommands(
   const cmds = w.draw(ctx);
   if (!hit) {
     cache.set(w, {
-      deps, cmds, focus, tokens: ctx.tokens, font: ctx.defaultFont,
+      deps, cmds, focus, tokens: ctx.tokens, color: ctx.color, font: ctx.defaultFont,
       canvasWidth: ctx.dims.width, canvasHeight: ctx.dims.height, x: b.x, y: b.y, width: b.width, height: b.height,
     });
     return cmds;
   }
   // Refilled in place, so a widget redrawn every frame leaves no entry behind.
-  hit.deps = deps; hit.cmds = cmds; hit.focus = focus; hit.tokens = ctx.tokens; hit.font = ctx.defaultFont;
+  hit.deps = deps; hit.cmds = cmds; hit.focus = focus; hit.tokens = ctx.tokens; hit.color = ctx.color; hit.font = ctx.defaultFont;
   hit.canvasWidth = ctx.dims.width; hit.canvasHeight = ctx.dims.height; hit.x = b.x; hit.y = b.y; hit.width = b.width; hit.height = b.height;
   return cmds;
 }
@@ -78,21 +84,28 @@ function cachedCommands(
 interface CachedFrame {
   deps: readonly unknown[];
   cmds: DrawCommand[];
-  /** 0 unfocused, 1 focused, 2 focused with the ring showing. */
+  /** 1 when the widget was focused, plus 2 when the HUD showed focus. */
   focus: number;
   tokens: ResolvedTheme;
+  color: HudDrawCtx['color'];
   font: string;
   canvasWidth: number; canvasHeight: number;
   x: number; y: number; width: number; height: number;
+}
+
+/** The square the circle inscribed in `r` fills: centered, its side `r`'s shorter one. */
+function circleBox(r: WidgetBounds): WidgetBounds {
+  const d = Math.min(r.width, r.height);
+  return { x: r.x + (r.width - d) / 2, y: r.y + (r.height - d) / 2, width: d, height: d };
 }
 
 const RING_WIDTH = 2;
 const RING_GAP = 2;
 
 /** `w`'s outline stroked just outside its bounds, so the ring never covers the
- *  widget's own edge. */
+ *  widget's own edge; a round widget's outline is the circle inscribed in them. */
 function focusRing(w: Widget, color: string): DrawCommand {
-  const { x, y, width: bw, height: h } = w.bounds;
+  const { x, y, width: bw, height: h } = w.shape === 'round' ? circleBox(w.bounds) : w.bounds;
   const out = RING_GAP + RING_WIDTH / 2;
   const box = { x: x - out, y: y - out, width: bw + out * 2, height: h + out * 2 };
   return {

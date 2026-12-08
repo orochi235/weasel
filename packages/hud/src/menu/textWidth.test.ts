@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIXTURE_FONT, registerFont } from '@weasel-js/font';
-import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import {
+  _resetDynamicFontsForTests, _resetFallbackForTests, _resetFontRegistryForTests, __setGlyphRasterizerForTests,
+} from '@weasel-js/font/test-seams';
 import type { OpenMenu } from '@weasel-js/core';
 import type { HudDrawCtx } from '../widget';
 import { ellipsize, estimateWidth, textWidth } from './textWidth';
@@ -39,6 +41,24 @@ describe('textWidth', () => {
 
   it('gives a soft hyphen no width, and kerns the letters either side of it as a pair', () => {
     expect(textWidth('A\u00adB', 13, FAMILY)).toBeCloseTo(textWidth('AB', 13, FAMILY), 6);
+  });
+});
+
+describe('textWidth of a code point the face lacks', () => {
+  beforeEach(() => {
+    _resetDynamicFontsForTests();
+    _resetFallbackForTests();
+    __setGlyphRasterizerForTests({
+      faceMetrics: () => ({ ascent: 40, descent: 8 }),
+      rasterize: () => ({ width: 20, height: 24, alpha: new Uint8ClampedArray(20 * 24).fill(255), left: 0, top: 20, advance: 30 }),
+    });
+  });
+  afterEach(() => { _resetDynamicFontsForTests(); });
+
+  // The renderer draws it from the canvas fallback, whose glyphs are baked at 48 px.
+  it('measures it by the fallback glyph the renderer draws, not an estimate', () => {
+    expect(textWidth('あ', 48, FAMILY)).toBeCloseTo(30, 3);
+    expect(textWidth('Aあ', 48, FAMILY)).toBeCloseTo(A * 48 / SIZE + 30, 3);
   });
 });
 

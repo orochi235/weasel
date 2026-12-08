@@ -199,6 +199,13 @@ describe('binding targets gate on the widget claim set', () => {
     expect(kindOfFor('drag')(null)).toBe(false);
   });
 
+  it('declines a hit on a widget disposed or taken off its HUD since the press', () => {
+    const widget = stubWidget([]);
+    const hud = { widgets: () => [] as Widget[] } as unknown as Hud;
+    expect(kindOfFor('drag')({ kind: HUD_AFFORDANCE_KIND, payload: { widget, hud } })).toBe(false);
+    expect(kindOfFor('click')({ kind: HUD_AFFORDANCE_KIND, payload: { widget: { ...widget, disposed: true } } })).toBe(false);
+  });
+
   it('every target declares that it reads the affordance', () => {
     for (const b of createHudContribution().bindings!) {
       const kindOf = (b.spec as { target: { kindOf: { readsAffordance?: boolean } } }).target.kindOf;
@@ -229,5 +236,31 @@ describe('the immediate actions on a widget taken away since the press', () => {
     const hud = { widgets: () => [] as Widget[] } as unknown as Hud;
     run(id, stubWidget(seen), hud);
     expect(seen).toEqual([]);
+  });
+});
+
+describe('a press on a widget hidden before its release', () => {
+  const deps = { view: { get: () => VIEW } };
+  const hidden = (seen: HudPointerEvent[]): Widget => ({ ...stubWidget(seen), hidden: true });
+  const affordance = (widget: Widget) => ({ kind: HUD_AFFORDANCE_KIND, payload: { widget } });
+
+  it('a click ends it with cancel, not up', () => {
+    const seen: HudPointerEvent[] = [];
+    (actionById('hud.release').invoker as { run(d: unknown, p: unknown): void })
+      .run(deps, { world: { x: 0, y: 0 }, affordance: affordance(hidden(seen)) });
+    expect(seen.map((e) => e.type)).toEqual(['cancel']);
+  });
+
+  it('a drag committing ends it with cancel, not up', () => {
+    const seen: HudPointerEvent[] = [];
+    const widget = stubWidget(seen);
+    type Handle = { onEnd?(c: InvocationCtx, reason: 'commit' | 'cancel'): void };
+    const handle = (actionById('hud.drag').invoker as { start(c: InvocationCtx): Handle }).start(ctx({
+      deps,
+      drag: { start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, delta: { x: 0, y: 0 }, affordance: affordance(widget) },
+    } as Partial<InvocationCtx>));
+    (widget as { hidden: boolean }).hidden = true;
+    handle.onEnd?.(ctx({}), 'commit');
+    expect(seen.map((e) => e.type)).toEqual(['cancel']);
   });
 });
