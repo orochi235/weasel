@@ -181,16 +181,14 @@ const SECTIONED_ROUTING: NodeRoutingEntry[] = [{ name: 'card', matches: () => tr
 /** A schema's sections each drawn their own way: neighboring `as: 'tab'` sections as one strip of tabs, an
  *  `as: 'panel'` section in a box, and a plain section under its heading. */
 export const Sections: Story = {
-  render: () => (
-    <div style={{ inlineSize: 260 }}>
-      <SelectionPanel
-        scene={sceneWith({ text: '' })}
-        selection={selection}
-        properties={SECTIONED_PROPERTIES}
-        routing={SECTIONED_ROUTING}
-      />
-    </div>
-  ),
+  render: function SectionsStory() {
+    const scene = useMemo(() => sceneWith({ text: '' }), []);
+    return (
+      <div className={s.narrow}>
+        <SelectionPanel scene={scene} selection={selection} properties={SECTIONED_PROPERTIES} routing={SECTIONED_ROUTING} />
+      </div>
+    );
+  },
 };
 
 const CONDITIONED: PrefSection = {
