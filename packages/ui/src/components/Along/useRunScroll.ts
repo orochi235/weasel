@@ -15,6 +15,9 @@ export const GLIDE_MS = 60;
 /** Px from its target at which a glide lands on it. */
 const LAND = 0.25;
 
+/** The attribute a scrolling row's root carries, which `useRunRow` sets through its `rootProps`. */
+export const SCROLLS = 'data-scrolls';
+
 /** Capture at the press would retarget the release and kill the click on whatever item was pressed. */
 const NO_CAPTURE = { capture: false } as const;
 
@@ -127,6 +130,9 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     const el = root.current;
     if (latest.current.max <= 0 || el === null || !isPrimaryPress(e) || (latest.current.modReorders && modHeld(e)) || !el.contains(e.target as Node)) return;
     if (e.target instanceof Element && latest.current.ownsPress?.(e.target)) return;
+    // A press in a scrolling row nested in this one is that row's to drag; capture reaches this root first.
+    const nested = e.target instanceof Element ? e.target.closest(`[${SCROLLS}]`) : null;
+    if (nested !== null && nested !== el && el.contains(nested)) return;
     session.current?.cancel();
     const across = frame?.current ?? el;
     const travelOf = createTravelReader(across, latest.current.run, e);

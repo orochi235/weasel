@@ -4,7 +4,7 @@ import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
 import { placeStyle } from './placeOnRun';
 import type { RunItemsOf, RunKeyOf } from './useItemLengths';
-import { useRunScroll } from './useRunScroll';
+import { SCROLLS, useRunScroll } from './useRunScroll';
 import { useRunText } from './runText';
 import s from './runRow.module.css';
 
@@ -83,7 +83,7 @@ export function useRunRow({ root, keyOf, itemsOf, run, lengths, gap, align, over
   const scrolls = total > run.length;
   return {
     place,
-    rootProps: { 'data-scrolls': scrolls ? '' : undefined, onPointerDownCapture: scroll.onPointerDownCapture, onFocusCapture: scroll.onFocusCapture },
+    rootProps: { [SCROLLS]: scrolls ? '' : undefined, onPointerDownCapture: scroll.onPointerDownCapture, onFocusCapture: scroll.onFocusCapture },
     scrolls,
     past: { start: scroll.offset > 0, end: total - scroll.offset > run.length },
     band,

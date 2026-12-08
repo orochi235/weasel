@@ -210,6 +210,22 @@ describe('useRunScroll', () => {
     expect(clickReaches(items[1]!)).toBe(false);
   });
 
+  test('a drag pressed in a scrolling row nested in this one is left to that row', () => {
+    const { items, hook } = mount(160);
+    const inner = document.createElement('span');
+    inner.setAttribute('data-scrolls', '');
+    const chip = inner.appendChild(document.createElement('button'));
+    items[1]!.append(inner);
+    act(() => {
+      hook.result.current.onPointerDownCapture(press(chip, 50));
+      document.dispatchEvent(pointer('pointermove', 30));
+    });
+    expect(hook.result.current.offset).toBe(0);
+    act(() => {
+      document.dispatchEvent(pointer('pointerup', 30));
+    });
+  });
+
   test('a drag that is canceled lets go of the pointer it took', () => {
     const { root, items, hook } = mount(160);
     const held = new Set<number>();
