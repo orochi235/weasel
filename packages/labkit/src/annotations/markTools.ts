@@ -44,11 +44,20 @@ const ANNOTATION_TEXT: FeaturePreset = {
   tools: [createTextTool()],
   includes: [textTools.text],
 };
-const FEATURES = [
+/** What a pane's canvas edits with: `presets.edit` without `group`, since the mark model has no group kind and a
+ *  group is a node nothing paints or exports. */
+export const MARK_FEATURES: readonly FeaturePreset[] = [
   presets.pick,
   presets.move,
   presets.transform,
-  presets.edit,
+  presets.escape,
+  presets.contextMenu,
+  presets.selectAll,
+  presets.duplicate,
+  presets.delete,
+  presets.nudge,
+  presets.style,
+  presets.clipboard,
   presets.shapeToolsOffered,
   ANNOTATION_TEXT,
 ];
@@ -97,7 +106,7 @@ export function useMarkTools(
   const optionValues = useLabToolOptionValues();
   const pencil = usePencilTool();
   return {
-    features: FEATURES,
+    features: MARK_FEATURES,
     defaultTools: BUILTIN_ANNOTATION_TOOLS,
     tools: { pencil },
     insertNodeFactories: insertFactories(target, toolRef, configRef, optionValues),
