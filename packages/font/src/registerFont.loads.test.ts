@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
-  registerFont, getAtlasFont, familyFailure, variantKeysOf, _resetFontRegistryForTests,
+  registerFont, getAtlasFont, familyFailure, isFontPending, variantKeysOf, _resetFontRegistryForTests,
 } from './registerFont';
 import { warmFonts } from './warmFonts';
 import { faceGeneration, subscribeGlyphReady } from './glyphReady';
@@ -131,6 +131,14 @@ describe('registerFont starting a load', () => {
 });
 
 describe('registerFont failures', () => {
+  it('stops counting a family pending once its replacement fails, whatever the fetch it superseded does', async () => {
+    hold('/a.json');
+    void registerFont('f', {}, '/a.json', '/a.png').catch(() => {});
+    hold('/b.json').fail();
+    await registerFont('f', {}, '/b.json', '/b.png', { replace: true }).catch(() => {});
+    expect(isFontPending('f')).toBe(false);
+  });
+
   it('rejects a URL conflict rather than throwing, so a caller\'s catch hears it', async () => {
     await registerFont('f', {}, '/a.json', '/a.png');
     const report = vi.fn();

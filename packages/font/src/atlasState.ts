@@ -29,13 +29,10 @@ export const registry = createReflectable<FontFamilyFaces>({ name: 'fonts' });
  *  is the same set shaped for a font picker. */
 export const fontRegistry: Reflection<FontFamilyFaces> = registry.reflection;
 
-/** Atlas registrations still fetching, per family. One token per call, so a
- *  reset that clears the map cannot be undone by a late `finally`. */
-export const inFlight = new Map<string, Set<object>>();
-
 /** One variant's fetch, per family and keyed like `registry`, so a lazy
  *  declaration and an eager call for the same face share it. Per family, since a
- *  family's name may hold the `|` the variant keys are joined with. */
+ *  family's name may hold the `|` the variant keys are joined with. A fetch
+ *  `replace` superseded is no longer here, since it can land nothing. */
 export const loads = new Map<string, Map<string, Promise<void>>>();
 
 /** A lazily registered variant nothing has asked for yet. */
@@ -125,15 +122,9 @@ function followed(family: string, key: string, load: Promise<void>): Promise<voi
   return load.then(() => next(), (err: unknown) => next() ?? Promise.reject(err));
 }
 
-/** Is an atlas for this family on its way — declared lazily or fetching? */
+/** Is an atlas for this family on its way — declared lazily or fetching, by a fetch that can still land? */
 export function atlasPending(family: string): boolean {
-  return inFlight.has(family) || declared.has(family);
-}
-
-export function settleInFlight(family: string, token: object): void {
-  const tokens = inFlight.get(family);
-  if (!tokens?.delete(token)) return;
-  if (tokens.size === 0) inFlight.delete(family);
+  return loads.has(family) || declared.has(family);
 }
 /**
  * Could a registration that has not landed yet still serve this request?
