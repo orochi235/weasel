@@ -137,6 +137,21 @@ describe('the image cache closes the bitmaps it drops', () => {
     expect(freed()).toBe(2);
   });
 
+  it('holds what it drops under a hold only weakly, so one nothing else references can be collected', () => {
+    // A WeakRef whose target was collected: the deferred close has nothing left to reach.
+    vi.stubGlobal('WeakRef', class { deref(): undefined { return undefined; } });
+    try {
+      const b = counted();
+      const release = holdImageBitmaps();
+      adoptBitmapSrc('weasel-bitmap:elsewhere.5', b);
+      releaseImage('weasel-bitmap:elsewhere.5');
+      release();
+      expect(b.closes).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('leaves open a bitmap dropped under a hold and taken back before it ends', () => {
     const b = counted();
     const release = holdImageBitmaps();

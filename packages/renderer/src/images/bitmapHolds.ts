@@ -3,14 +3,26 @@ import { releaseImageSource } from '../cache/GLImageCache';
 /** How many cache entries hold each bitmap: a loader may answer two `src`s with one. */
 let owners = new WeakMap<ImageBitmap, number>();
 
-/** Open {@link holdImageBitmaps} holds, and the bitmaps dropped while one is open. */
+/** Open {@link holdImageBitmaps} holds, and the bitmaps dropped while one is open: held weakly, so one
+ *  no held draw command still references can be collected rather than kept until the hold ends. */
 let holds = 0;
-let closeLater = new Set<ImageBitmap>();
+let closeLater = new Set<WeakRef<ImageBitmap>>();
+let deferred = new WeakSet<ImageBitmap>();
+/** `closeLater`'s size at which its collected entries are next swept out. */
+let sweepAt = 64;
 
-/** A cache entry takes `bitmap`. A close a hold deferred no longer reaches it. */
+function closeAfterHolds(bitmap: ImageBitmap): void {
+  if (deferred.has(bitmap)) return;
+  deferred.add(bitmap);
+  closeLater.add(new WeakRef(bitmap));
+  if (closeLater.size < sweepAt) return;
+  for (const ref of closeLater) if (ref.deref() === undefined) closeLater.delete(ref);
+  sweepAt = Math.max(64, closeLater.size * 2);
+}
+
+/** A cache entry takes `bitmap`, so a close a hold deferred no longer reaches it. */
 export function owned(bitmap: ImageBitmap): void {
   owners.set(bitmap, (owners.get(bitmap) ?? 0) + 1);
-  closeLater.delete(bitmap);
 }
 
 /**
@@ -26,7 +38,7 @@ export function closeDropped(bitmap: ImageBitmap): void {
   }
   owners.delete(bitmap);
   releaseImageSource(bitmap);
-  if (holds > 0) closeLater.add(bitmap);
+  if (holds > 0) closeAfterHolds(bitmap);
   else bitmap.close();
 }
 
@@ -52,8 +64,13 @@ export function holdImageBitmaps(): () => void {
     if (--holds > 0) return;
     const pending = closeLater;
     closeLater = new Set();
-    // A draw during the hold may have uploaded the bitmap again since it was dropped.
-    for (const bitmap of pending) {
+    deferred = new WeakSet();
+    sweepAt = 64;
+    for (const ref of pending) {
+      const bitmap = ref.deref();
+      // Taken back by an entry since it was dropped: no longer this hold's to close.
+      if (bitmap === undefined || owners.has(bitmap)) continue;
+      // A draw during the hold may have uploaded the bitmap again since it was dropped.
       releaseImageSource(bitmap);
       bitmap.close();
     }
@@ -65,4 +82,6 @@ export function _resetBitmapHoldsForTests(): void {
   owners = new WeakMap();
   holds = 0;
   closeLater = new Set();
+  deferred = new WeakSet();
+  sweepAt = 64;
 }
