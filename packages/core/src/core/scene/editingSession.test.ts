@@ -214,6 +214,28 @@ describe('createEditingSession — one history, and whose selection it restores'
     expect(scene.getSelection()).toEqual([]);
   });
 
+  it('steps a journal its history dep opened, and one opened inside it, as itself', () => {
+    const { scene, add } = makeScene();
+    const [a, b] = [add(), add(10)];
+    const one = createEditingSession(scene);
+    scene.setSelection([a]);
+    const mode = one.history.beginJournal({ label: 'mode' });
+    const stroke = mode.beginJournal({ label: 'stroke' });
+    one.setSelection([b]);
+    one.setPose(b, box(40, 0));
+    one.setSelection([]);
+
+    stroke.undo();
+    expect(one.getSelection()).toEqual([b]);
+    expect(scene.getSelection()).toEqual([a]);
+    stroke.commit('Stroke');
+    expect(one.history.activeJournal?.()).toBe(mode);
+    mode.suspend();
+    one.history.resumeJournal(mode);
+    expect(one.history.activeJournal?.()).toBe(mode);
+    mode.cancel();
+  });
+
   it('puts back the acting session’s selection when a batch is refused', () => {
     const { scene, add } = makeScene();
     const a = add();

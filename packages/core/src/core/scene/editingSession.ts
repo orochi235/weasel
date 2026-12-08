@@ -4,7 +4,7 @@
  * same history. See `docs/editing-sessions.md`.
  */
 import { setOwn } from '@weasel-js/registry';
-import type { History } from '@weasel-js/history';
+import type { History, Journal } from '@weasel-js/history';
 import { isDocument } from './documentOf';
 import { sessionHostOf, type SessionHost, type SessionState } from './sessionHost';
 import type { NodeId, Scene } from './types';
@@ -66,6 +66,30 @@ function wrapped<T extends object>(target: T, run: <R>(fn: () => R) => R, own: P
   return Object.create(target, { ...methods, ...own }) as T;
 }
 
+/** `history` acting as the session `run` acts for, and so is every journal it hands out, nested ones included.
+ *  A journal handed back to `resumeJournal` is the scene's own again, which is what the scene resumes. */
+function actingHistory(history: History, run: <R>(fn: () => R) => R): History {
+  const sceneOf = new WeakMap<Journal, Journal>();
+  const actingOf = new WeakMap<Journal, Journal>();
+  const acting = (journal: Journal | null): Journal | null => {
+    if (journal === null) return null;
+    let held = actingOf.get(journal);
+    if (held === undefined) {
+      held = wrapped(journal, run, {
+        beginJournal: { value: (opts: Parameters<Journal['beginJournal']>[0]) => acting(run(() => journal.beginJournal(opts)))! },
+      });
+      actingOf.set(journal, held);
+      sceneOf.set(held, journal);
+    }
+    return held;
+  };
+  return wrapped(history, run, {
+    beginJournal: { value: (opts: Parameters<History['beginJournal']>[0]) => acting(run(() => history.beginJournal(opts)))! },
+    activeJournal: { value: () => acting(run(() => history.activeJournal?.() ?? null)) },
+    resumeJournal: { value: (journal: Journal) => run(() => history.resumeJournal(sceneOf.get(journal) ?? journal)) },
+  });
+}
+
 /** The session members a session holds of its own, over the scene's changes. */
 function sessionMembers(scene: Scene<unknown, string, unknown>, state: SessionState): PropertyDescriptorMap {
   const { selection } = state;
@@ -112,7 +136,7 @@ export function createEditingSession<TData, TLayer extends string, TPose>(
   const state = host.open();
   const run = <R>(fn: () => R): R => host.actingAs(state, fn);
   const doc = document as Scene<unknown, string, unknown>;
-  const history = wrapped<History>(doc.history, run);
+  const history = actingHistory(doc.history, run);
   const session = wrapped(doc, run, {
     ...sessionMembers(doc, state),
     history: { value: history },
