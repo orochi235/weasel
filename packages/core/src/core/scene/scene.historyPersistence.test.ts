@@ -190,4 +190,31 @@ describe('ids minted after restoreHistory', () => {
     b.undo();
     expect(b.get(gone)?.data.label).toBe('gone');
   });
+
+  it('free an id again once the entries naming it are pruned or dropped', () => {
+    let n = 0;
+    const make = () => createScene<Data, Layer>({
+      systemLayers: [{ id: 'structures' }, { id: 'plantings' }],
+      generateId: () => asNodeId(`n${n++}`),
+    });
+    const a = make();
+    const gone = a.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'gone' } });
+    a.undo();
+    const b = make();
+    b.restoreHistory(a.serializeHistory());
+    b.history.dropRedo();
+    n = 0;
+    expect(b.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'fresh' } })).toBe(gone);
+
+    const c = make();
+    c.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'kept' } });
+    const removed = c.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'gone' } });
+    c.remove(removed);
+    const d = make();
+    d.loadState(c.toJSON());
+    d.restoreHistory(c.serializeHistory());
+    d.history.prune(Number.POSITIVE_INFINITY);
+    n = 1;
+    expect(d.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'fresh' } })).toBe(removed);
+  });
 });
