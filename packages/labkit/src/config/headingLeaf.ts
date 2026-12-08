@@ -4,10 +4,12 @@ import { schemaNodeAt } from './path';
 import { stutters, warnOfStutter, warnOnce } from './stutter';
 import type { LeafRenderer, ResolvedConfig } from './types';
 
-/** The leaf heading a run of rows: the one marked `.heading()`, or a first row
- *  that repeats `heading`, which is warned about as the authoring mistake it
- *  is. Undefined when neither applies, or the leaf's control is too big to sit
- *  beside a title — only a switch, a checkbox, a select or segments fit. */
+/** The leaf heading a run of rows: the first marked `.heading()` whose
+ *  control fits there, as prefs picks it, or a first row that repeats
+ *  `heading`, which is warned about as the authoring mistake it is. Undefined
+ *  when neither applies, or the leaf's control is too big to sit beside a
+ *  title — only a switch, a checkbox, a select or segments fit, on a leaf that
+ *  cannot go auto. */
 export function headingLeaf(
   resolved: ResolvedConfig,
   heading: unknown,
@@ -18,24 +20,26 @@ export function headingLeaf(
     const found = schemaNodeAt(resolved.group, path);
     return found && isPrefLeaf(found) ? found : undefined;
   };
-  const marked = paths.find((p) => {
-    const leaf = leafAt(p);
-    return leaf?.heading === true;
-  });
-  const path = marked ?? paths[0];
+  const fits = (path: string, leaf: PrefLeaf): boolean =>
+    prefFitsHeading(leaf) && !drawsOwn(resolved, renderers, path, leaf);
+  const marks = paths.filter((p) => leafAt(p)?.heading === true);
+  if (marks.length > 0) {
+    const path = marks.find((p) => prefFitsHeading(leafAt(p)!));
+    for (const p of marks) {
+      if (p === path && fits(p, leafAt(p)!)) continue;
+      const why =
+        path !== undefined && p !== path && prefFitsHeading(leafAt(p)!)
+          ? `${path}, marked before it, takes the heading`
+          : 'only a boolean or enum with a built-in control and no auto can sit in a heading';
+      warnOnce(resolved, `heading|${p}`, `${p} is marked .heading(), but ${why}; it stays a row.`);
+    }
+    return path !== undefined && fits(path, leafAt(path)!) ? { path, leaf: leafAt(path)! } : undefined;
+  }
+  const path = paths[0];
   const leaf = path === undefined ? undefined : leafAt(path);
   if (path === undefined || leaf === undefined) return undefined;
-  const compact = prefFitsHeading(leaf) && !drawsOwn(resolved, renderers, path, leaf);
-  if (marked === undefined) {
-    if (typeof heading !== 'string' || !stutters(heading, leaf.name)) return undefined;
-    warnOfStutter(resolved, heading, path, leaf.name, compact);
-  } else if (!compact) {
-    warnOnce(
-      resolved,
-      `heading|${path}`,
-      `${path} is marked .heading(), but only a boolean or enum with a built-in control can sit in a heading; it stays a row.`,
-    );
-  }
-  if (!compact) return undefined;
-  return { path, leaf };
+  if (typeof heading !== 'string' || !stutters(heading, leaf.name)) return undefined;
+  const compact = fits(path, leaf);
+  warnOfStutter(resolved, heading, path, leaf.name, compact);
+  return compact ? { path, leaf } : undefined;
 }
