@@ -1,9 +1,9 @@
-import { fixedSeat } from '@weasel-js/gestures';
 import { watchDevicePixelRatio } from '@weasel-js/react';
 import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
 import type { LoupePoint } from '../lens/lensTypes';
+import { type LiteTheme, liteSeatOf } from './liteSeat';
 import { useHostMoves } from './useHostMoves';
 
 /** Where a lite lens is drawn, measured off the host after each render that moves it. */
@@ -53,11 +53,20 @@ function placementOf(
     const box = layoutBoxOf(body);
     const [x, y] = clientToCanvasRect(box, client.x, client.y);
     const aim = { x: x - body.clientLeft + body.scrollLeft, y: y - body.clientTop + body.scrollTop };
-    return { into: body, fixed: false, aim, reticle, dpr, scale: ratioOf(hostScale, box.scale) };
+    return {
+      into: body,
+      fixed: false,
+      aim,
+      reticle,
+      dpr,
+      scale: ratioOf(hostScale, box.scale),
+      theme: null,
+    };
   }
-  const seat = fixedSeat(host);
+  const seat = liteSeatOf(host);
   const aim = { x: (client.x - seat.left) / seat.scale.x, y: (client.y - seat.top) / seat.scale.y };
-  return { into: seat.host, fixed: true, aim, reticle, dpr, scale: ratioOf(hostScale, seat.scale) };
+  const scale = ratioOf(hostScale, seat.scale);
+  return { into: seat.host, fixed: true, aim, reticle, dpr, scale, theme: seat.theme };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again

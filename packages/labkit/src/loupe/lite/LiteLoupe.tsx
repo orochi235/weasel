@@ -21,7 +21,7 @@ import { type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
 import { useRoutedRemeasure } from './useHostMoves';
 import { useLensDamage } from './useLensDamage';
 import { clientPointIn, useLitePlacement } from './useLitePlacement';
-import { useLiteSlot } from './useLiteSlot';
+import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
 import { useLoupe } from './useLoupe';
 
 /** Props for `<LiteLoupe>`. */
@@ -161,6 +161,7 @@ export function LiteLoupe({
     height: height * (placement?.scale.y ?? 1),
   };
   useLiteSlot(slot, options.hollow ? null : shows, { reticle, factor, dpr, ...drawn });
+  useCarriedTheme(slot, placement?.theme ?? null);
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.
   const gestures = (
