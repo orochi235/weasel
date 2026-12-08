@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ChangeEvent, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties, type ReactElement } from 'react';
 import {
   composePatternTransform,
   decomposePatternTransform,
@@ -22,7 +22,7 @@ import { SegmentedBar } from '../Segmented';
 import { holdScope, type HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import f from '../Field/Field.module.css';
-import { readImageFile, type ReadImage } from './readImageFile';
+import { readImageFile, readImageSize, type ReadImage } from './readImageFile';
 import s from './PatternPicker.module.css';
 
 /** Tile sizes the picker offers, coarse enough that each reads as a
@@ -141,6 +141,7 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
   const tile = isTilePaint(value) ? value : null;
   const image = isImagePatternPaint(value) ? value : null;
   const size = tile?.size ?? DEFAULT_TILE_SIZE;
+  const extent = useImageExtent(image);
   const rotationId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   // Which file read may still commit: a later pick, of a file or a tile, or unmounting retires it.
@@ -173,7 +174,7 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
 
   const resize = (nextSize: number): void => {
     if (tile) onChange({ ...tile, size: nextSize });
-    else if (image) onChange({ ...image, ...imageExtent(imageSize(image), nextSize) });
+    else if (image && extent) onChange({ ...image, ...imageExtent(extent, nextSize) });
   };
 
   return (
@@ -228,8 +229,8 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
         <>
           <SegmentedBar<number>
             items={image ? IMAGE_TILE_SIZES : TILE_SIZES}
-            value={image ? longestSide(image) : tile ? size : null}
-            disabled={!tile && !image}
+            value={extent ? Math.round(Math.max(extent.width, extent.height)) : tile ? size : null}
+            disabled={!tile && !extent}
             size="sm"
             aria-label="Tile size"
             onChange={(v) => v != null && resize(v)}
@@ -252,15 +253,25 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
   );
 }
 
-function longestSide(paint: ImagePatternPaint): number {
-  const { width, height } = imageSize(paint);
-  return Math.round(Math.max(width, height));
-}
+type Extent = { width: number; height: number };
 
-/** An image paint's tile extent. Both sides are written on upload; a paint
- *  from elsewhere missing one is treated as square. */
-function imageSize(paint: ImagePatternPaint): { width: number; height: number } {
-  const w = paint.width ?? paint.height ?? DEFAULT_IMAGE_TILE_SIZE;
-  const h = paint.height ?? paint.width ?? DEFAULT_IMAGE_TILE_SIZE;
-  return { width: w, height: h };
+/**
+ * An image paint's tile extent, as the renderer draws it: each side the paint sets, and each it leaves out at the
+ * picture's natural size, which takes a decode. Null until that decode lands, or for no image paint.
+ */
+function useImageExtent(paint: ImagePatternPaint | null): Extent | null {
+  const src = paint?.src;
+  const complete = paint?.width !== undefined && paint.height !== undefined;
+  const [natural, setNatural] = useState<{ src: string; size: Extent | null } | null>(null);
+  useEffect(() => {
+    if (src === undefined || complete) return;
+    let live = true;
+    void readImageSize(src).then((size) => { if (live) setNatural({ src, size }); });
+    return () => { live = false; };
+  }, [src, complete]);
+  if (!paint) return null;
+  const size = natural?.src === paint.src ? natural.size : null;
+  const width = paint.width ?? size?.width;
+  const height = paint.height ?? size?.height;
+  return width !== undefined && height !== undefined ? { width, height } : null;
 }

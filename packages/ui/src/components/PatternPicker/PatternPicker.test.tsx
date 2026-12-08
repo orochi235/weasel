@@ -180,6 +180,24 @@ describe('PatternPicker images', () => {
     expect(onChange.mock.calls[0][0]).toMatchObject({ kind: 'image', src: READ.src, width: 32, height: 16 });
   });
 
+  it('scales an image with a side left out from the size it decodes to', async () => {
+    vi.stubGlobal('Image', class {
+      src = '';
+      naturalWidth = 400;
+      naturalHeight = 200;
+      decode() { return Promise.resolve(); }
+    });
+    try {
+      const onChange = vi.fn();
+      render(<PatternPicker value={{ kind: 'image', src: READ.src }} color="#123456" onChange={onChange} />);
+      await waitFor(() => expect(screen.getByRole('radio', { name: 'L' })).not.toBeDisabled());
+      fireEvent.click(screen.getByRole('radio', { name: 'L' }));
+      expect(onChange.mock.calls[0][0]).toMatchObject({ kind: 'image', width: 128, height: 64 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('warns and changes nothing when a file cannot be read', async () => {
     const onChange = vi.fn();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
