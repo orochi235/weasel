@@ -1,0 +1,306 @@
+{
+ "run": 380,
+ "area": "registry",
+ "commit": "d876da8094fc59da73811cd15f44cb159f40b435",
+ "on": "main",
+ "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+ "size": 16,
+ "started": "2026-12-08T03:25:39.821Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d876da8094fc59da73811cd15f44cb159f40b435",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/extensionRegistry.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/extensionRegistry.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/extensionRegistry.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/extensionRegistry.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/deepEqual.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/deepEqual.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/deepEqual.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/reflectable.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/reflectable.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/reflectable.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/match.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/match.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/testing/hostile.fixture.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/testing/hostile.fixture.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/after.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/emitter.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "not a defect",
+     "line": "[D14] reversing a takeover loses a re-registered child hold (scour): not a defect (no longer applies). `relean` now puts the hold back before `untake` notifies, so a listener that registers again finds the hold and adds to its count. I ran the scenario as a throwaway test and the child kept x after the parent released.",
+     "sha": null
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] an earlier release erases the order a later release reserved (scour): fixed 7d4d971fbd. I checked it with a throwaway test.",
+     "sha": "7d4d971fbd"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] one takeover notifies child subscribers twice at the same version (scour): fixed 1c7ff6ba8c. Pinned by a test.",
+     "sha": "1c7ff6ba8c"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] an override's id moves when the parent releases it (scour): fixed eb4ba517af. Pinned by a test.",
+     "sha": "eb4ba517af"
+    },
+    {
+     "id": "D8",
+     "verdict": "not a defect",
+     "line": "[D8] strict deepEqual treats a hole as equal to undefined (scour): not a defect. `docs/unruled.md` rules (2026-11-10) that a hole reads as `undefined`, so `[, 1]` equals `[undefined, 1]`.",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] comparing sparse arrays takes time proportional to their length (scour): fixed 39a24d1336. I checked it with a throwaway test: two `Array(2**32-1)` now compare equal at once.",
+     "sha": "39a24d1336"
+    },
+    {
+     "id": "D23",
+     "verdict": "not a defect",
+     "line": "[D23] array equality reads non-enumerable or inherited indices (scour): not a defect (no longer applies). `own()` reads only own, enumerable keys. A throwaway test found a hidden index of 42 equal to `Array(1)`.",
+     "sha": null
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] formatting the clash warning can throw (scour): fixed b3d8e35fb5. I checked it with a throwaway test using a null-prototype key.",
+     "sha": "b3d8e35fb5"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] the shadowed-registrant warning names the wrong thing to release (scour): fixed b3d8e35fb5. Pinned by a test.",
+     "sha": "b3d8e35fb5"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] a NaN rank breaks the stack order (scour): fixed b3d8e35fb5. `push` now throws a `RangeError`, recorded in `docs/unruled.md`. I checked it with a throwaway test.",
+     "sha": "b3d8e35fb5"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] sparse tags end a query early (scour): fixed cbe2a18b18. I checked it with a throwaway test.",
+     "sha": "cbe2a18b18"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] STRASSE misses Straße (scour): fixed cbe2a18b18. A letter whose capital is several letters now folds to those letters. This replaces the \"Open\" entry in `docs/unruled.md`. Pinned by a test.",
+     "sha": "cbe2a18b18"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] the mutation generator can exceed the argument limit (scour): fixed 9a026af37c. I checked it with a throwaway test on a 200,000-entry array.",
+     "sha": "9a026af37c"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] the mutation generator can return the value unchanged (scour): fixed 9a026af37c. I checked it with a throwaway property run on `{ data: null }`.",
+     "sha": "9a026af37c"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] a delay of -Infinity runs at once (scour): fixed 11a030a3a3. I kept the behavior, since -Infinity is a negative delay and runs at once as any negative delay does with `setTimeout`, and corrected the doc, which had said any infinite delay never fires.",
+     "sha": "11a030a3a3"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] resubscribing one listener piles up cleanup closures (scour): fixed 4839ad2ab4. I checked it with a throwaway test.",
+     "sha": "4839ad2ab4"
+    }
+   ],
+   "commits": 11,
+   "branch": "scour380-registry-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5800,
+     "total": 5800
+    },
+    "gui": true,
+    "repairs": 1
+   },
+   "repairs": 1,
+   "costUsd": 2.3709950000000006,
+   "minutes": 35.06583333333333
+  },
+  {
+   "n": 2,
+   "on": "d7b88a86157862e5ee3f4d14777c7769049db3e8",
+   "defects": [
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/isPlainObject.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/setOwn.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/registry/src/xmlEscape.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] A dictionary used as a prototype passed as a plain object (scour): fixed 688651f42c. A foreign realm's `Object.prototype` now has to hold `hasOwnProperty` and `isPrototypeOf` as own functions that are not enumerable. I updated the matching entry in `docs/unruled.md` and added a regression test. The changeset title was shortened in a follow-up commit, ce-less of any defect trailer: \"shorten the plain-prototype changeset title\".",
+     "sha": "688651f42c"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] `setOwn` threw on a writable key of a sealed record (scour): fixed 12a7c46310. When the key already exists and can't be reconfigured, `setOwn` now writes only its value. A frozen record still throws, as assignment would. Test added.",
+     "sha": "12a7c46310"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] The `escapeText` comment described a carriage-return change its output prevents (scour): fixed cf30a5f79b. The comment now says the carriage return is written as a character reference to keep it.",
+     "sha": "cf30a5f79b"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour380-registry-b2",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5794,
+     "total": 5794
+    },
+    "gui": true,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.4350722,
+   "minutes": 18.730116666666667
+  }
+ ]
+}
