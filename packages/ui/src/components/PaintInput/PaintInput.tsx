@@ -215,6 +215,7 @@ export function PaintInput(props: PaintInputProps): ReactElement {
           mixed={mixed}
           valueKind={valueKind}
           solidAllowed={kinds === undefined || kinds.includes('solid')}
+          kinds={kinds}
           currentColor={currentColor}
           subject={subject}
           onInput={onInput}
@@ -234,6 +235,8 @@ interface PaintBodyProps {
   valueKind: ReturnType<typeof usePaintKind>;
   /** Whether `kinds` offers solid, which a mixed or missing value's color field would write. */
   solidAllowed: boolean;
+  /** {@link PaintInputProps.kinds}, which the pattern segment's picker offers too. */
+  kinds: readonly PaintKind[] | undefined;
   /** The color a pattern seeds from. */
   currentColor: () => string;
   /** {@link PaintInputProps.subject}: a read still in flight when it changes belongs to the subject it started on. */
@@ -251,7 +254,7 @@ function appliedColor(applied: Paint | null | void): string | undefined {
 
 /** The editor for whichever kind the bar has lit. */
 function PaintBody(props: PaintBodyProps): ReactElement | null {
-  const { value, mixed, valueKind, solidAllowed, currentColor, subject, onInput, onChange, onCancel, ariaLabel } = props;
+  const { value, mixed, valueKind, solidAllowed, kinds, currentColor, subject, onInput, onChange, onCancel, ariaLabel } = props;
   return renderBody();
 
   /** A solid's alpha rides its swatch; every other kind has no one color to
@@ -309,7 +312,7 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
       return withOpacity(
         value,
         // A new subject remounts the picker, which retires an image read the last one started.
-        <PatternPicker key={String(subject)} value={value} color={currentColor()} onChange={onChange} />,
+        <PatternPicker key={String(subject)} value={value} color={currentColor()} kinds={kinds} onChange={onChange} />,
       );
     }
     const kind = kindOf(value);

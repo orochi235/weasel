@@ -11,7 +11,7 @@ import {
   type TilePaint,
   type TilePatternSpec,
 } from '@weasel-js/paint';
-import { seedTile, tilePreviewCssUrl } from '@weasel-js/paint-kinds';
+import { seedTile, tilePreviewCssUrl, type PaintKind } from '@weasel-js/paint-kinds';
 import { DEG_TO_RAD, RAD_TO_DEG, wrapAngle } from '@weasel-js/geom';
 import { useLatestOnly } from '@weasel-js/react';
 import { unit } from '@weasel-js/quantity';
@@ -108,6 +108,9 @@ export interface PatternPickerProps extends HoldProps {
    *  `data:` URI, downscaled; a consumer storing images elsewhere returns a
    *  URL of its own here. */
   readImage?: (file: File) => Promise<ReadImage>;
+  /** The kinds a pick may write, as `PaintInput`'s `kinds`: a tile kind left out has no swatch, and leaving out
+   *  `image` drops the upload swatch. Default: every tile kind and `image`. */
+  kinds?: readonly PaintKind[];
 }
 
 /** A new pattern in place of `of`, keeping the placement the picker's own controls don't set: its units, origin,
@@ -133,7 +136,8 @@ function carried(next: PatternPaint, of: PatternPaint): PatternPaint {
  * swatch cannot drift from the texture it selects.
  */
 export function PatternPicker(props: PatternPickerProps): ReactElement {
-  const { value, color, className, readImage = readImageFile } = props;
+  const { value, color, className, readImage = readImageFile, kinds } = props;
+  const offers = (kind: PaintKind): boolean => kinds === undefined || kinds.includes(kind);
   const hold = useControlHold(props);
   const onChange = hold.gate(props.onChange);
   // A `texture` paint names no tile, so the picker shows none selected and
@@ -142,7 +146,6 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
   const image = isImagePatternPaint(value) ? value : null;
   const size = tile?.size ?? DEFAULT_TILE_SIZE;
   const extent = useImageExtent(image);
-  const rotationId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   // Which file read may still commit: a later pick, of a file or a tile, or unmounting retires it.
   const reading = useLatestOnly();
@@ -181,7 +184,7 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
     <div className={[s.root, className].filter(Boolean).join(' ')} data-held={hold.held}>
       {hold.wrap(
         <div className={s.grid}>
-          {TILE_KINDS.map((kind) => {
+          {TILE_KINDS.filter(offers).map((kind) => {
             const preview: TilePatternSpec = { ...seedTile(kind, color), size: PREVIEW_SIZE };
             const selected = tile?.kind === kind;
             return (
@@ -199,29 +202,33 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
               />
             );
           })}
-          <button
-            type="button"
-            className={[s.swatch, s.imageSwatch, image && s.swatchActive].filter(Boolean).join(' ')}
-            style={image ? { ['--tile-preview' as string]: `url(${JSON.stringify(image.src)})` } as CSSProperties : undefined}
-            title="Upload an image to tile"
-            aria-label="image"
-            aria-pressed={image !== null}
-            tabIndex={hold.tabIndex(0)}
-            {...hold.focus}
-            onClick={hold.gate(() => fileInput.current?.click())}
-          >
-            {image ? null : <Icon name={icon('add')} size={14} />}
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            className={s.fileInput}
-            tabIndex={-1}
-            aria-hidden
-            data-testid="pattern-image-file"
-            onChange={upload}
-          />
+          {offers('image') && (
+            <>
+              <button
+                type="button"
+                className={[s.swatch, s.imageSwatch, image && s.swatchActive].filter(Boolean).join(' ')}
+                style={image ? { ['--tile-preview' as string]: `url(${JSON.stringify(image.src)})` } as CSSProperties : undefined}
+                title="Upload an image to tile"
+                aria-label="image"
+                aria-pressed={image !== null}
+                tabIndex={hold.tabIndex(0)}
+                {...hold.focus}
+                onClick={hold.gate(() => fileInput.current?.click())}
+              >
+                {image ? null : <Icon name={icon('add')} size={14} />}
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                className={s.fileInput}
+                tabIndex={-1}
+                aria-hidden
+                data-testid="pattern-image-file"
+                onChange={upload}
+              />
+            </>
+          )}
         </div>,
       )}
       {holdScope(
@@ -235,20 +242,28 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
             aria-label="Tile size"
             onChange={(v) => v != null && resize(v)}
           />
-          <div className={`${f.field} ${f.control} ${f.fit} ${f.row}`}>
-            <label className={f.label} htmlFor={rotationId}>Rotation</label>
-            <UnitField
-              id={rotationId}
-              width="fit"
-              steppers
-              value={toDegrees(decomposePatternTransform(value.transform).rotation)}
-              step={15}
-              display={DEGREES}
-              onChange={(deg) => onChange(withRotation(value, deg))}
-            />
-          </div>
+          <RotationField value={value} onChange={onChange} />
         </>,
       )}
+    </div>
+  );
+}
+
+/** The rotation part of `value`'s transform, in degrees; scale and skew survive an edit. */
+function RotationField({ value, onChange }: { value: PatternPaint; onChange: (next: PatternPaint) => void }): ReactElement {
+  const id = useId();
+  return (
+    <div className={`${f.field} ${f.control} ${f.fit} ${f.row}`}>
+      <label className={f.label} htmlFor={id}>Rotation</label>
+      <UnitField
+        id={id}
+        width="fit"
+        steppers
+        value={toDegrees(decomposePatternTransform(value.transform).rotation)}
+        step={15}
+        display={DEGREES}
+        onChange={(deg) => onChange(withRotation(value, deg))}
+      />
     </div>
   );
 }

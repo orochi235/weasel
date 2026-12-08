@@ -137,6 +137,12 @@ describe('PaintInput', () => {
     expect(within(bar).getAllByRole('radio', { name: 'Pattern' })).toHaveLength(1);
   });
 
+  it('offers in the Pattern body only the pattern kinds `kinds` lets through', () => {
+    renderWithIcons(<PaintInput value={{ kind: 'dots', color: '#336699', units: 'bounds' }} kinds={['solid', 'dots']} onChange={() => {}} />);
+    expect(screen.getByRole('button', { name: 'dots' })).toBeDefined();
+    for (const name of ['hatch', 'crosshatch', 'chunks', 'image']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+
   it('keeps the Pattern segment lit as the picker moves between tile kinds', () => {
     const onCommit = vi.fn();
     renderWithIcons(<Host initial={{ kind: 'hatch', color: '#336699', units: 'bounds' }} onCommit={onCommit} />);
