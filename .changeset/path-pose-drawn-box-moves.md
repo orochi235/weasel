@@ -2,6 +2,6 @@
 '@weasel-js/core': patch
 ---
 
-Moving a stroked path-posed node no longer measures its stroke again: its drawn box, which selection handles and snapping read, moves with it.
+A moved stroked path-posed node keeps its measured drawn box, shifted, rather than measuring its stroke again.
 
 <!-- entry: perf -->
