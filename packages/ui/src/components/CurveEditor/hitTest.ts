@@ -25,7 +25,8 @@ export function hitTestAnchor(
     const dx = a.x - pointer.x;
     const dy = a.y - pointer.y;
     const d2 = dx * dx + dy * dy;
-    if (d2 > r2) continue;
+    // Negated so a NaN distance, from a point projected through a zero-span range, never hits.
+    if (!(d2 <= r2)) continue;
     if (best === null || d2 < best.d2) best = { index: i, d2 };
   }
   return best ? { index: best.index } : null;
@@ -68,7 +69,7 @@ export function hitTestCurve(
       const dx = cx - pointer.x;
       const dy = cy - pointer.y;
       const d2 = dx * dx + dy * dy;
-      if (d2 > r2) continue;
+      if (!(d2 <= r2)) continue;
       const t = (i + u) / last;
       if (best === null || d2 < best.d2) best = { segIdx, t, d2 };
     }
