@@ -9,7 +9,6 @@ import { PREF_CONDITION_FIELDS } from './judge';
 type Node = Record<string, unknown>;
 
 const isNode = (value: unknown): value is Node => typeof value === 'object' && value !== null && !Array.isArray(value);
-const isGroup = (node: Node): boolean => !('kind' in node) && isNode(node.children);
 const under = (path: string, key: string): string => (path === '' ? key : `${path}.${key}`);
 
 /** `held` with `each` put through every node in it, the object itself where none changes. */
@@ -29,15 +28,17 @@ function mapNodes(held: Node, each: (key: string, node: Node) => Node): Node {
  * `node`, declared in the group at `group`, with its conditions read from the root, and everything under it likewise.
  * `path` is the node's own path, which a group's children are declared in. A group's own tests read from the group
  * itself, so its switch can sit in it. Groups sit only in groups; a section's members, a leaf's fields and its item
- * sit in the group their holder does.
+ * sit in the group their holder does. Only what a node's kind gives schema meaning is walked: an app-defined leaf's
+ * `children` or `variants` are its renderer's data. A union's variant is walked as the object it is, `kind` or not.
  */
-function resolveNode(node: Node, group: string, path: string): Node {
+function resolveNode(node: Node, group: string, path: string, kind: unknown = node.kind): Node {
   let out: Node | undefined;
   const set = (key: string, value: unknown) => {
     out ??= { ...node };
     setOwn(out, key, value);
   };
-  const readIn = isGroup(node) ? path : group;
+  const isGroupNode = kind === undefined && isNode(node.children);
+  const readIn = isGroupNode ? path : group;
   for (const key of PREF_CONDITION_FIELDS) {
     const condition = node[key];
     // A malformed condition is left as it is, for checkPrefConditions to report.
@@ -46,23 +47,19 @@ function resolveNode(node: Node, group: string, path: string): Node {
     if (next !== condition) set(key, next);
   }
   const inGroup = (_key: string, child: Node) => resolveNode(child, group, path);
-  if (isNode(node.children)) {
-    const children = isGroup(node)
-      ? mapNodes(node.children, (key, child) => resolveNode(child, path, under(path, key)))
-      : mapNodes(node.children, inGroup);
-    if (children !== node.children) set('children', children);
-  }
-  if (isNode(node.members)) {
-    const members = mapNodes(node.members, inGroup);
-    if (members !== node.members) set('members', members);
-  }
-  if (isNode(node.item)) {
+  const within = (field: 'children' | 'members' | 'variants', each: (key: string, child: Node) => Node) => {
+    const held = node[field];
+    if (!isNode(held)) return;
+    const next = mapNodes(held, each);
+    if (next !== held) set(field, next);
+  };
+  if (isGroupNode) within('children', (key, child) => resolveNode(child, path, under(path, key)));
+  else if (kind === undefined) within('members', inGroup);
+  else if (kind === 'object') within('children', inGroup);
+  else if (kind === 'union') within('variants', (_key, variant) => resolveNode(variant, group, path, 'object'));
+  else if ((kind === 'list' || kind === 'map') && isNode(node.item)) {
     const item = resolveNode(node.item, group, path);
     if (item !== node.item) set('item', item);
-  }
-  if (isNode(node.variants)) {
-    const variants = mapNodes(node.variants, inGroup);
-    if (variants !== node.variants) set('variants', variants);
   }
   return out ?? node;
 }
