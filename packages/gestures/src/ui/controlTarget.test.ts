@@ -81,6 +81,13 @@ describe('isInControlWithin, for a press inside an open shadow root', () => {
     expect(pressFromHost('<span id="t"></span>', (c) => `<button>${c}</button>`).owned).toBe(true);
   });
 
+  it('leaves a press on slotted content to a button in the root around its slot', () => {
+    document.body.innerHTML = '<div id="host"><x-shadow-press><span id="t">label</span></x-shadow-press></div>';
+    const host = document.getElementById('host')!;
+    host.querySelector('x-shadow-press')!.shadowRoot!.innerHTML = '<button><slot></slot></button>';
+    expect(isInControlWithin(document.getElementById('t'), host)).toBe(true);
+  });
+
   it('takes a press on plain content in the root', () => {
     expect(pressFromHost('<span id="t"></span>').owned).toBe(false);
   });

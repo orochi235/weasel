@@ -1,4 +1,4 @@
-import { isElement } from './domNode';
+import { composedParentOf, isElement } from './domNode';
 
 /** Elements that handle their own press and keys. */
 export const CONTROL_SELECTOR = [
@@ -10,19 +10,13 @@ export const CONTROL_SELECTOR = [
   '[role="scrollbar"]',
 ].join(',');
 
-/** The element above `el`, stepping out of a shadow root to its host. */
-function composedParentOf(el: Element): Element | null {
-  const parent = el.parentNode;
-  if (parent?.nodeType === Node.DOCUMENT_FRAGMENT_NODE) return (parent as ShadowRoot).host ?? null;
-  return isElement(parent) ? parent : null;
-}
-
 /**
  * Whether `target` sits in a control of its own somewhere inside `host` — a
  * toggle in a list row, a button over a canvas. The host's handlers leave such
  * an event to the control, so a host's press, click and keys never swallow its
- * controls'. The walk crosses open shadow roots, so pass a press's
- * `pressedElementOf` rather than its `target`, which names the shadow host.
+ * controls'. The walk crosses open shadow roots and follows a slotted element
+ * into its slot, so pass a press's `pressedElementOf` rather than its
+ * `target`, which names the shadow host.
  */
 export function isInControlWithin(target: EventTarget | null, host: Element): boolean {
   if (!isElement(target)) return false;
