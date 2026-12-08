@@ -56,3 +56,16 @@ test('a click on a chip that never drags opens its editor', async () => {
   expect(await screen.findByRole('dialog', { name: 'Edit delta' })).toBeTruthy();
   expect(last).toEqual([]);
 });
+
+test('the text field stays inside a field narrower than its usual width', () => {
+  render(<div className={s.tiny}><TokenField aria-label="Word" value={['a']} onChange={() => {}} /></div>);
+  const group = screen.getByRole('group', { name: 'Word' }).getBoundingClientRect();
+  const input = screen.getByRole('textbox', { name: 'Add to Word' }).getBoundingClientRect();
+  expect(input.right).toBeLessThanOrEqual(group.right);
+});
+
+test('the text field keeps its 7rem beside the chips, wrapping to a line of its own for it', () => {
+  render(<Field />);
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  expect(screen.getByRole('textbox', { name: 'Add to Word' }).getBoundingClientRect().width).toBeGreaterThanOrEqual(7 * rem - 0.5);
+});
