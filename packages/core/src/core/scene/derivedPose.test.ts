@@ -302,3 +302,25 @@ describe('derived pose — reading another scene', () => {
     expect(poseOf(scene, asNodeId('r'))).toEqual(box(7, 0));
   });
 });
+
+describe('derived pose — a derivation that reads its own document pose', () => {
+  it('derives that pose, rather than reading it as a cycle', () => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+    const a = scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'main', pose: box(0, 0), data: {} });
+    let asked = false;
+    let documented: RectPose | undefined;
+    const g = scene.add({
+      kind: 'mark', layer: 'main', pose: box(-1, -1), data: {}, dependsOn: [a],
+      derivePose: (node: unknown, [dep]: readonly ({ pose: RectPose } | undefined)[]) => {
+        if (!asked) {
+          asked = true;
+          documented = documentPose(scene, node as never);
+        }
+        return { ...dep!.pose, x: dep!.pose.x + 5 };
+      },
+    });
+    scene.overrides.set(a, { pose: box(100, 0) });
+    expect(poseOf(scene, g)).toEqual(box(105, 0));
+    expect(documented).toEqual(box(5, 0));
+  });
+});
