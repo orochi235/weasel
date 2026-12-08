@@ -31,4 +31,23 @@ describe('sectionTree over another schema', () => {
     ]);
     expect([...tree.disabledPaths]).toEqual([]);
   });
+
+  it('disables an alias whose target in `over` an enableIf disables, as the panel does', () => {
+    const gated: PrefGroup = {
+      name: 'Preferences',
+      children: {
+        view: {
+          name: 'View',
+          children: {
+            lock: flag('Lock', true),
+            grid: { ...flag('Show grid', true), enableIf: { path: 'view.lock', is: false } },
+          },
+        },
+      },
+    };
+    const aliased = resolveConfigSchema(
+      f.schema({ grid: f.alias('view.grid').section('Shortcuts') }, { over: gated }),
+    );
+    expect([...sectionTree(aliased, {}).disabledPaths]).toEqual(['shortcuts.grid']);
+  });
 });

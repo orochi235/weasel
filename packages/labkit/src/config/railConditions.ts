@@ -15,7 +15,7 @@ import {
 } from '@weasel-js/prefs';
 import { setOwn } from './path';
 import type { ResolvedConfig } from './types';
-import { conditionReader } from './visible';
+import { aliasTargetsOf, conditionReader } from './visible';
 
 const ALWAYS: PrefCondition = { all: [] };
 const NEVER: PrefCondition = { any: [] };
@@ -148,8 +148,14 @@ export function configVerdict(
 ): ConfigVerdict {
   const { over } = resolved;
   const holds = prefJudge(resolved.group, conditionReader(resolved, config, over), undefined, over);
+  // An alias is judged as the leaf it shows, in `over` where the panel's aliases point there, as the panel judges it.
+  const aliasing =
+    over === undefined
+      ? {}
+      : { aliasOver: over, aliasHolds: aliasTargetsOf(resolved, config, over).holds };
   const { shown, disabled } = applyPrefConditions(withFunctions(resolved, config, holds), holds, {
     keepEmpty: true,
+    ...aliasing,
   });
   return {
     disabled,
