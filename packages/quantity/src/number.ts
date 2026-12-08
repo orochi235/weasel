@@ -209,9 +209,9 @@ export function numberWithin(text: string, locale: string): string {
   if (!m) return '';
   const tail = t.slice(m.index + m[0].length);
   const exponent = /^[eE][-−+]?\d+/.exec(tail)?.[0] ?? '';
-  const suffix = /^[kmbt](?!\p{L})/iu.exec(tail.slice(exponent.length))?.[0] ?? '';
-  const number = `${m[0]}${exponent}${suffix}`;
-  const around = t.slice(0, m.index) + t.slice(m.index + number.length);
+  const suffix = /^\s*([kmbt])(?!\p{L})/iu.exec(tail.slice(exponent.length));
+  const number = `${m[0]}${exponent}${suffix?.[1] ?? ''}`;
+  const around = t.slice(0, m.index) + tail.slice(exponent.length + (suffix?.[0].length ?? 0));
   return `${/[-\u2212]/.test(around) ? '-' : ''}${number}`;
 }
 
