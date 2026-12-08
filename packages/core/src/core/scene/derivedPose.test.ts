@@ -324,3 +324,23 @@ describe('derived pose — a derivation that reads its own document pose', () =>
     expect(documented).toEqual(box(5, 0));
   });
 });
+
+describe('derived pose — a PoseSource whose methods read their receiver', () => {
+  it("calls childrenOf on the source, for a node depending on its children", () => {
+    class Source {
+      readonly overrides = { read: () => undefined };
+      private readonly nodes = new Map<NodeId, { id: NodeId; pose: RectPose; dependsOn?: 'children'; derivePose?: typeof unionOfChildren }>();
+      private readonly childrenById = new Map<NodeId, NodeId[]>();
+      constructor() {
+        this.nodes.set(asNodeId('g'), { id: asNodeId('g'), pose: box(0, 0, 0, 0), dependsOn: 'children', derivePose: unionOfChildren });
+        this.nodes.set(asNodeId('a'), { id: asNodeId('a'), pose: box(0, 0) });
+        this.nodes.set(asNodeId('b'), { id: asNodeId('b'), pose: box(90, 40) });
+        this.childrenById.set(asNodeId('g'), [asNodeId('a'), asNodeId('b')]);
+      }
+      get(id: NodeId) { return this.nodes.get(id); }
+      childrenOf(id: NodeId): readonly NodeId[] { return this.childrenById.get(id) ?? []; }
+    }
+    const source = new Source();
+    expect(effectivePose(source, source.get(asNodeId('g'))!)).toEqual(box(0, 0, 100, 50));
+  });
+});

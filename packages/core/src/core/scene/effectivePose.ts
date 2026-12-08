@@ -110,7 +110,7 @@ function derivedPoseIn<TPose>(
   const node = shownIn(source, stored, reading);
   const derive = node.derivePose;
   if (derive === undefined) return null;
-  const ids = dependencyIdsOf(node, source.childrenOf);
+  const ids = dependencyIdsOf(node, (id) => source.childrenOf(id));
   if (ids.length === 0) return null;
   const onStack = resolvingIn(source)[reading];
   if (onStack.has(node.id)) {
