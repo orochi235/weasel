@@ -1,3 +1,4 @@
+import { createPart } from '@weasel-js/registry';
 import type { Rect } from '@weasel-js/geom';
 import { isSolidPaint, type Paint } from '@weasel-js/paint';
 import type { LaidOutRuns, ResolvedRun } from '@weasel-js/text';
@@ -6,7 +7,11 @@ import { outlineGeneration } from './cache/outlineGeneration';
 import { commandFill, commandStroke } from './patterns/commandPaint';
 
 type RunPaint = Pick<ResolvedRun, 'fill' | 'stroke'>;
-const dependent = new WeakMap<TextDrawCommand, { originals: RunPaint[]; generation: string }>();
+interface MeasuredPaints {
+  originals: RunPaint[];
+  generation: string;
+}
+const textPaintsOf = createPart<TextDrawCommand, { measured?: MeasuredPaints }>(() => ({}));
 
 const isSolid = (paint: Paint | null | undefined): boolean => paint == null || isSolidPaint(paint);
 
@@ -40,17 +45,18 @@ function textPaintBox(cmd: TextDrawCommand, layout: () => LaidOutRuns): Rect {
 }
 
 export function rememberTextPaints(cmd: TextDrawCommand, layout: () => LaidOutRuns): void {
-  dependent.delete(cmd);
+  const paints = textPaintsOf(cmd);
+  delete paints.measured;
   if (cmd.runs.every((r) => isSolid(r.fill?.paint) && isSolid(r.stroke?.paint))) return;
   if (knownWidth(cmd) === undefined || cmd.height === undefined) {
     const originals = cmd.runs.map(({ fill, stroke }) => ({ fill, stroke }));
-    dependent.set(cmd, { originals, generation: outlineGeneration() });
+    paints.measured = { originals, generation: outlineGeneration() };
   }
   paintsResolved(cmd.runs, textPaintBox(cmd, layout));
 }
 
 export function refreshTextPaints(cmd: TextDrawCommand, layout: LaidOutRuns): void {
-  const held = dependent.get(cmd);
+  const held = textPaintsOf(cmd).measured;
   if (!held) return;
   const generation = outlineGeneration();
   if (held.generation === generation) return;

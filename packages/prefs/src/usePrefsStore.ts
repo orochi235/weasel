@@ -1,3 +1,4 @@
+import { createLatest, type Latest } from '@weasel-js/registry';
 import { createRecordCache, type OwnedRecordCache, type StorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { prefLeaves, type PrefGroup } from '@weasel-js/prefs-schema';
@@ -14,7 +15,7 @@ interface Held {
 interface Shared {
   open: { cache: OwnedRecordCache; stop: () => void } | null;
   bySchema: Map<PrefGroup, Held>;
-  retirement: number;
+  retirement: Latest;
 }
 
 /** The store options `usePrefsStore` takes: a store's, with the synchronous storage it reads at once. */
@@ -26,7 +27,7 @@ function sharedAt(storage: StorageAdapter, prefix: string): Shared {
   let byPrefix = shared.get(storage);
   if (!byPrefix) shared.set(storage, (byPrefix = new Map()));
   let entry = byPrefix.get(prefix);
-  if (!entry) byPrefix.set(prefix, (entry = { open: null, bySchema: new Map(), retirement: 0 }));
+  if (!entry) byPrefix.set(prefix, (entry = { open: null, bySchema: new Map(), retirement: createLatest() }));
   return entry;
 }
 
@@ -73,8 +74,8 @@ function closeUnheldSoon(storage: StorageAdapter, prefix: string, schema: PrefGr
 /** Close the prefix's cache once its writes have landed, so a cache opened next lists them; a store held again
  *  meanwhile reuses it, pending writes and all, and it stays open. */
 async function closeSharedOnceFlushed(byPrefix: Map<string, Shared>, prefix: string, at: Shared): Promise<void> {
-  const ticket = ++at.retirement;
-  const current = () => at.retirement === ticket && at.bySchema.size === 0 && byPrefix.get(prefix) === at;
+  const holds = at.retirement.take();
+  const current = () => holds() && at.bySchema.size === 0 && byPrefix.get(prefix) === at;
   let flushed = await at.open?.cache.flush();
   if (flushed === false && current()) flushed = await at.open?.cache.flush();
   if (flushed === false || !current()) return;

@@ -154,7 +154,7 @@ export function createPrefsStore<S extends PrefGroup>(
   let storedTree: Record<string, unknown> | null = null;
 
   let changed = createEmitter<[PrefChange[]]>();
-  let stopCache = cache.subscribe((changes) => {
+  const stopCache = cache.subscribe((changes) => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD);
     if (records.length === 0) return;
     storedTree = null;
