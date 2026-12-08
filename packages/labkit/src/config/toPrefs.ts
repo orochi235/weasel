@@ -12,13 +12,14 @@ import type { ResolvedConfig, SectionSpec } from './types';
 /** What a section keeps that a `PrefSection` has no field for. */
 const SECTION_EXTRAS = ['collapsed', 'layout', 'pack', 'className'] as const;
 
-/** A section label as a member key no sibling holds. A section's key is no part of any path. */
+/** A section label as a member key no sibling holds. A section's key is no part of any path. An object lists an
+ *  integer key ahead of every other, so a label of digits alone is kept from becoming one. */
 function claimSlug(label: string, taken: Set<string>): string {
-  const base =
-    label
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'section';
+  const slug = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const base = slug === '' ? 'section' : /^\d+$/.test(slug) ? `section-${slug}` : slug;
   let key = base;
   for (let n = 2; taken.has(key); n += 1) key = `${base}-${n}`;
   taken.add(key);

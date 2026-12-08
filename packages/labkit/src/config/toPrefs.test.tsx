@@ -75,6 +75,18 @@ describe('prefsFromConfig', () => {
   });
 });
 
+describe('a section titled with digits alone', () => {
+  it('keeps its place among the rows on export', () => {
+    const dated = resolveConfigSchema(
+      f.schema({ name: f.string(''), year: f.number(0).section('2026') }),
+      [],
+    );
+    const out = prefsFromConfig(dated);
+    expect(Object.keys(out.members)).toEqual(['name', 'section-2026']);
+    expect((out.members['section-2026'] as PrefSection).name).toBe('2026');
+  });
+});
+
 function Live() {
   const [edited, setEdited] = useState(prefs);
   return <PrefSchemaEditor schema={edited} onChange={setEdited} />;
