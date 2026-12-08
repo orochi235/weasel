@@ -211,13 +211,18 @@ export function walk(
   for (const match of r.ordered) {
     if (!r.eligible(match)) continue;
     const push = (step: WalkStep): void => { steps.push({ match, step }); };
-    // Ahead of its params, whose thunk may read state the winner just changed.
-    if (stop !== 'exhausted' && !evaluateShadowed) { push({ kind: 'not-asked' }); continue; }
+    const shadowed = stop !== 'exhausted' && !evaluateShadowed;
+    // A params thunk is left unread past a winner, since it may read state the winner just changed.
+    if (shadowed && typeof bindingOptionsOf(match.binding)?.params === 'function') {
+      push({ kind: 'not-asked' });
+      continue;
+    }
     const actionId = match.binding.actionId;
     const params = paramsOfMatch(match);
     const action = r.actionMap.get(actionId);
     const earlier = tried.get(actionId, params);
     if (repeats(earlier, match, action)) { push({ kind: 'duplicate' }); continue; }
+    if (shadowed) { push({ kind: 'not-asked' }); continue; }
     const judged = earlier ?? { passed: false, ran: [] };
     if (earlier === undefined) tried.set(actionId, params, judged);
     if (!action) {
