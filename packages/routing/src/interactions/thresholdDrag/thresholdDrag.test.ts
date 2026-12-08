@@ -110,6 +110,14 @@ describe('startThresholdDrag', () => {
     fireMove(50, 50);
     expect(handle.isDragging()).toBe(true);
     fireUp(50, 50);
+    expect(handle.isDragging()).toBe(false);
+  });
+
+  it('isDragging() reads false once a live drag is canceled', () => {
+    const handle = startThresholdDrag(makeStart(0, 0) as unknown as React.PointerEvent, { onMove: () => {}, onEnd: () => {} });
+    fireMove(50, 50);
+    handle.cancel();
+    expect(handle.isDragging()).toBe(false);
   });
 
   it('calls onEnd on pointerup when activated; releases pointer capture', () => {

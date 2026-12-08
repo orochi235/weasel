@@ -39,7 +39,7 @@ export interface ThresholdDragOptions {
 
 /** Handle returned by `startThresholdDrag` exposing live gesture state. */
 export interface ThresholdDragHandle {
-  /** True after the pointer has moved past `threshold` and the drag is live. */
+  /** True after the pointer has moved past `threshold` while the drag is live; false again once it ends or cancels. */
   isDragging: () => boolean;
   /** End the gesture now, as a cancel. For an unmount, or any other rule the caller owns. */
   cancel: () => void;
@@ -103,7 +103,7 @@ export function startThresholdDrag(
   }, { capture: !late, escape: false, missedRelease: () => (activated || opts.missedRelease === 'click' ? 'end' : 'cancel') });
 
   return {
-    isDragging: () => activated,
+    isDragging: () => activated && !canceled && session.active,
     cancel: () => {
       canceled = true;
       session.cancel();
