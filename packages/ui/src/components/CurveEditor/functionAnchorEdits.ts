@@ -140,8 +140,8 @@ function crowdedNeighbor(
   const epsilon = anchorGap(range, rules);
   const left = insertIndex > 0 ? points[insertIndex - 1] : null;
   const right = insertIndex < points.length ? points[insertIndex] : null;
-  if (left && Math.abs(x - left.x) < epsilon * 2) return insertIndex - 1;
-  if (right && Math.abs(x - right.x) < epsilon * 2) return insertIndex;
+  if (left && Math.abs(x - left.x) < epsilon) return insertIndex - 1;
+  if (right && Math.abs(x - right.x) < epsilon) return insertIndex;
   return null;
 }
 

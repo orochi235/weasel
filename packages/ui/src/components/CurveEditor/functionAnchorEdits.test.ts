@@ -168,3 +168,12 @@ describe('a press on an ordered segment lying wholly outside the xClamp', () => 
     expect(pressOnCurve(state([0.5, 1]), 0, { x: 0.75, y: 0.5 }, { xMin: 0, xMax: 1, yMin: 0, yMax: 1 }, rules)).toBeNull();
   });
 });
+
+describe('a press on a strict curve a gap and a half from an anchor', () => {
+  it('adds an anchor there, as a click in empty space would', () => {
+    const rules = anchorRulesFor({ constrain: 'function' });
+    const { index, next } = pressOnCurve(state([0, 1]), 0, { x: 0.0015, y: 0.5 }, { xMin: 0, xMax: 1, yMin: 0, yMax: 1 }, rules)!;
+    expect(index).toBe(1);
+    expect(next.points[1].x).toBe(0.0015);
+  });
+});
