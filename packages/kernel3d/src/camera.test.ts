@@ -72,6 +72,13 @@ describe('orbitBy', () => {
   });
 });
 
+describe('orbit and dolly limits', () => {
+  it('leave alone the field the gesture does not move', () => {
+    expect(orbitBy(createCamera({ distance: 800 }), 0.1, 0.1).distance).toBe(800);
+    expect(dollyBy(createCamera({ pitch: 0.8 }), 0.9, { maxPitch: 0.5 }).pitch).toBe(0.8);
+  });
+});
+
 describe('dollyBy', () => {
   it('scales the distance', () => {
     expect(dollyBy(createCamera({ distance: 10 }), 2).distance).toBeCloseTo(20, 6);

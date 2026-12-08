@@ -209,11 +209,20 @@ export const DEFAULT_ORBIT_LIMITS: OrbitLimits = {
 /** The camera with its pitch and distance inside `limits`. Returns `camera`
  *  itself when it already holds. */
 export function clampCamera(camera: Camera3d, limits: Partial<OrbitLimits> = {}): Camera3d {
-  const l = { ...DEFAULT_ORBIT_LIMITS, ...limits };
-  const pitch = clamp(camera.pitch, clamp(l.minPitch, -MAX_PITCH, MAX_PITCH), clamp(l.maxPitch, -MAX_PITCH, MAX_PITCH));
-  const distance = clamp(camera.distance, l.minDistance, l.maxDistance);
+  const pitch = pitchIn(camera.pitch, limits);
+  const distance = distanceIn(camera.distance, limits);
   if (pitch === camera.pitch && distance === camera.distance) return camera;
   return { ...camera, pitch, distance };
+}
+
+function pitchIn(pitch: number, limits: Partial<OrbitLimits>): number {
+  const l = { ...DEFAULT_ORBIT_LIMITS, ...limits };
+  return clamp(pitch, clamp(l.minPitch, -MAX_PITCH, MAX_PITCH), clamp(l.maxPitch, -MAX_PITCH, MAX_PITCH));
+}
+
+function distanceIn(distance: number, limits: Partial<OrbitLimits>): number {
+  const l = { ...DEFAULT_ORBIT_LIMITS, ...limits };
+  return clamp(distance, l.minDistance, l.maxDistance);
 }
 
 /** `moved`, or `camera` itself where a gesture would leave its place or
@@ -225,23 +234,25 @@ function heldFinite(camera: Camera3d, moved: Camera3d): Camera3d {
 }
 
 /** The camera turned about its target by the given radians, pitch held inside
- *  `limits`. Yaw is not wrapped. A turn that is not finite leaves it as it is. */
+ *  `limits`; its distance is left as it is. Yaw is not wrapped. A turn that is not finite leaves it as it is. */
 export function orbitBy(
   camera: Camera3d,
   deltaYaw: number,
   deltaPitch: number,
-  limits?: Partial<OrbitLimits>,
+  limits: Partial<OrbitLimits> = {},
 ): Camera3d {
-  return heldFinite(camera, clampCamera(
-    { ...camera, yaw: camera.yaw + deltaYaw, pitch: camera.pitch + deltaPitch },
-    limits,
-  ));
+  const turned = { ...camera, yaw: camera.yaw + deltaYaw, pitch: camera.pitch + deltaPitch };
+  // Checked before the clamp, which would turn an infinite pitch into a limit.
+  if (heldFinite(camera, turned) === camera) return camera;
+  return { ...turned, pitch: pitchIn(turned.pitch, limits) };
 }
 
-/** The camera with its distance multiplied by `factor`, held inside `limits`.
- *  A `NaN` factor leaves it as it is. */
-export function dollyBy(camera: Camera3d, factor: number, limits?: Partial<OrbitLimits>): Camera3d {
-  return heldFinite(camera, clampCamera({ ...camera, distance: camera.distance * factor }, limits));
+/** The camera with its distance multiplied by `factor`, held inside `limits`; its pitch is left as it is.
+ *  A factor that is `NaN` or carries the distance past the double range leaves it as it is. */
+export function dollyBy(camera: Camera3d, factor: number, limits: Partial<OrbitLimits> = {}): Camera3d {
+  const dollied = { ...camera, distance: camera.distance * factor };
+  if (heldFinite(camera, dollied) === camera) return camera;
+  return { ...dollied, distance: distanceIn(dollied.distance, limits) };
 }
 
 /**
