@@ -4,6 +4,42 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: tightening types over scour's runtime checks (2026-12-08)
+
+Mike's words (2026-12-08): "i'm reviewing the results of all of these skulkr fixes, and at least in the other repo, it
+made a lot of correctness-oriented fixes with runtime checks that slow things down. in a lot of these cases, we could
+have just tightened the type system instead. skulkr's brief has been updated; can you take a look at it and then go
+through the existing codebase and identify things to roll back that are slowing down runtime perf and don't fit with
+the new approach" / "we want to be a little more strict than it says, because we're an engine: we DO need to protect
+against weird-but-valid input cases, although we can narrow the definition of valid to meet that" / "actually let's
+take a rough count of how often those runtime checks would still apply. if we're sacrificing like 30% performance for
+them, then i don't think it's worth the dev ergonomics" / "let's tighten the types in places where it makes sense".
+
+**Rules settled (2026-12-08):** a value weasel's declared types accept is valid input, however unusual, and must work;
+a value weasel shouldn't accept is refused by a narrower type, not a runtime check; runtime validation stays only where
+untrusted input enters (parsing, loading, pasted data, snapshots). Numeric-range checks (finite, integer, positive)
+stay: TypeScript can't express them without branded types, which cost callers more than the checks cost.
+skulkr's weasel briefs say this as of skulkr `5aeb40f`.
+
+**The count (read from diffs, not measured):** commits with a `Defect:` trailer added 886 defensive check lines; 162 in
+hot-path packages; ~15 run per element or per frame (`cullDrawCommands`' NaN check, `paintKey`'s finite width, the
+constraint solver's finite checks in `geom/src/constraints/points.ts`, clock sync's `Number.isFinite(timestamp)`).
+Estimated cost under 1% of a frame, unlike blits, whose checks sat in per-sample math. Not benchmarked: the test would
+be a branch stripping those ~15, benched against `main` on one fleet node. Mike hasn't asked for it.
+
+**Running:** an agent tightens types in `.worktrees/tighten-types` (branch `tighten-types`, off `b41d059367`) over 375
+shape checks scour added (`typeof`, `Array.isArray`, `instanceof`, outside entry points). Candidate list and its
+per-decision log are in this session's job scratch (`$CLAUDE_JOB_DIR/tmp/tighten-candidates.txt`,
+`tighten-progress.md`); the branch's commits are the durable record. It removes checks the types already guarantee,
+tightens loose types (changesets at `major` for a tightened published type), keeps union narrowing and entry-point
+validation, and ends on a green `test:fleet`. **Next:** review its report (borderline keeps, every tightened published
+type), then batch and land it the usual way. If its report never arrives, read `git log main..tighten-types` and pick
+up from the next package not committed.
+
+**Fixed along the way:** onto `b773f8b` reinstalls a node tree when a nested `node_modules` its lockfile installs is
+missing (a tree lost `packages/forge/node_modules` and failed forge's typecheck against the root's `@babel/parser` 7).
+`prune-tests-2` landed (`00e08cc4ad`).
+
 ## Landed, calls not yet acknowledged: selection outline speed, SVG tspan fixes (2026-12-07)
 
 Mike's asks (2026-12-07): blits `passAt` fix + release and the three SVG-import tspan entries; "weaseldraw
