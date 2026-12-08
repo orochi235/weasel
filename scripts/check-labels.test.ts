@@ -70,6 +70,6 @@ describe('offenders', () => {
   });
 
   it('reports the line the rule starts on', () => {
-    expect(offenders(file('.a { color: red; }\n\n.b {\n  text-transform: none;\n  letter-spacing: 0;\n}'))[0]).toMatchObject({ line: 3 });
+    expect(offenders(file('.a { color: red; }\n\n.b {\n  text-transform: lowercase;\n  letter-spacing: 0;\n}'))[0]).toMatchObject({ line: 3 });
   });
 });
