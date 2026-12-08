@@ -16,3 +16,10 @@ describe('the builders’ own arguments', () => {
     expect(pref.group('View', {}, { name: 'Other' } as object).name).toBe('View');
   });
 });
+
+describe('an enum option given as its value alone', () => {
+  it('is labeled with its first letter raised, a letter outside the basic plane included', () => {
+    expect(pref.enum('Mode', 'fast', ['fast']).options[0]!.label).toBe('Fast');
+    expect(pref.enum('Script', '𐐨x', ['𐐨x']).options[0]!.label).toBe('𐐀x');
+  });
+});

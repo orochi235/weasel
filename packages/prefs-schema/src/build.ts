@@ -17,7 +17,12 @@ export type PrefLeafRest<L> = Partial<Omit<L, 'kind' | 'name' | 'default'>>;
 const leaf = <L extends PrefLeaf>(kind: L['kind'], name: string, def: unknown, rest: object | undefined, own: object = {}): L =>
   Object.assign({ kind, name, description: '', default: def }, rest, { kind, name, default: def }, own) as L;
 
-const labeled = (value: string): string => (value === '' ? value : value[0]!.toUpperCase() + value.slice(1));
+const labeled = (value: string): string => {
+  const first = value.codePointAt(0);
+  if (first === undefined) return value;
+  const letter = String.fromCodePoint(first);
+  return letter.toUpperCase() + value.slice(letter.length);
+};
 
 /**
  * Builders for a preferences schema, each returning what the literal would
