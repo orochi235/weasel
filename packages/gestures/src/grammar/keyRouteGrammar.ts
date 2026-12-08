@@ -24,12 +24,14 @@ export interface ParsedKeyRoute {
 }
 
 /** Parse the `arg` slot of a `keyDown` / `keyUp` route. Throws on an empty
- *  key, an unrecognized optional modifier, or a repeated one. */
+ *  key, the `*` wildcard (the asterisk key is `Asterisk`), an unrecognized
+ *  optional modifier, or a repeated one. */
 export function parseKeyRoute(input: string): ParsedKeyRoute {
   // A leading '?' is the question-mark key; the modifiers follow it.
   const key = input.startsWith('?') ? '?' : input.split('?')[0]!;
   const rest = input.slice(key.length);
   if (!key) throw new Error(`invalid key route (empty key): ${input}`);
+  if (key === '*') throw new Error(`invalid key route ("*" is any key, which needs no key route; the asterisk key is "Asterisk"): ${input}`);
   if (rest !== '' && !rest.startsWith('?')) throw new Error(`invalid key route (expected "?" after the key): ${input}`);
   const mods = rest === '' ? [] : rest.slice(1).split('?');
   const seen = new Set<string>();

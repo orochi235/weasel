@@ -110,7 +110,7 @@ describe('formatRoute and parseRoute', () => {
 });
 
 describe('key routes', () => {
-  const key = fc.oneof(fc.constant('?'), charsOf('aZ1 )(+=*я', 4).filter((s) => !s.includes('?')));
+  const key = fc.oneof(fc.constant('?'), charsOf('aZ1 )(+=*я', 4).filter((s) => !s.includes('?') && s !== '*'));
   const optional = fc.shuffledSubarray([...VALID_MOD_NAMES] as OptionalMod[]);
 
   it('parse back from their canonical form', () => {

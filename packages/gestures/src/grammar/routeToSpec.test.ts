@@ -125,6 +125,7 @@ describe('routeToSpec', () => {
   it('rejects routes no GestureSpec can express', () => {
     expect(() => spec('[*:*] keyUp(a)')).toThrow(/keyUp/);
     expect(() => spec('[*:*] keyDown')).toThrow(/key/);
+    expect(() => spec('[*:*] keyDown(*?shift)')).toThrow(/Asterisk/);
     expect(() => spec('[*:*] multiTouchTap')).toThrow(/fingers/);
   });
 
