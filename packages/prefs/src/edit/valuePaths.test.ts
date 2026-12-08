@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefLeaf, PrefSection } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { moveNodes, nodeAt, removeNodes, renameKey } from './schemaEdit';
 import { valuePathOf, valuePathsAt } from './valuePaths';
 
@@ -73,5 +73,40 @@ describe('a row that holds no value', () => {
   it('takes no alias of a value under its key along when it is removed or renamed', () => {
     expect(nodeAt(removeNodes(root, ['data']), 'shown')).toBe(root.members.shown);
     expect(nodeAt(renameKey(root, 'data', 'heading'), 'shown')).toBe(root.members.shown);
+  });
+});
+
+describe('a field selector', () => {
+  const mode = { kind: 'enum', name: 'Mode', description: '', default: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } as PrefLeaf;
+  const target = {
+    kind: 'field', name: 'Target', description: '', default: 'width',
+    auto: { value: 'width' },
+    scopes: [{ selector: 'mode', overrides: { b: 'width' } }],
+    defaultScope: { $by: 'mode', $in: { b: 'width' }, $else: 'width' },
+  } as unknown as PrefLeaf;
+  const root: PrefSection = { name: 'R', members: { width: num('Width'), mode, target } };
+
+  it('follows a renamed target in its auto value and the values it splits into, as in its default', () => {
+    const t = nodeAt(renameKey(root, 'width', 'strokeWidth'), 'target') as unknown as Record<string, unknown>;
+    expect(t.default).toBe('strokeWidth');
+    expect(t.auto).toEqual({ value: 'strokeWidth' });
+    expect(t.scopes).toEqual([{ selector: 'mode', overrides: { b: 'strokeWidth' } }]);
+    expect(t.defaultScope).toEqual({ $by: 'mode', $in: { b: 'strokeWidth' }, $else: 'strokeWidth' });
+  });
+});
+
+describe('a section moved where one of its integer-keyed fields is re-keyed', () => {
+  it('rewrites each path to its own field, not the field that enumerates in its place', () => {
+    const obj = (children: object): PrefLeaf => ({ kind: 'object', name: 'O', description: '', default: {}, children } as unknown as PrefLeaf);
+    const root: PrefGroup = { name: 'R', children: {
+      source: obj({ sec: { name: 'S', members: { 1: num('One'), 2: num('Two') } } }),
+      target: obj({ 1: num('Other') }),
+      one: num('W1', { showIf: { path: 'source.1', is: 1 } }),
+      two: num('W2', { showIf: { path: 'source.2', is: 1 } }),
+    } };
+    const { root: next, paths } = moveNodes(root, ['source/sec'], { parentPath: 'target', index: 1 });
+    expect(Object.keys((nodeAt(next, paths[0]!) as PrefSection).members).sort()).toEqual(['12', '2']);
+    expect((nodeAt(next, 'one') as PrefLeaf).showIf).toEqual({ path: 'target.12', is: 1 });
+    expect((nodeAt(next, 'two') as PrefLeaf).showIf).toEqual({ path: 'target.2', is: 1 });
   });
 });

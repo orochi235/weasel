@@ -1208,6 +1208,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## ui, prefs, and theme
 
+- 2026-12-07 (my call, scour fix 370): a prefs schema key is any JavaScript identifier, in any script (`颜色`,
+  `цвет`), not only an ASCII one, so the schema editor makes a key from a name written in a non-Latin script and
+  takes one typed. Keeping keys ASCII would leave such a name with no key made from it.
 - 2026-12-07 (my call, scour fix 355): where two owners' switches pass through one leaf, the nearer owner decides what
   in it stays live: its own switch is spared even where the outer owner's condition does not read it, and the rest of
   it stays disabled, the outer owner's switch included. Sparing only what every owner on the chain reads, which the

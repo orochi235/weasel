@@ -104,4 +104,16 @@ describe('a schema as an asset set of one', () => {
     expect(catalogIn(next)).toBe(sorted);
     expect(schemaOf(next)).toBe(edited);
   });
+
+  it('reads a submission kept beside a catalog before a unit named its places `places` as one sent now', () => {
+    const codec = oneAssetCodec<PrefGroup>(TYPES);
+    const unit = (places: number) => ({ suffix: 'pt', scale: 1, places });
+    const before = setAttribute(BASE, 'view/grid', 'unit', unit(3));
+    const sentSchema = setAttribute(before, 'view/grid', 'name', 'Grid');
+    const packed = JSON.stringify(codec.packSent(asAssetSet(sentSchema), asAssetSet(before))).replaceAll('"places"', '"precision"');
+    const envelope = { [LONE_SCHEMA_ID]: JSON.parse(packed) };
+    // The host took the submission, then changed the unit the reader never touched.
+    const base = asAssetSet(setAttribute(sentSchema, 'view/grid', 'unit', unit(4)));
+    expect(codec.afterTaken(asAssetSet(sentSchema), envelope, base, asAssetSet(before))).toBe(base);
+  });
 });

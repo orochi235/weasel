@@ -97,9 +97,14 @@ describe('moveInAsset', () => {
     expect(assetOf(moved.assetSet, 'code')).toBe(assetOf(start, 'code'));
   });
 
-  it('keeps a pointer to an alias in the dialog that a move into an object left dead', () => {
+  it('refuses moving a setting the dialog aliases into an object, and keeps a pointer to the alias through a move elsewhere', () => {
     const dialog: PrefGroup = { ...SETTINGS, children: { ...SETTINGS.children, mirror: pointer('view.grid'), box: box('Box', {}) } };
-    const next = moveInAsset(assetSetOf(dialog, { mirror: pointer('mirror') }), 'settings', ['view/grid'], { parentPath: 'box', index: 0 }).assetSet;
+    const start = assetSetOf(dialog, { mirror: pointer('mirror') });
+    const before = structuredClone(start);
+    expect(() => moveInAsset(start, 'settings', ['view/grid'], { parentPath: 'box', index: 0 })).toThrow(/"mirror" is an alias of what moves/);
+    expect(start).toEqual(before);
+    const next = moveInAsset(start, 'settings', ['view/grid'], { parentPath: null, index: 0 }).assetSet;
+    expect(((assetOf(next, 'settings')!.root as PrefGroup).children.mirror as PrefAlias).of).toBe('grid');
     expect(ofAt(next, 'mirror')).toBe('mirror');
   });
 

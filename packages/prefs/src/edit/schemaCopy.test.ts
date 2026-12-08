@@ -106,10 +106,10 @@ describe('the key a copied leaf takes', () => {
     }
   });
 
-  it('is numbered where a value leaf already there would hold its value inside it', () => {
+  it('keeps its key beside a value leaf whose dotted key it would lead, as a label holds no value', () => {
     const label = { kind: 'label', name: 'Stroke', description: '', default: undefined } as PrefLeaf;
     const root: PrefGroup = { name: 'R', children: { a: box({ 'stroke.width': num('Width') }), b: box({ stroke: label }) } };
-    expect(copyNodes(root, ['b/stroke'], { parentPath: 'a', index: 0 }).paths).toEqual(['a/stroke2']);
+    expect(copyNodes(root, ['b/stroke'], { parentPath: 'a', index: 0 }).paths).toEqual(['a/stroke']);
   });
 });
 
@@ -157,5 +157,14 @@ describe('a copied group\'s paths to its own settings', () => {
     expect(nodeAt(next, 'g2/size')).toMatchObject({ showIf: { path: 'g2.on' } });
     expect(nodeAt(next, 'g2/far')).toMatchObject({ showIf: { path: 'h.on' } });
     expect(nodeAt(next, 'g')).toBe(root.children.g);
+  });
+});
+
+describe('a key a host wrote that the editor would refuse', () => {
+  const tree: PrefGroup = { name: 'R', children: { g: { name: 'G', children: { 'line-width': num('Line width') } }, h: { name: 'H', children: {} } } };
+
+  it('is made into one it takes for an alias or a copy set down elsewhere', () => {
+    expect(aliasNodes(tree, ['g/line-width'], { parentPath: 'h', index: 0 }).paths).toEqual(['h/lineWidth']);
+    expect(copyNodes(tree, ['g/line-width'], { parentPath: 'h', index: 0 }).paths).toEqual(['h/lineWidth']);
   });
 });

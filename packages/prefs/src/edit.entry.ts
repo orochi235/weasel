@@ -47,6 +47,7 @@ export {
 export {
   holdsPages, isLoose, looseKeys, looseTarget, mayUnplace, placedOnly, schemaTarget, topLevelAllows,
 } from './edit/loose';
+export { moveProblem } from './edit/moveRules';
 export { trackOrigins, type NodeOrigins } from './edit/nodeOrigins';
 export { asAssetSet, catalogIn, LONE_SCHEMA_ID, oneAssetCodec, sameSchema, schemaOf } from './edit/oneAsset';
 export { deadAliases, drawnLeaf, aliasAttributes, aliasTargetIn } from './edit/aliases';

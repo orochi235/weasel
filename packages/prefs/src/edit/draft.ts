@@ -54,11 +54,13 @@ export interface StoredSteps {
 export const STEPS_KEPT = 20;
 
 /** Stands for an attribute that holds code: where the source schema keeps the same value. */
-const FROM = '$from';
+export const FROM = '$from';
 /** Stands for {@link STUB}, which no source holds. */
 const NEW = '$stub';
 /** Stands for a number JSON has no word for. */
 const NUM = '$num';
+/** Stands for a bigint, which JSON cannot write. */
+const BIG = '$bigint';
 
 /** Stands for a leaf made from a registered type: the type's name, beside what the leaf sets over it. */
 const TYPE = '$type';
@@ -66,7 +68,7 @@ const TYPE = '$type';
 const UNSET = '$unset';
 /** Wraps a plain object that holds one of these keys itself, so it reads back as data and not as a marker. */
 const DATA = '$data';
-const MARKERS: readonly string[] = [FROM, NEW, NUM, TYPE, UNSET, DATA];
+const MARKERS: readonly string[] = [FROM, NEW, NUM, BIG, TYPE, UNSET, DATA];
 
 /** Where the source keeps a value: a node's path, then the attribute, then the keys down into it. */
 type Origin = readonly [path: string | null, ...keys: string[]];
@@ -109,6 +111,7 @@ function pack(value: unknown, origins: Map<unknown, Origin>, at: Origin | null):
     return origin ? { [FROM]: origin } : undefined;
   }
   if (typeof value === 'number' && !Number.isFinite(value)) return { [NUM]: String(value) };
+  if (typeof value === 'bigint') return { [BIG]: String(value) };
   if (Array.isArray(value)) return value.map((v) => pack(v, origins, null));
   if (isPlainObject(value)) {
     return escaped(Object.fromEntries(Object.entries(value).map(([k, v]) => [k, pack(v, origins, null)])));
@@ -181,6 +184,7 @@ function unpack(value: unknown, source: SchemaRoot, types: PrefTypes): unknown {
   if (!isPlainObject(value)) return value;
   if (Object.hasOwn(value, DATA)) return unpackFields(value[DATA], source, types);
   if (Object.hasOwn(value, NUM)) return Number(value[NUM]);
+  if (Object.hasOwn(value, BIG)) return BigInt(value[BIG] as string);
   if (Object.hasOwn(value, NEW)) return STUB;
   if (Object.hasOwn(value, FROM)) {
     const [path, ...keys] = value[FROM] as Origin;

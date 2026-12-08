@@ -93,7 +93,9 @@ export function PrefSchemaEditor<S extends PrefGroup | PrefSection = PrefGroup>(
   const listed = useEditorActions(rest.actions) !== null;
   const [ownCatalog, setOwnCatalog] = useState(actionCatalog ?? NO_CATALOG);
   const catalog = listed ? actionCatalog ?? ownCatalog : undefined;
-  const [firstCatalog] = useState(catalog);
+  // The baseline's catalog is the first one there is: the actions can arrive after the editor mounts.
+  const [firstCatalog, setFirstCatalog] = useState(catalog);
+  if (firstCatalog === undefined && catalog !== undefined) setFirstCatalog(catalog);
   const assetSet = useMemo(() => asAssetSet(schema, catalog), [schema, catalog]);
   const base = useMemo(() => original && asAssetSet(original, firstCatalog), [original, firstCatalog]);
   const change = (next: AssetSet) => {

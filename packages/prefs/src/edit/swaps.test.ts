@@ -28,4 +28,13 @@ describe('mapSwaps', () => {
     mapSwaps(stacks, (doc: Doc) => doc.n);
     expect(stacks.undoStack[0]!.forwardOps[0]!.args).toEqual({ before: a, after: b });
   });
+
+  it('puts the steps of a saved branch through the function too', () => {
+    const branched = { ...stacks, branches: [{ at: 1, entries: stacks.redoStack }] };
+    const mapped = mapSwaps(branched, (doc: Doc) => doc.n);
+    expect(mapped.branches!.map((br) => br.entries.map((e) => [e.forwardOps[0]!.args, e.baseOps[0]!.args]))).toEqual([
+      [[{ before: 1, after: 2 }, { before: 1, after: 2 }]],
+    ]);
+    expect(mapped.branches![0]!.at).toBe(1);
+  });
 });

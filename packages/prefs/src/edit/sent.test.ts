@@ -39,3 +39,25 @@ describe('a submission the source has taken', () => {
     expect(encodingAt(next, 'snapping')).toBe(encodingAt(taken, 'snap'));
   });
 });
+
+describe('a submission holding a bigint default', () => {
+  it('is packed and taken back with the same default', () => {
+    const big = setAttribute(SOURCE, 'cut', 'default', 0n);
+    const sent = packSent(big, SOURCE);
+    const edited = setAttribute(big, 'snap', 'name', 'Snap to grid');
+    expect(nodeAt(afterTaken(edited, sent, big), 'cut')).toMatchObject({ default: 0n });
+  });
+});
+
+describe('a leaf renamed before the submission and again after it', () => {
+  it('keeps its code once the source takes the first rename', () => {
+    const made = (key: string): PrefGroup => ({ ...SOURCE, children: { cut: SOURCE.children.cut!, [key]: { ...SOURCE.children.snap!, encoding: { read: (v: unknown) => !!v, write: (on: boolean) => on } } as PrefLeaf } });
+    const before = made('snap');
+    const submitted = renameKey(before, 'snap', 'snapping');
+    const later = renameKey(submitted, 'snapping', 'snapToGrid');
+    const taken = made('snapping');
+    const next = afterTaken(later, packSent(submitted, before), taken, undefined, before);
+    const encodingAt = (root: PrefGroup, path: string) => (nodeAt(root, path) as { encoding?: unknown }).encoding;
+    expect(encodingAt(next, 'snapToGrid')).toBe(encodingAt(taken, 'snapping'));
+  });
+});

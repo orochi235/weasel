@@ -18,12 +18,20 @@ const pad = (depth: number) => '  '.repeat(depth);
 const isScalar = (v: unknown) => v === null || ['string', 'number', 'bigint', 'boolean', 'undefined'].includes(typeof v);
 const isPlain = isPlainObject;
 
-/** Whether `v` is or holds something a literal cannot carry: a function, or a non-plain object. */
+/** Whether `v` is or holds something a literal cannot carry: a function, a symbol, or a non-plain object. */
 export function containsCode(v: unknown): boolean {
-  if (typeof v === 'function') return true;
-  if (Array.isArray(v)) return v.some(containsCode);
-  if (v !== null && typeof v === 'object') return !isPlain(v) || Object.values(v).some(containsCode);
-  return false;
+  return holdsCode(v, new Set());
+}
+
+/** {@link containsCode}, `within` the objects enclosing `v`: one that holds itself has no literal either. */
+function holdsCode(v: unknown, within: Set<object>): boolean {
+  if (typeof v === 'function' || typeof v === 'symbol') return true;
+  if (v === null || typeof v !== 'object') return false;
+  if (within.has(v) || (!Array.isArray(v) && !isPlain(v))) return true;
+  within.add(v);
+  const found = (Array.isArray(v) ? v : Object.values(v)).some((x) => holdsCode(x, within));
+  within.delete(v);
+  return found;
 }
 
 function quote(s: string): string {
@@ -37,7 +45,7 @@ function printKey(k: string): string {
 }
 
 function printInline(v: Record<string, unknown>): string {
-  const parts = Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${printKey(k)}: ${printValue(x, 0)}`);
+  const parts = Object.entries(v).map(([k, x]) => `${printKey(k)}: ${printValue(x, 0)}`);
   return parts.length ? `{ ${parts.join(', ')} }` : '{}';
 }
 
@@ -67,7 +75,7 @@ export function printValue(v: unknown, depth = 0): string {
   if (Object.is(v, -0)) return '-0';
   if (isScalar(v)) return String(v);
   if (Array.isArray(v)) return printArray(v, depth);
-  const entries = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== undefined);
+  const entries = Object.entries(v as Record<string, unknown>);
   if (entries.length === 0) return '{}';
   const rows = entries.map(([k, x]) => `${pad(depth + 1)}${printKey(k)}: ${printValue(x, depth + 1)},`);
   return `{\n${rows.join('\n')}\n${pad(depth)}}`;
@@ -86,6 +94,16 @@ export function overridesOf(leaf: PrefLeaf, type: PrefLeaf): Record<string, unkn
   return out;
 }
 
+/** Words a key may be but a variable may not, in strict code: `default` is a fine property and no name. */
+const RESERVED_WORDS = new Set((
+  'arguments await break case catch class const continue debugger default delete do else enum eval export extends false '
+  + 'finally for function if implements import in instanceof interface let new null package private protected public '
+  + 'return static super switch this throw true try typeof var void while with yield'
+).split(' '));
+
+/** Whether a type's id can be written as the variable its reader imports it as. */
+const isBinding = (id: string): boolean => isValidKey(id) && !RESERVED_WORDS.has(id);
+
 /** The leaf a list or a map holds in `item`, which prints as a node of its own. */
 const isEntry = (node: SchemaNode, k: string, x: unknown): x is PrefLeaf =>
   k === 'item' && isPrefLeaf(node) && (node.kind === 'list' || node.kind === 'map') && isPlain(x);
@@ -96,7 +114,7 @@ function printNode(node: SchemaNode, depth: number, types: PrefTypes): string {
   const slot = ownSlotOf(node);
   // A leaf made from a registered type prints as the type's name and what it sets over it.
   const type = isPrefLeaf(node) ? findType(types, node.type) : undefined;
-  const named = type && isValidKey(type.type!) ? type.type! : undefined;
+  const named = type && isBinding(type.type!) ? type.type! : undefined;
   const attrs = named ? overridesOf(node as PrefLeaf, type!) : (node as unknown as Record<string, unknown>);
   // A group's description is optional, and an empty one says nothing; a leaf's is required.
   const bare = (k: string, x: unknown) => k === 'description' && x === '' && !isPrefLeaf(node);
@@ -191,9 +209,11 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
   // A destination an origin names is that node's, whichever node before it a path or a name would also match.
   const claimed = new Map<string, string>();
   const strayed = new Set<string>();
+  // A copy holds its original's object, so shares its origin; the original still at home keeps it.
+  const home = (origin: string): boolean => b.has(origin) && originOf?.(b.get(origin)!) === origin;
   for (const [p, node] of b) {
     const origin = originOf?.(node);
-    if (origin === undefined || origin === p || !a.has(origin)) continue;
+    if (origin === undefined || origin === p || !a.has(origin) || home(origin)) continue;
     strayed.add(p);
     if (!claimed.has(origin)) claimed.set(origin, p);
   }
@@ -205,14 +225,18 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
   const moved = new Map<string, string>();
   const reserved = new Set(claimed.values());
   for (const from of gone.sort((x, y) => keysOf(x).length - keysOf(y).length)) {
+    const own = claimed.get(from);
+    const mine = own !== undefined && added.has(own) ? own : undefined;
     const via = [...moved].find(([f]) => isUnder(from, f));
-    if (via) {
-      const to = via[1] + from.slice(via[0].length);
-      if (added.has(to)) { added.delete(to); pairs.push([from, to]); continue; }
+    // A node travels with its moved branch unless its own origin sends it elsewhere.
+    const carried = via && via[1] + from.slice(via[0].length);
+    if (carried !== undefined && added.has(carried) && (mine ?? carried) === carried && (carried === own || !reserved.has(carried))) {
+      added.delete(carried);
+      pairs.push([from, carried]);
+      continue;
     }
     const node = a.get(from)!;
-    const mine = claimed.get(from);
-    const to = (mine !== undefined && added.has(mine) ? mine : undefined)
+    const to = mine
       ?? [...added].find((p) => !reserved.has(p) && kindOf(b.get(p)!) === kindOf(node) && b.get(p)!.name === node.name);
     left.push([from, to]);
     if (to === undefined) continue;

@@ -2,9 +2,10 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, VERSION_RECORD } from '../index';
 import { branchUnder, childrenOf, joinPath, nodeAt, parentPath, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
-const KEY = /^[A-Za-z_$][\w$]*$/;
+const KEY = /^[\p{ID_Start}_$][\p{ID_Continue}$‌‍]*$/u;
 
-/** A key is one path segment, so it can hold no `.`; an identifier also prints bare in the exported literal. */
+/** A key is one path segment, so it can hold no `.`; it is an identifier, in any script, so it prints bare in the
+ *  exported literal. */
 export function isValidKey(key: string): boolean {
   return KEY.test(key);
 }
@@ -20,14 +21,22 @@ export function keyFor(parent: SchemaNode, node: SchemaNode, key: string): strin
   return key.includes('.') && !takesDottedKey(parent, node) ? key.replaceAll('.', '_') : key;
 }
 
-/** `name` as a camelCase key: `'Line width'` gives `'lineWidth'`, and an accented letter its base (`'Café'`, `'cafe'`).
- *  Empty when the name holds no letter or digit; prefixed with `_` when it would start with a digit. */
+/** `name` as a camelCase key: `'Line width'` gives `'lineWidth'`, an accented Latin letter its base (`'Café'`,
+ *  `'cafe'`), and a name in another script its own letters (`'Цвет линии'`, `'цветЛинии'`). Empty when the name holds
+ *  no letter or digit; prefixed with `_` when it would start with a digit. */
 export function keyFromName(name: string): string {
-  const words = name.normalize('NFD').replace(/\p{M}/gu, '').match(/[A-Za-z0-9]+/g) ?? [];
+  const bare = name.normalize('NFD').replace(/(?<=\p{Script=Latin})\p{M}+/gu, '').normalize('NFC');
+  const words = bare.match(/[\p{L}\p{Nl}\p{Nd}][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}]*/gu) ?? [];
   const key = words
     .map((w, i) => (i === 0 ? w.charAt(0).toLowerCase() + w.slice(1) : w.charAt(0).toUpperCase() + w.slice(1)))
     .join('');
   return undigit(key);
+}
+
+/** `key` as a key the editor would take: each step of it no key may be, such as a host's `line-width`, made into one
+ *  as {@link keyFromName} makes one of a name (`lineWidth`). */
+export function validKey(key: string): string {
+  return key.split('.').map((step) => (isValidKey(step) && step !== '__proto__' ? step : keyFromName(step) || 'key')).join('.');
 }
 
 /** `key` with `_` before a leading digit, which no key may start with. */
@@ -49,16 +58,18 @@ const nested = (inner: string, outer: string): string => `"${inner}" would hold 
 /** What {@link keysTakenAt} holds a key no node may take with: the stored version record's, at a preferences root. */
 const RESERVED: SchemaNode = { name: VERSION_RECORD, children: {} };
 
-const holdsValue = (node: SchemaNode): boolean => isPrefLeaf(node) && prefHoldsValue(node);
+/** Whether `node` keeps a value of its own, at the path its key names. */
+export const holdsValue = (node: SchemaNode): boolean => isPrefLeaf(node) && prefHoldsValue(node);
 
 /** The leaf key of `a` and `b` that names a path inside the other's value; `undefined` for neither. */
 const insideOf = (a: string, b: string): [inner: string, outer: string] | undefined =>
   (a.startsWith(`${b}.`) ? [a, b] : b.startsWith(`${a}.`) ? [b, a] : undefined);
 
 /** `key`, or `key` with the first number from 2 after its first step, so that no key of `kids` holds it and no leaf
- *  of `kids` holds a value inside it or around it: a free key for a leaf, as {@link uniqueKey} is for any node. */
-export function uniqueLeafKey(kids: ChildMap, key: string): string {
-  const free = (k: string): boolean => !Object.hasOwn(kids, k) && Object.entries(kids).every(([at, kid]) => !holdsValue(kid) || !insideOf(k, at));
+ *  of `kids` holds a value inside it or around it, where the leaf `holds` one too: a free key for a leaf, as
+ *  {@link uniqueKey} is for any node. */
+export function uniqueLeafKey(kids: ChildMap, key: string, holds = true): string {
+  const free = (k: string): boolean => !Object.hasOwn(kids, k) && (!holds || Object.entries(kids).every(([at, kid]) => !holdsValue(kid) || !insideOf(k, at)));
   if (free(key)) return key;
   const [head, ...rest] = key.split('.');
   let n = 2;
@@ -103,7 +114,7 @@ export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap, panel = fals
   if (!isPrefSection(node)) return node;
   const members = rekeyMembers(node.members, (key, kid, siblings) => {
     if (!isPrefLeaf(kid)) return [claimSectionKey(leafKeys, key, kid, panel, siblings), claimLeafKeys(kid, leafKeys, panel)];
-    const free = uniqueLeafKey({ ...leafKeys, ...siblings }, key);
+    const free = uniqueLeafKey({ ...leafKeys, ...siblings }, key, holdsValue(kid));
     setOwn(leafKeys, free, kid);
     return [free, kid];
   });
@@ -114,8 +125,9 @@ export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap, panel = fals
 /** Why `key` cannot join `kids`, in words for the person typing it; `null` when it can. `kids` is what
  *  {@link keysTakenAt} gives for where the node goes, and `self` the node being re-keyed, if one is: its key, whose
  *  slot it gives up, or the node itself, which cannot tell its slot from another holding the same object. `dotted`: see
- *  {@link takesDottedKey}; such a key may not name a path inside the value of a leaf holding one, nor around it. */
-export function keyProblem(kids: ChildMap, key: string, dotted = false, self?: string | SchemaNode): string | null {
+ *  {@link takesDottedKey}; such a key may not name a path inside the value of a leaf holding one, nor around it, where
+ *  the node it keys `holds` a value too. */
+export function keyProblem(kids: ChildMap, key: string, dotted = false, self?: string | SchemaNode, holds = true): string | null {
   const parts = dotted ? key.split('.') : [key];
   if (!parts.every(isValidKey)) {
     return `"${key}" is not a valid key: use letters, digits, _ or $, not starting with a digit${dotted ? ', with . between the steps of a path' : ''}.`;
@@ -125,7 +137,7 @@ export function keyProblem(kids: ChildMap, key: string, dotted = false, self?: s
   if (!dotted) return null;
   for (const [k, kid] of Object.entries(kids)) {
     const own = typeof self === 'string' ? k === self : kid === self;
-    const pair = !own && holdsValue(kid) ? insideOf(key, k) : undefined;
+    const pair = holds && !own && holdsValue(kid) ? insideOf(key, k) : undefined;
     if (pair) return nested(...pair);
   }
   return null;
@@ -219,7 +231,7 @@ export function checkMemberKeys(node: SchemaNode, key: string, leafKeys: ChildMa
   if (panel) setOwn(scope, key, node);
   const walk = (section: SchemaNode): void => {
     for (const [k, kid] of Object.entries(childrenOf(section) ?? {})) {
-      if (isPrefLeaf(kid)) checkKey(scope, k, true);
+      if (isPrefLeaf(kid)) checkKey(scope, k, true, undefined, holdsValue(kid));
       else if (panel && isPrefLeaf(getOwn(scope, k) ?? kid)) throw new Error(`schemaEdit: ${taken(k)}`);
       if (isPrefLeaf(kid) || panel) setOwn(scope, k, kid);
       if (isPrefSection(kid)) walk(kid);
@@ -228,7 +240,7 @@ export function checkMemberKeys(node: SchemaNode, key: string, leafKeys: ChildMa
   walk(node);
 }
 
-export function checkKey(kids: ChildMap, key: string, dotted: boolean, self?: string | SchemaNode): void {
-  const problem = keyProblem(kids, key, dotted, self);
+export function checkKey(kids: ChildMap, key: string, dotted: boolean, self?: string | SchemaNode, holds = true): void {
+  const problem = keyProblem(kids, key, dotted, self, holds);
   if (problem) throw new Error(`schemaEdit: ${problem}`);
 }

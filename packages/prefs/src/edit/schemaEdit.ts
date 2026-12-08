@@ -1,6 +1,7 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { isPrefLeaf, type PrefAlias } from '../index';
-import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueLeafKey } from './schemaKeys';
+import { isPrefLeaf } from '../index';
+import { aliasesOf, moveProblem, orderProblem } from './moveRules';
+import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueLeafKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, isUnder, joinPath, keyOf, nodeAt, outermost, parentPath,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -14,6 +15,7 @@ export {
 export { isValidKey, keyClashes, keyFromName, keyProblem, keysTakenAt, takesDottedKey, undigit, uniqueKey } from './schemaKeys';
 export { heldValuePaths, rebaseValuePaths, valueMoves, valuePathOf, valuePathsAt, type ValueMove } from './valuePaths';
 export { aliasNodes, aliasOf, canAlias, copyNodes, VALUE_LINKS, type LinkRule } from './schemaCopy';
+export { moveProblem } from './moveRules';
 
 /** `root` with `node` under `parent` (`null` is the root) at `key`, at `index` or last. Throws where `node` cannot nest,
  *  or it or a member of it would take a key the scope it joins holds. */
@@ -21,7 +23,7 @@ export function addNode<R extends SchemaRoot>(root: R, parent: string | null, ke
   const host = nodeAt(root, parent);
   checkFits(host, node);
   return editChildren(root, parent, (kids) => {
-    checkKey(keysTakenAt(root, parent, isPrefLeaf(node)), key, !!host && takesDottedKey(host, node));
+    checkKey(keysTakenAt(root, parent, isPrefLeaf(node)), key, !!host && takesDottedKey(host, node), undefined, holdsValue(node));
     checkMemberKeys(node, key, keysTakenAt(root, parent, true), panelScopeAt(root, parent));
     return insertAt(kids, [[key, node]], index ?? Object.keys(kids).length);
   });
@@ -34,20 +36,6 @@ export function removeNode<R extends SchemaRoot>(root: R, path: string): R {
     const { [key]: _gone, ...rest } = kids;
     return rest;
   });
-}
-
-/** The tree paths of the aliases showing a value at or beneath one of `values`; at one only, where it is `exact`. */
-function aliasesOf(root: SchemaRoot, values: ReadonlyArray<readonly [path: string, exact: boolean]>): string[] {
-  const out: string[] = [];
-  const walk = (node: SchemaNode, path: string | null): void => {
-    if (path !== null && isPrefLeaf(node) && node.kind === 'alias') {
-      const of = (node as PrefAlias).of;
-      if (values.some(([v, exact]) => of === v || (!exact && of.startsWith(`${v}.`)))) out.push(path);
-    }
-    for (const [key, kid] of Object.entries(childrenOf(node) ?? {})) walk(kid, joinPath(path, key));
-  };
-  walk(root, null);
-  return out;
 }
 
 /**
@@ -70,7 +58,8 @@ export function removeNodes<R extends SchemaRoot>(root: R, paths: readonly strin
 /** `root` with the node at `path` keyed `next`, and every value path that named it rebased. */
 export function renameKey<R extends SchemaRoot>(root: R, path: string, next: string): R {
   const renamed = rekeyed(root, path, next);
-  return renamed === root ? root : rebaseValuePaths(renamed, valueMoves(root, path, renamed, joinPath(parentPath(path), next)), root);
+  const to = joinPath(parentPath(path), next);
+  return renamed === root ? root : rebaseValuePaths(renamed, valueMoves(root, path, renamed, to), root, [[path, to]]);
 }
 
 /** `root` with the node at `path` under the key `next`, where it sat; no value path held anywhere follows it. */
@@ -80,7 +69,7 @@ export function rekeyed<R extends SchemaRoot>(root: R, path: string, next: strin
   const host = nodeAt(root, parentPath(path));
   const node = nodeAt(root, path);
   return editChildren(root, parentPath(path), (kids) => {
-    checkKey(keysTakenAt(root, parentPath(path), !!node && isPrefLeaf(node)), next, !!host && !!node && takesDottedKey(host, node), key);
+    checkKey(keysTakenAt(root, parentPath(path), !!node && isPrefLeaf(node)), next, !!host && !!node && takesDottedKey(host, node), key, !node || holdsValue(node));
     return Object.fromEntries(Object.entries(kids).map(([k, v]) => [k === key ? next : k, v]));
   });
 }
@@ -115,17 +104,22 @@ export function setAttribute<R extends SchemaRoot>(root: R, path: string | null,
  * moved path travels with it. A moved key that collides with one {@link keysTakenAt} gives for the target parent is
  * renamed with {@link uniqueKey}. Returns the
  * tree, `root` itself when nothing ends up anywhere new, and each moved node's old path in `from` beside its new
- * one in `paths`.
+ * one in `paths`. Throws where {@link moveProblem} refuses the move: it would leave an alias showing nothing, or put
+ * keys in an order no object keeps.
  */
 export function moveNodes<R extends SchemaRoot>(
   root: R, paths: readonly string[], target: SchemaTarget,
 ): { root: R; from: string[]; paths: string[] } {
+  const problem = moveProblem(root, paths, target);
+  if (problem !== null) throw new Error(`schemaEdit: ${problem}`);
   const moved = shiftNodes(root, paths, target);
   if (moved.root === root) return moved;
-  return { ...moved, root: rebaseValuePaths(moved.root, moved.from.flatMap((f, i) => valueMoves(root, f, moved.root, moved.paths[i]!)), root) };
+  const rows = moved.from.map((f, i) => [f, moved.paths[i]!] as const);
+  return { ...moved, root: rebaseValuePaths(moved.root, rows.flatMap(([f, t]) => valueMoves(root, f, moved.root, t)), root, rows) };
 }
 
-/** {@link moveNodes} as far as the tree goes: no value path held anywhere follows a moved node. */
+/** {@link moveNodes} as far as the tree goes: no value path held anywhere follows a moved node. Throws where the moved
+ *  keys would sit in an order no object keeps (see {@link orderProblem}). */
 export function shiftNodes<R extends SchemaRoot>(
   root: R, paths: readonly string[], target: SchemaTarget,
 ): { root: R; from: string[]; paths: string[] } {
@@ -155,13 +149,17 @@ export function shiftNodes<R extends SchemaRoot>(
     const leafKeys: ChildMap = { ...keysTakenAt(lifted, dest, true) };
     const panel = panelScopeAt(lifted, dest);
     const entries: Array<[string, SchemaNode]> = moving.map((m) => {
-      const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, keyFor(destNode, m.node, m.key)) : claimTopSectionKey(taken, leafKeys, m.key, m.node, panel);
+      const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, keyFor(destNode, m.node, m.key), holdsValue(m.node)) : claimTopSectionKey(taken, leafKeys, m.key, m.node, panel);
       const node = claimLeafKeys(m.node, leafKeys, panel);
       setOwn(taken, key, node);
       setOwn(leafKeys, key, node);
       out.push(joinPath(dest, key));
       return [key, node];
     });
+    const wanted = Object.keys(kids);
+    wanted.splice(Math.max(0, Math.min(target.index - shift, wanted.length)), 0, ...entries.map(([key]) => key));
+    const disorder = orderProblem(wanted);
+    if (disorder !== null) throw new Error(`schemaEdit: ${disorder}`);
     return insertAt(kids, entries, target.index - shift);
   });
   const from = moving.map((m) => m.path);

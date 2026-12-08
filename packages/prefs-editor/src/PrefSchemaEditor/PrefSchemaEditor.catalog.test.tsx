@@ -82,4 +82,15 @@ describe('PrefSchemaEditor: the catalog of actions', () => {
     renderWithIcons(<Live draftKey="old-draft" />);
     expect(within(screen.getByRole('tree', { name: 'Schema structure' })).getByText('Seen')).toBeTruthy();
   });
+
+  it('keeps an edit to the catalog in the draft when the actions arrive after the editor mounts', () => {
+    const view = renderWithIcons(<Live original={SCHEMA} draftKey="late-catalog" actions={undefined} />);
+    view.rerender(<Live original={SCHEMA} draftKey="late-catalog" />);
+    pickAction('edit/editCopy');
+    fireEvent.change(name(), { target: { value: 'Duplicate' } });
+    cleanup();
+    renderWithIcons(<Live original={SCHEMA} draftKey="late-catalog" />);
+    pickAction('edit/editCopy');
+    expect(name().value).toBe('Duplicate');
+  });
 });
