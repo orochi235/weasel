@@ -31,6 +31,7 @@ import { FitSizer } from './optionLabels';
 import { CollectionRows } from './collectionRows';
 import { InTrigger, renderOption, SelectSection } from './selectItem';
 import { useSelectKey } from './selectKey';
+import { useSelectOpen } from './selectOpen';
 
 export { SelectItem, SelectSection, type SelectItemProps, type SelectSectionProps } from './selectItem';
 import { MIXED_HINT } from '../Field/mixedHint';
@@ -149,6 +150,8 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
     tooltip,
     size,
     open,
+    defaultOpen,
+    onOpenChange,
     invalid,
     required,
     ...given
@@ -164,9 +167,12 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   const triggerRef = useObjectRef(ref);
   const [pressRef, onPress] = useTriggerPress();
   const { probe, pick } = useHeldPick(SelectStateContext, triggerRef);
+  // Disabled with no reason, React Aria takes the trigger out of reach but leaves an open list open and choosing.
+  const shut = held || racHeld.isDisabled === true;
   // Uncontrolled, the key is held here rather than by React Aria, whose closed trigger changes it from the keyboard
-  // whatever `isOpen` says; a held select then drops the change with the rest.
-  const { shownKey, onChange } = useSelectKey({ selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut: held, pick });
+  // whatever `isOpen` says; a shut select then drops the change with the rest.
+  const { shownKey, onChange } = useSelectKey({ selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut, pick });
+  const opened = useSelectOpen({ open, defaultOpen, onOpenChange, shut });
   const [nudge, setNudge] = useState(NO_NUDGE);
   const sized = useFieldSizeClass(size, className);
   // Named by nothing of its own, the select is named by its field, and so is its tooltip.
@@ -179,7 +185,8 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {...rest}
       {...racHeld}
       {...field}
-      {...(held ? { isOpen: false, onOpenChange: undefined } : open !== undefined ? { isOpen: open } : {})}
+      isOpen={opened.isOpen}
+      onOpenChange={opened.onOpenChange}
       selectedKey={mixed ? null : shownKey}
       // Only what a form's reset restores: React Aria otherwise restores the first key it was handed, none if mixed.
       defaultSelectedKey={defaultSelectedKey}
