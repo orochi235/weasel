@@ -156,6 +156,15 @@ export class GLTextureCache {
     this.pages.add(id);
   }
 
+  /** The page under `id`; `undefined`, warned, when an image holds the id, so a glyph patch never writes an image. */
+  private pageTexture(id: string): GpuTexture | undefined {
+    if (this.map.has(id) && !this.pages.has(id)) {
+      warnPageCollision(id);
+      return undefined;
+    }
+    return this.texture(id);
+  }
+
   private applyWrap(id: string, tex: GpuTexture, wrap: TextureWrap): void {
     this.gpu.setSampling(tex, { wrapS: wrap, wrapT: wrap });
     this.wraps.set(id, wrap);
@@ -168,9 +177,10 @@ export class GLTextureCache {
     this.keepPage(id, this.gpu.createTexture('r8', CLAMPED, { width, height, data }));
   }
 
-  /** Patch a rect of an existing R8 texture with tightly-packed w×h bytes. */
+  /** Patch a rect of an existing R8 page with tightly-packed w×h bytes. An image under `id` is left alone. */
   subImageR8(id: string, x: number, y: number, w: number, h: number, data: Uint8Array): void {
-    this.gpu.writeSubTexture(this.texture(id), x, y, w, h, data);
+    const tex = this.pageTexture(id);
+    if (tex) this.gpu.writeSubTexture(tex, x, y, w, h, data);
   }
 
   /** Create a texture from premultiplied RGBA bytes that are a color: a page
@@ -184,9 +194,10 @@ export class GLTextureCache {
     this.keepPage(id, tex);
   }
 
-  /** Patch a rect of an existing RGBA texture with tightly-packed w×h texels. */
+  /** Patch a rect of an existing RGBA page with tightly-packed w×h texels. An image under `id` is left alone. */
   subImageRGBA(id: string, x: number, y: number, w: number, h: number, data: Uint8Array): void {
-    const tex = this.texture(id);
+    const tex = this.pageTexture(id);
+    if (!tex) return;
     this.gpu.writeSubTexture(tex, x, y, w, h, data);
     this.gpu.generateMipmaps(tex);
   }
