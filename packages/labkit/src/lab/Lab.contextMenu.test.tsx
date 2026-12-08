@@ -63,6 +63,14 @@ describe('a lab’s context menus', () => {
     expect(lab?.mode).toBe('dark');
   });
 
+  it('draws the menu inside the lab’s themed root', async () => {
+    const { container } = await mount({ contextMenus: MENUS, mode: 'dark' });
+    await act(async () => {
+      fireEvent.contextMenu(stages(container)[0] as HTMLElement, { clientX: 10, clientY: 10 });
+    });
+    expect(container.querySelector('.lk-lab')?.contains(screen.getByRole('menu'))).toBe(true);
+  });
+
   it('keeps the browser’s own menu in a lab that declares none', async () => {
     const { container } = await mount();
     const host = stages(container)[0] as HTMLElement;

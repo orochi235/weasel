@@ -36,7 +36,9 @@ export function LabProviders({ store, commands, contextMenus, over, children }: 
         <LabCommandsContext.Provider value={commands}>
           <LabContext.Provider value={lab}>
             <LabMarkStoresContext.Provider value={markStores}>
-              <LabActions contextMenus={contextMenus}>{children}</LabActions>
+              <LabActions contextMenus={contextMenus} menuHost={false}>
+                {children}
+              </LabActions>
             </LabMarkStoresContext.Provider>
           </LabContext.Provider>
         </LabCommandsContext.Provider>

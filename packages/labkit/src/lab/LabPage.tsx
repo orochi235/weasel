@@ -1,5 +1,6 @@
 import { type ColorList, declaredAxisChoice, type Theme } from '@weasel-js/theme';
 import { ThemeProvider, useResolvedColorMode } from '@weasel-js/theme/react';
+import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { AnnotationOptions } from '../annotations/AnnotationOptions';
 import { LabFooterRegion } from '../chrome/LabChrome';
@@ -189,6 +190,8 @@ function LabContent({
   return (
     <>
       <UnreadableRecords />
+      {/* Inside the lab's root, so the menu portals into it and wears its theme. */}
+      <ContextMenuHost />
       {shortcuts && <LabShortcutSheet tools={chromeAll.tools} />}
       <PanelHostContext.Provider value={panelHosts}>
         <LabSurface bodyRef={bodyRef} contributions={chromeAll.all}>

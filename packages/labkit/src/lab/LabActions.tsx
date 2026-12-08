@@ -36,9 +36,13 @@ export function useInLabActions(): boolean {
  */
 export function LabActions({
   contextMenus,
+  menuHost = true,
   children,
 }: {
   contextMenus?: readonly MenuDef[];
+  /** Whether to draw the open context menu here. False for a lab, which draws it inside its themed root with
+   *  `<ContextMenuHost>`, so the menu wears the lab's theme. Default true. */
+  menuHost?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -46,7 +50,7 @@ export function LabActions({
       <ActionsProvider>
         <ActiveToolContextProvider>
           <LabKeys>
-            <LabContextMenus defs={contextMenus ?? NONE}>
+            <LabContextMenus defs={contextMenus ?? NONE} host={menuHost}>
               <LabActionsContext.Provider value={true}>{children}</LabActionsContext.Provider>
             </LabContextMenus>
           </LabKeys>
@@ -84,14 +88,22 @@ function LabKeys({ children }: { children: ReactNode }) {
   );
 }
 
-/** Declares the lab's context menus on its root's host and draws whichever one opens. */
-function LabContextMenus({ defs, children }: { defs: readonly MenuDef[]; children: ReactNode }) {
+/** Declares the lab's context menus on its root's host and, with `host`, draws whichever one opens. */
+function LabContextMenus({
+  defs,
+  host: drawn,
+  children,
+}: {
+  defs: readonly MenuDef[];
+  host: boolean;
+  children: ReactNode;
+}) {
   useMenus(defs);
   const host = useMenuHost();
   return (
     <LabContextMenusContext.Provider value={defs.length > 0 ? host : null}>
       {children}
-      <ContextMenuHost />
+      {drawn && <ContextMenuHost />}
     </LabContextMenusContext.Provider>
   );
 }
