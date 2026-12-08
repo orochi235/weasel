@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-Copying an export whose capture fails, in a browser that refuses the clipboard write, reports the capture's failure without also leaving an unhandled promise rejection.
+Copying an export whose capture fails no longer leaves an unhandled promise rejection when the browser refuses the clipboard write.
 
 <!-- entry: fix -->
