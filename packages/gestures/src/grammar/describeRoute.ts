@@ -89,6 +89,7 @@ function leftClause(target: string | undefined): string {
 }
 
 function phaseAtomParts({ channel, phase }: PhaseAtom): RouteDescriptionPart[] {
+  if (channel === '*' && phase === 'initial') return ['no tool is ', term('mid-gesture')];
   const subject = channel === '&' ? 'the tool'
     : channel === '*' ? 'any tool'
     : `the ${channel} tool`;
@@ -97,9 +98,14 @@ function phaseAtomParts({ channel, phase }: PhaseAtom): RouteDescriptionPart[] {
   return [`${subject} is in any phase`];
 }
 
+/** Whether an atom matches whatever state the tools are in: any phase of a channel other than the binding's own,
+ *  which a binding that belongs to no tool lacks. */
+const unrestricted = (a: PhaseAtom): boolean => a.phase === '*' && a.channel !== '&';
+
+/** The `, while …` clause of a description, or nothing for a phase list that never restricts the route. */
 function phasesParts(phases: readonly PhaseAtom[]): RouteDescriptionPart[] {
-  if (phases.length === 1) return phaseAtomParts(phases[0]);
-  const out: RouteDescriptionPart[] = [];
+  if (phases.some(unrestricted)) return [];
+  const out: RouteDescriptionPart[] = [', while '];
   phases.forEach((p, i) => {
     if (i > 0) out.push(' or ');
     out.push(...phaseAtomParts(p));
@@ -240,7 +246,7 @@ export function describeRouteParts(
     : '';
 
   const parts: RouteDescriptionPart[] = [];
-  const head = `fires when ${action}, while `;
+  const head = `fires when ${action}`;
   parts.push(capitalize ? head.charAt(0).toUpperCase() + head.slice(1) : head);
   parts.push(...phasesParts(parsed.phases));
   if (optClause) parts.push(optClause);

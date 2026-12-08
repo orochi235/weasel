@@ -141,3 +141,21 @@ describe('describeRoute — target forms', () => {
     expect(describeRoute(parseRoute('[initial] hover(leave) => kind:image'))).toContain('off an image');
   });
 });
+
+describe('describeRoute — phases', () => {
+  it('reads the any-tool idle phase as no tool mid-gesture, as the matcher does', () => {
+    expect(describeRoute(parseRoute('[*:initial] keyDown(Delete)'))).toBe(
+      'Fires when the user presses Delete, while no tool is mid-gesture.',
+    );
+    expect(describeRoute(parseRoute('[*:engaged] keyDown(Delete)'))).toBe(
+      'Fires when the user presses Delete, while any tool is mid-gesture.',
+    );
+  });
+
+  it('names no phase for a route that fires whatever the tools are doing', () => {
+    expect(describeRoute(parseRoute('[*:*] keyDown(Escape)'))).toBe('Fires when the user presses Escape.');
+    expect(describeRoute(parseRoute('[initial,rect:*] click'))).toBe('Fires when the user clicks anywhere.');
+    expect(describeRoute(parseRoute('[*:*] keyDown(z?shift)'))).toBe('Fires when the user presses z (Shift optional).');
+    expect(describeRoute(parseRoute('[*] click'))).toBe('Fires when the user clicks anywhere, while the tool is in any phase.');
+  });
+});
