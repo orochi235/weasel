@@ -158,16 +158,38 @@ function variantsJudged<T>() {
   };
 }
 
+/** What came of asking a variant: whether its gate passed, and the invocation options of each binding of it run. */
+interface Judged {
+  passed: boolean;
+  ran: unknown[];
+}
+
 /** The variants a walk has asked, shared by every pass one input is walked in, so none is asked twice. */
-export type WalkMemo = ReturnType<typeof variantsJudged<true>>;
+export type WalkMemo = ReturnType<typeof variantsJudged<Judged>>;
 
 /** A {@link WalkMemo} with nothing asked yet: one per input. */
 export function createWalkMemo(): WalkMemo {
-  return variantsJudged<true>();
+  return variantsJudged<Judged>();
 }
 
 const paramsOfMatch = (match: MatchResult): Record<string, unknown> | undefined =>
   resolveParams(bindingOptionsOf(match.binding)?.params);
+
+/** The binding options besides params that an ongoing action's `start` is handed or begins under. */
+function invocationOf(match: MatchResult): unknown {
+  const o = bindingOptionsOf(match.binding);
+  return { behaviors: o?.behaviors, roles: o?.roles, dragThresholdPx: o?.dragThresholdPx, over: o?.over };
+}
+
+/** Whether `match` repeats a variant already judged: one whose gate declined, or one that already ran with the same
+ *  invocation options. An ongoing action's `start` may decline under one binding's options and start under another's,
+ *  so a binding with options of its own is run again, its gate not asked again. */
+function repeats(judged: Judged | undefined, match: MatchResult, action: Action | undefined): boolean {
+  if (judged === undefined) return false;
+  if (!judged.passed || action?.invoker?.timing !== 'ongoing') return true;
+  const invocation = invocationOf(match);
+  return judged.ran.some((ran) => sameParams(ran, invocation));
+}
 
 /**
  * Walk the ranked survivors, asking each action's `enabled()` in turn. With
@@ -193,9 +215,11 @@ export function walk(
     if (stop !== 'exhausted' && !evaluateShadowed) { push({ kind: 'not-asked' }); continue; }
     const actionId = match.binding.actionId;
     const params = paramsOfMatch(match);
-    if (tried.get(actionId, params)) { push({ kind: 'duplicate' }); continue; }
-    tried.set(actionId, params, true);
     const action = r.actionMap.get(actionId);
+    const earlier = tried.get(actionId, params);
+    if (repeats(earlier, match, action)) { push({ kind: 'duplicate' }); continue; }
+    const judged = earlier ?? { passed: false, ran: [] };
+    if (earlier === undefined) tried.set(actionId, params, judged);
     if (!action) {
       if (attempt) reportUnregistered(actionId);
       push({ kind: 'no-such-action' });
@@ -206,10 +230,12 @@ export function walk(
     // `ActionsRegistry.trigger`, including the dev undeclared-read guard.
     const deps = createActionDeps(action, ctx.depRegistry);
     const gate = action.enabled;
-    const enabled = gate
+    const enabled = gate && !judged.passed
       ? gateEnabled(action, () => gate(deps, gatePointOf(event), carriedBy(event), params, ctx.viewId))
       : true;
     if (enabled !== true) { push({ kind: 'declined', reason: String(enabled) }); continue; }
+    judged.passed = true;
+    judged.ran.push(invocationOf(match));
     if (stop !== 'exhausted') { push({ kind: 'outranked' }); continue; }
     if (!attempt) {
       // As a dispatch would: a carry stage the action does not run at passes it, a hover walks on past a misbound

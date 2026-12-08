@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../actions/action';
+import type { BindingOptions } from '../actions/bindingOpts';
 import { createDispatcher } from './dispatcher';
+import type { InputEvent } from './matcher';
 import { keyAEvent, makeCtx, makeRegistry } from './testing/dispatcherStubs';
+
+const press = {
+  kind: 'pointerdown', x: 0, y: 0, clientX: 0, clientY: 0, pointerId: 1,
+  altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+} as unknown as InputEvent;
 
 /** `reorder` bound to `a` twice: in the `main` view as `front`, which its gate declines, and everywhere as `back`. */
 function reorder(): { action: Action; run: ReturnType<typeof vi.fn> } {
@@ -43,6 +50,42 @@ describe('two bindings of one action with different params', () => {
     action.defaultBinding = [{ spec: { kind: 'key', key: 'a' } }, { spec: { kind: 'key', key: 'a' } }];
     expect(createDispatcher().handleInput(keyAEvent, makeCtx({ actions: makeRegistry([action]) }))).toBe('unhandled');
     expect(enabled).toHaveBeenCalledOnce();
+  });
+});
+
+describe('two drag bindings of one action with the same params', () => {
+  it("starts the second when the first's start declines under its own options", () => {
+    const onEnd = vi.fn();
+    const start = vi.fn((_ctx: unknown, opts?: BindingOptions) => (opts?.behaviors?.length ? { onEnd } : {}));
+    const enabled = vi.fn(() => true as const);
+    const action: Action = {
+      id: 'move',
+      label: 'move',
+      defaultBinding: [
+        { spec: { kind: 'drag' }, opts: { behaviors: [] } },
+        { spec: { kind: 'drag' }, opts: { behaviors: ['snap'] } },
+        { spec: { kind: 'drag' }, opts: { behaviors: [] } },
+      ],
+      enabled,
+      invoker: { timing: 'ongoing', start },
+    };
+    const d = createDispatcher();
+    expect(d.handleInput(press, makeCtx({ actions: makeRegistry([action]) }))).toBe('handled');
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(enabled).toHaveBeenCalledOnce();
+    expect(d.inFlight().size).toBe(1);
+  });
+
+  it('does not run a binding again whose options one already ran with', () => {
+    const start = vi.fn(() => ({}));
+    const action: Action = {
+      id: 'move',
+      label: 'move',
+      defaultBinding: [{ spec: { kind: 'drag' } }, { spec: { kind: 'drag' } }],
+      invoker: { timing: 'ongoing', start },
+    };
+    expect(createDispatcher().handleInput(press, makeCtx({ actions: makeRegistry([action]) }))).toBe('unhandled');
+    expect(start).toHaveBeenCalledOnce();
   });
 });
 
