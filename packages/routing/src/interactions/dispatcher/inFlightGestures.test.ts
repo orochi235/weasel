@@ -52,6 +52,16 @@ describe('taking every gesture out of flight', () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining('"g1" threw on unsubscribe'), expect.any(Error));
     error.mockRestore();
   });
+
+  it('hands each handle out once when an unsubscribe takes every gesture again', () => {
+    const g = createInFlightGestures();
+    let nested: string[] = [];
+    g.open('g1', { subscribe: () => () => { nested = g.takeAll().map(([id]) => id); } }, null);
+    g.open('g2', { subscribe: () => () => {} }, null);
+    const outer = g.takeAll().map(([id]) => id);
+    expect([...outer, ...nested].sort()).toEqual(['g1', 'g2']);
+    expect(g.handles.size).toBe(0);
+  });
 });
 
 describe('opening a handle whose subscription is told at once', () => {

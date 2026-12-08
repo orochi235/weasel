@@ -69,12 +69,16 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
     unsubscribe(gestureId, off);
   };
 
-  const forget = (gestureId: string): void => {
+  /** Take `gestureId` out of every map, returning its unsubscribe for the caller to run once nothing is half-taken. */
+  const detach = (gestureId: string): (() => void) | undefined => {
+    const off = heard.get(gestureId);
     handles.delete(gestureId);
     owners.delete(gestureId);
     openedBy.delete(gestureId);
-    unhear(gestureId);
+    heard.delete(gestureId);
+    return off;
   };
+  const forget = (gestureId: string): void => { unsubscribe(gestureId, detach(gestureId)); };
 
   return {
     handles,
@@ -107,7 +111,9 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
     },
     takeAll(keep) {
       const all = keep ? [...handles].filter(([id]) => !keep(id)) : [...handles];
-      for (const [gestureId] of all) forget(gestureId);
+      // Every one out of flight before any unsubscribe runs, so one that takes gestures again finds none of these.
+      const offs = all.map(([gestureId]) => detach(gestureId));
+      all.forEach(([gestureId], i) => { unsubscribe(gestureId, offs[i]); });
       return all;
     },
     engagedOwners() {
