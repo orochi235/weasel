@@ -37,11 +37,21 @@ export interface ConfigVerdict {
   rowAt: (path: string, leaf: PrefLeaf) => PrefLeaf;
 }
 
-/** `resolved.group` with each `enableIf` function that fails folded into the node's condition, so one walk answers both. */
-function withFunctions(resolved: ResolvedConfig, config: Record<string, unknown>): PrefGroup {
+/** `resolved.group` with each `enableIf` function that fails folded into the node's condition, so one walk answers
+ *  both. A node its `showIf` hides is left as it is, with no `enableIf` function under it asked, as the panel draws
+ *  nothing there to ask for: such a function may read config only a shown node's switch puts there. */
+function withFunctions(
+  resolved: ResolvedConfig,
+  config: Record<string, unknown>,
+  holds: PrefConditionJudge,
+): PrefGroup {
   const fns = resolved.enableIf;
   if (!fns || fns.size === 0) return resolved.group;
+  const shown = (node: Conditioned, path: string): boolean =>
+    (node.showIf === undefined || holds(node.showIf, 'showIf')) &&
+    (resolved.showIf.get(path)?.(config) ?? true);
   const fold = <N extends PrefLeaf | PrefGroup>(node: N, path: string): N => {
+    if (path !== '' && !shown(node, path)) return node;
     const fn = fns.get(path);
     // Kept beside the node's own, so a leaf that condition reads still switches the group.
     const own: N =
@@ -138,7 +148,7 @@ export function configVerdict(
 ): ConfigVerdict {
   const { over } = resolved;
   const holds = prefJudge(resolved.group, conditionReader(resolved, config, over), undefined, over);
-  const { shown, disabled } = applyPrefConditions(withFunctions(resolved, config), holds, {
+  const { shown, disabled } = applyPrefConditions(withFunctions(resolved, config, holds), holds, {
     keepEmpty: true,
   });
   return {
