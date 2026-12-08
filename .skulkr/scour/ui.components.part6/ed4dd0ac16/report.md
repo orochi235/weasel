@@ -5,7 +5,7 @@ Repeated blind reviews of the area `ui.components.part6` (46 files, 3334 lines) 
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (15.6%). The next defect should cost about $0.10. `skulkr scour report ui.components.part6` rewrites this file from the ledger.
+Stopped: the next occasion's chance of a new finding is under 20% (15.6%). The next defect should cost about $0.09. `skulkr scour report ui.components.part6` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -73,3 +73,11 @@ Each source's column counts the occasions that found the defect.
 | D34 | Nested action buttons ignore the field's activeIf condition.                                         | packages/ui/src/components/PrefsBar/PrefsBar.tsx:190 (leafCell)                      |     5 |     1 | low      |
 | D35 | Recent colors omit the opacity of the applied solid paint.                                           | packages/ui/src/components/PaintInput/PaintInput.tsx:242 (appliedColor)              |     5 |     1 | low      |
 | D36 | Built-in tile paints have no preview in the closed paint field.                                      | packages/ui/src/components/PaintField/PaintField.tsx:77 (PaintField)                 |     5 |     1 | low      |
+| D37 | A tab removed during rename reopens its rename editor and takes focus when it returns.               | packages/ui/src/components/PageTabs/usePageTabs.tsx:46                               |     – |     0 | medium   |
+| D38 | PageTabs interprets distant presses on the same tab as a double press.                               | packages/ui/src/components/PageTabs/usePageTabs.tsx:60 (usePageTabs)                 |     – |     0 | low      |
+| D39 | PageTabs reports a move for a page deleted during its drag.                                          | packages/ui/src/components/PageTabs/usePageTabs.tsx:80 (usePageTabs)                 |     – |     0 | medium   |
+| D40 | Alt+arrow reorders in the wrong direction on a reversed curved track.                                | packages/ui/src/components/PageTabs/usePageTabs.tsx:158 (createKeyCapture)           |     – |     0 | low      |
+| D41 | A held tab strip can resume a stale reorder when the hold is lifted.                                 | packages/ui/src/components/PageTabs/usePageTabs.tsx:79 (usePageTabs)                 |     – |     0 | low      |
+| D42 | Holding Enter repeatedly activates the tab.                                                          | packages/ui/src/components/PageTabs/usePageTabs.tsx:162 (createKeyCapture)           |     – |     0 | low      |
+| D43 | Enter in the page rename field can submit an enclosing form.                                         | packages/ui/src/components/PageTabs/RenameField.tsx:37 (RenameField)                 |     – |     0 | medium   |
+| D44 | Confirming an unchanged page name can rename it.                                                     | packages/ui/src/components/PageTabs/RenameField.tsx:19 (RenameField)                 |     – |     0 | low      |

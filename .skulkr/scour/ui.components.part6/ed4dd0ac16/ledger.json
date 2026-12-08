@@ -814,6 +814,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D34"
    }
   },
   {
@@ -910,6 +914,202 @@
    ],
    "sources": {
     "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A tab removed during rename reopens its rename editor and takes focus when it returns.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:46",
+   "severity": "medium",
+   "scenario": "A page is removed while its rename editor is open. The editor unmounts at line 119, then remounts and takes focus when the page returns in a later update.",
+   "cause": "Removing the page leaves its editing ID set.",
+   "size": "line",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "PageTabs interprets distant presses on the same tab as a double press.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:60 (usePageTabs)",
+   "severity": "low",
+   "scenario": "Press opposite ends of a wide tab within the double-click time window. The second press opens rename and skips the regular onSelect notification, even with the presses much farther apart than the kit's double-click distance limit.",
+   "fix": [
+    "packages/ui/src/useReorderDragList.ts",
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+   ],
+   "size": "function",
+   "cause": "double-click test compares only tab identity and elapsed time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D10",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "PageTabs reports a move for a page deleted during its drag.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:80 (usePageTabs)",
+   "severity": "medium",
+   "scenario": "Start dragging page A, then remove A through undo or a document update while the list stays mounted. Release the drag. The saved dragged ids still include A, and movedIndex ignores its -1 source index, so onMove receives the missing id. The PageTabs story's consumer would splice undefined into its pages and fail on the next render.",
+   "size": "line",
+   "cause": "missing source page treated as a valid reorder",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D11",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Alt+arrow reorders in the wrong direction on a reversed curved track.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:158 (createKeyCapture)",
+   "severity": "low",
+   "scenario": "In an LTR document, lay pages along an arc that runs from screen right to screen left. Alt+Left on a middle tab decrements its page index, moving it toward screen right. The chord should move the tab toward the arrow, as it does on the straight strip.",
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx",
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "keyboard direction uses CSS direction instead of run direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D18",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A held tab strip can resume a stale reorder when the hold is lifted.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:79 (usePageTabs)",
+   "severity": "low",
+   "scenario": "Start dragging a tab, put the strip in read-only mode before release, then lift read-only while the pointer is still down. The ghost and target keep tracking while held, and release calls onMove for the original drag once editing becomes available again.",
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx",
+    "packages/ui/src/useReorderDragList.ts"
+   ],
+   "size": "function",
+   "cause": "hold gates the callback without ending the active drag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D20",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Holding Enter repeatedly activates the tab.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:162 (createKeyCapture)",
+   "severity": "low",
+   "scenario": "Focus the current tab and hold Enter through keyboard auto-repeat. Every repeated keydown calls onSelect for the same tab, so a caller that navigates or reloads on selection runs that action repeatedly for one press.",
+   "fix": [
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+   ],
+   "size": "line",
+   "cause": "activation handler accepts auto-repeat",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D21",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Enter in the page rename field can submit an enclosing form.",
+   "where": "packages/ui/src/components/PageTabs/RenameField.tsx:37 (RenameField)",
+   "severity": "medium",
+   "scenario": "Render the page strip inside a form with a submit button, open a rename and press Enter. The field commits but never prevents Enter's implicit form submission, so the surrounding form can submit during the inline rename.",
+   "size": "line",
+   "cause": "rename completion stops propagation but leaves the key's default action",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Confirming an unchanged page name can rename it.",
+   "where": "packages/ui/src/components/PageTabs/RenameField.tsx:19 (RenameField)",
+   "severity": "low",
+   "scenario": "Load a page with the name `  Draft  `, open the rename field and press Enter without typing. The handler compares the trimmed value to the untrimmed initial name, firing onRename with `Draft` even though the field was unchanged.",
+   "size": "line",
+   "cause": "unchanged check compares normalized text with raw initial text",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/RenameField.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D13",
+    "sightings": [
+     2,
+     3,
+     4,
      5
     ]
    }
