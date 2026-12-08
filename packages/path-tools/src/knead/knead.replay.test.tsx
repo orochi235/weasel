@@ -62,6 +62,23 @@ describe('Knead in the last-operation panel', () => {
     expect(pathOf(scene, 'b')).toBe(before);
   });
 
+  it('keeps the strength each dab had when only Size is changed', () => {
+    const { scene, deps, add, start, adjust } = setup();
+    add('a', ...bar(300));
+    scene.setSelection([asNodeId('a')]);
+    scene.history.clear();
+    act(() => {
+      const handle = start('knead', at(deps as never, 150, 300), { radiusPx: 20, strength: 0.2 });
+      handle.onMove?.(at(deps as never, 150, 295));
+      handle.onMove?.({ ...at(deps as never, 150, 290), params: { strength: 1 } } as InvocationCtx);
+      handle.onEnd?.(at(deps as never, 150, 290), 'commit');
+    });
+    const stroked = pathOf(scene, 'a');
+    adjust({ radiusPx: 21 });
+    adjust({ radiusPx: 20 });
+    expect(pathOf(scene, 'a')).toBe(stroked);
+  });
+
   it('converts text again on replay, putting it back where the brush no longer reaches it', () => {
     const { scene, add, stroke, adjust } = setup();
     add('t', TEXT());

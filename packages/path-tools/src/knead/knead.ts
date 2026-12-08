@@ -67,10 +67,28 @@ function worldRadius(scale: { x: number; y: number } | undefined, radiusPx: numb
   return pxExtent(radiusPx, scale ?? { x: 1, y: 1 });
 }
 
-/** One dab: where the pointer moved to, and the view's scale as it did. */
+/** One dab: where the pointer moved to, the view's scale as it did, and the brush's size and strength then. */
 interface Dab {
   to: Point;
   scale: { x: number; y: number } | undefined;
+  radiusPx: number;
+  strength: number;
+}
+
+/** The brush's size and strength as `params` resolve them. */
+const brushOf = (params: KneadParams | undefined) => ({ radiusPx: radiusOf(params), strength: strengthOf(params) });
+
+/**
+ * `dabs` with the size or strength `replayed` changes from `last`, the stroke's final ones the panel shows, in place
+ * of each dab's own; a setting the panel left alone keeps the value each dab had.
+ */
+function retuned(dabs: readonly Dab[], last: ReturnType<typeof brushOf>, replayed: KneadParams): Dab[] {
+  const next = brushOf(replayed);
+  return dabs.map((dab) => ({
+    ...dab,
+    radiusPx: next.radiusPx === last.radiusPx ? dab.radiusPx : next.radiusPx,
+    strength: next.strength === last.strength ? dab.strength : next.strength,
+  }));
 }
 
 /** A stroke over what `deps` targets now, from `start`, dab by dab: text converts as the brush meets it, and
@@ -85,13 +103,13 @@ function strokeFrom(deps: ActionDeps, start: Point) {
     empty: targets.paths.length === 0 && targets.texts.length === 0,
     text,
     shapes,
-    dab({ to, scale }: Dab, params: KneadParams | undefined): void {
+    dab({ to, scale, radiusPx, strength }: Dab): void {
       // A dab that moves nothing converts no text either.
-      if (strengthOf(params) === 0 || (to.x === at.x && to.y === at.y)) {
+      if (strength === 0 || (to.x === at.x && to.y === at.y)) {
         at = to;
         return;
       }
-      const radius = worldRadius(scale, radiusOf(params));
+      const radius = worldRadius(scale, radiusPx);
       // The brush as drawn now, at `to`, reaches text as well as where it pushes from.
       nodes.push(...text.convert((id, scene) => {
         const box = drawnAabbOf(scene, id, shownNodeOf(scene, id)!.pose, scale ? { scale } : {});
@@ -100,8 +118,7 @@ function strokeFrom(deps: ActionDeps, start: Point) {
       for (const node of nodes) {
         const from = shapes.get(node.id)?.path ?? node.path;
         const next = kneadPath(from, {
-          center: at, delta: { x: to.x - at.x, y: to.y - at.y }, radius: radius.x, radiusY: radius.y,
-          strength: strengthOf(params),
+          center: at, delta: { x: to.x - at.x, y: to.y - at.y }, radius: radius.x, radiusY: radius.y, strength,
         });
         if (next !== from) shapes.set(node.id, { node, path: next });
       }
@@ -149,7 +166,7 @@ export const kneadAction = defineAction({
       const live = strokeFrom(deps, start);
       if (live.empty) return {};
       const params = (move: InvocationCtx): KneadParams => ({ ...resolveParams(opts?.params), ...move.params });
-      let radiusPx = radiusOf(params(ctx));
+      let brush = brushOf(params(ctx));
       // Every dab, since each pushes on from where the one before left the outline.
       const dabs: Dab[] = [];
       const shapeOf = (id: string) => {
@@ -157,15 +174,14 @@ export const kneadAction = defineAction({
         return entry ? withPath(entry.node, entry.path) : null;
       };
       const step = (move: InvocationCtx): void => {
-        const p = params(move);
-        radiusPx = radiusOf(p);
-        const dab = { to: { x: move.world.x, y: move.world.y }, scale: deps.view?.get().scale };
+        brush = brushOf(params(move));
+        const dab = { to: { x: move.world.x, y: move.world.y }, scale: deps.view?.get().scale, ...brush };
         dabs.push(dab);
-        live.dab(dab, p);
+        live.dab(dab);
       };
       return {
         kind: 'knead',
-        cursor: () => brushRing(radiusPx),
+        cursor: () => brushRing(brush.radiusPx),
         onMove: step,
         onEnd(end, reason): void {
           if (reason === 'cancel') { live.shapes.clear(); live.text.cancel(); return; }
@@ -173,9 +189,11 @@ export const kneadAction = defineAction({
           if (end.drag) step(end);
           live.commit();
         },
+        // The panel shows the brush as the stroke ended, and a replay changes only the setting it moved.
+        params: () => brush,
         replay(replayed): void {
           const again = strokeFrom(deps, start);
-          for (const dab of dabs) again.dab(dab, replayed);
+          for (const dab of retuned(dabs, brush, replayed)) again.dab(dab);
           again.commit();
         },
         previewIds: () => (live.shapes.size > 0 ? [...live.shapes.keys()] : null),
