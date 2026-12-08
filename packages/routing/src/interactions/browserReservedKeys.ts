@@ -84,14 +84,19 @@ const allows = (policy: boolean | 'optional' | undefined, held: boolean): boolea
 
 /** The US-layout key each physical code that is not `Key?`, `Digit?` or `Numpad?` types. */
 const CODE_KEYS: Readonly<Record<string, string>> = {
-  bracketleft: '[', bracketright: ']', backquote: '`', space: ' ', minus: '-', equal: '=', comma: ',',
-  period: '.', slash: '/', backslash: '\\', semicolon: ';', quote: "'",
+  BracketLeft: '[', BracketRight: ']', Backquote: '`', Space: ' ', Minus: '-', Equal: '=', Comma: ',',
+  Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'",
 };
 
-/** The keys a spec fires on: its `key`s, and each `code` as the US-layout key it names (`KeyR` is `r`). */
+/** The key a physical `code` names, read case-sensitively as the key matcher compares codes (`KeyR` is `r`); none
+ *  for a code no keyboard reports, such as `keyr`, which fires nothing. */
+const codeKey = (code: string): string | undefined =>
+  getOwn(CODE_KEYS, code) ?? /^(?:Key|Digit|Numpad)(.)$/.exec(code)?.[1]?.toLowerCase() ?? (/^[A-Z]/.test(code) ? code.toLowerCase() : undefined);
+
+/** The keys a spec fires on: its `key`s, and each `code` as the US-layout key it names. */
 const keysOf = (spec: KeySpec): string[] => [
   ...lower(spec.key),
-  ...(spec.code === undefined ? [] : lower(spec.code).map((c) => getOwn(CODE_KEYS, c) ?? c.replace(/^(key|digit|numpad)(?=.$)/, ''))),
+  ...(spec.code === undefined ? [] : (typeof spec.code === 'string' ? [spec.code] : [...spec.code]).flatMap((c) => codeKey(c) ?? [])),
 ];
 
 type Policy = boolean | 'optional' | undefined;
