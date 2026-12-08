@@ -115,8 +115,15 @@ function handleTarget(a: PenAnchor, h: Point, part: 'X' | 'Y' | 'Angle' | 'Lengt
   if (part === 'X') return { x: apply(h.x, entry), y: h.y };
   if (part === 'Y') return { x: h.x, y: apply(h.y, entry) };
   const length = Math.hypot(h.x - a.x, h.y - a.y);
+  if (part === 'Length') {
+    const nextLength = Math.max(0, apply(length, entry));
+    if (nextLength === length) return h;
+    // Scaling the handle keeps its direction exactly, where a round trip through its angle would not.
+    if (length > 0) return { x: a.x + (h.x - a.x) * (nextLength / length), y: a.y + (h.y - a.y) * (nextLength / length) };
+  }
   const angle = angleOf(a, h);
   const nextAngle = part === 'Angle' ? apply(angle, entry) : angle;
+  if (part === 'Angle' && nextAngle === angle) return h;
   const nextLength = part === 'Length' ? Math.max(0, apply(length, entry)) : length;
   const rad = nextAngle * DEG_TO_RAD;
   return { x: a.x + Math.cos(rad) * nextLength, y: a.y - Math.sin(rad) * nextLength };

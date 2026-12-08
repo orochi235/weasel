@@ -67,6 +67,13 @@ describe('writeAnchorField', () => {
     expect(a.inHandle!.y).toBeCloseTo(20);
   });
 
+  it('leaves both handles alone when a handle field is entered at the value it shows', () => {
+    const set = { anchors: [[{ x: 0, y: 0, inHandle: { x: 0, y: 6 }, outHandle: { x: 0, y: -3 } }, { x: 10, y: 0 }]], closed: [false] };
+    expect(writeAnchorField(set, [0], 'outLength', { to: 3 })).toBe(false);
+    expect(writeAnchorField(set, [0], 'outAngle', { by: 0 })).toBe(false);
+    expect(set.anchors[0][0]).toEqual({ x: 0, y: 0, inHandle: { x: 0, y: 6 }, outHandle: { x: 0, y: -3 } });
+  });
+
   it("leaves a corner anchor's opposite handle where it is", () => {
     const set = pathToAnchors(new PathBuilder().moveTo(0, 0).curveTo(10, 0, 40, 10, 50, 0).curveTo(70, 0, 90, 0, 100, 0).build());
     writeAnchorField(set, [1], 'outAngle', { to: 90 });
