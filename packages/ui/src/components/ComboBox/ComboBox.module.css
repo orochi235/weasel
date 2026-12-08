@@ -113,7 +113,7 @@
 }
 
 .fit .frame input[aria-busy='true'] {
-  padding-right: calc(var(--wzl-field-pad-x) + var(--_spinner-size) + var(--wzl-space-2));
+  padding-inline-end: calc(var(--wzl-field-pad-x) + var(--_spinner-size) + var(--wzl-space-2));
 }
 
 .sizer {
