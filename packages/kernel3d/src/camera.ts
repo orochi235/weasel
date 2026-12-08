@@ -72,9 +72,11 @@ function orbitFrame(up: Vec3 | undefined): OrbitFrame {
   // An `up` with no direction, or none finite, is no `up`: +y.
   if (!Number.isFinite(u.x + u.y + u.z) || (u.x === 0 && u.z === 0 && !(u.y < 0))) return null;
   const c = u.y;
+  const side2 = u.x * u.x + u.z * u.z;
   // Straight down has no shortest turn; take the half turn about x.
-  if (1 + c < 1e-12) return { x: { x: 1, y: 0, z: 0 }, y: u, z: { x: 0, y: 0, z: -1 } };
-  const k = 1 / (1 + c);
+  if (side2 === 0) return { x: { x: 1, y: 0, z: 0 }, y: u, z: { x: 0, y: 0, z: -1 } };
+  // 1 / (1 + c), taken as (1 - c) / side2 when pointing down, where 1 + c cancels to nothing.
+  const k = c >= 0 ? 1 / (1 + c) : (1 - c) / side2;
   return {
     x: { x: c + u.z * u.z * k, y: -u.x, z: -u.x * u.z * k },
     y: u,

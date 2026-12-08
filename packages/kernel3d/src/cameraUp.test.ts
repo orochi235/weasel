@@ -112,6 +112,13 @@ describe('a z-up camera', () => {
     const eye = cameraEye(createCamera({ distance: 5, pitch: 0.3 }), { x: 0, y: -1, z: 0 });
     expect(eye.y).toBeCloseTo(-5 * Math.sin(0.3), 12);
   });
+
+  it('takes the shortest turn onto an up just off straight down, from whichever side it leans', () => {
+    const cam = createCamera({ distance: 5 });
+    // Leaning toward +x, the turn is about z and leaves +z where it is; leaning toward +z, it is about x.
+    expect(cameraEye(cam, { x: 1e-9, y: -1, z: 0 }).z).toBeCloseTo(5, 9);
+    expect(cameraEye(cam, { x: 0, y: -1, z: 1e-9 }).z).toBeCloseTo(-5, 9);
+  });
 });
 
 function depsFor(camera: Camera3d, up?: Vec3) {
