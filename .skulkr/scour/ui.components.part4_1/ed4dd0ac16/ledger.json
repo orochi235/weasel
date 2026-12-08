@@ -1,0 +1,494 @@
+{
+ "area": "ui.components.part4_1",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/FloatingPanel/FloatingPanel.tsx",
+  "packages/ui/src/components/FloatingPanel/dragPlacement.ts",
+  "packages/ui/src/components/FloatingPanel/index.ts",
+  "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts",
+  "packages/ui/src/components/FontOptions/fontOptions.ts",
+  "packages/ui/src/components/FontOptions/index.ts",
+  "packages/ui/src/components/Foundations/Foundations.module.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008480799999999998,
+   "minutes": 0.13663333333333333,
+   "at": "2026-12-06T03:30:24.041Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2223284,
+   "minutes": 1.7412833333333333,
+   "at": "2026-12-06T03:32:11.004Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1644832,
+   "minutes": 1.4044166666666666,
+   "at": "2026-12-06T03:33:35.801Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1924944,
+   "minutes": 1.8835333333333333,
+   "at": "2026-12-06T03:35:30.201Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2213652,
+   "minutes": 1.6469666666666667,
+   "at": "2026-12-06T03:37:09.459Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A controlled floating panel can indefinitely display a dropped position its owner declined.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:101, 184–188",
+   "severity": "low",
+   "scenario": "The owner declines the drop and keeps its saved placement object. The panel continues displaying the dropped position indefinitely.",
+   "cause": "The post-release preview persists until the owner supplies a different placement object.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Ending a floating panel drag discards the pointer release coordinates.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:184 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Press at x=100 and release at x=160 without a delivered pointermove → startThresholdDrag activates on pointerup but the hook sees moved=false and drops the drag. If a move was delivered at x=130, the hook commits that older position. The actual pointerup should determine the drop in both cases.",
+   "size": "function",
+   "cause": "end handler ignores the terminating event",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A replacement floating panel can inherit the previous panel's active drag.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:113 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Keep the hook mounted but replace its keyed panel after a pointerdown and before threshold capture → the old session's document listeners can still turn the next move and release into a drag of the replacement panel and call its latest callback. Replacing or removing the drag origin should cancel that session.",
+   "size": "function",
+   "cause": "drag lifetime tied to hook unmount instead of drag origin",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Border or padding changes can leave the floating panel misaligned.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:128 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Increase the right border of a right-snapped panel with a fixed content width → its border box grows but the default content-box observer has no change to report, and the panel overhangs its intended inset. The same issue affects a fixed-content container whose padding changes, because the observed content box stays constant while the placement area changes.",
+   "size": "function",
+   "cause": "observed box differs from the box used for layout",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Observer measurements swap the panel's width and height in vertical writing modes.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:53 (borderBoxOf)",
+   "severity": "low",
+   "scenario": "Place a physical 80-by-160 panel with writing-mode: vertical-rl in the bottom-right corner → the initial offsets are correct, then the first resize report treats it as 160-by-80 and moves it left and down. Physical positioning needs the physical border-box width and height.",
+   "size": "function",
+   "cause": "logical sizes used as physical dimensions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A floating panel moves at the wrong speed when dragged inside a scaled container.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:180 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Drag a panel away from edges inside a container with transform: scale(0.5) → moving the pointer 100 viewport pixels adds 100 local pixels to the position, moving the panel only 50 viewport pixels. The panel should track the pointer in the container's coordinate space.",
+   "size": "design",
+   "cause": "viewport deltas applied to local layout coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Clicking a portaled control can start a floating panel drag.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:158 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Render a menu as a React portal from inside the panel and press on one of its buttons → React bubbles pointerdown to the panel, but the physical containment check cannot find the panel above the button. The hook opens a panel drag and can take capture if the pointer moves. Presses outside the panel's DOM subtree should leave its drag untouched.",
+   "size": "function",
+   "cause": "React event ancestry mistaken for DOM containment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The floating panel can ignore the drag opt-out on content inside a shadow root.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:69 (isInteractive)",
+   "severity": "low",
+   "scenario": "A web component inside the panel has a drag surface marked data-no-drag inside its open shadow root → pointerdown is retargeted to the shadow host, so closest() misses the marker and the panel can take over the drag. The opt-out should be read from the composed press path.",
+   "size": "function",
+   "cause": "drag opt-out uses retargeted event target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The font picker can hide that a registered font family has been substituted.",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:55 (fontFamilyOptions)",
+   "severity": "medium",
+   "scenario": "Register a normal 400 outline for family A and a usable default family B, then request A at 700 italic → outline lookup requires an exact variant, so the resolver can substitute B. Since A is present in the family list, the picker labels it simply A and skips the supplied weight and style. The current entry should identify B when B is what paints.",
+   "size": "function",
+   "cause": "family membership used as a proxy for variant resolution",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Rendering font options can evict a font face and notify subscribers during render.",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:33 (unregisteredLabel)",
+   "severity": "medium",
+   "scenario": "Render a picker for a new, unregistered font while the canvas fallback policy is active and the dynamic face cache is full → the label lookup creates a face and evicts an existing one. Eviction synchronously calls notifyGlyphReady, which can schedule updates on other mounted pickers while React is rendering this picker. A label read should leave the face cache and other subscribers undisturbed.",
+   "fix": [
+    "packages/font/src/resolveFontVariant.ts"
+   ],
+   "size": "design",
+   "cause": "render-time label lookup invokes the mutating paint resolver",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Foundation color swatches overflow narrow viewports.",
+   "where": "packages/ui/src/components/Foundations/Foundations.module.css:227 (.colorsRow)",
+   "severity": "medium",
+   "scenario": "Open the Colors story in a 320px-wide preview → the fixed 220px token column, two 12px gaps, and 24px row padding leave at most 52px for both theme columns combined. Even the two chips alone need 56px before borders, gaps, or values, so the day column overflows instead of fitting in the preview.",
+   "size": "function",
+   "cause": "fixed token track plus unshrinkable swatch contents",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A replacement panel can be placed using the previous element's measurements.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:113 (useFloatingPlacement)",
+   "severity": "low",
+   "scenario": "A hook host closes its measured panel, then opens a replacement whose offsetWidth is initially zero. The hook retains the old panel dimensions across both commits and reports a rect and placed=true before measuring the new panel. Placement should be withheld until the current boxes are measured.",
+   "size": "function",
+   "cause": "measurements survive a change of observed elements",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Moving an auto-width panel to the right can shrink its contents.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:195 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Drag a panel containing wrappable text quickly toward the right edge. Its absolute left moves right while its width and right remain auto. CSS shrink-to-fit can narrow the panel as the remaining space drops below its preferred width. The resize observer then feeds that narrower footprint back into the corner layout, so the panel can stay narrower after the drop. Moving a panel should preserve its width when the container and contents stay the same.",
+   "fix": [
+    "packages/ui/src/components/FloatingPanel/FloatingPanel.module.css"
+   ],
+   "size": "function",
+   "cause": "absolute position participates in auto-width sizing",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Removing the panel before drag activation leaves the old press active.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:154 (useFloatingPlacement)",
+   "severity": "low",
+   "scenario": "Press an open panel, then hide it through the host while the pointer is still down, leaving the hook mounted. Before threshold there is no requested capture to lose. A later mouse move can activate the old press through the document listener, and pointerup can commit a placement for a panel that has already been removed.",
+   "size": "function",
+   "cause": "drag teardown follows hook unmount rather than the panel element",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Mounted font pickers can keep stale family options after canvas auto-enrollment.",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:100 (useFaceGeneration)",
+   "severity": "medium",
+   "scenario": "Mount a font picker, then render text in another family for the first time under the canvas fallback policy. Resolving the text adds that family to listCanvasFonts, but auto-enrollment does not advance faceGeneration or notify the picker. Even a glyph-bake notification leaves its snapshot unchanged. The new family should appear without an unrelated rerender.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicAtlas.ts",
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "function",
+   "cause": "catalog changes are missing from the subscription signal",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The font weight specimen can push its italic sample outside the card.",
+   "where": "packages/ui/src/components/Foundations/Foundations.module.css:162 (.weightRow)",
+   "severity": "low",
+   "scenario": "Use the Text story in a 320px-wide pane and turn the sample size up to 48px. In the mono specimen, a single five-letter sample word is about 144px wide. The fixed 130px label, two gaps, and the separate italic column take the minimum row width beyond the card's usable width, pushing the italic sample past the card. The specimens should remain readable at the offered sample size.",
+   "size": "function",
+   "cause": "specimen columns cannot reflow at large sample sizes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An explicit container can be measured in a different coordinate space from the panel.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:111 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Pass containerRef for a 400px-wide static wrapper that begins 100px from the left of a positioned ancestor. The hook measures the wrapper but applies left and top relative to the positioned ancestor. A top-left panel with a 12px inset paints at x=12 instead of x=112 relative to that ancestor.",
+   "size": "design",
+   "cause": "measured container origin is assumed to equal the CSS containing block origin",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A drag is discarded when the pointer first crosses the activation threshold on release.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:184 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Press the panel, then release 30 pixels away before any pointermove is delivered → startThresholdDrag activates from the pointerup and calls onEnd, but moved is false, so the panel stays put and no change is reported. The release should complete the drag at the release point.",
+   "size": "function",
+   "cause": "release handler requires a prior move",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "On narrow viewports, Lines samples shrink until their line tokens are invisible.",
+   "where": "packages/ui/src/components/Foundations/Foundations.module.css:391 (.borderRow.lineRow)",
+   "severity": "low",
+   "scenario": "Open Foundations Lines in a narrow story pane → the stage padding, fixed 200-pixel token column, two 16-pixel gaps, and caption's minimum width consume the row. The middle column can shrink to zero, and its width:100% line has no visible length. A narrow layout should still show the line sample.",
+   "size": "function",
+   "cause": "sample track has a zero minimum beside fixed and intrinsic tracks",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.part4",
+ "lines": 829
+}

@@ -1,0 +1,288 @@
+{
+ "run": 374,
+ "area": "ui.components.part4_1",
+ "commit": "e1805164151eec9138b1542a0591be1128511974",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T02:22:19.944Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e1805164151eec9138b1542a0591be1128511974",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Foundations/Foundations.module.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Foundations/Foundations.module.css"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Foundations/Foundations.module.css"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FloatingPanel/FloatingPanel.module.css"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/resolveFontVariant.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/FontOptions/fontOptions.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/dynamic/dynamicAtlas.ts",
+      "packages/font/src/registerFont.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d82f2cb466 (guided)",
+     "sha": "d82f2cb466"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 596d991306 (guided)",
+     "sha": "596d991306"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 023461af2b (guided)",
+     "sha": "023461af2b"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed dfb8fb2e16 (guided)",
+     "sha": "dfb8fb2e16"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 59df2fbe31 (guided)",
+     "sha": "59df2fbe31"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 52386b44d3 (guided)",
+     "sha": "52386b44d3"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed dfb8fb2e16 (guided)",
+     "sha": "dfb8fb2e16"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 9ee9e66245 (guided)",
+     "sha": "9ee9e66245"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7320b16003 (guided)",
+     "sha": "7320b16003"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 7f40ae6e16 (guided)",
+     "sha": "7f40ae6e16"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 7f40ae6e16 (guided)",
+     "sha": "7f40ae6e16"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 0dde3f0e38 (guided)",
+     "sha": "0dde3f0e38"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed e6245b8272 (guided)",
+     "sha": "e6245b8272"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 110cb25ed0 (guided)",
+     "sha": "110cb25ed0"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed de20fb34a4 (guided)",
+     "sha": "de20fb34a4"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 4d86107d94 (guided)",
+     "sha": "4d86107d94"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 0beec8d719 (guided)",
+     "sha": "0beec8d719"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed ca377982de (guided)",
+     "sha": "ca377982de"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour374-ui.components.part4_1-b1",
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3882,
+     "total": 3882
+    },
+    "gui": true,
+    "tip": "3c4615a23fdb093dd7b334739333273f63a88033"
+   },
+   "repairs": 0,
+   "costUsd": 7.171351799999999,
+   "minutes": 19.440916666666666,
+   "guided": true
+  }
+ ]
+}
