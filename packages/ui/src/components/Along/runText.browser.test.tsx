@@ -88,8 +88,12 @@ test("a label's generated content keeps its glyphs while its text is drawn along
 });
 
 test('a label constrained to wrap is drawn a line at a time, each line along its own path', async () => {
-  render(<Straight><span style={{ display: 'inline-block', width: 60 }}>alpha beta</span></Straight>);
+  // Narrower than either word, so each takes a line of its own.
+  render(<Straight><span style={{ display: 'inline-block', width: 20 }}>alpha beta</span></Straight>);
   await settle();
+  const range = document.createRange();
+  range.selectNodeContents(screen.getByText('alpha beta').firstChild!);
+  expect(range.getClientRects().length).toBe(2);
   const bend = document.querySelector('[data-run-text-bend]')!;
   const lines = [...bend.shadowRoot!.querySelectorAll('textPath')].map((el) => el.textContent);
   expect(lines).toEqual(['alpha', 'beta']);
