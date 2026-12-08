@@ -94,6 +94,24 @@ describe('PatternPicker rotation', () => {
     expect(next.kind).toBe('dots');
     expect(next.transform).toEqual(transform);
   });
+
+  it('keeps the coordinate units and origin across a tile pick and an image upload', async () => {
+    const onChange = vi.fn();
+    const value: PatternFill = { ...seedPattern('hatch', '#123456'), units: 'world', origin: { x: 5, y: -3 } };
+    render(
+      <PatternPicker
+        value={value}
+        color="#123456"
+        onChange={onChange}
+        readImage={async () => ({ src: 'data:image/png;base64,AAAA', width: 4, height: 2 })}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'dots' }));
+    expect(onChange.mock.calls[0][0]).toMatchObject({ kind: 'dots', units: 'world', origin: { x: 5, y: -3 } });
+    fireEvent.change(screen.getByTestId('pattern-image-file'), { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+    expect(onChange.mock.calls[1][0]).toMatchObject({ kind: 'image', units: 'world', origin: { x: 5, y: -3 } });
+  });
 });
 
 describe('PatternPicker images', () => {

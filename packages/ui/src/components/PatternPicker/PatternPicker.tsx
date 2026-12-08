@@ -110,13 +110,17 @@ export interface PatternPickerProps extends HoldProps {
   readImage?: (file: File) => Promise<ReadImage>;
 }
 
-/** A new pattern in place of `of`, keeping what the picker's own controls don't set: its transform and opacity. */
+/** A new pattern in place of `of`, keeping the placement the picker's own controls don't set: its units, origin,
+ *  transform, and opacity, each as `of` has it, absent included. */
 function carried(next: PatternPaint, of: PatternPaint): PatternPaint {
+  const { units: _units, origin: _origin, transform: _transform, opacity: _opacity, ...tile } = next;
   return {
-    ...next,
-    ...(of.transform && { transform: of.transform }),
+    ...tile,
+    ...(of.units !== undefined && { units: of.units }),
+    ...(of.origin !== undefined && { origin: of.origin }),
+    ...(of.transform !== undefined && { transform: of.transform }),
     ...(of.opacity !== undefined && { opacity: of.opacity }),
-  };
+  } as PatternPaint;
 }
 
 /**
