@@ -122,6 +122,12 @@ describe('bendAt and insideOf', () => {
     expect(bendAt(run, 0.5)).toBe(0);
     expect(insideOf(run, 0.5)).toBe('bottom');
   });
+  test('an item partly past the end of an arc reads its inside edge where it is drawn, turned upright there', () => {
+    const ending = trackRun(arcShape({ center: { x: 100, y: 100 }, radius: 50, start: 0, end: 89, direction: 'cw' }));
+    expect(insideOf(ending, 0.9)).toBe('bottom');
+    // 92 degrees, just past 3 o'clock: the item has turned upright, so its top faces the center.
+    expect(insideOf(ending, 92 / 89)).toBe('top');
+  });
 
   test('parts whose keys join to the same string as the ones before them still take places of their own', () => {
     const view = render(<Row><Chip id={'a\nb'} /></Row>);
