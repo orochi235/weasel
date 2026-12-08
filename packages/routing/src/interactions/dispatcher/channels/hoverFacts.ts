@@ -38,8 +38,8 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
   };
 
   return {
-    /** What the last hover found under `at`, if it was taken there. */
-    whereAt: (at: Hover): UnderPointer | undefined => (facts?.at === at ? facts.where : undefined),
+    /** What the last hover found under `at`, if it was taken there in the view routed now. */
+    whereAt: (at: Hover): UnderPointer | undefined => (facts?.at === at && facts.view === core.routedView() ? facts.where : undefined),
     /** Report a hover at `at`. */
     hover(at: Hover): void {
       const next = factsAt(at);
