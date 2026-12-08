@@ -32,6 +32,8 @@ const ROUND_CAP_STEP_RAD = 10 * DEG_TO_RAD;
  * the segment endpoint where the cap attaches, `pos` and `neg` from the path.
  * `atEnd` chooses which end of the segment to extend from (and which
  * cap-direction sign to use). The cap is centered between the two edges.
+ * Returns the indices of the vertices it added along its rim, in order from L
+ * to R.
  */
 export function emitCap(
   seg: Seg, leftIdx: number, rightIdx: number, atEnd: boolean,
@@ -39,7 +41,7 @@ export function emitCap(
   verts: number[], idx: number[],
   anchorA: number[], anchorB: number[], anchorT: number[],
   endA: number, endB: number, endT: number,
-): void {
+): number[] {
   // Outward direction = forward at end, backward at start.
   const sign = atEnd ? 1 : -1;
   const dx = (seg.bx - seg.ax) / seg.len * sign;
@@ -68,7 +70,7 @@ export function emitCap(
     } else {
       idx.push(leftIdx, rOut, lOut, leftIdx, rightIdx, rOut);
     }
-    return;
+    return [lOut, rOut];
   }
 
   if (cap === 'round') {
@@ -88,6 +90,7 @@ export function emitCap(
     const steps = Math.max(1, Math.ceil(Math.abs(sweep) / ROUND_CAP_STEP_RAD));
     const stepAngle = sweep / steps;
 
+    const rim: number[] = [];
     let prevIdx = leftIdx;
     for (let i = 1; i < steps; i++) {
       const ang = startAngle + i * stepAngle;
@@ -98,11 +101,14 @@ export function emitCap(
       anchorA.push(endA); anchorB.push(endB); anchorT.push(endT);
       if (atEnd) idx.push(prevIdx, newIdx, pivotIdx);
       else       idx.push(prevIdx, pivotIdx, newIdx);
+      rim.push(newIdx);
       prevIdx = newIdx;
     }
     if (atEnd) idx.push(prevIdx, rightIdx, pivotIdx);
     else       idx.push(prevIdx, pivotIdx, rightIdx);
+    return rim;
   }
+  return [];
 }
 
 /** How far a step along a unit direction from (x, y) goes to make a segment that direction: a unit step
@@ -158,8 +164,17 @@ export function taperForcesBevel(a: Seg, b: Seg, varyingThreshold: number): bool
   return onPositive !== null && tapersPast(a, b, onPositive, varyingThreshold);
 }
 
-/** Emit join `j`, from segment `j` to the next. `bevel`, where given, decides whether it bevels for its
- *  segments' taper in place of the taper of `segs` it is handed. */
+/** The outside of a join: which edge it is on, and the vertices the join added along it, in order from
+ *  the first segment's end to the second's start. */
+export interface JoinRim {
+  /** True when the outside is the −n edge. */
+  negative: boolean;
+  between: number[];
+}
+
+/** Emit join `j`, from segment `j` to the next, and say where its outside runs (null going straight on).
+ *  `bevel`, where given, decides whether it bevels for its segments' taper in place of the taper of `segs`
+ *  it is handed. */
 export function emitJoin(
   segs: Seg[], segBaseIdx: number[], j: number, join: Join,
   miterLimit: number,
@@ -170,7 +185,7 @@ export function emitJoin(
   plA: Uint32Array, plB: Uint32Array, plT: Float32Array,
   inner = -1,
   bevel?: boolean,
-): void {
+): JoinRim | null {
   const a = segs[j];
   const b = segs[(j + 1) % segs.length];
   const aBase = segBaseIdx[j];
@@ -179,7 +194,7 @@ export function emitJoin(
   const adx = a.bx - a.ax, ady = a.by - a.ay;
   const bdx = b.bx - b.ax, bdy = b.by - b.ay;
   const onPositive = outsideOf(a, b);
-  if (onPositive === null) return;                               // straight on, no wedge
+  if (onPositive === null) return null;                          // straight on, no wedge
 
   const aOuterEnd = onPositive ? aBase + 3 : aBase + 2;
   const bOuterStart = onPositive ? bBase + 1 : bBase + 0;
@@ -202,10 +217,11 @@ export function emitJoin(
   const halfAtCorner = onPositive ? a.negB : a.posB;
   const forceBevelForVarying = bevel ?? tapersPast(a, b, onPositive, varyingThreshold);
 
-  if (join === 'bevel' || forceBevelForVarying) {
+  const beveled = (): JoinRim => {
     emitBevel(a, aOuterEnd, bOuterStart, onPositive, verts, idx, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT, inner);
-    return;
-  }
+    return { negative: onPositive, between: [] };
+  };
+  if (join === 'bevel' || forceBevelForVarying) return beveled();
 
   if (join === 'miter') {
     // Compute apex: intersection of A's outer edge extended forward and
@@ -214,15 +230,9 @@ export function emitJoin(
     const aOX = verts[aOuterEnd * 2], aOY = verts[aOuterEnd * 2 + 1];
     const bOX = verts[bOuterStart * 2], bOY = verts[bOuterStart * 2 + 1];
     const apex = lineLineIntersect(aOX, aOY, adx, ady, bOX, bOY, -bdx, -bdy);
-    if (!apex) {
-      emitBevel(a, aOuterEnd, bOuterStart, onPositive, verts, idx, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT, inner);
-      return;
-    }
+    if (!apex) return beveled();
     const miterLen = Math.hypot(apex[0] - a.bx, apex[1] - a.by);
-    if (miterLen > miterLimit * halfAtCorner) {
-      emitBevel(a, aOuterEnd, bOuterStart, onPositive, verts, idx, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT, inner);
-      return;
-    }
+    if (miterLen > miterLimit * halfAtCorner) return beveled();
     // A miter join's outer face is a kite quadrilateral with vertices
     // (R1, apex, R0, J) — covered by TWO triangles. The bevel inner half
     // (R1, R0, J) fills the area between the joint corner and the diagonal
@@ -240,13 +250,11 @@ export function emitJoin(
       idx.push(aOuterEnd, bOuterStart, apexIdx);
       idx.push(aOuterEnd, jIdx, bOuterStart);
     }
-    return;
+    return { negative: onPositive, between: [apexIdx] };
   }
 
-  if (join === 'round') {
-    emitRoundJoin(a, aOuterEnd, bOuterStart, onPositive, verts, idx, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT, inner);
-    return;
-  }
+  const between = emitRoundJoin(a, aOuterEnd, bOuterStart, onPositive, verts, idx, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT, inner);
+  return { negative: onPositive, between };
 }
 
 const ROUND_STEP_RAD = 10 * DEG_TO_RAD;   // ~10° per fan triangle
@@ -257,7 +265,7 @@ function emitRoundJoin(
   anchorA: number[], anchorB: number[], anchorT: number[],
   cornerA: number, cornerB: number, cornerT: number,
   inner: number,
-): void {
+): number[] {
   // The arc is about the joint; the fan is drawn from the inner corner the
   // segments meet at, where they meet there, else from the joint itself.
   const cx = a.bx, cy = a.by;
@@ -285,6 +293,7 @@ function emitRoundJoin(
   const steps = Math.max(1, Math.ceil(Math.abs(sweep) / ROUND_STEP_RAD));
   const stepAngle = sweep / steps;
 
+  const arc: number[] = [];
   let prevIdx = aOuterEnd;
   for (let i = 1; i < steps; i++) {
     const ang = startAngle + i * stepAngle;
@@ -295,10 +304,12 @@ function emitRoundJoin(
     anchorA.push(cornerA); anchorB.push(cornerB); anchorT.push(cornerT);
     if (onPositive) idx.push(prevIdx, pivotIdx, newIdx);
     else            idx.push(prevIdx, newIdx, pivotIdx);
+    arc.push(newIdx);
     prevIdx = newIdx;
   }
   if (onPositive) idx.push(prevIdx, pivotIdx, bOuterStart);
   else            idx.push(prevIdx, bOuterStart, pivotIdx);
+  return arc;
 }
 
 function emitBevel(

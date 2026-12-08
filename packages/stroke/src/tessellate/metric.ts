@@ -128,7 +128,7 @@ export function worldWidthInMetricAlongWorld(m: StrokeMetric, ux: number, uy: nu
 
 /** Map interleaved x,y pairs back out through `P⁻¹` = [[r, −q], [−q, p]], in
  *  place. */
-export function coordsOutOfMetric(coords: Float32Array, m: StrokeMetric): void {
+export function coordsOutOfMetric(coords: Float32Array | number[], m: StrokeMetric): void {
   for (let i = 0; i < coords.length; i += 2) {
     const x = coords[i], y = coords[i + 1];
     coords[i] = m.r * x - m.q * y;

@@ -51,26 +51,31 @@ class Entries {
  */
 export function crossingsOf(edges: readonly MeshEdge[]): Crossings {
   const m = edges.length;
-  const byX = edges.map((_, i) => i).sort((p, q) => Math.min(edges[p]!.ax, edges[p]!.bx) - Math.min(edges[q]!.ax, edges[q]!.bx));
+  // The sweep runs along the outline's longer side, where fewer edges overlap any one.
+  const tall = spanOf(edges, 'ay', 'by') > spanOf(edges, 'ax', 'bx');
+  const lowOf = (e: MeshEdge): number => (tall ? Math.min(e.ay, e.by) : Math.min(e.ax, e.bx));
+  const bySweep = edges.map((_, i) => i).sort((p, q) => lowOf(edges[p]!) - lowOf(edges[q]!));
   const ax = new Float64Array(m), ay = new Float64Array(m), ex = new Float64Array(m), ey = new Float64Array(m);
   const bx = new Float64Array(m), by = new Float64Array(m);
   const x0 = new Float64Array(m), x1 = new Float64Array(m), y0 = new Float64Array(m), y1 = new Float64Array(m);
   const n = new Int32Array(m), id = new Int32Array(m);
-  byX.forEach((i, k) => {
+  bySweep.forEach((i, k) => {
     const e = edges[i]!;
     ax[k] = e.ax; ay[k] = e.ay; ex[k] = e.bx - e.ax; ey[k] = e.by - e.ay; bx[k] = e.bx; by[k] = e.by;
     x0[k] = Math.min(e.ax, e.bx); x1[k] = Math.max(e.ax, e.bx);
     y0[k] = Math.min(e.ay, e.by); y1[k] = Math.max(e.ay, e.by);
     n[k] = e.n; id[k] = i;
   });
+  // Along the sweep (`s`) and across it (`c`).
+  const [s0, s1, c0, c1] = tall ? [y0, y1, x0, x1] : [x0, x1, y0, y1];
   const found = new Entries();
   for (let p = 0; p < m; p++) {
     // Ends are read as given: `a + (b - a)` can round far from `b` when the edge is long.
     const pax = ax[p]!, pay = ay[p]!, pex = ex[p]!, pey = ey[p]!, pbx = bx[p]!, pby = by[p]!;
-    const right = x1[p]!, low = y0[p]!, high = y1[p]!;
+    const right = s1[p]!, low = c0[p]!, high = c1[p]!;
     for (let q = p + 1; q < m; q++) {
-      if (x0[q]! > right) break;
-      if (y1[q]! < low || y0[q]! > high) continue;
+      if (s0[q]! > right) break;
+      if (c1[q]! < low || c0[q]! > high) continue;
       const qax = ax[q]!, qay = ay[q]!, qex = ex[q]!, qey = ey[q]!;
       const d1 = pex * (qay - pay) - pey * (qax - pax);
       const d2 = pex * (by[q]! - pay) - pey * (bx[q]! - pax);
@@ -86,6 +91,16 @@ export function crossingsOf(edges: readonly MeshEdge[]): Crossings {
     }
   }
   return ordered(found, m);
+}
+
+/** How far `edges` reach along one axis, read from the ends named `a` and `b`. */
+function spanOf(edges: readonly MeshEdge[], a: 'ax' | 'ay', b: 'bx' | 'by'): number {
+  let lo = Infinity, hi = -Infinity;
+  for (const e of edges) {
+    lo = Math.min(lo, e[a], e[b]);
+    hi = Math.max(hi, e[a], e[b]);
+  }
+  return hi - lo;
 }
 
 /** `found`'s entries listed edge by edge, each edge's in order along it. */

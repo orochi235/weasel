@@ -1,7 +1,8 @@
 import type { Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
-import { emitCap, emitJoin, makeSeg, type Seg, stepAt, taperForcesBevel } from './ribbon';
+import { emitCap, emitJoin, type JoinRim, makeSeg, type Seg, stepAt, taperForcesBevel } from './ribbon';
 import { meetInnerEdges } from './innerJoins';
+import { dotRing, ribbonRings } from './ribbonRings';
 
 /** How a ribbon is drawn around its polyline. */
 export interface RibbonStyle {
@@ -24,6 +25,8 @@ export interface RibbonOut {
   anchorB: number[];
   anchorT: number[];
   lengths?: number[];
+  /** Where present, takes each polyline's outline rings (`ribbonRings`), as flat x, y pairs. */
+  rings?: number[][];
 }
 
 /** A polyline as {@link expandPolyline} reads it. */
@@ -61,7 +64,10 @@ export function expandPolyline(pl: RibbonPolyline, style: RibbonStyle, out: Ribb
   const plT = pl.anchorT ?? new Float32Array(ptCount);
   const { segs, segSrcIdx, closerSrcIdx } = segsOf(pl, half);
   if (segs.length === 0) {
-    if (style.cap !== 'butt') emitDot(pl, style.cap, edgeAt(pl, half, 0, 1), edgeAt(pl, half, 0, -1), plA[0], plB[0], plT[0], out, at);
+    if (style.cap !== 'butt') {
+      const ring = emitDot(pl, style.cap, edgeAt(pl, half, 0, 1), edgeAt(pl, half, 0, -1), plA[0], plB[0], plT[0], out, at);
+      out.rings?.push(ring);
+    }
     return;
   }
 
@@ -94,28 +100,31 @@ export function expandPolyline(pl: RibbonPolyline, style: RibbonStyle, out: Ribb
   const joinCount = pl.closed ? segs.length : segs.length - 1;
   const inner = style.meet === false ? new Array<number>(joinCount).fill(-1) : meetInnerEdges(segs, segBaseIdx, pl.closed, verts);
   if (at && out.lengths) projectQuads(segs, segBaseIdx, segSrcIdx, at, verts, out.lengths);
+  const joins: (JoinRim | null)[] = [];
   for (let j = 0; j < joinCount; j++) {
     const mark = markOf(out);
     const bevel = pl.bevels ? pl.bevels[segSrcIdx[(j + 1) % segs.length]] === 1 : undefined;
-    emitJoin(segs, segBaseIdx, j, style.join, style.miterLimit, style.varyingThreshold, verts, idx, anchorA, anchorB, anchorT, segSrcIdx, plA, plB, plT, inner[j], bevel);
+    joins[j] = emitJoin(segs, segBaseIdx, j, style.join, style.miterLimit, style.varyingThreshold, verts, idx, anchorA, anchorB, anchorT, segSrcIdx, plA, plB, plT, inner[j], bevel);
     if (at) ownVertices(out, mark, at[segSrcIdx[(j + 1) % segs.length]]);
   }
 
   // Caps, from the local edges at each end.
+  let startCap: number[] = [], endCap: number[] = [];
   if (!pl.closed && style.cap !== 'butt') {
     const first = segs[0];
     const firstBase = segBaseIdx[0];
     let mark = markOf(out);
-    emitCap(first, firstBase + 0, firstBase + 1, false, first.posA, first.negA, style.cap, verts, idx, anchorA, anchorB, anchorT, plA[0], plB[0], plT[0]);
+    startCap = emitCap(first, firstBase + 0, firstBase + 1, false, first.posA, first.negA, style.cap, verts, idx, anchorA, anchorB, anchorT, plA[0], plB[0], plT[0]);
     if (at) ownVertices(out, mark, at[0], false);
 
     const last = segs[segs.length - 1];
     const lastBase = segBaseIdx[segs.length - 1];
     const lastSrc = segSrcIdx[segs.length - 1] + 1;
     mark = markOf(out);
-    emitCap(last, lastBase + 2, lastBase + 3, true, last.posB, last.negB, style.cap, verts, idx, anchorA, anchorB, anchorT, plA[lastSrc], plB[lastSrc], plT[lastSrc]);
+    endCap = emitCap(last, lastBase + 2, lastBase + 3, true, last.posB, last.negB, style.cap, verts, idx, anchorA, anchorB, anchorT, plA[lastSrc], plB[lastSrc], plT[lastSrc]);
     if (at) ownVertices(out, mark, at[lastSrc], false);
   }
+  out.rings?.push(...ribbonRings({ segs, segBase: segBaseIdx, closed: pl.closed, joins, inner, startCap, endCap }, verts));
 }
 
 /** How far point `i`'s edge on the +n side (`side` 1) or the −n side (−1) sits from `pl`: its width and
@@ -222,11 +231,12 @@ function ownVertices(out: RibbonOut, mark: Mark, s: number, copy = true): void {
  * The caps of a polyline that never leaves its first point, open or closed, which SVG
  * strokes for a round or square cap: a disc, or a square turned to `tangent`,
  * the direction of the line a zero-length dash was cut from, or else the x axis.
+ * Returns its outline ring.
  */
 function emitDot(
   pl: Polyline & { tangent?: readonly [number, number] }, cap: RibbonStyle['cap'], pos: number, neg: number,
   a: number, b: number, t: number, out: RibbonOut, at?: ArrayLike<number>,
-): void {
+): number[] {
   const { verts, idx, anchorA, anchorB, anchorT } = out;
   const x = pl.points[0], y = pl.points[1];
   const [tx, ty] = pl.tangent ?? [1, 0];
@@ -237,7 +247,8 @@ function emitDot(
   const step = stepAt(x, y);
   const ahead = makeSeg(x, y, x + tx * step, y + ty * step, pos, neg, pos, neg)!;
   const behind = makeSeg(x - tx * step, y - ty * step, x, y, pos, neg, pos, neg)!;
-  emitCap(ahead, left, left + 1, false, pos, neg, cap, verts, idx, anchorA, anchorB, anchorT, a, b, t);
-  emitCap(behind, left, left + 1, true, pos, neg, cap, verts, idx, anchorA, anchorB, anchorT, a, b, t);
+  const aheadRim = emitCap(ahead, left, left + 1, false, pos, neg, cap, verts, idx, anchorA, anchorB, anchorT, a, b, t);
+  const behindRim = emitCap(behind, left, left + 1, true, pos, neg, cap, verts, idx, anchorA, anchorB, anchorT, a, b, t);
   if (at && out.lengths) ownVertices(out, mark, at[0], false);
+  return dotRing(left, aheadRim, behindRim, verts);
 }

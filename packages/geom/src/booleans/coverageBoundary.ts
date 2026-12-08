@@ -32,12 +32,33 @@ const SAME_POINT_64 = 2 ** -40;
  * closed, or null where the pieces did not close.
  */
 export function coverageBoundary(edges: readonly MeshEdge[]): Ring[] | null {
+  // The rays run along the outline's shorter side, so each crosses as few of its edges as it can: an outline
+  // wider than tall is mirrored across its diagonal first, every edge reversed to keep its region on its left.
+  if (wide(edges)) {
+    const loops = boundaryOf(edges.map((e) => ({ ax: e.by, ay: e.bx, bx: e.ay, by: e.ax, n: e.n })));
+    return loops && loops.map((loop) => loop.map(([y, x]): Pair => [x, y]).reverse());
+  }
+  return boundaryOf(edges);
+}
+
+/** Whether `edges` span further across x than y. */
+function wide(edges: readonly MeshEdge[]): boolean {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const e of edges) {
+    x0 = Math.min(x0, e.ax, e.bx); x1 = Math.max(x1, e.ax, e.bx);
+    y0 = Math.min(y0, e.ay, e.by); y1 = Math.max(y1, e.ay, e.by);
+  }
+  return x1 - x0 > y1 - y0;
+}
+
+function boundaryOf(edges: readonly MeshEdge[]): Ring[] | null {
   const xs: number[] = [], ys: number[] = [];
-  const ids = new Map<string, number>();
+  const ids = new Map<number, Map<number, number>>();
   const vertex = (x: number, y: number): number => {
-    const k = `${x},${y}`;
-    let id = ids.get(k);
-    if (id === undefined) { id = xs.length; ids.set(k, id); xs.push(x); ys.push(y); }
+    let column = ids.get(x);
+    if (!column) ids.set(x, column = new Map());
+    let id = column.get(y);
+    if (id === undefined) { id = xs.length; column.set(y, id); xs.push(x); ys.push(y); }
     return id;
   };
   const from = edges.map((e) => vertex(e.ax, e.ay));
@@ -191,35 +212,33 @@ function loopsOf(pieces: number[], point: (id: number) => Pair, near: number): R
 
 /** Each point of `pieces` as the least id of the points within `near` of it, through any chain of such points. */
 function mergeNear(pieces: number[], point: (id: number) => Pair, near: number): Map<number, number> {
-  const parent = new Map<number, number>();
+  const ids = [...new Set(pieces)];
+  const xs = new Float64Array(ids.length), ys = new Float64Array(ids.length);
+  ids.forEach((id, k) => { [xs[k], ys[k]] = point(id); });
+  const parent = Int32Array.from(ids, (_, k) => k);
   const find = (a: number): number => {
     let r = a;
-    while (parent.get(r) !== r) r = parent.get(r)!;
-    parent.set(a, r);
+    while (parent[r] !== r) r = parent[r]!;
+    parent[a] = r;
     return r;
   };
-  const cells = new Map<string, number[]>();
-  const cell = Math.max(near, Number.MIN_VALUE);
-  for (const id of new Set(pieces)) {
-    parent.set(id, id);
-    const [x, y] = point(id);
-    const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        for (const other of cells.get(`${cx + dx},${cy + dy}`) ?? []) {
-          const [ox, oy] = point(other);
-          if (Math.abs(ox - x) > near || Math.abs(oy - y) > near) continue;
-          const a = find(id), b = find(other);
-          if (a !== b) parent.set(Math.max(a, b), Math.min(a, b));
-        }
+  // In order of x, each point is compared only with those before it no further than `near` across.
+  const order = Int32Array.from(ids, (_, k) => k).sort((a, b) => xs[a]! - xs[b]!);
+  for (let i = 0, lo = 0; i < order.length; i++) {
+    const a = order[i]!;
+    while (xs[a]! - xs[order[lo]!]! > near) lo++;
+    for (let j = lo; j < i; j++) {
+      const b = order[j]!;
+      if (Math.abs(ys[a]! - ys[b]!) > near) continue;
+      const ra = find(a), rb = find(b);
+      if (ra !== rb) {
+        // The root is the point with the least id.
+        if (ids[ra]! < ids[rb]!) parent[rb] = ra; else parent[ra] = rb;
       }
     }
-    const key = `${cx},${cy}`;
-    const list = cells.get(key);
-    if (list) list.push(id); else cells.set(key, [id]);
   }
   const out = new Map<number, number>();
-  for (const id of parent.keys()) out.set(id, find(id));
+  ids.forEach((id, k) => out.set(id, ids[find(k)]!));
   return out;
 }
 

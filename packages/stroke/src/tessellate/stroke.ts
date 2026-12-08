@@ -8,7 +8,7 @@ import { populateWidths, type WidthScale } from './vertexWidths';
 import { type InsetLength, trimInSpace } from './insets';
 import { windowRibbon } from './ribbonWindow';
 import { windowTrim } from '../trim/windowPolylines';
-import { expandPolyline, type RibbonOut, type RibbonStyle } from './expandPolyline';
+import { expandPolyline, type RibbonOut, type RibbonPolyline, type RibbonStyle } from './expandPolyline';
 import {
   type StrokeMetric, coordsOutOfMetric, polylineOutOfMetric, rectIntoMetric, worldWidthInMetric,
   worldWidthInMetricAlongWorld,
@@ -63,9 +63,37 @@ export function tessellateStroke(
 ): Mesh {
   const style = ribbonStyle(stroke);
   if (!widthHasInk(style.width)) return EMPTY_MESH;
-  const metric = opts.metric;
-  const { polylines, rectInMetric } = strokePolylines(path, stroke, style.width, opts.flattenTolerance, metric);
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [] };
+  for (const sub of ribbonRuns(path, stroke, style.width, opts)) expandPolyline(sub, style, out);
+  const mesh = ribbonMesh(out, path);
+  if (opts.metric) coordsOutOfMetric(mesh.vertices, opts.metric);
+  return mesh;
+}
+
+/**
+ * The outline of the ribbon {@link tessellateStroke} builds, as rings of flat
+ * x, y pairs in the path's own offsets, whose nonzero fill is the region the
+ * ribbon covers: a union of the rings (`ringsToPath`) resolves its overlaps
+ * without one of its triangles.
+ */
+export function strokeOutlineRings(path: Path, stroke: Stroke, opts: StrokeOptions = {}): number[][] {
+  const style = ribbonStyle(stroke);
+  if (!widthHasInk(style.width)) return [];
+  const rings: number[][] = [];
+  const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [], rings };
+  for (const sub of ribbonRuns(path, stroke, style.width, opts)) {
+    // A run's rings read only the vertices it emitted.
+    for (const list of [out.verts, out.idx, out.anchorA, out.anchorB, out.anchorT]) list.length = 0;
+    expandPolyline(sub, style, out);
+  }
+  if (opts.metric) for (const ring of rings) coordsOutOfMetric(ring, opts.metric);
+  return rings;
+}
+
+/** The pieces of `path` a ribbon `width` wide is drawn along: flattened, trimmed, inset, and dashed. */
+function ribbonRuns(path: Path, stroke: Stroke, width: number, opts: StrokeOptions): RibbonPolyline[] {
+  const metric = opts.metric;
+  const { polylines, rectInMetric } = strokePolylines(path, stroke, width, opts.flattenTolerance, metric);
 
   // Trim before dashing, so the dash pattern fits the visible line rather than
   // running off under a marker head.
@@ -84,13 +112,7 @@ export function tessellateStroke(
   } else {
     runs = polylines.flatMap((pl) => trimInSpace(pl, from, ribbonSpace, opts.startInset, opts.endInset) ?? []);
   }
-  for (const sub of dashPolylines(runs, stroke.dash, phases, dashLength, stroke.dashOffset)) {
-    expandPolyline(sub, style, out);
-  }
-
-  const mesh = ribbonMesh(out, path);
-  if (metric) coordsOutOfMetric(mesh.vertices, metric);
-  return mesh;
+  return dashPolylines(runs, stroke.dash, phases, dashLength, stroke.dashOffset);
 }
 
 /** How `stroke` draws its ribbon, its `{ px }` width read at scale 1. */
