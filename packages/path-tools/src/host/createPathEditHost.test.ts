@@ -56,6 +56,16 @@ describe('createPathEditHost', () => {
     expect(host.editingId()).toBe('b');
   });
 
+  it('as a mode: keeps the open path when the registry refuses to switch', () => {
+    const modes = createModeRegistry({ initial: 'path-edit' });
+    const host = createPathEditHost({ id: 'a', modes, exitMode: 'unknown' });
+    vi.spyOn(modes, 'setMode').mockImplementation(() => { throw new Error('no such mode'); });
+    expect(() => host.setEditingId(null)).toThrow('no such mode');
+    expect(host.editingId()).toBe('a');
+    expect(() => host.setEditingId('b')).toThrow('no such mode');
+    expect(host.editingId()).toBe('a');
+  });
+
   it('names the open path from a mode target, and opens and closes through it', () => {
     const modes = createModeRegistry({ initial: 'normal' });
     let on: string | null = null;
