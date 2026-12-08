@@ -24,6 +24,8 @@
   --_frame-focus-shadow: var(--wzl-select-focus-shadow);
   --_frame-focus-outline: var(--wzl-select-focus-outline);
   cursor: pointer;
+  /* Holds `.spoken`, which is absolutely positioned. */
+  position: relative;
 }
 
 .trigger:dir(rtl) {
@@ -78,6 +80,20 @@
   --_frame-focus-border: var(--wzl-select-focus-border, transparent);
   --_frame-focus-shadow: var(--wzl-select-focus-shadow, none);
   --_frame-focus-outline: var(--wzl-select-focus-outline, 1px solid var(--wzl-focus-ring));
+}
+
+/* A value named apart from what it draws: the drawing, laid out as if unwrapped, and the name, read but not seen. */
+.drawn {
+  display: contents;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .value[data-placeholder] {

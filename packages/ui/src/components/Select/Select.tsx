@@ -244,13 +244,23 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   );
 }
 
-/** The trigger's text: the selected row's label, or the placeholder. */
+/** The trigger's text: the selected row's label, or the placeholder. A row named apart from what it draws is read by
+ *  that name here too, the drawn copy hidden from screen readers. */
 function TriggerValue({ placeholder }: { placeholder: ReactNode }) {
   return (
     <SelectValue className={s.value}>
-      {({ defaultChildren, isPlaceholder }) =>
-        isPlaceholder ? (placeholder ?? defaultChildren) : <InTrigger.Provider value>{defaultChildren}</InTrigger.Provider>
-      }
+      {({ defaultChildren, isPlaceholder, state }) => {
+        if (isPlaceholder) return placeholder ?? defaultChildren;
+        const shown = <InTrigger.Provider value>{defaultChildren}</InTrigger.Provider>;
+        const named: unknown = state.selectedItems[0]?.props?.['aria-label'];
+        if (typeof named !== 'string') return shown;
+        return (
+          <>
+            <span className={s.drawn} aria-hidden="true">{shown}</span>
+            <span className={s.spoken}>{named}</span>
+          </>
+        );
+      }}
     </SelectValue>
   );
 }
