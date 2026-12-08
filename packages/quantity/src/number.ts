@@ -223,9 +223,10 @@ export const decimalOf = (locale: string): string => shapeOf(locale).decimal;
 export type { UnitTable };
 
 
-/** Divided by the reciprocal below 1: 12 * 0.1 is 1.2000000000000002, 12 / 10 is 1.2. */
+/** Divided by the reciprocal below 1, where it is finite: 12 * 0.1 is 1.2000000000000002, 12 / 10 is 1.2. */
 function scaled(n: number, factor: number): number {
-  return factor < 1 ? n / (1 / factor) : n * factor;
+  const reciprocal = 1 / factor;
+  return factor < 1 && Number.isFinite(reciprocal) ? n / reciprocal : n * factor;
 }
 
 /**
