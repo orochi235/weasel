@@ -26,7 +26,9 @@ function useShown<S extends PrefGroup, P extends PrefPath<S>>(store: PrefsStore<
   const getSnapshot = () => store.get(path);
   const held = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const leaf = prefLeafAt(store.schema, path);
-  return leaf ? prefDecodedValue(leaf, prefValueOrDefault(leaf, held)) : held;
+  if (!leaf) return held;
+  const shown = prefDecodedValue(leaf, prefValueOrDefault(leaf, held));
+  return shown === undefined && leaf.kind === 'enum' && !('clearable' in leaf && leaf.clearable) ? leaf.default : shown;
 }
 
 /** What the store holds for a control's `value` at the leaf at `path`: the leaf's `encoding` of it, where it has one.

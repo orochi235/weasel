@@ -14,6 +14,7 @@ interface Held {
 interface Shared {
   open: { cache: OwnedRecordCache; stop: () => void } | null;
   bySchema: Map<PrefGroup, Held>;
+  retirement: number;
 }
 
 /** The store options `usePrefsStore` takes: a store's, with the synchronous storage it reads at once. */
@@ -25,7 +26,7 @@ function sharedAt(storage: StorageAdapter, prefix: string): Shared {
   let byPrefix = shared.get(storage);
   if (!byPrefix) shared.set(storage, (byPrefix = new Map()));
   let entry = byPrefix.get(prefix);
-  if (!entry) byPrefix.set(prefix, (entry = { open: null, bySchema: new Map() }));
+  if (!entry) byPrefix.set(prefix, (entry = { open: null, bySchema: new Map(), retirement: 0 }));
   return entry;
 }
 
@@ -72,8 +73,11 @@ function closeUnheldSoon(storage: StorageAdapter, prefix: string, schema: PrefGr
 /** Close the prefix's cache once its writes have landed, so a cache opened next lists them; a store held again
  *  meanwhile reuses it, pending writes and all, and it stays open. */
 async function closeSharedOnceFlushed(byPrefix: Map<string, Shared>, prefix: string, at: Shared): Promise<void> {
-  await at.open?.cache.flush();
-  if (at.bySchema.size > 0 || byPrefix.get(prefix) !== at) return;
+  const ticket = ++at.retirement;
+  const current = () => at.retirement === ticket && at.bySchema.size === 0 && byPrefix.get(prefix) === at;
+  let flushed = await at.open?.cache.flush();
+  if (flushed === false && current()) flushed = await at.open?.cache.flush();
+  if (flushed === false || !current()) return;
   at.open?.stop();
   void at.open?.cache.close();
   byPrefix.delete(prefix);
@@ -81,11 +85,11 @@ async function closeSharedOnceFlushed(byPrefix: Map<string, Shared>, prefix: str
 
 function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions): PrefsStore<S> {
   const { storage, prefix } = options;
+  prefLeaves(schema);
   const at = sharedAt(storage, prefix);
   const entry = heldOf(at, schema);
   // A store a holder closed through its public `close` persists nothing more; the next to ask gets a fresh one.
   if (!entry.store || entry.store.closed) {
-    prefLeaves(schema);
     at.open ??= openPrefsCacheSync(options);
     entry.store = createPrefsStore(
       schema,

@@ -1,12 +1,12 @@
 import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import type { OwnedRecordCache } from '@weasel-js/storage';
+import { createMemoryAdapter, createRecordCache, type OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
 import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, readSelectorsOf, resolveHeld, selectionAt, unsetHeldOf, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { createSnapshots, readSelectorsOf, resolveHeld, resolveSelection, unsetHeldOf, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
 import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import { prefWrites } from './storeWrites';
@@ -130,13 +130,16 @@ function storedRecords(cache: OwnedRecordCache): Record<string, unknown> {
  *  way in; they run migrations first. */
 export function createPrefsStore<S extends PrefGroup>(
   schema: S,
-  cache: OwnedRecordCache,
+  persistent: OwnedRecordCache,
   validators?: Readonly<Record<string, PrefValidator>>,
   onClose?: () => void,
   /** The schema version a value set here is in, stamped on its record. */
   version = 0,
   blends?: Readonly<Record<string, PrefBlend>>,
 ): PrefsStore<S> {
+  let cache = persistent;
+  // Both snapshot reads and writes follow the store's cache after it closes.
+  const records = new Proxy(persistent, { get: (_, key) => Reflect.get(cache, key) });
   const leaves = new Map([...prefLeaves(schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
   for (const { field, at, problem } of checkPrefConditions(schema)) {
     console.warn(`[prefs] ${field} of ${at === '' ? 'the schema' : `"${at}"`}: ${problem}`);
@@ -145,7 +148,7 @@ export function createPrefsStore<S extends PrefGroup>(
     if ((leaf.kind === 'list' || leaf.kind === 'map') && !(leaf as { item?: unknown }).item) console.warn(`[prefs] "${path}" is a ${leaf.kind} with no \`item\`; its entries are stored as given`);
   }
   for (const { at, problem } of checkPrefScopes(schema)) console.warn(`[prefs] ${at === '' ? 'the schema' : `scopes of "${at}"`}: ${problem}`);
-  const source: SnapshotSource = { leaves, cache, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
+  const source: SnapshotSource = { leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
   const { current, peek, drop } = createSnapshots(source);
 
   let storedTree: Record<string, unknown> | null = null;
@@ -179,11 +182,12 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const writes = prefWrites({ leaves, cache, selectors: source.selectors, readSelectors: source.readSelectors, admitted: source.admitted!, version, selection: () => current().selection,
+  const writes = prefWrites({ leaves, cache: records, selectors: source.selectors, readSelectors: source.readSelectors, admitted: source.admitted!, version, selection: () => current().selection,
     autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined), warnIfClosed });
+  let closing: Promise<boolean> | undefined;
   return {
     schema,
-    ...writes,
+    set: writes.set,
     auto: () => current().auto,
     isAuto: (path) => current().auto.has(path),
     setAuto: (path, next) => {
@@ -198,7 +202,7 @@ export function createPrefsStore<S extends PrefGroup>(
       // Pinning a leaf that reads nothing while auto pins what its control shows: its default. A `null` is a value.
       if (!next) {
         const held = now.held.get(path);
-        writes.set(path, held === undefined ? leaf.default : held);
+        writes.pin(path, leaf, held === undefined ? leaf.default : held);
       }
       else if (prefStartsAuto(leaf)) cache.delete(path);
       else cache.set(path, autoRecord(version));
@@ -208,7 +212,7 @@ export function createPrefsStore<S extends PrefGroup>(
       if (!read?.weights && !read?.at) return now.byPath.get(path) as never;
       const leaf = leaves.get(path);
       const selectors = readSelectorsOf(source);
-      const selection = read.at ? selectionAt(selectors, now.selection, read.at, source.admitted) : now.selection;
+      const selection = read.at ? resolveSelection(source, now.held, read.at) : now.selection;
       if (read.at && selectors.has(path)) return getOwn(selection, path) as never;
       const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
       return (leaf ? resolveHeld(source, leaf, now.held.get(path), weights) : undefined) as never;
@@ -246,18 +250,19 @@ export function createPrefsStore<S extends PrefGroup>(
     read: () => cache.read(),
     whenRead: () => cache.whenRead(),
     flush: () => cache.flush(),
-    close: async () => {
+    close: () => {
+      if (closing) return closing;
       closed = true;
-      onClose?.();
       stopCache();
       changed = createEmitter();
-      const sent = cache.close();
-      // A closed store still reads its own writes, from the cache it holds once closed.
-      stopCache = cache.subscribe(() => {
+      cache = createRecordCache({ storage: createMemoryAdapter(), prefix: persistent.prefix, initial: persistent.entries(), writable: false });
+      cache.subscribe(() => {
         storedTree = null;
         drop();
       });
-      return sent;
+      closing = persistent.close();
+      onClose?.();
+      return closing;
     },
   };
 }
@@ -265,7 +270,7 @@ export function createPrefsStore<S extends PrefGroup>(
 /** The tree as `now` reads with each selector `at` names set to the option it gives. */
 function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelection): Record<string, unknown> {
   const selectors = readSelectorsOf(source);
-  const selection = selectionAt(selectors, now.selection, at, source.admitted);
+  const selection = resolveSelection(source, now.held, at);
   const weights = selectionWeights(selection);
   const tree: Record<string, unknown> = {};
   for (const [path, leaf] of source.leaves) {
