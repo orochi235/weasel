@@ -304,8 +304,14 @@ function unitNames(units: Readonly<UnitTable>): [string, UnitEntry][] {
   return Object.entries(units).filter(([n]) => n !== '').sort(([a], [b]) => b.length - a.length);
 }
 
-/** The longest unit name `text` ends with at `end` — exact case first, then any case. */
+/** The longest unit name `text` ends with at `end`, in any case; of names that long, one in its exact case first. */
 function unitEndingAt(text: string, end: number, named: readonly [string, UnitEntry][]): [string, UnitEntry] | undefined {
-  return named.find(([n]) => text.endsWith(n, end))
-    ?? named.find(([n]) => n.length <= end && text.slice(end - n.length, end).toLowerCase() === n.toLowerCase());
+  let folded: [string, UnitEntry] | undefined;
+  for (const entry of named) {
+    const [n] = entry;
+    if (folded !== undefined && n.length < folded[0].length) break;
+    if (text.endsWith(n, end)) return entry;
+    if (folded === undefined && n.length <= end && text.slice(end - n.length, end).toLowerCase() === n.toLowerCase()) folded = entry;
+  }
+  return folded;
 }

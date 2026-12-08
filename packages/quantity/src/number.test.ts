@@ -182,8 +182,9 @@ describe('parseNumber with units', () => {
     expect(parseNumber('2k', metricInCm)).toBe(2000);
   });
 
-  it('matches exact case first, then any case', () => {
+  it('matches the longest name in any case, exact case first among names that long', () => {
     expect(parseNumber('5CM', metricInCm)).toBe(5);
+    expect(parseNumber('2Cm', metricInCm)).toBe(2);
     expect(parseNumber('1M', { M: 1_000_000, m: 1 })).toBe(1_000_000);
     expect(parseNumber('1m', { M: 1_000_000, m: 1 })).toBe(1);
   });
