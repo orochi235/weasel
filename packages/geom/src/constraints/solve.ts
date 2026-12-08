@@ -352,7 +352,7 @@ function settle(
     if (row.c.kind !== 'onPath') continue;
     y[row.param] = nearestParam(row.c, y, points.length);
     const a = row.c.anchor;
-    if (!held.has(a) || sys.pinned.has(a)) continue;
+    if (!held.has(a) || sys.pinned.has(a) || opts.locked?.has(a)) continue;
     writeResiduals(row.c, y, row.space, r0, 0, undefined, row.param);
     y[2 * a] -= r0[0];
     y[2 * a + 1] -= r0[1];
