@@ -38,6 +38,7 @@ export function removeNode<R extends SchemaRoot>(root: R, path: string): R {
   });
 }
 
+/**
  * `root` without the nodes at `paths`; one beneath another goes with it. So does every alias of a removed pref,
  * which would be left showing nothing, and any alias of one of those.
  */
