@@ -39,22 +39,33 @@ const keyOf = (p: Point): string => `${p.x},${p.y}`;
 
 /**
  * Which point of `path` each anchor of `set` was decoded from. `pathToAnchors` runs again
- * over a path whose every point holds its own index, so the two walks cannot disagree; it runs
- * without elevating quadratics, so both handles of one read its control point's index.
+ * over a path whose every point holds its own index plus one, so the two walks cannot
+ * disagree; it runs without elevating quadratics, so both handles of one read its control
+ * point's index. An anchor no command stores, where a drawing command opens a subpath
+ * without an `M`, reads the pen's place: 0 before the first command, or a point an earlier
+ * anchor holds after a `Z`. Its `point` is -1.
  */
 function heldBy(path: PolygonPath, set: AnchorSet): Held[][] {
   const coords = new Float32Array(path.coords.length);
-  for (let i = 0; i < coords.length; i++) coords[i] = i >> 1;
+  for (let i = 0; i < coords.length; i++) coords[i] = (i >> 1) + 1;
   const { origin: _indicesHaveNone, ...bare } = path;
   const indexed = decodeAnchors({ ...bare, coords }, false).anchors;
+  const claimed = new Set<number>();
+  const pointOf = (h: Point | undefined) => (h ? h.x - 1 : undefined);
   return indexed.map((sub, s) => {
     // No two index points coincide, so a closing curve the real walk folded is unfolded here.
     if (sub.length === set.anchors[s].length + 1) sub[0].inHandle = sub.pop()!.inHandle;
-    return sub.map((a, i) => ({ point: a.x, in: a.inHandle?.x, out: a.outHandle?.x, sub: s, idx: i }));
+    return sub.map((a, i) => {
+      const point = a.x - 1;
+      const stored = point >= 0 && !claimed.has(point);
+      claimed.add(point);
+      return { point: stored ? point : -1, in: pointOf(a.inHandle), out: pointOf(a.outHandle), sub: s, idx: i };
+    });
   });
 }
 
-/** For each anchor of `path`, by flat index, the index of the point that holds it. */
+/** For each anchor of `path`, by flat index, the index of the point that holds it, or -1
+ *  for an anchor no command stores. */
 export function anchorPointIndices(path: PolygonPath): number[] {
   return heldBy(path, pathToAnchors(path)).flat().map((held) => held.point);
 }
@@ -186,10 +197,12 @@ export function editAnchorSetTracked(
   const heldAt = new Map<number, Held>();
   for (const [s, sub] of heldBy(path, set).entries()) sub.forEach((held, i) => {
     const anchor = set.anchors[s][i];
-    heldAt.set(held.point, held);
-    byAnchor.set(anchor, held);
     if (anchor.inHandle && held.in !== undefined) byHandle.set(anchor.inHandle, held.in);
     if (anchor.outHandle && held.out !== undefined) byHandle.set(anchor.outHandle, held.out);
+    // An anchor no point stores is one the edit makes, written as a blend of its neighbors.
+    if (held.point < 0) return;
+    heldAt.set(held.point, held);
+    byAnchor.set(anchor, held);
     if (byPlace.has(keyOf(anchor))) return;
     // Handles are filed under where they are, for an anchor that comes back as a copy.
     if (anchor.inHandle) byPlace.set(`${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { point: held.in! });
