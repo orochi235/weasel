@@ -34,25 +34,13 @@ const valueless = (node: SchemaNode): boolean => isPrefLeaf(node) && !prefHoldsV
 
 /** {@link valuePathsAt}, each with whether it is a valueless row's, which no longer path extends. */
 export function valueRootsAt(root: SchemaRoot, path: string | null, node: SchemaNode): Array<readonly [path: string, exact: boolean]> {
-  if (path !== null && !isPrefSection(node)) return [[valuePathOf(root, path), valueless(node)]];
-  return Object.entries(childrenOf(node) ?? {}).flatMap(([key, kid]) => valueRootsAt(root, joinPath(path, key), kid));
+  return rootNodesAt(root, path, node).map(([at, exact]) => [at, exact] as const);
 }
 
-/**
- * Every value path a node of `root` holds: a leaf's, a group's, and a field's inside an `object` leaf, which no
- * alias can show and a path can still name.
- */
-export function heldValuePaths(root: SchemaRoot): Set<string> {
-  const out = new Set<string>();
-  const walk = (node: SchemaNode, path: string | null): void => {
-    for (const [key, kid] of Object.entries(childrenOf(node) ?? {})) {
-      const at = joinPath(path, key);
-      if (!isPrefSection(kid)) out.add(valuePathOf(root, at));
-      walk(kid, at);
-    }
-  };
-  walk(root, null);
-  return out;
+/** {@link valueRootsAt}, each with the node that holds it. */
+function rootNodesAt(root: SchemaRoot, path: string | null, node: SchemaNode): Array<readonly [path: string, exact: boolean, node: SchemaNode]> {
+  if (path !== null && !isPrefSection(node)) return [[valuePathOf(root, path), valueless(node), node]];
+  return Object.entries(childrenOf(node) ?? {}).flatMap(([key, kid]) => rootNodesAt(root, joinPath(path, key), kid));
 }
 
 /** A value path before and after a move; `exact` where it is a valueless row's, which carries no path under it. */
@@ -60,14 +48,17 @@ export type ValueMove = readonly [from: string, to: string, exact?: boolean];
 
 /**
  * The value paths a node going from tree path `from` in `before` to `to` in `after` takes along: its own, or for a
- * section, whose key is no part of one, each value path it holds, since the path above it may have changed.
+ * section, whose key is no part of one, each value path it holds, since the path above it may have changed. A
+ * section's member keeps its object when re-keyed, so is found by it; one rebuilt since, by its place.
  */
 export function valueMoves(before: SchemaRoot, from: string, after: SchemaRoot, to: string): ValueMove[] {
   const node = nodeAt(before, from);
   if (!node) return [];
   if (!isPrefSection(node)) return [[valuePathOf(before, from), valuePathOf(after, to), valueless(node)]];
-  const is = valuePathsAt(after, to, nodeAt(after, to) ?? node);
-  return valueRootsAt(before, from, node).map(([was, exact], i): ValueMove => [was, is[i] ?? was, exact]);
+  const is = rootNodesAt(after, to, nodeAt(after, to) ?? node);
+  const byNode = new Map<SchemaNode, string>();
+  for (const [at, , held] of is) if (!byNode.has(held)) byNode.set(held, at);
+  return rootNodesAt(before, from, node).map(([was, exact, held], i): ValueMove => [was, byNode.get(held) ?? is[i]?.[0] ?? was, exact]);
 }
 
 /** The fields of an `object` leaf made from a named type, which the tree draws as one row. */
