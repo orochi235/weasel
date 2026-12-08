@@ -36,6 +36,10 @@ describe('offenders', () => {
     expect(offenders(file('.help { letter-spacing: normal; }'))).toEqual([]);
   });
 
+  it('leaves a rule alone that takes its text out of the case', () => {
+    expect(offenders(file('.readout { text-transform: none; letter-spacing: normal; }'))).toEqual([]);
+  });
+
   it('ignores declarations inside comments', () => {
     expect(offenders(file('/* .a { text-transform: uppercase; } */\n.b { color: red; }'))).toEqual([]);
   });

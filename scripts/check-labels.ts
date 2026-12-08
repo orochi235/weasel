@@ -87,7 +87,8 @@ export function offenders(files: readonly { path: string; source: string }[]): O
         out.push({ file: path, line, problem: `row label font-size: ${size} — use var(--wzl-params-text-size, var(--wzl-font-size-sm))` });
       }
       const transform = decl(body, 'text-transform');
-      if (transform === undefined) continue;
+      // `none` takes a value out of a cased label it sits in, as a stacked row's readout does: no recipe to restate.
+      if (transform === undefined || transform === 'none') continue;
       if (STANCE_CASE.test(transform) && STANCE_TRACKING.test(decl(body, 'letter-spacing') ?? '')) continue;
       if (!CASE.test(transform)) {
         out.push({ file: path, line, problem: `text-transform: ${transform} — use var(--wzl-params-label-case, uppercase)` });
