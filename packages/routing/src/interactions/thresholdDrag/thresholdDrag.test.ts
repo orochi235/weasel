@@ -272,6 +272,42 @@ describe('startThresholdDrag', () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it('ends a drag whose onStart throws as a cancel, with no later move or end', () => {
+    const quiet = (e: Event) => e.preventDefault();
+    window.addEventListener('error', quiet);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const calls: string[] = [];
+    startThresholdDrag(makeStart() as unknown as React.PointerEvent, {
+      onStart: () => { calls.push('start'); throw new Error('item gone'); },
+      onMove: () => { calls.push('move'); },
+      onEnd: () => { calls.push('end'); },
+      onCancel: () => { calls.push('cancel'); },
+    });
+    fireMove(200, 200);
+    fireMove(220, 220);
+    fireUp(220, 220);
+    window.removeEventListener('error', quiet);
+    logged.mockRestore();
+    expect(calls).toEqual(['start', 'cancel']);
+  });
+
+  it('ends a drag whose onStart throws on its release as a cancel, not an end', () => {
+    const calls: string[] = [];
+    startThresholdDrag(makeStart() as unknown as React.PointerEvent, {
+      onStart: () => { calls.push('start'); throw new Error('item gone'); },
+      onMove: () => { calls.push('move'); },
+      onEnd: () => { calls.push('end'); },
+      onCancel: () => { calls.push('cancel'); },
+    });
+    const quiet = (e: Event) => e.preventDefault();
+    window.addEventListener('error', quiet);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fireUp(220, 220);
+    window.removeEventListener('error', quiet);
+    logged.mockRestore();
+    expect(calls).toEqual(['start', 'cancel']);
+  });
+
   it('delivers no move after onStart cancels the drag', () => {
     const calls: string[] = [];
     const handle = startThresholdDrag(makeStart() as unknown as React.PointerEvent, {

@@ -20,6 +20,8 @@ export interface ThresholdDragOptions {
   /** When the origin captures the pointer: at the press (the default), or only once the press is a drag. Capture at
    *  the press retargets the release, so the click a press below the threshold means lands off what was pressed. */
   captureAt?: 'press' | 'threshold';
+  /** The press became a drag. One that throws ends the gesture as a cancel, calling `onCancel`, and the error is
+   *  rethrown. */
   onStart?: (e: PointerEvent) => void;
   onMove: (e: PointerEvent) => void;
   onEnd: (e: PointerEvent) => void;
@@ -59,7 +61,15 @@ export function startThresholdDrag(
     if (activated || !pastDragThreshold(start, ev, opts.threshold)) return;
     activated = true;
     if (late && capture) session.capture();
-    opts.onStart?.(ev);
+    try {
+      opts.onStart?.(ev);
+    } catch (err) {
+      // A drag that failed to start must not move or commit: it ends as a cancel, and the error still surfaces.
+      canceled = true;
+      if (session.active) session.cancel();
+      else opts.onCancel?.();
+      throw err;
+    }
   };
 
   const keys: EventTarget = origin.ownerDocument.defaultView ?? origin.ownerDocument;
