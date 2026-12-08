@@ -15,7 +15,8 @@ interface Fit extends LegendPick {
  * spelling is a two-line one. Only a `fixed` key — one whose box its layout
  * sizes — is fitted: a key sized by its legend has no room of its own to fit,
  * so it prints its first spelling at the bank's scale. Outside a scale stage
- * nothing is measured.
+ * nothing is measured. A legend written on two lines prints on two lines
+ * whether or not it is measured.
  */
 export function useLegendFit(
   ref: RefObject<HTMLElement | null>,
@@ -42,7 +43,7 @@ export function useLegendFit(
   }, [ref, scale, id, label, wrap, spellings, font, fixed]);
 
   const banked = !!scale;
-  if (!scale || !fixed || !fit || fit.for !== label) return { label, banked, wrapped: false };
+  if (!scale || !fixed || !fit || fit.for !== label) return { label, banked, wrapped: label.includes('\n') };
   return fit.shared
     ? { label: fit.label, banked, wrapped: false }
     : { label: fit.label, banked, wrapped: true, scale: clampScale(fit.scale, scale.min) };

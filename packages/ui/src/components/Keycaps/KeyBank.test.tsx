@@ -27,3 +27,13 @@ it('starts a bank\'s legends at full size, so a nested bank with nothing to shri
   const bank = /:where\(\.bank\)\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
   expect(bank).toMatch(/--key-legend-scale:\s*1;/);
 });
+
+it('prints a legend written on two lines on two lines, measured or not', () => {
+  const { container } = render(
+    <>
+      <KeyBank wrap><KeyCap label={'Page\nUp'} /></KeyBank>
+      <KeyCap label={'Page\nUp'} />
+    </>,
+  );
+  expect([...container.querySelectorAll('kbd')].map((k) => k.hasAttribute('data-wrapped'))).toEqual([true, true]);
+});
