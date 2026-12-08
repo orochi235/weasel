@@ -15,6 +15,7 @@ import { SNAPSHOT_SHORTCUT } from '../chrome/trialActions';
 import { REDO_BINDINGS, UNDO_BINDINGS } from '../undo/useUndoKeys';
 import { createKeyClaims, type KeyClaims } from './keyClaims';
 import { owningTrial, useOwnsTrial } from './owningTrial';
+import { registerActions } from './registerActions';
 
 /** A chord a trial answers. */
 export type LabChord = 'undo' | 'redo' | 'snapshot';
@@ -120,12 +121,10 @@ export function useLabChordActions(
         },
       },
     };
-    const offs = LAB_CHORDS.filter((c) => answered.has(c)).map((c) =>
-      registry.register(actions[c]),
+    return registerActions(
+      registry,
+      LAB_CHORDS.filter((c) => answered.has(c)).map((c) => actions[c]),
     );
-    return () => {
-      for (const off of offs) off();
-    };
   }, [registry, chords, focused, owns, claimed]);
   return chords;
 }
