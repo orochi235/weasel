@@ -1,8 +1,10 @@
 import { type PrefGroup, type PrefSection, isPrefLeaf, isBuiltinPref, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { prefCanAuto } from './autoReset';
 
-/** Whether a leaf's control fits beside a heading's words: a built-in `boolean`'s or `enum`'s does. */
+/** Whether a leaf's control fits beside a heading's words: a built-in `boolean`'s or `enum`'s does, unless the leaf
+ *  can go auto, whose toggle lives on its row's label. */
 export function prefFitsHeading(leaf: PrefLeaf): boolean {
-  return (leaf.kind === 'boolean' || leaf.kind === 'enum') && isBuiltinPref(leaf);
+  return (leaf.kind === 'boolean' || leaf.kind === 'enum') && isBuiltinPref(leaf) && !prefCanAuto(leaf);
 }
 
 /**
