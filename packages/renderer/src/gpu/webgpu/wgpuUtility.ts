@@ -53,14 +53,16 @@ export class UtilityDraws {
 
   /** Draw a clear over the whole target, under whatever scissor the pass has. */
   clear(pass: GPURenderPassEncoder, target: PassAttachments, spec: ClearSpec): void {
-    const key = `${target.key}|${spec.color ? 1 : 0}|${spec.stencilMask}`;
+    // The attachment holds eight stencil bits: masks alike in those make one pipeline.
+    const stencilMask = spec.stencilMask & 0xFF;
+    const key = `${target.key}|${spec.color ? 1 : 0}|${stencilMask}`;
     let pipeline = this.clears.get(key);
     if (!pipeline) {
       const writeMask = spec.color ? ColorWrite.ALL : 0;
       const targets: GPUColorTargetState[] = [{ format: target.format, writeMask }];
       if (target.hasIds) targets.push({ format: 'rgba8unorm', writeMask });
-      const stencil = spec.stencilMask === 0 ? null
-        : { compare: 'always' as const, ref: 0, readMask: 0xFF, writeMask: spec.stencilMask, pass: 'zero' as const };
+      const stencil = stencilMask === 0 ? null
+        : { compare: 'always' as const, ref: 0, readMask: 0xFF, writeMask: stencilMask, pass: 'zero' as const };
       pipeline = this.device.createRenderPipeline({
         layout: this.empty,
         vertex: { module: this.clearModule, entryPoint: 'vs' },
