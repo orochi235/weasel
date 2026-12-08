@@ -222,14 +222,13 @@ export function bendSegmentSymmetric(
     sum.k++;
     sums.set(key, sum);
   };
-  // Endpoint order cannot say which way a segment lands when both ends map to themselves, as on a two-anchor loop.
-  const reverses = syms.map((s) => s.flips[ia]);
+  // A transform reverses the segment where it flips its anchors: endpoint order cannot say, as on a two-anchor loop.
   for (const [flat, anchor, was] of [[ia, a, before.a], [ib, b, before.b]] as const) {
     for (const side of ['in', 'out'] as const) {
       const now = side === 'in' ? anchor.inHandle : anchor.outHandle;
       if (!now || now === was[side]) continue;
       add(flat, side, now);
-      syms.forEach((s, k) => add(s.partners[flat], reverses[k] ? other(side) : side, image(s.m, now)));
+      for (const s of syms) add(s.partners[flat], s.flips[ia] ? other(side) : side, image(s.m, now));
     }
   }
   for (const t of sums.values()) {
