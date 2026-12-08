@@ -70,7 +70,7 @@ export function createMarkScenes(opts: MarkScenesOptions): MarkScenes {
   /** Each scene's selection as last seen, to tell a selection change from any
    *  other change arriving on the same channel. */
   const lastSelection = new Map<string, string>();
-  const selectionKey = (scene: MarkScene): string => scene.getSelection().map(String).join(' ');
+  const selectionKey = (scene: MarkScene): string => JSON.stringify(scene.getSelection().map(String));
 
   const clearOthers = (keep: string): void => {
     for (const [target, scene] of scenes) {
@@ -81,7 +81,7 @@ export function createMarkScenes(opts: MarkScenesOptions): MarkScenes {
   const onChange = (target: string, scene: MarkScene): void => {
     history.observe(target, scene);
     const selected = selectionKey(scene);
-    const newlySelected = selected !== '' && selected !== lastSelection.get(target);
+    const newlySelected = selected !== '[]' && selected !== lastSelection.get(target);
     lastSelection.set(target, selected);
     if (holding > 0) {
       heldDirty = true;

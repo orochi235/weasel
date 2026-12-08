@@ -1,4 +1,5 @@
 import {
+  asNodeId,
   createScene,
   defaultNodeShapes,
   nodeShapesOf,
@@ -36,11 +37,11 @@ it("picks a point mark by its ring in a mark scene, and leaves other scenes' sha
   expect(reaches(defaultNodeShapes)).toBe(false);
 });
 
-const scenesWith = (notify: () => void) =>
+const scenesWith = (notify: () => void, exclusive = () => true) =>
   createMarkScenes({
     history: new MarkHistory(),
     contentOf: () => ({ width: 100, height: 100 }),
-    exclusive: () => true,
+    exclusive,
     notify,
   });
 
@@ -57,4 +58,18 @@ it('tells subscribers about a change made inside a hold that then throws, once',
   expect(notify).toHaveBeenCalledTimes(1);
   scenes.hold(() => {});
   expect(notify).toHaveBeenCalledTimes(1);
+});
+
+it('clears other targets when an exclusive selection moves to a node whose id joins two others', () => {
+  let exclusive = false;
+  const scenes = scenesWith(vi.fn(), () => exclusive);
+  const [a, b] = [scenes.openScene('a'), scenes.openScene('b')];
+  const data = { target: 'a', kind: 'point' } as const;
+  for (const id of ['x', 'y', 'x y']) a.add({ id: asNodeId(id), kind: 'mark', layer: 'marks', pose, data });
+  const other = b.add({ kind: 'mark', layer: 'marks', pose, data: { ...data, target: 'b' } });
+  a.setSelection([asNodeId('x'), asNodeId('y')]);
+  b.setSelection([other]);
+  exclusive = true;
+  a.setSelection([asNodeId('x y')]);
+  expect(b.getSelection()).toEqual([]);
 });
