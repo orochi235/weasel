@@ -36,6 +36,13 @@ describe('layer ops replayed onto a drifted stack', () => {
     expect(ids(s)).toEqual(['main', 'x']);
   });
 
+  it("kit:removeLayer's undo throws on a layer id the scene already holds", () => {
+    const s = make();
+    s.addLayer({ id: 'x', name: 'x' });
+    expect(() => s.replay([{ name: revertName('kit:removeLayer'), args: { record: userRecord('x'), index: 0 } }])).toThrow(/duplicate layer id "x"/);
+    expect(ids(s)).toEqual(['main', 'x']);
+  });
+
   it("kit:setLayer's undo throws for a layer the scene does not hold", () => {
     const s = make();
     const id = s.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: null });
