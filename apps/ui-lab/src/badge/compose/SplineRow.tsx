@@ -2,11 +2,13 @@ import { type LeafRenderer, configValueAt } from '@weasel-js/labkit';
 import type { BadgeBase } from '@weasel-js/ui/components/Badge';
 import { OCTANT_SPLINE_MAX_ANCHORS, OCTANT_SPLINE_MIN_ANCHORS } from '@weasel-js/ui/components/Badge/geometry';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
+import { useRef } from 'react';
 import type { SplineCurve } from '../baseParams';
 import type { Params } from '../params';
 import { OctantSplineEditor } from './OctantSplineEditor';
 import {
-  anchorCount, readAnchors, splineEvaluator, splineMode, withAnchor, withAnchorCount, withInsertedAnchor, withoutAnchor,
+  anchorCount, readAnchors, splineEvaluator, splineMode, weighsEnds, withAnchor, withAnchorCount, withInsertedAnchor,
+  withoutAnchor,
 } from './splineAnchors';
 
 type RowContext = Parameters<LeafRenderer>[0];
@@ -25,6 +27,12 @@ function SplineRow({ path, value, values, setValue, drafts, disabled }: RowConte
   // as one step.
   const draft = (next: Params) => (drafts?.setValue ?? setValue)(slotsOf(next));
   const anchors = readAnchors(bag);
+  // The curve a count drag began from. Each move respaces it, and a move back to its count gives it back as it was.
+  const countFrom = useRef<Params | null>(null);
+  const counted = (count: number): Params => {
+    const from = countFrom.current ?? bag;
+    return count === anchorCount(from) ? from : withAnchorCount(from, count);
+  };
   return (
     <>
       <PropertyField
@@ -36,13 +44,24 @@ function SplineRow({ path, value, values, setValue, drafts, disabled }: RowConte
         max={OCTANT_SPLINE_MAX_ANCHORS}
         step={1}
         disabled={disabled}
-        onChange={(count) => write(withAnchorCount(bag, count))}
-        onInput={(count) => draft(withAnchorCount(bag, count))}
+        onChange={(count) => {
+          write(counted(count));
+          countFrom.current = null;
+        }}
+        onInput={(count) => {
+          countFrom.current ??= bag;
+          draft(counted(count));
+        }}
+        onCancel={() => {
+          countFrom.current = null;
+          drafts?.cancel?.();
+        }}
       />
       <OctantSplineEditor
         anchors={anchors}
         mode={mode}
         disabled={disabled}
+        weighsEnds={weighsEnds(base)}
         evalAtS={splineEvaluator(base, anchors, mode)}
         onAnchorDraft={(idx, next) => draft(withAnchor(bag, idx, next))}
         onAnchorChange={(idx, next) => write(withAnchor(bag, idx, next))}

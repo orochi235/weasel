@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addEffect } from '../effects';
-import { type ComposeConfig, composeConfig, composedBaseParams, composedPadding } from './composeConfig';
+import { type ComposeConfig, composeConfig, composedBaseParams, composedLabelStyle, composedPadding } from './composeConfig';
+import { ComposeInstrument } from './ComposeInstrument';
 import { LAB_PRESETS, presetShape } from './presets';
 import { composeSnippet } from './snippet';
 
@@ -19,6 +20,17 @@ describe('the compose config', () => {
     expect(params).toMatchObject({ mode: 'octant', count: 5, s1: 0.25, r0: 48, rotation: 0, samples: 192 });
     expect(Object.keys(params)).not.toContain('curve');
     expect(Object.keys(params)).not.toContain('__advanced__');
+  });
+
+  it('drops a stored effect this build no longer has, and leaves a current config as it is', () => {
+    const config = defaults();
+    const [shadow] = addEffect([], 'shadow');
+    const stored = { ...config, shape: { ...config.shape, effects: [{ ...shadow!, id: 1, type: 'gone' }, { ...shadow!, id: 2 }] } };
+    const read = ComposeInstrument.migrateConfig!(stored) as ComposeConfig;
+    expect(read.shape.effects.map((e) => [e.id, e.type])).toEqual([[2, 'shadow']]);
+    const current = { ...config, shape: { ...config.shape, effects: [shadow!] } };
+    expect(ComposeInstrument.migrateConfig!(current)).toBe(current);
+    expect(ComposeInstrument.migrateConfig!(null)).toBeNull();
   });
 
   it('pads a linked axis by its leading side', () => {
@@ -102,6 +114,7 @@ describe('composeSnippet', () => {
     expect(label('<NEW>')).toBe('>{"<NEW>"}</Badge>');
     expect(label('R&D')).toBe('>{"R&D"}</Badge>');
     expect(label('PLAIN TEXT')).toBe('>PLAIN TEXT</Badge>');
+    expect(label('A\tB')).toBe('>{"A\\tB"}</Badge>');
   });
 
   it("styles the label with the stage's offset and type settings, and leaves it bare at their defaults", () => {
@@ -114,7 +127,24 @@ describe('composeSnippet', () => {
       type: { ...config.type, font: 'system-ui, sans-serif', sizeDelta: 3, bold: true, italic: true, caps: 'small-caps' },
     })).toBe(
       '><span style={{ display: "inline-block", transform: "translate(2px, -1px)", fontFamily: "system-ui, sans-serif", '
-      + 'fontSize: "calc(1em + 3px)", fontWeight: 700, fontStyle: "italic", fontVariantCaps: "small-caps" }}>COMPOSE</span></Badge>',
+      + 'fontSize: "calc(1em + 3px)", fontWeight: 700, fontStyle: "italic", fontVariantCaps: "small-caps", '
+      + 'textTransform: "none" }}>COMPOSE</span></Badge>',
     );
+  });
+
+  it('lays the label out as an inline block only where its offset moves it, on the stage and in the JSX alike', () => {
+    const config = defaults();
+    expect(composedLabelStyle(config)).toEqual({});
+    expect(composedLabelStyle({ ...config, type: { ...config.type, bold: true } })).toEqual({ fontWeight: 700 });
+    expect(composedLabelStyle({ ...config, look: { ...config.look, labelX: 3 } }))
+      .toEqual({ display: 'inline-block', transform: 'translate(3px, 0px)' });
+  });
+
+  it("keeps a small-caps label's lowercase letters from Badge's uppercasing", () => {
+    const config = defaults();
+    for (const caps of ['small-caps', 'all-small-caps'] as const) {
+      expect(composedLabelStyle({ ...config, type: { ...config.type, caps } })).toEqual({ fontVariantCaps: caps, textTransform: 'none' });
+    }
+    expect(composedLabelStyle(config).textTransform).toBeUndefined();
   });
 });

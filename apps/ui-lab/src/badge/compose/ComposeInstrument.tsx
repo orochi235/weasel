@@ -1,7 +1,8 @@
 import { defineInstrument, type RenderContext, type ViewportSize } from '@weasel-js/labkit';
 import { Badge, lookProps } from '@weasel-js/ui/components/Badge';
-import { effectSpecs } from '../effects';
-import { type ComposeConfig, composeConfig, composedBaseParams, composedLabelStyle, composedPadding } from './composeConfig';
+import {
+  type ComposeConfig, composeConfig, composedLabelStyle, composedPadding, composedShapeProps, migrateComposeConfig,
+} from './composeConfig';
 import { PresetsPanel } from './PresetsPanel';
 import s from './Compose.module.css';
 
@@ -22,9 +23,7 @@ function Preview({ config }: { config: ComposeConfig }) {
   return (
     <div className={s.stage}>
       <Badge
-        base={shape.base}
-        baseParams={composedBaseParams(shape) as never}
-        effects={effectSpecs(shape.effects)}
+        {...composedShapeProps(shape)}
         {...lookProps(look.look, look.tint)}
         variant={look.variant}
         bloat={look.bloat}
@@ -32,7 +31,7 @@ function Preview({ config }: { config: ComposeConfig }) {
         padding={composedPadding(config.padding)}
         crawl={look.crawl ? look.crawlSpeed : undefined}
       >
-        <span className={s.labelText} style={composedLabelStyle(config)}>{look.label}</span>
+        <span style={composedLabelStyle(config)}>{look.label}</span>
       </Badge>
     </div>
   );
@@ -43,6 +42,7 @@ export const ComposeInstrument = defineInstrument<Record<string, never>, Compose
   name: 'badge-compose',
   title: 'Compose',
   config: composeConfig,
+  migrateConfig: migrateComposeConfig,
   initialState: () => ({}),
   undo: {},
   stage: { size: STAGE, initialView: opening, maxZoom: 12 },

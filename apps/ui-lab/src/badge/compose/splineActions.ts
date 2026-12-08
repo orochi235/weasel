@@ -23,6 +23,8 @@ export interface SplineEditorInput {
   mode: SplineMode;
   /** Set, every action stands down: the curve is shown, not edited. */
   disabled?: boolean;
+  /** Whether the curve bends by its end anchors' weights; unset, it does. Where it does not, an end has no weight to edit. */
+  weighsEnds?: boolean;
   anchors: readonly SplineAnchor[];
   /** The curve as drawn, which a Shift-drag's normal is taken from. */
   samples: readonly Point[];
@@ -56,10 +58,15 @@ export function anchorAt(input: Pick<SplineEditorInput, 'mode' | 'anchors'>, at:
 
 const pinned = (input: Pick<SplineEditorInput, 'anchors'>, idx: number): boolean => idx === 0 || idx === input.anchors.length - 1;
 
+/** Whether anchor `idx`'s weight bends the curve, so an edit may change it. */
+export const weighable = (input: Pick<SplineEditorInput, 'anchors' | 'weighsEnds'>, idx: number): boolean =>
+  input.weighsEnds !== false || !pinned(input, idx);
+
 const on = (ok: boolean) => (ok ? true : ActionDisabledReason.NotApplicable);
 
 /** The dot under `at` that an edit may take: -1 over no dot, and always while the editor is disabled. */
-const editableAt = (input: SplineEditorInput, at: WorldPoint | undefined): number => (input.disabled ? -1 : anchorAt(input, at));
+export const editableAt = (input: Pick<SplineEditorInput, 'mode' | 'anchors' | 'disabled'>, at: WorldPoint | undefined): number =>
+  (input.disabled ? -1 : anchorAt(input, at));
 
 /**
  * The curve editor's input as actions on its own dispatcher, whose world is the editor's view box: drag a dot to
@@ -147,7 +154,10 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
     id: 'badge-spline.weigh',
     label: 'Change anchor weight',
     defaultBinding: { kind: 'wheel' },
-    enabled: (_deps, at) => on(editableAt(input.current, at) >= 0),
+    enabled: (_deps, at) => {
+      const idx = editableAt(input.current, at);
+      return on(idx >= 0 && weighable(input.current, idx));
+    },
     invoker: {
       timing: 'immediate',
       run(_deps, params) {
@@ -155,7 +165,7 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
         const now = input.current;
         const idx = editableAt(now, world);
         // A sideways scroll has no weight change to make, so it passes on rather than writing an empty step.
-        if (idx < 0 || deltaY === 0) return 'pass';
+        if (idx < 0 || deltaY === 0 || !weighable(now, idx)) return 'pass';
         const anchor = now.anchors[idx]!;
         const at = Date.now();
         const same = wheel.idx === idx && wheel.s === anchor.s && at - wheel.at <= WHEEL_PAUSE_MS;

@@ -1,5 +1,5 @@
 import { type ConfigShape, f } from '@weasel-js/labkit';
-import type { BadgeBase } from '@weasel-js/ui/components/Badge';
+import type { BadgeBase, BadgePowerlineBaseParams } from '@weasel-js/ui/components/Badge';
 import { OCTANT_SPLINE_DEFAULTS } from '@weasel-js/ui/components/Badge/geometry';
 import { head, num } from './params';
 
@@ -15,7 +15,8 @@ export const QUATREFOIL_PARAMS = {
   valleyAt: num(0.5, 0.05, 0.95, 0.01),
   valleySmooth: num(3, 0, 20, 0.25),
   __lobe__: head('Lobe'),
-  lobeR: num(42, 5, 75, 0.5),
+  // The base clamps the lobe at 50√2, the box's corner; past the last half step under it the slider would do nothing.
+  lobeR: num(42, 5, 70.5, 0.5),
   lobeCurvature: num(1, 0.3, 4, 0.05),
   lobeBend: num(0, -0.9, 0.9, 0.02),
   lobeTipErosion: num(0, 0, 1, 0.02),
@@ -42,7 +43,8 @@ const splineParams = (curve: ConfigShape[string]) => ({
   samples: num(192, 48, 360, 4),
 }) satisfies ConfigShape;
 
-const EDGES = ['flat', 'chevron', 'slant', 'slant-up', 'round', 'scallop', 'concave-chevron'] as const;
+const EDGES = ['flat', 'chevron', 'slant', 'slant-up', 'round', 'scallop', 'concave-chevron', 'puzzle'] as const satisfies
+  readonly Extract<BadgePowerlineBaseParams['leftEdge'], string>[];
 const TAB = ['flat', 'out', 'in'] as const;
 const RIBBON_END = ['flat', 'inward', 'outward'] as const;
 

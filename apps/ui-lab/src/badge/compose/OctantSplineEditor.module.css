@@ -4,10 +4,6 @@
   gap: var(--wzl-space-3);
 }
 
-.host {
-  touch-action: none;
-}
-
 .editor[data-disabled] .canvas { filter: var(--wzl-disabled-filter); }
 
 .editor[data-disabled] .dot { cursor: default; }
@@ -35,6 +31,14 @@
 }
 
 .dot[data-active] { fill: var(--wzl-fg); }
+
+/* An SVG group draws no outline of its own, so a focused anchor rings its dot instead. */
+.anchor:focus { outline: none; }
+
+.anchor:focus-visible .dot {
+  fill: var(--wzl-fg);
+  stroke: var(--wzl-focus-ring);
+}
 
 .ring { stroke: color-mix(in srgb, var(--wzl-fg) 6%, transparent); }
 

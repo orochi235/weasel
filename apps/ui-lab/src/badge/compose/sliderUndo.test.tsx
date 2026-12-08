@@ -45,6 +45,30 @@ describe('a slider inside a custom row', () => {
     expect(undo()).toBeDisabled();
   });
 
+  it("gives back the spline's own anchor positions when a count drag is canceled or returns to its count", async () => {
+    const shape = composeConfig.defaults().shape;
+    const spline = shape.params['octant-spline'] as { curve: Record<string, number> };
+    const params = { ...shape.params, 'octant-spline': { ...spline, curve: { ...spline.curve, s1: 0.4 } } };
+    await renderSettled(<Lab instruments={lab({ base: 'octant-spline', params })} />, { wrapper: withIcons });
+    const slider = () => screen.getByRole('slider', { name: 'Anchors' });
+    const moved = () => screen.queryByText(/^\(0\.40, /);
+    expect(moved()).not.toBeNull();
+    fireEvent.pointerDown(slider(), { pointerId: 1, button: 0 });
+    fireEvent.input(slider(), { target: { value: '7' } });
+    expect(moved()).toBeNull();
+    fireEvent.keyDown(slider(), { key: 'Escape' });
+    fireEvent.pointerUp(slider(), { pointerId: 1 });
+    expect(slider()).toHaveValue('5');
+    expect(moved()).not.toBeNull();
+    fireEvent.pointerDown(slider(), { pointerId: 1, button: 0 });
+    fireEvent.input(slider(), { target: { value: '7' } });
+    fireEvent.input(slider(), { target: { value: '5' } });
+    fireEvent.change(slider(), { target: { value: '5' } });
+    fireEvent.pointerUp(slider(), { pointerId: 1 });
+    expect(moved()).not.toBeNull();
+    expect(undo()).toBeDisabled();
+  });
+
   it("is one undo step for an effect card's param, however long it pauses", async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     await renderSettled(<Lab instruments={lab({ effects: addEffect([], 'shadow') })} />, { wrapper: withIcons });

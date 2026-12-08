@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  anchorCount, readAnchors, splineEvaluator, splineMode, withAnchor, withAnchorCount, withInsertedAnchor, withoutAnchor,
+  anchorCount, readAnchors, splineEvaluator, splineMode, weighsEnds, withAnchor, withAnchorCount, withInsertedAnchor,
+  withoutAnchor,
 } from './splineAnchors';
 
 describe('readAnchors', () => {
@@ -156,5 +157,16 @@ describe('splineEvaluator', () => {
     const r = splineEvaluator('octant-bspline', bent);
     expect(r(0.5)).toBeGreaterThan(20);
     expect(r(0.5)).toBeLessThan(48);
+  });
+});
+
+describe('weighsEnds', () => {
+  it("says which base an end anchor's weight bends", () => {
+    const anchors = readAnchors({});
+    const heavyEnds = anchors.map((a, i) => (i === 0 || i === anchors.length - 1 ? { ...a, w: 3 } : a));
+    for (const base of ['octant-spline', 'octant-bspline'] as const) {
+      const moved = [0.1, 0.4, 0.9].some((s) => splineEvaluator(base, heavyEnds)(s) !== splineEvaluator(base, anchors)(s));
+      expect(weighsEnds(base), base).toBe(moved);
+    }
   });
 });

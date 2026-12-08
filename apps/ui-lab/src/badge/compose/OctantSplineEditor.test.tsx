@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OctantSplineEditor } from './OctantSplineEditor';
 import type { SplineAnchor } from './splineAnchors';
@@ -96,6 +96,26 @@ describe('the spline curve editor', () => {
     expect(onAnchorChange).toHaveBeenCalledWith(1, { s: 0.5, r: 30, w: 1.1 });
   });
 
+  it("leaves an end's weight alone, unread and unedited, on a curve its end weights do not bend", () => {
+    const handlers = { onAnchorDraft: vi.fn(), onAnchorChange: vi.fn(), onAnchorDelete: vi.fn(), onAnchorAdd: vi.fn() };
+    const anchors: SplineAnchor[] = [{ s: 0, r: 48, w: 2 }, ANCHORS[1]!, ANCHORS[2]!];
+    const { container } = render(
+      <OctantSplineEditor anchors={anchors} mode="octant" evalAtS={() => 30} weighsEnds={false} {...handlers} />,
+    );
+    const host = container.querySelector('svg')!.parentElement!;
+    const scroll = (s: number, r: number) => {
+      const at = polarPoint('octant', s, r);
+      host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, deltaY: -100 }));
+    };
+    act(() => scroll(0, 48));
+    expect(handlers.onAnchorChange).not.toHaveBeenCalled();
+    act(() => scroll(0.5, 30));
+    expect(handlers.onAnchorChange).toHaveBeenCalledWith(1, { s: 0.5, r: 30, w: 1.1 });
+    const readouts = [...container.querySelectorAll('text')].map((el) => el.textContent);
+    expect(readouts).toContain('(0.00, 48.0)');
+    expect(readouts).toContain('(0.50, 30.0) w1.0');
+  });
+
   it('drops what a scroll fell short of a notch once the wheel pauses', () => {
     const { host, onAnchorChange } = mount();
     const mid = polarPoint('octant', 0.5, 30);
@@ -174,6 +194,66 @@ describe('the spline curve editor', () => {
       host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 30, clientY: -10, altKey: true }));
     });
     for (const handler of Object.values(handlers)) expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('keeps a touch on a dot from scrolling the page, and lets one anywhere else, or on a disabled editor, scroll', () => {
+    const touch = (host: Element, at: { x: number; y: number }): boolean => {
+      const e = new Event('touchstart', { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'touches', { value: { length: 1 } });
+      Object.defineProperty(e, 'changedTouches', { value: [{ clientX: at.x, clientY: at.y }] });
+      host.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const dot = polarPoint('octant', 0.5, 30);
+    const { host } = mount();
+    expect(touch(host, dot)).toBe(true);
+    expect(touch(host, { x: 10, y: -5 })).toBe(false);
+    cleanup();
+    expect(touch(mount(ANCHORS, true).host, dot)).toBe(false);
+  });
+
+  it('shapes the curve from the keyboard: a focused dot moves, weighs and goes on its keys', () => {
+    const { host, onAnchorChange, onAnchorDelete } = mount([...ANCHORS.slice(0, 2), { s: 0.75, r: 35, w: 1 }, ANCHORS[2]!]);
+    const dot = (n: number) => host.querySelector(`[aria-label^="Anchor ${n} of 4:"]`)!;
+    expect(dot(2)).toHaveAttribute('tabindex', '0');
+    expect(dot(2)).toHaveAttribute('role', 'group');
+    const right = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    act(() => {
+      dot(2).dispatchEvent(right);
+    });
+    expect(right.defaultPrevented).toBe(true);
+    act(() => {
+      fireEvent.keyDown(dot(2), { key: 'ArrowUp', shiftKey: true });
+      fireEvent.keyDown(dot(3), { key: 'PageUp' });
+      fireEvent.keyDown(dot(3), { key: 'Delete' });
+    });
+    expect(onAnchorChange.mock.calls).toEqual([
+      [1, { s: 0.51, r: 30, w: 1 }],
+      [1, { s: 0.5, r: 35, w: 1 }],
+      [2, { s: 0.75, r: 35, w: 1.1 }],
+    ]);
+    expect(onAnchorDelete).toHaveBeenCalledWith(2);
+  });
+
+  it('takes no keys, and no focus, while disabled', () => {
+    const { host, onAnchorChange } = mount(ANCHORS, true);
+    const dot = host.querySelector('[aria-label^="Anchor 2 of 3:"]')!;
+    expect(dot).not.toHaveAttribute('tabindex');
+    act(() => {
+      fireEvent.keyDown(dot, { key: 'ArrowUp' });
+    });
+    expect(onAnchorChange).not.toHaveBeenCalled();
+  });
+
+  it("sets a readout that would run past the view box's right edge to the left of its dot", () => {
+    const { host } = mount([{ s: 0, r: 71, w: 1 }, ANCHORS[1]!, ANCHORS[2]!]);
+    const readout = (text: string) => [...host.querySelectorAll('text')].find((el) => el.textContent === text)!;
+    const far = readout('(0.00, 71.0) w1.0');
+    expect(far.getAttribute('text-anchor')).toBe('end');
+    expect(Number(far.getAttribute('x'))).toBeLessThan(71);
+    const near = readout('(0.50, 30.0) w1.0');
+    expect(near.getAttribute('text-anchor')).toBe('start');
+    expect(Number(near.getAttribute('x'))).toBeGreaterThan(polarPoint('octant', 0.5, 30).x);
   });
 
   it.each(['octant', 'quadrant'] as const)("ends the cardinal ray's label inside the %s view box", (mode) => {

@@ -1,6 +1,6 @@
 import { f } from '@weasel-js/labkit';
 import {
-  type BadgeEffect, type BadgeEffectSpec, type BadgeEffectZone,
+  BADGE_EFFECTS, type BadgeEffect, type BadgeEffectSpec, type BadgeEffectZone,
 } from '@weasel-js/ui/components/Badge';
 import type { EffectKind } from '@weasel-js/ui/components/EffectList';
 import { EFFECT_PARAMS } from './effectParams';
@@ -49,6 +49,19 @@ export function setEffectType(effects: readonly LabEffect[], id: number, type: B
   return effects.map((e) => (e.id === id
     ? { ...e, type, name: e.name === effectLabel(e.type) ? effectLabel(type) : e.name, params: effectDefaults(type) }
     : e));
+}
+
+const isKnownEffect = (card: unknown): boolean => {
+  const type = (card as { type?: unknown } | null)?.type;
+  return typeof type === 'string' && (BADGE_EFFECTS as readonly string[]).includes(type);
+};
+
+/**
+ * A stored stack less each card whose type this build has no effect for, as one saved before a rename can hold;
+ * `stored` itself when it drops none.
+ */
+export function knownEffects(stored: readonly unknown[]): readonly unknown[] {
+  return stored.every(isKnownEffect) ? stored : stored.filter(isKnownEffect);
 }
 
 /** The effects that are on, as `<Badge effects>` takes them. */

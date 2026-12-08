@@ -4,7 +4,7 @@ import {
   BADGE_BASES, BADGE_LOOKS, type BadgeBase, type BadgeLook, type BadgeVariant,
 } from '@weasel-js/ui/components/Badge';
 import { baseParams, SPLINE_CURVE, SPLINE_CURVE_DEFAULTS, type SplineCurve } from '../baseParams';
-import type { LabEffect } from '../effects';
+import { effectSpecs, knownEffects, type LabEffect } from '../effects';
 import { badgeParams, type Params } from '../params';
 import { effectsRenderer } from './EffectsRow';
 import { splineRenderer } from './SplineRow';
@@ -89,11 +89,27 @@ const padding = f.group({
 
 export const composeConfig = f.schema({ shape, look, type, padding }) as unknown as ConfigSchema<ComposeConfig>;
 
+/**
+ * A stored compose config with each effect this build no longer has dropped from its stack, so a stack saved before
+ * a rename still opens; `stored` itself when it drops none.
+ */
+export function migrateComposeConfig(stored: unknown): unknown {
+  const shape = (stored as { shape?: unknown } | null)?.shape as { effects?: unknown } | null | undefined;
+  if (!shape || !Array.isArray(shape.effects)) return stored;
+  const effects = knownEffects(shape.effects);
+  return effects === shape.effects ? stored : { ...(stored as object), shape: { ...shape, effects } };
+}
+
 /** The chosen base's params as `<Badge baseParams>` takes them, a spline base's curve spread among the rest. */
 export function composedBaseParams(shape: Pick<ComposeShape, 'base' | 'params'>): Params {
   const { [SPLINE_CURVE]: curve, ...rest } = shape.params[shape.base] ?? {};
   const flat = curve && typeof curve === 'object' ? { ...rest, ...(curve as SplineCurve) } : rest;
   return badgeParams(BASE_PARAMS[shape.base], flat);
+}
+
+/** The `<Badge>` props that draw `shape`: its base, that base's params, and the effects that are on. */
+export function composedShapeProps(shape: ComposeShape) {
+  return { base: shape.base, baseParams: composedBaseParams(shape) as never, effects: effectSpecs(shape.effects) };
 }
 
 /** The padding as `<Badge padding>` takes it, a linked axis drawing its leading side on both. */
@@ -102,16 +118,24 @@ export function composedPadding({ top, right, bottom, left, linkX, linkY }: Comp
 }
 
 /**
- * The label's dragged offset and type settings as its inline style, holding only what is set. Both vary per edit,
- * so the label takes them inline rather than from a class.
+ * The label's dragged offset and type settings as its inline style, holding only what is set: what the stage's label
+ * and the copied JSX's both take. Both vary per edit, so the label takes them inline rather than from a class.
  */
 export function composedLabelStyle({ look, type }: Pick<ComposeConfig, 'look' | 'type'>): CSSProperties {
   const style: CSSProperties = {};
-  if (look.labelX !== 0 || look.labelY !== 0) style.transform = `translate(${look.labelX}px, ${look.labelY}px)`;
+  if (look.labelX !== 0 || look.labelY !== 0) {
+    // An inline box ignores a transform, so only a moved label lays out as an inline block.
+    style.display = 'inline-block';
+    style.transform = `translate(${look.labelX}px, ${look.labelY}px)`;
+  }
   if (type.font !== 'inherit') style.fontFamily = type.font;
   if (type.sizeDelta !== 0) style.fontSize = `calc(1em + ${type.sizeDelta}px)`;
   if (type.bold) style.fontWeight = 700;
   if (type.italic) style.fontStyle = 'italic';
-  if (type.caps !== 'normal') style.fontVariantCaps = type.caps;
+  if (type.caps !== 'normal') {
+    style.fontVariantCaps = type.caps;
+    // Badge uppercases its label, which would leave small caps no lowercase letter to draw.
+    style.textTransform = 'none';
+  }
   return style;
 }
