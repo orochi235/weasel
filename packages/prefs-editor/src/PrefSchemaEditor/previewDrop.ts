@@ -1,7 +1,7 @@
 import { isPrefLeaf, isPrefSection, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import type { PrefDrop, PrefDropMark } from '@weasel-js/ui';
 import {
-  childrenOf, fitsUnder, holdsPages, isLoose, isUnder, keyOf, keysOf, nodeAt, parentPath, pathOf, type SchemaNode,
+  childrenOf, fitsUnder, holdsPages, isLoose, isUnder, keyOf, keysOf, moveProblem, nodeAt, parentPath, pathOf, type SchemaNode,
   type SchemaRoot, type SchemaTarget, withinDepth,
 } from '@weasel-js/prefs/edit';
 import { sameList } from '@weasel-js/registry';
@@ -9,7 +9,8 @@ import { sameList } from '@weasel-js/registry';
 /**
  * Where a drop on the live preview lands in the schema: `mark` is what the form says is under the pointer, `nodes`
  * are what is being dropped, and `paths` are where those already sit, none for a node not in the schema yet. Null
- * when the preview has nothing there to drop on, or the schema would not hold the nodes there, by kind or by `maxDepth`.
+ * when the preview has nothing there to drop on, or the schema would not hold the nodes there, by kind, by `maxDepth`,
+ * or by {@link moveProblem}.
  * `pageless` is `holdsPages`'s.
  */
 export function previewTarget(
@@ -33,7 +34,9 @@ export function previewTarget(
   if (dest === null && holdsPages(schema, pageless) && nodes.some(isLoose)) return null;
   if (dest !== null && paths.some((p) => dest === p || isUnder(dest, p))) return null;
   const keys = Object.keys(kids);
-  return { parentPath: dest, index: into ? keys.length : keys.indexOf(keyOf(at!)) + (mark.where === 'after' ? 1 : 0) };
+  const target = { parentPath: dest, index: into ? keys.length : keys.indexOf(keyOf(at!)) + (mark.where === 'after' ? 1 : 0) };
+  // Nodes the schema holds move there, which the move's own rules may refuse.
+  return paths.length > 0 && moveProblem(schema, paths, target) !== null ? null : target;
 }
 
 /**

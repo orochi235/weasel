@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PresetDescription } from '@weasel-js/core';
-import { BUNDLE_LINKS, bundleParts, bundleTakes, bundleTree, nodeAt } from '@weasel-js/prefs/edit';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import { aliasNodes, BUNDLE_LINKS, bundleParts, bundleTakes, bundleTree, nodeAt, VALUE_LINKS } from '@weasel-js/prefs/edit';
 import type { PaletteDrag } from './Palette';
 import { treeDropRulesFor } from './treeDropRules';
 
@@ -21,5 +22,20 @@ describe('treeDropRulesFor a Bundles tree', () => {
   it('refuses a tool from Parts dropped in a package, and takes it in a bundle', () => {
     expect(rules.takesDrag([], 'p', 'copy', held())).toBe(false);
     expect(rules.takesDrag([], 'p/outer', 'copy', held())).toBe(true);
+  });
+});
+
+describe('treeDropRulesFor a schema with an alias', () => {
+  const num = (name: string): PrefLeaf => ({ kind: 'number', name, description: '', default: 0 });
+  const schema = aliasNodes({ name: 'R', children: {
+    speed: num('Speed'),
+    options: { kind: 'object', name: 'Options', description: '', default: {}, children: {} } as unknown as PrefLeaf,
+    g: { name: 'G', children: {} },
+  } } as PrefGroup, ['speed'], { parentPath: 'g', index: 0 }).root;
+  const rules = treeDropRulesFor(schema, VALUE_LINKS, undefined, true);
+
+  it('offers an aliased setting no place inside an object', () => {
+    expect(rules.takesDrag(['speed'], 'options', 'move', null, 0)).toBe(false);
+    expect(rules.takesDrag(['speed'], 'g', 'move', null, 1)).toBe(true);
   });
 });

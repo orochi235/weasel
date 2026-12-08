@@ -1,5 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { isPrefLeaf, type PrefAlias } from '../index';
+import { isPrefLeaf } from '../index';
+import { aliasesOf, moveProblem } from './moveRules';
 import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueLeafKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, isUnder, joinPath, keyOf, nodeAt, outermost, parentPath,
@@ -14,6 +15,7 @@ export {
 export { isValidKey, keyClashes, keyFromName, keyProblem, keysTakenAt, takesDottedKey, undigit, uniqueKey } from './schemaKeys';
 export { heldValuePaths, rebaseValuePaths, valueMoves, valuePathOf, valuePathsAt, type ValueMove } from './valuePaths';
 export { aliasNodes, aliasOf, canAlias, copyNodes, VALUE_LINKS, type LinkRule } from './schemaCopy';
+export { moveProblem } from './moveRules';
 
 /** `root` with `node` under `parent` (`null` is the root) at `key`, at `index` or last. Throws where `node` cannot nest,
  *  or it or a member of it would take a key the scope it joins holds. */
@@ -36,21 +38,6 @@ export function removeNode<R extends SchemaRoot>(root: R, path: string): R {
   });
 }
 
-/** The tree paths of the aliases showing a value at or beneath one of `values`; at one only, where it is `exact`. */
-function aliasesOf(root: SchemaRoot, values: ReadonlyArray<readonly [path: string, exact: boolean]>): string[] {
-  const out: string[] = [];
-  const walk = (node: SchemaNode, path: string | null): void => {
-    if (path !== null && isPrefLeaf(node) && node.kind === 'alias') {
-      const of = (node as PrefAlias).of;
-      if (values.some(([v, exact]) => of === v || (!exact && of.startsWith(`${v}.`)))) out.push(path);
-    }
-    for (const [key, kid] of Object.entries(childrenOf(node) ?? {})) walk(kid, joinPath(path, key));
-  };
-  walk(root, null);
-  return out;
-}
-
-/**
  * `root` without the nodes at `paths`; one beneath another goes with it. So does every alias of a removed pref,
  * which would be left showing nothing, and any alias of one of those.
  */
@@ -116,11 +103,13 @@ export function setAttribute<R extends SchemaRoot>(root: R, path: string | null,
  * moved path travels with it. A moved key that collides with one {@link keysTakenAt} gives for the target parent is
  * renamed with {@link uniqueKey}. Returns the
  * tree, `root` itself when nothing ends up anywhere new, and each moved node's old path in `from` beside its new
- * one in `paths`.
+ * one in `paths`. Throws where {@link moveProblem} finds the move would leave an alias showing nothing.
  */
 export function moveNodes<R extends SchemaRoot>(
   root: R, paths: readonly string[], target: SchemaTarget,
 ): { root: R; from: string[]; paths: string[] } {
+  const problem = moveProblem(root, paths, target);
+  if (problem !== null) throw new Error(`schemaEdit: ${problem}`);
   const moved = shiftNodes(root, paths, target);
   if (moved.root === root) return moved;
   const rows = moved.from.map((f, i) => [f, moved.paths[i]!] as const);

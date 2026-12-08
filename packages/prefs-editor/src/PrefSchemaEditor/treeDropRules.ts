@@ -1,7 +1,7 @@
 /** What the structure tree takes where: the rules a drag into it is held to. */
 import type { TreeDragEffect } from '@weasel-js/ui';
 import {
-  childrenOf, fitsUnder, type LinkRule, nodeAt, type SchemaNode, type SchemaRoot, topLevelAllows, withinDepth,
+  childrenOf, fitsUnder, type LinkRule, moveProblem, nodeAt, type SchemaNode, type SchemaRoot, schemaTarget, topLevelAllows, withinDepth,
 } from '@weasel-js/prefs/edit';
 import type { PaletteDrag } from './Palette';
 import { treeTakesNew } from './previewDrop';
@@ -30,13 +30,17 @@ export function treeDropRulesFor(schema: SchemaRoot, links: LinkRule, maxDepth: 
   /** Whether a drag lands under tree row `parentId`: one of the tree's own rows at `ids`, else the palette's `held`. */
   const takesNew = (node: SchemaNode, parentId: string | null): boolean =>
     treeTakesNew(schema, node, parentId, maxDepth, pageless) && (!fits || fits(parentId, [node]));
-  const takesDrag = (ids: readonly string[], parentId: string | null, effect: TreeDragEffect, held: PaletteDrag | null): boolean => {
+  /** Whether the nodes at `ids` may move to tree row `index` under `parentId`, last where unset, as `moveNodes` would take it. */
+  const movable = (ids: readonly string[], parentId: string | null, index: number | undefined): boolean =>
+    moveProblem(schema, ids, schemaTarget(schema, parentId, index ?? Number.POSITIVE_INFINITY, pageless)) === null;
+  /** `index` is the tree row the drop lands at, among `parentId`'s, last where unset. */
+  const takesDrag = (ids: readonly string[], parentId: string | null, effect: TreeDragEffect, held: PaletteDrag | null, index?: number): boolean => {
     if (ids.length === 0) {
       if (held === null) return false;
-      return held.from === undefined ? takesNew(held.node, parentId) : takes(held.from, parentId);
+      return held.from === undefined ? takesNew(held.node, parentId) : takes(held.from, parentId) && movable(held.from, parentId, index);
     }
     if (effect === 'link') return canLand(ids, effect) && landing(ids, effect).every((node) => takesNew(node, parentId));
-    return takes(ids, parentId);
+    return takes(ids, parentId) && (effect !== 'move' || movable(ids, parentId, index));
   };
   return { canLand, landing, takesDrag };
 }

@@ -209,7 +209,7 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
         canDrop={(ids, t, effect) => {
           // A place among the rows shown is not that place among all of them.
           if (readOnly || sought !== '') return false;
-          return rules.takesDrag(ids, t.parentId, effect, palettes.carrying.current);
+          return rules.takesDrag(ids, t.parentId, effect, palettes.carrying.current, t.index);
         }}
         onMove={(ids, t) => move(ids, schemaTarget(schema, t.parentId, t.index, pageless))}
         onCopy={(ids, t) => copy(ids, schemaTarget(schema, t.parentId, t.index, pageless))}
