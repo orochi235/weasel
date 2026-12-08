@@ -191,13 +191,18 @@ describe('a WebGPU target asked for a sample count the device does not make', ()
 });
 
 describe('a WebGPU target whose color texture is replaced', () => {
-  it('draws into the texture its color now holds', () => {
+  it('draws into level 0 of the texture its color now holds, after mipmapping', () => {
     const fake = fakeGpuDevice();
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
-    const target = gpu.createTarget({ width: 4, height: 4 }) as WgpuTarget;
+    const target = gpu.createTarget({ width: 4, height: 4, ids: true }) as WgpuTarget;
     gpu.writeTexture(target.color!, { width: 4, height: 4, data: null });
     gpu.generateMipmaps(target.color!);
-    expect(target.colorView()).toBe(target.color!.view);
+    gpu.generateMipmaps(target.ids!);
+    type View = { texture: unknown; desc?: GPUTextureViewDescriptor };
+    for (const [view, texture] of [[target.colorView(), target.color!], [target.idsView()!, target.ids!]] as const) {
+      expect((view as unknown as View).texture).toBe((texture.gpu.createView() as unknown as View).texture);
+      expect((view as unknown as View).desc).toEqual({ baseMipLevel: 0, mipLevelCount: 1 });
+    }
   });
 });
 

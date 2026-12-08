@@ -50,6 +50,20 @@ function emptyTexture(host: ResourceHost, width: number, height: number, filter:
   return texture;
 }
 
+/** A view of `texture`'s level 0 alone, as a render attachment must be whatever the sampling view reads, made again
+ *  whenever the texture changes. */
+function createLevelZeroView(texture: WgpuTexture): () => GPUTextureView {
+  let version = -1;
+  let view: GPUTextureView | null = null;
+  return () => {
+    if (!view || texture.version !== version) {
+      view = texture.gpu.createView({ baseMipLevel: 0, mipLevelCount: 1 });
+      version = texture.version;
+    }
+    return view;
+  };
+}
+
 export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarget {
   const { width, height } = desc;
   // WebGPU multisamples only 4×: any count past 1 gets that, and is reported as it was made.
@@ -74,9 +88,9 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
     kind: 'target', width, height, samples: samples === 4 ? 4 : 0, sampleCount: samples, color, ids, msaa, depth, resolved: null, usedIn: -1,
     format: 'rgba8unorm', stencil, hasIds: ids !== null, key: attachmentKey('rgba8unorm', samples, stencil, ids !== null), attached,
     get bytes() { return width * height * (perPixel + (this.resolved ? 4 : 0)); },
-    colorView: () => color?.view ?? msaaView!,
+    colorView: color ? createLevelZeroView(color) : () => msaaView!,
     resolveView: () => undefined,
-    idsView: () => ids?.view,
+    idsView: ids ? createLevelZeroView(ids) : () => undefined,
     depthView: () => depthView,
     markUsed(serial) {
       this.usedIn = serial;
