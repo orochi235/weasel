@@ -209,7 +209,8 @@ export function openPointerSession(
   // unconditionally threw away releases that had already been dispatched.
   function onLostCapture(e: Event) {
     if ((e as PointerEvent).pointerId !== pointerId) return;
-    if (!origin.isConnected) abort('lostcapture');
+    // An origin adopted into another document is gone from the one the session listens in.
+    if (!origin.isConnected || origin.ownerDocument !== doc) abort('lostcapture');
   }
 
   // Best-effort: a detached element throws, and jsdom's implementation

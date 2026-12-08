@@ -103,6 +103,17 @@ describe('openPointerSession', () => {
     expect(s.active).toBe(false);
   });
 
+  it('cancels when capture is lost with the origin moved into another document', () => {
+    const onCancel = vi.fn();
+    const target = el();
+    const s = openPointerSession(target, down(), { onCancel });
+    const frame = document.implementation.createHTMLDocument('frame');
+    frame.body.appendChild(frame.adoptNode(target));
+    target.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }));
+    expect(onCancel).toHaveBeenCalledWith('lostcapture');
+    expect(s.active).toBe(false);
+  });
+
   it('keeps tracking when capture is lost but the origin is still there', () => {
     // Chrome releases capture implicitly a beat before it delivers pointerup.
     // Cancelling on that threw away a release already on its way — and the
