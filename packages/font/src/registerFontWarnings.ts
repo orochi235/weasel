@@ -21,10 +21,23 @@ export function nothingRendersWarned(family: string, weight: number, style: Font
   return NOTHING_RENDERS.some((kind) => fallbackWarningClaimed(warnKey(kind, family, weight, style)));
 }
 
+/** Claim a warning about this face that says `what`: once per thing said, so a new fallback or a new cause is
+ *  warned of again, and the face marked as warned of whatever it says. */
+function claimWarning(kind: string, family: string, weight: number, style: FontStyle, what: string): boolean {
+  const face = warnKey(kind, family, weight, style);
+  if (!claimFallbackWarning(`${face}|${what}`)) return false;
+  claimFallbackWarning(face);
+  return true;
+}
+
+/** What a gap's warning says, for its once-only key. */
+const gapWhat = (fallback: string, gap: FamilyGap): string =>
+  `${fallback}|${gap.kind === 'failed' ? `failed ${gap.what}` : gap.kind}`;
+
 export function warnMissingFamilyOnce(
   family: string, weight: number, style: FontStyle, resolved: string, registered: boolean,
 ): void {
-  if (!claimFallbackWarning(warnKey('substituted', family, weight, style))) return;
+  if (!claimWarning('substituted', family, weight, style, `${resolved}|${registered}`)) return;
   const cause = registered
     ? `is registered, but none of its atlas faces loaded — ` +
       `rendering with "${resolved}" instead. Check the URLs given to ` +
@@ -67,7 +80,7 @@ function gapText(family: string, weight: number, style: FontStyle, gap: FamilyGa
 export function warnUnusableDefaultOnce(
   family: string, weight: number, style: FontStyle, fallback: string, gap: FamilyGap,
 ): void {
-  if (!claimFallbackWarning(warnKey('unusable-default', family, weight, style))) return;
+  if (!claimWarning('unusable-default', family, weight, style, gapWhat(fallback, gap))) return;
   const origin = getDefaultFontFamily() === fallback
     ? 'set via setDefaultFontFamily'
     : 'the first registered family, since setDefaultFontFamily was never called';
@@ -86,7 +99,7 @@ export function warnUnusableDefaultOnce(
 export function warnSelfUnusableDefaultOnce(
   family: string, weight: number, style: FontStyle, gap: Exclude<FamilyGap, { kind: 'unregistered' }>,
 ): void {
-  if (!claimFallbackWarning(warnKey('self-unusable-default', family, weight, style))) return;
+  if (!claimWarning('self-unusable-default', family, weight, style, gapWhat(family, gap))) return;
   const origin = getDefaultFontFamily() === family
     ? 'set via setDefaultFontFamily'
     : 'the first registered family, since setDefaultFontFamily was never called';
