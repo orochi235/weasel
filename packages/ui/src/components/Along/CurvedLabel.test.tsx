@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { bidi } from '@weasel-js/bidi';
 import { lineShape } from '@weasel-js/geom';
 import { registerBidi } from '@weasel-js/text';
@@ -36,6 +36,15 @@ test('a Hebrew word in a left-to-right label shows in display order', () => {
 test('right to left, align start puts the text against the right end, still reading forward', () => {
   render(<div dir="rtl"><Along shape={shape} align="start"><CurvedLabel text="abc" /></Along></div>);
   expect(shown()).toBe('abc');
+  expect(Math.max(...spans().map(x))).toBeCloseTo(195);
+});
+
+test("an ancestor's dir changed with no render here relays the label in the new direction", async () => {
+  const { container } = render(<div dir="ltr"><Along shape={shape} align="start"><CurvedLabel text="abc" /></Along></div>);
+  expect(Math.min(...spans().map(x))).toBeCloseTo(5);
+  await act(async () => {
+    (container.firstChild as HTMLElement).setAttribute('dir', 'rtl');
+  });
   expect(Math.max(...spans().map(x))).toBeCloseTo(195);
 });
 
