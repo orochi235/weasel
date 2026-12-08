@@ -29,3 +29,13 @@ it('sizes an icon legend by the icon scale its key\'s stylesheet draws it at', (
   expect(fitForm('⌘', read, charWidth).scale).toBeCloseTo(1.5);
   kbd.remove();
 });
+
+it('fits an arrow at full size in a standard key, whose client height already leaves out its borders', () => {
+  const kbd = document.createElement('kbd');
+  kbd.style.fontSize = '13px';
+  kbd.style.setProperty('--key-legend-icon-scale', '1.25');
+  Object.defineProperties(kbd, { clientWidth: { value: 20 }, clientHeight: { value: 19 } });
+  document.body.append(kbd);
+  expect(fitForm('→', readRoom(kbd)!, charWidth).scale).toBeGreaterThanOrEqual(1);
+  kbd.remove();
+});

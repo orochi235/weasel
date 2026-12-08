@@ -5,9 +5,6 @@ import { cssPx } from '../../cssPx';
 import { getOwn } from '@weasel-js/registry';
 import { LEGEND_ICONS } from './legendIcons';
 
-/** Vertical room kept clear inside the key, for the thicker bottom border. */
-const ROOM_H_SLACK = 4;
-
 /** The spelling a bank member prints, and the largest scale it fits at. A two-line spelling sizes itself rather than
  *  sharing the bank's scale. */
 export interface LegendPick extends ScaleFit {
@@ -46,8 +43,9 @@ export function readRoom(kbd: HTMLElement): Room | null {
   const cs = getComputedStyle(kbd);
   const applied = cssPx(cs.getPropertyValue('--key-legend-scale')) || 1;
   const size = cssPx(cs.fontSize) / applied;
+  // Client sizes already leave out the borders, the thicker bottom one included.
   const width = kbd.clientWidth - cssPx(cs.paddingLeft) - cssPx(cs.paddingRight);
-  const height = kbd.clientHeight - cssPx(cs.paddingTop) - cssPx(cs.paddingBottom) - ROOM_H_SLACK;
+  const height = kbd.clientHeight - cssPx(cs.paddingTop) - cssPx(cs.paddingBottom);
   if (!size || width <= 0 || height <= 0) return null;
   return {
     font: `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`,
