@@ -42,6 +42,8 @@ export interface SolveConstraintsOptions {
    * `held` ones: they give way only when no other anchor, held ones included, can satisfy the constraints.
    */
   still?: Iterable<number>;
+  /** Anchors and handles fixed at their input positions throughout the solve. */
+  locked?: ReadonlySet<number>;
   /** Where each anchor was before the edit, which is where a `fixed` constraint keeps it. Default: where it is now. */
   reference?: readonly (ConstraintPoint | undefined)[];
   /** Radians the frame `horizontal` and `vertical` read is turned from the world's axes. Default 0. */
@@ -193,6 +195,10 @@ function mobilityOf(
     const h = handleAt(count, anchor) + (side === 'out' ? 2 : 0);
     if (mobility[h] > 0) mobility.fill(heldMobility, h, h + 2);
   }
+  for (const i of opts.locked ?? []) {
+    mobility.fill(0, 2 * i, 2 * i + 2);
+    mobility.fill(0, handleAt(count, i), handleAt(count, i) + 4);
+  }
   return mobility;
 }
 
@@ -275,7 +281,7 @@ function solveWith(
     const c = constraints[i];
     return c.kind === 'fixed' ? [c.anchor] : [];
   }));
-  const start = pack(points, (i) => (pinned.has(i) ? opts.reference?.[i] ?? points[i] : points[i]));
+  const start = pack(points, (i) => (pinned.has(i) && !opts.locked?.has(i) ? opts.reference?.[i] ?? points[i] : points[i]));
   const worst = new Map<number, number>();
   const run = (indices: readonly number[], x: Float64Array) => {
     const sys = buildSystem(points, constraints, indices, pinned, opts, tiers);

@@ -69,12 +69,14 @@ export function constraintLinkMarks(
 const toScreenIn = (view: View) => (p: Point): Point => viewWorldToScreen(view, p);
 
 /** The layer drawing the broken links of `scene`, with a cache of its own. */
-function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle): RenderLayer<unknown> {
-  let cache: { key: string; links: BrokenConstraintLink[] } | null = null;
+function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle, deps: ContributionDepReader): RenderLayer<unknown> {
+  let cache: { key: string; links: BrokenConstraintLink[]; extensions: ReturnType<typeof extensions> } | null = null;
+  const extensions = () => deps.get('editAnchors')?.extensions;
   const broken = () => {
     // Links are read through the shown frames, which overrides and scrolled containers move without a new version.
     const key = `${scene.getVersion()}:${scene.overrides.getGeneration()}:${scene.scroll?.getGeneration() ?? 0}`;
-    if (cache?.key !== key) cache = { key, links: brokenConstraintLinks(scene) };
+    const active = extensions();
+    if (cache?.key !== key || cache.extensions !== active) cache = { key, extensions: active, links: brokenConstraintLinks(scene, active) };
     return cache.links;
   };
   return {
@@ -102,7 +104,7 @@ export function createConstraintLinkMarks(style: ConstraintGlyphStyle): SurfaceC
     attach: (api: CanvasExtensionApi, deps: ContributionDepReader) => {
       const scene = deps.get('scene') as AnyScene | undefined;
       if (!scene) return () => {};
-      const off = api.registerLayer(linkMarksLayer(scene, style));
+      const off = api.registerLayer(linkMarksLayer(scene, style, deps));
       api.requestRedraw();
       return off;
     },

@@ -208,7 +208,7 @@ export function segmentAt(
   set: AnchorSet,
   x: number,
   y: number,
-  opts: { tolerancePx: number; scale?: Scale2 },
+  opts: { tolerancePx: number; scale?: Scale2; includeNearEnds?: boolean },
 ): SegmentHit | null {
   const scale = opts.scale ?? { x: 1, y: 1 };
   const onScreen = (p: { x: number; y: number }) => ({ x: p.x * scale.x, y: p.y * scale.y });
@@ -223,8 +223,8 @@ export function segmentAt(
   const point = pointOnSegment(ends.a, ends.b, hit.t);
   const tol = opts.tolerancePx;
   if (!withinPxRadius(point.x - x, point.y - y, tol, scale)) return null;
-  if (withinPxRadius(point.x - ends.a.x, point.y - ends.a.y, tol, scale)) return null;
-  if (withinPxRadius(point.x - ends.b.x, point.y - ends.b.y, tol, scale)) return null;
+  if (!opts.includeNearEnds && (withinPxRadius(point.x - ends.a.x, point.y - ends.a.y, tol, scale)
+    || withinPxRadius(point.x - ends.b.x, point.y - ends.b.y, tol, scale))) return null;
   return { sub: hit.sub, segIdx: hit.segIdx, t: hit.t, x: point.x, y: point.y };
 }
 

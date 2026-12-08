@@ -46,6 +46,8 @@ export interface PathsEditItem extends ConstrainPathEditOptions {
   constraints: readonly PathConstraint[];
   /** For a path the edit left alone: its anchors give way as freely as any the edit did not move, rather than only when the edited paths cannot. */
   yields?: boolean;
+  /** The path must stay at its after geometry, as it does in a whole-node transform or when locked. */
+  locked?: boolean;
 }
 
 /**
@@ -208,6 +210,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   });
   const solved = solveConstraints(nowAll, kept, {
     held,
+    locked: new Set(nowAll.flatMap((_, i) => (items[itemOf(i, nowStart).item].locked ? [i] : []))),
     still: nowAll.flatMap((_, i) => (isStill(i) ? [i] : [])),
     heldHandles: handlesMoved(nowAll, reference, nowFrom, referenceFrom),
     reference,

@@ -77,11 +77,12 @@ export function poseFrame<TPose>(
 
 /** The `poseFrame` a scene-backed action works in, over the scene's own
  *  composition, read and written through the view's scrolled frames. */
-export function scenePoseFrame(scene: Scene<unknown, string, unknown>): PoseFrame<unknown> {
+export function scenePoseFrame(scene: Scene<unknown, string, unknown>, changed?: ReadonlyMap<string, unknown>): PoseFrame<unknown> {
   const pc = scene.composition;
   const source = scene as unknown as PoseSource<unknown>;
   const adapter: PoseAdapter<unknown> = viewPoseAdapter(scene, {
     getPose: (id) => {
+      if (changed?.has(id)) return changed.get(id);
       const node = scene.get(id as NodeId);
       return node === undefined ? { x: 0, y: 0, width: 0, height: 0 } : effectivePose(source, node);
     },

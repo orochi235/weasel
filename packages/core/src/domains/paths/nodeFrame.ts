@@ -36,11 +36,12 @@ export function nodeFrameOf(
  *  frame once, at the first node that needs it. */
 export function nodeFramesOf(
   scene: Scene<unknown, string, unknown>,
+  changed?: ReadonlyMap<string, unknown>,
 ): (node: FramedNode | null | undefined) => NodeFrame | null {
   let frame: ReturnType<typeof scenePoseFrame> | null = null;
   return (node) => {
     if (node?.parent == null || !isRectPose(node.pose)) return null;
-    frame ??= scenePoseFrame(scene);
+    frame ??= scenePoseFrame(scene, changed);
     return frameUnder(frame, node.id);
   };
 }

@@ -13,7 +13,7 @@ import type { TransformFollower, TransformPreviewNode } from 'interactions/actio
 import type { NodeId } from 'core/scene/types';
 import { sceneDependentsOf } from 'core/scene/dependents';
 import { pathEditPathOf, storeEditablePath } from 'domains/paths/editablePath';
-import { drawnNodeOf, nodeFrameOf, shownIn, shownNodeOf } from 'domains/paths/nodeFrame';
+import { drawnNodeOf, nodeFrameOf, nodeFramesOf, shownIn, shownNodeOf } from 'domains/paths/nodeFrame';
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
 import {
   withoutGeometryBoundData, type PathEditExtension, type PathEditFinishCtx, type PathEditOther, type PathTransformFinishCtx,
@@ -35,10 +35,11 @@ export function finishCtx(sc: AnyScene, id: string, extensions: readonly PathEdi
     id,
     node(nid) {
       const node = shownNodeOf(sc, nid, 'document');
-      return node ? { pose: node.pose, data: node.data, dependsOn: node.dependsOn } : null;
+      return node ?? null;
     },
     path: (nid) => pathEditPathOf(shownNodeOf(sc, nid, 'document') as EditableNode | undefined, extensions),
     dependents: (nid) => sceneDependentsOf(sc, nid as NodeId),
+    locked: (nid) => sc.isLocked(nid as NodeId),
   };
 }
 
@@ -128,24 +129,34 @@ function transformOthers(
   const others = new Map<string, PathEditOther>();
   const finishing = extensions.filter((e) => e.finishTransform);
   if (finishing.length === 0 || after.size === 0) return others;
+  const touched = new Set(after.keys());
+  const addDescendants = (id: string): void => {
+    for (const child of sc.childrenOf(id as NodeId)) {
+      touched.add(child);
+      addDescendants(child);
+    }
+  };
+  for (const id of after.keys()) addDescendants(id);
+  const frames = nodeFramesOf(sc, new Map([...after].map(([id, node]) => [id, node.pose])));
   const nodeAfter = (id: string) => {
     const node = sc.get(id as NodeId);
     if (!node) return null;
-    const written = after.get(id);
-    const shape = { pose: written?.pose ?? node.pose, data: written?.data ?? node.data, dependsOn: node.dependsOn };
-    return shownIn(nodeFrameOf(sc, { ...node, ...shape }), shape);
+    const original = drawnNodeOf(sc, node, 'document');
+    const shape = { ...original, ...after.get(id) };
+    return shownIn(frames(shape), shape);
   };
   const ctx: PathTransformFinishCtx = {
-    ids: [...after.keys()],
+    ids: [...touched],
     node: nodeAfter,
     path: (id) => pathEditPathOf(nodeAfter(id) ?? undefined, extensions),
     before: (id) => pathEditPathOf(shownNodeOf(sc, id, 'document') as EditableNode | undefined, extensions),
     dependents: (id) => sceneDependentsOf(sc, id as NodeId),
+    locked: (id) => sc.isLocked(id as NodeId),
   };
   for (const ext of finishing) {
     const done = ext.finishTransform!(ctx);
     if (!done) return null;
-    for (const o of done) if (!after.has(o.id)) addOther(others, o);
+    for (const o of done) if (!touched.has(o.id)) addOther(others, o);
   }
   return others;
 }
