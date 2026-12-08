@@ -106,8 +106,9 @@ export interface PrefBase<K extends string, Value> {
    *  scoped itself; or a selector the schema's root `admits`. The
    *  stored value is a {@link PrefScope} whose shared value holds the next
    *  entry in; an option's own value stops there and is not split further.
-   *  An open entry (no `overrides`) starts as one value, which a reader may
-   *  split and join again. */
+   *  An open entry (no `overrides`) starts as one value every option shares,
+   *  and an option keeps a value of its own once one is written for it. A
+   *  read never splits or joins a value: only this declaration and writes do. */
   scopes?: readonly PrefScopeSpec[];
   /** What the leaf holds while nothing is stored for it, where that is a
    *  split value: a default that differs by option. Split only by selectors
