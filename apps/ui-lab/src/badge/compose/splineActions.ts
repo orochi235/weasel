@@ -59,7 +59,8 @@ const pinned = (input: Pick<SplineEditorInput, 'anchors'>, idx: number): boolean
 const on = (ok: boolean) => (ok ? true : ActionDisabledReason.NotApplicable);
 
 /** The dot under `at` that an edit may take: -1 over no dot, and always while the editor is disabled. */
-const editableAt = (input: SplineEditorInput, at: WorldPoint | undefined): number => (input.disabled ? -1 : anchorAt(input, at));
+export const editableAt = (input: Pick<SplineEditorInput, 'mode' | 'anchors' | 'disabled'>, at: WorldPoint | undefined): number =>
+  (input.disabled ? -1 : anchorAt(input, at));
 
 /**
  * The curve editor's input as actions on its own dispatcher, whose world is the editor's view box: drag a dot to

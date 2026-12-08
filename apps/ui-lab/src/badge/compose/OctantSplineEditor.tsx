@@ -1,13 +1,14 @@
 import {
   ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, type Tool, useAction, useActionsRegistry,
-  useGestureDispatcher, type WorldPoint,
+  useGestureDispatcher,
 } from '@weasel-js/core';
-import { invert, transformPoint, trimNumber } from '@weasel-js/geom';
+import { trimNumber } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
 import { type RefObject, useMemo, useRef, useState } from 'react';
 import { type SplineEditorInput, splineEditorActions } from './splineActions';
 import type { SplineAnchor, SplineMode } from './splineAnchors';
 import { dotRadius, DOT_STROKE, maxAngle, polarPoint, sampleCurve } from './splineGeometry';
+import { toViewBox, useAnchorTouchClaim } from './splineInput';
 import s from './OctantSplineEditor.module.css';
 
 const RINGS = [10, 20, 30, 40, 50, 60, 70];
@@ -15,15 +16,6 @@ const RAY_LENGTH = 75;
 
 const NO_TOOLS: ReadonlyMap<string, Tool> = new Map();
 const CHANNELS = { pointer: true, wheel: true, contextMenu: true, hover: false, pinch: false, ingest: false, carry: false } as const;
-
-/** A client point in the editor's view box, which is the world its actions read. */
-function toViewBox(svg: SVGSVGElement | null, clientX: number, clientY: number): WorldPoint {
-  const ctm = svg?.getScreenCTM();
-  const inverse = ctm && invert([ctm.a, ctm.b, ctm.c, ctm.d, ctm.e, ctm.f]);
-  if (!inverse) return { x: Number.NaN, y: Number.NaN };
-  const [x, y] = transformPoint(inverse, clientX, clientY);
-  return { x, y };
-}
 
 function Dispatch({ hostRef, svgRef, input }: {
   hostRef: RefObject<HTMLDivElement | null>;
@@ -130,11 +122,12 @@ export function OctantSplineEditor({
     mode, anchors, samples, disabled, setActive,
     draft: onAnchorDraft, commit: onAnchorChange, remove: onAnchorDelete, insert: onAnchorAdd,
   });
+  useAnchorTouchClaim(hostRef, svgRef, input);
   const last = anchors.length - 1;
   return (
     <div className={s.editor} data-disabled={disabled || undefined}>
       <SplineEditorInputs hostRef={hostRef} svgRef={svgRef} input={input} />
-      <div ref={hostRef} className={s.host}>
+      <div ref={hostRef}>
         <svg
           ref={svgRef}
           viewBox={mode === 'octant' ? '-8 -80 90 90' : '-8 -82 90 92'}

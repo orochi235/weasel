@@ -176,6 +176,22 @@ describe('the spline curve editor', () => {
     for (const handler of Object.values(handlers)) expect(handler).not.toHaveBeenCalled();
   });
 
+  it('keeps a touch on a dot from scrolling the page, and lets one anywhere else, or on a disabled editor, scroll', () => {
+    const touch = (host: Element, at: { x: number; y: number }): boolean => {
+      const e = new Event('touchstart', { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'touches', { value: { length: 1 } });
+      Object.defineProperty(e, 'changedTouches', { value: [{ clientX: at.x, clientY: at.y }] });
+      host.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const dot = polarPoint('octant', 0.5, 30);
+    const { host } = mount();
+    expect(touch(host, dot)).toBe(true);
+    expect(touch(host, { x: 10, y: -5 })).toBe(false);
+    cleanup();
+    expect(touch(mount(ANCHORS, true).host, dot)).toBe(false);
+  });
+
   it.each(['octant', 'quadrant'] as const)("ends the cardinal ray's label inside the %s view box", (mode) => {
     const { container } = render(
       <OctantSplineEditor anchors={ANCHORS} mode={mode} evalAtS={() => 30} onAnchorDraft={vi.fn()} onAnchorChange={vi.fn()} onAnchorDelete={vi.fn()} onAnchorAdd={vi.fn()} />,
