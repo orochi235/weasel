@@ -32,8 +32,8 @@ const reader = (options: HandleSnapOptionsInput) => (typeof options === 'functio
 
 /**
  * A handle drag's angle targets: the multiples of `angleStep` either side of
- * the handle, and the angle that puts it in line with the anchor's other
- * handle, which the drag brings as `also.anchors`, ahead of a step it ties
+ * the handle, and the two angles that put it on the line through the anchor's
+ * other handle, which the drag brings as `also.anchors`, ahead of a step they tie
  * with. Each draws its line.
  */
 export function handleSnapSource(options: HandleSnapOptionsInput = {}): SnapSource {
@@ -53,6 +53,9 @@ export function handleSnapSource(options: HandleSnapOptionsInput = {}): SnapSour
         if (other.x === pivot.x && other.y === pivot.y) continue;
         const angle = Math.atan2(pivot.y - other.y, pivot.x - other.x);
         yield { angle, mark: { kind: 'line', from: other, to: along(pivot, angle, reach) } };
+        // The line's other way runs from the anchor through the other handle.
+        const toward = Math.max(reach, Math.hypot(other.x - pivot.x, other.y - pivot.y));
+        yield { angle: angle + Math.PI, mark: { kind: 'line', from: pivot, to: along(pivot, angle + Math.PI, toward) } };
       }
       const step = Math.abs(opts.angleStep ?? DEFAULT_ANGLE_STEP);
       if (!Number.isFinite(step) || step === 0) return;

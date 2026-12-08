@@ -141,6 +141,14 @@ describe('handle snapping', () => {
       expect(Math.hypot(h.x, h.y)).toBeCloseTo(10, 4);
     });
 
+    it('snaps onto the side of it the other handle points along', () => {
+      const drag = start({ angleStep: 0 }, corner(polar(90), polar(0)), polar(90));
+      drag.move(polar(3));
+      const h = drag.out();
+      expect(angleOf(h)).toBeCloseTo(0, 4);
+      expect(Math.hypot(h.x, h.y)).toBeCloseTo(10, 4);
+    });
+
     it('wins a tie with a step', () => {
       // The line runs at atan(6/8), about 36.87°; the pointer sits halfway
       // between it and 45°.
