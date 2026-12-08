@@ -47,8 +47,9 @@ export function resolveTicks(
 }
 
 /**
- * The width of the widest label under `labelsRef`, measured whenever `labels` changes while `measuring`, and again
- * once web fonts land. An inside y column is right-aligned against it, which only the rendered text can say.
+ * The width of the widest label under `labelsRef`, measured whenever `labels` changes while `measuring`, once web
+ * fonts land, and whenever the labels' drawn box resizes: a hidden plot shown, or a theme's font size changed. An
+ * inside y column is right-aligned against it, which only the rendered text can say.
  */
 export function useLabelWidth(labelsRef: RefObject<SVGGElement | null>, measuring: boolean, labels: readonly ResolvedTick[]): number {
   const [width, setWidth] = useState(0);
@@ -66,7 +67,13 @@ export function useLabelWidth(labelsRef: RefObject<SVGGElement | null>, measurin
     let live = true;
     // A web font landing after the first measure changes every width.
     document.fonts?.ready.then(() => { if (live) measure(); });
-    return () => { live = false; };
+    const group = labelsRef.current;
+    const resized = group && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (group) resized?.observe(group);
+    return () => {
+      live = false;
+      resized?.disconnect();
+    };
   }, [measuring, key, labelsRef]);
   return width;
 }

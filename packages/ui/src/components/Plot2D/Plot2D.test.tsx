@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { Plot2D, type Plot2DHandle } from './Plot2D';
 
 describe('Plot2D — rendering', () => {
@@ -250,6 +250,28 @@ describe('Plot2D — ticks', () => {
     const format = vi.fn((v: number) => String(v));
     render(<Plot2D width={200} height={100} xRange={[20, 0]} xTicks={{ values: [20, 10, 0], format }} />);
     expect(format).toHaveBeenCalledWith(10, expect.objectContaining({ step: 10 }));
+  });
+
+  it('aligns inside y labels to their width again once their drawn box resizes', () => {
+    let width = 10;
+    const resized: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { resized.push(cb); }
+      observe() {}
+      disconnect() {}
+    });
+    Object.defineProperty(SVGElement.prototype, 'getComputedTextLength', { configurable: true, value: () => width });
+    try {
+      const { container } = render(<Plot2D width={200} height={100} yRange={[0, 100]} yTicks={{ minSpacing: 20 }} />);
+      const xs = () => [...container.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"]')].map((el) => el.getAttribute('x'));
+      expect(new Set(xs())).toEqual(new Set(['14']));
+      width = 30;
+      act(() => resized.forEach((cb) => cb()));
+      expect(new Set(xs())).toEqual(new Set(['34']));
+    } finally {
+      delete (SVGElement.prototype as { getComputedTextLength?: unknown }).getComputedTextLength;
+      vi.unstubAllGlobals();
+    }
   });
 
   it('draws given values inside the range as given', () => {
