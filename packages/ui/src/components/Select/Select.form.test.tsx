@@ -58,3 +58,17 @@ describe("a change made through a select's native form control", () => {
     expect(screen.getByRole('button', { name: /Size/ })).toHaveTextContent('Two');
   });
 });
+
+describe('a required select in a form', () => {
+  const FREQUENCY = [{ value: '', label: 'None' }, { value: 'daily', label: 'Daily' }];
+
+  it("lets the form submit once its chosen option's key is the empty string", () => {
+    render(inForm(<Select aria-label="Frequency" name="frequency" required options={FREQUENCY} defaultSelectedKey="" />));
+    expect(document.querySelector('form')!.checkValidity()).toBe(true);
+  });
+
+  it('still blocks the form with nothing chosen', () => {
+    render(inForm(<Select aria-label="Frequency" name="frequency" required options={FREQUENCY} />));
+    expect(document.querySelector('form')!.checkValidity()).toBe(false);
+  });
+});

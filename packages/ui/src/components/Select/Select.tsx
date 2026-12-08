@@ -185,6 +185,8 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {...rest}
       {...racHeld}
       {...field}
+      // React Aria's native select reads a chosen `''` as its own empty placeholder, which `required` refuses.
+      {...(shownKey === '' && !mixed ? { isRequired: false } : {})}
       isOpen={opened.isOpen}
       onOpenChange={opened.onOpenChange}
       selectedKey={mixed ? null : shownKey}
