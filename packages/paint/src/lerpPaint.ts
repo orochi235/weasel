@@ -10,7 +10,7 @@ import { mixOklab } from './mix';
 import { isGradientPaint } from './gradient';
 import { lerp } from './scalar';
 import { shortArc } from './shortArc';
-import { vertexHalfWidths, vertexWidthFromSides, type VertexWidth } from './vertexWidth';
+import { vertexHalfWidths, vertexWidthFallbackOf, vertexWidthFromSides, type VertexWidth } from './vertexWidth';
 import type { Fill, GradStop, GradientPaint, Paint, ScreenLength, Stroke } from './paint';
 
 type Rgba = [number, number, number, number];
@@ -143,14 +143,10 @@ function lerpWidth(a: ScreenLength | undefined, b: ScreenLength | undefined, t: 
   return t < 0.5 ? a : b;
 }
 
-/** What a missing `vertexWidths` entry reads as: the stroke's width, or `NaN` on a `{ px }` stroke, whose width in
- *  world units only the view knows. */
-const entryFallback = (s: Stroke): number => (typeof s.width === 'object' ? NaN : s.width ?? 1);
-
 /** Per-anchor widths `t` of the way from `a`'s to `b`'s, each side's missing entries read as its own width. A
  *  missing entry on a `{ px }` stroke has no world width to blend, so the nearer side's is kept as it stands. */
 function lerpVertexWidths(a: Stroke, b: Stroke, t: number): VertexWidth[] {
-  const wa = entryFallback(a), wb = entryFallback(b);
+  const wa = vertexWidthFallbackOf(a), wb = vertexWidthFallbackOf(b);
   const side = (x: number, y: number): number => (Number.isNaN(x) || Number.isNaN(y) ? (t < 0.5 ? x : y) : lerp(x, y, t));
   return a.vertexWidths!.map((entry, i) => {
     const other = b.vertexWidths![i]!;

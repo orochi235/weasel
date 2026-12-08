@@ -267,6 +267,14 @@ describe('per-anchor stroke data through Join', () => {
     expect(stroke.vertexColors).toBeUndefined();
   });
 
+  it('fills a stroke that sets no width at the default width of 1, not the other path\'s', () => {
+    const a = { pose: line(0, 0, 10, 0), data: { stroke: { width: 8, vertexWidths: [6, 10] } } };
+    const b = { pose: line(12, 0, 30, 0), data: { stroke: { paint: { color: '#0000ff' } } } };
+    const { deps, batches } = setup({ a, b }, ['a', 'b']);
+    run(deps);
+    expect(joinedData(batches).stroke.vertexWidths).toEqual([6, 10, 1, 1]);
+  });
+
   it('drops a channel the other path cannot fill while another channel joins', () => {
     const gradient = { kind: 'linear', stops: [] };
     const a = {

@@ -1,5 +1,5 @@
 import { countPathAnchors, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
-import { tryParseColor, type VertexWidth } from '@weasel-js/paint';
+import { type Stroke, tryParseColor, vertexWidthFallbackOf, type VertexWidth } from '@weasel-js/paint';
 import { anchorDataPatch } from '@weasel-js/core';
 import type { PathNode } from '@weasel-js/core';
 
@@ -69,7 +69,7 @@ export function joinedAnchorData(
   const stroke = strokeOf(keep);
   const widths = joinedArray<VertexWidth>(
     sources, (n) => strokeOf(n)?.vertexWidths,
-    (n) => { const w = strokeOf(n)?.width; return [typeof w === 'number' ? w : Number.NaN]; }, 1,
+    (n) => { const s = strokeOf(n); return [s ? vertexWidthFallbackOf(s as Pick<Stroke, 'width'>) : Number.NaN]; }, 1,
   );
   const strokeColors = joinedArray<number>(sources, (n) => strokeOf(n)?.vertexColors, (n) => solidRgba(strokeOf(n)?.paint), COLOR_STRIDE);
   const fillColors = joinedArray<number>(
