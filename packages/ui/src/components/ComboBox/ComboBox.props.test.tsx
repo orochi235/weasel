@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComboBox } from './ComboBox';
@@ -24,5 +24,16 @@ describe('ComboBox and React Aria\'s own props', () => {
     await user.tab();
     await user.keyboard('300');
     expect(await screen.findByText("Couldn't load parts")).toBeTruthy();
+  });
+
+  it('draws both rows of a number value and the string of its digits', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+    render(<ComboBox label="Part" options={[{ value: 1, label: 'One' }, { value: '1', label: 'One, as text' }]} />);
+    await user.click(screen.getByRole('button', { name: /Show options/ }));
+    await screen.findByRole('listbox');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['One', 'One, as text']);
+    expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+    error.mockRestore();
   });
 });

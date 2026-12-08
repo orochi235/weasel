@@ -21,7 +21,7 @@ import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
 import type { ListOption } from '../listOption';
-import type { OptionKey } from '../../optionKey';
+import { elementKeyFor, type OptionKey } from '../../optionKey';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import f from '../Field/Field.module.css';
@@ -179,7 +179,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
             {options !== undefined
               ? options.map((o) => (
                   <ComboBoxItem
-                    key={String(o.value)} id={o.value} textValue={o.textValue} disabled={o.disabled} icon={o.icon}
+                    key={elementKeyFor(o.value)} id={o.value} textValue={o.textValue} disabled={o.disabled} icon={o.icon}
                     description={o.description} disabledReason={o.disabledReason}
                   >
                     {o.label}

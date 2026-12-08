@@ -8,7 +8,7 @@ import {
 } from 'react-aria-components';
 import { heldItemProps, useHeldAriaRef } from '../heldItem';
 import type { ListOption } from '../listOption';
-import type { OptionKey } from '../../optionKey';
+import { elementKeyFor, type OptionKey } from '../../optionKey';
 import { optionCells, textValueOf } from './optionLabels';
 import listbox from './listbox.module.css';
 import s from './Select.module.css';
@@ -26,11 +26,11 @@ function CheckMark() {
   );
 }
 
-/** A row for `o`, its React key its value as text after `keyPrefix`, which keeps it apart from sibling sections' keys. */
+/** A row for `o`, its React key its value after `keyPrefix`, which keeps it apart from sibling sections' keys. */
 export function renderOption<T extends OptionKey>(o: ListOption<T>, keyPrefix = '') {
   return (
     <SelectItem
-      key={keyPrefix + String(o.value)} id={o.value} disabled={o.disabled} icon={o.icon} textValue={o.textValue}
+      key={keyPrefix + elementKeyFor(o.value)} id={o.value} disabled={o.disabled} icon={o.icon} textValue={o.textValue}
       description={o.description} disabledReason={o.disabledReason}
     >
       {o.label}
