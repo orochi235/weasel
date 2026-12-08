@@ -208,16 +208,18 @@ export function useLoupe({
 
   // Turning the loupe off with the pointer still inside must put the lens away,
   // and the model only reconsiders on an aim; turning it on must open the lens
-  // where the pointer already is.
+  // where the pointer already is, which the model takes only once it is on.
   useEffect(() => {
     if (enabled) aimAtPointer();
-    else if (!pointer.peeking) bump();
-  }, [enabled, aimAtPointer, pointer]);
+    bump();
+  }, [enabled, aimAtPointer]);
 
   // Subscribed while the lens is up, then sampled once: a child's effect (a
   // source taking the first hold) can provoke a frame before this one runs.
-  // This render's `enabled`: `enabledRef` holds the last committed one.
-  const visible = lensShown(pointer.over, enabled, pointer.peeking);
+  // Off as soon as this render's `enabled` is, but on only once `enabledRef`
+  // has committed it and the effect above has aimed the model at the pointer,
+  // so the lens never opens on the aim it had before.
+  const visible = lensShown(pointer.over, enabled && enabledRef.current, pointer.peeking);
 
   const lens = lensOf(options, model, visible);
   const lensRef = useLatest(lens);
