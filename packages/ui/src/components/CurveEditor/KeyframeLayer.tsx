@@ -11,10 +11,10 @@ export interface KeyframeLayerProps extends KeyframeLayerOptions, LayerStateProp
  * state.
  */
 export function KeyframeLayer({ state, onInput, onChange, onCancel, ...cfg }: KeyframeLayerProps): ReactElement {
-  const { id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold } = cfg;
+  const { id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold, played } = cfg;
   const layer = useMemo(
-    () => createKeyframeLayer({ id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold }),
-    [id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold],
+    () => createKeyframeLayer({ id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold, played }),
+    [id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold, played],
   );
   return <CustomLayer layer={layer} state={state} onInput={onInput} onChange={onChange} onCancel={onCancel} />;
 }

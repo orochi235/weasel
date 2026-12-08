@@ -120,3 +120,24 @@ test("the Graph story's timeline fits its fixed-height frame and scrolls its lan
   const lanes = root.querySelector('[data-lane-key]')!.parentElement!;
   expect(lanes.scrollHeight).toBeGreaterThan(lanes.clientHeight);
 });
+
+test("a playhead stopped at the window's end stays drawn inside the ruler", () => {
+  const { getByTestId } = render(
+    <div style={{ width: 600 }}>
+      <Timeline tracks={tracks} duration={1000} playhead={1000} onChange={() => {}} onSeek={() => {}} />
+    </div>,
+  );
+  const ruler = getByTestId('timeline-ruler').getBoundingClientRect();
+  const head = getByTestId('timeline-playhead').getBoundingClientRect();
+  expect(head.width).toBeGreaterThan(0);
+  expect(head.right).toBeLessThanOrEqual(ruler.right);
+  expect(head.left).toBeGreaterThanOrEqual(ruler.left);
+});
+
+test('a touch scrub on the ruler and a touch drag on a key are never taken for a pan', () => {
+  const { getByTestId, getAllByTestId } = render(
+    <Timeline tracks={tracks} duration={2000} playhead={0} onChange={() => {}} onSeek={() => {}} />,
+  );
+  expect(getComputedStyle(getByTestId('timeline-ruler')).touchAction).toBe('pan-y');
+  expect(getComputedStyle(getAllByTestId('timeline-key')[0]!).touchAction).toBe('none');
+});

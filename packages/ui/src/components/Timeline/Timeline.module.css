@@ -5,7 +5,11 @@
   cursor: ew-resize;
   user-select: none;
   overflow: hidden;
+  /* A scrub runs across: the page keeps vertical panning, and a horizontal swipe is never taken for one. */
+  touch-action: pan-y;
 }
+
+.ruler:focus-visible { outline: 2px solid var(--wzl-focus-ring); outline-offset: -2px; }
 
 .lane {
   display: flex;
@@ -73,6 +77,8 @@
 }
 
 .key { transform: translateY(-50%) rotate(45deg); }
+/* A key drag is the finger's own, so the browser never takes it for a pan and cancels it. */
+.key, .eventMark, .graphHost :is([data-keyframe-index], [data-handle-index]) { touch-action: none; }
 .eventMark { transform: translateY(-50%); border-radius: 50%; }
 
 .key[aria-current='true'], .eventMark[aria-current='true'] { background: var(--wzl-accent-strong); }

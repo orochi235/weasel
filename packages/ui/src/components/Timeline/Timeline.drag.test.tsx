@@ -40,6 +40,20 @@ describe('Timeline key drags snap only to stops the key can reach', () => {
     expect(nestedKeys(onChange.mock.calls[0][0] as Track[])).toEqual([0, 50]);
   });
 
+  it('in graph mode, lands a nested key beside a stop before the row starts rather than on the row start', () => {
+    const onChange = vi.fn();
+    const tracks = nestedAfterKey([50, 200]);
+    (tracks[0] as SampledTrack<number>).keys[0]!.t = 598;
+    renderWithIcons(<Timeline {...base} mode="graph" tracks={tracks} onChange={onChange} />);
+    fireEvent.click(screen.getByTestId('timeline-disclosure'));
+    const graphKeys = screen.getAllByTestId('timeline-lane-track').at(-1)!.querySelectorAll('[data-keyframe-index]');
+    // 2 ms a pixel: the key at ruler 800 dragged to ruler 602, 4 ms from the 598 stop the row cannot reach.
+    fireEvent.pointerDown(graphKeys[1]!, { clientX: 400, clientY: 10, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 301, clientY: 10 });
+    fireEvent.pointerUp(document, { clientX: 301, clientY: 10 });
+    expect(nestedKeys(onChange.mock.calls[0][0] as Track[])).toEqual([2, 50]);
+  });
+
 });
 
 const plain = (): Track[] => ([
