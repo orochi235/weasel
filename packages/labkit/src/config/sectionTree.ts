@@ -3,6 +3,7 @@ import { freshId } from '@weasel-js/registry';
 import { boundAction } from './boundAction';
 import { headingLeaf } from './headingLeaf';
 import { configValueAt, ownAt, setOwn } from './path';
+import { addressRail, railPathMap, railPathsOf, withScopesMapped } from './railAddresses';
 import { bareGroup, type ConfigVerdict, configVerdict } from './railConditions';
 import type { ResolvedConfig } from './types';
 import { isRowVisible } from './visible';
@@ -20,10 +21,14 @@ export interface SectionTree {
   /** The rail's schema. Top-level children are the schema's root sections,
    *  followed by any root node no section claimed. */
   group: PrefGroup;
-  /** `config` renested to mirror `group` — the value tree `PrefsForm` takes. */
+  /** `config` renested to mirror `group` — the value tree `PrefsForm` takes. `group` and `values` name each other's
+   *  paths as the rail draws them: an alias's target and a split value's selector. */
   values: Record<string, unknown>;
   /** The config path a path within `group` stands for. */
   pathAt: (railPath: string) => string;
+  /** The config value a value the form writes stands for: a split value keyed by a selector's rail path is keyed by
+   *  its config path. Write it at `pathAt` of the path the form wrote. */
+  configValueFor: (value: unknown) => unknown;
   /** The paths within `group` an `enableIf` disables, judged against the
    *  config: of leaves, of groups, and of fields inside a leaf, named as
    *  `applyPrefConditions` names them. Pass it as `PrefsForm`'s `disabledPaths`.
@@ -242,35 +247,17 @@ export function sectionTree(
     }
     return out.join('.');
   };
-  return { group, values, pathAt, disabledPaths: railPaths(verdict.disabled, group, pathAt) };
-}
-
-/** `paths`, config paths, as paths within `group`: each under the node drawn
- *  for the longest of its prefixes, which for a field is its leaf. */
-function railPaths(
-  paths: ReadonlySet<string>,
-  group: PrefGroup,
-  pathAt: (railPath: string) => string,
-): ReadonlySet<string> {
-  // Parents first, so a section's group, which stands for its parent's config path, never claims it.
-  const drawn = new Map<string, string>();
-  const visit = (node: PrefGroup, at: string): void => {
-    for (const [key, child] of Object.entries(node.children)) {
-      const rail = at === '' ? key : `${at}.${key}`;
-      const config = pathAt(rail);
-      if (!drawn.has(config)) drawn.set(config, rail);
-      if (!isPrefLeaf(child)) visit(child, rail);
-    }
+  const toRail = railPathMap(group, pathAt);
+  addressRail(group, values, toRail);
+  const toConfig = (railPath: string): string | undefined => {
+    const config = pathAt(railPath);
+    return toRail(config) === railPath ? config : undefined;
   };
-  visit(group, '');
-  const out = new Set<string>();
-  for (const path of paths) {
-    for (let at = path; at !== ''; at = at.includes('.') ? at.slice(0, at.lastIndexOf('.')) : '') {
-      const rail = drawn.get(at);
-      if (rail === undefined) continue;
-      out.add(rail + path.slice(at.length));
-      break;
-    }
-  }
-  return out;
+  return {
+    group,
+    values,
+    pathAt,
+    configValueFor: (value) => withScopesMapped(value, toConfig),
+    disabledPaths: railPathsOf(verdict.disabled, toRail),
+  };
 }
