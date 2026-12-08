@@ -1,7 +1,8 @@
 import { DEFAULT_MODES, type ModeDefinition, type ModeMachine, type ModeRegistry } from '@weasel-js/modes';
 import { useModeMachine, type ModeMachineHost } from '@weasel-js/modes/react';
 import { useLatest } from '@weasel-js/react';
-import { useMemo, useState } from 'react';
+import { createEmitter } from '@weasel-js/registry';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createMachinePathEditHost, type MachinePathEditHostOptions } from './createMachinePathEditHost';
 import type { PathEditStore } from './createPathEditHost';
 
@@ -39,12 +40,29 @@ export function usePathEditMode(scene: ModeMachineHost, opts: UsePathEditModeOpt
     ...(id != null ? { initial: mode, initialTargetId: id } : {}),
     journalSoftModes: () => latest.current.journalSoftModes?.() ?? true,
   });
-  return useMemo(() => {
-    const pathEdit = createMachinePathEditHost(machine, {
+  const [made, judged] = useMemo(() => {
+    const host = createMachinePathEditHost(machine, {
       mode,
       ...(anchors ? { anchors } : {}),
       editable: (path) => latest.current.editable?.(path) ?? true,
     });
-    return { machine, modes: machine.registry, pathEdit };
+    const rejudged = createEmitter();
+    const pathEdit: PathEditStore = {
+      ...host,
+      subscribe(listener) {
+        const off = host.subscribe(listener);
+        const offJudged = rejudged.subscribe(listener);
+        return () => { off(); offJudged(); };
+      },
+    };
+    return [{ machine, modes: machine.registry, pathEdit }, rejudged] as const;
   }, [machine, mode, anchors, latest]);
+  // A new `editable` can open or close the path with no mode switch to say so.
+  const seen = useRef<string | null | undefined>(undefined);
+  useLayoutEffect(() => {
+    const now = made.pathEdit.editingId();
+    if (seen.current !== undefined && now !== seen.current) judged.emit();
+    seen.current = now;
+  });
+  return made;
 }

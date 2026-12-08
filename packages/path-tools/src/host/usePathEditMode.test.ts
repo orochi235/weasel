@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createHistory, type Journal } from '@weasel-js/history';
 import { usePathEditMode } from './usePathEditMode';
@@ -47,5 +47,20 @@ describe('usePathEditMode', () => {
     expect(result.current.pathEdit.editingId()).toBeNull();
     rerender({ allowed: true });
     expect(result.current.pathEdit.editingId()).toBe('a');
+  });
+
+  it('tells subscribers when a new `editable` closes the open path', () => {
+    const s = scene();
+    const { result, rerender } = renderHook(
+      ({ allowed }: { allowed: boolean }) => usePathEditMode(s, { id: 'a', editable: allowed ? () => true : () => false }),
+      { initialProps: { allowed: true } },
+    );
+    const heard = vi.fn();
+    result.current.pathEdit.subscribe(heard);
+    rerender({ allowed: true });
+    expect(heard).not.toHaveBeenCalled();
+    rerender({ allowed: false });
+    expect(result.current.pathEdit.editingId()).toBeNull();
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });
