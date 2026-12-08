@@ -34,3 +34,14 @@ describe('an attribute that holds itself', () => {
     expect(containsCode({ x: shared, y: [shared] })).toBe(false);
   });
 });
+
+describe('an attribute property set to undefined', () => {
+  it('prints as an own property, and an override between it and an absent one counts', () => {
+    const tree: PrefGroup = { name: 'R', children: { n: leaf({ color: undefined }) } };
+    const back = new Function(`return (${printSchema(tree)});`)();
+    expect(Object.hasOwn(back.children.n.meta, 'color')).toBe(true);
+    expect(printValue([{ color: undefined }])).toBe('[\n  { color: undefined },\n]');
+    const type = { ...leaf({}), type: 'plain' } as PrefLeaf;
+    expect(Object.keys(overridesOf({ ...type, meta: { color: undefined } } as PrefLeaf, type))).toEqual(['meta']);
+  });
+});

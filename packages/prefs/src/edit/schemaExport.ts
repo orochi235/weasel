@@ -45,7 +45,7 @@ function printKey(k: string): string {
 }
 
 function printInline(v: Record<string, unknown>): string {
-  const parts = Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${printKey(k)}: ${printValue(x, 0)}`);
+  const parts = Object.entries(v).map(([k, x]) => `${printKey(k)}: ${printValue(x, 0)}`);
   return parts.length ? `{ ${parts.join(', ')} }` : '{}';
 }
 
@@ -75,7 +75,7 @@ export function printValue(v: unknown, depth = 0): string {
   if (Object.is(v, -0)) return '-0';
   if (isScalar(v)) return String(v);
   if (Array.isArray(v)) return printArray(v, depth);
-  const entries = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== undefined);
+  const entries = Object.entries(v as Record<string, unknown>);
   if (entries.length === 0) return '{}';
   const rows = entries.map(([k, x]) => `${pad(depth + 1)}${printKey(k)}: ${printValue(x, depth + 1)},`);
   return `{\n${rows.join('\n')}\n${pad(depth)}}`;
