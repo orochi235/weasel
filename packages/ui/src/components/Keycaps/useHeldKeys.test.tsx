@@ -83,3 +83,19 @@ it('hears a key-up that a handler under the target stops from propagating', () =
   expect([...result.current]).toEqual([]);
   field.remove();
 });
+
+it('follows focus in the window its target lives in, not this one', () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const doc = frame.contentDocument!;
+  const el = doc.body.appendChild(doc.createElement('div'));
+  const inner = el.appendChild(doc.createElement('button'));
+  const { result } = renderHook(() => useHeldKeys(el));
+  act(() => {
+    fireEvent.keyDown(el, { code: 'KeyA' });
+    fireEvent.focusOut(el, { relatedTarget: inner });
+  });
+  expect([...result.current]).toEqual(['KeyA']);
+  act(() => { frame.contentWindow!.dispatchEvent(new Event('blur')); });
+  expect([...result.current]).toEqual([]);
+  frame.remove();
+});

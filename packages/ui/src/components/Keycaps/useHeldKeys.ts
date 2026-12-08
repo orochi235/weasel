@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react';
-import { isApplePlatform } from '@weasel-js/gestures';
+import { isApplePlatform, isNode } from '@weasel-js/gestures';
 
 const MODIFIER_CODE = /^(Shift|Control|Alt|Meta)(Left|Right)$/;
 
+/** The window `on` lives in: its own document's for a node, itself for a window, this one otherwise. */
+function windowOf(on: EventTarget): Window | null {
+  if (isNode(on)) return (on.ownerDocument ?? (on as Document)).defaultView;
+  if ((on as Window).window === on) return on as Window;
+  return typeof window === 'undefined' ? null : window;
+}
+
 /**
  * The `KeyboardEvent.code`s of the keys held down on `target` (the window by default), for a
- * `KeyDiagram`'s `held`. Losing focus lets go of every key, since their key-ups go elsewhere.
+ * `KeyDiagram`'s `held`. Losing focus lets go of every key, since their key-ups go elsewhere; a target in another
+ * window, as a popout's, loses it with that window.
  */
 export function useHeldKeys(target?: EventTarget | null): ReadonlySet<string> {
   const [held, setHeld] = useState<ReadonlySet<string>>(() => new Set());
@@ -35,18 +43,19 @@ export function useHeldKeys(target?: EventTarget | null): ReadonlySet<string> {
     // Focus leaving an element target sends the key-ups to wherever it went.
     const left = (e: Event) => {
       const to = (e as FocusEvent).relatedTarget;
-      if (!(on instanceof Node && to instanceof Node && on.contains(to))) clear();
+      if (!(isNode(on) && isNode(to) && on.contains(to))) clear();
     };
+    const view = windowOf(on);
     // Captured, so a handler under the target that stops a key event's propagation cannot hide it.
     on.addEventListener('keydown', down, true);
     on.addEventListener('keyup', up, true);
-    if (on !== window) on.addEventListener('focusout', left);
-    window.addEventListener('blur', clear);
+    if (on !== view) on.addEventListener('focusout', left);
+    view?.addEventListener('blur', clear);
     return () => {
       on.removeEventListener('keydown', down, true);
       on.removeEventListener('keyup', up, true);
       on.removeEventListener('focusout', left);
-      window.removeEventListener('blur', clear);
+      view?.removeEventListener('blur', clear);
       clear();
     };
   }, [target]);
