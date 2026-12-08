@@ -114,3 +114,15 @@ describe('toggle field', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('mixed field', () => {
+  it('marks its row mixed, a slider\'s too, so the label takes the warning color', () => {
+    const { container } = render(
+      <>
+        <PropertyField kind="number" label="Radius" value={undefined} mixed onChange={() => {}} />
+        <PropertyField kind="number" control="slider" label="Opacity" value={undefined} mixed min={0} max={1} onChange={() => {}} />
+      </>,
+    );
+    expect(container.querySelectorAll('[data-mixed]')).toHaveLength(2);
+  });
+});

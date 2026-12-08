@@ -101,6 +101,9 @@
   font-weight: var(--wzl-font-weight-medium);
   color: var(--wzl-accent-fg);
   margin-left: auto;
+  /* A stacked row's readout sits inside its label: a value reads as written, not in the label's case. */
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 /*

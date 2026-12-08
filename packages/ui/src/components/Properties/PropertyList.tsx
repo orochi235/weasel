@@ -61,10 +61,11 @@ export interface PropertyNoteProps {
 }
 
 /**
- * Muted paragraph that spans both columns of the grid — a group's help text,
- * sitting above the rows it describes rather than beside one of them.
+ * Muted help text that spans both columns of the grid — a group's, sitting
+ * above the rows it describes rather than beside one of them. A block, not a
+ * paragraph, so it may hold a list or paragraphs of its own.
  * `<PropertyRow description>` covers the per-row case.
  */
 export function PropertyNote({ children, className }: PropertyNoteProps) {
-  return <p className={className ? `${s.note} ${className}` : s.note}>{children}</p>;
+  return <div className={className ? `${s.note} ${className}` : s.note}>{children}</div>;
 }

@@ -36,6 +36,10 @@ describe('offenders', () => {
     expect(offenders(file('.help { letter-spacing: normal; }'))).toEqual([]);
   });
 
+  it('leaves a rule alone that takes its text out of the case', () => {
+    expect(offenders(file('.readout { text-transform: none; letter-spacing: normal; }'))).toEqual([]);
+  });
+
   it('ignores declarations inside comments', () => {
     expect(offenders(file('/* .a { text-transform: uppercase; } */\n.b { color: red; }'))).toEqual([]);
   });
@@ -66,6 +70,6 @@ describe('offenders', () => {
   });
 
   it('reports the line the rule starts on', () => {
-    expect(offenders(file('.a { color: red; }\n\n.b {\n  text-transform: none;\n  letter-spacing: 0;\n}'))[0]).toMatchObject({ line: 3 });
+    expect(offenders(file('.a { color: red; }\n\n.b {\n  text-transform: lowercase;\n  letter-spacing: 0;\n}'))[0]).toMatchObject({ line: 3 });
   });
 });

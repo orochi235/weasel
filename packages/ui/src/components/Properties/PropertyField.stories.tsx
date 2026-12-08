@@ -29,7 +29,7 @@ const BLEND = [
 ] as const;
 type Blend = (typeof BLEND)[number]['value'];
 
-/** One of every kind, in the layout each takes by default. */
+/** One of every kind, in `layout`, or in the layout each takes by default when it is unset. */
 function EveryKind({ args, layout }: { args: Story['args']; layout?: 'block' | 'inline' }) {
   const [visible, setVisible] = useState(true);
   const [snap, setSnap] = useState(false);
@@ -79,7 +79,7 @@ function EveryKind({ args, layout }: { args: Story['args']; layout?: 'block' | '
 }
 
 export const BothLayouts: Story = {
-  render: (args) => <SideBySide block={<EveryKind args={args} />} inline={<EveryKind args={args} layout="inline" />} />,
+  render: (args) => <SideBySide block={<EveryKind args={args} layout="block" />} inline={<EveryKind args={args} layout="inline" />} />,
 };
 
 function Slider({ args, initial, ...rest }: {
@@ -134,7 +134,7 @@ function AttachingUnits({ args, layout }: { args: Story['args']; layout?: 'block
  *  value's line in both layouts, out of flow, where a word unit such as `px` hangs below an inline slider's
  *  readout. A field is the same size with one as without. */
 export const AttachedUnits: Story = {
-  render: (args) => <SideBySide block={<AttachingUnits args={args} />} inline={<AttachingUnits args={args} layout="inline" />} />,
+  render: (args) => <SideBySide block={<AttachingUnits args={args} layout="block" />} inline={<AttachingUnits args={args} layout="inline" />} />,
 };
 
 /** An end that stands for infinity: drag to the top and the value is

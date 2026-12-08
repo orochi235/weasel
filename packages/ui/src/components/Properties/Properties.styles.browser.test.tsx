@@ -16,6 +16,13 @@ function mount(html: string): HTMLElement {
   return host;
 }
 
+/** The computed style of the element under `root` marked `data-part={part}`. */
+function styleOf(root: HTMLElement, part: string): CSSStyleDeclaration {
+  const el = root.querySelector(`[data-part="${part}"]`);
+  if (!el) throw new Error(`no part ${part}`);
+  return getComputedStyle(el);
+}
+
 test('a rule from every imported sheet reaches the class the module exports', () => {
   const root = mount(`
     <div class="${s.panel}" data-motif="sheet" data-part="panel">
@@ -27,7 +34,7 @@ test('a rule from every imported sheet reaches the class the module exports', ()
         <section class="${s.subpanel}" data-motif="divider" data-part="subpanel"><div class="${s.subpanelBody}" data-part="subpanelBody"></div></section>
       </div>
     </div>`);
-  const style = (part: string) => getComputedStyle(root.querySelector(`[data-part="${part}"]`)!);
+  const style = (part: string) => styleOf(root, part);
   expect(style('panel').boxSizing).toBe('border-box'); // family.css
   expect(style('panel').userSelect).toBe('none'); // family.css
   // The box is the sheet motif's to draw; the panel's own sheets give it the slots it draws from.
@@ -53,7 +60,46 @@ test('a subpanel spans both columns of a paired group, as it does a paired list'
         <section class="${s.subpanel}" data-part="subpanel"></section>
       </div>
     </div>`);
-  const sub = getComputedStyle(root.querySelector('[data-part="subpanel"]')!);
+  const sub = styleOf(root, 'subpanel');
   expect(sub.gridColumnStart).toBe('1');
   expect(sub.gridColumnEnd).toBe('-1');
+});
+
+test("a group's own spacing sizes its fields, not only its gaps", () => {
+  const root = mount(`
+    <div class="${s.list} ${s.spacingTight}">
+      <div class="${s.group} ${s.spacingLoose}"><input data-part="field" /></div>
+    </div>`);
+  const field = styleOf(root, 'field');
+  expect(field.getPropertyValue('--wzl-field-h').trim()).toBe('24px');
+  expect(field.getPropertyValue('--wzl-field-pad-x').trim()).toBe('8px');
+  expect(field.getPropertyValue('--wzl-select-h').trim()).toBe('24px');
+});
+
+test('a spanning color row takes the whole width in the default packing of a list and of a group', () => {
+  const root = mount(`
+    <div class="${s.list}">
+      <label class="${s.row} ${s.rowColor} ${s.span}" data-part="list"></label>
+      <div class="${s.group}">
+        <div class="${s.groupBody}"><label class="${s.row} ${s.rowColor} ${s.span}" data-part="group"></label></div>
+      </div>
+    </div>`);
+  for (const part of ['list', 'group']) {
+    const row = styleOf(root, part);
+    expect([row.gridColumnStart, row.gridColumnEnd]).toEqual(['1', '-1']);
+  }
+});
+
+test("a stacked row's readout keeps its value's case, and an auto readout cases only the word", () => {
+  const root = mount(`
+    <label class="${s.row} ${s.rowAuto}">
+      <span class="${s.rowLabel}">Radius
+        <em class="${s.readout}"><span class="${s.readoutText} ${s.autoReadout}"><span class="${s.autoWord}" data-part="word">auto</span> · <span data-part="value">4px</span></span></em>
+      </span>
+    </label>
+    <label class="${s.row}"><span class="${s.rowLabel}">Gap <em class="${s.readout}" data-part="plain">4px</em></span></label>`);
+  const style = (part: string) => styleOf(root, part);
+  expect(style('value').textTransform).toBe('none');
+  expect(style('plain').textTransform).toBe('none');
+  expect(style('word').textTransform).toBe('uppercase');
 });

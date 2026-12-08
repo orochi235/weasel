@@ -20,6 +20,8 @@ export interface RowHelp {
   id: string;
   open: boolean;
   setOpen: (open: boolean) => void;
+  /** Opens or closes the help as the pointer comes and goes, leaving a focus that waits to open it waiting. */
+  hover: (over: boolean) => void;
 }
 
 /**
@@ -97,5 +99,5 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     };
   }, [cue, within, id, delay, setOpen]);
 
-  return { id, open, setOpen };
+  return { id, open, setOpen, hover: setShown };
 }

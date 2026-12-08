@@ -34,6 +34,14 @@ describe('row names', () => {
     expect(container.querySelector('input[type="color"]')).toHaveAccessibleName('Fill');
   });
 
+  it('toggles a field with a name of its own from a click on its label, which leaves the name alone', () => {
+    const onChange = vi.fn();
+    render(<PropertyField kind="boolean" label="Visible" name="Layer visibility" value={false} onChange={onChange} />);
+    fireEvent.click(screen.getByText('Visible'));
+    expect(onChange).toHaveBeenCalledWith(true);
+    expect(screen.getByRole('checkbox')).toHaveAccessibleName('Layer visibility');
+  });
+
   it("names checkbox field's box after its label", () => {
     render(<PropertyField kind="boolean" label="Visible" value={false} onChange={() => {}} />);
     expect(screen.getByRole('checkbox', { name: 'Visible' })).toBeInTheDocument();

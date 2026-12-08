@@ -25,7 +25,7 @@ function Palette({ align }: { align?: PropertyAlign }) {
   const [alpha, setAlpha] = useState(0.7);
   return (
     <PropertyPanel title={align ? `align="${align}"` : 'unset'} className="metrics-palette">
-      <PropertyList align={align} pack="one-up">
+      <PropertyList align={align}>
         {SWATCHES.map(([label], i) => (
           <PropertyField
             kind="color"
@@ -33,8 +33,8 @@ function Palette({ align }: { align?: PropertyAlign }) {
             label={label}
             value={colors[i]}
             onChange={(next) => setColors((c) => c.map((v, j) => (j === i ? next : v)))}
-            // One row carries alpha, so the pair below it shows whether the
-            // track still sits on its neighbor's bottom edge.
+            // One row carries alpha, so the row paired beside it shows whether
+            // the track still sits on its neighbor's bottom edge.
             alpha={i === 2 ? alpha : undefined}
             onAlphaChange={setAlpha}
           />
@@ -45,15 +45,16 @@ function Palette({ align }: { align?: PropertyAlign }) {
 }
 
 /**
- * A column of color rows read as a group. Unset, each row centers its label
- * against its swatch and sinks the pair to the row's bottom edge — which is
- * what keeps an alpha track level with the taller neighbor beside it.
- * `align="start"` puts every swatch on one top edge instead.
+ * Color rows paired two to a line, one with an alpha track beside one without.
+ * Unset, each row centers its label against its swatch and sinks the pair to
+ * the row's bottom edge — which is what keeps the shorter row level with the
+ * taller alpha row beside it. `align="start"` puts every swatch on one top
+ * edge instead.
  */
 export const Align: Story = {
   render: () => (
     <Row>
-      <style>{'.metrics-palette { width: 190px }'}</style>
+      <style>{'.metrics-palette { width: 340px }'}</style>
       <Palette />
       <Palette align="baseline" />
       <Palette align="start" />
@@ -102,8 +103,10 @@ export const Spacing: Story = {
 };
 
 /**
- * A typed number and its unit. The unit is a sibling of the input, not content
- * inside it — the field's border ends at the digits.
+ * A typed number and its unit. A word unit such as `px` or `ms` is a sibling of
+ * the input, outside it — the field's border ends at the digits. A glyph that
+ * attaches to the number, such as `°`, sits inside the border instead, in end
+ * padding widened to hold it.
  */
 export const NumberUnits: Story = {
   render: () => {
@@ -112,7 +115,7 @@ export const NumberUnits: Story = {
     const [deg, setDeg] = useState(45);
     const [plain, setPlain] = useState(8);
     return (
-      <PropertyPanel title="Units sit outside the field">
+      <PropertyPanel title="Word units outside, glyphs inside">
         <PropertyList>
           <PropertyField kind="number" label="Radius" value={px} onChange={setPx} unit="px" />
           <PropertyField kind="number" label="Duration" value={ms} onChange={setMs} unit="ms" />

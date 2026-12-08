@@ -37,8 +37,8 @@
   align-self: first baseline;
 }
 
+.groupBody > .span,
 .groupBody.groupPairs > h3,
-.groupBody.groupPairs > .span,
 .groupBody.groupPairs > .subpanel {
   grid-column: 1 / -1;
 }

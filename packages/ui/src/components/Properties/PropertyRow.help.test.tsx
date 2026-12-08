@@ -82,6 +82,27 @@ describe('PropertyRow help with no icon', () => {
     }
   });
 
+  it('still opens the help focus is waiting on after the pointer crosses the label', () => {
+    vi.useFakeTimers();
+    try {
+      plain(
+        <PropertyRow label="Opacity" description="How see-through the shape is.">
+          <input type="text" defaultValue="x" />
+        </PropertyRow>,
+      );
+      act(() => screen.getByRole('textbox', { name: 'Opacity' }).focus());
+      fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
+      const label = screen.getByText('Opacity');
+      fireEvent.pointerEnter(label, { pointerType: 'mouse' });
+      fireEvent.pointerLeave(label, { pointerType: 'mouse' });
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      act(() => { vi.advanceTimersByTime(600); });
+      expect(screen.getByRole('tooltip')).toHaveTextContent('How see-through the shape is.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lets a click on the label reach the row\'s control', () => {
     const onChange = vi.fn();
     plain(
@@ -131,6 +152,21 @@ describe('PropertyRow with the help icon', () => {
     );
     expect(screen.getByText('ⓘ')).toBeInTheDocument();
     expect(screen.getByRole('textbox')).toHaveAccessibleDescription('auto 0.5');
+  });
+
+  it('adds no auto line for an auto value a condition left out', () => {
+    const isAuto = false as boolean;
+    render(
+      <RowScope autoValue={isAuto && '0.5'}>
+        <PropertyRow label="Opacity" description="How see-through it is.">
+          <input type="text" defaultValue="x" />
+        </PropertyRow>
+      </RowScope>,
+    );
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('How see-through it is.');
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => screen.getByText('ⓘ').focus());
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('auto');
   });
 
   it('renders no help affordance for an empty or absent description', () => {
@@ -197,6 +233,28 @@ describe('PropertyRow with the help icon', () => {
       const cue = screen.getByText('ⓘ');
       fireEvent.pointerEnter(cue, { pointerType: 'mouse' });
       fireEvent.mouseEnter(cue);
+      expect(screen.getByRole('tooltip')).toHaveTextContent('How see-through the shape is.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('still opens the help focus is waiting on after the pointer crosses the ⓘ', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <PropertyRow label="Opacity" description="How see-through the shape is.">
+          <input type="text" defaultValue="x" />
+        </PropertyRow>,
+      );
+      act(() => screen.getByRole('textbox', { name: 'Opacity' }).focus());
+      fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
+      const cue = screen.getByText('ⓘ');
+      fireEvent.pointerEnter(cue, { pointerType: 'mouse' });
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      fireEvent.pointerLeave(cue, { pointerType: 'mouse' });
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      act(() => { vi.advanceTimersByTime(600); });
       expect(screen.getByRole('tooltip')).toHaveTextContent('How see-through the shape is.');
     } finally {
       vi.useRealTimers();
