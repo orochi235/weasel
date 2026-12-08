@@ -78,10 +78,14 @@
   flex-shrink: 0;
 }
 
+/* Wraps within half the row rather than squeezing the label out of it. */
 .reason {
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  text-align: end;
 }
 
 .shortcuts {
