@@ -95,6 +95,26 @@ test('a presented trial fills the lab and nothing else has a box', async () => {
   }
 });
 
+test("a presented trial hides the lab's overlay contributions", async () => {
+  const { container } = renderWithIcons(
+    <div className="lk-present-frame">
+      <Lab
+        instruments={[Painted]}
+        present
+        labChrome={[
+          { id: 'note', region: 'overlay', render: () => <p className="lk-test-overlay">note</p> },
+        ]}
+      />
+    </div>,
+  );
+  await expect
+    .poll(() => box(container.querySelector('.lk-trial__stage'))?.width)
+    .toBeGreaterThan(0);
+  expect(container.querySelector('.lk-test-overlay')).not.toBeNull();
+  expect(hasBox(container.querySelector('.lk-test-overlay'))).toBe(false);
+  expect(hasBox(container.querySelector('.lk-lab__layer--over'))).toBe(true);
+});
+
 test('a presenting lab hands the page back its own color-scheme and a clear ground', () => {
   mount(true);
   const root = getComputedStyle(document.documentElement);
