@@ -370,7 +370,7 @@ describe('moving and reshaping an effect', () => {
 
 describe('path-effect params', () => {
   it('hold each count within its form\'s bounds', () => {
-    expect(effectSettings('tween', { steps: 1e7 }).steps).toBe(200);
+    expect(effectSettings('tween', { steps: 1e7 })).toEqual({ steps: 200 });
     expect(effectSettings('repeatAlong', { count: 1e7 })).toEqual({ count: 500 });
     expect(effectSettings('roughen', { detail: -3 })).toEqual({ detail: 0 });
     expect(effectSettings('zigzag', { ridges: 2.6 })).toEqual({ ridges: 3 });
