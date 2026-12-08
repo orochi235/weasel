@@ -104,7 +104,7 @@ export function sweepOf(spec: ArcTrackSpec): number {
 export function measureTrack(spec: ArcTrackSpec, probe: Point, stations: number): TrackMeasure {
   const shape = arcShape(spec);
   const run = trackRun(shape);
-  const n = Math.max(2, stations);
+  const n = Math.max(2, Math.round(stations));
   return {
     spec,
     shape,
