@@ -582,10 +582,11 @@ describe('isFontPending', () => {
 
   it('is false once a registration fails, and the failure wakes subscribers', async () => {
     (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('down'));
+    const failing = registerFont('broken', {}, '/b.json', '/b.png').catch(() => {});
     const redraw = vi.fn();
     const unsubscribe = subscribeGlyphReady(redraw);
 
-    await registerFont('broken', {}, '/b.json', '/b.png').catch(() => {});
+    await failing;
 
     expect(isFontPending('broken')).toBe(false);
     expect(redraw).toHaveBeenCalledTimes(1);

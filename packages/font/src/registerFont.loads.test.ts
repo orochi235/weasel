@@ -7,7 +7,7 @@ import {
   registerFont, getAtlasFont, familyFailure, variantKeysOf, _resetFontRegistryForTests,
 } from './registerFont';
 import { warmFonts } from './warmFonts';
-import { subscribeGlyphReady } from './glyphReady';
+import { faceGeneration, subscribeGlyphReady } from './glyphReady';
 import { FIXTURE_FONT } from './FontAtlas';
 
 /** Fetches of one URL waiting on a gate, in call order; a URL with none waiting answers at once. */
@@ -118,6 +118,15 @@ describe('registerFont replacing a variant', () => {
     await replacing;
     await warm;
     expect(getAtlasFont('f')).not.toBeNull();
+  });
+});
+
+describe('registerFont starting a load', () => {
+  it('moves the face generation as an eager load starts, as a lazy declaration does', () => {
+    hold('/a.json');
+    const before = faceGeneration();
+    void registerFont('f', {}, '/a.json', '/a.png').catch(() => {});
+    expect(faceGeneration()).not.toBe(before);
   });
 });
 

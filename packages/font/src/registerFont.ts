@@ -82,7 +82,12 @@ export function registerFont(
   const running = loads.get(family)?.get(key);
   if (running) return running;
   if (registry.get(family)?.has(key)) return Promise.resolve();
-  if (!opts.lazy) return loadVariant(family, key, metricsUrl, atlasUrl);
+  if (!opts.lazy) {
+    const load = loadVariant(family, key, metricsUrl, atlasUrl);
+    // A pending face lays out as nothing, where text in this family may have been measured in a stand-in.
+    notifyGlyphReady();
+    return load;
+  }
   return declared.get(family)?.get(key)?.promise ?? declareVariant(family, key, metricsUrl, atlasUrl);
 }
 
