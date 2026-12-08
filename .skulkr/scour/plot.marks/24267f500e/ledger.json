@@ -1,0 +1,723 @@
+{
+ "area": "plot.marks",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/plot/src/journey/schema.ts",
+  "packages/plot/src/journey/structure.ts",
+  "packages/plot/src/journey/types.ts",
+  "packages/plot/src/marks/boxes.ts",
+  "packages/plot/src/marks/clip.ts",
+  "packages/plot/src/marks/paths.ts",
+  "packages/plot/src/marks/text.ts",
+  "packages/plot/src/marks/types.ts",
+  "packages/plot/src/measure.ts",
+  "packages/plot/src/packet/compile.ts",
+  "packages/plot/src/packet/edit.ts",
+  "packages/plot/src/packet/editor.ts",
+  "packages/plot/src/packet/schema.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085448,
+   "minutes": 0.12016666666666667,
+   "at": "2026-12-05T23:01:56.569Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2144752,
+   "minutes": 1.9013333333333333,
+   "at": "2026-12-05T23:03:51.865Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.21771,
+   "minutes": 1.5444833333333334,
+   "at": "2026-12-05T23:05:24.819Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2522144,
+   "minutes": 2.1599500000000003,
+   "at": "2026-12-05T23:07:34.713Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2305944,
+   "minutes": 1.7792333333333334,
+   "at": "2026-12-05T23:09:21.753Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.548211,
+   "minutes": 1.9415333333333333,
+   "at": "2026-12-07T01:54:14.273Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6622906,
+   "minutes": 2.4803833333333336,
+   "at": "2026-12-07T01:56:44.850Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.47442259999999997,
+   "minutes": 2.3538,
+   "at": "2026-12-07T01:59:07.261Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Packet bit numbers can overlap and become unreadable at supported column counts.",
+   "where": "packages/plot/src/packet/compile.ts:93",
+   "severity": "medium",
+   "scenario": "With narrow cells, the two labels above a short field can overlap, and single-bit labels can overlap labels on neighboring fields. The overlap is more visible in later rows where bit numbers have more digits.",
+   "cause": "Fixed label positions ignore measured label widths and available space.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/plot/src/packet/compile.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "An actor edit can be discarded when it changes the number of actors",
+   "where": "packages/plot/src/journey/structure.ts:47 (setJourneyActors)",
+   "severity": "low",
+   "scenario": "A step with actors `[\"Support\", \"Sales\"]` is assigned the single actor `[\"Support\\nSales\"]`, for example from a pasted multiline name. Both arrays have the same newline-joined string, so the setter leaves the two original actors in place.",
+   "fix": [
+    "packages/plot/src/journey/structure.ts"
+   ],
+   "size": "line",
+   "cause": "delimiter-based array equality",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A missing coordinate creates a spurious line to the plot center",
+   "where": "packages/plot/src/marks/clip.ts:141 (clipSegment)",
+   "severity": "low",
+   "scenario": "Clip `[(2,2), (NaN,4), (8,8)]` to a 10-by-10 rectangle at the origin. NaN side distances bypass both endpoint rejection and the interval updates, and `into` eventually substitutes the centroid for the missing point. The output connects the two valid points through an invented point instead of breaking at the gap.",
+   "fix": [
+    "packages/plot/src/marks/clip.ts"
+   ],
+   "size": "function",
+   "cause": "NaN treated as an unclipped endpoint",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A translated clockwise rectangle can reject all of its own interior",
+   "where": "packages/plot/src/marks/clip.ts:41 (sidesOf)",
+   "severity": "low",
+   "scenario": "Supply the reversed corners of the unit square based at `(1e9, 1e9)` and test its center. The shoelace terms rounded at magnitude 1e18 sum to zero, so winding falls back to positive, and the clockwise edges reject the center.",
+   "fix": [
+    "packages/plot/src/marks/clip.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation in the absolute-coordinate winding calculation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Moving an introductory journey section changes which section owns its steps after export",
+   "where": "packages/plot/src/journey/structure.ts:24 (moveJourneySection)",
+   "severity": "medium",
+   "scenario": "Import a journey that begins with an unheaded \"Open app\" step followed by a named \"Checkout\" section. Move the introductory section below Checkout via the Sections table. The move carries its missing name to index 1, where the Mermaid writer omits its heading. Reimporting puts \"Open app\" inside Checkout, losing the moved section.",
+   "fix": [
+    "packages/plot/src/journey/structure.ts",
+    "packages/plot/src/journey/schema.ts"
+   ],
+   "size": "function",
+   "cause": "reordering breaks the first-section-only naming invariant",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A clipped line stroke still paints outside the plot area",
+   "where": "packages/plot/src/marks/clip.ts:152 (clipPolyline)",
+   "severity": "medium",
+   "scenario": "A line series crosses the top of a fixed-domain XY chart. Clipping ends its centerline on the top boundary, and the two-unit round-capped mark still paints a one-unit semicircle above it. A line lying on the boundary similarly paints half its stroke outside.",
+   "fix": [
+    "packages/plot/src/xychart/compile.ts",
+    "packages/plot/src/radar/compile.ts",
+    "packages/plot/src/marks/paths.ts",
+    "packages/plot/src/marks/clip.ts"
+   ],
+   "size": "design",
+   "cause": "clipping the centerline without clipping the painted stroke",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A one-point line mark has no drawable segment",
+   "where": "packages/plot/src/marks/paths.ts:31 (lineMark)",
+   "severity": "low",
+   "scenario": "Supply the documented minimum of one point, such as an isolated clipped run. The resulting path has only a move command, so an SVG stroke has no segment or round cap to paint and the point is invisible.",
+   "fix": [
+    "packages/plot/src/marks/paths.ts"
+   ],
+   "size": "line",
+   "cause": "move-only path for a supported one-point input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Bold text is positioned using regular-weight metrics",
+   "where": "packages/plot/src/marks/text.ts:30 (textMark)",
+   "severity": "medium",
+   "scenario": "Use a chart font with distinct regular and bold advances, then render a bold title. The measured pose uses the regular face while the renderer lays out the bold face. A wider bold title can wrap inside its regular-width box or overrun the space reserved for it.",
+   "fix": [
+    "packages/plot/src/marks/text.ts",
+    "packages/plot/src/measure.ts",
+    "packages/plot/src/theme.ts"
+   ],
+   "size": "design",
+   "cause": "font weight only reaches the render style",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A multiline chart title reserves only one line of height",
+   "where": "packages/plot/src/measure.ts:10 (textMeasure)",
+   "severity": "medium",
+   "scenario": "Set a chart title to \"Requests\" followed by a newline and \"per minute\". The renderer lays out both lines, while the default measurement returns one line of height and chartTitle starts the chart just below that one line. The title can overlap the chart and its measured bounds exclude part of the rendered text.",
+   "fix": [
+    "packages/plot/src/measure.ts"
+   ],
+   "size": "line",
+   "cause": "measured layout height discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Packet rows can extend below the page and be cut off in export",
+   "where": "packages/plot/src/packet/compile.ts:76 (packetLayout)",
+   "severity": "medium",
+   "scenario": "Render a 320-bit packet on the default 800-by-400 page at 32 bits per row. Ten rows require over 400 units even before labels and title because each row has a fixed 32-unit box and 8 units of spacing. Layout ignores the supplied height, placing the final fields outside the page SVG's viewBox.",
+   "fix": [
+    "packages/plot/src/packet/compile.ts",
+    "packages/diagram-formats/src/mermaid/packet/read.ts"
+   ],
+   "size": "design",
+   "cause": "fixed row pitch ignores available height",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Packet table edits can create fields the chart will never draw",
+   "where": "packages/plot/src/packet/schema.ts:60 (packetSchema)",
+   "severity": "medium",
+   "scenario": "Edit a first field to take 4096 bits, then append a second field in the table. Insertion succeeds at bit 4096 and the row appears in the table, while lastBit rejects it and no box or label appears in the chart. Width and start edits can similarly push following fields out of view because their limits apply only to the edited value.",
+   "fix": [
+    "packages/plot/src/packet/schema.ts",
+    "packages/plot/src/packet/structure.ts",
+    "packages/plot/src/packet/packet.test.ts"
+   ],
+   "size": "function",
+   "cause": "editor limits individual inputs without checking resulting field ranges",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Clearing a packet label succeeds in the table but is ignored in place",
+   "where": "packages/plot/src/packet/editor.ts:15 (packetEditor.text)",
+   "severity": "medium",
+   "scenario": "Delete all text from a field label. The in-place editor retains the previous label, while the table's Label setter trims the same input to an empty string and stores it.",
+   "fix": [
+    "packages/plot/src/packet/editor.ts",
+    "packages/plot/src/packet/schema.ts"
+   ],
+   "size": "function",
+   "cause": "divergent empty-label validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A backward fractional packet range can be rendered as a valid bit",
+   "where": "packages/plot/src/packet/compile.ts:50 (lastBit)",
+   "severity": "low",
+   "scenario": "Compile a field from bit 3.8 to bit 3.2. Both ends floor to 3, so the compiler draws a one-bit field despite the documented rejection of backward ranges.",
+   "fix": [
+    "packages/plot/src/packet/compile.ts"
+   ],
+   "size": "line",
+   "cause": "range direction checked after rounding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Clipping drops segments between opposite overflow values in an offset plot.",
+   "where": "packages/plot/src/marks/clip.ts:121 (nearSegment)",
+   "severity": "medium",
+   "scenario": "Clip the horizontal segment from `(-Infinity, 5)` to `(Infinity, 5)` to a 10-by-10 rectangle starting at `(100, 0)`. The endpoints clamp to ±1e300, and reconstructing the projection foot loses the rectangle's x offset and yields x=0. The shortened segment spans about −58 to +58 and is discarded, although x=100 through x=110 should be visible.",
+   "size": "design",
+   "cause": "cancellation when reconstructing projection foot",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/plot/src/marks/clip.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Rounded endpoints displace semicircular arcs from their specified center.",
+   "where": "packages/plot/src/marks/paths.ts:103 (arcTo)",
+   "severity": "low",
+   "scenario": "A radius-10 half slice centered at (0,0), starting at π/4 and ending at 5π/4, emits one arc between (7.071,−7.071) and (−7.071,7.071). Their distance is less than the diameter, so the SVG arc center shifts away from (0,0). Two complementary half slices can therefore have mismatched outer contours.",
+   "size": "function",
+   "cause": "near-antipodal endpoints rounded before arc construction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   },
+   "fix": [
+    "packages/plot/src/marks/paths.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Clearing a packet label in the table turns its field into a gap on round-trip.",
+   "where": "packages/plot/src/packet/schema.ts:30 (packetSchema)",
+   "severity": "medium",
+   "scenario": "Clear the label of an eight-bit field through the table. The schema stores an empty label, while clearing the same label in place preserves it. The empty field still draws as a colored box, but Mermaid writes the empty label and reads it back as a gap, removing the field.",
+   "size": "function",
+   "cause": "table setter bypasses the in-place nonempty label rule",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/plot/src/packet/schema.ts",
+    "packages/plot/src/packet/editor.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "After naming the first journey section, the table cannot restore its unnamed state.",
+   "where": "packages/plot/src/journey/schema.ts:21 (journeySchema section name setter)",
+   "severity": "low",
+   "scenario": "Import a journey with steps before its first section heading. Name that initial section in the table, then clear the heading. The setter ignores the blank value and keeps the new heading. The journey model supports a first section with no heading, so clearing the cell should restore that state without deleting the steps.",
+   "fix": [
+    "packages/plot/src/journey/schema.ts",
+    "packages/plot/src/journey/edit.ts"
+   ],
+   "size": "function",
+   "cause": "optional heading exposed as a required string",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Path rounding can move clipped geometry back outside the plot.",
+   "where": "packages/plot/src/marks/paths.ts:5 (lineMark, areaMark)",
+   "severity": "low",
+   "scenario": "Clip a polygon that crosses a plot's left edge at x=12.0004. The clipped vertices on that edge serialize as x=12 and are then parsed into the actual fill path. The fill extends left of the clip edge even though the clipping stage returned in-bounds points.",
+   "fix": [
+    "packages/plot/src/marks/paths.ts"
+   ],
+   "size": "line",
+   "cause": "fixed decimal rounding before path construction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Inserting an unnamed journey section after a named one makes its steps merge into the preceding section on export",
+   "where": "packages/plot/src/journey/structure.ts:11 (insertJourneySection)",
+   "severity": "medium",
+   "scenario": "Import a journey with a step before the first named section. Move that unnamed section after the named one, or insert a named section ahead of it. The edit leaves a headingless section after the first position, and Mermaid export writes its steps into the preceding named section. Reimport merges the two sections.",
+   "fix": [
+    "packages/plot/src/journey/structure.ts"
+   ],
+   "size": "function",
+   "cause": "section edits ignore the first-position rule for unnamed sections",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Splitting a packet field into rows loops forever when bits per row is zero",
+   "where": "packages/plot/src/packet/compile.ts:60 (packetPieces)",
+   "severity": "low",
+   "scenario": "Call packetPieces on bits 1–8 with bitsPerRow set to 0. Both loop bounds are Infinity, and incrementing Infinity leaves it unchanged. The loop keeps appending invalid pieces instead of rejecting or normalizing the width. compilePacket normalizes the width before calling the helper.",
+   "fix": [
+    "packages/plot/src/packet/compile.ts"
+   ],
+   "size": "line",
+   "cause": "unchecked zero divisor in a row loop",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "setJourneyActors accepts actor names that the Actors table field cannot read back unchanged",
+   "where": "packages/plot/src/journey/structure.ts:44 (setJourneyActors), packages/plot/src/journey/schema.ts:43 (journeySchema Actors getter)",
+   "severity": "low",
+   "scenario": "Set a step's actors programmatically to ['Smith, Jr.']. The table displays 'Smith, Jr.' and saving that text through its setter splits the name into two actors. The setter that accepts actor arrays should enforce the comma restriction the schema relies on, or the editing format should represent the original name.",
+   "fix": [
+    "packages/plot/src/journey/structure.ts",
+    "packages/plot/src/journey/schema.ts"
+   ],
+   "size": "function",
+   "cause": "comma restriction enforced only by the table parser",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "plot.part1",
+ "carried": {
+  "area": "plot.part1",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17331839999999998,
+    "minutes": 0.20718333333333333,
+    "at": "2026-11-26T05:17:46.797Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 881,
+ "firstArea": "plot.part1_4"
+}

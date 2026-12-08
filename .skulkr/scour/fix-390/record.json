@@ -1,0 +1,338 @@
+{
+ "run": 390,
+ "area": "plot.marks",
+ "commit": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T16:00:03.361Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/journey/schema.ts",
+      "packages/plot/src/journey/edit.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/journey/structure.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/journey/structure.ts",
+      "packages/plot/src/journey/schema.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/journey/structure.ts",
+      "packages/plot/src/journey/schema.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/plot/src/journey/structure.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/packet/compile.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/packet/compile.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": true,
+     "files": [
+      "packages/plot/src/packet/compile.ts",
+      "packages/diagram-formats/src/mermaid/packet/read.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/plot/src/packet/compile.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/marks/clip.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": true,
+     "files": [
+      "packages/plot/src/marks/clip.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/marks/clip.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/marks/paths.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/marks/paths.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/marks/paths.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/measure.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/plot/src/packet/editor.ts",
+      "packages/plot/src/packet/schema.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": true,
+     "files": [
+      "packages/plot/src/packet/schema.ts",
+      "packages/plot/src/packet/editor.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": true,
+     "files": [
+      "packages/plot/src/packet/schema.ts",
+      "packages/plot/src/packet/structure.ts",
+      "packages/plot/src/packet/packet.test.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 6a8b5841eb (guided)",
+     "sha": "6a8b5841eb"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 6a8b5841eb (guided)",
+     "sha": "6a8b5841eb"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 237ebfb1e9 (guided)",
+     "sha": "237ebfb1e9"
+    }
+   ],
+   "commits": 30,
+   "branch": "scour383-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 240,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5314,
+     "total": 5314
+    },
+    "gui": true,
+    "tip": "355f5df6e0fe9624782334a8a261497aca8f2c31"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 78.1559,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 383,
+   "area": "audio.voices"
+  },
+  {
+   "run": 384,
+   "area": "forge.shell.loupe.lenses"
+  },
+  {
+   "run": 385,
+   "area": "geom.paths.fairing"
+  },
+  {
+   "run": 386,
+   "area": "geom.paths.corners"
+  },
+  {
+   "run": 387,
+   "area": "prefs.store"
+  },
+  {
+   "run": 388,
+   "area": "prefs.edit.conditions"
+  },
+  {
+   "run": 389,
+   "area": "renderer.text"
+  },
+  {
+   "run": 390,
+   "area": "plot.marks"
+  },
+  {
+   "run": 391,
+   "area": "path-tools.pen.tool"
+  },
+  {
+   "run": 392,
+   "area": "path-tools.constraintLinks"
+  }
+ ],
+ "relanded": "2026-12-08T17:13:55.343Z"
+}
