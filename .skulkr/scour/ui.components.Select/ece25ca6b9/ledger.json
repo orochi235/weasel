@@ -112,6 +112,73 @@
    "at": "2026-12-04T02:58:23.405Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2470086,
+   "minutes": 0.47813333333333335,
+   "at": "2026-12-05T14:51:50.435Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.445523,
+   "minutes": 1.6688833333333333,
+   "at": "2026-12-05T16:05:46.308Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.560873,
+   "minutes": 2.3829166666666666,
+   "at": "2026-12-05T16:08:09.598Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2464744,
+   "minutes": 2.1863166666666665,
+   "at": "2026-12-05T17:53:51.353Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.38469559999999997,
+   "minutes": 2.8247166666666668,
+   "at": "2026-12-05T17:56:42.540Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2048432,
+   "minutes": 1.6758333333333333,
+   "at": "2026-12-05T17:58:23.598Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
   }
  ],
  "defects": [
@@ -172,21 +239,27 @@
    "id": "D3",
    "claim": "The opening press is cleared, and its release swallowed, by any pointer's lift, not the pointer that pressed",
    "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:186 (useTriggerPress `lifted`), 160 (useKeepOpeningRelease `onUp`)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "with two pointers down (touch plus pen, or two fingers on a device that reports a non-touch type), a `pointerup` from the other pointer clears `pressRef`. `onUp` then treats that other pointer's release as the opening click: it calls `preventDefault`/`stopPropagation` on it and dispatches a `pointercancel` carrying that pointer's id. Neither handler compares `e.pointerId` with the press's own pointer.",
    "fix": [
     "packages/ui/src/components/Select/alignOverTrigger.tsx"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "Press records no pointerId",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    11,
+    12
    ],
    "sources": {
     "claude": [
      1
+    ],
+    "codex": [
+     11,
+     12
     ]
    }
   },
@@ -238,7 +311,7 @@
    "id": "D6",
    "claim": "A `children` list gets a new `content` identity on every parent render, which re-arms AlignOverTrigger's pass cap each time",
    "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:59 (AlignOverTrigger layout effect); packages/ui/src/components/Select/Select.tsx:233 (`content={options ?? children}`)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a children-form Select (`<Select><SelectItem…/></Select>`) or one given an inline `options={[…]}` literal, open with `popup='over'`, whose parent re-renders often (a live readout or animation driving state). Each parent render passes a new `children`/array identity, so `measured.current !== content` sets `passes.current = 0` again. The cap (`passes.current > 3`) exists so that a list whose own placement changes its measurement stops renegotiating. Because it resets on every parent render, such a list keeps calling `onMeasure`, and so re-rendering and moving, for as long as the parent keeps rendering. Identity is the wrong test for \"the rows changed\".",
    "fix": [
     "packages/ui/src/components/Select/alignOverTrigger.tsx",
@@ -246,14 +319,18 @@
    ],
    "size": "function",
    "cause": "content change detected by reference identity",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    13
    ],
    "sources": {
     "claude": [
      2
+    ],
+    "codex": [
+     13
     ]
    }
   },
@@ -290,18 +367,22 @@
    "scenario": "a `width=\"fit\"` select inside a `PropertyRow` (which sets `--wzl-select-chevron: none`), with the default `variant='field'`, so `indicator` stays `'chevron'`. The trigger is a grid with `grid-template-columns: auto auto` and `gap: var(--wzl-space-3)`. The hidden chevron leaves the second column empty, but the gap between the two explicit tracks still applies. The trigger is `--wzl-space-3` wider than its widest label, and an end-aligned value stops that far short of the row's edge. Only `indicator='underline'`/`'none'` collapse to one column, and the hook route the `.trigger` comment says draws \"the chevron hidden\" does not.",
    "size": "line",
    "cause": "grid tracks keyed on the `indicator` class, not on whether the chevron displays",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
     3,
     4,
-    8
+    8,
+    11
    ],
    "sources": {
     "claude": [
      3,
      4,
      8
+    ],
+    "codex": [
+     11
     ]
    },
    "fix": [
@@ -352,7 +433,8 @@
     5,
     6,
     8,
-    9
+    9,
+    12
    ],
    "sources": {
     "claude": [
@@ -360,6 +442,9 @@
      6,
      8,
      9
+    ],
+    "codex": [
+     12
     ]
    },
    "fix": [
@@ -372,16 +457,20 @@
    "where": "packages/ui/src/components/Select/Select.module.css:16 (.trigger)",
    "severity": "low",
    "scenario": "`padding: var(--wzl-select-pad, 0 var(--wzl-space-3) 0 var(--wzl-space-5))` gives space-5 to the left and space-3 to the right. That is right for LTR, where the value starts on the left and the caret ends on the right. In an RTL document (Arabic, Hebrew) the flex row reverses: the value starts on the right, against space-3, and the caret sits on the left, against space-5. The two insets swap, and the RTL trigger is visibly lopsided compared with every LTR one. Expected: `padding-inline: var(--wzl-space-5) var(--wzl-space-3)` (with the hook still overriding).",
-   "size": "line",
+   "size": "function",
    "cause": "physical padding shorthand",
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    13
    ],
    "sources": {
     "claude": [
      6
+    ],
+    "codex": [
+     13
     ]
    }
   },
@@ -389,39 +478,55 @@
    "id": "D12",
    "claim": "A width='fit' sizer measures no labels for items a consumer wraps in their own component, so the trigger is not sized to them",
    "where": "packages/ui/src/components/Select/optionLabels.tsx:24 (optionLabels)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "In the children form, `optionLabels` reads a label from `c.props.children` of each direct child, looking into a fragment or `SelectSection` only. Write `const FontRow = ({ name }) => <SelectItem id={name}>{name}</SelectItem>` and `<Select width=\"fit\">{fonts.map((n) => <FontRow key={n} name={n} />)}</Select>`: React Aria's collection renders the rows, but the sizer gets `FontRow`'s `children` (undefined), so the sizer stack is empty. The trigger then sizes to whatever value it shows and changes width on every selection, which the `width` doc says `fit` never does. A wrapper around a `SelectSection` is worse: its whole `SelectItem` subtree is rendered into the sizer span, outside any ListBox.",
-   "size": "function",
+   "size": "design",
    "cause": "sizer reads element props, not the built collection",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    12
    ],
    "sources": {
     "claude": [
      7
+    ],
+    "codex": [
+     12
     ]
-   }
+   },
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ]
   },
   {
    "id": "D13",
    "claim": "An end- or start-aligned list placed over its trigger lines its rows up on the wrong edge when the trigger's text direction differs from the popover's",
    "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:89 (AlignOverTrigger)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`data-align` ('start' or 'end') is computed from the trigger's computed `direction` (`rtlText`), but it drives `justify-content: flex-end` on rows inside the popover, which resolves against the popover's own direction. The popover portals to the nearest themed ancestor, which need not sit inside the trigger's `dir` subtree. Take a trigger inside a `dir=\"rtl\"` panel on an LTR page, with no `--wzl-select-align`. Then `toRight` is true and `data-align` is 'start', so the LTR popover sets its rows from the left, while `crossOffset` lines up the selected label's right edge with the value's right edge. The selected row lands over the value, but every other row is set from the opposite edge. Expected: the alignment is computed against the popover's direction.",
-   "size": "line",
+   "size": "function",
    "cause": "two direction sources (trigger CSS vs popover CSS)",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    12,
+    15
    ],
    "sources": {
     "claude": [
      7
+    ],
+    "codex": [
+     12,
+     15
     ]
-   }
+   },
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ]
   },
   {
    "id": "D14",
@@ -467,6 +572,471 @@
      9
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Changing the selected value while the list is open does not re-align the list, so the newly selected row stays off its place over the trigger",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:61 (AlignOverTrigger)",
+   "severity": "medium",
+   "scenario": "With the list open and alignment already settled, the parent changes the selected value to another option in the same list; the new selected row is never measured or revealed and stays off its place over the trigger",
+   "fix": [
+    "packages/ui/src/components/Select/alignOverTrigger.tsx"
+   ],
+   "size": "function",
+   "cause": "reset key ignores the selected value",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Unmounting the Select during a trigger press leaves the press listeners attached to the window",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:192 (useTriggerPress)",
+   "severity": "medium",
+   "scenario": "A toolbar removes the Select on mouse-down without an ensuing pointerup or pointercancel in its window, such as when the release occurs outside the browser. Both window listeners retain the removed component's press state until a future release reaches the window. Unmounting should remove them immediately.",
+   "size": "function",
+   "cause": "listener lifetime tied only to release",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An option with a narrow icon leaves its label out of line with the trigger's label when the list sits over the trigger",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:101 (AlignOverTrigger)",
+   "severity": "medium",
+   "scenario": "Give one option a 12px glyph and another a 32px glyph and open the over-trigger list on the first option with room on screen. The two icon starts line up, but the popup label starts after the shared 32px column while the trigger label starts after its own 12px icon. The selected option's label jumps 20px, although the over-trigger placement is defined by the label.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.module.css",
+    "packages/ui/src/components/Select/optionLabels.tsx",
+    "packages/ui/src/components/Select/listbox.module.css"
+   ],
+   "size": "design",
+   "cause": "shared popup icon column and intrinsic trigger icon width",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The AtTheTopEdge story's play function can pass without checking where the selected row lands",
+   "where": "packages/ui/src/components/Select/Select.stories.tsx:222 (AtTheTopEdge.play)",
+   "severity": "low",
+   "scenario": "The list opens but a regression leaves Nov unselected. The polling loop reaches its limit and accepts any overlay it found. A list hanging below the trigger can satisfy the top-edge assertion, so the example passes without exercising the selected-row alignment it claims to check.",
+   "size": "line",
+   "cause": "polling success condition is missing from the final assertion",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Controlled selection changes use up AlignOverTrigger's pass cap, so the list stops re-aligning for as long as it stays open",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:59 (AlignOverTrigger)",
+   "severity": "medium",
+   "scenario": "Keep a menu open with open={true}, keep its options array stable, and move selectedKey through several different rows while there is room to align them. Each successful move uses one of the four correction passes. Once the counter reaches four, the next selected row cannot be aligned until the options reference changes or the menu is closed and reopened.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ],
+   "size": "function",
+   "cause": "convergence counter is shared across distinct selections",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A conditional icon that renders nothing still reserves icon space and changes the list's layout",
+   "where": "packages/ui/src/components/Select/optionLabels.tsx:35 (withIcon)",
+   "severity": "medium",
+   "scenario": "Pass icon={showIcon && <svg />} with showIcon false. React renders no glyph, but withIcon creates a span with an inline-end margin. The trigger and fit sizer reserve space for the absent glyph, and the list switches every row to the icon grid because the empty span matches :has(.optionIcon).",
+   "size": "line",
+   "cause": "empty React boolean nodes count as icons",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An over-trigger list whose selection is cleared keeps positioning the old selected row over the trigger instead of dropping over-mode",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:69 (AlignOverTrigger)",
+   "severity": "low",
+   "scenario": "An open controlled Select with matching horizontal edges produces a fresh nudge of offset 8 and crossOffset 0 while the trigger bottom is 4px from the viewport top and the 12px edge clamp applies. Clear its key while leaving it open, then move the trigger near the bottom, such as by expanding the section above it. The missing-row branch keeps skipping the fallback update because both numbers equal BELOW. Select still sees a different object and keeps flipping disabled when the placeholder menu needs to flip.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ],
+   "size": "line",
+   "cause": "fallback mode uses identity while its update uses numeric equality",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A change made through the native form control turns numeric option keys into strings",
+   "where": "packages/ui/src/components/Select/Select.tsx:177 (Select)",
+   "severity": "medium",
+   "scenario": "A named Select<number> offers numeric IDs 1 and 2. When browser autofill changes the native select to the option with value \"2\", React Aria's HiddenSelect calls setValue with that DOM string. The wrapper casts it to T and saves or reports \"2\". The numeric collection has no string key \"2\", so an uncontrolled trigger can show the placeholder and the callback receives a string instead of the promised number.",
+   "size": "function",
+   "cause": "DOM string keys reach the typed callback without resolution against the collection",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Resetting the form can lose the initial key of an uncontrolled Select that mounted mixed",
+   "where": "packages/ui/src/components/Select/Select.tsx:176 (Select)",
+   "severity": "medium",
+   "scenario": "Mount a named uncontrolled Select with mixed and defaultSelectedKey=\"r\", then resolve mixed mode and select Green. Resetting the form should restore Red. React Aria initialized its form-reset default from the null value passed during mixed mode because the wrapper consumes defaultSelectedKey without forwarding it. Its reset sends null, which the wrapper stores and delivers through a callback typed to receive a key.",
+   "size": "function",
+   "cause": "wrapper owns the default key but leaves the native reset default to React Aria",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Switching an open Select to below placement keeps the over-mode width and alignment",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:87 (AlignOverTrigger)",
+   "severity": "medium",
+   "scenario": "Open a wide Select in over mode with a short selected label and switch its popup prop to below while open. The placement effect unmounts while the same popover stays mounted, leaving data-align behind. The below menu still bypasses the trigger-width minimum and can retain over-mode row alignment.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ],
+   "size": "function",
+   "cause": "alignment attribute set imperatively without teardown",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A rich label with only an icon can leave the option announced with no name",
+   "where": "packages/ui/src/components/Select/selectItem.tsx:100 (SelectItem)",
+   "severity": "medium",
+   "scenario": "Supply an options-array entry with an aria-hidden color swatch as label and textValue=\"Red\", following the component's instructions for rich labels. Typeahead finds Red, but React Aria uses textValue for lookup and derives the accessible name from the rendered label or aria-label. The row has no accessible name, and choosing it leaves the trigger without accessible value text.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ],
+   "size": "function",
+   "cause": "the textual fallback for rich labels is only passed to collection search",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Canceling the opening press can cause the next pointer release to be swallowed.",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:210 (useKeepOpeningRelease)",
+   "severity": "medium",
+   "scenario": "Open an over-trigger menu with a mouse press, then cancel the pointer before releasing it while the menu stays open. The window clears the live press ref, but the menu's capture listener still holds the canceled press. A quick new mouse click at the same position reuses the mouse pointer ID and has its release swallowed as if it ended the opening click. Canceling should disarm the opening-release guard.",
+   "size": "function",
+   "cause": "capture listener keeps a canceled press",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A held Select's trigger is announced as enabled.",
+   "where": "packages/ui/src/components/Select/Select.tsx:198 (Select)",
+   "severity": "medium",
+   "scenario": "Tab to a Select with disabled and disabledReason set. Its list and changes are blocked and the reason can be announced, but its focusable button has no disabled semantics. A screen reader therefore presents an enabled button that cannot activate. The trigger should expose its disabled state while remaining focusable.",
+   "size": "line",
+   "cause": "forced closed state replaces native disabled without marking the trigger",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Re-enabling an uncontrolled Select can reopen its previous popup.",
+   "where": "packages/ui/src/components/Select/Select.tsx:182 (Select)",
+   "severity": "medium",
+   "scenario": "Open an uncontrolled Select, make it read-only with a reason while open, then remove the hold. The held render temporarily overrides React Aria's open state with false and suppresses onOpenChange. On release of the hold it hands control back to the internal state that opened the list, which can reopen it without a fresh gesture.",
+   "size": "function",
+   "cause": "temporary controlled override leaves the uncontrolled open state behind",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Fallback placement can remain unable to flip after the selected row disappears.",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:74 (AlignOverTrigger)",
+   "severity": "low",
+   "scenario": "Open a selected menu whose trigger bottom is 4 px into the overlay viewport and whose left alignment needs zero cross offset. The top clamp can produce an over-row nudge of {offset: 8, crossOffset: 0}. Clear selection while the list is still open. The fallback recognizes equal numbers and keeps the over-row object, so Select's identity check never enables flipping for the placeholder list.",
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ],
+   "size": "function",
+   "cause": "fallback comparison uses coordinate equality while flip mode uses object identity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Resetting an initially blank form Select passes null to a non-null selection callback.",
+   "where": "packages/ui/src/components/Select/Select.tsx:184 (Select)",
+   "severity": "medium",
+   "scenario": "Render an uncontrolled Select in a form with no default selection and a callback that calls `key.toUpperCase()`. Choose a string option and press Reset. React Aria restores its initial null through the same selection handler, and the wrapper calls the callback with null, causing it to throw despite the callback's declared string parameter.",
+   "size": "function",
+   "cause": "nullable React Aria selection is cast to a non-null key",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A required form Select blocks submission when the selected option has an empty-string value.",
+   "where": "packages/ui/src/components/Select/Select.tsx:183 (Select)",
+   "severity": "medium",
+   "scenario": "Give a required named Select options with keys \"\" for \"None\" and \"daily\" for \"Daily\". Pick \"None\" and submit. The rendered trigger has a selected option, but React Aria's native select serializes that key as the same empty value as its placeholder, and native validation blocks submission.",
+   "fix": [
+    "packages/ui/src/components/Select/selectItem.tsx"
+   ],
+   "size": "design",
+   "cause": "legal option key collides with the native empty-selection sentinel",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Rerendering a settled Select can move its popup after the user scrolls it.",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:109 (AlignOverTrigger)",
+   "severity": "medium",
+   "scenario": "Open a scrollable over-list well below the viewport top, scroll down to browse, then rerender the Select through an unrelated parent update. Settling prevented another revealRow call, but the effect still measures the selected row at its scrolled position. With room to move and passes left, it shifts the entire popup toward the trigger to compensate for the user's scroll.",
+   "size": "function",
+   "cause": "alignment keeps using the live scrolled row rectangle after settling",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Disabling a Select can leave its open popup interactive.",
+   "where": "packages/ui/src/components/Select/Select.tsx:182 (Select)",
+   "severity": "medium",
+   "scenario": "Open an uncontrolled Select, then disable it without a reason while the popup is still open. This sets React Aria's isDisabled on the trigger, but the wrapper only forces the popup shut and drops selection callbacks for the focusable held state. The previously open list remains available and clicking a row can still change the disabled field.",
+   "size": "function",
+   "cause": "popup and selection guards omit the unreachable disabled state",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Long option labels can push the popup wider than the viewport",
+   "where": "packages/ui/src/components/Select/Select.module.css:115 (popover sizing)",
+   "severity": "medium",
+   "scenario": "Put a fill-width Select on a narrow screen and give it an option containing a long filename. The trigger truncates the name, but the portaled popup has only a minimum width and the option label is nowrap. The popup can size to the unbroken label and overrun the viewport, so the row's ellipsis has no usable width constraint.",
+   "size": "line",
+   "cause": "no viewport-relative inline size limit on the popup",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Resizing the window leaves the over popup clamped to its old viewport",
+   "where": "packages/ui/src/components/Select/alignOverTrigger.tsx:57 (AlignOverTrigger)",
+   "severity": "medium",
+   "scenario": "Open an over popup near the bottom of the window with enough room for the full list, then reduce the window height while the popup stays open. React Aria can update its positioning, but the over offset was computed against the old viewport and flipping is disabled. The popup can lose visible rows even when there is room to move it up, since the alignment effect has no viewport resize subscription.",
+   "size": "function",
+   "cause": "viewport-dependent nudge measured only on component renders",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -480,7 +1050,16 @@
    "from": "ece25ca6b9ba69afb48121a00c72f5258ba3910d",
    "to": "b0bc91f3d9e49a13f7530f044014835304531607",
    "changed": true
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "b0bc91f3d9e49a13f7530f044014835304531607",
+   "to": "dd641fecbe96aeb19f633ebb90026463fe908f1b",
+   "changed": true
   }
  ],
- "reviewAt": "b0bc91f3d9e49a13f7530f044014835304531607"
+ "reviewAt": "dd641fecbe96aeb19f633ebb90026463fe908f1b"
 }
