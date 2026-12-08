@@ -129,19 +129,23 @@ export function useFloatingPlacement({
       drag.current = null;
       setLive(null);
     };
+    const follow = (ev: PointerEvent): void => {
+      if (ev.clientX === last.x && ev.clientY === last.y) return;
+      last = { x: ev.clientX, y: ev.clientY };
+      at = dragPlacement(from, ev.clientX - press.x, ev.clientY - press.y, latest.current);
+      moved = true;
+      setLive({ at, over, dragging: true });
+    };
     const handle = startThresholdDrag(e, {
       threshold: latest.current.dragPx,
       captureAt: 'threshold',
       onStart: () => setLive({ at, over, dragging: true }),
-      onMove: (ev) => {
-        if (ev.clientX === last.x && ev.clientY === last.y) return;
-        last = { x: ev.clientX, y: ev.clientY };
-        at = dragPlacement(from, ev.clientX - press.x, ev.clientY - press.y, latest.current);
-        moved = true;
-        setLive({ at, over, dragging: true });
-      },
-      onEnd: () => {
+      onMove: follow,
+      onEnd: (ev) => {
         drag.current = null;
+        // The release places the drop, though no move reported where it came; a release the document missed ends at
+        // a move made after the button came up, which says nothing of where it was let go.
+        if (ev.type === 'pointerup') follow(ev);
         if (!moved) return setLive(null);
         setLive({ at, over, dragging: false });
         latest.current.onPlacementChange(at);

@@ -105,3 +105,24 @@ describe('a child opting out of dragging inside a web component', () => {
     expect(panel.style.left).toBe('12px');
   });
 });
+
+describe('the release that ends a drag', () => {
+  it('drops the panel where the pointer was released, not at the last move reported', () => {
+    const onChange = vi.fn();
+    const { container } = renderHost('a', onChange);
+    fireEvent.pointerDown(container.querySelector('[data-panel="a"]') as HTMLElement, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { ...pointer, clientX: 130, clientY: 100 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 160, clientY: 100 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject({ x: 72, y: 12 }); // 12 + 60
+  });
+
+  it('drops the panel at a release past the threshold that no move came before', () => {
+    const onChange = vi.fn();
+    const { container } = renderHost('a', onChange);
+    fireEvent.pointerDown(container.querySelector('[data-panel="a"]') as HTMLElement, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 130, clientY: 100 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject({ x: 42, y: 12 }); // 12 + 30
+  });
+});
