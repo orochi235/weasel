@@ -1,10 +1,9 @@
-import { transformPoint, type Affine } from '../affine';
-import { anchorAt, anchorCount, flatAnchorIndex, translateAnchorBy, type AnchorSet } from './anchorEdits';
-import { isAnchorSmooth, type PenAnchor } from './anchors';
+import type { Affine } from '../affine';
+import { anchorAt, flatAnchorIndex, translateAnchorBy, type AnchorSet } from './anchorEdits';
+import { isAnchorSmooth } from './anchors';
 import { bendSegment, type BendGrip } from './bendSegment';
-import { cornerShapeK } from './cornerShape';
-import type { CornerSpec } from './cornerSpec';
 import type { Point } from './cubicMath';
+import { image, nextFlat, pairAnchors } from './symmetryPairing';
 
 type Side = 'in' | 'out';
 
@@ -21,87 +20,16 @@ export interface AnchorSymmetry {
   readonly flips: readonly boolean[];
 }
 
-function near(a: Point | undefined, b: Point | undefined, tol: number): boolean {
-  if (!a || !b) return a === b;
-  return Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol;
-}
-
-function image(m: Affine, p: Point): Point;
-function image(m: Affine, p: Point | undefined): Point | undefined;
-function image(m: Affine, p: Point | undefined): Point | undefined {
-  if (!p) return undefined;
-  const [x, y] = transformPoint(m, p.x, p.y);
-  return { x, y };
-}
-
-function linear(m: Affine, d: Point): Point {
-  return { x: m[0] * d.x + m[2] * d.y, y: m[1] * d.x + m[3] * d.y };
-}
-
-/** Whether the corner cut at `a` lands on the one cut at `b` under `m`: the
- *  same shape, its setback scaled as `m` scales lengths. A zero radius cuts nothing. */
-function cornerLands(m: Affine, a: CornerSpec | undefined, b: CornerSpec | undefined, tol: number): boolean {
-  const ca = a && a.radius > 0 ? a : undefined;
-  const cb = b && b.radius > 0 ? b : undefined;
-  if (!ca || !cb) return ca === cb;
-  const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
-  return cornerShapeK(ca.shape) === cornerShapeK(cb.shape) && Math.abs(ca.radius * scale - cb.radius) <= tol;
-}
-
-/** How `a` lands on `b` under `m`: `false` with the handles side for side,
- *  `true` with them swapped, `null` when it is not `b`'s image. Side for side
- *  is tried first, so an anchor with no handles is never a flip. */
-function landing(m: Affine, a: PenAnchor, b: PenAnchor, tol: number): boolean | null {
-  if (!near(image(m, a), b, tol) || !cornerLands(m, a.corner, b.corner, tol)) return null;
-  const i = image(m, a.inHandle);
-  const o = image(m, a.outHandle);
-  if (near(i, b.inHandle, tol) && near(o, b.outHandle, tol)) return false;
-  if (near(i, b.outHandle, tol) && near(o, b.inHandle, tol)) return true;
-  return null;
-}
-
 /**
  * The pairing that makes `set` its own image under `m`, or `null` when it is
  * not one: every anchor, handles and corner included, must land on a distinct
- * anchor within `tolerance` on each axis, and every segment on a segment.
+ * anchor within `tolerance` on each axis, and every segment on a segment. An
+ * anchor's flip is how its segments land: the other way along their images
+ * means its handles land swapped.
  */
 export function anchorSymmetry(set: AnchorSet, m: Affine, tolerance = 1e-6): AnchorSymmetry | null {
-  const n = anchorCount(set);
-  const partners: number[] = [];
-  const flips: boolean[] = [];
-  const taken = new Set<number>();
-  for (let i = 0; i < n; i++) {
-    const a = anchorAt(set, i)!;
-    let found = -1;
-    let flip = false;
-    for (let j = 0; j < n && found < 0; j++) {
-      if (taken.has(j)) continue;
-      const how = landing(m, a, anchorAt(set, j)!, tolerance);
-      if (how === null) continue;
-      found = j;
-      flip = how;
-    }
-    if (found < 0) return null;
-    taken.add(found);
-    partners.push(found);
-    flips.push(flip);
-  }
-  return segmentsLand(set, m, partners, tolerance) ? { m, partners, flips } : null;
-}
-
-/** Whether every segment of `set` lands on a segment, either way along it, with its controls on that one's. */
-function segmentsLand(set: AnchorSet, m: Affine, partners: readonly number[], tol: number): boolean {
-  for (let i = 0; i < partners.length; i++) {
-    const n = nextFlat(set, i);
-    if (n < 0) continue;
-    const a = anchorAt(set, i)!, b = anchorAt(set, n)!;
-    const pa = anchorAt(set, partners[i])!, pb = anchorAt(set, partners[n])!;
-    const out = image(m, a.outHandle), into = image(m, b.inHandle);
-    const forward = nextFlat(set, partners[i]) === partners[n] && near(out, pa.outHandle, tol) && near(into, pb.inHandle, tol);
-    const backward = nextFlat(set, partners[n]) === partners[i] && near(out, pa.inHandle, tol) && near(into, pb.outHandle, tol);
-    if (!forward && !backward) return false;
-  }
-  return true;
+  const pairing = pairAnchors(set, m, tolerance);
+  return pairing ? { m, ...pairing } : null;
 }
 
 /** Every transform in `group` that `set` is its own image under, paired. */
@@ -229,21 +157,6 @@ export function moveHandleSymmetric(
     else b.outHandle = t.to;
   }
   return true;
-}
-
-/** Flat index of the anchor after `flat` along its subpath, or -1 at an open end. */
-function nextFlat(set: AnchorSet, flat: number): number {
-  let start = 0;
-  for (let sub = 0; sub < set.anchors.length; sub++) {
-    const len = set.anchors[sub].length;
-    if (flat < start + len) {
-      const idx = flat - start + 1;
-      if (idx < len) return start + idx;
-      return set.closed[sub] ? start : -1;
-    }
-    start += len;
-  }
-  return -1;
 }
 
 /**

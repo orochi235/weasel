@@ -65,6 +65,25 @@ describe('anchorSymmetry', () => {
     set.closed[0] = true;
     expect(anchorSymmetry(set, ACROSS_50)?.partners).toEqual([1, 0, 2]);
   });
+
+  it('pairs two mirrored subpaths that meet at a point on the axis', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 40, y: 0 }, { x: 50, y: 0 }, { x: 40, y: 10 }], [{ x: 60, y: 0 }, { x: 50, y: 0 }, { x: 60, y: 10 }]],
+      closed: [false, false],
+    };
+    expect(anchorSymmetry(set, ACROSS_50)?.partners).toEqual([3, 4, 5, 0, 1, 2]);
+  });
+
+  it('flips an anchor whose handles sit on it by which way its segments land', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 40, y: 0 }, { x: 50, y: 0, inHandle: { x: 50, y: 0 }, outHandle: { x: 50, y: 0 } }, { x: 60, y: 0 }]],
+      closed: [false],
+    };
+    const mirror = anchorSymmetry(set, ACROSS_50)!;
+    expect(mirror.flips).toEqual([true, true, true]);
+    moveHandleSymmetric(set, 1, 'out', 53, 2, true, [mirror]);
+    expect(set.anchors[0][1]).toMatchObject({ inHandle: { x: 47, y: 2 }, outHandle: { x: 53, y: 2 } });
+  });
 });
 
 describe('translateAnchorsSymmetric', () => {
