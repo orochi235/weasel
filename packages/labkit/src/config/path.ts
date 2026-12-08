@@ -51,7 +51,8 @@ export function copyTree<T>(value: T, copies = new Map<object, unknown>()): T {
     const out: unknown[] = [];
     out.length = value.length;
     copies.set(value, out);
-    for (let i = 0; i < value.length; i += 1) if (i in value) out[i] = copyTree(value[i], copies);
+    for (let i = 0; i < value.length; i += 1)
+      if (Object.hasOwn(value, i)) out[i] = copyTree(value[i], copies);
     return out as T;
   }
   const out: Record<string, unknown> = {};
