@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath, PathBuilder } from '@weasel-js/geom';
-import { strokedBounds, strokedPoseBox } from './strokedBounds';
+import { boundsOfPath, PathBuilder, pathFromD, transformPath } from '@weasel-js/geom';
+import { strokedBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
 
 const LINE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
 const PAINT = { color: '#000' };
@@ -57,5 +57,21 @@ describe('strokedBounds of a path far from the origin', () => {
     const b = strokedBounds(ring, { paint: PAINT, width: 2 }, 10)!;
     expect(b.x).toBeGreaterThan(x - 1 - 0.1);
     expect(b.x + b.width).toBeLessThan(x + 101 + 0.1);
+  });
+});
+
+describe('strokedPosePathBounds', () => {
+  const stroke = { width: 6, join: 'round', cap: 'round', markerEnd: 'arrow' } as const;
+  const path = pathFromD('M 0 0 C 10 30 20 -30 30 0 L 60 10');
+
+  it('moves the box with a moved path, and measures a reshaped one again', () => {
+    const node = { data: {} };
+    strokedPosePathBounds(node, path, stroke, 1);
+    const moved = transformPath(path, [1, 0, 0, 1, 40, -15]);
+    const carried = strokedPosePathBounds(node, moved, stroke, 1)!;
+    const measured = strokedBounds(moved, stroke, 1)!;
+    for (const k of ['x', 'y', 'width', 'height'] as const) expect(carried[k]).toBeCloseTo(measured[k], 4);
+    const reshaped = pathFromD('M 0 0 C 10 30 20 -30 30 0 L 60 50');
+    expect(strokedPosePathBounds(node, reshaped, stroke, 1)).toEqual(strokedBounds(reshaped, stroke, 1));
   });
 });

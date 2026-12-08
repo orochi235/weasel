@@ -1,4 +1,4 @@
-import { boundsOfPath, DEFAULT_FLATTEN_TOLERANCE, type Path } from '@weasel-js/geom';
+import { boundsOfPath, DEFAULT_FLATTEN_TOLERANCE, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, scaleVertexWidth, type Stroke } from '@weasel-js/paint';
 import {
   markerHeads, strokeAtScale, strokeInsets, tessellateStroke, widthHasInk,
@@ -237,6 +237,41 @@ export function strokedPathBounds(path: Path, stroke: Stroke, scale: number, scr
   if (held && held.stroke === stroke && held.scale === scale && sameMap(held.screen, screen)) return held.box;
   const box = strokedBounds(path, stroke, scale, screen);
   PATH_STROKED.set(path, { stroke, scale, screen, box });
+  return box;
+}
+
+const MOVED_SLOT = 'shape:posed-path-stroked';
+
+/** The last path a node was posed as whose stroked box was measured, and what it was measured with. */
+interface MeasuredPath {
+  path: Path | null;
+  stroke: Stroke | null;
+  scale: number;
+  screen: ScreenMap | undefined;
+  box: Bounds | null;
+}
+
+/**
+ * {@link strokedPathBounds} for `path`, the outline `node` is posed as: when it is a move of the last
+ * one measured, under the same stroke, scale and screen map, that box is moved with it rather than
+ * stroked again, so a drag of many paths measures none of them per frame.
+ */
+export function strokedPosePathBounds(
+  node: { data?: unknown }, path: Path, stroke: Stroke, scale: number, screen?: ScreenMap,
+): Bounds | null {
+  const held = PATH_STROKED.get(path);
+  if (held && held.stroke === stroke && held.scale === scale && sameMap(held.screen, screen)) return held.box;
+  const last = nodeMemo(node, MOVED_SLOT, undefined, (): MeasuredPath => ({ path: null, stroke: null, scale: NaN, screen: undefined, box: null }));
+  if (last.path && last.stroke === stroke && last.scale === scale && sameMap(last.screen, screen)) {
+    const m = pathMapFor(last.path, path);
+    if (m && isPathMove(m)) {
+      const box = last.box && { ...last.box, x: last.box.x + m[4], y: last.box.y + m[5] };
+      PATH_STROKED.set(path, { stroke, scale, screen, box });
+      return box;
+    }
+  }
+  const box = strokedPathBounds(path, stroke, scale, screen);
+  Object.assign(last, { path, stroke, scale, screen, box });
   return box;
 }
 
