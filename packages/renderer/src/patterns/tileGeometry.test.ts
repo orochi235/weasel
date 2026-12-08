@@ -13,6 +13,10 @@ function covers(shape: TileShape, x: number, y: number): boolean {
       const across = Math.abs((x - shape.x1) * dy - (y - shape.y1) * dx) / len;
       return along >= 0 && along <= len && across <= shape.width / 2;
     }
+    case 'circle':
+      return Math.hypot(x - shape.cx, y - shape.cy) <= shape.r;
+    case 'rect':
+      return x >= shape.x && x <= shape.x + shape.width && y >= shape.y && y <= shape.y + shape.height;
     default:
       throw new Error(`no coverage test for ${shape.kind}`);
   }
@@ -56,6 +60,56 @@ describe('tileGeometry', () => {
     const missed = seams({ kind: 'crosshatch', color: 'red', size, lineWidth: width }, plane)
       .filter((p) => !edge(...(p.split(',').map(Number) as [number, number])));
     expect(missed).toEqual([]);
+  });
+});
+
+/** At sample points off every edge, how many of the tile's shapes stack there, beside how many `plane` says the
+ *  repeated pattern stacks: the counts a translucent color's alpha compounds over. */
+function stacks(spec: TilePatternSpec, plane: (x: number, y: number) => number): { drawn: number; want: number }[] {
+  const { size, shapes } = tileGeometry(spec);
+  const out: { drawn: number; want: number }[] = [];
+  const n = 40;
+  for (let i = 0; i <= n; i++) {
+    for (let j = 0; j <= n; j++) {
+      const x = 0.0137 + ((size - 0.03) * i) / n, y = 0.0291 + ((size - 0.06) * j) / n;
+      out.push({ drawn: shapes.filter((s) => covers(s, x, y)).length, want: plane(x, y) });
+    }
+  }
+  return out;
+}
+
+/** How many diagonals `v` (an `x + y` or `x - y`), repeating every `size`, lie within half of `width`. */
+function diagonalsAt(v: number, size: number, width: number): number {
+  let n = 0;
+  for (let k = Math.floor((v - width) / size); k * size <= v + width; k++) {
+    if (near(across(v - k * size, Infinity), width)) n++;
+  }
+  return n;
+}
+
+describe('translucent tiles stack as the plane does', () => {
+  it('stacks every hatch line that reaches a point, however wide', () => {
+    const size = 5, width = 10;
+    const counts = stacks({ kind: 'hatch', color: 'rgba(0,0,0,0.5)', size, lineWidth: width },
+      (x, y) => diagonalsAt(x + y, size, width));
+    expect(counts.filter((c) => c.drawn !== c.want)).toEqual([]);
+  });
+
+  it('stacks both crosshatch families, however wide', () => {
+    const size = 6, width = 13;
+    const counts = stacks({ kind: 'crosshatch', color: 'rgba(0,0,0,0.5)', size, lineWidth: width },
+      (x, y) => diagonalsAt(x + y, size, width) + diagonalsAt(x - y, size, width));
+    expect(counts.filter((c) => c.drawn !== c.want)).toEqual([]);
+  });
+
+  it('fills an opaque hatch wider than the tile with one rect', () => {
+    expect(tileGeometry({ kind: 'crosshatch', color: '#000', size: 4, lineWidth: 1e9 }).shapes)
+      .toEqual(Array.from({ length: 2 }, () => ({ kind: 'rect', x: 0, y: 0, width: 4, height: 4, color: '#000' })));
+  });
+
+  it('stacks no more than MAX_CHUNKS translucent hatch lines', () => {
+    const { shapes } = tileGeometry({ kind: 'hatch', color: 'rgba(0,0,0,0.5)', size: 1, lineWidth: 1e300 });
+    expect(shapes.length).toBe(MAX_CHUNKS);
   });
 });
 
