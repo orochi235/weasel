@@ -47,6 +47,7 @@ function drapeDrag(start: PathEditDragStart, opts: DrapeOptions): PathEditDrag {
   return {
     weights: () => weights,
     wheel({ deltaY }) {
+      if (deltaY === 0) return false;
       radiusPx = clampRadius(radiusPx * Math.exp(-deltaY * WHEEL_GAIN));
       weights = drapeWeights(measure, start.dragging, radiusPx, falloff);
       opts.onRadius?.(radiusPx);

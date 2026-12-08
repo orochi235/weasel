@@ -1,5 +1,5 @@
 import { flatten, pairNodes, type OriginOf } from './schemaExport';
-import type { SchemaNode } from './schemaEdit';
+import type { SchemaRoot } from './schemaEdit';
 import { assetOf, type AssetSet } from './assetSet';
 
 /**
@@ -15,33 +15,34 @@ export interface NodeOrigins {
 
 /** Origins seeded from `base`, each of its nodes at its own path. */
 export function trackOrigins(base: AssetSet): NodeOrigins {
-  const byAsset = new Map<string, WeakMap<SchemaNode, string>>();
+  const byAsset = new Map<string, WeakMap<SchemaRoot, Map<string, string>>>();
   const mapOf = (id: string) => {
     let map = byAsset.get(id);
     if (!map) byAsset.set(id, (map = new WeakMap()));
     return map;
   };
   for (const asset of base.assets) {
-    const map = mapOf(asset.id);
-    for (const [path, node] of flatten(asset.root)) if (!map.has(node)) map.set(node, path);
+    mapOf(asset.id).set(asset.root, new Map([...flatten(asset.root).keys()].map((path) => [path, path])));
   }
   return {
     of: (id) => {
       const map = byAsset.get(id);
-      return (node) => map?.get(node);
+      return (_node, path, root) => root !== undefined && path !== undefined ? map?.get(root)?.get(path) : undefined;
     },
     follow(before, after) {
       for (const asset of after.assets) {
         const was = assetOf(before, asset.id)?.root;
         if (was === undefined || was === asset.root) continue;
         const map = mapOf(asset.id);
-        const a = flatten(was);
-        const b = flatten(asset.root);
+        if (map.has(asset.root)) continue;
+        const prior = map.get(was);
+        if (!prior) continue;
+        const current = new Map<string, string>();
         for (const [from, to] of pairNodes(was, asset.root).pairs) {
-          const origin = map.get(a.get(from)!);
-          const next = b.get(to)!;
-          if (origin !== undefined && !map.has(next)) map.set(next, origin);
+          const origin = prior.get(from);
+          if (origin !== undefined) current.set(to, origin);
         }
+        map.set(asset.root, current);
       }
     },
   };

@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { checkPrefCondition, isPrefLeaf, isPrefSection, PREF_CONDITION_FIELDS, type PrefConditionField, type PrefConditionProblem, type PrefConditionSite, type PrefList, type PrefMap } from '../index';
+import { checkPrefCondition, isPrefLeaf, isPrefSection, PREF_CONDITION_FIELDS, type PrefConditionField, type PrefConditionProblem, type PrefConditionSite, type PrefList, type PrefMap, type PrefObject } from '../index';
 import { childrenOf, innerOf, joinPath, keysOf, slotOf, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 /** One thing wrong with one of a node's conditions. */
@@ -41,11 +41,14 @@ export function conditionProblems(root: SchemaRoot, over?: SchemaRoot): Map<stri
     isPrefLeaf(node as never) || isPrefSection(node as never) ? group : path === null ? '' : keysOf(path).join('.');
   /** The entry the nodes under `node` sit in. */
   const holderUnder = (node: SchemaNode, within: Holder): Holder => (slotOf(node) === 'item' ? (node as PrefList | PrefMap) : within);
+  const typedChildren = (node: SchemaNode) => isPrefLeaf(node) && node.kind === 'object' && node.type !== undefined
+    ? (node as PrefObject).children
+    : undefined;
   /** A node the tree draws no row for, and everything under it, counted at `path`. */
   const rowless = (node: SchemaNode, path: string | null, within: Holder, group: string, isItem = false): void => {
     own(node, path, within, group, isItem);
     inner(node, path, within, group);
-    for (const held of Object.values(childrenOf(node) ?? {})) rowless(held, path, holderUnder(node, within), group);
+    for (const held of Object.values(childrenOf(node) ?? typedChildren(node) ?? {})) rowless(held, path, holderUnder(node, within), group);
   };
   const walk = (node: SchemaNode, path: string | null, within: Holder, group: string): void => {
     const kids = groupUnder(node, path, group);
@@ -53,6 +56,7 @@ export function conditionProblems(root: SchemaRoot, over?: SchemaRoot): Map<stri
     own(node, path, within, kids);
     inner(node, path, within, group);
     for (const [key, kid] of Object.entries(childrenOf(node) ?? {})) walk(kid, joinPath(path, key), holderUnder(node, within), kids);
+    for (const kid of Object.values(typedChildren(node) ?? {})) rowless(kid, path, within, kids);
   };
   walk(root, null, undefined, '');
   return out;

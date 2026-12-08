@@ -77,7 +77,11 @@ function culledCopy(group: GroupDrawCommand, children: readonly DrawCommand[]): 
     made = [];
     copies.set(group, made);
   }
-  for (const copy of made) if (sameItems(copy.children, children)) return copy;
+  const keys = Object.keys(group) as Array<keyof GroupDrawCommand>;
+  for (const copy of made) {
+    if (Object.keys(copy).length === keys.length && keys.every((key) => key === 'children' || Object.is(copy[key], group[key]))
+      && sameItems(copy.children, children)) return copy;
+  }
   const copy = { ...group, children: children as DrawCommand[] };
   if (made.push(copy) > MAX_COPIES) made.shift();
   return copy;

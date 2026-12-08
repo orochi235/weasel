@@ -18,7 +18,7 @@ export const journeySchema: PlotSchema<JourneyData> = {
     columns: () => [{
       key: 'name', label: 'Section', type: { kind: 'string' },
       get: (d, _, r) => d.sections[r]?.name,
-      set: (d, _, r, v) => { const t = textOf(v)?.trim(); return t ? setJourneySectionName(d, r, t) : d; },
+      set: (d, _, r, v) => typeof v === 'string' || v === undefined ? setJourneySectionName(d, r, textOf(v)) : d,
     }],
     insert: (d, _, at) => insertJourneySection(d, at),
     remove: (d, _, r) => removeJourneySection(d, r),

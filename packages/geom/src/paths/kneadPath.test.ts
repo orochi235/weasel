@@ -29,6 +29,12 @@ describe('kneadPath', () => {
     expect(out.find((a) => Math.abs(a.x - 560) < 5)?.y).toBeGreaterThan(5);
   });
 
+  it('moves an edge grazed between subdivisions even when neither bounding anchor is touched', () => {
+    const path = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }]);
+    const moved = kneadPath(path, { center: { x: 50.09765625, y: 0.999 }, delta: { x: 0, y: 10 }, radius: 1 });
+    expect(anchors(moved).some((a) => a.y > 0)).toBe(true);
+  });
+
   it('bends the closing segment of a closed subpath too', () => {
     const out = anchors(kneadPath(square(), { center: { x: 0, y: 50 }, delta: { x: -10, y: 0 }, radius: 20 }));
     expect(out.length).toBeGreaterThan(4);

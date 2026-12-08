@@ -95,6 +95,19 @@ export function setAttribute<R extends SchemaRoot>(root: R, path: string | null,
     if (value === undefined) delete next[key];
     else setOwn(next, key, value);
     if (next.kind === 'enum' && next.clearable === true) next.default = undefined;
+    if (key === 'item' && value && typeof value === 'object' && isPrefLeaf(value as SchemaNode)) {
+      const item = value as { kind?: string; clearable?: boolean };
+      if (item.kind === 'enum' && item.clearable === true) next.item = { ...item, default: undefined };
+    }
+    if (next.kind === 'union' && key === 'tag' && typeof value === 'string' && value !== '') {
+      const prior = (node as { tag?: unknown }).tag;
+      const currentDefault = next.default;
+      if (typeof prior === 'string' && prior !== value && currentDefault && typeof currentDefault === 'object'
+        && Object.hasOwn(currentDefault, prior)) {
+        const { [prior]: variant, ...rest } = currentDefault as Record<string, unknown>;
+        next.default = { ...rest, [value]: variant };
+      }
+    }
     return next as unknown as SchemaNode;
   });
 }

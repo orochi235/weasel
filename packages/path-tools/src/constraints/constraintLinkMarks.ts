@@ -8,7 +8,7 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { nearestOnCubic, PathBuilder, viewWorldToScreen, type ConstraintPoint, type View, type Point } from '@weasel-js/geom';
-import type { CanvasExtensionApi, ContributionDepReader, RenderLayer, SurfaceContribution, AnyScene } from '@weasel-js/core';
+import { fromPlane, planeMap, type CanvasExtensionApi, type ContributionDepReader, type RenderLayer, type SurfaceContribution, type AnyScene, type NodeId } from '@weasel-js/core';
 import { constraintGlyphs, type ConstraintGlyphStyle } from './constraintGlyphs';
 import { brokenConstraintLinks, type BrokenConstraintLink } from './constraintLinks';
 
@@ -69,12 +69,14 @@ export function constraintLinkMarks(
 const toScreenIn = (view: View) => (p: Point): Point => viewWorldToScreen(view, p);
 
 /** The layer drawing the broken links of `scene`, with a cache of its own. */
-function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle): RenderLayer<unknown> {
-  let cache: { key: string; links: BrokenConstraintLink[] } | null = null;
+function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle, deps: ContributionDepReader): RenderLayer<unknown> {
+  let cache: { key: string; links: BrokenConstraintLink[]; extensions: ReturnType<typeof extensions> } | null = null;
+  const extensions = () => deps.get('editAnchors')?.extensions;
   const broken = () => {
     // Links are read through the shown frames, which overrides and scrolled containers move without a new version.
     const key = `${scene.getVersion()}:${scene.overrides.getGeneration()}:${scene.scroll?.getGeneration() ?? 0}`;
-    if (cache?.key !== key) cache = { key, links: brokenConstraintLinks(scene) };
+    const active = extensions();
+    if (cache?.key !== key || cache.extensions !== active) cache = { key, extensions: active, links: brokenConstraintLinks(scene, active) };
     return cache.links;
   };
   return {
@@ -84,7 +86,13 @@ function linkMarksLayer(scene: AnyScene, style: ConstraintGlyphStyle): RenderLay
     draw: (data, view) => {
       // The root pass covers the whole canvas; a view pass drawing it too would double it.
       if ((data as { viewId?: string | null } | null)?.viewId) return [];
-      return constraintLinkMarks(broken(), toScreenIn(view), style);
+      return broken().flatMap((link) => {
+        const node = link.referenceNode ? scene.get(link.referenceNode as NodeId) : undefined;
+        const parallax = node && scene.layers.find((layer) => layer.id === node.layer)?.parallax;
+        const plane = parallax && planeMap(view, parallax);
+        const screen = plane ? (p: Point) => viewWorldToScreen(view, fromPlane(plane, p)) : toScreenIn(view);
+        return constraintLinkMarks([link], screen, style);
+      });
     },
   };
 }
@@ -102,7 +110,7 @@ export function createConstraintLinkMarks(style: ConstraintGlyphStyle): SurfaceC
     attach: (api: CanvasExtensionApi, deps: ContributionDepReader) => {
       const scene = deps.get('scene') as AnyScene | undefined;
       if (!scene) return () => {};
-      const off = api.registerLayer(linkMarksLayer(scene, style));
+      const off = api.registerLayer(linkMarksLayer(scene, style, deps));
       api.requestRedraw();
       return off;
     },

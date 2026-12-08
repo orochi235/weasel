@@ -42,12 +42,16 @@ export interface SolveConstraintsOptions {
    * `held` ones: they give way only when no other anchor, held ones included, can satisfy the constraints.
    */
   still?: Iterable<number>;
+  /** Anchors and handles fixed at their input positions throughout the solve. */
+  locked?: ReadonlySet<number>;
   /** Where each anchor was before the edit, which is where a `fixed` constraint keeps it. Default: where it is now. */
   reference?: readonly (ConstraintPoint | undefined)[];
   /** Radians the frame `horizontal` and `vertical` read is turned from the world's axes. Default 0. */
   axisAngle?: number;
   /** A frame per constraint, by index, over `axisAngle` — for constraints gathered from paths drawn in different frames. */
   axisAngles?: readonly (number | undefined)[];
+  /** See {@link UnsatisfiedConstraintsOptions.projections}. */
+  projections?: UnsatisfiedConstraintsOptions['projections'];
   /** Indices of constraints to leave out of the solve — ones already known not to hold. */
   skip?: Iterable<number>;
   /** Default 100, and as many again for a group of constraints sharing anchors that has to solve on its own. */
@@ -193,6 +197,10 @@ function mobilityOf(
     const h = handleAt(count, anchor) + (side === 'out' ? 2 : 0);
     if (mobility[h] > 0) mobility.fill(heldMobility, h, h + 2);
   }
+  for (const i of opts.locked ?? []) {
+    mobility.fill(0, 2 * i, 2 * i + 2);
+    mobility.fill(0, handleAt(count, i), handleAt(count, i) + 4);
+  }
   return mobility;
 }
 
@@ -225,7 +233,9 @@ function buildSystem(
     const height = residualRows(c);
     if (height === 0) continue;
     const param = c.kind === 'onPath' ? size++ : -1;
-    rows.push({ c, index: i, at: rowCols.length, param, space: spaceAt(opts.axisAngles?.[i] ?? opts.axisAngle ?? 0) });
+    const space = spaceAt(opts.axisAngles?.[i] ?? opts.axisAngle ?? 0);
+    const projection = opts.projections?.[i];
+    rows.push({ c, index: i, at: rowCols.length, param, space: projection ? { ...space, projection } : space });
     const vars = Int32Array.from(coordinatesOf(c, count, param));
     for (let k = 0; k < height; k++) rowCols.push(vars);
   }
@@ -275,7 +285,7 @@ function solveWith(
     const c = constraints[i];
     return c.kind === 'fixed' ? [c.anchor] : [];
   }));
-  const start = pack(points, (i) => (pinned.has(i) ? opts.reference?.[i] ?? points[i] : points[i]));
+  const start = pack(points, (i) => (pinned.has(i) && !opts.locked?.has(i) ? opts.reference?.[i] ?? points[i] : points[i]));
   const worst = new Map<number, number>();
   const run = (indices: readonly number[], x: Float64Array) => {
     const sys = buildSystem(points, constraints, indices, pinned, opts, tiers);
@@ -323,11 +333,11 @@ function judge(
   opts: SolveConstraintsOptions,
   tolerance: number,
 ): number[] {
-  const { axisAngle, axisAngles, reference, float32, storedFrom } = opts;
-  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, reference, tolerance, float32, storedFrom };
+  const { axisAngle, axisAngles, projections, reference, float32, storedFrom } = opts;
+  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, projections, reference, tolerance, float32, storedFrom };
   return [...new Set([
     ...unsatisfiedConstraints(out, constraints, judging),
-    ...collapsedBy(points, out, constraints, new Set(opts.skip ?? [])),
+    ...collapsedBy(points, out, constraints, new Set(opts.skip ?? []), projections),
   ])].sort((a, b) => a - b);
 }
 
@@ -344,12 +354,13 @@ function settle(
   const r0 = new Float64Array(2);
   for (const row of sys.rows) {
     if (row.c.kind !== 'onPath') continue;
-    y[row.param] = nearestParam(row.c, y, points.length);
+    y[row.param] = nearestParam(row.c, y, points.length, row.space.projection);
     const a = row.c.anchor;
-    if (!held.has(a) || sys.pinned.has(a)) continue;
+    if (!held.has(a) || sys.pinned.has(a) || opts.locked?.has(a)) continue;
     writeResiduals(row.c, y, row.space, r0, 0, undefined, row.param);
-    y[2 * a] -= r0[0];
-    y[2 * a + 1] -= r0[1];
+    const scale = row.space.projection?.get(a)?.scale;
+    y[2 * a] -= r0[0] / (scale?.x ?? 1);
+    y[2 * a + 1] -= r0[1] / (scale?.y ?? 1);
   }
 
   let r = residualsOf(sys, y);

@@ -4,6 +4,7 @@ import {
   isPrefSection,
   PREF_KINDS,
   prefHoldsValue,
+  type PrefColor,
   type PrefEnum,
   type PrefField,
   type PrefGroup,
@@ -87,7 +88,7 @@ function valueAttr(leaf: PrefLeaf, base: { name: string; description: string }):
     case 'boolean': return { ...base, kind: 'boolean', default: false };
     case 'string': return { ...base, kind: 'string', default: '' } as PrefLeaf;
     case 'enum': return { ...base, kind: 'enum', default: undefined, clearable: true, options: (leaf as PrefEnum).options } as PrefLeaf;
-    case 'color': return { ...base, kind: 'color', default: '#000000' } as PrefLeaf;
+    case 'color': return { ...base, kind: 'color', default: '#000000', alpha: (leaf as PrefColor).alpha } as PrefLeaf;
     case 'field': return { ...base, kind: 'field', default: '', kinds: (leaf as PrefField).kinds } as PrefLeaf;
     case 'list': {
       const l = leaf as PrefList;
@@ -106,6 +107,7 @@ function ownControl(leaf: PrefLeaf, base: { name: string; description: string })
 function defaultAttr(leaf: PrefLeaf, description = 'Its value until one is stored.'): PrefLeaf | null {
   if (leaf.kind === 'enum' && (leaf as PrefEnum).clearable) return null;
   const base = { name: 'Default', description };
+  if (leaf.kind === 'enum') return { ...base, kind: 'enum', default: leaf.default, options: (leaf as PrefEnum).options } as PrefLeaf;
   return valueAttr(leaf, base) ?? (leaf.type !== undefined ? ownControl(leaf, base) : null);
 }
 
@@ -264,7 +266,7 @@ const PRIMITIVES = new Set(['string', 'number', 'boolean']);
 function carriesDefault(v: unknown, made: Record<string, unknown>): boolean {
   if (!PRIMITIVES.has(typeof v) || typeof v !== typeof made.default) return false;
   const options = made.options as Array<{ value: unknown }> | undefined;
-  return options === undefined || options.some((o) => o.value === v);
+  return made.kind !== 'enum' || Array.isArray(options) && options.some((o) => o.value === v);
 }
 
 /** Whether `attr`, a kind's attribute, can hold `v`: a choice holds only what it offers. Any other attribute, and a shared one (`undefined`), holds what it is given. */
@@ -315,6 +317,11 @@ export function convertLeaf(leaf: PrefLeaf, choice: string, custom: CustomKinds 
   if (leaf.default !== undefined) {
     if (!typed && carriesDefault(leaf.default, next)) next.default = leaf.default;
     else dropped.push('default');
+  }
+  if (next.kind === 'enum') {
+    const options = (next as unknown as PrefEnum).options;
+    if (next.clearable === true) next.default = undefined;
+    else if (!options.some((option) => option.value === next.default)) next.default = options[0]?.value;
   }
   return { leaf: next as unknown as PrefLeaf, dropped };
 }

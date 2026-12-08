@@ -1,6 +1,8 @@
 import type { Booking, LiveVoice, SourceLike, Starter } from '../liveVoice';
-import { checkNoise, resolveNote } from '../synthVoice';
-import type { NoiseOptions, NoteOptions } from '../types';
+import { checkNoise, isInharmonic, resolveNote } from '../synthVoice';
+import { resolveEnvelope } from '../envelope';
+import type { Pitch } from '../pitch';
+import type { NoiseOptions, NoteOptions, VoiceFilter } from '../types';
 import type { VoiceOut } from '../voiceChains';
 import { loadVoiceProcessor } from './loadVoiceProcessor';
 import { VOICE_PROCESSOR, type FromProcessor, type ToProcessor } from './protocol';
@@ -31,6 +33,7 @@ function workletSource(post: (event: ToProcessor) => void, id: number): WorkletS
   let ended = false;
   const fire = (): void => { (onended as (() => void) | null)?.(); };
   return {
+    get ended() { return ended; },
     get onended() { return onended; },
     set onended(fn) {
       onended = fn;
@@ -58,6 +61,14 @@ function workletOut(ctx: BaseAudioContext, post: (event: ToProcessor) => void, i
     free() {},
     abandon() {},
   };
+}
+
+const processorPitch = (pitch: Pitch): Pitch => typeof pitch === 'object' ? { midi: pitch.midi } : pitch;
+
+function processorFilter(filter: VoiceFilter | undefined): VoiceFilter | undefined {
+  if (!filter) return undefined;
+  const { type, frequency, Q, gain, envelope, amount } = filter;
+  return { type, frequency, Q, gain, envelope: envelope && resolveEnvelope(envelope), amount };
 }
 
 export function createWorkletVoices(
@@ -126,9 +137,16 @@ export function createWorkletVoices(
     loaded,
     note(note) {
       resolveNote(note);
+      const { wave, envelope, glide } = note;
       const patch = {
-        pitch: note.pitch, wave: note.wave, envelope: note.envelope, glide: note.glide,
-        filter: note.filter, duration: note.duration,
+        pitch: processorPitch(note.pitch),
+        wave: wave && isInharmonic(wave)
+          ? { partials: wave.partials.map(({ ratio, gain, decay }) => ({ ratio, gain, decay })) }
+          : typeof wave === 'string' || !wave ? wave : Array.from(wave),
+        envelope: envelope && resolveEnvelope(envelope),
+        glide: glide && { to: processorPitch(glide.to), ms: glide.ms, curve: glide.curve },
+        filter: processorFilter(note.filter),
+        duration: note.duration,
       };
       return starter((voice, at, level, pan) => ({
         kind: 'note', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch,
@@ -136,7 +154,11 @@ export function createWorkletVoices(
     },
     noise(noise) {
       checkNoise(noise);
-      const patch = { noise: noise.noise, envelope: noise.envelope, filter: noise.filter, duration: noise.duration };
+      const patch = {
+        noise: noise.noise, duration: noise.duration,
+        envelope: noise.envelope && resolveEnvelope(noise.envelope),
+        filter: processorFilter(noise.filter),
+      };
       return starter((voice, at, level, pan) => ({
         kind: 'noise', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch,
         // A random point in the loop, so two hits in a row are not the same hit.

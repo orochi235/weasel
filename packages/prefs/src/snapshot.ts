@@ -102,7 +102,6 @@ export function unsetHeldOf(source: Pick<SnapshotSource, 'selectors' | 'readSele
 /** The store's snapshots: `current` builds one when there is none, and `drop` discards it when a record changed. */
 export function createSnapshots(source: SnapshotSource): { current: () => Snapshot; peek: () => Snapshot | null; drop: () => void } {
   const { leaves, cache } = source;
-  const selectors = readSelectorsOf(source);
   let snapshot: Snapshot | null = null;
   let previous: { raw: Map<string, unknown>; held: Map<string, unknown> } | null = null;
 
@@ -144,7 +143,7 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
     }
     previous = { raw, held };
 
-    const selection = selectionOf(held, (path) => unsetHeld(path, leaves.get(path)!));
+    const selection = resolveSelection(source, held);
     const weights = selectionWeights(selection);
     const byPath = new Map<string, unknown>();
     const splitUnder = new Map<string, string[]>();
@@ -161,27 +160,6 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
     return { byPath, held, scopes, selection, splitUnder, tree, unset, auto };
   };
 
-  /**
-   * The option each selector is set to: what it holds, or for one still holding
-   * a scope stored before its own scopes were removed, the option that reads as
-   * under the others, else its unset value.
-   */
-  const selectionOf = (held: ReadonlyMap<string, unknown>, unsetOf: (path: string) => unknown): PrefSelection => {
-    const selection: Record<string, string> = {};
-    const split: string[] = [];
-    for (const path of selectors.keys()) {
-      const value = held.get(path);
-      if (isPrefScope(value)) split.push(path);
-      else setOwnPrefValue(selection, path, value as string);
-    }
-    const plain = selectionWeights(selection);
-    for (const path of split) {
-      const read = resolveHeld(source, leaves.get(path)!, held.get(path), plain);
-      setOwnPrefValue(selection, path, (selectors.get(path)!.includes(read as string) ? read : unsetOf(path)) as string);
-    }
-    return selection;
-  };
-
   return {
     current: () => (snapshot ??= build()),
     peek: () => snapshot,
@@ -189,6 +167,37 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
       snapshot = null;
     },
   };
+}
+
+/** Resolve legacy scoped selectors after their dependencies, including hypothetical selector values. */
+export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<string, unknown>, at: PrefSelection = {}): PrefSelection {
+  const selectors = readSelectorsOf(source);
+  const selection: Record<string, string> = { ...selectionAt(selectors, {}, at, source.admitted) };
+  const visiting = new Set<string>();
+  const resolve = (path: string): void => {
+    if (Object.hasOwn(selection, path)) return;
+    const leaf = source.leaves.get(path);
+    const options = selectors.get(path);
+    if (!leaf || !options) return;
+    const value = held.get(path);
+    if (!isPrefScope(value)) {
+      setOwnPrefValue(selection, path, value as string);
+      return;
+    }
+    if (visiting.has(path)) {
+      setOwnPrefValue(selection, path, leaf.default as string);
+      return;
+    }
+    visiting.add(path);
+    for (const dependency of prefStoredSelectors(value)) resolve(dependency);
+    const read = resolveHeld(source, leaf, value, selectionWeights(selection));
+    if (!Object.hasOwn(selection, path)) {
+      setOwnPrefValue(selection, path, (options.includes(read as string) ? read : leaf.default) as string);
+    }
+    visiting.delete(path);
+  };
+  for (const path of selectors.keys()) resolve(path);
+  return selection;
 }
 
 /**

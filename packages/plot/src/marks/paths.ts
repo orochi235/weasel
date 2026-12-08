@@ -1,5 +1,5 @@
 /** Marks drawn as a path: lines, areas, rules, arcs and ribbons. */
-import { boundsOfPath, pathFromD, trimNumber, type Path } from '@weasel-js/geom';
+import { boundsOfPath, pathFromD, PathBuilder, trimNumber, type Path } from '@weasel-js/geom';
 import type { PlotDatum, PlotMark, PlotMarkData, PlotPoint, SolidStroke } from './types';
 
 const n = (v: number) => trimNumber(v, 3);
@@ -29,11 +29,12 @@ export interface LineMarkOptions {
 export function lineMark(opts: LineMarkOptions): PlotMark {
   const [first, ...rest] = opts.points;
   if (first === undefined) throw new Error(`lineMark "${opts.key}": no points`);
-  const d = `M ${at(first)}${rest.map((p) => ` L ${at(p)}`).join('')}`;
+  const path = new PathBuilder().autoOrigin().moveTo(first.x, first.y);
+  for (const p of rest.length ? rest : [first]) path.lineTo(p.x, p.y);
   const stroke: SolidStroke = {
     paint: { color: opts.color }, width: opts.width ?? 2, join: 'round', cap: 'round', ...(opts.dash ? { dash: opts.dash } : {}),
   };
-  return pathMark(opts.key, pathFromD(d), { plotMark: traitOf('line', opts.datum), stroke });
+  return pathMark(opts.key, path.build(), { plotMark: traitOf('line', opts.datum), stroke });
 }
 
 /** Options for {@link ruleMark}. */
@@ -76,8 +77,9 @@ export function areaMark(opts: AreaMarkOptions): PlotMark {
   if (opts.top.length === 0) throw new Error(`areaMark "${opts.key}": no points`);
   const bottom = opts.bottom ?? (opts.baseline !== undefined ? opts.top.map((p) => ({ x: p.x, y: opts.baseline! })) : []);
   const ring = [...opts.top, ...[...bottom].reverse()];
-  const d = `M ${ring.map(at).join(' L ')} Z`;
-  return pathMark(opts.key, pathFromD(d), {
+  const path = new PathBuilder().autoOrigin().moveTo(ring[0].x, ring[0].y);
+  for (const point of ring.slice(1)) path.lineTo(point.x, point.y);
+  return pathMark(opts.key, path.close().build(), {
     plotMark: traitOf('area', opts.datum), fill: { paint: { color: opts.color, opacity: opts.opacity ?? 0.35 } },
   });
 }
@@ -102,16 +104,21 @@ const polar = (c: PlotPoint, r: number, a: number): PlotPoint => ({ x: c.x + r *
 function arcTo(c: PlotPoint, r: number, a0: number, a1: number): string {
   const sweep = a1 >= a0 ? 1 : 0;
   const mid = (a0 + a1) / 2;
-  const to = (a: number) => ` A ${n(r)} ${n(r)} 0 0 ${sweep} ${at(polar(c, r, a))}`;
-  return Math.abs(a1 - a0) > Math.PI ? to(mid) + to(a1) : to(a1);
+  const to = (a: number) => {
+    const { x, y } = polar(c, r, a);
+    return ` A ${r} ${r} 0 0 ${sweep} ${x} ${y}`;
+  };
+  return Math.abs(a1 - a0) >= Math.PI ? to(mid) + to(a1) : to(a1);
 }
 
 /** A slice of a ring, as a pie or a donut is cut. */
 export function arcMark(opts: ArcMarkOptions): PlotMark {
   const { center: c, innerRadius: r0, outerRadius: r1, startAngle: a0 } = opts;
   const a1 = Math.abs(opts.endAngle - a0) >= 2 * Math.PI ? a0 + Math.sign(opts.endAngle - a0) * (2 * Math.PI - 1e-6) : opts.endAngle;
-  let d = `M ${at(polar(c, r1, a0))}${arcTo(c, r1, a0, a1)}`;
-  d += r0 > 0 ? ` L ${at(polar(c, r0, a1))}${arcTo(c, r0, a1, a0)} Z` : ` L ${at(c)} Z`;
+  const outer = polar(c, r1, a0);
+  const inner = r0 > 0 ? polar(c, r0, a1) : c;
+  let d = `M ${outer.x} ${outer.y}${arcTo(c, r1, a0, a1)} L ${inner.x} ${inner.y}`;
+  d += r0 > 0 ? `${arcTo(c, r0, a1, a0)} Z` : ' Z';
   return pathMark(opts.key, pathFromD(d), { plotMark: traitOf('arc', opts.datum), fill: { paint: { color: opts.color } } });
 }
 

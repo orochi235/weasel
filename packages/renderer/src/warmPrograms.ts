@@ -27,15 +27,19 @@ export function warmPrograms(): void {
 function start(): void {
   const gl = document.createElement('canvas').getContext('webgl2');
   if (!gl) return;
-  const release = () => gl.getExtension('WEBGL_lose_context')?.loseContext();
-  let programs: ShaderProgram[];
+  let device: WebGLDevice | undefined;
+  const programs: ShaderProgram[] = [];
+  const release = () => {
+    for (const program of programs) device?.deleteProgram(program);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  };
   try {
-    const device = new WebGLDevice(gl);
+    device = new WebGLDevice(gl);
     if (!device.compilesInBackground) {
       release();
       return;
     }
-    programs = FIRST_FRAME_SPECS.map((spec) => buildProgram(device, spec));
+    for (const spec of FIRST_FRAME_SPECS) programs.push(buildProgram(device, spec));
   } catch (err) {
     release();
     throw err;

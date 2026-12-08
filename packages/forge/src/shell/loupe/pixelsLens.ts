@@ -112,16 +112,17 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     const token = {};
     pending = token;
     const at = shared.revision();
-    const side = sideOf(request);
+    const current = () => !gone && pending === token && wanted?.key === target.key && shared.revision() === at;
     try {
       const bitmap = await shared.take(target.payload);
       if (bitmap === null) return;
       // A capture nothing will show is let go of now rather than left to the collector.
-      if (gone || pending !== token || shared.revision() !== at) return bitmap.close();
-      shared.keep(side, { key: target.key, revision: at, bitmap, payload: target.payload });
+      if (!current()) return bitmap.close();
+      pending = null;
+      shared.keep(sideOf(request), { key: target.key, revision: at, bitmap, payload: target.payload });
       measure();
     } catch (err) {
-      if (!gone && pending === token) say(`Capture failed: ${messageOf(err)}`);
+      if (current()) say(`Capture failed: ${messageOf(err)}`);
     } finally {
       if (pending === token) pending = null;
     }
@@ -144,6 +145,7 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     watchSize('reason' in aimed ? null : aimed.hit.host);
     if ('reason' in aimed) {
       wanted = null;
+      pending = null;
       cancel();
       blank(canvas);
       say(aimed.reason);
@@ -161,6 +163,7 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     // The last image stays up, and nothing is said over it, until the new one arrives.
     say(null);
     if (wanted?.key === key && pending !== null) return;
+    pending = null;
     wanted = { key, payload };
     schedule();
   };

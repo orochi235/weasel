@@ -230,7 +230,7 @@ export {
   unsatisfiedConstraints, withAnchorPoints, CONSTRAINT_TOLERANCE,
   type AnchorPair, type ConflictingConstraintsOptions, type ConstrainPathEditOptions, type ConstrainedPathEdit,
   type ConstrainedPathsEdit, type ConstraintPoint, type HandleRef, type PathLink, type PathsEditItem,
-  type PathConstraint, type PathConstraintKind, type SolveConstraintsOptions, type SolveConstraintsResult,
+  type PathConstraint, type PathConstraintKind, type ConstraintProjection, type SolveConstraintsOptions, type SolveConstraintsResult,
   type SolvePathConstraintsResult, type UnsatisfiedConstraintsOptions,
 } from './constraints';
 export {

@@ -84,12 +84,12 @@ describe('packet size limits', () => {
     expect(byKey({ ...UDP, bitsPerRow: NaN }).layout.bitsPerRow).toBe(32);
   });
 
-  it('clamps bits per row, a start and a width typed in the editor', () => {
+  it('clamps bits per row and refuses edits that push fields off the packet', () => {
     const [, bitsPerRow] = packetSchema.fields;
     expect(bitsPerRow!.set(UDP, 1e9).bitsPerRow).toBe(PACKET_MAX_BITS_PER_ROW);
     const [, start, bits] = packetSchema.tables[0]!.columns(UDP, []);
-    expect(start!.set(UDP, [], 3, 1e9).fields[3]!.start).toBe(PACKET_MAX_BIT);
-    expect(bits!.set(UDP, [], 0, 1e12).fields[0]!.end).toBe(PACKET_MAX_BIT);
+    expect(start!.set(UDP, [], 3, 1e9)).toBe(UDP);
+    expect(bits!.set(UDP, [], 0, 1e12)).toBe(UDP);
   });
 });
 

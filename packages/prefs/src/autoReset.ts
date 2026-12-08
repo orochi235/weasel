@@ -67,17 +67,25 @@ const joined = (at: string, key: string): string => (at === '' ? key : `${at}.${
  * value under a group or a section, readouts left out. `at` is the node's path; for a section, whose key adds
  * nothing to its members' paths, the path they are relative to.
  */
-export function prefResets(node: PrefLeaf | PrefGroup | PrefSection, at: string): PrefResetEntry[] {
+export function prefResets(
+  node: PrefLeaf | PrefGroup | PrefSection,
+  at: string,
+  alias?: (leaf: PrefLeaf) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
+): PrefResetEntry[] {
   if (isPrefLeaf(node)) {
+    if (node.kind === 'alias') {
+      const target = alias?.(node);
+      return target ? prefResets(target.leaf, target.path) : [];
+    }
     if (!prefHoldsValue(node) || (node as { readout?: boolean }).readout === true) return [];
     return [{ path: at, leaf: node, ...prefResetOf(node) }];
   }
   if (isPrefSection(node)) {
     return Object.entries(node.members).flatMap(([key, child]) =>
-      prefResets(child, isPrefLeaf(child) ? joined(at, key) : at),
+      prefResets(child, isPrefLeaf(child) ? joined(at, key) : at, alias),
     );
   }
-  return Object.entries(node.children).flatMap(([key, child]) => prefResets(child, joined(at, key)));
+  return Object.entries(node.children).flatMap(([key, child]) => prefResets(child, joined(at, key), alias));
 }
 
 /** Written at a leaf's path to unpin it: "let the owner decide". labkit's `auto` sentinel is this symbol. */
@@ -126,8 +134,9 @@ export function resetPlan(
   path: string,
   read: (path: string) => LeafReading | undefined,
   isAtReset?: (path: string) => boolean,
+  alias?: (leaf: PrefLeaf) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
 ): ResetWrite[] {
-  return prefResets(node, path).flatMap((r) => {
+  return prefResets(node, path, alias).flatMap((r) => {
     const reading = read(r.path);
     if (reading === undefined || (isAtReset ? isAtReset(r.path) : readingIsAtReset(r.leaf, reading))) return [];
     return [{ path: r.path, leaf: r.leaf, value: r.auto && reading.auto !== undefined ? AUTO : prefStoredReset(r.leaf) }];

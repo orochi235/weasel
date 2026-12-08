@@ -16,7 +16,10 @@ export type VoiceOptions = Omit<PlayOptions, 'loop'>;
 
 /** What a voice plays through: a scheduled source node, or a stand-in with
  *  the same end-of-life contract — `onended` fires asynchronously, once. */
-export type SourceLike = Pick<AudioScheduledSourceNode, 'onended' | 'stop' | 'disconnect'>;
+export type SourceLike = Pick<AudioScheduledSourceNode, 'onended' | 'stop' | 'disconnect'> & {
+  /** Whether a booked worklet voice has already finished on the audio thread. */
+  readonly ended?: boolean;
+};
 
 /** Several sources stopped together, as one: the first carries `onended`. */
 export const sourceGroup = (nodes: AudioScheduledSourceNode[]): SourceLike => ({
@@ -69,8 +72,7 @@ export interface LiveVoice {
   /** A synth voice's note-off. Null for a buffer voice, and until it starts. */
   release: (() => void) | null;
   releasing: boolean;
-  /** Null once torn down, when a chain goes back to be reused: a handle
-   *  that outlives its voice must not write to another voice's nodes. */
+  /** Null for a queued node voice and after teardown, when its chain can be reused. */
   out: VoiceOut | null;
   /** A booked voice's cancel, until it starts. */
   unbook: (() => void) | null;
@@ -83,6 +85,7 @@ export interface LiveVoice {
   when: number;
   baseGain: number;
   spatialGain: number;
+  pan: number;
   rate: number;
   detune: number;
   /** Kept so `setListener` can re-spatialize a voice that is already playing. */

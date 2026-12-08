@@ -9,6 +9,13 @@ import { clamp01 } from '@weasel-js/geom';
 export function composeColorMatrix<T extends Float32Array | number[]>(
   outer: ArrayLike<number>, inner: ArrayLike<number>, out: T,
 ): T {
+  // Two views of the same buffer can overlap even when they are different objects.
+  if (outer === out || (out instanceof Float32Array && ArrayBuffer.isView(outer) && outer.buffer === out.buffer)) {
+    outer = Array.from(outer);
+  }
+  if (inner === out || (out instanceof Float32Array && ArrayBuffer.isView(inner) && inner.buffer === out.buffer)) {
+    inner = Array.from(inner);
+  }
   for (let row = 0; row < 4; row++) {
     for (let col = 0; col < 5; col++) {
       let sum = col === 4 ? outer[row * 5 + 4] : 0;

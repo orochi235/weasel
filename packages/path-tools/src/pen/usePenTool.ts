@@ -1,7 +1,7 @@
-import { useMemo, useReducer, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useReducer, useState } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { defineTool, pointSnap } from '@weasel-js/core';
-import type { Tool } from '@weasel-js/core';
+import type { PlaneMap, Tool } from '@weasel-js/core';
 import type { ToolOptionShare } from '@weasel-js/routing';
 import type { PolygonPath } from '@weasel-js/geom';
 import { cursorFor } from '@weasel-js/cursor';
@@ -79,6 +79,8 @@ export interface PenContinuation {
   reversed: boolean;
   /** The node's path in world coords at pick-up. */
   original: PolygonPath;
+  /** The picked node's plane measured through the camera where the draft began. */
+  plane: PlaneMap | null;
 }
 
 /** Options for `usePenTool`: when a closed subpath commits. A finished path
@@ -123,7 +125,8 @@ export function usePenTool(
 
   const [scratch] = useState(freshScratch);
 
-  const optsRef = useLatest({ autoSelect, toolOptions, closeHitRadius, kitSettings: useKitSettings() });
+  const kitSettings = useKitSettings();
+  const optsRef = useLatest({ autoSelect, toolOptions, closeHitRadius, kitSettings });
   const [snaps] = useState(pointSnap);
 
   // Scratch mutations alone don't trigger React re-renders, so the preview
@@ -140,6 +143,16 @@ export function usePenTool(
     () => createPenActions({ scratch, snaps, trail, settings: () => optsRef.current, repaint: forceRender }),
     [scratch, snaps, trail, optsRef],
   );
+
+  const closePx = penReachOf({ closeHitRadius, kitSettings }).close;
+  useLayoutEffect(() => {
+    if (scratch.current) trail.refresh();
+  }, [trail, scratch, closePx, closeHitRadius]);
+  const onDeactivate = useCallback(() => {
+    // Anything still in scratch is incomplete. Switching tools discards it.
+    resetScratch(scratch);
+    trail.stop();
+  }, [scratch, trail]);
 
   return useMemo(() => {
     return defineTool({
@@ -161,12 +174,7 @@ export function usePenTool(
       overlay,
       overlayPosition: 'before-selection',
 
-      onDeactivate: () => {
-        // Anything still in scratch is incomplete. Switching tools mid-path
-        // discards it, as Escape does, rather than committing a stub polyline.
-        resetScratch(scratch);
-        trail.stop();
-      },
+      onDeactivate,
 
       bindings: [
         // Plain click places an anchor; ⌘/Ctrl-click open-finishes, the more specific binding, and
@@ -184,5 +192,5 @@ export function usePenTool(
         { spec: { kind: 'key' as const, key: 'Escape' }, actionId: 'pen.cancel', opts: { id: 'pen.cancel' } },
       ],
     });
-  }, [scratch, actions, trail, overlay, toolOptions]);
+  }, [scratch, actions, onDeactivate, overlay, toolOptions]);
 }

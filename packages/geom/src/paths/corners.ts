@@ -216,6 +216,7 @@ function expand(path: PolygonPath): ResolvedCorners {
 function segSpan(c: Contour, cuts: readonly (AnchorCut | null)[], k: number): [number, number] {
   const seg = c.segs[k];
   const len = segLength(seg);
+  if (len === 0) return [0, 1];
   const t0 = paramAtLength(seg, cuts[k]?.trim ?? 0);
   const t1 = paramAtLength(seg, len - (cuts[(k + 1) % c.anchors.length]?.trim ?? 0));
   return [t0, Math.max(t0, t1)];

@@ -117,9 +117,12 @@ function sampleCount(opts: CurvatureCombOptions): number {
  * of the bend, `scale` times the curvature long.
  */
 export function combTeeth(source: CurvatureSource, opts: CurvatureCombOptions): CombTooth[] {
-  const samples = sampleCount(opts);
+  return sampledTeeth(source, sampleCount(opts), opts.scale);
+}
+
+function sampledTeeth(source: CurvatureSource, samples: number, scale: number): CombTooth[] {
   const teeth: CombTooth[] = [];
-  for (let i = 0; i < samples; i++) teeth.push(toothAt(source, i / (samples - 1), opts.scale));
+  for (let i = 0; i < samples; i++) teeth.push(toothAt(source, i / (samples - 1), scale));
   return teeth;
 }
 
@@ -144,6 +147,7 @@ export function cubicCurvatureSource(p0: Point, p1: Point, p2: Point, p3: Point)
  * inflection. Straight segments have no curvature, and no comb.
  */
 export function curvatureComb(set: AnchorSet, opts: CurvatureCombOptions): SegmentComb[] {
+  const samples = sampleCount(opts);
   const out: SegmentComb[] = [];
   for (let sub = 0; sub < set.anchors.length; sub++) {
     const count = set.anchors[sub].length - (set.closed[sub] ? 0 : 1);
@@ -152,7 +156,7 @@ export function curvatureComb(set: AnchorSet, opts: CurvatureCombOptions): Segme
       if (!ends || isStraightSegment(ends.a, ends.b)) continue;
       const { a, b } = ends;
       const source = cubicCurvatureSource(a, a.outHandle ?? a, b.inHandle ?? b, b);
-      out.push({ sub, segIdx, teeth: combTeeth(source, opts) });
+      out.push({ sub, segIdx, teeth: sampledTeeth(source, samples, opts.scale) });
     }
   }
   return out;

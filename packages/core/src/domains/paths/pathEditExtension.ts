@@ -137,6 +137,8 @@ export interface PathEditFinishCtx {
   path(id: string): PolygonPath | null;
   /** The nodes that list `id` in their `dependsOn`, directly or through others. */
   dependents(id: string): readonly string[];
+  /** Whether the scene permits writing the node. */
+  locked?(id: string): boolean;
 }
 
 /**

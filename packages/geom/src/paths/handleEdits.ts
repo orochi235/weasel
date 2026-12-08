@@ -16,8 +16,14 @@ export function retractHandles(set: AnchorSet, flatIndexes: Iterable<number>): b
   for (const flat of new Set(flatIndexes)) {
     const a = anchorAt(set, flat);
     if (!a) continue;
-    if (a.inHandle) { changed = changed || !same(a.inHandle, a); delete a.inHandle; }
-    if (a.outHandle) { changed = changed || !same(a.outHandle, a); delete a.outHandle; }
+    if (a.inHandle) {
+      changed ||= a.inHandle.x !== a.x || a.inHandle.y !== a.y;
+      delete a.inHandle;
+    }
+    if (a.outHandle) {
+      changed ||= a.outHandle.x !== a.x || a.outHandle.y !== a.y;
+      delete a.outHandle;
+    }
   }
   return changed;
 }

@@ -178,7 +178,7 @@ export function editAnchorSetTracked(
   path: PolygonPath,
   edit: (set: AnchorSet) => boolean | void,
 ): { path: PolygonPath; origins: (PointOrigin | null)[] } | null {
-  const set = pathToAnchors(path);
+  const set: AnchorSet = { ...pathToAnchors(path), origin: path.origin };
   const byAnchor = new Map<PenAnchor, Held>();
   const byPlace = new Map<string, Held>();
   // An edit that swaps or hands over handle objects (a subpath reversed in place) moves their points with them.

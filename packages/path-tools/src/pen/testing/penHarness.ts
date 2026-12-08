@@ -65,10 +65,19 @@ export function penDeps(a: ReturnType<typeof makeAdapter>, noBuild = false) {
  *  over a plain record of world-space paths. */
 function standInScene(paths: Record<string, PolygonPath>, setSelection: (ids: string[]) => void) {
   const scene = { ...paths };
+  const snapScene = sceneOfPaths([]);
+  const snapIds = new Map<string, typeof snapScene.roots[number]>();
+  const put = (id: string, path: PolygonPath): void => {
+    scene[id] = path;
+    const existing = snapIds.get(id);
+    if (existing !== undefined) snapScene.setPose(existing, path);
+    else snapIds.set(id, snapScene.add({ kind: 'mark', layer: 'main', data: {}, pose: path } as never));
+  };
+  for (const [id, path] of Object.entries(paths)) put(id, path);
   // The area query answers by anchor-in-rect, so a box the pen sizes wrongly
   // finds nothing.
   const hitTestArea = vi.fn((b: Rect) =>
-    Object.keys(scene).filter((id) => {
+    Object.keys(scene).reverse().filter((id) => {
       const c = worldCoords(scene[id]);
       for (let i = 0; i + 1 < c.length; i += 2) {
         if (c[i] >= b.x && c[i] <= b.x + b.width && c[i + 1] >= b.y && c[i + 1] <= b.y + b.height) return true;
@@ -76,11 +85,11 @@ function standInScene(paths: Record<string, PolygonPath>, setSelection: (ids: st
       return false;
     }));
   const applyEdit = vi.fn((id: string, path: unknown, _label?: string, _origins?: unknown, select?: CommitSelection) => {
-    scene[id] = path as PolygonPath;
+    put(id, path as PolygonPath);
     if (select) setSelection(select.selectNode ? [id] : []);
   });
   const editOps = vi.fn((id: string, path: unknown): Op[] => [{
-    apply: () => { scene[id] = path as PolygonPath; },
+    apply: () => { put(id, path as PolygonPath); },
     invert: () => { throw new Error('not exercised'); },
   }]);
   // What a committed op batch landed on: `applyOps` applies each op against
@@ -88,12 +97,17 @@ function standInScene(paths: Record<string, PolygonPath>, setSelection: (ids: st
   const inserted: Array<{ id: string; pose: Pose }> = [];
   const opTarget = {
     ...rootsTree(),
-    insertNode: (node: { id: string; pose: Pose }) => { inserted.push(node); scene[node.id] = node.pose.path; },
-    removeNode: (id: string) => { delete scene[id]; },
+    insertNode: (node: { id: string; pose: Pose }) => { inserted.push(node); put(node.id, node.pose.path); },
+    removeNode: (id: string) => {
+      delete scene[id];
+      const snapId = snapIds.get(id);
+      if (snapId !== undefined) snapScene.remove(snapId);
+      snapIds.delete(id);
+    },
     setSelection,
   };
   const applyOps = vi.fn((ops: Op[], _label: string) => { for (const op of ops) op.apply(opTarget); });
-  return { scene, hitTestArea, applyEdit, editOps, inserted, applyOps };
+  return { scene, snapScene, put, hitTestArea, applyEdit, editOps, inserted, applyOps };
 }
 
 /**
@@ -131,15 +145,22 @@ export function setup(over: {
   // The state this pen's overlay paints from.
   const scratch = previewLayers.mock.lastCall![0].state;
 
-  const { scene, hitTestArea, applyEdit, editOps, inserted, applyOps } = standInScene(paths, adapter.setSelection);
+  const { scene, snapScene, put, hitTestArea, applyEdit, editOps, inserted, applyOps } = standInScene(paths, adapter.setSelection);
+  const insertion = penDeps(adapter, noMakeNode);
+  const commit = insertion.insert.commit.getMockImplementation()!;
+  insertion.insert.commit.mockImplementation((...args) => {
+    const id = commit(...args);
+    put(id, adapter.added.at(-1)!.path);
+    return id;
+  });
   const deps = {
     view: { get: () => ({ x: 0, y: 0, scale: { x: scale, y: scale } }), set: () => {} },
     areaSelect: { hitTestArea },
     editAnchors: { getEditablePath: (id: string) => scene[id] ?? null, applyEdit, editOps },
     scene: { get: (id: string) => (scene[id] ? { id, kind: 'mark', parent: null, data: { path: scene[id] } } : undefined) },
     applyOps,
-    ...penDeps(adapter, noMakeNode),
-    ...(snap ? { snap: sessionDep(sceneOfPaths(Object.values(paths)), snap, scale) } : {}),
+    ...insertion,
+    ...(snap ? { snap: sessionDep(snapScene, snap, scale) } : {}),
     ...depsOver,
   } as unknown as ActionDeps;
 
@@ -196,7 +217,7 @@ export function setup(over: {
       if (invoker?.timing !== 'ongoing') throw new Error('pen.dragHandle is not ongoing');
       let handle!: OngoingHandle;
       act(() => { handle = invoker.start(ctx(from, mods, from))!; });
-      for (const via of vias) act(() => { handle.onMove?.(ctx(via, mods, from)); });
+      for (const via of vias) act(() => { handle.onMove?.({ ...ctx(via, mods, from), deps: {} as ActionDeps }); });
       // The dispatcher ends a gesture with no deps (`gestureRun.ts`'s `endGesture`).
       act(() => { handle.onEnd?.({ ...ctx(to, mods, from), deps: {} as ActionDeps }, 'commit'); });
     },

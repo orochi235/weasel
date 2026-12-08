@@ -6,6 +6,7 @@ import {
   prefSectionLeaves,
   prefTagLeafOf,
   type PrefConditionFrom,
+  type PrefEnum,
   type PrefGroup,
   type PrefLeaf,
   type PrefList,
@@ -34,16 +35,38 @@ export function conditionLeafOf(leaves: readonly ConditionLeaf[], test: PrefTest
   return leaves.find((l) => l.path === test.path && l.from === test.from);
 }
 
-/**
- * The fields a condition may read inside `leaf`: an `object` leaf's, and a union's tag and each field every variant
- * declares with one kind, described by the first variant's.
- */
-function fieldsOf(leaf: PrefLeaf): Array<[key: string, field: PrefLeaf]> {
-  if (leaf.kind === 'object') return prefSectionLeaves((leaf as PrefObject).children);
-  if (leaf.kind !== 'union') return [];
-  const [first, ...others] = Object.values((leaf as PrefUnion).variants).map((v) => prefSectionLeaves(v.children));
-  const shared = (first ?? []).filter(([key, field]) => others.every((fields) => fields.some(([k, f]) => k === key && f.kind === field.kind)));
-  return [[(leaf as PrefUnion).tag, prefTagLeafOf(leaf as PrefUnion)], ...shared];
+/** Value paths under an object or union, with condition choices shared by every variant. */
+function fieldsOf(leaf: PrefLeaf): Map<string, PrefLeaf> {
+  if (leaf.kind === 'object') {
+    const fields = prefSectionLeaves((leaf as PrefObject).children);
+    const out = new Map(fields);
+    for (const [key, field] of fields) {
+      for (const [part, nested] of fieldsOf(field)) {
+        const path = `${key}.${part}`;
+        const owner = fields.some(([other]) => other.length > key.length && (other === path || path.startsWith(`${other}.`)));
+        if (!owner) out.set(path, nested);
+      }
+    }
+    return out;
+  }
+  if (leaf.kind !== 'union') return new Map();
+  const union = leaf as PrefUnion;
+  const [first, ...others] = Object.values(union.variants).map(fieldsOf);
+  const out = new Map([[union.tag, prefTagLeafOf(union)] as [string, PrefLeaf]]);
+  for (const [path, field] of first ?? []) {
+    if (out.has(path)) continue;
+    const variants = [field, ...others.map((other) => other.get(path))];
+    if (!variants.every((variant) => variant?.kind === field.kind)) continue;
+    if (field.kind !== 'enum') out.set(path, field);
+    else {
+      const options = new Map<string, PrefEnum['options'][number]>();
+      for (const variant of variants as PrefEnum[]) {
+        for (const option of variant.options) if (!options.has(option.value)) options.set(option.value, option);
+      }
+      out.set(path, { ...field, options: [...options.values()] } as PrefEnum);
+    }
+  }
+  return out;
 }
 
 /**
@@ -56,10 +79,13 @@ function fieldsOf(leaf: PrefLeaf): Array<[key: string, field: PrefLeaf]> {
  */
 export function conditionLeaves(schema: PrefGroup | PrefSection, entryOf?: PrefList | PrefMap, over?: PrefGroup | PrefSection, group?: string): ConditionLeaf[] {
   const out: ConditionLeaf[] = [];
+  const offer = (path: string, leaf: PrefLeaf, mark: Pick<ConditionLeaf, 'from' | 'over'>): void => {
+    if (path !== '' && prefHoldsValue(leaf) && !(mark.over && prefSchemaHolding(schema, path, over) === schema)) out.push({ path, leaf, ...mark });
+  };
   const add = (path: string, leaf: PrefLeaf, mark: Pick<ConditionLeaf, 'from' | 'over'>): void => {
     if (!prefHoldsValue(leaf)) return;
-    if (path !== '' && !(mark.over && prefSchemaHolding(schema, path, over) === schema)) out.push({ path, leaf, ...mark });
-    for (const [key, field] of fieldsOf(leaf)) add(path === '' ? key : `${path}.${key}`, field, mark);
+    offer(path, leaf, mark);
+    for (const [key, field] of fieldsOf(leaf)) offer(path === '' ? key : `${path}.${key}`, field, mark);
   };
   // The entry itself is what the node sits in, and no row reads it whole.
   if (entryOf?.item) add('', entryOf.item, { from: 'item' });
@@ -71,8 +97,18 @@ export function conditionLeaves(schema: PrefGroup | PrefSection, entryOf?: PrefL
         else walk(child, path);
       }
     };
-    if (isPrefSection(of)) for (const [key, leaf] of prefSectionLeaves(of.members)) add(key, leaf, mark);
-    else walk(of, '');
+    if (isPrefSection(of)) {
+      const fields = prefSectionLeaves(of.members);
+      for (const [key, leaf] of fields) {
+        offer(key, leaf, mark);
+        for (const [part, nested] of fieldsOf(leaf)) {
+          const path = `${key}.${part}`;
+          if (!fields.some(([other]) => other.length > key.length && (other === path || path.startsWith(`${other}.`)))) {
+            offer(path, nested, mark);
+          }
+        }
+      }
+    } else walk(of, '');
   };
   const own = out.length;
   all(schema, {});

@@ -5,6 +5,7 @@ import type { PacketData } from './types';
 export function setPacketLabel(data: PacketData, field: number, label: string): PacketData {
   const target = data.fields[field];
   if (target === undefined) throw new Error(`setPacketLabel: the packet holds no field ${field}`);
-  if (target.label === label) return data;
+  label = label.trim();
+  if (label === '' || target.label === label) return data;
   return { ...data, fields: data.fields.map((f, i) => (i === field ? { ...f, label } : f)) };
 }

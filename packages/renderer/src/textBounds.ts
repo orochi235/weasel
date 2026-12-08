@@ -2,7 +2,7 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawCommand, TextDrawCommand, TextLayerDrawCommand } from './DrawCommand';
 import { screenBox, strokeReachAt, type ScreenBox } from './paintedBounds';
 import { laidOutText } from './textLayout';
-import { glyphTurn } from '@weasel-js/text';
+import { glyphTurn, SYNTHETIC_ITALIC_RADIANS } from '@weasel-js/text';
 import { createPart } from '@weasel-js/registry';
 import { outlineGeneration } from './cache/outlineGeneration';
 
@@ -31,8 +31,23 @@ export function textBox(cmd: TextDrawCommand, m: GlMat3): ScreenBox | null {
       const em = g.fontSize, out = reach[g.run] ?? 0;
       // The margins about the pen, turned with the glyph. A decoration rule runs to the pen's step,
       // which letter spacing can carry past the glyph's advance.
-      const l = -TEXT_INK_EM.side * em - out, r = Math.max(g.advance, g.step) + TEXT_INK_EM.side * em + out;
-      const t = -TEXT_INK_EM.above * em - out, b = TEXT_INK_EM.below * em + out;
+      let l = -TEXT_INK_EM.side * em - out, r = Math.max(g.advance, g.step) + TEXT_INK_EM.side * em + out;
+      let t = -TEXT_INK_EM.above * em - out, b = TEXT_INK_EM.below * em + out;
+      if (g.glyph && g.metrics.size > 0) {
+        const units = em / g.metrics.size;
+        const top = (g.glyph.yoffset - g.metrics.base) * units;
+        const bottom = top + g.glyph.height * units;
+        const italic = Math.max(Math.abs(top), Math.abs(bottom)) * Math.tan(SYNTHETIC_ITALIC_RADIANS);
+        l = Math.min(l, g.glyph.xoffset * units - italic - out);
+        r = Math.max(r, (g.glyph.xoffset + g.glyph.width) * units + italic + out);
+        t = Math.min(t, top - out);
+        b = Math.max(b, bottom + out);
+      }
+      // Rules follow the horizontal pen step even when the glyph turns.
+      minX = Math.min(minX, g.x, g.x + g.step);
+      maxX = Math.max(maxX, g.x, g.x + g.step);
+      minY = Math.min(minY, g.baselineY - TEXT_INK_EM.above * em);
+      maxY = Math.max(maxY, g.baselineY + TEXT_INK_EM.below * em);
       const [cos, sin] = glyphTurn(g.rotate);
       for (let k = 0; k < 4; k++) {
         const cx = k === 0 || k === 3 ? l : r, cy = k < 2 ? t : b;
@@ -91,7 +106,7 @@ export function latestTextRefillIn(cmds: readonly DrawCommand[]): number {
 function collectTexts(cmds: readonly DrawCommand[], out: TextDrawCommand[]): void {
   for (const cmd of cmds) {
     if (cmd.kind === 'text') out.push(cmd);
-    else if (cmd.kind === 'text-layer') out.push(...cmd.texts);
+    else if (cmd.kind === 'text-layer') for (const text of cmd.texts) out.push(text);
     else if (cmd.kind === 'group') collectTexts(cmd.children, out);
   }
 }

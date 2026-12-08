@@ -126,15 +126,25 @@ describe('createAudioEngine voice chains', () => {
     expect(stolenChain.panner.pan.value).toBe(0);
   });
 
-  it('keeps no more idle chains than the engine has voice slots', async () => {
-    const { ctx, engine } = engineHarness({ voiceLimit: 1, buses: ['only'] });
+  it('allocates node chains at dispatch and applies settings changed while queued', async () => {
+    const { ctx, engine, tick } = engineHarness({ voiceLimit: 1, buses: ['only'] });
     await engine.unlock();
     const sound = await engine.load('/a.wav');
-    // Booked voices hold a chain but no slot, so three can be alive at once.
-    for (let i = 0; i < 3; i += 1) engine.play(sound, { when: 60_000 });
-    engine.stopAll();
-    const createGain = vi.spyOn(ctx, 'createGain');
-    for (let i = 0; i < 3; i += 1) engine.play(sound, { when: 60_000 });
-    expect(createGain).toHaveBeenCalledTimes(2);
+    const createPanner = vi.spyOn(ctx, 'createStereoPanner');
+    const canceled = engine.play(sound, { when: 60_000 });
+    const queued = engine.play(sound, { when: 60_000, position: { x: 50, y: 0 } });
+    canceled.stop();
+    queued.setGain(0.25);
+    queued.setPan(-0.5);
+    tick();
+    expect(createPanner).not.toHaveBeenCalled();
+
+    ctx._advance(59_950);
+    tick();
+    expect(createPanner).toHaveBeenCalledOnce();
+    const { gain, panner } = chainOf(ctx._sources[0]);
+    expect(gain.gain.value).toBe(0.25);
+    expect(panner.pan.value).toBe(-0.5);
+    expect(ctx._sources[0].started).toEqual([60]);
   });
 });

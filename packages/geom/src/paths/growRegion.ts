@@ -7,7 +7,7 @@ import { cubicEvalAt } from '../curve';
 import { nearestOnPath } from '../nearest';
 import type { Path, PolygonPath } from '../path';
 import { PathBuilder } from './builder';
-import { outsideSide } from './contourSides';
+import { contourBordersNoFill, outsideSide } from './contourSides';
 import { crossingsAmong } from './crossingsAmong';
 import { lineSegment, pathToCubicContours, splitSegment, type CubicSegment } from './cubicContours';
 import { arc, endTangent, normal, offsetSeg, splitAtTurns, startTangent, type Ctx } from './growOffset';
@@ -70,6 +70,11 @@ export function growRegion(path: Path, distance: number, opts: GrowRegionOptions
   // contour is then wound by that side, so grown shapes that meet add up.
   contours.forEach((segs, i) => {
     const side = contours.length > 1 ? outsideSide(contours, i) : null;
+    if (side === null && contours.length > 1 && contourBordersNoFill(contours, i)) {
+      const contour = new PathBuilder().autoOrigin();
+      emitContour(contour, segs);
+      if (closedSignedArea(contour.build()) !== 0) return;
+    }
     const grown = growContour(segs, side === null ? ctx : { ...ctx, sigma: side });
     if (collapsed(segs, grown, ctx)) return;
     emitContour(b, side !== null && side !== sigma ? reversedPieces(grown) : grown.flatMap((g) => [...g.pieces, ...g.join]));

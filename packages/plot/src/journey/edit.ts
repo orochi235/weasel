@@ -1,4 +1,5 @@
 /** Edits to a user journey, as plain data in and out. */
+import { withOptional } from '../editing/lists';
 import type { JourneyLayout } from './compile';
 import type { JourneyData, JourneyTask } from './types';
 
@@ -22,11 +23,12 @@ export const setJourneyTaskName = (data: JourneyData, section: number, task: num
   withTask(data, section, task, { name }, 'setJourneyTaskName');
 
 /** `data` with section `section` named `name`. Throws on a section the journey does not hold. */
-export function setJourneySectionName(data: JourneyData, section: number, name: string): JourneyData {
+export function setJourneySectionName(data: JourneyData, section: number, name: string | undefined): JourneyData {
   const target = data.sections[section];
   if (target === undefined) throw new Error(`setJourneySectionName: the journey holds no section ${section}`);
-  if (target.name === name) return data;
-  return { ...data, sections: data.sections.map((s, i) => (i === section ? { ...s, name } : s)) };
+  const next = name?.trim() || undefined;
+  if ((section !== 0 && next === undefined) || target.name === next) return data;
+  return { ...data, sections: data.sections.map((s, i) => (i === section ? withOptional(s, 'name', next) : s)) };
 }
 
 /** The score under `at`: a whole number from 1 to 5. */

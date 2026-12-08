@@ -66,6 +66,12 @@ import { editedPathSymmetries } from './symmetry';
 import { anchorDragSnap } from './dragSnap';
 import type {} from '../../actionParamSchema';
 
+/** Lets the link gesture commit the anchor drag and link together. */
+export interface LinkableAnchorDrag extends OngoingHandle {
+  editedPath?(): PolygonPath | null;
+  finishLinked?(): void;
+}
+
 /**
  * Parse an anchor affordance kind — `'anchor:N'` | `'controlIn:N'` |
  * `'controlOut:N'`, where N is the flat anchor index — or `null` when the
@@ -347,7 +353,12 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
         if (scratch.dragging.length > 0) moveAnchors(scratch, snapAnchor.at(moveCtx.world, snapMods(moveCtx)));
       };
 
-      return {
+      const cleanup = () => {
+        active = false;
+        snapAnchor.end();
+        endExtensionDrags(scratch.drags);
+      };
+      const handle: LinkableAnchorDrag = {
         kind: 'edit-anchors',
         autoPan: true,
         onMove(moveCtx: InvocationCtx): void {
@@ -368,20 +379,21 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
           return all.length > 0 ? all : null;
         },
         onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
-          active = false;
           try {
             if (reason === 'cancel') return restoreSelection(scratch, baseSelection);
             if (samePolygon(scratch.frame, scratch.originPose)) return;
             scratch.dep.applyEdit(scratch.id, scratch.frame, 'Edit anchors', scratch.origins);
           } finally {
-            snapAnchor.end();
-            endExtensionDrags(scratch.drags);
+            cleanup();
           }
         },
+        editedPath: () => active ? scratch.currentPose : null,
+        finishLinked: cleanup,
         previewIds: preview.previewIds,
         previewPose: preview.previewPose,
         previewData: preview.previewData,
       };
+      return handle;
     },
   },
 }, editingLayer);

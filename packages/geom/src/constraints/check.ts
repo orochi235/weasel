@@ -4,7 +4,7 @@
  */
 
 import { constraintApplies, FLOAT32_EPSILON, pack, type ConstraintPoint } from './points';
-import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
+import { frameAt, nearestParam, residualRows, writeResiduals, type ConstraintProjection } from './residuals';
 import { constraintSegments, type AnchorPair, type PathConstraint } from './types';
 
 /** The residual, in the path's units, under which a constraint counts as holding. */
@@ -51,11 +51,12 @@ export function collapsedBy(
   to: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
   skipped: ReadonlySet<number>,
+  projections?: UnsatisfiedConstraintsOptions['projections'],
 ): number[] {
   const takes = (c: PathConstraint, i: number) => !skipped.has(i) && constraintApplies(c, from);
   const root = joinedBy(constraints.flatMap((c, i) => {
     if (!takes(c, i)) return [];
-    if (c.kind === 'coincident') return [c.anchors];
+    if (c.kind === 'coincident') return projections?.[i] ? [] : [c.anchors];
     return c.kind === 'length' && c.length <= CONSTRAINT_TOLERANCE ? [c.segment] : [];
   }));
   const joined = ([a, b]: AnchorPair) => root(a) === root(b);
@@ -86,6 +87,8 @@ export interface UnsatisfiedConstraintsOptions {
   axisAngle?: number;
   /** A frame per constraint, by index, over `axisAngle`. */
   axisAngles?: readonly (number | undefined)[];
+  /** Optional maps by constraint and then by anchor, for links made in a shared reference view. */
+  projections?: readonly (ReadonlyMap<number, ConstraintProjection> | undefined)[];
   /** Where a `fixed` anchor belongs. Absent, a `fixed` constraint always holds. */
   reference?: readonly (ConstraintPoint | undefined)[];
   /** Default {@link CONSTRAINT_TOLERANCE}. */
@@ -113,7 +116,7 @@ export function unsatisfiedConstraints(
   opts: UnsatisfiedConstraintsOptions = {},
 ): number[] {
   const { tolerance = CONSTRAINT_TOLERANCE, reference } = opts;
-  const spaceOf = (i: number) => ({ frame: frameAt(opts.axisAngles?.[i] ?? opts.axisAngle), count: points.length });
+  const spaceOf = (i: number) => ({ frame: frameAt(opts.axisAngles?.[i] ?? opts.axisAngle), count: points.length, projection: opts.projections?.[i] });
   const packed = pack(points);
   // One slot past the points for an `onPath` parameter, set to the nearest point's each time.
   const x = new Float64Array(packed.length + 1);
@@ -147,7 +150,7 @@ export function unsatisfiedConstraints(
       if (at && !(Math.hypot(at.x - p.x, at.y - p.y) <= tolerance)) out.push(i);
       return;
     }
-    if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length);
+    if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, opts.projections?.[i]);
     slack.fill(0);
     writeResiduals(c, x, spaceOf(i), r, 0, rounding, param);
     const rows = residualRows(c);

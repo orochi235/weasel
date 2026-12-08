@@ -1,6 +1,6 @@
-import { isPlainObject } from '@weasel-js/core';
+import { isPlainObject, layoutBoxOf } from '@weasel-js/core';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
-import { type CapturePayload, MAX_DPR, MIN_DPR } from '../../vite/capture/payload';
+import { captureBoxFits, clampCaptureDpr, type CapturePayload } from '../../vite/capture/payload';
 import type { CssOverrides } from '../cssVars/overrides';
 import { effectiveGlobals, GLOBALS_KEY, storyConfig } from '../globals';
 import type { TrialInputs } from './captureContext';
@@ -14,12 +14,12 @@ import {
 } from './conditions';
 import { scrollOf } from './frameScroll';
 import type { TrialHit } from './trialAt';
-import { clamp } from '@weasel-js/geom';
 
 export const STATE_UNSENDABLE = "this story's state cannot be sent to a capture";
 export const CONFIG_UNSENDABLE = "this story's config cannot be sent to a capture";
 export const NO_STORY = 'this trial shows no story to capture';
 export const NO_BOX = "the story's box has no size";
+export const BOX_TOO_LARGE = "the story's box exceeds the capture size limit";
 
 /** What a capture of one trial is built from. */
 export interface CapturePayloadInput {
@@ -57,26 +57,31 @@ function survived(value: unknown, round: unknown): boolean {
   return keys.length === Object.keys(round).length && keys.every((key) => Object.hasOwn(round, key) && survived(value[key], round[key]));
 }
 
-/** Whether `value` reaches the capture as itself; an undefined one arrives as the absent field it reads as. */
-function sendable(value: unknown): boolean {
-  if (value === undefined) return true;
+/** A snapshot of the value the capture receives, or why it cannot travel as JSON. */
+function captureSnapshot(build: () => unknown, reason: string): { value: unknown } | { unavailable: string } {
   try {
-    return survived(value, JSON.parse(JSON.stringify(value)));
+    const value = withoutUndefined(build(), new WeakSet());
+    if (value === undefined) return { value };
+    const round: unknown = JSON.parse(JSON.stringify(value));
+    return survived(value, round) ? { value: round } : { unavailable: reason };
   } catch {
-    return false;
+    return { unavailable: reason };
   }
 }
 
 /** `value` without its plain objects' undefined entries, which JSON drops and a story reads as unset either way. */
-function withoutUndefined(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(withoutUndefined);
-  if (!isPlainObject(value)) return value;
-  return Object.fromEntries(
-    Object.entries(value).flatMap(([key, v]) => (v === undefined ? [] : [[key, withoutUndefined(v)]])),
-  );
+function withoutUndefined(value: unknown, ancestors: WeakSet<object>): unknown {
+  if (!Array.isArray(value) && !isPlainObject(value)) return value;
+  if (ancestors.has(value)) throw new TypeError('Cyclic capture input');
+  ancestors.add(value);
+  const result = Array.isArray(value)
+    ? value.map((item) => withoutUndefined(item, ancestors))
+    : Object.fromEntries(
+      Object.entries(value).flatMap(([key, v]) => (v === undefined ? [] : [[key, withoutUndefined(v, ancestors)]])),
+    );
+  ancestors.delete(value);
+  return result;
 }
-
-const clampDpr = (dpr: number) => clamp(dpr, MIN_DPR, MAX_DPR);
 
 /**
  * The payload a capture of the trial takes, or why it cannot be sent: a capture renders the story in another
@@ -85,24 +90,27 @@ const clampDpr = (dpr: number) => clamp(dpr, MIN_DPR, MAX_DPR);
  */
 export function capturePayload(input: CapturePayloadInput): CapturePayload | { unavailable: string } {
   const { entry, layout, config, state, globals, overrides, host, dpr, resolved, lab, colorScheme, playhead } = input;
-  const sentState = withoutUndefined(state);
-  if (!sendable(sentState)) return { unavailable: STATE_UNSENDABLE };
-  const sent = withoutUndefined(withArgs(storyConfig(config), resolved.args));
-  if (!sendable(sent)) return { unavailable: CONFIG_UNSENDABLE };
-  const box = { width: host.offsetWidth, height: host.offsetHeight };
-  if (!(box.width > 0 && box.height > 0)) return { unavailable: NO_BOX };
+  const sentState = captureSnapshot(() => state, STATE_UNSENDABLE);
+  if ('unavailable' in sentState) return sentState;
+  const sent = captureSnapshot(() => withArgs(storyConfig(config), resolved.args), CONFIG_UNSENDABLE);
+  if ('unavailable' in sent) return sent;
+  const { width, height } = layoutBoxOf(host);
+  const box = { width, height };
+  if (!(width > 0 && height > 0)) return { unavailable: NO_BOX };
+  const captureDpr = clampCaptureDpr(resolved.dpr ?? dpr);
+  if (!captureBoxFits(box, captureDpr)) return { unavailable: BOX_TOO_LARGE };
   const isolate = entry.isolate !== undefined;
   return {
     story: entry.id,
     isolate,
-    config: sent,
-    state: sentState,
+    config: sent.value,
+    state: sentState.value,
     globals,
     overrides,
     playhead: isolate ? null : playhead,
     box,
     layout,
-    dpr: clampDpr(resolved.dpr ?? dpr),
+    dpr: captureDpr,
     scroll: scrollOf(host),
     lab,
     colorScheme,

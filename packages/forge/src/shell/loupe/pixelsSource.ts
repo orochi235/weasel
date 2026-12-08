@@ -1,3 +1,4 @@
+import { clampCaptureDpr } from '../../vite/capture/payload';
 import './loupe.css';
 import { type LensCapture, type LensSource, unavailableText } from '@weasel-js/labkit/loupe';
 import { createEmitter } from '@weasel-js/registry';
@@ -79,7 +80,7 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
     kind: 'pixels',
     produces: 'pixels',
     // A DPR comparison captures at its own DPR, as the payload does.
-    label: ({ conditions, dpr }) => `Pixels ${(conditions?.kind === 'custom' ? conditions.dpr : undefined) ?? dpr}×`,
+    label: ({ conditions, dpr }) => `Pixels ${clampCaptureDpr((conditions?.kind === 'custom' ? conditions.dpr : undefined) ?? dpr)}×`,
     status: client.status,
     // Also told whenever a capture may have gone stale, for a lens that captures without attaching, as Difference does.
     subscribe(listener) {

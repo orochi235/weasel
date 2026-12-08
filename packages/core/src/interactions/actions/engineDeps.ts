@@ -46,6 +46,8 @@ export type { OperandsDep };
 export interface ViewApi {
   get(): View;
   set(v: View): void;
+  /** The camera dep for a pointer's view, published by the root canvas. */
+  viewFor?(viewId: string | null): ViewApi | undefined;
   /** How this camera's world maps into the world the invocation edits in,
    *  when that is a parallax plane — set by `inPlane` on the view it hands a
    *  wrapped action. Absent or null: the camera's own world. */

@@ -103,7 +103,8 @@ describe('SelectionPanel — boolean controls', () => {
   it('puts the three paired decorations on one labeled row', () => {
     renderFlags({ underline: false });
     const row = screen.getByText('Decoration').parentElement!;
-    expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+    const flags = within(row).getByRole('group', { name: 'Decoration' });
+    expect(within(flags).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       'Decoration Underline',
       'Decoration Strikethrough',
       'Decoration Overline',

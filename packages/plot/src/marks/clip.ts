@@ -39,9 +39,10 @@ interface Sides {
  *  it to what it is: its sides alone are a line, or nothing. */
 function sidesOf(area: ConvexArea): Sides {
   let twice = 0;
+  const origin = area[0];
   area.forEach((p, i) => {
     const q = area[(i + 1) % area.length]!;
-    twice += p.x * q.y - q.x * p.y;
+    twice += (p.x - origin.x) * (q.y - origin.y) - (q.x - origin.x) * (p.y - origin.y);
   });
   const sign = Math.sign(twice) || 1;
   const n = area.length;
@@ -117,8 +118,9 @@ function nearSegment(area: ConvexArea, reach: number, p: PlotPoint, q: PlotPoint
   const d = { x: (q.x - p.x) / len, y: (q.y - p.y) / len };
   // Measured from the nearer end, so a far one does not cancel the foot's digits away.
   const o = Math.hypot(p.x - c.x, p.y - c.y) <= Math.hypot(q.x - c.x, q.y - c.y) ? p : q;
-  const s = (c.x - o.x) * d.x + (c.y - o.y) * d.y;
-  const m = { x: o.x + d.x * s, y: o.y + d.y * s };
+  const normal = { x: -d.y, y: d.x };
+  const offset = (o.x - c.x) * normal.x + (o.y - c.y) * normal.y;
+  const m = { x: c.x + normal.x * offset, y: c.y + normal.y * offset };
   const end = (e: PlotPoint): PlotPoint => {
     const k = (e.x - m.x) * d.x + (e.y - m.y) * d.y;
     return Math.abs(k) <= reach ? e : { x: m.x + d.x * Math.sign(k) * reach, y: m.y + d.y * Math.sign(k) * reach };
@@ -130,6 +132,7 @@ function nearSegment(area: ConvexArea, reach: number, p: PlotPoint, q: PlotPoint
 function clipSegment(
   area: ConvexArea, sides: Sides, reach: number, from: PlotPoint, to: PlotPoint,
 ): { t0: number; t1: number; a: PlotPoint; b: PlotPoint } | null {
+  if (Number.isNaN(from.x) || Number.isNaN(from.y) || Number.isNaN(to.x) || Number.isNaN(to.y)) return null;
   const [p, q] = nearSegment(area, reach, from, to);
   let t0 = 0;
   let t1 = 1;

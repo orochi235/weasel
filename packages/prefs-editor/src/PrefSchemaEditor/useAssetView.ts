@@ -103,7 +103,7 @@ export function useAssetView(assetSet: AssetSet, opened: AssetSet | undefined, d
         showing(to, paths, openAcross(to, was));
         return;
       }
-      setExpanded((open) => openAfterStep(open, was, openAt.current.get(to.root)));
+      setExpanded((open) => openAfterStep(open, was, openAt.current.get(to.root), to.root));
       if (kept) selection.set(paths);
     },
   };

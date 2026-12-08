@@ -38,6 +38,7 @@ import type { EnteredGroupApi } from '../deps/enteredGroup';
 import type { BridgeAdapter, SceneCanvasProps } from './props';
 import { useActionsPropResolver } from './useActionsPropResolver';
 import { useActionTunings, useBindingOverrides } from './useActionTunings';
+import { useOptionalViewRegistry } from '../viewRegistry';
 import { useViewportActions, viewportZoomOption, VIEWPORT_ACTION_IDS } from './useViewportActions';
 
 /** The `<SceneCanvas>` props the standard actions and their deps read. */
@@ -154,7 +155,12 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
   useActionSet(standardActions);
   const standardActionsKey = actionSetKeyOf(standardActions);
   // A view overlays `view` with its own camera; this name it leaves alone.
-  useDepSource('rootView', () => view);
+  const viewRegistry = useOptionalViewRegistry();
+  const rootView = useMemo(() => ({
+    ...view,
+    viewFor: (id: string | null) => id === null ? view : viewRegistry?.get(id)?.target.deps?.().view,
+  }), [view, viewRegistry]);
+  useDepSource('rootView', () => rootView);
   useSurfaceDepSources(canvasRef, currentViewRef);
   useDepSource('actionParams', () => registry?.paramsOf);
 

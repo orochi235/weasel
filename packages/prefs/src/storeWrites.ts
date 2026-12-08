@@ -34,15 +34,15 @@ const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
 
 /** `held` with every member that holds `undefined` left out: an option written clear reads as one never written.
  *  `undefined` where nothing is left. */
-const dropCleared = (held: unknown): unknown => {
+const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesLookup>): unknown => {
   if (!isPrefScope(held)) return held;
   const $in: Record<string, unknown> = {};
   for (const [option, member] of Object.entries(held.$in)) {
-    const kept = dropCleared(member);
+    const kept = dropCleared(member, overrides);
     if (kept !== undefined) setOwn($in, option, kept);
   }
-  const rest = Object.hasOwn(held, PREF_ELSE) ? dropCleared(held[PREF_ELSE]) : undefined;
-  if (Object.keys($in).length === 0 && rest === undefined) return undefined;
+  const rest = Object.hasOwn(held, PREF_ELSE) ? dropCleared(held[PREF_ELSE], overrides) : undefined;
+  if (Object.keys($in).length === 0 && rest === undefined && overrides?.(held.$by) === undefined) return undefined;
   const out: PrefScope = { $by: held.$by, $in };
   return rest === undefined ? out : { ...out, [PREF_ELSE]: rest };
 };
@@ -69,6 +69,7 @@ export interface PrefWritesSource {
 /** A store's `set`. */
 export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, version, selection, autoHeld, warnIfClosed }: PrefWritesSource): {
   set: (path: string, value: unknown, write?: { at?: PrefSelection }) => void;
+  pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
 } {
   /** The leaf's split default as stored, where it has one it can hold. */
   const unsetScope = (leaf: PrefLeaf): unknown => {
@@ -96,8 +97,9 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
       return;
     }
     const split = !!declaredSelectorsOf(leaf)?.length;
-    if (split && isPrefScope(value)) {
-      store(path, dropCleared(dropUnlisted(mapScopeValues(value, (member) => encodeInfinity(leaf, member)), prefOverridesLookup(leaf))));
+    if (isPrefScope(value)) {
+      const overrides = prefOverridesLookup(leaf);
+      store(path, dropCleared(dropUnlisted(mapScopeValues(value, (member) => encodeInfinity(leaf, member)), overrides), overrides));
       return;
     }
     const stored = encodeInfinity(leaf, value);
@@ -116,7 +118,13 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
     const overridesOf = prefOverridesLookup(leaf);
     const absent = encodeInfinity(leaf, leaf.default);
     const next = writeDeclared(dropUnlisted(had, overridesOf), declaredSelectorsOf(leaf)!, under, now, stored, absent, overridesOf, had !== undefined);
-    store(path, stored === undefined ? dropCleared(next) : next);
+    store(path, stored === undefined ? dropCleared(next, overridesOf) : next);
   };
-  return { set };
+  return {
+    set,
+    pin: (path, leaf, held) => {
+      if (held === undefined && isClearable(leaf)) cache.set(path, emptyRecord(version));
+      else store(path, mapScopeValues(held, (value) => encodeInfinity(leaf, value)));
+    },
+  };
 }

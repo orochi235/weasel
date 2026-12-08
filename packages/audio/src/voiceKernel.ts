@@ -62,19 +62,20 @@ function filterStage(
   spec: VoiceFilter,
   sampleRate: number,
 ): (x: number, t: number, gate: number | undefined) => number {
+  const { frequency, Q, gain } = spec;
   const type = spec.type ?? 'lowpass';
   const amount = spec.amount ?? 0;
   const env = spec.envelope && amount !== 0 ? resolveEnvelope(spec.envelope) : null;
-  const coefficients = biquadCoefficients(type, spec.frequency, sampleRate, spec.Q, spec.gain);
-  let cutoff = spec.frequency;
+  const coefficients = biquadCoefficients(type, frequency, sampleRate, Q, gain);
+  let cutoff = frequency;
   let z1 = 0;
   let z2 = 0;
   return (x, t, gate) => {
     if (env) {
-      const hz = spec.frequency + amount * envelopeLevel(env, t, gate);
+      const hz = frequency + amount * envelopeLevel(env, t, gate);
       if (hz !== cutoff) {
         cutoff = hz;
-        biquadCoefficients(type, hz, sampleRate, spec.Q, spec.gain, coefficients);
+        biquadCoefficients(type, hz, sampleRate, Q, gain, coefficients);
       }
     }
     const y = coefficients.b0 * x + z1;
@@ -121,11 +122,20 @@ function createKernel(patch: Shaping, sampleRate: number, source: Source): Voice
   };
 }
 
+function checkSampleRate(sampleRate: number): void {
+  if (!Number.isFinite(sampleRate) || !(sampleRate > 0) || !Number.isFinite(1000 / sampleRate)) {
+    throw new RangeError(`@weasel-js/audio: sample rate must be positive and finite, got ${sampleRate}`);
+  }
+}
+
 /** A `playNote` voice. Throws on a bad pitch or partial, as `playNote` does. */
 export function createNoteKernel(note: KernelNote, sampleRate: number): VoiceKernel {
+  checkSampleRate(sampleRate);
   const { from, glideTo, partials } = resolveNote(note);
   const glideMs = note.glide?.ms ?? note.duration ?? 100;
   const linear = note.glide?.curve === 'linear';
+  const logFrom = Math.log(from);
+  const logTo = glideTo === undefined ? logFrom : Math.log(glideTo);
   const wave = note.wave ?? 'sine';
   const shape = isInharmonic(wave) ? sineShape : waveShape(wave);
   const tones: { ratio: number; gain: number; decay?: number; phase: number }[] = partials
@@ -135,7 +145,8 @@ export function createNoteKernel(note: KernelNote, sampleRate: number): VoiceKer
     let hz = from;
     if (glideTo !== undefined) {
       const k = glideMs > 0 ? Math.min(1, t / glideMs) : 1;
-      hz = linear ? lerp(from, glideTo, k) : from * (glideTo / from) ** k;
+      if (k === 1) hz = glideTo;
+      else if (k > 0) hz = linear ? lerp(from, glideTo, k) : Math.exp(lerp(logFrom, logTo, k));
     }
     const cycles = (hz * tune) / sampleRate;
     let sum = 0;
@@ -158,12 +169,13 @@ const loops = new Map<string, Float32Array>();
 
 /** The loop `noiseBuffer` gives a context at this rate, shared by every kernel of that color and rate. */
 export function noiseLoop(color: NoiseColor, sampleRate: number): Float32Array {
+  checkSampleRate(sampleRate);
   const key = `${color}:${sampleRate}`;
   let loop = loops.get(key);
   if (loop) {
     loops.delete(key);
   } else {
-    loop = noiseSamples(color, Math.round(sampleRate * NOISE_SECONDS));
+    loop = noiseSamples(color, Math.max(1, Math.round(sampleRate * NOISE_SECONDS)));
     if (loops.size >= NOISE_LOOP_CACHE) loops.delete(loops.keys().next().value!);
   }
   loops.set(key, loop);
@@ -180,7 +192,8 @@ export function createNoiseKernel(
   checkNoise(noise);
   const loop = noiseLoop(noise.noise, sampleRate);
   // On a whole sample: between two, white noise is their average, and quieter for it.
-  let at = Math.floor(random() * loop.length);
+  const seed = random();
+  let at = Number.isFinite(seed) ? Math.min(loop.length - 1, Math.max(0, Math.floor(seed * loop.length))) : 0;
   return createKernel(noise, sampleRate, (_t, tune) => {
     const i = Math.floor(at);
     const a = loop[i];
@@ -195,7 +208,7 @@ function renderWhole(kernel: VoiceKernel, patch: Shaping, sampleRate: number, wh
     throw new RangeError(`@weasel-js/audio: ${what} needs a duration to know where the voice ends`);
   }
   const total = patch.duration + resolveEnvelope(patch.envelope).release;
-  const out = new Float32Array(Math.round((total * sampleRate) / 1000));
+  const out = new Float32Array(Math.ceil(total / (1000 / sampleRate)));
   kernel.render(out);
   return out;
 }

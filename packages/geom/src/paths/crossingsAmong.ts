@@ -1,5 +1,5 @@
 /** Where cubic segments cross one another, as a parameter on each. */
-import { cubicEvalAt, splitCubicAt } from '../curve';
+import { cubicAxisExtremaTs, cubicEvalAt, splitCubicAt } from '../curve';
 import { lerp } from '../scalar';
 import { boxPairs } from './boxPairs';
 import type { CubicSegment } from './cubicContours';
@@ -44,19 +44,63 @@ export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
     const tol = FLAT * Math.max(extentOf(boxes[a]!), extentOf(boxes[b]!));
     // The curves' rounding at their distance from the origin, which a small pair far out cannot meet more nearly than.
     const ulps = 1e-12 * Math.max(...boxes[a]!.map(Math.abs), ...boxes[b]!.map(Math.abs));
-    const found: Pt[] = [];
-    split(sa, sb, { c: sa.c, t0: 0, t1: 1 }, { c: sb.c, t0: 0, t1: 1 }, { tol, reach: 4 * tol + ulps }, 0, found);
+    const found: Pt[] = sa.line !== sb.line
+      ? sa.line ? lineCurveCrossings(sa.c, sb.c) : lineCurveCrossings(sb.c, sa.c).map(([t, s]) => [s, t])
+      : [];
+    if (sa.line === sb.line) {
+      split(sa, sb, { c: sa.c, t0: 0, t1: 1 }, { c: sb.c, t0: 0, t1: 1 }, { tol, reach: 4 * tol + ulps }, 0, found);
+    }
     found.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const pair: Pt[] = [];
     for (const [s, t] of found) {
-      if (atEnd(s) && atEnd(t)) continue;
-      if (out.some((x) => x.a === a && x.b === b && Math.abs(x.s - s) < 1e-6 && Math.abs(x.t - t) < 1e-6)) continue;
+      if (sharedEnd(sa.c, sb.c, s, t)) continue;
+      if (pair.some(([u, v]) => Math.abs(u - s) < 1e-6 && Math.abs(v - t) < 1e-6)) continue;
+      pair.push([s, t]);
       out.push({ a, b, s, t });
     }
   }
   return out;
 }
 
-const atEnd = (t: number) => t < END || t > 1 - END;
+function sharedEnd(a: C, b: C, s: number, t: number): boolean {
+  const i = s < END ? 0 : s > 1 - END ? 6 : undefined;
+  const j = t < END ? 0 : t > 1 - END ? 6 : undefined;
+  return i !== undefined && j !== undefined && a[i] === b[j] && a[i + 1] === b[j + 1];
+}
+
+/** Each transverse root of the cubic's signed distance to the line, on a monotone interval. */
+function lineCurveCrossings(line: C, c: C): Pt[] {
+  const dx = line[6] - line[0], dy = line[7] - line[1];
+  const length = Math.hypot(dx, dy);
+  if (!(length > 0)) return [];
+  const ux = dx / length, uy = dy / length;
+  const off = (x: number, y: number) => ux * (y - line[1]) - uy * (x - line[0]);
+  const ds: [number, number, number, number] = [off(c[0], c[1]), off(c[2], c[3]), off(c[4], c[5]), off(c[6], c[7])];
+  const bounds = [...new Set([0, ...cubicAxisExtremaTs(...ds), 1])].sort((a, b) => a - b);
+  const distance = (t: number) => cubicEvalAt(ds[0], 0, ds[1], 0, ds[2], 0, ds[3], 0, t)[0];
+  const roots: number[] = [];
+  for (let i = 1; i < bounds.length; i++) {
+    let lo = bounds[i - 1], hi = bounds[i];
+    const before = distance(lo), after = distance(hi);
+    if (before === 0 && after === 0) continue;
+    if (before === 0) { roots.push(lo); continue; }
+    if (after === 0) { roots.push(hi); continue; }
+    if (Math.sign(before) === Math.sign(after)) continue;
+    for (let step = 0; step < 52; step++) {
+      const mid = (lo + hi) / 2;
+      if (Math.sign(distance(mid)) === Math.sign(before)) lo = mid;
+      else hi = mid;
+    }
+    roots.push((lo + hi) / 2);
+  }
+  const found: Pt[] = [];
+  for (const t of roots) {
+    const [x, y] = cubicEvalAt(...c, t);
+    const s = ((x - line[0]) * ux + (y - line[1]) * uy) / length;
+    if (s >= 0 && s <= 1) found.push([s, t]);
+  }
+  return found;
+}
 
 /** How flat a piece must be, and how near the curves must come at a crossing kept. */
 interface Within {
@@ -93,8 +137,12 @@ function halves({ c, t0, t1 }: Piece): [Piece, Piece] {
 function flatnessOf(c: C): number {
   const dx = c[6] - c[0], dy = c[7] - c[1];
   const len = Math.hypot(dx, dy);
-  const off = (x: number, y: number) =>
-    len > 0 ? Math.abs((x - c[0]) * dy - (y - c[1]) * dx) / len : Math.hypot(x - c[0], y - c[1]);
+  const off = (x: number, y: number) => {
+    if (len === 0) return Math.hypot(x - c[0], y - c[1]);
+    const run = (x - c[0]) * (dx / len) + (y - c[1]) * (dy / len);
+    const across = (x - c[0]) * (dy / len) - (y - c[1]) * (dx / len);
+    return Math.hypot(across, run - Math.max(0, Math.min(run, len)));
+  };
   return Math.max(off(c[2], c[3]), off(c[4], c[5]));
 }
 
@@ -115,7 +163,7 @@ function linesCross(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
     sx = d[0] - c[0],
     sy = d[1] - c[1];
   const den = rx * sy - ry * sx;
-  if (Math.abs(den) < 1e-18) return null;
+  if (den === 0) return null;
   const u = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / den;
   const w = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / den;
   return u >= 0 && u <= 1 && w >= 0 && w <= 1 ? [u, w] : null;

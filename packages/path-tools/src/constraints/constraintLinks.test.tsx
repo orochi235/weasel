@@ -26,9 +26,13 @@ const poly = (...pts: [number, number][]) => polygonFromPoints(pts.map(([x, y]) 
  * by a link node: in link numbering the triangle's anchors come first, so the
  * square's anchors 0 → 1 are 3 → 4.
  */
-function setup() {
-  const scene = createScene<Data, 'main' | 'notes', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }, { id: 'notes', annotation: true }] });
-  const square = scene.add({ kind: 'mark', layer: 'main', pose: poly([0, 0], [100, 0], [100, 100], [0, 100]), data: {} });
+function setup(parallax = false) {
+  let camera = { x: 100, y: 0, scale: { x: 2, y: 2 } };
+  const scene = createScene<Data, 'main' | 'far' | 'notes', unknown>({
+    composition: IDENTITY_POSE_COMPOSITION,
+    systemLayers: [{ id: 'main' }, { id: 'far', parallax: { pan: 0, zoom: 0 } }, { id: 'notes', annotation: true }],
+  });
+  const square = scene.add({ kind: 'mark', layer: parallax ? 'far' : 'main', pose: poly([0, 0], [100, 0], [100, 100], [0, 100]), data: {} });
   const triangle = scene.add({
     kind: 'mark', layer: 'main', pose: poly([40, 0], [40, -50], [10, -50]),
     data: { constraints: [{ kind: 'vertical', segment: [0, 1] }] },
@@ -70,6 +74,7 @@ function setup() {
     ? new Proxy(dep(), { get: (t, k) => (k === 'editOps' ? undefined : Reflect.get(t, k)) })
     : dep());
   const deps = () => ({
+    ...(parallax ? { view: { get: () => camera } } : {}),
     editAnchors: editAnchors(), transformFollowers: followers(), operands: { get: () => [editing] }, scene: loose, applyOps: adapter.applyOps,
   }) as unknown as ActionDeps;
   const points = (id: NodeId) => pathAnchorPoints(scene.get(id)!.pose as PolygonPath);
@@ -154,10 +159,36 @@ function setup() {
     return c && n.id !== link ? [{ id: n.id, nodes: n.dependsOn, constraint: c }] : [];
   });
   const dropEditOps = () => { noEditOps = true; };
-  return { scene, square, triangle, link, drag, points, select, run, move, bend, linkDrag, links, moveDrag, dropEditOps };
+  const pan = (x: number) => { camera = { ...camera, x }; };
+  return { scene, square, triangle, link, pan, drag, points, select, run, move, bend, linkDrag, links, moveDrag, dropEditOps };
 }
 
 describe('constraint links', () => {
+  it('picks an anchor in another plane and keeps the link in its creation frame', () => {
+    const t = setup(true);
+    t.scene.remove(t.link);
+    t.linkDrag(t.triangle, 0, 60, 0);
+    expect(t.links()).toHaveLength(1);
+    expect(t.points(t.triangle)[0]).toEqual({ x: 100, y: 0 });
+    t.pan(200);
+    expect(constraintLinkConflictsOf(t.scene, t.triangle)).toEqual([]);
+    t.move(t.square, 10, 0);
+    expect(t.points(t.triangle)[0].x).toBeCloseTo(105, 3);
+    expect(constraintLinkConflictsOf(t.scene, t.triangle)).toEqual([]);
+  });
+
+  it('links to the displayed segment across planes and follows edits in the creation frame', () => {
+    const t = setup(true);
+    t.scene.remove(t.link);
+    t.linkDrag(t.triangle, 0, 85, 0);
+    expect(t.links()).toHaveLength(1);
+    expect(t.points(t.triangle)[0].x).toBeCloseTo(125, 3);
+    t.pan(300);
+    t.move(t.square, 0, 10);
+    expect(t.points(t.triangle)[0].y).toBeCloseTo(5, 3);
+    expect(constraintLinkConflictsOf(t.scene, t.triangle)).toEqual([]);
+  });
+
   it('slides an anchor held on another node along it, leaving that node alone', () => {
     const t = setup();
     t.drag(t.triangle, 0, 15, 20);
@@ -215,6 +246,14 @@ describe('constraint links', () => {
     t.scene.undo();
     expect(t.points(t.triangle)[0]).toEqual({ x: 40, y: 0 });
     expect(t.points(t.square)[0]).toEqual({ x: 0, y: 0 });
+  });
+
+  it('lets the linked segment follow an anchor carried by a whole-node move', () => {
+    const t = setup();
+    t.move(t.triangle, 0, 30);
+    expect(t.points(t.triangle)[0]).toEqual({ x: 40, y: 30 });
+    expect(constraintLinkConflictsOf(t.scene, t.triangle), JSON.stringify(t.points(t.square))).toEqual([]);
+    expect(t.points(t.square).slice(0, 2).some((point) => point.y > 0)).toBe(true);
   });
 
   it('moves a node whose link cannot follow, and reports the link it breaks', () => {

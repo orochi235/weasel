@@ -119,18 +119,17 @@ function flatten(a: Point, cp1: Point, cp2: Point, e: Point, out: Float64Array):
  * The farthest any interior point of `from` lies from the polyline through
  * `to`, both interleaved `x, y` and running the same way; it stops early,
  * with a figure above `bound`, once one is farther than that. Each point
- * looks only a stretch ahead of where the last one landed, so a polyline
- * doubling back reads as farther than it is, never nearer.
+ * looks forward from where the last one landed. Unevenly spaced samples
+ * can skip any number of edges.
  */
 function worstFromPolyline(from: Float64Array, to: Float64Array, bound: number): number {
   const edges = to.length / 2 - 1;
-  const reach = Math.max(4, edges >> 2);
   const limit = bound * bound;
   let hint = 0, worst = 0;
   for (let i = 2; i < from.length - 2; i += 2) {
     const px = from[i], py = from[i + 1];
     let near = Infinity, at = hint;
-    for (let j = hint, end = Math.min(edges, hint + reach); j < end; j++) {
+    for (let j = hint; j < edges; j++) {
       const d = pointSegmentDistance2(px, py, to[2 * j], to[2 * j + 1], to[2 * j + 2], to[2 * j + 3]);
       if (d < near) { near = d; at = j; }
     }

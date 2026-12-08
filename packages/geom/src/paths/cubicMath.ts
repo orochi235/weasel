@@ -34,7 +34,7 @@ export function cubicTravelAt(p0: Point, p1: Point, p2: Point, p3: Point, t: num
   const u = 1 - t;
   const along = (x: number, y: number, sign: number): Point | null => {
     const l = Math.hypot(x, y);
-    return l > eps ? { x: (sign * x) / l, y: (sign * y) / l } : null;
+    return l > (t === 0 || t === 1 ? 0 : eps) ? { x: (sign * x) / l, y: (sign * y) / l } : null;
   };
   // Each derivative up to a positive factor: B' / 3, B'' / 6, B''' / 6.
   return along(u * u * ax + 2 * u * t * bx + t * t * cx, u * u * ay + 2 * u * t * by + t * t * cy, 1)

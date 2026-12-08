@@ -85,10 +85,10 @@ describe("synthVoices: 'worklet'", () => {
     await run(25);
     expect(engine.activeVoices()).toBe(1);
     expect(posted('stop')).toEqual([]);
-    await run(200);
+    await run(75);
     expect(engine.activeVoices()).toBe(1);
-    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: 0 }]);
-    expect(first.isPlaying()).toBe(false);
+    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: 0.2 }]);
+    expect(first.isPlaying()).toBe(true);
   });
 
   it('sends pan, position and gain as events', async () => {

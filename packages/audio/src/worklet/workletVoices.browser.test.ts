@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AudioEngine } from '../createAudioEngine';
 import type { VoiceHandle } from '../types';
 import { renderEngineStereo } from '@weasel-js/audio/testing/renderEngine';
-import { rmsEnvelope } from '@weasel-js/audio/testing/spectrum';
+import { bandPower, powerSpectrum, rmsEnvelope } from '@weasel-js/audio/testing/spectrum';
 
 // A worklet voice has to sound as a node voice does through the whole engine:
 // level, pan, position, a gain ramp, a fade, a steal. Each scenario renders
@@ -70,13 +70,16 @@ describe('a worklet voice against a node voice, through the engine', () => {
     }, undefined, { at: 0.1, run: () => v.stop(80) }));
   });
 
-  it('matches a steal: the second voice cuts the first', async () => {
+  it('keeps the first voice sounding until the second starts', async () => {
     const r = await both(0.3, (e) => {
       e.playNote({ pitch: 440 });
       e.playNote({ pitch: 660, when: 50, duration: 150 });
     }, 1);
     expectSame(r);
-    const early = rmsEnvelope(r.worklet[0].subarray(0, Math.round(0.05 * RATE)), WINDOW);
-    expect(Math.max(...early)).toBe(0);
+    const handoff = Math.round(0.05 * RATE);
+    const early = powerSpectrum(r.worklet[0].subarray(0, handoff), RATE);
+    const late = powerSpectrum(r.worklet[0].subarray(handoff), RATE);
+    expect(bandPower(early, 400, 480)).toBeGreaterThan(10 * bandPower(early, 620, 700));
+    expect(bandPower(late, 620, 700)).toBeGreaterThan(10 * bandPower(late, 400, 480));
   });
 });

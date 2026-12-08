@@ -56,7 +56,8 @@ export function prefReadSelectors(leaves: ReadonlyMap<string, PrefLeaf>): Map<st
 
 /** The selectors `schema` admits: no pref of it, their options named by the app. */
 export function admittedSelectors(schema: PrefGroup): Set<string> {
-  return new Set(schema.admits ?? []);
+  const leaves = prefLeaves(schema);
+  return new Set((schema.admits ?? []).filter((path) => !leaves.has(path)));
 }
 
 const notAdmitted = (path: string, admitted: ReadonlySet<string>): string =>
@@ -94,7 +95,7 @@ export function checkPrefScopes(schema: PrefGroup): PrefScopeProblem[] {
   const leaves = prefLeaves(schema);
   const admitted = admittedSelectors(schema);
   const out: PrefScopeProblem[] = [];
-  for (const path of admitted) {
+  for (const path of new Set(schema.admits ?? [])) {
     if (leaves.has(path)) out.push({ code: 'admits', at: '', path, problem: `the schema admits "${path}", which is a pref` });
   }
   for (const [at, leaf] of leaves) {

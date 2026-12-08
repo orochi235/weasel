@@ -1,3 +1,4 @@
+import { clampCaptureDpr } from '../../vite/capture/payload';
 import type { LabMode } from '@weasel-js/labkit';
 import { withConfigValueAt } from '@weasel-js/labkit/config';
 import { systemColorScheme } from '@weasel-js/react';
@@ -86,6 +87,15 @@ export interface DescribeAgainst {
   pixels?: boolean;
 }
 
+function describeArg(value: unknown): string {
+  if (value === null || typeof value !== 'object') return String(value);
+  try {
+    return JSON.stringify(value) ?? 'Unserializable value';
+  } catch {
+    return 'Unserializable value';
+  }
+}
+
 /**
  * How a lens names `c`: "Opposite mode", "Theme: Ocean", "Arg size = 3", "DPR 2×". Given what the lens renders
  * against, opposite mode says so when there is no opposite to show, and a DPR says it applies to Pixels only on a
@@ -97,8 +107,8 @@ export function describeComparison(c: ForgeComparison, declarations: GlobalDecla
     return flip && flip.to === undefined ? `Opposite mode: no opposite for '${flip.from}'` : 'Opposite mode';
   }
   const globals = Object.entries(c.globals ?? {}).map(([key, value]) => globalLabel(key, value, declarations));
-  const args = Object.entries(c.args ?? {}).map(([path, value]) => `Arg ${path} = ${String(value)}`);
-  const dpr = c.dpr ? [`DPR ${c.dpr}×${against?.pixels === false ? ' (Pixels only)' : ''}`] : [];
+  const args = Object.entries(c.args ?? {}).map(([path, value]) => `Arg ${path} = ${describeArg(value)}`);
+  const dpr = c.dpr != null ? [`DPR ${clampCaptureDpr(c.dpr)}×${against?.pixels === false ? ' (Pixels only)' : ''}`] : [];
   return [...globals, ...args, ...dpr].join(', ') || 'As it is';
 }
 
