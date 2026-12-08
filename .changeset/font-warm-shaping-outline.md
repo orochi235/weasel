@@ -2,6 +2,6 @@
 '@weasel-js/font': patch
 ---
 
-`warmFonts` given a weight an atlas face of another weight draws waits on that face's outline, which shapes the text, rather than on the outline registered for the weight asked for.
+`warmFonts` waits on the outline of the atlas face that draws a weight, which shapes its text, not the weight asked for.
 
 <!-- entry: fix -->
