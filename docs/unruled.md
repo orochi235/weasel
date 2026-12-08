@@ -1287,7 +1287,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   search it extends still finds a row: a letter extends it before access letters are read, and `+`, `=` and `-` are
   typed rather than stepping a number row, so "bo" reaches "Bold" past an "Open" whose access letter is `o`. A key
   that would leave the search finding nothing goes on as with no search, so a space there chooses.
-- Open (2026-11-11): `matchQuery` and typeahead lowercase rather than case-fold, so `STRASSE` does not find `Straße`.
+- 2026-12-07 (the fixer's call, scour fix 380): `foldText`, and so `matchQuery`, typeahead and menu access letters,
+  folds a letter whose capital is several letters to those letters, so `STRASSE` finds `Straße` and `fi` finds `ﬁ`.
+  Other letters lowercase as before, so the dotless `ı` stays apart from `i`.
 - Open (2026-11-11): `holderOf` and `outermost` never return on a `parentOf` whose parents loop without reaching a
   selected id.
 - Open (2026-11-11): a range whose `between` lists an id twice selects it twice; a selection store holds it once.

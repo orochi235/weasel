@@ -23,15 +23,21 @@ export function matchQuery(query: string, entry: Findable): QueryMatch | null {
   const q = foldText(query.trim());
   if (q === '') return BY_TEXT;
   if (entry.text.some((t) => t !== undefined && foldText(t).includes(q))) return BY_TEXT;
-  const tag = entry.tags?.find((t) => foldText(t).includes(q));
+  const tag = entry.tags?.find((t) => typeof t === 'string' && foldText(t).includes(q));
   return tag === undefined ? null : { by: 'tag', tag };
 }
 
-/** `s` as text is searched: lowercased and composed, with final sigma folded to `σ`, the one letter `toLowerCase`
- *  spells by its place in a word, so a text holding the query exactly could otherwise miss it. Composing reads `é`
- *  and `e` + U+0301 alike. */
+/** `s` as text is searched: case-folded and composed. A letter whose capital is several letters folds to those
+ *  letters lowercased, so `ß` reads as `ss` and `ﬁ` as `fi`; final sigma folds to `σ`, the one letter `toLowerCase`
+ *  spells by its place in a word. Composing reads `é` and `e` + U+0301 alike. */
 export function foldText(s: string): string {
-  return s.toLowerCase().normalize('NFC').replaceAll('ς', 'σ');
+  return s.toLowerCase().replace(/[^\0-\x7f]/gu, expand).normalize('NFC').replaceAll('ς', 'σ');
+}
+
+/** `c` as the letters its capital spells, lowercased, where that capital is more than one letter. */
+function expand(c: string): string {
+  const upper = c.toUpperCase();
+  return upper.length > c.length ? upper.toLowerCase() : c;
 }
 
 /** Whether `tags` holds `tag` exactly: the test for gathering every entry

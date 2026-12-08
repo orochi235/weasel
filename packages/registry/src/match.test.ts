@@ -15,6 +15,11 @@ describe('matchQuery', () => {
     expect(matchQuery('union', { text: ['Union'], tags: ['union-like'] })).toEqual({ by: 'text' });
   });
 
+  it('case-folds a letter whose capital is two letters', () => {
+    expect(matchQuery('STRASSE', { text: ['Straße'] })).toEqual({ by: 'text' });
+    expect(matchQuery('straße', { text: ['STRASSE'] })).toEqual({ by: 'text' });
+  });
+
   it('is null when nothing matches', () => {
     expect(matchQuery('zzz', { text: ['Union'], tags: ['boolean'] })).toBeNull();
   });
