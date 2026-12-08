@@ -261,17 +261,26 @@ function useKeepOpeningRelease(triggerRef: RefObject<HTMLButtonElement | null>, 
 /** The trigger's press, held until its pointer lifts, and the `onPointerDown` that records it. */
 export function useTriggerPress(): [RefObject<Press | null>, (e: ReactPointerEvent) => void] {
   const pressRef = useRef<Press | null>(null);
+  // Takes the listeners of the press still held off the window, when another press starts or the trigger unmounts.
+  const release = useRef<(() => void) | null>(null);
+  useEffect(() => () => release.current?.(), []);
   const onPress = useCallback((e: ReactPointerEvent) => {
+    release.current?.();
     const press = { x: e.clientX, y: e.clientY, at: performance.now(), pointerId: e.pointerId, pointerType: e.pointerType };
     pressRef.current = press;
     const view = e.currentTarget.ownerDocument.defaultView;
     // On the window, so it hears the lift after every listener on the document has.
     const lifted = (up: PointerEvent) => {
       if (up.pointerId !== press.pointerId) return;
-      view?.removeEventListener('pointerup', lifted);
-      view?.removeEventListener('pointercancel', lifted);
+      release.current?.();
       if (pressRef.current === press) pressRef.current = null;
     };
+    const stop = () => {
+      view?.removeEventListener('pointerup', lifted);
+      view?.removeEventListener('pointercancel', lifted);
+      if (release.current === stop) release.current = null;
+    };
+    release.current = stop;
     view?.addEventListener('pointerup', lifted);
     view?.addEventListener('pointercancel', lifted);
   }, []);
