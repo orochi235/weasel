@@ -207,4 +207,12 @@ describe('mesh handles along a seam', () => {
     const far = (p: MeshPatch): MeshPatch => ({ ...p, points: p.points.map((q) => ({ x: q.x * 0.5 + 1e9, y: q.y * 0.5 })) });
     expect(meshHandles(mesh(far(square(0)), far(square(1))))).toHaveLength(meshHandles(mesh(square(0), square(1))).length);
   });
+
+  it("carries a corner's controls by the step from where the mesh has it when a handle is reused", () => {
+    const m = mesh(square());
+    const corner = handleAt(meshHandles(m), 'corner', 0, 0);
+    const once = moveMeshHandle(m, corner, { x: 10, y: 0 });
+    const twice = moveMeshHandle(once, corner, { x: 11, y: 0 });
+    expect(twice.patches[0].points[1].x).toBeCloseTo(m.patches[0].points[1].x + 11, 12);
+  });
 });

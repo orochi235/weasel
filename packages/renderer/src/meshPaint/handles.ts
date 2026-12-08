@@ -121,25 +121,28 @@ function carriedBy(patch: MeshPatch, corner: number): number[] {
 export function moveMeshHandle(
   mesh: MeshGradientPaint, handle: MeshHandle, to: MeshPoint,
 ): MeshGradientPaint {
-  const dx = to.x - handle.at.x;
-  const dy = to.y - handle.at.y;
+  const patches = patchesOf(mesh);
   const placed = new Map<string, MeshPoint>();
   for (const { patch, index } of handle.refs) {
     placed.set(`${patch}:${index}`, to);
   }
   if (handle.kind === 'corner') {
     for (const { patch, index } of handle.refs) {
-      for (const carried of carriedBy(mesh.patches[patch], index)) {
+      // Measured from the corner as `mesh` has it, not `handle.at`: a handle kept across moves is where it was found.
+      const points = patches[patch].points;
+      const dx = to.x - points[index].x;
+      const dy = to.y - points[index].y;
+      for (const carried of carriedBy(patches[patch], index)) {
         const key = `${patch}:${carried}`;
         if (placed.has(key)) continue;
-        const from = mesh.patches[patch].points[carried];
+        const from = points[carried];
         placed.set(key, { x: from.x + dx, y: from.y + dy });
       }
     }
   }
   return {
     ...mesh,
-    patches: patchesOf(mesh).map((patch, p) => (isValidPatch(patch) ? {
+    patches: patches.map((patch, p) => (isValidPatch(patch) ? {
       ...patch,
       points: patch.points.map((point, i) => placed.get(`${p}:${i}`) ?? point),
     } : patch)),
