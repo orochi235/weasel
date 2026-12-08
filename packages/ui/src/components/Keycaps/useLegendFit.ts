@@ -16,12 +16,13 @@ interface Fit extends LegendPick {
  * sizes — is fitted: a key sized by its legend has no room of its own to fit,
  * so it prints its first spelling at the bank's scale. Outside a scale stage
  * nothing is measured. A legend written on two lines prints on two lines
- * whether or not it is measured.
+ * whether or not it is measured. `look` names whatever sets the legend's type,
+ * so a change to it measures the key again though its box stays the same.
  */
 export function useLegendFit(
   ref: RefObject<HTMLElement | null>,
   label: string,
-  { wrap: wrapOverride, font, fixed }: { wrap: boolean | undefined; font: string | undefined; fixed: boolean },
+  { wrap: wrapOverride, look, fixed }: { wrap: boolean | undefined; look: string; fixed: boolean },
 ): { label: string; banked: boolean; wrapped: boolean; scale?: number } {
   const scale = useFitScale();
   const bank = useContext(KeyBankContext);
@@ -40,7 +41,7 @@ export function useLegendFit(
       same: samePick,
     });
     return () => scale.leave(id);
-  }, [ref, scale, id, label, wrap, spellings, font, fixed]);
+  }, [ref, scale, id, label, wrap, spellings, look, fixed]);
 
   const banked = !!scale;
   if (!scale || !fixed || !fit || fit.for !== label) return { label, banked, wrapped: label.includes('\n') };

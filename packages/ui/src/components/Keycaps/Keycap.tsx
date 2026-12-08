@@ -73,7 +73,8 @@ export function KeyCap({ label, inverted = false, variant = 'default', className
   const ref = useRef<HTMLElement>(null);
   const kind = inferKeycapKind(label);
   const sized = style?.width !== undefined;
-  const fit = useLegendFit(ref, label, { wrap, font, fixed: fixed ?? (sized || kind === 'square') });
+  const look = [font, className, style?.fontFamily, style?.fontSize, style?.fontWeight, style?.fontStyle, style?.letterSpacing].join('|');
+  const fit = useLegendFit(ref, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
   const fitted = fit.scale === undefined ? style : ({ ...style, '--key-legend-scale': String(fit.scale) } as CSSProperties);
   const resolvedStyle = font ? { ...fitted, fontFamily: font } : fitted;
   const glyph = getOwn(LEGEND_ICONS, fit.label);
