@@ -2,8 +2,8 @@ import { copyText } from '@weasel-js/react';
 import { Badge, lookProps } from '@weasel-js/ui/components/Badge';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
-import { useRef, useState } from 'react';
-import type { ComposeConfig } from './composeConfig';
+import { useMemo, useRef, useState } from 'react';
+import { type ComposeConfig, composedShapeProps } from './composeConfig';
 import { LAB_PRESETS, presetShape } from './presets';
 import { composeSnippet } from './snippet';
 import s from './Compose.module.css';
@@ -35,6 +35,8 @@ export function PresetsPanel({ config, setConfig }: { config: ComposeConfig; set
     });
   };
   const status = copy?.text === snippet ? copy.status : null;
+  // Each thumbnail draws the shape its press loads, through the stage's own pathway.
+  const thumbnails = useMemo(() => LAB_PRESETS.map((preset) => ({ preset, shape: presetShape(preset) })), []);
   return (
     <PropertyPanel title="Presets" actions={<Button variant="ghost" size="sm" onClick={press}>Copy JSX</Button>}>
       {snippet !== null && (
@@ -45,13 +47,11 @@ export function PresetsPanel({ config, setConfig }: { config: ComposeConfig; set
         </>
       )}
       <ul className={s.presets}>
-        {LAB_PRESETS.map((preset) => (
+        {thumbnails.map(({ preset, shape }) => (
           <li key={preset.name} className={s.preset}>
             <Button variant="ghost" aria-label={`Load ${preset.name}`} onClick={() => setConfig('shape', presetShape(preset))}>
               <Badge
-                base={preset.base}
-                baseParams={preset.baseParams as never}
-                effects={preset.effects as never}
+                {...composedShapeProps(shape)}
                 {...lookProps(look.look, look.tint)}
                 variant={look.variant}
                 bloat={look.bloat}

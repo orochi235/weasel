@@ -4,7 +4,7 @@ import {
   BADGE_BASES, BADGE_LOOKS, type BadgeBase, type BadgeLook, type BadgeVariant,
 } from '@weasel-js/ui/components/Badge';
 import { baseParams, SPLINE_CURVE, SPLINE_CURVE_DEFAULTS, type SplineCurve } from '../baseParams';
-import type { LabEffect } from '../effects';
+import { effectSpecs, type LabEffect } from '../effects';
 import { badgeParams, type Params } from '../params';
 import { effectsRenderer } from './EffectsRow';
 import { splineRenderer } from './SplineRow';
@@ -94,6 +94,11 @@ export function composedBaseParams(shape: Pick<ComposeShape, 'base' | 'params'>)
   const { [SPLINE_CURVE]: curve, ...rest } = shape.params[shape.base] ?? {};
   const flat = curve && typeof curve === 'object' ? { ...rest, ...(curve as SplineCurve) } : rest;
   return badgeParams(BASE_PARAMS[shape.base], flat);
+}
+
+/** The `<Badge>` props that draw `shape`: its base, that base's params, and the effects that are on. */
+export function composedShapeProps(shape: ComposeShape) {
+  return { base: shape.base, baseParams: composedBaseParams(shape) as never, effects: effectSpecs(shape.effects) };
 }
 
 /** The padding as `<Badge padding>` takes it, a linked axis drawing its leading side on both. */
