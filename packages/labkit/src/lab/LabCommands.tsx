@@ -1,7 +1,7 @@
 import { ActionDisabledReason, useCommand } from '@weasel-js/core';
 import { formatShortcut } from '@weasel-js/gestures';
-import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
 import type { MenuItemEntry } from '@weasel-js/menu';
+import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';
 import {
   type LabChromeContext,
   type LabContribution,
