@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { polygonFromPoints, withCorner, type PolygonPath } from '@weasel-js/geom';
-import { filletControlsParams, filletControlsState } from './filletControls';
+import { prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { FILLET_CONTROLS, filletControlsParams, filletControlsState } from './filletControls';
 
 const square = (): PolygonPath =>
   polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]);
@@ -29,6 +30,20 @@ describe('filletControlsState', () => {
   it('counts no corners for no selection, and shows a sharp corner with no shape', () => {
     expect(filletControlsState(path(), new Set()).values.count).toBe(0);
     expect(filletControlsState(path(), new Set([3])).values).toEqual({ count: 1, shape: 'none', radius: 0 });
+  });
+
+  it('shows a sharp corner with no curvature, rather than the slider at round', () => {
+    expect(prefValueOrDefault(FILLET_CONTROLS.children.k as PrefLeaf, undefined)).toBeUndefined();
+  });
+
+  it('marks corners mixed that differ only past the ends of the slider or below its precision', () => {
+    const p = withCorner(withCorner(square(), 1, { shape: 5, radius: 10.001 }), 3, { shape: 6, radius: 10.004 });
+    expect(filletControlsState(p, new Set([1, 3])).mixed).toEqual(new Set(['k', 'radius']));
+  });
+
+  it('shows the radius a corner draws, not the one it asks', () => {
+    const p = withCorner(withCorner(square(), 0, { shape: 'round', radius: 80 }), 1, { shape: 'round', radius: 80 });
+    expect(filletControlsState(p, new Set([0])).values.radius).toBe(50);
   });
 
   it('pins square and notch to the ends of the parameter slider', () => {
