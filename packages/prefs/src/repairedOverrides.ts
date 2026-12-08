@@ -14,16 +14,21 @@ const repaired = (leaf: PrefLeaf, overrides: PrefOverrides | undefined, validato
     ? overrides
     : Object.fromEntries(Object.entries(overrides).map(([option, value]) => [option, repairPrefValue(leaf, value, validators)]));
 
-const lookupsFor = createPart((validators: Validators) => createPart((leaf: PrefLeaf): PrefOverridesLookup | undefined => {
+const lookupsFor = createPart((validators: Validators) => createPart((leaf: PrefLeaf): PrefOverridesLookup => {
   const base = prefOverridesLookup(leaf);
-  const read = new Map<string, PrefOverrides | undefined>();
-  return base && ((selector: string): PrefOverrides | undefined => {
-    if (!read.has(selector)) read.set(selector, repaired(leaf, base(selector), validators));
-    return read.get(selector);
-  });
+  // Each selector's list as last read, so a list the pref is given later is repaired afresh.
+  const read = new Map<string, { from: PrefOverrides | undefined; to: PrefOverrides | undefined }>();
+  return (selector: string): PrefOverrides | undefined => {
+    const from = base(selector);
+    const seen = read.get(selector);
+    if (seen && seen.from === from) return seen.to;
+    const to = repaired(leaf, from, validators);
+    read.set(selector, { from, to });
+    return to;
+  };
 }));
 
 /** {@link prefOverridesLookup} for `leaf`, each proposed value repaired against it and `validators`. */
-export function repairedOverridesOf(leaf: PrefLeaf, validators: Validators = NONE): PrefOverridesLookup | undefined {
+export function repairedOverridesOf(leaf: PrefLeaf, validators: Validators = NONE): PrefOverridesLookup {
   return lookupsFor(validators)(leaf);
 }
