@@ -32,6 +32,9 @@ interface Held {
   /** Where the anchor sat before the edit: its subpath and its index there. */
   sub?: number;
   idx?: number;
+  /** On a closed subpath's first anchor: the point its closing curve ended on, a second
+   *  point at the same place that per-anchor arrays count as an anchor of its own. */
+  closing?: number;
 }
 
 const at = (x: number): Point => ({ x, y: x });
@@ -39,22 +42,39 @@ const keyOf = (p: Point): string => `${p.x},${p.y}`;
 
 /**
  * Which point of `path` each anchor of `set` was decoded from. `pathToAnchors` runs again
- * over a path whose every point holds its own index, so the two walks cannot disagree; it runs
- * without elevating quadratics, so both handles of one read its control point's index.
+ * over a path whose every point holds its own index plus one, so the two walks cannot
+ * disagree; it runs without elevating quadratics, so both handles of one read its control
+ * point's index. An anchor no command stores, where a drawing command opens a subpath
+ * without an `M`, reads the pen's place: 0 before the first command, or a point an earlier
+ * anchor holds after a `Z`. Its `point` is -1.
  */
 function heldBy(path: PolygonPath, set: AnchorSet): Held[][] {
   const coords = new Float32Array(path.coords.length);
-  for (let i = 0; i < coords.length; i++) coords[i] = i >> 1;
+  for (let i = 0; i < coords.length; i++) coords[i] = (i >> 1) + 1;
   const { origin: _indicesHaveNone, ...bare } = path;
   const indexed = decodeAnchors({ ...bare, coords }, false).anchors;
+  const claimed = new Set<number>();
+  const pointOf = (h: Point | undefined) => (h ? h.x - 1 : undefined);
   return indexed.map((sub, s) => {
     // No two index points coincide, so a closing curve the real walk folded is unfolded here.
-    if (sub.length === set.anchors[s].length + 1) sub[0].inHandle = sub.pop()!.inHandle;
-    return sub.map((a, i) => ({ point: a.x, in: a.inHandle?.x, out: a.outHandle?.x, sub: s, idx: i }));
+    let closing: number | undefined;
+    if (sub.length === set.anchors[s].length + 1) {
+      const last = sub.pop()!;
+      sub[0].inHandle = last.inHandle;
+      closing = last.x - 1;
+    }
+    return sub.map((a, i) => {
+      const point = a.x - 1;
+      const stored = point >= 0 && !claimed.has(point);
+      claimed.add(point);
+      const held: Held = { point: stored ? point : -1, in: pointOf(a.inHandle), out: pointOf(a.outHandle), sub: s, idx: i };
+      return i === 0 && closing !== undefined ? { ...held, closing } : held;
+    });
   });
 }
 
-/** For each anchor of `path`, by flat index, the index of the point that holds it. */
+/** For each anchor of `path`, by flat index, the index of the point that holds it, or -1
+ *  for an anchor no command stores. */
 export function anchorPointIndices(path: PolygonPath): number[] {
   return heldBy(path, pathToAnchors(path)).flat().map((held) => held.point);
 }
@@ -143,11 +163,14 @@ function runsBackward(
 }
 
 /** What an anchor the edit put exactly where one was holds: that anchor's point, and each
- *  handle that is where one of its handles was. */
-function copied(anchor: PenAnchor, byPlace: ReadonlyMap<string, Held>): Held | undefined {
-  const was = byPlace.get(keyOf(anchor));
+ *  handle that is where one of its handles was. `byPlace` files each place under its old
+ *  subpath (`<sub>|<place>`) and, first anchor there winning, under the place alone; one in
+ *  subpath `sub` is looked up there first. */
+function copied(anchor: PenAnchor, byPlace: ReadonlyMap<string, Held>, sub: number | undefined): Held | undefined {
+  const scope = sub !== undefined && byPlace.has(`${sub}|${keyOf(anchor)}`) ? `${sub}|` : '';
+  const was = byPlace.get(scope + keyOf(anchor));
   if (!was) return undefined;
-  const handle = (h: Point | undefined) => (h ? byPlace.get(`${keyOf(anchor)}:${keyOf(h)}`)?.point : undefined);
+  const handle = (h: Point | undefined) => (h ? byPlace.get(`${scope}${keyOf(anchor)}:${keyOf(h)}`)?.point : undefined);
   return { ...was, in: handle(anchor.inHandle), out: handle(anchor.outHandle) };
 }
 
@@ -186,15 +209,19 @@ export function editAnchorSetTracked(
   const heldAt = new Map<number, Held>();
   for (const [s, sub] of heldBy(path, set).entries()) sub.forEach((held, i) => {
     const anchor = set.anchors[s][i];
-    heldAt.set(held.point, held);
-    byAnchor.set(anchor, held);
     if (anchor.inHandle && held.in !== undefined) byHandle.set(anchor.inHandle, held.in);
     if (anchor.outHandle && held.out !== undefined) byHandle.set(anchor.outHandle, held.out);
-    if (byPlace.has(keyOf(anchor))) return;
-    // Handles are filed under where they are, for an anchor that comes back as a copy.
-    if (anchor.inHandle) byPlace.set(`${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { point: held.in! });
-    if (anchor.outHandle) byPlace.set(`${keyOf(anchor)}:${keyOf(anchor.outHandle)}`, { point: held.out! });
-    byPlace.set(keyOf(anchor), { point: held.point, sub: held.sub, idx: held.idx });
+    // An anchor no point stores is one the edit makes, written as a blend of its neighbors.
+    if (held.point < 0) return;
+    heldAt.set(held.point, held);
+    byAnchor.set(anchor, held);
+    for (const scope of [`${s}|`, '']) {
+      if (byPlace.has(scope + keyOf(anchor))) continue;
+      // Handles are filed under where they are, for an anchor that comes back as a copy.
+      if (anchor.inHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.inHandle)}`, { point: held.in! });
+      if (anchor.outHandle) byPlace.set(`${scope}${keyOf(anchor)}:${keyOf(anchor.outHandle)}`, { point: held.out! });
+      byPlace.set(scope + keyOf(anchor), { point: held.point, sub: held.sub, idx: held.idx, closing: held.closing });
+    }
   });
 
   const before = { lengths: set.anchors.map((sub) => sub.length), closed: [...set.closed] };
@@ -203,7 +230,9 @@ export function editAnchorSetTracked(
   const held: (Held | undefined)[] = [];
   const own: (PointOrigin | null)[] = [];
   set.anchors.forEach((sub, s) => {
-    const subHeld = sub.map((a) => byAnchor.get(a) ?? copied(a, byPlace));
+    // A copy resolves within the old subpath the rest of its new one came from, where subpaths share a place.
+    const from = sub.map((a) => byAnchor.get(a)?.sub).find((was) => was !== undefined);
+    const subHeld = sub.map((a) => byAnchor.get(a) ?? copied(a, byPlace, from));
     const swapped = sub.map((a, i) => handlesSwapped(a, subHeld[i], heldAt, byHandle));
     const flipped = runsBackward(subHeld, set.closed[s], before, swapped);
     sub.forEach((_, i) => {
@@ -216,10 +245,19 @@ export function editAnchorSetTracked(
 
   const flat = set.anchors.flat();
   const handleOf = (h: Point | undefined, side: number | undefined) => (h && byHandle.get(h)) ?? side;
+  const written = new Set<number>();
   const origins = Array.from(writtenFrom(set).filter((_, i) => i % 2 === 0), (code) => {
     const anchor = Math.floor(code / 3);
-    const handle = code % 3 === 1 ? handleOf(flat[anchor].inHandle, held[anchor]?.in)
-      : code % 3 === 2 ? handleOf(flat[anchor].outHandle, held[anchor]?.out) : undefined;
+    if (code % 3 === 0) {
+      // An anchor's point written a second time ends its subpath's closing curve.
+      const closing = written.has(anchor) ? held[anchor]?.closing : undefined;
+      written.add(anchor);
+      const o = own[anchor];
+      return closing === undefined ? o : { a: closing, b: closing, t: 0, ...(o?.reversed ? { reversed: true as const } : {}) };
+    }
+    const handle = code % 3 === 1
+      ? handleOf(flat[anchor].inHandle, held[anchor]?.in)
+      : handleOf(flat[anchor].outHandle, held[anchor]?.out);
     return handle === undefined ? own[anchor] : { a: handle, b: handle, t: 0 };
   });
   return { path: anchorsToPath(set.anchors, set.closed, path), origins };

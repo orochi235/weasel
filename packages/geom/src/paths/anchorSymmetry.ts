@@ -1,8 +1,9 @@
-import { transformPoint, type Affine } from '../affine';
-import { anchorAt, anchorCount, flatAnchorIndex, translateAnchorBy, type AnchorSet } from './anchorEdits';
-import { isAnchorSmooth, type PenAnchor } from './anchors';
+import type { Affine } from '../affine';
+import { anchorAt, flatAnchorIndex, translateAnchorBy, type AnchorSet } from './anchorEdits';
+import { isAnchorSmooth } from './anchors';
 import { bendSegment, type BendGrip } from './bendSegment';
 import type { Point } from './cubicMath';
+import { image, nextFlat, pairAnchors } from './symmetryPairing';
 
 type Side = 'in' | 'out';
 
@@ -19,77 +20,16 @@ export interface AnchorSymmetry {
   readonly flips: readonly boolean[];
 }
 
-function near(a: Point | undefined, b: Point | undefined, tol: number): boolean {
-  if (!a || !b) return a === b;
-  return Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol;
-}
-
-function image(m: Affine, p: Point): Point;
-function image(m: Affine, p: Point | undefined): Point | undefined;
-function image(m: Affine, p: Point | undefined): Point | undefined {
-  if (!p) return undefined;
-  const [x, y] = transformPoint(m, p.x, p.y);
-  return { x, y };
-}
-
-function linear(m: Affine, d: Point): Point {
-  return { x: m[0] * d.x + m[2] * d.y, y: m[1] * d.x + m[3] * d.y };
-}
-
-/** How `a` lands on `b` under `m`: `false` with the handles side for side,
- *  `true` with them swapped, `null` when it is not `b`'s image. Side for side
- *  is tried first, so an anchor with no handles is never a flip. */
-function landing(m: Affine, a: PenAnchor, b: PenAnchor, tol: number): boolean | null {
-  if (!near(image(m, a), b, tol)) return null;
-  const i = image(m, a.inHandle);
-  const o = image(m, a.outHandle);
-  if (near(i, b.inHandle, tol) && near(o, b.outHandle, tol)) return false;
-  if (near(i, b.outHandle, tol) && near(o, b.inHandle, tol)) return true;
-  return null;
-}
-
 /**
  * The pairing that makes `set` its own image under `m`, or `null` when it is
- * not one: every anchor, handles included, must land on a distinct anchor
- * within `tolerance` on each axis, and every segment on a segment.
+ * not one: every anchor, handles and corner included, must land on a distinct
+ * anchor within `tolerance` on each axis, and every segment on a segment. An
+ * anchor's flip is how its segments land: the other way along their images
+ * means its handles land swapped.
  */
 export function anchorSymmetry(set: AnchorSet, m: Affine, tolerance = 1e-6): AnchorSymmetry | null {
-  const n = anchorCount(set);
-  const partners: number[] = [];
-  const flips: boolean[] = [];
-  const taken = new Set<number>();
-  for (let i = 0; i < n; i++) {
-    const a = anchorAt(set, i)!;
-    let found = -1;
-    let flip = false;
-    for (let j = 0; j < n && found < 0; j++) {
-      if (taken.has(j)) continue;
-      const how = landing(m, a, anchorAt(set, j)!, tolerance);
-      if (how === null) continue;
-      found = j;
-      flip = how;
-    }
-    if (found < 0) return null;
-    taken.add(found);
-    partners.push(found);
-    flips.push(flip);
-  }
-  return segmentsLand(set, m, partners, tolerance) ? { m, partners, flips } : null;
-}
-
-/** Whether every segment of `set` lands on a segment, either way along it, with its controls on that one's. */
-function segmentsLand(set: AnchorSet, m: Affine, partners: readonly number[], tol: number): boolean {
-  for (let i = 0; i < partners.length; i++) {
-    const n = nextFlat(set, i);
-    if (n < 0) continue;
-    const a = anchorAt(set, i)!, b = anchorAt(set, n)!;
-    const pa = anchorAt(set, partners[i])!, pb = anchorAt(set, partners[n])!;
-    const out = image(m, a.outHandle), into = image(m, b.inHandle);
-    const forward = nextFlat(set, partners[i]) === partners[n] && near(out, pa.outHandle, tol) && near(into, pb.inHandle, tol);
-    const backward = nextFlat(set, partners[n]) === partners[i] && near(out, pa.inHandle, tol) && near(into, pb.outHandle, tol);
-    if (!forward && !backward) return false;
-  }
-  return true;
+  const pairing = pairAnchors(set, m, tolerance);
+  return pairing ? { m, ...pairing } : null;
 }
 
 /** Every transform in `group` that `set` is its own image under, paired. */
@@ -97,6 +37,10 @@ export function anchorSymmetries(set: AnchorSet, group: readonly Affine[], toler
   return group
     .map((m) => anchorSymmetry(set, m, tolerance))
     .filter((s): s is AnchorSymmetry => s !== null);
+}
+
+function linear(m: Affine, d: Point): Point {
+  return { x: m[0] * d.x + m[2] * d.y, y: m[1] * d.x + m[3] * d.y };
 }
 
 /**
@@ -140,7 +84,8 @@ export function translateAnchorsSymmetric(
 /**
  * `translateAnchorsSymmetric` with a delta of its own for each anchor:
  * `deltas` maps a flat index to how far that anchor moves. An anchor that is
- * itself in `deltas` moves as asked, not as another's image.
+ * itself in `deltas` moves as asked, not as another's image. Returns whether
+ * any anchor moved: a delta the symmetries project to nothing moves none.
  */
 export function translateEachSymmetric(
   set: AnchorSet,
@@ -158,23 +103,26 @@ export function translateEachSymmetric(
     }
   }
   let changed = false;
-  for (const [flat, d] of moves) changed = translateAnchorBy(set, flat, d.x, d.y) || changed;
+  for (const [flat, d] of moves) {
+    if (d.x !== 0 || d.y !== 0) changed = translateAnchorBy(set, flat, d.x, d.y) || changed;
+  }
   return changed;
 }
 
 const other = (side: Side): Side => (side === 'in' ? 'out' : 'in');
 
+/** One handle to move, as {@link moveHandlesSymmetric} takes it: `side` of the anchor at `flat`, to `(x, y)`. */
+export interface HandleMove {
+  flat: number;
+  side: Side;
+  x: number;
+  y: number;
+}
+
 /**
  * Move one handle to `(toX, toY)` and every image of it under `syms` to the
  * image of that point, so a path that was its own image under each of them
- * still is. A handle a transform maps onto itself keeps to where that
- * transform allows; one mapped onto its own anchor's opposite handle drives
- * that handle.
- *
- * Otherwise a smooth anchor keeps the opposite handle opposite, as
- * `moveHandleTo` does, unless `breakSmoothness`, and that handle's images
- * follow it. Every handle is written once, from its target, so no anchor
- * re-aims a handle another image already placed.
+ * still is: {@link moveHandlesSymmetric} with one move.
  */
 export function moveHandleSymmetric(
   set: AnchorSet,
@@ -185,26 +133,53 @@ export function moveHandleSymmetric(
   breakSmoothness: boolean,
   syms: readonly AnchorSymmetry[],
 ): boolean {
-  const a = anchorAt(set, flat);
-  if (!a || !(side === 'in' ? a.inHandle : a.outHandle)) return false;
-  const sideUnder = (s: AnchorSymmetry, sd: Side): Side => (s.flips[flat] ? other(sd) : sd);
-  const fixesHandle = (s: AnchorSymmetry) => s.partners[flat] === flat && sideUnder(s, side) === side;
-  const to = averaged({ x: toX, y: toY }, syms, fixesHandle, image);
+  return moveHandlesSymmetric(set, [{ flat, side, x: toX, y: toY }], breakSmoothness, syms);
+}
 
+/**
+ * Move each handle in `moves` to its point and every image of it under `syms`
+ * to the image of that point, all in one pass, so a path that was its own
+ * image under each of them still is. A handle a transform maps onto itself
+ * keeps to where that transform allows; one mapped onto its own anchor's
+ * opposite handle drives that handle.
+ *
+ * Otherwise a smooth anchor keeps the opposite handle opposite, as
+ * `moveHandleTo` does, unless `breakSmoothness`, and that handle's images
+ * follow it. Every handle is written once, from its target: a handle in
+ * `moves` goes where it is sent, and images fill only the handles not in
+ * `moves`, so the result does not depend on their order. A move naming a
+ * handle its anchor lacks is skipped. Returns whether any move was made.
+ */
+export function moveHandlesSymmetric(
+  set: AnchorSet,
+  moves: readonly HandleMove[],
+  breakSmoothness: boolean,
+  syms: readonly AnchorSymmetry[],
+): boolean {
+  const sideUnder = (s: AnchorSymmetry, flat: number, sd: Side): Side => (s.flips[flat] ? other(sd) : sd);
   const targets = new Map<string, { flat: number; side: Side; to: Point }>();
   const put = (f: number, sd: Side, p: Point): void => {
     const key = `${f}:${sd}`;
     if (!targets.has(key)) targets.set(key, { flat: f, side: sd, to: p });
   };
-  put(flat, side, to);
-  for (const s of syms) put(s.partners[flat], sideUnder(s, side), image(s.m, to));
-
-  const opposite = side === 'in' ? a.outHandle : a.inHandle;
-  const drivenBySymmetry = targets.has(`${flat}:${other(side)}`);
-  if (!drivenBySymmetry && !breakSmoothness && opposite && isAnchorSmooth(a)) {
+  const own = moves.flatMap(({ flat, side, x, y }) => {
+    const a = anchorAt(set, flat);
+    if (!a || !(side === 'in' ? a.inHandle : a.outHandle)) return [];
+    const fixesHandle = (s: AnchorSymmetry) => s.partners[flat] === flat && sideUnder(s, flat, side) === side;
+    const to = averaged({ x, y }, syms, fixesHandle, image);
+    put(flat, side, to);
+    return [{ a, flat, side, to }];
+  });
+  if (own.length === 0) return false;
+  for (const { flat, side, to } of own) {
+    for (const s of syms) put(s.partners[flat], sideUnder(s, flat, side), image(s.m, to));
+  }
+  for (const { a, flat, side, to } of own) {
+    const opposite = side === 'in' ? a.outHandle : a.inHandle;
+    if (targets.has(`${flat}:${other(side)}`) || breakSmoothness || !opposite || !isAnchorSmooth(a)) continue;
     const opp = { x: 2 * a.x - to.x, y: 2 * a.y - to.y };
     put(flat, other(side), opp);
-    for (const s of syms) put(s.partners[flat], sideUnder(s, other(side)), image(s.m, opp));
+    for (const s of syms) put(s.partners[flat], sideUnder(s, flat, other(side)), image(s.m, opp));
   }
 
   for (const t of targets.values()) {
@@ -214,21 +189,6 @@ export function moveHandleSymmetric(
     else b.outHandle = t.to;
   }
   return true;
-}
-
-/** Flat index of the anchor after `flat` along its subpath, or -1 at an open end. */
-function nextFlat(set: AnchorSet, flat: number): number {
-  let start = 0;
-  for (let sub = 0; sub < set.anchors.length; sub++) {
-    const len = set.anchors[sub].length;
-    if (flat < start + len) {
-      const idx = flat - start + 1;
-      if (idx < len) return start + idx;
-      return set.closed[sub] ? start : -1;
-    }
-    start += len;
-  }
-  return -1;
 }
 
 /**
@@ -262,14 +222,13 @@ export function bendSegmentSymmetric(
     sum.k++;
     sums.set(key, sum);
   };
-  // A transform reverses the segment when it lands a and b with b first; a bare anchor's own pairing can't say.
-  const reverses = syms.map((s) => nextFlat(set, s.partners[ia]) !== s.partners[ib]);
+  // A transform reverses the segment where it flips its anchors: endpoint order cannot say, as on a two-anchor loop.
   for (const [flat, anchor, was] of [[ia, a, before.a], [ib, b, before.b]] as const) {
     for (const side of ['in', 'out'] as const) {
       const now = side === 'in' ? anchor.inHandle : anchor.outHandle;
       if (!now || now === was[side]) continue;
       add(flat, side, now);
-      syms.forEach((s, k) => add(s.partners[flat], reverses[k] ? other(side) : side, image(s.m, now)));
+      for (const s of syms) add(s.partners[flat], s.flips[ia] ? other(side) : side, image(s.m, now));
     }
   }
   for (const t of sums.values()) {

@@ -67,6 +67,13 @@ describe('writeAnchorField', () => {
     expect(a.inHandle!.y).toBeCloseTo(20);
   });
 
+  it('leaves both handles alone when a handle field is entered at the value it shows', () => {
+    const set = { anchors: [[{ x: 0, y: 0, inHandle: { x: 0, y: 6 }, outHandle: { x: 0, y: -3 } }, { x: 10, y: 0 }]], closed: [false] };
+    expect(writeAnchorField(set, [0], 'outLength', { to: 3 })).toBe(false);
+    expect(writeAnchorField(set, [0], 'outAngle', { by: 0 })).toBe(false);
+    expect(set.anchors[0][0]).toEqual({ x: 0, y: 0, inHandle: { x: 0, y: 6 }, outHandle: { x: 0, y: -3 } });
+  });
+
   it("leaves a corner anchor's opposite handle where it is", () => {
     const set = pathToAnchors(new PathBuilder().moveTo(0, 0).curveTo(10, 0, 40, 10, 50, 0).curveTo(70, 0, 90, 0, 100, 0).build());
     writeAnchorField(set, [1], 'outAngle', { to: 90 });
@@ -89,5 +96,34 @@ describe('writeAnchorField under a symmetry', () => {
     expect(writeAnchorField(set, [0, 1], 'outLength', { by: 5 }, [halfTurn])).toBe(true);
     expect(set.anchors[0][0].outHandle).toEqual({ x: 0, y: -10 });
     expect(set.anchors[0][1].outHandle).toEqual({ x: 20, y: 10 });
+  });
+
+  it('reports no change when the symmetry holds a typed position where it is', () => {
+    const set = { anchors: [[{ x: -10, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 5 }]], closed: [false] };
+    const mirror = anchorSymmetry(set, [-1, 0, 0, 1, 0, 0])!;
+    expect(writeAnchorField(set, [1], 'x', { to: 5 }, [mirror])).toBe(false);
+    expect(set.anchors[0][1]).toEqual({ x: 0, y: 0 });
+  });
+
+  it('sets every selected anchor to a typed position, one already there included', () => {
+    const set = { anchors: [[{ x: -10, y: 0 }, { x: 0, y: 10 }, { x: 10, y: 0 }]], closed: [false] };
+    const mirror = anchorSymmetry(set, [-1, 0, 0, 1, 0, 0])!;
+    expect(writeAnchorField(set, [0, 2], 'x', { to: 10 }, [mirror])).toBe(true);
+    expect(set.anchors[0].map((a) => a.x)).toEqual([10, 0, 10]);
+  });
+
+  it('moves each selected handle by its own entry, whatever order the selection lists them in', () => {
+    const strokes = () => ({
+      anchors: [
+        [{ x: -10, y: 10, outHandle: { x: -10, y: 5 } }, { x: -10, y: -10, inHandle: { x: -10, y: -5 } }],
+        [{ x: 10, y: 10, outHandle: { x: 10, y: 5 } }, { x: 10, y: -10, inHandle: { x: 10, y: -5 } }],
+      ],
+      closed: [false, false],
+    });
+    for (const order of [[0, 2], [2, 0]]) {
+      const set = strokes();
+      writeAnchorField(set, order, 'outX', { by: 2 }, [anchorSymmetry(set, [-1, 0, 0, 1, 0, 0])!]);
+      expect([set.anchors[0][0].outHandle, set.anchors[1][0].outHandle]).toEqual([{ x: -8, y: 5 }, { x: 12, y: 5 }]);
+    }
   });
 });

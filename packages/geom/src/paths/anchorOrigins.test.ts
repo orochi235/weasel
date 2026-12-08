@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { PATH_L } from '../commands';
 import type { PolygonPath } from '../path';
 import { PathBuilder } from './builder';
 import { deleteAnchorsAt, insertAnchorOnSegment, openSubpathAt, translateAnchorBy } from './anchorEdits';
-import { editAnchorSetTracked, remapPointValues } from './anchorOrigins';
+import { anchorPointIndices, editAnchorSetTracked, remapPointValues } from './anchorOrigins';
 import { anchorOriginsOf } from './anchorValues';
 import { reverseAnchors } from './nearestAnchor';
 
@@ -69,6 +70,12 @@ describe('editAnchorSetTracked', () => {
     expect(carried(square(), (set) => openSubpathAt(set, 2))).toEqual([2, 3, 0, 1, 2]);
   });
 
+  it('resolves the ends of a cut at a point two subpaths share to the subpath that was cut', () => {
+    const touching = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).close()
+      .moveTo(0, 0).lineTo(-10, 0).lineTo(-10, -10).close().build();
+    expect(carried(touching, (set) => openSubpathAt(set, 3))).toEqual([0, 1, 2, 3, 4, 5, 3]);
+  });
+
   it('follows a point whose quadratic segment an edit re-encodes as a cubic', () => {
     const quad = new PathBuilder().moveTo(0, 0).quadTo(5, 10, 10, 0).build();
     expect(carried(quad, (set) => translateAnchorBy(set, 0, 1, 1))).toEqual([0, 1, 1, 2]);
@@ -94,8 +101,18 @@ describe('editAnchorSetTracked', () => {
 
   it('follows a closed curve whose last segment ends on its first point', () => {
     const loop = new PathBuilder().moveTo(0, 0).curveTo(10, 0, 10, 10, 0, 10).curveTo(-5, 10, -5, 0, 0, 0).close().build();
-    // Points: anchor 0, out 1, in 2, anchor 3, out 4, in 5, the first point again 6.
-    expect(carried(loop, (set) => translateAnchorBy(set, 1, 1, 0))).toEqual([0, 1, 2, 3, 4, 5, 0]);
+    // Points: anchor 0, out 1, in 2, anchor 3, out 4, in 5, the first point again 6, which keeps its own.
+    expect(carried(loop, (set) => translateAnchorBy(set, 1, 1, 0))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe('editAnchorSetTracked on a path with no leading M', () => {
+  it('treats the start a leading drawing command implies as made, not as the point it draws to', () => {
+    const p: PolygonPath = { kind: 'polygon', commands: new Uint8Array([PATH_L, PATH_L]), coords: new Float32Array([10, 0, 10, 10]), fillRule: 'nonzero' };
+    expect(anchorPointIndices(p)).toEqual([-1, 0, 1]);
+    const tracked = editAnchorSetTracked(p, (set) => translateAnchorBy(set, 2, 1, 1))!;
+    expect(tracked.origins[0]).toMatchObject({ made: true });
+    expect(tracked.origins.slice(1)).toEqual([{ a: 0, b: 0, t: 0 }, { a: 1, b: 1, t: 0 }]);
   });
 });
 
@@ -125,5 +142,11 @@ describe('anchorOriginsOf', () => {
       .toEqual([2, 3, 0, 1].map((a) => ({ a, b: a, t: 0 })));
     expect(origins(curveThenLine(), (set) => { set.anchors[0] = reverseAnchors(set.anchors[0]); }))
       .toEqual([2, 1, 0].map((a) => ({ a, b: a, t: 0, reversed: true })));
+  });
+
+  it("keeps a closing curve's endpoint its own anchor, apart from the first point it lands on", () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(10, 0, 10, 10, 0, 10).curveTo(-5, 10, -5, 0, 0, 0).close().build();
+    expect(origins(loop, (set) => translateAnchorBy(set, 1, 1, 0)))
+      .toEqual([0, 1, 2].map((a) => ({ a, b: a, t: 0 })));
   });
 });

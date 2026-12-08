@@ -1,6 +1,6 @@
 import { flatAnchorIndex, type AnchorSet } from './anchorEdits';
 import { isStraightSegment, segmentEnds, type PenAnchor } from './anchors';
-import { moveHandleSymmetric, type AnchorSymmetry } from './anchorSymmetry';
+import { moveHandlesSymmetric, type AnchorSymmetry } from './anchorSymmetry';
 import type { Point } from './cubicMath';
 import { distance } from '../points2';
 import { lerp } from '../scalar';
@@ -83,7 +83,7 @@ const GRIP_STILL = 1e-6;
  * `factor` below zero counts as zero, which retracts both handles.
  *
  * Under `syms`, as `anchorSymmetries` gives them, every image of either handle
- * moves to the image of where that handle goes, the way `moveHandleSymmetric`
+ * moves to the image of where that handle goes, the way `moveHandlesSymmetric`
  * moves a dragged handle's.
  *
  * Returns false when the segment is straight, lacks a handle off its anchor,
@@ -105,8 +105,10 @@ export function scaleSegmentHandles(
   const out = scaledFrom(a, a.outHandle!, k);
   const into = scaledFrom(b, b.inHandle!, k);
   const next = segIdx + 1 === set.anchors[sub].length ? 0 : segIdx + 1;
-  moveHandleSymmetric(set, flatAnchorIndex(set, sub, segIdx), 'out', out.x, out.y, true, syms);
-  moveHandleSymmetric(set, flatAnchorIndex(set, sub, next), 'in', into.x, into.y, true, syms);
+  moveHandlesSymmetric(set, [
+    { flat: flatAnchorIndex(set, sub, segIdx), side: 'out', ...out },
+    { flat: flatAnchorIndex(set, sub, next), side: 'in', ...into },
+  ], true, syms);
   return true;
 }
 
@@ -161,8 +163,10 @@ export function equalizeSegmentHandles(
   }
   if (Math.abs(nextA - lenA) < 1e-9 && Math.abs(nextB - lenB) < 1e-9) return false;
   const next = segIdx + 1 === set.anchors[sub].length ? 0 : segIdx + 1;
-  moveHandleSymmetric(set, flatAnchorIndex(set, sub, segIdx), 'out', a.x + ua.x * nextA, a.y + ua.y * nextA, true, syms);
-  moveHandleSymmetric(set, flatAnchorIndex(set, sub, next), 'in', b.x + ub.x * nextB, b.y + ub.y * nextB, true, syms);
+  moveHandlesSymmetric(set, [
+    { flat: flatAnchorIndex(set, sub, segIdx), side: 'out', x: a.x + ua.x * nextA, y: a.y + ua.y * nextA },
+    { flat: flatAnchorIndex(set, sub, next), side: 'in', x: b.x + ub.x * nextB, y: b.y + ub.y * nextB },
+  ], true, syms);
   return true;
 }
 

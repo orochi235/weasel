@@ -37,6 +37,18 @@ describe('anchorSymmetry', () => {
     expect(anchorSymmetry(set, ACROSS_50)).toBeNull();
   });
 
+  it('answers null when a corner cut does not land on a matching one', () => {
+    const square = (): AnchorSet => ({
+      anchors: [[{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]],
+      closed: [true],
+    });
+    const rounded = square();
+    rounded.anchors[0][0].corner = { shape: 'round', radius: 10 };
+    expect(anchorSymmetry(rounded, ACROSS_50)).toBeNull();
+    rounded.anchors[0][1].corner = { shape: 'round', radius: 10 };
+    expect(anchorSymmetry(rounded, ACROSS_50)?.partners).toEqual([1, 0, 3, 2]);
+  });
+
   it('pairs within the tolerance it is given', () => {
     const set = lobes();
     set.anchors[0][3].x = 90.001;
@@ -52,6 +64,25 @@ describe('anchorSymmetry', () => {
     expect(anchorSymmetry(set, ACROSS_50)).toBeNull();
     set.closed[0] = true;
     expect(anchorSymmetry(set, ACROSS_50)?.partners).toEqual([1, 0, 2]);
+  });
+
+  it('pairs two mirrored subpaths that meet at a point on the axis', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 40, y: 0 }, { x: 50, y: 0 }, { x: 40, y: 10 }], [{ x: 60, y: 0 }, { x: 50, y: 0 }, { x: 60, y: 10 }]],
+      closed: [false, false],
+    };
+    expect(anchorSymmetry(set, ACROSS_50)?.partners).toEqual([3, 4, 5, 0, 1, 2]);
+  });
+
+  it('flips an anchor whose handles sit on it by which way its segments land', () => {
+    const set: AnchorSet = {
+      anchors: [[{ x: 40, y: 0 }, { x: 50, y: 0, inHandle: { x: 50, y: 0 }, outHandle: { x: 50, y: 0 } }, { x: 60, y: 0 }]],
+      closed: [false],
+    };
+    const mirror = anchorSymmetry(set, ACROSS_50)!;
+    expect(mirror.flips).toEqual([true, true, true]);
+    moveHandleSymmetric(set, 1, 'out', 53, 2, true, [mirror]);
+    expect(set.anchors[0][1]).toMatchObject({ inHandle: { x: 47, y: 2 }, outHandle: { x: 53, y: 2 } });
   });
 });
 
@@ -137,6 +168,22 @@ describe('both axes', () => {
 });
 
 describe('bendSegmentSymmetric', () => {
+  it('bends the mirrored arc of a two-anchor oval whose ends the mirror holds', () => {
+    const oval: AnchorSet = {
+      anchors: [[
+        { x: -10, y: 0, inHandle: { x: -5, y: -6 }, outHandle: { x: -5, y: 6 } },
+        { x: 10, y: 0, inHandle: { x: 5, y: 6 }, outHandle: { x: 5, y: -6 } },
+      ]],
+      closed: [true],
+    };
+    const acrossX: Affine = [1, 0, 0, -1, 0, 0];
+    expect(bendSegmentSymmetric(oval, { sub: 0, segIdx: 0, t: 0.5 }, 0, 4, [anchorSymmetry(oval, acrossX)!])).toBe(true);
+    const [left, right] = oval.anchors[0];
+    expect(left.outHandle!.y).toBeGreaterThan(6);
+    expect(left.inHandle!.y).toBeCloseTo(-left.outHandle!.y);
+    expect(right.outHandle!.y).toBeCloseTo(-right.inHandle!.y);
+  });
+
   /** A kite symmetric about x = 50: top and bottom on the axis, wings either side. */
   const kite = (): AnchorSet => ({
     anchors: [[{ x: 50, y: 0 }, { x: 80, y: 40 }, { x: 50, y: 100 }, { x: 20, y: 40 }]],

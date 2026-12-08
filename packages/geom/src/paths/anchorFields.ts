@@ -8,7 +8,8 @@
 import { anchorAt, moveHandleTo, translateAnchorBy, type AnchorSet } from './anchorEdits';
 import type { PenAnchor } from './anchors';
 import { DEG_TO_RAD, RAD_TO_DEG } from '../angle';
-import { moveHandleSymmetric, translateEachSymmetric, type AnchorSymmetry } from './anchorSymmetry';
+import { lerp } from '../scalar';
+import { moveHandlesSymmetric, translateEachSymmetric, type AnchorSymmetry } from './anchorSymmetry';
 
 /** One number of an anchor. Handle angles are degrees counterclockwise from
  *  +x as drawn, where y grows downward; lengths and positions are in the
@@ -63,7 +64,7 @@ export function readAnchorFields(set: AnchorSet, flatIndexes: Iterable<number>):
  * where it is. An anchor without that handle is skipped. An angle keeps the
  * handle's length, and a length keeps its angle. Under `syms` each anchor's
  * and handle's images move with it, as `translateEachSymmetric` and
- * `moveHandleSymmetric` move them. Returns whether anything moved.
+ * `moveHandlesSymmetric` move them. Returns whether anything moved.
  */
 export function writeAnchorField(
   set: AnchorSet,
@@ -74,20 +75,20 @@ export function writeAnchorField(
 ): boolean {
   if (!Number.isFinite('to' in entry ? entry.to : entry.by)) return false;
   if (field === 'x' || field === 'y') {
+    // An anchor already at the value stays in `deltas` with a zero move, so no image overrides it.
     const deltas = new Map<number, Point>();
     for (const flat of new Set(flatIndexes)) {
       const a = anchorAt(set, flat);
       if (!a) continue;
-      const next = apply(a[field], entry);
-      if (next !== a[field]) deltas.set(flat, field === 'x' ? { x: next - a.x, y: 0 } : { x: 0, y: next - a.y });
+      const by = apply(a[field], entry) - a[field];
+      deltas.set(flat, field === 'x' ? { x: by, y: 0 } : { x: 0, y: by });
     }
-    if (deltas.size === 0) return false;
     if (syms.length > 0) return translateEachSymmetric(set, deltas, syms);
-    for (const [flat, d] of deltas) translateAnchorBy(set, flat, d.x, d.y);
-    return true;
+    let moved = false;
+    for (const [flat, d] of deltas) if (d.x !== 0 || d.y !== 0) moved = translateAnchorBy(set, flat, d.x, d.y) || moved;
+    return moved;
   }
   const side = field.startsWith('in') ? 'in' : 'out';
-  // Every target is read before any handle moves: under `syms` one anchor's move also moves its images.
   const targets = new Map<number, Point>();
   for (const flat of new Set(flatIndexes)) {
     const a = anchorAt(set, flat);
@@ -97,10 +98,11 @@ export function writeAnchorField(
     const to = handleTarget(a, h, field.slice(side.length) as 'X' | 'Y' | 'Angle' | 'Length', entry);
     if (to.x !== h.x || to.y !== h.y) targets.set(flat, to);
   }
-  for (const [flat, to] of targets) {
-    if (syms.length > 0) moveHandleSymmetric(set, flat, side, to.x, to.y, false, syms);
-    else moveHandleTo(set, flat, side, to.x, to.y, false);
+  if (syms.length > 0) {
+    // One pass, so a selected handle goes where it was sent whichever anchor's images are written first.
+    return moveHandlesSymmetric(set, [...targets].map(([flat, to]) => ({ flat, side, ...to })), false, syms);
   }
+  for (const [flat, to] of targets) moveHandleTo(set, flat, side, to.x, to.y, false);
   return targets.size > 0;
 }
 
@@ -114,8 +116,15 @@ function handleTarget(a: PenAnchor, h: Point, part: 'X' | 'Y' | 'Angle' | 'Lengt
   if (part === 'X') return { x: apply(h.x, entry), y: h.y };
   if (part === 'Y') return { x: h.x, y: apply(h.y, entry) };
   const length = Math.hypot(h.x - a.x, h.y - a.y);
+  if (part === 'Length') {
+    const nextLength = Math.max(0, apply(length, entry));
+    if (nextLength === length) return h;
+    // Scaling the handle keeps its direction exactly, where a round trip through its angle would not.
+    if (length > 0) return { x: lerp(a.x, h.x, nextLength / length), y: lerp(a.y, h.y, nextLength / length) };
+  }
   const angle = angleOf(a, h);
   const nextAngle = part === 'Angle' ? apply(angle, entry) : angle;
+  if (part === 'Angle' && nextAngle === angle) return h;
   const nextLength = part === 'Length' ? Math.max(0, apply(length, entry)) : length;
   const rad = nextAngle * DEG_TO_RAD;
   return { x: a.x + Math.cos(rad) * nextLength, y: a.y - Math.sin(rad) * nextLength };
