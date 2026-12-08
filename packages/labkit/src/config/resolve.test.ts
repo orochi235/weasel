@@ -107,6 +107,15 @@ describe('resolveConfigSchema', () => {
     expect(leafAt(r, 'tintColor').kind).toBe('color');
   });
 
+  it('a consumer rule infers the kind of an f.value inside an object, which throws only when no rule can', () => {
+    const point: ConfigRule = (ctx) =>
+      ctx.key === 'point' && ctx.leaf.kind === undefined ? { kind: 'point' } : null;
+    const schema = f.schema({ at: f.object({ point: f.value({ x: 1 }) }) });
+    const r = resolveConfigSchema(schema, [point]);
+    expect(leafAt(r, 'at')).toMatchObject({ children: { point: { kind: 'point' } } });
+    expect(() => resolveConfigSchema(schema, [])).toThrow(/"at\.point".*cannot be inferred/);
+  });
+
   it('a consumer rule cannot overwrite a kind the factory settled', () => {
     const forceColor: ConfigRule = () => ({ kind: 'color' });
     const r = resolveConfigSchema(f.schema({ a: f.string('#fff') }), [forceColor]);

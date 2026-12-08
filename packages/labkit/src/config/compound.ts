@@ -54,15 +54,17 @@ function refuseRowOptions(node: ConfigNode, key: string | undefined): void {
   );
 }
 
-/** `annotations`' fields, item and variants, each built again under `chain` where it was built by `itemLeaf`. */
+/** `annotations`' fields, item and variants, each built again under `chain` where it was built by `itemLeaf`, and
+ *  throwing on one whose kind `chain` cannot infer where `final`. */
 export function innerLeaves(
   annotations: object,
   chain: readonly ConfigRule[],
   at: string,
+  final = true,
 ): Record<string, unknown> {
   const again = (leaf: PrefLeaf, key: string | undefined, path: string): PrefLeaf => {
     const node = sources.get(leaf);
-    return node ? itemLeaf(node, key, chain, path) : leaf;
+    return node ? itemLeaf(node, key, chain, path, final) : leaf;
   };
   const each = <L extends PrefLeaf>(
     record: Readonly<Record<string, L>>,
@@ -86,26 +88,29 @@ export function innerLeaves(
 }
 
 /** A node as a leaf inside another's value: a list's or a map's item, an object's field, a union's variant, through
- *  the rule chain as a leaf of the schema is. Named for `key` where it has one and no label of its own. */
+ *  the rule chain as a leaf of the schema is. Named for `key` where it has one and no label of its own. Built with
+ *  only the built-in rules, a leaf whose kind they cannot infer stays provisional, with none, for the lab's rules to
+ *  infer when its schema resolves (`final`), which throws where they cannot either. */
 function itemLeaf(
   node: ConfigNode,
   key?: string,
   chain: readonly ConfigRule[] = builtinRules,
   path: string = key ?? '',
+  final = false,
 ): PrefLeaf {
   refuseRowOptions(node, key);
   const seed: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(node.annotations)) if (v !== undefined) setOwn(seed, k, v);
   if (node.kind !== null) seed.kind = node.kind;
-  Object.assign(seed, innerLeaves(node.annotations, chain, path));
+  Object.assign(seed, innerLeaves(node.annotations, chain, path, final));
   const patch = applyRules(
     seed as LeafPatch,
     { key: key ?? '', path, default: node.default },
     chain,
   );
-  if (patch.kind === undefined) {
+  if (patch.kind === undefined && final) {
     throw new Error(
-      `[labkit] an f.value inside another leaf has a kind that cannot be inferred from its default (${String(node.default)})`,
+      `[labkit] "${path}" is an f.value inside another leaf whose kind cannot be inferred from its default (${String(node.default)}) — declare it with a typed builder, or give the lab a rule for it`,
     );
   }
   const leaf = { ...patch, default: node.default } as PrefLeaf;
