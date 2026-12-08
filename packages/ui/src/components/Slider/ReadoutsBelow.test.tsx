@@ -1,0 +1,33 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { ReadoutsBelow } from './ReadoutsBelow';
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it('restacks when a readout alone changes size, as a font load or a custom readout makes it', () => {
+  const observed = new Set<Element>();
+  let notify = (): void => {};
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(cb: () => void) { notify = cb; }
+    observe(el: Element) { observed.add(el); }
+    disconnect() { observed.clear(); }
+  });
+  let width = 10;
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => width);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => 12);
+  // Laid out at its `left`, read as px.
+  vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) { return Number.parseFloat(this.style.left) || 0; });
+  const { container } = render(
+    <ReadoutsBelow readouts={[{ fraction: 0.4, content: 'a' }, { fraction: 0.6, content: 'b' }]} place={(f) => ({ left: `${f * 100}px` })} />,
+  );
+  const items = [...container.querySelectorAll<HTMLElement>('[data-readout]')];
+  expect(items.map((el) => el.style.top)).toEqual(['0px', '0px']);
+  width = 30;
+  expect(items.every((el) => observed.has(el))).toBe(true);
+  act(() => notify());
+  expect(items.map((el) => el.style.top)).toEqual(['0px', '12px']);
+});
