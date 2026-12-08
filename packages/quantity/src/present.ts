@@ -42,12 +42,14 @@ export function registerDisplayKind<D extends Display>(kind: DisplayKind<D>): ()
  * without it, and its tag survives untouched.
  */
 export function displayKindOf(display: Display | undefined): DisplayKind<Display> {
-  return display === undefined ? (decimalKind as unknown as DisplayKind<Display>) : resolutionOf(display).kind;
+  return resolutionOf(display).kind;
 }
 
-/** A display's kind and what that kind is handed: for a kind not registered, `decimal` with none of the missing
- *  kind's options, which mean nothing to it, but the `infinity` and `tones` every kind honors. */
-export function resolutionOf(display: Display): { kind: DisplayKind<Display>; display: Display } {
+/** A display's kind and what that kind is handed: `decimal`'s for no display, and for a kind not registered,
+ *  `decimal` with none of the missing kind's options, which mean nothing to it, but the `infinity` and `tones` every
+ *  kind honors. `decimal` is whichever kind is registered under it, a replacement as much as the built-in. */
+export function resolutionOf(display: Display | undefined): { kind: DisplayKind<Display>; display: Display } {
+  if (display === undefined) display = DEFAULT_DISPLAY;
   const kind = KINDS.get(display.kind);
   if (kind !== undefined) return { kind: kind as unknown as DisplayKind<Display>, display };
   const fallback: { kind: string; infinity?: Display['infinity']; tones?: Display['tones'] } = { kind: 'decimal' };
