@@ -250,8 +250,13 @@ export function useLoupe({
     changed: bump,
     magnifyBy: (deltaY) => magnify(modelRef.current, deltaY, wheelRateRef.current),
     dropping: () => droppingRef.current,
-    pickAtPointer: () => {
-      const at = pointerOnHost();
+    pickAtPointer: (client) => {
+      const at = client
+        ? hostPointOf(hostRefRef.current.current, {
+            ...pointer,
+            client: { clientX: client.x, clientY: client.y },
+          })
+        : pointerOnHost();
       const radius = squareRadiusOf(hostRefRef.current.current);
       if (at && shown() && insideLens(lensRef.current, at, radius)) modelRef.current?.pick(at);
       else if (at) void dropperRef.current?.pick(at);

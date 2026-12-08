@@ -52,9 +52,9 @@ export interface LoupeInputApi extends LoupeAimInput {
   /** Whether the eyedropper is on. `loupe.pick` declines while it is not, and
    *  the click goes to whatever else binds it. */
   dropping: () => boolean;
-  /** Pick the color at the pointer: what a lens shows there, when it is over
-   *  one, and the host's own pixels otherwise. */
-  pickAtPointer: () => void;
+  /** Pick the color at the click's client point, or where the pointer last was when the click carries none: what a
+   *  lens shows there, when it is over one, and the host's own pixels otherwise. */
+  pickAtPointer: (client?: { x: number; y: number } | null) => void;
 }
 
 /** What the eyedropper's click does, read as {@link LoupeAimInput} is. */
@@ -232,7 +232,7 @@ export function createLoupeActions(
 
   const pick = createLoupePickAction({
     dropping: input.dropping,
-    pick: () => input.pickAtPointer(),
+    pick: (client) => input.pickAtPointer(client),
   });
 
   if (peekKey === null) return [aim, leave, magnify, pick];

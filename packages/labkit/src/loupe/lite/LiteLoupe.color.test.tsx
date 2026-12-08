@@ -62,3 +62,17 @@ it('picks the host’s own color in a square lens’s rounded-off corner, and th
   click(15, 1);
   expect(onPick).toHaveBeenLastCalledWith('#ffffff');
 });
+
+it('picks at a tap’s own point with no hover before it', () => {
+  const onPick = vi.fn();
+  const source: LensSource<unknown> = {
+    ...colored('#ffffff'),
+    sample: (p) => (p.x < 10 && p.y < 10 ? '#000001' : '#ffffff'),
+  };
+  render(<Host source={source} enabled={false} dropping onPick={onPick} />);
+  const at = { button: 0, pointerId: 1, clientX: 5, clientY: 5 };
+  fireEvent.pointerDown(host(), at);
+  fireEvent.pointerUp(host(), at);
+  fireEvent.click(host(), at);
+  expect(onPick).toHaveBeenLastCalledWith('#000001');
+});
