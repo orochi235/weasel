@@ -1,0 +1,554 @@
+{
+ "area": "labkit.lab.workspace",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/lab/UnreadableRecords.tsx",
+  "packages/labkit/src/lab/Workspace.less",
+  "packages/labkit/src/lab/Workspace.stories.less",
+  "packages/labkit/src/lab/Workspace.stories.tsx",
+  "packages/labkit/src/lab/Workspace.tsx",
+  "packages/labkit/src/lab/bare.ts",
+  "packages/labkit/src/lab/fitCheck.ts",
+  "packages/labkit/src/lab/index.ts",
+  "packages/labkit/src/lab/keyClaims.ts",
+  "packages/labkit/src/lab/labAmbient.ts",
+  "packages/labkit/src/lab/labBody.ts",
+  "packages/labkit/src/lab/labChords.ts",
+  "packages/labkit/src/lab/labChromeAll.ts",
+  "packages/labkit/src/lab/labContextMenus.ts",
+  "packages/labkit/src/lab/labMenus.ts",
+  "packages/labkit/src/lab/labModes.ts",
+  "packages/labkit/src/lab/labProps.ts",
+  "packages/labkit/src/lab/nebula.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0084668,
+   "minutes": 0.13231666666666667,
+   "at": "2026-12-05T22:18:00.451Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.36849039999999994,
+   "minutes": 2.4328499999999997,
+   "at": "2026-12-05T22:20:27.573Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2510576,
+   "minutes": 1.7657833333333335,
+   "at": "2026-12-05T22:22:13.822Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3143812,
+   "minutes": 1.8997666666666668,
+   "at": "2026-12-05T22:24:08.112Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2592608,
+   "minutes": 1.6717666666666666,
+   "at": "2026-12-05T22:25:48.729Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Lab menu does not expose the actions of contributed header menus.",
+   "where": "packages/labkit/src/lab/labMenus.ts:53",
+   "severity": "medium",
+   "scenario": "When a contribution adds a header menu with multiple actions, the generated Lab menu contains a command reference that provides no access to those actions.",
+   "cause": "Menu composition emits command references for header menus that LabCommands skips during registration.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Floating panels spill outside narrow workspaces",
+   "where": "packages/labkit/src/lab/Workspace.less:55 (.lk-panel-tile--floating)",
+   "severity": "medium",
+   "scenario": "Undock a floating panel in a 240px-wide workspace → its fixed 260px width plus borders exceeds the inset layer, placing part of the panel outside the workspace instead of fitting the available width.",
+   "size": "line",
+   "cause": "fixed width without a container-relative cap",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/Workspace.less"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A trial ID can collide with an undocked panel’s tile ID",
+   "where": "packages/labkit/src/lab/Workspace.tsx:113 (Workspace)",
+   "severity": "low",
+   "scenario": "Supply a trial ID `lk-panel-inspector` and undock a tile panel keyed `inspector` → both become the same grid node ID. `useTileSync` classifies that ID as a panel, and `commitOrder` also filters it out, so the trial cannot remain an independent tile.",
+   "fix": [
+    "packages/labkit/src/lab/workspaceStore.ts",
+    "packages/labkit/src/lab/tileChrome.tsx",
+    "packages/labkit/src/lab/Workspace.tsx"
+   ],
+   "size": "design",
+   "cause": "trial and panel IDs share an unescaped namespace",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Moving an unkeyed child with stable tile IDs resets the child’s state",
+   "where": "packages/labkit/src/lab/Workspace.tsx:100 (Workspace)",
+   "severity": "medium",
+   "scenario": "Render two unkeyed editor children with IDs `a` and `b`, type into the second editor, then remove `a` and its child → `b` keeps its grid ID, but its child’s key from `Children.toArray` changes from `.1` to `.0`. React replaces that editor under the surviving tile and loses its local state.",
+   "size": "function",
+   "cause": "generated React keys track array positions instead of tile IDs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Content can start scrolling without triggering the lab fit warning",
+   "where": "packages/labkit/src/lab/fitCheck.ts:128 (useLabFitWarning)",
+   "severity": "medium",
+   "scenario": "Let a constrained lab pass its initial fit check, then expand content in its body until the shell scrolls while the watched elements all keep their dimensions → no ResizeObserver notification schedules another fit check. A persistent scrollbar goes unreported.",
+   "size": "design",
+   "cause": "observing box sizes alone misses changes in scroll extents",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/fitCheck.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A built-in menu key collision disconnects declared rows from their values",
+   "where": "packages/labkit/src/lab/labMenus.ts:95 (merged)",
+   "severity": "medium",
+   "scenario": "Declare a checkbox at `view.zoom` while built-in zoom is enabled and supply `values['view.zoom'] = true` → merging moves the checkbox to `view.zoom~1`, but LabMenuBar forwards values and onChange unchanged. The checkbox displays the wrong value and emits the renamed path.",
+   "fix": [
+    "packages/labkit/src/lab/LabMenuBar.tsx",
+    "packages/labkit/src/lab/labMenus.ts"
+   ],
+   "size": "design",
+   "cause": "schema collision keys are renamed without remapping value paths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An unreadable record with a long unbroken label can overflow its notice",
+   "where": "packages/labkit/src/lab/UnreadableRecords.tsx:21 (Rows)",
+   "severity": "low",
+   "scenario": "Open a narrow lab with an unreadable snapshot named by a long hash → the text span shrinks, but the hash cannot wrap and paints across the adjacent Discard control or causes horizontal scrolling. The notice should keep its text and action readable at the available width.",
+   "fix": [
+    "packages/labkit/src/lab/Lab.less"
+   ],
+   "size": "line",
+   "cause": "shrinking flex text without a rule for breaking long tokens",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A presentation can replace another lab’s saved trials",
+   "where": "packages/labkit/src/lab/labProps.ts:147 (LabBaseProps.present)",
+   "severity": "medium",
+   "scenario": "Store an ordinary lab under `editor:present`, then open a different lab with `storageKey=\"editor\"` and `present` on the same adapter → both use the same records. With no matching seed fingerprint, `seedPresentedTrial` clears the loaded trials and writes its presentation trial, violating the prop’s stated storage isolation.",
+   "fix": [
+    "packages/labkit/src/lab/openLab.ts",
+    "packages/labkit/src/lab/Lab.tsx"
+   ],
+   "size": "design",
+   "cause": "derived presentation key collides with unrestricted caller keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Overflow on a visible axis can be hidden from the fit diagnostic",
+   "where": "packages/labkit/src/lab/fitCheck.ts:57 (clips)",
+   "severity": "low",
+   "scenario": "Give a fixed-height wrapper `overflow-x: clip; overflow-y: visible` and put a taller child inside it → the child extends below the shell’s client box and contributes to vertical scroll, but the fit diagnostic skips it because the wrapper clips horizontally. The warning loses the element responsible for the vertical overflow.",
+   "size": "function",
+   "cause": "clipping on either axis prunes descendants on both axes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/fitCheck.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Loupe warning deduplication retains custom preset IDs after unmount",
+   "where": "packages/labkit/src/lab/labChromeAll.ts:58 (warnDropped)",
+   "severity": "low",
+   "scenario": "In a dev app that mounts labs with per-document loupe presets and matching legacy overlay contributions, cycle through documents with distinct preset IDs → every ID is added to the module-wide set and stays after the lab unmounts. The retained set can grow for the life of the page.",
+   "size": "function",
+   "cause": "unbounded module-scope warning deduplication",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Releasing one of two identical key claims clears both.",
+   "where": "packages/labkit/src/lab/keyClaims.ts:19 (createKeyClaims)",
+   "severity": "low",
+   "scenario": "Two mounted users each call claim with the same target object. Unmounting either removes the target and may unregister the shared key actions while the other user still holds its claim.",
+   "fix": [
+    "packages/labkit/src/lab/keyClaims.ts"
+   ],
+   "size": "function",
+   "cause": "set membership conflates independent claim lifetimes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A custom loupe silently removes an unrelated chrome contribution with the same ID.",
+   "where": "packages/labkit/src/lab/labChromeAll.ts:70 (withLoupe)",
+   "severity": "low",
+   "scenario": "An app registers a footer item with ID `inspect` and selects an independently supplied loupe preset with the same ID. The footer item disappears in production. The documented shared-namespace collision check should reject the configuration, but the footer is filtered before that check.",
+   "fix": [
+    "packages/labkit/src/lab/labChromeAll.ts"
+   ],
+   "size": "function",
+   "cause": "loupe replacement filters every region before collision validation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A failed ambient contribution install can leave earlier actions registered.",
+   "where": "packages/labkit/src/lab/labAmbient.ts:56 (useLabAmbient)",
+   "severity": "low",
+   "scenario": "An overlay under a local error boundary installs actions, and a later action has an invalid ID. Registration throws after the earlier actions were added. The effect never returns its cleanup, so the surviving lab registry keeps actions from the failed overlay.",
+   "fix": [
+    "packages/labkit/src/lab/labAmbient.ts"
+   ],
+   "size": "function",
+   "cause": "batch registration has no rollback on failure",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The header prop documentation incorrectly implies that a lab with neither a header nor trials drops its body.",
+   "where": "packages/labkit/src/lab/labProps.ts:101 (LabBaseProps.header)",
+   "severity": "low",
+   "scenario": "A caller embeds `<Lab header={false}>…</Lab>` without instruments and relies on the statement that children go away with the header. The children still render in the body through TriallessPage, as the separate children prop describes.",
+   "fix": [
+    "packages/labkit/src/lab/labProps.ts"
+   ],
+   "size": "line",
+   "cause": "the header documentation omits the trialless exception",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A presented lab can display an unreadable-record notice and Discard button.",
+   "where": "packages/labkit/src/lab/UnreadableRecords.tsx:18 (Rows)",
+   "severity": "medium",
+   "scenario": "Reopen a stored presentation whose older snapshot can no longer deserialize. The notice and button render before the lab body, outside the content the presentation stylesheet hides. They take up space above the seed trial even though the presentation is documented to open without lab chrome.",
+   "fix": [
+    "packages/labkit/src/lab/LabPage.tsx",
+    "packages/labkit/src/lab/presentation.less"
+   ],
+   "size": "line",
+   "cause": "unreadable-record UI sits outside the presentation hide rules",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A long host page can trigger a fit warning for a lab that causes no page scroll.",
+   "where": "packages/labkit/src/lab/fitCheck.ts:102 (explainLabScroll)",
+   "severity": "medium",
+   "scenario": "Embed a 400px-wide lab in a 1000px-wide vertically scrolling page. A visible-overflow decoration sticks 20px out of the lab's right edge but remains inside the viewport. The document's vertical scroll makes the initial check pass, then the decoration is reported as causing page scroll on x. The document warning should require overflow contributed by the lab.",
+   "size": "function",
+   "cause": "document overflow and candidate overflow are measured against different bounds and axes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A trial tile ID can collide with the workspace grid ID.",
+   "where": "packages/labkit/src/lab/Workspace.tsx:114 (Workspace)",
+   "severity": "low",
+   "scenario": "Give a child the ID lk-panel-settings, then open a tile panel with key settings. Both resolve to the same node ID, so tile sync and the chrome lookup cannot represent the child and panel separately. A child ID of lk-workspace likewise aliases the grid's own ID.",
+   "fix": [
+    "packages/labkit/src/lab/workspaceStore.ts",
+    "packages/labkit/src/lab/tileChrome.tsx"
+   ],
+   "size": "design",
+   "cause": "caller and internal IDs share a namespace",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Lab menus drop conditions declared on the schema root.",
+   "where": "packages/labkit/src/lab/labMenus.ts:105 (labMenuBar)",
+   "severity": "low",
+   "scenario": "Pass a menus schema whose root has enableIf controlling a custom menu's actions. labMenuBar copies only children into a new root, so those actions ignore the root condition.",
+   "size": "function",
+   "cause": "rebuilding the schema root drops its options",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An undo-only history lists an inactive snapshot shortcut in the shortcut sheet.",
+   "where": "packages/labkit/src/lab/labChords.ts:87 (useLabChordActions)",
+   "severity": "low",
+   "scenario": "Mount a trialless lab whose children hand it a history with useTrialHistory. That history can only answer undo and redo, but its claim registers all three actions and the shortcut sheet lists Save snapshot on Mod+S. The same registration survives when all trials suppress the snapshot contribution.",
+   "fix": [
+    "packages/labkit/src/lab/trialless.ts",
+    "packages/labkit/src/trial/TrialChrome.tsx"
+   ],
+   "size": "design",
+   "cause": "claims track targets without tracking which chords they support",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "labkit.lab.part2",
+ "carried": {
+  "area": "labkit.lab.part2",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1622384,
+    "minutes": 0.1192,
+    "at": "2026-11-26T05:10:13.022Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1281,
+ "firstArea": "labkit.lab.part2_1"
+}
