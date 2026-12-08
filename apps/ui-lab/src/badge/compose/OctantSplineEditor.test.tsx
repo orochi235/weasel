@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OctantSplineEditor } from './OctantSplineEditor';
 import type { SplineAnchor } from './splineAnchors';
@@ -210,6 +210,39 @@ describe('the spline curve editor', () => {
     expect(touch(host, { x: 10, y: -5 })).toBe(false);
     cleanup();
     expect(touch(mount(ANCHORS, true).host, dot)).toBe(false);
+  });
+
+  it('shapes the curve from the keyboard: a focused dot moves, weighs and goes on its keys', () => {
+    const { host, onAnchorChange, onAnchorDelete } = mount([...ANCHORS.slice(0, 2), { s: 0.75, r: 35, w: 1 }, ANCHORS[2]!]);
+    const dot = (n: number) => host.querySelector(`[aria-label^="Anchor ${n} of 4:"]`)!;
+    expect(dot(2)).toHaveAttribute('tabindex', '0');
+    expect(dot(2)).toHaveAttribute('role', 'group');
+    const right = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    act(() => {
+      dot(2).dispatchEvent(right);
+    });
+    expect(right.defaultPrevented).toBe(true);
+    act(() => {
+      fireEvent.keyDown(dot(2), { key: 'ArrowUp', shiftKey: true });
+      fireEvent.keyDown(dot(3), { key: 'PageUp' });
+      fireEvent.keyDown(dot(3), { key: 'Delete' });
+    });
+    expect(onAnchorChange.mock.calls).toEqual([
+      [1, { s: 0.51, r: 30, w: 1 }],
+      [1, { s: 0.5, r: 35, w: 1 }],
+      [2, { s: 0.75, r: 35, w: 1.1 }],
+    ]);
+    expect(onAnchorDelete).toHaveBeenCalledWith(2);
+  });
+
+  it('takes no keys, and no focus, while disabled', () => {
+    const { host, onAnchorChange } = mount(ANCHORS, true);
+    const dot = host.querySelector('[aria-label^="Anchor 2 of 3:"]')!;
+    expect(dot).not.toHaveAttribute('tabindex');
+    act(() => {
+      fireEvent.keyDown(dot, { key: 'ArrowUp' });
+    });
+    expect(onAnchorChange).not.toHaveBeenCalled();
   });
 
   it("sets a readout that would run past the view box's right edge to the left of its dot", () => {

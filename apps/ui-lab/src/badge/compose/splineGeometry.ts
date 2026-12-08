@@ -86,11 +86,19 @@ export function dragEnd(mode: SplineMode, end: 'first' | 'last', point: Point, w
   return { s: end === 'first' ? 0 : 1, r: toHalf(clamp(along, 0, MAX_RADIUS)), w };
 }
 
+/** Interior anchor `idx` moved to curve position `s`, held between its neighbors so the anchors stay in order. */
+export function heldS(anchors: readonly SplineAnchor[], idx: number, s: number): number {
+  const held = Math.max(anchors[idx - 1].s + NEIGHBOR_GAP, Math.min(anchors[idx + 1].s - NEIGHBOR_GAP, s));
+  return Math.round(held * 1000) / 1000;
+}
+
+/** A radius on the editor's half-unit grid, inside its radial extent. */
+export const heldR = (r: number): number => toHalf(clamp(r, 0, MAX_RADIUS));
+
 /** Interior anchor `idx` dragged to `point`, held between its neighbors so the anchors stay in order. */
 export function dragInterior(mode: SplineMode, anchors: readonly SplineAnchor[], idx: number, point: Point): SplineAnchor {
   const { s, r } = pointToPolar(mode, point);
-  const held = Math.max(anchors[idx - 1].s + NEIGHBOR_GAP, Math.min(anchors[idx + 1].s - NEIGHBOR_GAP, s));
-  return { s: Math.round(held * 1000) / 1000, r: toHalf(r), w: anchors[idx].w };
+  return { s: heldS(anchors, idx, s), r: toHalf(r), w: anchors[idx].w };
 }
 
 export function projectOntoAxis(axis: Axis, point: Point): Point {
@@ -143,5 +151,8 @@ export function wheelWeight(w: number, deltaY: number, carry = 0): { w: number; 
     left = 0;
   }
   if (notches === 0) return { w, carry: left };
-  return { w: clamp(Math.round((w - notches / 10) * 10) / 10, 0, 3), carry: left };
+  return { w: steppedWeight(w, -notches / 10), carry: left };
 }
+
+/** A weight moved by `delta`, to the tenth, inside zero to three. */
+export const steppedWeight = (w: number, delta: number): number => clamp(Math.round((w + delta) * 10) / 10, 0, 3);

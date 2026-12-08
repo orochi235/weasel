@@ -4,13 +4,14 @@ import {
 } from '@weasel-js/core';
 import { trimNumber } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
-import { type RefObject, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, type RefObject, useMemo, useRef, useState } from 'react';
 import { type SplineEditorInput, splineEditorActions, weighable } from './splineActions';
 import type { SplineAnchor, SplineMode } from './splineAnchors';
 import {
   ANCHOR_LABEL_SIZE, anchorLabelAt, dotRadius, DOT_STROKE, maxAngle, polarPoint, sampleCurve, viewBoxOf,
 } from './splineGeometry';
 import { toViewBox, useAnchorTouchClaim } from './splineInput';
+import { anchorKeyEdit } from './splineKeys';
 import s from './OctantSplineEditor.module.css';
 
 const RINGS = [10, 20, 30, 40, 50, 60, 70];
@@ -80,19 +81,28 @@ function Grid({ mode }: { mode: SplineMode }) {
   );
 }
 
-/** An anchor's dot, spoke and readout. One whose weight bends nothing is drawn at weight one and reads no weight. */
-function AnchorDot({ anchor, mode, pinned, weighs, active }: {
+/**
+ * An anchor's dot, spoke and readout, which Tab reaches and keys edit unless the editor is disabled. One whose weight
+ * bends nothing is drawn at weight one and reads no weight.
+ */
+function AnchorDot({ anchor, name, mode, pinned, weighs, active, onKeyDown }: {
   anchor: SplineAnchor;
+  /** What the anchor is called among the rest: "Anchor 2 of 5". */
+  name: string;
   mode: SplineMode;
   pinned: boolean;
   weighs: boolean;
   active: boolean;
+  /** Absent, the dot takes no focus. */
+  onKeyDown?: (e: KeyboardEvent<SVGGElement>) => void;
 }) {
   const at = polarPoint(mode, anchor.s, anchor.r);
   const text = `(${anchor.s.toFixed(2)}, ${anchor.r.toFixed(1)})${weighs ? ` w${anchor.w.toFixed(1)}` : ''}`;
   const label = anchorLabelAt(mode, at, text);
+  const spoken = `${name}: ${anchor.s.toFixed(2)} along the curve, radius ${anchor.r.toFixed(1)}`
+    + `${weighs ? `, weight ${anchor.w.toFixed(1)}` : ''}`;
   return (
-    <g>
+    <g className={s.anchor} role="group" aria-label={spoken} tabIndex={onKeyDown ? 0 : undefined} onKeyDown={onKeyDown}>
       <line x1="0" y1="0" x2={trimNumber(at.x, 2)} y2={trimNumber(at.y, 2)} className={s.spoke} strokeWidth="0.25" />
       <circle
         className={s.dot}
@@ -139,6 +149,14 @@ export function OctantSplineEditor({
   useAnchorTouchClaim(hostRef, svgRef, input);
   const last = anchors.length - 1;
   const box = viewBoxOf(mode);
+  const keyed = (idx: number) => (e: KeyboardEvent<SVGGElement>) => {
+    const now = input.current;
+    const edit = now.disabled ? undefined : anchorKeyEdit(now, idx, e.key, e.shiftKey);
+    if (!edit) return;
+    e.preventDefault();
+    if (edit.kind === 'commit') now.commit(idx, edit.anchor);
+    else if (edit.kind === 'remove') now.remove(idx);
+  };
   return (
     <div className={s.editor} data-disabled={disabled || undefined}>
       <SplineEditorInputs hostRef={hostRef} svgRef={svgRef} input={input} />
@@ -160,22 +178,33 @@ export function OctantSplineEditor({
             <AnchorDot
               key={idx}
               anchor={anchor}
+              name={`Anchor ${idx + 1} of ${anchors.length}`}
               mode={mode}
               pinned={idx === 0 || idx === last}
               weighs={weighable({ anchors, weighsEnds }, idx)}
               active={active === idx}
+              onKeyDown={disabled ? undefined : keyed(idx)}
             />
           ))}
         </svg>
       </div>
-      <p className={s.help}>
-        <strong>Drag</strong> a dot to move it. <strong>Shift-drag</strong> locks it to the curve's normal, so it slides
-        toward or away from the curve without moving along it. <strong>Scroll</strong> over{' '}
-        {weighsEnds ? 'a dot' : 'an interior dot'} to change its weight,
-        which its size follows. <strong>Right-click</strong> an interior dot to delete it. <strong>Alt-click</strong> to
-        insert an anchor. The end anchors (cream) stay on the cardinal and{' '}
-        {mode === 'octant' ? 'diagonal axes' : 'next cardinal axis'}.
-      </p>
+      <SplineHelp mode={mode} weighsEnds={weighsEnds} />
     </div>
+  );
+}
+
+function SplineHelp({ mode, weighsEnds }: { mode: SplineMode; weighsEnds: boolean }) {
+  return (
+    <p className={s.help}>
+      <strong>Drag</strong> a dot to move it. <strong>Shift-drag</strong> locks it to the curve's normal, so it slides
+      toward or away from the curve without moving along it. <strong>Scroll</strong> over{' '}
+      {weighsEnds ? 'a dot' : 'an interior dot'} to change its weight, which its size follows.{' '}
+      <strong>Right-click</strong> an interior dot to delete it. <strong>Alt-click</strong> to insert an anchor. From
+      the keyboard, <strong>Tab</strong> to a dot: <strong>Left</strong> and <strong>Right</strong> move it along the
+      curve, <strong>Up</strong> and <strong>Down</strong> move it out and in, <strong>+</strong> and{' '}
+      <strong>−</strong> (or <strong>Page Up</strong> and <strong>Page Down</strong>) change its weight, and{' '}
+      <strong>Delete</strong> removes it; <strong>Shift</strong> takes a larger step. The end anchors (cream) stay on
+      the cardinal and {mode === 'octant' ? 'diagonal axes' : 'next cardinal axis'}.
+    </p>
   );
 }
