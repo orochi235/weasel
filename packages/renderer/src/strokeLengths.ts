@@ -26,8 +26,9 @@ const WORLD: StrokeSpaces = {};
 /**
  * `cmd` with its `{ px }` lengths — the stroke width, any marker size, and on a
  * `{ px }` stroke its dashes — resolved against the accumulated transform's
- * quantized scale (the exact scale with `quantize: false`), so everything downstream (the ribbon cache key, the insets,
- * the heads) sees plain numbers.
+ * scale, so everything downstream (the ribbon cache key, the insets, the heads)
+ * sees plain numbers. Widths and sizes take the quantized scale (the exact one
+ * with `quantize: false`); dashes always take the exact one.
  *
  * Under a transform that stretches one direction more than another, each
  * screen-sized part is also built in the transform's stretch, where lengths
@@ -54,7 +55,8 @@ export function resolveStrokeLengths<C extends StrokeCommand>(
   if (typeof stroke.width === 'object') {
     const pxPerUnit = snap(stroke.width.px, scale);
     resolved.width = resolveScreenLength(stroke.width, pxPerUnit);
-    resolved = scaledDash(resolved, resolveScreenLength({ px: 1 }, pxPerUnit));
+    // Dashes run the length of the path, so the width's snapped scale would stretch them.
+    resolved = scaledDash(resolved, resolveScreenLength({ px: 1 }, scale));
     ribbon = screen(pxPerUnit);
   }
   const head = (ref: MarkerRef | undefined): ScreenSpace | undefined => {

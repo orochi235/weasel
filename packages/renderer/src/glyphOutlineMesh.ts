@@ -59,7 +59,8 @@ export function outlineGroupStrokeMesh(
       );
       const pxPerEm = quantizeStrokeScale(width.px, space.scale);
       if (!(pxPerEm > 0)) return null;
-      const dashed = scaledDash(emLengths(stroke, 1 / s), 1 / pxPerEm);
+      // Dashes run the length of the contour, so the width's snapped scale would stretch them.
+      const dashed = scaledDash(emLengths(stroke, 1 / s), 1 / space.scale);
       return outlineStrokeMesh(
         glyph.key, glyph.d, width.px / pxPerEm, dashed, space.metric ?? undefined,
       );

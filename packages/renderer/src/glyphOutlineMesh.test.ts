@@ -31,6 +31,12 @@ describe('glyph outline stroke lengths', () => {
     }
   });
 
+  it('measures a { px } dash in screen pixels at a scale the width snaps away from', () => {
+    // 140 px per em snaps to 128 for a 1 px width. The square's top edge is 70 px, so a
+    // 100 px dash turns down its right edge and stops 30 px below the top, at y = -40.
+    expect(extent({ width: { px: 1 }, dash: [100, 1000] }, 140)[3]).toBeCloseTo(-40, 2);
+  });
+
   it('reads a trim edge given as a length in world units', () => {
     // The square is 50 world units a side, so 50 along it is a quarter of the way round.
     expect(extent({ width: 2, trim: { end: { length: 50 } } })).toEqual(extent({ width: 2, trim: { end: 0.25 } }));
