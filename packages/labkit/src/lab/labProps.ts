@@ -98,7 +98,8 @@ export interface LabBaseProps {
   /** Render the lab's header bar: its title, add-trial and zoom controls,
    *  header contributions and theme switcher. Default `true`; `false` drops
    *  all of them, the zoom keys with the controls, for a lab embedded in a page
-   *  that frames it. `children` go in the header, so they go too. */
+   *  that frames it. `children` go in the header, so they go too, except in a
+   *  lab with no trials, where they are its body and stay. */
   header?: boolean;
   /** Menus added to the lab's menu bar, between its built-in Lab and View. A menu keyed `lab`
    *  or `view` adds its rows to that built-in menu instead. Memoize or hoist. */
