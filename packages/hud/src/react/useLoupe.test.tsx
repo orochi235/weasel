@@ -43,4 +43,28 @@ describe('useLoupe', () => {
     expect(created[0]?.views).toBe(ref.current);
     expect(created[0]).not.toHaveProperty('source');
   });
+
+  it('builds again over a new canvas given under the same ref', () => {
+    const ref = canvas();
+    const first = ref.current;
+    const { rerender } = renderHook(() => useLoupe(ref, {} as Hud, null, SETTINGS, EVENTS));
+    ref.current = canvas().current;
+    rerender();
+    expect(created).toHaveLength(2);
+    expect(created[1]?.views).toBe(ref.current);
+    expect(created[0]?.views).toBe(first);
+  });
+
+  it('repaints, and reads its color again, when the source is replaced', () => {
+    const ref = canvas();
+    const draw = (): [] => [];
+    const { rerender } = renderHook(({ layers }) => useLoupe(ref, {} as Hud, layers, SETTINGS, EVENTS), {
+      initialProps: { layers: [{ id: 'a', label: 'A', space: 'screen', draw }] as RenderLayer<unknown>[] },
+    });
+    const version = created[0]?.contentVersion as () => number;
+    const before = version();
+    rerender({ layers: [{ id: 'b', label: 'B', space: 'screen', draw }] });
+    expect(ref.current.requestRedraw).toHaveBeenCalled();
+    expect(version()).not.toBe(before);
+  });
 });

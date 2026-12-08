@@ -38,9 +38,65 @@ export interface LoupeEvents {
   onAimModeChange?(mode: LoupeAimMode): void;
 }
 
-/** A loupe over `ref`'s canvas, kept to `settings`. Mount only once `ref` is populated: `createLoupe` reads it in a
- *  mount effect and does not retry. `source` is the layers vector mode re-renders, or `null` for the canvas's own
- *  stack, scene and selection chrome; which of the two is read at mount. */
+/** What a built loupe reads its settings, handlers, and source through, past the render that built it. */
+interface LoupeRefs {
+  settings: { current: LoupeSettings };
+  events: { current: LoupeEvents };
+  source: { current: RenderLayer<unknown>[] | null };
+  /** Moves each time `source` is replaced. */
+  sourceRevision: { current: number };
+  stableSource: RenderLayer<unknown>[];
+}
+
+/** One number that moves whenever the canvas's painted version or the source does, for the lens's resampling. */
+function contentVersionOf(api: SceneCanvasApi, sourceRevision: { current: number }): () => number {
+  let painted = api.getPaintedVersion();
+  let revision = sourceRevision.current;
+  let version = 0;
+  return () => {
+    const p = api.getPaintedVersion();
+    if (p !== painted || sourceRevision.current !== revision) {
+      painted = p;
+      revision = sourceRevision.current;
+      version++;
+    }
+    return version;
+  };
+}
+
+function buildLoupe(api: SceneCanvasApi, surface: HTMLCanvasElement, hud: Hud, refs: LoupeRefs): LoupeHandle {
+  const { settings: settingsRef, events: eventsRef } = refs;
+  const { mode, factor, visible, shape, icons, modeIcons, pinIcon } = settingsRef.current;
+  const loupe = createLoupe({
+    hud,
+    canvas: surface,
+    ...(api.element ? { input: api.element } : {}),
+    ...(refs.source.current ? { source: refs.stableSource } : { views: api }),
+    // The pane's rect of a shared surface, which the aim and the readback are relative to.
+    region: () => api.getSurfaceRect(),
+    mode,
+    factor,
+    ...(shape ? { shape } : {}),
+    ...(icons ? { icons } : {}),
+    ...(modeIcons ? { modeIcons } : {}),
+    ...(pinIcon ? { pinIcon } : {}),
+    camera: () => api.getView(),
+    requestRedraw: () => api.requestRedraw(),
+    contentVersion: contentVersionOf(api, refs.sourceRevision),
+    onColorChange: (hex) => eventsRef.current.onColorChange(hex),
+    onPick: (hex) => eventsRef.current.onPick?.(hex),
+    onClose: () => eventsRef.current.onClose(),
+    onModeChange: (m) => eventsRef.current.onModeChange?.(m),
+    onFactorChange: (f) => eventsRef.current.onFactorChange?.(f),
+    onAimModeChange: (m) => eventsRef.current.onAimModeChange?.(m),
+  });
+  loupe.window.setHidden(!visible);
+  return loupe;
+}
+
+/** A loupe over `ref`'s canvas, kept to `settings`. It is built in the first commit that finds `ref` populated, and
+ *  built again over a different canvas the ref is later given. `source` is the layers vector mode re-renders, or
+ *  `null` for the canvas's own stack, scene and selection chrome; which of the two is read when the lens is built. */
 export function useLoupe(
   ref: { current: SceneCanvasApi | null },
   hud: Hud,
@@ -48,12 +104,11 @@ export function useLoupe(
   settings: LoupeSettings,
   events: LoupeEvents,
 ): void {
-  const handle = useRef<LoupeHandle | null>(null);
-
   // One stable layer delegating to the current `source`. Depending on
   // `source` directly would rebuild the loupe — losing position, size and
   // visibility — whenever the app re-memoizes a layer.
   const sourceRef = useLatest(source);
+  const sourceRevision = useRef(0);
 
   // Same reason as `source`: fresh handlers or settings each render must not
   // rebuild the loupe and lose its position and size.
@@ -70,41 +125,32 @@ export function useLoupe(
     draw: (data, view, dims) => (sourceRef.current ?? []).flatMap((l) => drawOneLayer(l, data, view, dims)),
   }]).current;
 
+  const built = useRef<{ api: SceneCanvasApi; hud: Hud; shape: WindowShapeKind | undefined; loupe: LoupeHandle } | null>(null);
   const { shape } = settings;
+  // Every commit, not on deps: a canvas swapped in under the same ref object changes no dep.
   useEffect(() => {
     const api = ref.current;
+    const was = built.current;
+    if (was && was.api === api && was.hud === hud && was.shape === shape) return;
+    was?.loupe.dispose();
+    built.current = null;
     if (!api?.surface) return;
-    const { mode, factor, visible } = settingsRef.current;
-    const loupe = createLoupe({
-      hud,
-      canvas: api.surface,
-      ...(api.element ? { input: api.element } : {}),
-      ...(sourceRef.current ? { source: stableSource } : { views: api }),
-      // The pane's rect of a shared surface, which the aim and the readback are relative to.
-      region: () => api.getSurfaceRect(),
-      mode,
-      factor,
-      ...(shape ? { shape } : {}),
-      ...(settingsRef.current.icons ? { icons: settingsRef.current.icons } : {}),
-      ...(settingsRef.current.modeIcons ? { modeIcons: settingsRef.current.modeIcons } : {}),
-      ...(settingsRef.current.pinIcon ? { pinIcon: settingsRef.current.pinIcon } : {}),
-      camera: () => api.getView(),
-      requestRedraw: () => api.requestRedraw(),
-      contentVersion: () => api.getPaintedVersion(),
-      onColorChange: (hex) => eventsRef.current.onColorChange(hex),
-      onPick: (hex) => eventsRef.current.onPick?.(hex),
-      onClose: () => eventsRef.current.onClose(),
-      onModeChange: (m) => eventsRef.current.onModeChange?.(m),
-      onFactorChange: (f) => eventsRef.current.onFactorChange?.(f),
-      onAimModeChange: (m) => eventsRef.current.onAimModeChange?.(m),
-    });
-    loupe.window.setHidden(!visible);
-    handle.current = loupe;
-    return () => { loupe.dispose(); handle.current = null; };
-  }, [hud, eventsRef, settingsRef, sourceRef, ref, stableSource, shape]);
+    const refs = { settings: settingsRef, events: eventsRef, source: sourceRef, sourceRevision, stableSource };
+    built.current = { api, hud, shape, loupe: buildLoupe(api, api.surface, hud, refs) };
+  });
+  useEffect(() => () => { built.current?.loupe.dispose(); built.current = null; }, []);
+
+  // A replaced source repaints the lens, and its color is read again from the new picture.
+  const seenSource = useRef(source);
+  useEffect(() => {
+    if (seenSource.current === source) return;
+    seenSource.current = source;
+    sourceRevision.current++;
+    built.current?.api.requestRedraw();
+  }, [source]);
 
   const { visible, mode, factor } = settings;
-  useEffect(() => { handle.current?.window.setHidden(!visible); }, [visible]);
-  useEffect(() => { handle.current?.setMode(mode); }, [mode]);
-  useEffect(() => { handle.current?.setFactor(factor); }, [factor]);
+  useEffect(() => { built.current?.loupe.window.setHidden(!visible); }, [visible]);
+  useEffect(() => { built.current?.loupe.setMode(mode); }, [mode]);
+  useEffect(() => { built.current?.loupe.setFactor(factor); }, [factor]);
 }
