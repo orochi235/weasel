@@ -1,4 +1,5 @@
 import { NDC_WGSL } from './common';
+import { liftDirectives } from '../wgslLexical';
 
 /**
  * What a WGSL effect is written against: `fn effect(in: EffectVaryings) -> vec4f`,
@@ -35,8 +36,9 @@ export const EFFECT_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
 /** The module a WGSL effect compiles to, with entry points `weasel_vs` and `weasel_fs`.
  *  The pass's quad is `QUAD_VERTICES`, whose uv runs bottom-up as GL's textures do. */
 export function assembleEffectWgsl(frag: string): string {
-  return `${EFFECT_PRELUDE_WGSL}
-${frag}
+  const { directives, bodies: [body] } = liftDirectives(frag);
+  return `${directives}${EFFECT_PRELUDE_WGSL}
+${body}
 @vertex fn weasel_vs(@location(0) position: vec2f, @location(1) uv: vec2f) -> EffectVaryings {
   var o: EffectVaryings;
   o.position = weasel_clip(vec4f(position, 0.0, 1.0));

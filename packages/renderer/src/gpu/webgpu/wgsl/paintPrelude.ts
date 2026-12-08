@@ -2,6 +2,7 @@ import type { ShaderSource } from '../../../shaders/registerProgram';
 import { NDC_WGSL } from './common';
 import { declaresEntryPoints } from './customPrelude';
 import { ID_OUT_WGSL } from './idOut';
+import { liftDirectives } from '../wgslLexical';
 
 /**
  * What a registered paint kind's WGSL is written against, the paint
@@ -59,9 +60,10 @@ export const PAINT_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
 export function assemblePaintWgsl(src: ShaderSource): string {
   if (declaresEntryPoints(src.frag)) return src.frag;
   const vertex = src.vert === undefined ? 'kitVertex(v)' : 'vertex(v)';
-  return `${PAINT_PRELUDE_WGSL}
-${src.frag}
-${src.vert ?? ''}
+  const { directives, bodies: [frag, vert] } = liftDirectives(src.frag, src.vert ?? '');
+  return `${directives}${PAINT_PRELUDE_WGSL}
+${frag}
+${vert}
 @vertex fn weasel_vs(v: PaintVertex) -> PaintVaryings {
   var o = ${vertex};
   o.position = weasel_clip(o.position);

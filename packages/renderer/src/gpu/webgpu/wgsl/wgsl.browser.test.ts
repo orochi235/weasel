@@ -3,6 +3,7 @@ import {
   assembleCustomWgsl, assembleEffectWgsl, BufferUsage, createUniformBlock, identityNdcGroups, MapMode, PATH_FILL_VCOLOR_WGSL, PATH_FILL_WGSL,
   reflectWgsl, TextureUsage,
 } from '@weasel-js/renderer/testing/wgsl';
+import { assemblePaintWgsl } from './paintPrelude';
 
 /** Kit WGSL compiles without `uniform_buffer_standard_layout`. */
 const STRICT = { standardLayout: false };
@@ -40,6 +41,16 @@ fn fragment(in: Varyings) -> vec4f {
     expect(await errorsOf(assembleCustomWgsl({ frag }))).toEqual([]);
     const vert = 'fn vertex(v: KitVertex) -> Varyings { var o = kitVertex(v); o.uv = o.uv * 2.0; return o; }';
     expect(await errorsOf(assembleCustomWgsl({ vert, frag }))).toEqual([]);
+  });
+
+  it('compiles a custom program, a paint, and an effect opening with a module directive', async () => {
+    const directive = '// the derivative check is off for this module\ndiagnostic(off, derivative_uniformity);\n';
+    const frag = `${directive}fn fragment(in: Varyings) -> vec4f { return vec4f(in.uv, 0.0, 1.0); }`;
+    expect(await errorsOf(assembleCustomWgsl({ frag }))).toEqual([]);
+    const paint = `${directive}fn fragment(in: PaintVaryings) -> vec4f { return vec4f(in.world, 0.0, 1.0); }`;
+    expect(await errorsOf(assemblePaintWgsl({ frag: paint }))).toEqual([]);
+    const effect = `${directive}fn effect(in: EffectVaryings) -> vec4f { return textureSample(source, source_sampler, in.uv); }`;
+    expect(await errorsOf(assembleEffectWgsl(effect))).toEqual([]);
   });
 
   it('compiles an effect', async () => {
