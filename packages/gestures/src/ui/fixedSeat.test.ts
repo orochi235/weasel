@@ -35,149 +35,58 @@ describe('subscribePortalHosts', () => {
   });
 });
 
+/**
+ * Draws every `position: fixed` box at client `origin` plus its `left`/`top` times `scale`, as a containing block with
+ * that corner and scale would; jsdom lays nothing out. Returns the boxes it drew, by the element they were drawn in.
+ */
+function drawFixed(
+  origin: { x: number; y: number }, scale: { x: number; y: number }, proto: Element = Element.prototype,
+): Element[] {
+  const parents: Element[] = [];
+  const real = proto.getBoundingClientRect;
+  vi.spyOn(proto, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const style = (this as HTMLElement).style;
+    if (style?.position !== 'fixed') return real.call(this);
+    parents.push(this.parentElement!);
+    const x = origin.x + parseFloat(style.left) * scale.x;
+    const y = origin.y + parseFloat(style.top) * scale.y;
+    return DOMRect.fromRect({ x, y, width: 0, height: 0 });
+  });
+  return parents;
+}
+
 describe('fixedSeat', () => {
   it('seats on the body at the viewport origin when nothing above is a host', () => {
     expect(fixedSeat(mount('<i id="from"></i>'))).toEqual({ host: document.body, left: 0, top: 0, scale: { x: 1, y: 1 } });
   });
 
-  it('seats on the host at the viewport origin when the host leaves fixed boxes to the viewport', () => {
+  it('measures in the nearest host, and leaves nothing behind there', () => {
     const from = mount('<div data-wzl-theme="x" id="h"><i id="from"></i></div>');
-    expect(fixedSeat(from)).toEqual({ host: document.getElementById('h'), left: 0, top: 0, scale: { x: 1, y: 1 } });
-  });
-
-  it("answers the host's own corner when the host contains its fixed descendants", () => {
-    const from = mount('<div data-wzl-theme="x" id="h" style="transform: translate(1px, 0)"><i id="from"></i></div>');
     const host = document.getElementById('h')!;
-    host.getBoundingClientRect = () => ({ left: 40, top: 25, right: 0, bottom: 0, width: 0, height: 0, x: 40, y: 25, toJSON: () => ({}) });
-    expect(fixedSeat(from)).toEqual({ host, left: 40, top: 25, scale: { x: 1, y: 1 } });
-  });
-
-  it("answers the corner of a host's ancestor that contains its fixed descendants", () => {
-    const from = mount('<div id="a" style="transform: translate(1px, 0)"><div data-wzl-theme="x" id="h"><i id="from"></i></div></div>');
-    const outer = document.getElementById('a')!;
-    outer.getBoundingClientRect = () => ({ left: 12, top: 7, right: 0, bottom: 0, width: 0, height: 0, x: 12, y: 7, toJSON: () => ({}) });
-    expect(fixedSeat(from)).toEqual({ host: document.getElementById('h'), left: 12, top: 7, scale: { x: 1, y: 1 } });
-  });
-
-  it('moves the corner with the scroll of a containing block that scrolls, scaled', () => {
-    const from = mount('<div data-wzl-theme="x" id="h" style="transform: scale(2); overflow: auto"><i id="from"></i></div>');
-    const host = document.getElementById('h')!;
-    Object.defineProperty(host, 'offsetWidth', { value: 100 });
-    Object.defineProperty(host, 'offsetHeight', { value: 50 });
-    host.getBoundingClientRect = () => DOMRect.fromRect({ x: 40, y: 25, width: 200, height: 100 });
-    host.scrollLeft = 10;
-    host.scrollTop = 300;
-    expect(fixedSeat(from)).toEqual({ host, left: 20, top: -575, scale: { x: 2, y: 2 } });
-  });
-
-  it('answers the scale the containing block draws its fixed descendants at', () => {
-    const from = mount('<div data-wzl-theme="x" id="h" style="transform: scale(2)"><i id="from"></i></div>');
-    const host = document.getElementById('h')!;
-    Object.defineProperty(host, 'offsetWidth', { value: 100 });
-    Object.defineProperty(host, 'offsetHeight', { value: 50 });
-    host.getBoundingClientRect = () => DOMRect.fromRect({ x: 40, y: 25, width: 200, height: 100 });
+    const drawnIn = drawFixed({ x: 40, y: 25 }, { x: 2, y: 2 });
     expect(fixedSeat(from)).toEqual({ host, left: 40, top: 25, scale: { x: 2, y: 2 } });
+    expect(new Set(drawnIn)).toEqual(new Set([host]));
+    expect(host.children).toHaveLength(1);
   });
 
-  it("answers the body's corner when the body contains its fixed descendants", () => {
-    document.body.style.transform = 'translate(1px, 0)';
-    try {
-      document.body.getBoundingClientRect = () => ({ left: 3, top: 4, right: 0, bottom: 0, width: 0, height: 0, x: 3, y: 4, toJSON: () => ({}) });
-      expect(fixedSeat(mount('<i id="from"></i>'))).toEqual({ host: document.body, left: 3, top: 4, scale: { x: 1, y: 1 } });
-    } finally {
-      document.body.style.transform = '';
-      delete (document.body as Partial<HTMLElement>).getBoundingClientRect;
-    }
+  it('answers a negative scale on an axis a reflection runs backward', () => {
+    const from = mount('<div data-wzl-theme="x" id="h"><i id="from"></i></div>');
+    drawFixed({ x: 300, y: 10 }, { x: -1, y: 1 });
+    expect(fixedSeat(from)).toMatchObject({ left: 300, top: 10, scale: { x: -1, y: 1 } });
   });
 
-  // jsdom's computed style drops these properties, so the style is stubbed for the one ancestor.
-  it.each([
-    ['scale', '1.5'], ['translate', '4px'], ['rotate', '10deg'],
-    ['willChange', 'opacity, transform'], ['willChange', 'filter'],
-    ['containerType', 'inline-size'], ['containerType', 'size'], ['contentVisibility', 'auto'],
-  ])("answers the corner of an ancestor whose %s is %s, which contains its fixed descendants", (prop, value) => {
-    const from = mount('<div id="a"><div data-wzl-theme="x" id="h"><i id="from"></i></div></div>');
-    const outer = document.getElementById('a')!;
-    outer.getBoundingClientRect = () => DOMRect.fromRect({ x: 12, y: 7 });
-    const real = window.getComputedStyle.bind(window);
-    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
-      const cs = real(el);
-      return el === outer ? ({ ...cs, transform: 'none', [prop]: value } as CSSStyleDeclaration) : cs;
-    });
-    expect(fixedSeat(from)).toMatchObject({ left: 12, top: 7 });
+  it('reads an axis it cannot measure as unscaled', () => {
+    const from = mount('<div data-wzl-theme="x" id="h"><i id="from"></i></div>');
+    drawFixed({ x: 12, y: 7 }, { x: 0, y: 3 });
+    expect(fixedSeat(from)).toMatchObject({ left: 12, top: 7, scale: { x: 1, y: 3 } });
   });
 
-  it.each([
-    ['willChange', 'opacity'], ['willChange', 'transform-origin'], ['willChange', 'perspective-origin, opacity'],
-    ['willChange', 'contain-intrinsic-size'], ['containerType', 'normal'], ['contentVisibility', 'visible']])(
-    'seats at the viewport origin past an ancestor whose %s is %s',
-    (prop, value) => {
-      const from = mount('<div id="a"><div data-wzl-theme="x" id="h"><i id="from"></i></div></div>');
-      const outer = document.getElementById('a')!;
-      outer.getBoundingClientRect = () => DOMRect.fromRect({ x: 12, y: 7 });
-      const real = window.getComputedStyle.bind(window);
-      vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
-        const cs = real(el);
-        return el === outer ? ({ ...cs, [prop]: value } as CSSStyleDeclaration) : cs;
-      });
-      expect(fixedSeat(from)).toMatchObject({ left: 0, top: 0 });
-    },
-  );
-
-  it("answers the containing block's padding corner, inside its border, at its scale", () => {
-    const from = mount('<div data-wzl-theme="x" id="h" style="transform: scale(2)"><i id="from"></i></div>');
-    const host = document.getElementById('h')!;
-    Object.defineProperty(host, 'offsetWidth', { value: 100 });
-    Object.defineProperty(host, 'offsetHeight', { value: 50 });
-    Object.defineProperty(host, 'clientLeft', { value: 2 });
-    Object.defineProperty(host, 'clientTop', { value: 3 });
-    host.getBoundingClientRect = () => DOMRect.fromRect({ x: 40, y: 25, width: 200, height: 100 });
-    expect(fixedSeat(from)).toEqual({ host, left: 44, top: 31, scale: { x: 2, y: 2 } });
-  });
-
-  it.each([['transformStyle', 'preserve-3d'], ['offsetPath', 'path("M0 0 L10 10")']])(
-    'answers the corner of an ancestor whose %s is %s',
-    (prop, value) => {
-      const from = mount('<div id="a"><div data-wzl-theme="x" id="h"><i id="from"></i></div></div>');
-      const outer = document.getElementById('a')!;
-      outer.getBoundingClientRect = () => DOMRect.fromRect({ x: 12, y: 7 });
-      const real = window.getComputedStyle.bind(window);
-      vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
-        const cs = real(el);
-        return el === outer ? ({ ...cs, [prop]: value } as CSSStyleDeclaration) : cs;
-      });
-      expect(fixedSeat(from)).toMatchObject({ left: 12, top: 7 });
-    },
-  );
-
-  it.each([['filter', 'invert(1)'], ['backdropFilter', 'blur(2px)'], ['willChange', 'filter']])(
-    'seats at the viewport origin when only the root element has %s %s',
-    (prop, value) => {
-      const from = mount('<i id="from"></i>');
-      const root = document.documentElement;
-      root.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: -300 });
-      const real = window.getComputedStyle.bind(window);
-      vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
-        const cs = real(el);
-        return el === root ? ({ ...cs, [prop]: value } as CSSStyleDeclaration) : cs;
-      });
-      try {
-        expect(fixedSeat(from)).toMatchObject({ left: 0, top: 0 });
-      } finally {
-        delete (root as Partial<HTMLElement>).getBoundingClientRect;
-      }
-    },
-  );
-
-  it("seats in the element's own document, and leaves out the scroll of that document's root", () => {
+  it("seats in the element's own document", () => {
     const frame = document.createElement('iframe');
     document.body.appendChild(frame);
     const doc = frame.contentDocument!;
     doc.body.innerHTML = '<i id="from"></i>';
-    const root = doc.documentElement;
-    root.style.transform = 'translate(1px, 0)';
-    root.getBoundingClientRect = () => DOMRect.fromRect({ x: 5, y: -30 });
-    Object.defineProperty(root, 'scrollTop', { value: 30 });
+    drawFixed({ x: 5, y: -30 }, { x: 1, y: 1 }, (frame.contentWindow as unknown as typeof globalThis).Element.prototype);
     expect(fixedSeat(doc.getElementById('from'))).toEqual({ host: doc.body, left: 5, top: -30, scale: { x: 1, y: 1 } });
   });
 });
