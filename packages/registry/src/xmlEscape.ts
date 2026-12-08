@@ -30,7 +30,8 @@ export function escapeAttr(s: string): string {
     .replace(/\t/g, '&#9;').replace(/\n/g, '&#10;').replace(/\r/g, '&#13;');
 }
 
-/** A literal carriage return in content is read back as a newline. */
+/** A parser reads a literal carriage return in content as a newline, so it is
+ *  written as a character reference. */
 export function escapeText(s: string): string {
   return xmlChars(s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
