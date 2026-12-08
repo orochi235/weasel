@@ -25,17 +25,21 @@ Mike's requests, word for word (2026-12-07):
   holds `<SceneCanvas layers>` stable by content (`deepEqual`). Drag of 50 selected paths 11.4 s → 36 ms per
   frame (teitou); raw runs in `packages/editing/src/chrome/shapeOutline.bench.runs.jsonl`. No branch fleet run.
 
-**Next: Mike said do both (2026-12-07).** Build in this order, each on its own branch:
+**A is built (2026-12-07 night), on `draw-selection-highlight`**, stacked on `draw-selection-outline` in the
+same worktree (`.worktrees/draw-selection-outline`, now checked out on the new branch; merge both). The
+outline is the selected ink drawn in the outline paint, grown by a new renderer `dilate` effect, with the ink
+cut back out (`destination-out`) — `packages/editing/src/chrome/shapeHighlight.ts`, wired through
+`shapeOutlinePass.ts`. A dashed or non-`outer` outline stroke still traces edges. Selected nodes now share one
+outline that doesn't cross each other's ink (a visible change, in the changeset). Numbers on teitou, 50
+selected open paths: CPU first draw 4,620 → 90 ms, drag 36 → 12 ms; GPU at 1280×800 dpr 2 2.5 → 6.6 ms still,
+4.8 ms moving (`tests/perf/selection-highlight.spec.ts`). Fringe shot on the wall looked clean. Still frames
+costing more GPU than moving ones is unexplained: `docs/PERF.md`. No branch fleet run; browser tests for both
+packages passed on the fleet.
 
-1. **A — draw the selection highlight in the renderer, no geometry.** Highlight = ink dilated by the highlight
-   width minus the ink: stroke the ink's *unmerged* ribbon edges at 2× highlight width, round joins, into an
-   isolated group, then `destination-out` the ink (`packages/renderer/src/effects/compositeOp.ts` has it).
-   Replaces `edgeOfReach`'s tracing for the overlay (`packages/editing/src/chrome/shapeOutline.ts`). Bench
-   first on the fleet: GPU/frame at 1/10/50 selected vs today's ~0.3 ms warm redraw; check the AA fringe on
-   the cut edge.
-2. **B — build stroke outlines from offset curves**, not a triangle mesh union (`coverageBoundary.ts`). Same
-   path feeds `strokeToPath` (Outline Stroke) and export, so saved outputs change; robustness at cusps, tight
-   curvature, and wide strokes on short segments is the risk. Its own arc with before/after numbers.
+**Next: B — build stroke outlines from offset curves**, not a triangle mesh union (`coverageBoundary.ts`).
+Same path feeds `strokeToPath` (Outline Stroke), export and `outline.mask`'s occluder regions, so saved
+outputs change; robustness at cusps, tight curvature, and wide strokes on short segments is the risk. Its own
+arc with before/after numbers. Not started.
 
 Also open from the outline work: zoom re-measures each selected path's handle box per scale (~2 ms/path);
 reusing across scales moves the box under a pixel. Mike hasn't ruled.
