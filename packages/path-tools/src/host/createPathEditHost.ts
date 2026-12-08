@@ -76,7 +76,8 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
       return open !== null && (editable?.(open) ?? true) ? open : null;
     },
     setEditingId(next) {
-      const wasOpen = inMode();
+      // Without a registry, only the held path says whether one is open.
+      const wasOpen = modes ? inMode() : held() !== null;
       const was = modes?.current().id;
       if (target) {
         if (next !== null) target.open(next);

@@ -77,6 +77,16 @@ describe('createPathEditHost', () => {
     expect(setMode).toHaveBeenCalledTimes(2);
   });
 
+  it('closes a target with no registry once, and not again once it has closed', () => {
+    let on: string | null = null;
+    const target = { get: () => on, open: (id: string) => { on = id; }, close: vi.fn(() => { on = null; }) };
+    const host = createPathEditHost({ target });
+    host.setEditingId('a');
+    host.setEditingId(null);
+    host.setEditingId(null);
+    expect(target.close).toHaveBeenCalledTimes(1);
+  });
+
   it('tells subscribers when a mode target moves the open path from one node to another', () => {
     const modes = createModeRegistry({ initial: 'normal' });
     let on: string | null = null;
