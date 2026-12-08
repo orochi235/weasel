@@ -234,3 +234,13 @@ describe('a dependency shown by a pose override path', () => {
   });
 });
 
+describe('documentDepOf — the scene a dependency hands on', () => {
+  it('is read as the document holds it, as derivedDepOf(documentOf(scene), …) hands it', () => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0), data: {} });
+    scene.overrides.set(a, { pose: box(50, 0) });
+    const through = documentDepOf(scene, a)!.scene as typeof scene;
+    expect(effectivePose(through, scene.get(a)!)).toEqual(box(0, 0));
+    expect(effectivePose(derivedDepOf(scene, a)!.scene as typeof scene, scene.get(a)!)).toEqual(box(50, 0));
+  });
+});

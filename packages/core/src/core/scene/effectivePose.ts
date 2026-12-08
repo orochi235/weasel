@@ -12,7 +12,7 @@ import { carryPathBy, depFrameRebase, frameAffineOf, pathAsPainted, type DepCarr
 import { dependencyIdsOf } from './dependents';
 import { resolveDerivedPath } from './derivedPath';
 import { inheritedPaintIn, type InheritedPaint } from './inheritedPaint';
-import { isDocument } from './documentOf';
+import { documentOf, isDocument } from './documentOf';
 import { nodeAsShown, shownLookup } from './nodeAsShown';
 import { dropPoseKeyedMemoSlots, nodeMemo } from './nodeMemo';
 import type { Path } from '@weasel-js/geom';
@@ -304,7 +304,7 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
   }
 
   get scene(): object {
-    return this.source;
+    return this.reading === 'document' ? documentOf(this.source) : this.source;
   }
 
   get children(): readonly (DerivedDep<TPose> | undefined)[] {
