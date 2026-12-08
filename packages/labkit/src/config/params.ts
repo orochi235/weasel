@@ -43,7 +43,7 @@ function leafFor(spec: ParamSpec, def: unknown): ConfigEntry {
       );
     case 'color': {
       const node = f.color(def as string);
-      return withCommon(spec.alpha ? node.alpha() : node, spec);
+      return withCommon(spec.alpha === undefined ? node : node.alpha(spec.alpha), spec);
     }
   }
 }

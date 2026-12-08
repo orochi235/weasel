@@ -98,9 +98,10 @@ export class ColorNode extends BaseNode<string> {
   readonly kind = 'color';
 
   /** The value carries alpha as `#rrggbbaa`, and the row gets an opacity
-   *  track beside the swatch. */
-  alpha(): this {
-    return this.ann({ alpha: true });
+   *  track beside the swatch. `alpha(false)` says it never does, which no
+   *  config rule then overrides. */
+  alpha(on = true): this {
+    return this.ann({ alpha: on });
   }
 }
 

@@ -78,6 +78,16 @@ describe('f.params', () => {
     expect(children.tint).toMatchObject({ kind: 'color', alpha: true, name: 'Tint' });
   });
 
+  it('keeps a color declared opaque opaque under a rule giving colors alpha', () => {
+    const alphaColors = (ctx: { leaf: { kind?: string } }) =>
+      ctx.leaf.kind === 'color' ? { alpha: true } : null;
+    const { children } = resolveConfigSchema(
+      f.params({ ink: { kind: 'color', default: '#000000', alpha: false } }),
+      [alphaColors],
+    ).group;
+    expect(children.ink).toMatchObject({ kind: 'color', alpha: false });
+  });
+
   it('types the config from the description', () => {
     expectTypeOf<ConfigOf<ReturnType<typeof f.params<typeof AGNEW>>>>().toEqualTypeOf<{
       axis: 'x' | 'y' | 'z';
