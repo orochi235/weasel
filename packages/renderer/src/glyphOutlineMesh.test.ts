@@ -27,7 +27,7 @@ describe('glyph outline stroke lengths', () => {
     // `width` is quantized in em and `vertexWidths` are not, hence the tolerance.
     for (const scale of [100, 50]) {
       const tapered = extent({ width: 1, vertexWidths: [4, 4, 4, 4, 4] }, scale);
-      extent({ width: 4 }, scale).forEach((v, k) => expect(tapered[k]).toBeCloseTo(v, 1));
+      extent({ width: 4 }, scale).forEach((v, k) => { expect(tapered[k]).toBeCloseTo(v, 1); });
     }
   });
 
