@@ -38,6 +38,8 @@ describe('shrinkAnchorSelection', () => {
   });
   it('leaves a closed subpath selected all the way round', () => {
     expect(shrinkAnchorSelection(twoSubpaths(), [6, 7, 8, 9])).toEqual([6, 7, 8, 9]);
+    const loop: AnchorSet = { anchors: [[{ x: 0, y: 0, inHandle: { x: 0, y: 20 }, outHandle: { x: 20, y: 0 } }]], closed: [true] };
+    expect(shrinkAnchorSelection(loop, [0])).toEqual([0]);
   });
   it('undoes a grow of a lone anchor in the middle of a run', () => {
     const set = twoSubpaths();

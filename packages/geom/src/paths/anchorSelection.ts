@@ -25,10 +25,11 @@ function subpathStarts(set: AnchorSet): number[] {
 const sorted = (ids: Iterable<number>): number[] => [...new Set(ids)].sort((a, b) => a - b);
 
 /** The flat indices of the anchors either side of each anchor in `sub`
- *  starting at `base`; a missing neighbor is -1. */
+ *  starting at `base`; a missing neighbor is -1. A closed loop of one anchor
+ *  is its own neighbor both ways. */
 function neighbors(set: AnchorSet, s: number, i: number, base: number): [number, number] {
   const n = set.anchors[s].length;
-  const closed = set.closed[s] === true && n > 1;
+  const closed = set.closed[s] === true;
   const prev = i > 0 ? i - 1 : closed ? n - 1 : -1;
   const next = i < n - 1 ? i + 1 : closed ? 0 : -1;
   return [prev < 0 ? -1 : base + prev, next < 0 ? -1 : base + next];
