@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { Lab } from '@weasel-js/labkit';
-import { type LoupeLens, type LoupePlaceArgs, useFrameSchedule } from '@weasel-js/labkit/loupe';
 import {
   createPixelSource,
   LiteLoupe,
   type LiteLoupeProps,
   LOUPE_LITE,
+  type LoupeLens,
+  type LoupePlaceArgs,
+  useFrameSchedule,
 } from '@weasel-js/labkit/loupe/lite';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { DetailCanvas, detailInstrument, drawDetail } from '../loupeStories.fixture';

@@ -69,7 +69,6 @@ export {
 } from './lens/lensTypes';
 export { readBitmap } from './lens/pixelGrid';
 export { useCaptureDelay } from './lens/useCaptureDelay';
-export { useFrameSchedule } from './lens/useFrameSchedule';
 export type { LabBody } from './lens/useLabBody';
 export { useLabBody } from './lens/useLabBody';
 export { useLensApi } from './lens/useLensApi';
@@ -124,3 +123,4 @@ export type { SceneSourceOptions, SceneViewSource } from './sources/sceneSource'
 export { createSceneSource, sceneLensView } from './sources/sceneSource';
 export type { StackSourceOptions } from './sources/stackSource';
 export { createStackSource } from './sources/stackSource';
+export { useFrameSchedule } from './sources/useFrameSchedule';
