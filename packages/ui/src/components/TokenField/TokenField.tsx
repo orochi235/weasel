@@ -48,6 +48,11 @@ export type ItemTokenFieldProps<T> = TokenFieldProps<T> & Required<Pick<TokenFie
 /** Text that ends a token as it is typed. */
 const SEPARATORS = new Set(['Enter', ',']);
 
+/** Whether `next` differs from `prev` anywhere but at index `at`. */
+function changedBesides<T>(prev: readonly T[], next: readonly T[], at: number): boolean {
+  return prev.length !== next.length || prev.some((t, i) => i !== at && !Object.is(t, next[i]));
+}
+
 /**
  * A list edited as a row of chips that wraps, with a text field after them. Typing and pressing Enter or a comma
  * adds a token, as does each comma in pasted text and leaving the field with text in it. A click on a chip, or Enter
@@ -79,6 +84,7 @@ export function TokenField<T>({
   const hold = useNativeHold(own);
   const disabled = hold.refuses;
   const [editing, setEditing] = useState<number | null>(null);
+  const [seen, setSeen] = useState(value);
   const focus = useTokenFocus();
   const movable = reorder && !disabled;
   const removable = !disabled && value.length > minItems;
@@ -115,8 +121,14 @@ export function TokenField<T>({
     else focus.request(at + act.by >= value.length ? 'input' : Math.max(0, at + act.by));
   };
 
+  // An editor follows its token by index, so a list change made elsewhere would move it onto another token: it closes.
+  let current = editing;
+  if (seen !== value) {
+    setSeen(value);
+    if (current !== null && changedBesides(seen, value, current)) current = null;
+  }
   // The current hold, lock, and list govern an open editor: one they no longer allow closes and stays closed.
-  const open = editing !== null && editable(editing) ? editing : null;
+  const open = current !== null && editable(current) ? current : null;
   if (editing !== null && open === null) setEditing(null);
   return hold.wrap(
     <div
