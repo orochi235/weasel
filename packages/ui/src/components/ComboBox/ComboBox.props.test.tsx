@@ -18,4 +18,11 @@ describe('ComboBox and React Aria\'s own props', () => {
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Green']);
   });
 
+  it('shows a failed load\'s error on an empty collection even with allowsEmptyCollection off', async () => {
+    const user = userEvent.setup();
+    render(<ComboBox label="Part" options={[]} allowsEmptyCollection={false} loadError={new Error('offline')} errorLabel="Couldn't load parts" />);
+    await user.tab();
+    await user.keyboard('300');
+    expect(await screen.findByText("Couldn't load parts")).toBeTruthy();
+  });
 });

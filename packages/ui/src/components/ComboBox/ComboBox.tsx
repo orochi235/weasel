@@ -73,7 +73,7 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
   loading?: boolean;
   /**
    * A failed load, shown as `errorLabel` above whatever options are left, and in place of `emptyLabel`. While it is
-   * set the popover stays open on an empty collection, whatever the `filter`.
+   * set the popover stays open on an empty collection, whatever the `filter` or `allowsEmptyCollection`.
    */
   loadError?: unknown | null;
   /**
@@ -144,7 +144,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
       // 'contains' leaves this unset so React Aria uses its own locale-aware
       // match rather than a reimplementation of it.
       defaultFilter={filter === undefined ? rest.defaultFilter : filter === 'none' ? admitEverything : filter === 'contains' ? undefined : filter}
-      allowsEmptyCollection={rest.allowsEmptyCollection ?? (filter === 'none' || loadError !== null)}
+      allowsEmptyCollection={loadError !== null || (rest.allowsEmptyCollection ?? filter === 'none')}
       selectedKey={selectedKey}
       defaultSelectedKey={defaultSelectedKey}
       onSelectionChange={(k) => {
