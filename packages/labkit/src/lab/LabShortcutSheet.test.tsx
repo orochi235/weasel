@@ -63,7 +63,8 @@ describe("a lab's shortcut sheet", () => {
       </Lab>,
       { wrapper: withIcons },
     );
-    expect(registry?.list().some((a) => a.id === SHORTCUT_SHEET_ID)).toBe(false);
-    expect(registry).not.toBeNull();
+    const presenting = registry as ActionsRegistry | null;
+    expect(presenting).not.toBeNull();
+    expect(presenting?.list().some((a) => a.id === SHORTCUT_SHEET_ID)).toBe(false);
   });
 });
