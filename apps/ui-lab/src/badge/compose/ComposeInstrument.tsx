@@ -1,6 +1,8 @@
 import { defineInstrument, type RenderContext, type ViewportSize } from '@weasel-js/labkit';
 import { Badge, lookProps } from '@weasel-js/ui/components/Badge';
-import { type ComposeConfig, composeConfig, composedLabelStyle, composedPadding, composedShapeProps } from './composeConfig';
+import {
+  type ComposeConfig, composeConfig, composedLabelStyle, composedPadding, composedShapeProps, migrateComposeConfig,
+} from './composeConfig';
 import { PresetsPanel } from './PresetsPanel';
 import s from './Compose.module.css';
 
@@ -40,6 +42,7 @@ export const ComposeInstrument = defineInstrument<Record<string, never>, Compose
   name: 'badge-compose',
   title: 'Compose',
   config: composeConfig,
+  migrateConfig: migrateComposeConfig,
   initialState: () => ({}),
   undo: {},
   stage: { size: STAGE, initialView: opening, maxZoom: 12 },

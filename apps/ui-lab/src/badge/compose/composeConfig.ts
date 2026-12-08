@@ -4,7 +4,7 @@ import {
   BADGE_BASES, BADGE_LOOKS, type BadgeBase, type BadgeLook, type BadgeVariant,
 } from '@weasel-js/ui/components/Badge';
 import { baseParams, SPLINE_CURVE, SPLINE_CURVE_DEFAULTS, type SplineCurve } from '../baseParams';
-import { effectSpecs, type LabEffect } from '../effects';
+import { effectSpecs, knownEffects, type LabEffect } from '../effects';
 import { badgeParams, type Params } from '../params';
 import { effectsRenderer } from './EffectsRow';
 import { splineRenderer } from './SplineRow';
@@ -88,6 +88,17 @@ const padding = f.group({
 }).section('Padding');
 
 export const composeConfig = f.schema({ shape, look, type, padding }) as unknown as ConfigSchema<ComposeConfig>;
+
+/**
+ * A stored compose config with each effect this build no longer has dropped from its stack, so a stack saved before
+ * a rename still opens; `stored` itself when it drops none.
+ */
+export function migrateComposeConfig(stored: unknown): unknown {
+  const shape = (stored as { shape?: unknown } | null)?.shape as { effects?: unknown } | null | undefined;
+  if (!shape || !Array.isArray(shape.effects)) return stored;
+  const effects = knownEffects(shape.effects);
+  return effects === shape.effects ? stored : { ...(stored as object), shape: { ...shape, effects } };
+}
 
 /** The chosen base's params as `<Badge baseParams>` takes them, a spline base's curve spread among the rest. */
 export function composedBaseParams(shape: Pick<ComposeShape, 'base' | 'params'>): Params {

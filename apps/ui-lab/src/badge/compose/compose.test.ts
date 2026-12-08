@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addEffect } from '../effects';
 import { type ComposeConfig, composeConfig, composedBaseParams, composedLabelStyle, composedPadding } from './composeConfig';
+import { ComposeInstrument } from './ComposeInstrument';
 import { LAB_PRESETS, presetShape } from './presets';
 import { composeSnippet } from './snippet';
 
@@ -19,6 +20,17 @@ describe('the compose config', () => {
     expect(params).toMatchObject({ mode: 'octant', count: 5, s1: 0.25, r0: 48, rotation: 0, samples: 192 });
     expect(Object.keys(params)).not.toContain('curve');
     expect(Object.keys(params)).not.toContain('__advanced__');
+  });
+
+  it('drops a stored effect this build no longer has, and leaves a current config as it is', () => {
+    const config = defaults();
+    const [shadow] = addEffect([], 'shadow');
+    const stored = { ...config, shape: { ...config.shape, effects: [{ ...shadow!, id: 1, type: 'gone' }, { ...shadow!, id: 2 }] } };
+    const read = ComposeInstrument.migrateConfig!(stored) as ComposeConfig;
+    expect(read.shape.effects.map((e) => [e.id, e.type])).toEqual([[2, 'shadow']]);
+    const current = { ...config, shape: { ...config.shape, effects: [shadow!] } };
+    expect(ComposeInstrument.migrateConfig!(current)).toBe(current);
+    expect(ComposeInstrument.migrateConfig!(null)).toBeNull();
   });
 
   it('pads a linked axis by its leading side', () => {
