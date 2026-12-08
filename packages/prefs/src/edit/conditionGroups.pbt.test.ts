@@ -23,9 +23,9 @@ const condition = fc.letrec<{ c: PrefCondition }>((tie) => ({
 
 function holds(c: PrefCondition | undefined, truth: readonly boolean[]): boolean {
   if (c === undefined) return true;
-  if ('not' in c) return !holds(c.not, truth);
-  if ('all' in c) return c.all.every((p) => holds(p, truth));
-  if ('any' in c) return c.any.some((p) => holds(p, truth));
+  if (c.not !== undefined) return !holds(c.not, truth);
+  if (c.all !== undefined) return c.all.every((p) => holds(p, truth));
+  if (c.any !== undefined) return c.any.some((p) => holds(p, truth));
   return truth[Number((c as unknown as { path: string }).path.slice(1))]!;
 }
 

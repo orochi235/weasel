@@ -49,6 +49,12 @@ const SCHEMA: PrefGroup = {
 const degrees = prefUnit(ANGLE_RADIANS, 'deg', { places: 1, suffix: '°' });
 
 describe('filterPrefSubtree', () => {
+  it('finds an alias that shows nothing by the name it is drawn under', () => {
+    const lost = { kind: 'alias', of: 'gone', name: '', description: '', default: undefined } as PrefLeaf;
+    const schema: PrefGroup = { name: 'S', children: { grid: lost } };
+    expect(filterPrefSubtree(schema, 'alias')).toEqual(schema);
+  });
+
   it('keeps only matching leaves and prunes the groups left empty', () => {
     const filtered = filterPrefSubtree(SCHEMA, 'author');
     expect(Object.keys(filtered?.children ?? {})).toEqual(['io']);
@@ -190,6 +196,18 @@ describe('prefDisplayBounds', () => {
     expect(endless).toBe('min');
   });
 
+  it('reads the direction a step in from a lone bound where nothing else converts', () => {
+    const unit: PrefNumberUnit = { toDisplay: (s) => 1 / s, fromDisplay: (d) => 1 / d };
+    const leaf = { kind: 'number', name: 'R', description: '', default: undefined, clearable: true, min: 2, endless: 'max', unit } as unknown as PrefNumber;
+    expect(prefDisplayBounds(leaf)).toMatchObject({ max: 0.5, endless: 'min' });
+    expect(prefDisplayBounds(leaf).min).toBeUndefined();
+  });
+
+  it('rounds a bound inward however little it passes a shown place', () => {
+    const leaf: PrefNumber = { kind: 'number', name: 'N', description: '', default: 2, min: 1.0000000001, max: 5, unit: { scale: 1, places: 0 } };
+    expect(prefDisplayBounds(leaf)).toMatchObject({ min: 2, max: 5 });
+  });
+
   it('sorts a unitless leaf\'s stops and holds them to its bounds, as under an identity unit', () => {
     const leaf: PrefNumber = { kind: 'number', name: 'W', description: '', default: 50, min: 0, max: 100, stops: [50, 10, 200] };
     expect(prefDisplayBounds(leaf).stops).toEqual([10, 50, 100]);
@@ -253,6 +271,7 @@ describe('prefDisplayBounds', () => {
     expect(prefDisplayBounds(num(0.15, { scale: 1, places: 1 })).step).toBe(0.2);
     expect(prefDisplayBounds(num(1.1, { scale: 1, places: 1 })).step).toBe(1.1);
     expect(prefDisplayBounds(num(1, { scale: 3 })).step).toBeCloseTo(1 / 3, 12);
+    expect(prefDisplayBounds(num(0.1, { scale: 1, offset: 1_000_000_000, places: 2 })).step).toBe(0.1);
   });
 
   it('rounds a bound inward under places, so no shown bound stores past the stored one', () => {
@@ -317,6 +336,13 @@ describe('prefLeaves', () => {
     );
   });
 
+  it('rejects an empty key, which would give a leaf under it the path of one beside it', () => {
+    const leaf = { kind: 'boolean', name: 'L', description: '', default: true } as const;
+    expect(() => prefLeaves({ name: 'T', children: { enabled: leaf, '': { name: 'G', children: { enabled: leaf } } } })).toThrow(
+      '[prefs] schema key "" is empty; group keys are path segments, and an empty one names the root',
+    );
+  });
+
   it('rejects an integer key, which object key order cannot place, and keeps one that only looks like it', () => {
     const leaf = { kind: 'boolean', name: 'L', description: '', default: true } as const;
     expect(() => prefLeaves({ name: 'T', children: { g: { name: 'G', children: { b: leaf, '12': leaf } } } })).toThrow(
@@ -378,6 +404,12 @@ describe('paths through names every object inherits', () => {
   it('nests a deeper path through a shorter one holding a scalar, the later write winning', () => {
     expect(nestPrefValues({ a: 5, 'a.b': 1 })).toEqual({ a: { b: 1 } });
     expect(nestPrefValues({ 'a.b': 1, a: 5 })).toEqual({ a: 5 });
+  });
+
+  it('writes a path under a value it was given in a copy, leaving that value as it was', () => {
+    const saved = Object.freeze({ zoom: 1 });
+    expect(nestPrefValues({ panel: saved, 'panel.zoom': 2 })).toEqual({ panel: { zoom: 2 } });
+    expect(saved).toEqual({ zoom: 1 });
   });
 
   it('nests dotted values into a tree of their own, through any key', () => {

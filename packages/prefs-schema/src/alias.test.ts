@@ -40,3 +40,17 @@ describe('prefAliasedLeaf and where the leaf sits', () => {
     expect(own.heading).toBe(true);
   });
 });
+
+describe('prefAliasedLeaf and the alias’s own presentation', () => {
+  const target = { ...grid, disabledReason: 'Turn on the grid first', hidden: true } as PrefLeaf;
+
+  it('takes the alias’s disabled reason over the target’s, and the target’s where it gives none', () => {
+    expect(prefAliasedLeaf(alias({ disabledReason: 'Turn on Snap first' }), target).disabledReason).toBe('Turn on Snap first');
+    expect(prefAliasedLeaf(alias(), target).disabledReason).toBe('Turn on the grid first');
+  });
+
+  it('hides only where the alias does, never because its target is hidden', () => {
+    expect(prefAliasedLeaf(alias(), target).hidden).toBeUndefined();
+    expect(prefAliasedLeaf(alias({ hidden: true }), grid).hidden).toBe(true);
+  });
+});

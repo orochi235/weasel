@@ -41,6 +41,16 @@ export interface PrefConditionSite {
   group?: string;
 }
 
+/** `value` as JSON writes it, or what it is where JSON cannot write it. */
+function shownAs(value: unknown): string {
+  if (typeof value === 'function') return 'a function';
+  try {
+    return String(JSON.stringify(value));
+  } catch {
+    return 'a value that holds itself';
+  }
+}
+
 const show = (value: unknown): string => (typeof value === 'string' ? `'${value}'` : String(value));
 
 /** Why `leaf` never holds `value`; `undefined` when it may. */
@@ -136,13 +146,21 @@ export function checkPrefCondition(
     const problem = `a ${kind}'s item is drawn with each entry and is never hidden: put the condition on the entry's fields, or on the ${kind}`;
     return [{ code: 'item-show', problem }, ...checkPrefCondition(condition, schema, { ...site, itemShowIf: false }, over)];
   }
+  return conditionProblems(condition, schema, site, over, []);
+}
+
+/** {@link checkPrefCondition} for `condition` inside each condition of `above`. */
+function conditionProblems(condition: unknown, schema: Schema, site: PrefConditionSite, over: Schema | undefined, above: unknown[]): PrefConditionProblem[] {
   const form = formOf(condition);
   if (form === undefined) {
-    const shown = typeof condition === 'function' ? 'a function' : JSON.stringify(condition);
-    return [{ code: 'malformed', problem: `not a condition: ${shown}` }];
+    return [{ code: 'malformed', problem: `not a condition: ${shownAs(condition)}` }];
   }
+  if (above.includes(condition)) return [{ code: 'malformed', problem: 'a condition that holds itself, which never comes to an answer' }];
   if (form === 'test') return testProblems(condition as PrefTest, schema, site, over);
-  return partsOf(condition, form).flatMap((part) => checkPrefCondition(part, schema, site, over));
+  above.push(condition);
+  const found = partsOf(condition, form).flatMap((part) => conditionProblems(part, schema, site, over, above));
+  above.pop();
+  return found;
 }
 
 type Conditioned = { [F in PrefConditionField]?: unknown };

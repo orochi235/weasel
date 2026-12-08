@@ -4,7 +4,7 @@
 import { isPlainObject } from '@weasel-js/registry';
 
 /** What a condition can compare a leaf's value against. `null` stands for
- *  nothing held: a missing value as well as a stored `null`. */
+ *  nothing held: a missing value as well as a stored `null`. A number is a finite one, as JSON holds it. */
 export type PrefConditionValue = string | number | boolean | null;
 
 /**
@@ -39,23 +39,26 @@ export interface PrefTest {
   isNot?: PrefConditionValue;
   /** Holds while the value is any of these. */
   in?: readonly PrefConditionValue[];
-  /** The ordering operators hold only for a number. */
+  /** The ordering operators hold only for a number, and take a finite one. */
   above?: number;
   below?: number;
   atLeast?: number;
   atMost?: number;
+  all?: never;
+  any?: never;
+  not?: never;
 }
 
 /** Where a test's path is read from, when not from the schema root. */
 export type PrefConditionFrom = 'item' | 'group';
 
 /** A condition a schema node holds in `showIf` or `enableIf`. An empty `all`
- *  holds and an empty `any` does not. */
+ *  holds and an empty `any` does not. Each form holds its own keys alone, as {@link isPrefCondition} requires. */
 export type PrefCondition =
   | PrefTest
-  | { all: readonly PrefCondition[] }
-  | { any: readonly PrefCondition[] }
-  | { not: PrefCondition };
+  | ({ all: readonly PrefCondition[]; any?: never; not?: never } & Partial<Record<Exclude<keyof PrefTest, 'all' | 'any' | 'not'>, never>>)
+  | ({ any: readonly PrefCondition[]; all?: never; not?: never } & Partial<Record<Exclude<keyof PrefTest, 'all' | 'any' | 'not'>, never>>)
+  | ({ not: PrefCondition; all?: never; any?: never } & Partial<Record<Exclude<keyof PrefTest, 'all' | 'any' | 'not'>, never>>);
 
 /** Reads the value a test compares: at `path` from the schema root, or with `from`, from the entry being drawn. */
 export type PrefConditionReader = (path: string, from?: PrefConditionFrom) => unknown;
@@ -65,7 +68,7 @@ export const ORDERINGS = ['above', 'below', 'atLeast', 'atMost'] as const;
 const TEST_KEYS: ReadonlySet<string> = new Set(['path', 'from', 'is', 'isNot', 'in', ...ORDERINGS]);
 
 const isValue = (v: unknown): v is PrefConditionValue =>
-  v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
+  v === null || typeof v === 'string' || Number.isFinite(v) || typeof v === 'boolean';
 
 /** Which shape a condition takes: all of its parts, any of them, the negation of one, or a single test. */
 export type Form = 'all' | 'any' | 'not' | 'test';
@@ -80,20 +83,29 @@ export function formOf(value: unknown): Form | undefined {
   if (value.from !== undefined && value.from !== 'item' && value.from !== 'group') return undefined;
   if (value.is !== undefined && !isValue(value.is)) return undefined;
   if (value.isNot !== undefined && !isValue(value.isNot)) return undefined;
-  if (value.in !== undefined && !(Array.isArray(value.in) && value.in.every(isValue))) return undefined;
-  return ORDERINGS.every((op) => value[op] === undefined || typeof value[op] === 'number') ? 'test' : undefined;
+  if (value.in !== undefined && !(Array.isArray(value.in) && Array.from(value.in).every(isValue))) return undefined;
+  return ORDERINGS.every((op) => value[op] === undefined || Number.isFinite(value[op])) ? 'test' : undefined;
 }
 
-/** The conditions directly inside a combinator; none for a test. */
+/** The conditions directly inside a combinator, a hole in its array as `undefined`; none for a test. */
 export function partsOf(condition: unknown, form: Form): readonly unknown[] {
   const held = condition as Record<string, unknown>;
-  return form === 'test' ? [] : form === 'not' ? [held.not] : (held[form] as unknown[]);
+  return form === 'test' ? [] : form === 'not' ? [held.not] : Array.from(held[form] as unknown[]);
 }
 
-/** Whether `value` is a well-formed condition, all the way down. */
+/** Whether `value` is a well-formed condition, all the way down. One that holds itself, at any depth, is not. */
 export function isPrefCondition(value: unknown): value is PrefCondition {
+  return wellFormed(value, []);
+}
+
+/** {@link isPrefCondition} for `value` inside each condition of `above`. */
+function wellFormed(value: unknown, above: unknown[]): boolean {
   const form = formOf(value);
-  return form !== undefined && partsOf(value, form).every(isPrefCondition);
+  if (form === undefined || above.includes(value)) return false;
+  above.push(value);
+  const parts = partsOf(value, form).every((part) => wellFormed(part, above));
+  above.pop();
+  return parts;
 }
 
 const same = (held: unknown, value: PrefConditionValue): boolean => (value === null ? held == null : held === value);
@@ -122,9 +134,9 @@ function testHolds(test: PrefTest, held: unknown): boolean {
 
 /** Whether `condition` holds, given the value `read` finds at each path it names. */
 export function prefConditionHolds(condition: PrefCondition, read: PrefConditionReader): boolean {
-  if ('all' in condition) return condition.all.every((part) => prefConditionHolds(part, read));
-  if ('any' in condition) return condition.any.some((part) => prefConditionHolds(part, read));
-  if ('not' in condition) return !prefConditionHolds(condition.not, read);
+  if (condition.all !== undefined) return condition.all.every((part) => prefConditionHolds(part, read));
+  if (condition.any !== undefined) return condition.any.some((part) => prefConditionHolds(part, read));
+  if (condition.not !== undefined) return !prefConditionHolds(condition.not, read);
   if (condition.from === 'group') warnUnresolved(condition.path);
   return testHolds(condition, read(condition.path, condition.from));
 }
@@ -158,9 +170,9 @@ export function prefIsEnabled(node: { enableIf?: PrefCondition }, read: PrefCond
 export function prefConditionPaths(condition: PrefCondition, from?: PrefConditionFrom): string[] {
   const out = new Set<string>();
   const walk = (c: PrefCondition): void => {
-    if ('all' in c) c.all.forEach(walk);
-    else if ('any' in c) c.any.forEach(walk);
-    else if ('not' in c) walk(c.not);
+    if (c.all !== undefined) c.all.forEach(walk);
+    else if (c.any !== undefined) c.any.forEach(walk);
+    else if (c.not !== undefined) walk(c.not);
     else if (c.from === from) out.add(c.path);
   };
   walk(condition);
@@ -169,9 +181,9 @@ export function prefConditionPaths(condition: PrefCondition, from?: PrefConditio
 
 /** Whether any test of `condition` reads from the entry, so that it has no answer until an entry is drawn. */
 export function prefConditionReadsItem(condition: PrefCondition): boolean {
-  if ('all' in condition) return condition.all.some(prefConditionReadsItem);
-  if ('any' in condition) return condition.any.some(prefConditionReadsItem);
-  if ('not' in condition) return prefConditionReadsItem(condition.not);
+  if (condition.all !== undefined) return condition.all.some(prefConditionReadsItem);
+  if (condition.any !== undefined) return condition.any.some(prefConditionReadsItem);
+  if (condition.not !== undefined) return prefConditionReadsItem(condition.not);
   return condition.from === 'item';
 }
 
@@ -187,15 +199,15 @@ export function mapPrefConditionPaths(condition: PrefCondition, move: (path: str
     const next = parts.map((part) => mapPrefConditionPaths(part, move));
     return next.every((part, i) => part === parts[i]) ? parts : next;
   };
-  if ('all' in condition) {
+  if (condition.all !== undefined) {
     const all = each(condition.all);
     return all === condition.all ? condition : { all };
   }
-  if ('any' in condition) {
+  if (condition.any !== undefined) {
     const any = each(condition.any);
     return any === condition.any ? condition : { any };
   }
-  if ('not' in condition) {
+  if (condition.not !== undefined) {
     const not = mapPrefConditionPaths(condition.not, move);
     return not === condition.not ? condition : { not };
   }
@@ -213,15 +225,15 @@ export function prefConditionInGroup(condition: PrefCondition, group: string): P
     const next = parts.map((part) => prefConditionInGroup(part, group));
     return next.every((part, i) => part === parts[i]) ? parts : next;
   };
-  if ('all' in condition) {
+  if (condition.all !== undefined) {
     const all = each(condition.all);
     return all === condition.all ? condition : { all };
   }
-  if ('any' in condition) {
+  if (condition.any !== undefined) {
     const any = each(condition.any);
     return any === condition.any ? condition : { any };
   }
-  if ('not' in condition) {
+  if (condition.not !== undefined) {
     const not = prefConditionInGroup(condition.not, group);
     return not === condition.not ? condition : { not };
   }

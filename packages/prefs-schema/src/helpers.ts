@@ -1,6 +1,6 @@
 import type { Endless } from '@weasel-js/quantity';
 import { getOwn, matchQuery, setOwn } from '@weasel-js/registry';
-import { prefAliasedLeaf, prefAliasTarget, type PrefAlias } from './alias';
+import { prefAliasedLeaf, prefAliasName, prefAliasTarget, type PrefAlias } from './alias';
 import type { PrefGroup, PrefSection } from './groups';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
@@ -16,7 +16,7 @@ import { isPrefLinearUnit, resolvePrefUnit } from './unit';
  * slider's track, a step of 1 — is a display-space number already. `min` and
  * `max` are points, so they convert the way the value does; `step` is a
  * distance, and a unit with an offset maps zero somewhere else, so converting
- * it as a point would scale it wrong; a nonlinear unit's is measured where the
+ * it as a point would scale it wrong: a linear unit's is divided by its `scale` alone; a nonlinear unit's is measured where the
  * leaf sits (`nonlinearStep`); under a unit's `places` it is rounded
  * up to the smallest step that changes the shown value; `stops` are points. Under `places`, `min` rounds up
  * and `max` down, so no shown bound stores past the leaf's, and a stop stays within the shown bounds. A decreasing conversion swaps which end is the lower
@@ -36,7 +36,7 @@ export function prefDisplayBounds(
   let max = high === undefined ? undefined : shownBound(high, places, Math.floor);
   // A range narrower than one shown place has no shown bounds inside it.
   if (min !== undefined && max !== undefined && min > max) [min, max] = [low, high];
-  const step = p.step === undefined ? 1 : displayStep(isPrefLinearUnit(p.unit) ? Math.abs(toDisplayExact(p.step) - toDisplayExact(0)) : nonlinearStep(p, p.step, toDisplayExact), places);
+  const step = p.step === undefined ? 1 : displayStep(isPrefLinearUnit(p.unit) ? Math.abs(p.step / p.unit.scale) : nonlinearStep(p, p.step, toDisplayExact), places);
   const flip = { min: 'max', max: 'min', both: 'both' } as const;
   const endless = backward && p.endless !== undefined ? flip[p.endless] : p.endless;
   const stops = p.stops && shownStops(p.stops, toDisplay, min, max);
@@ -54,11 +54,12 @@ function shownStops(stops: readonly number[], toDisplay: (stored: number) => num
   return stops.map((stop) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, toDisplay(stop)))).sort((a, b) => a - b);
 }
 
-/** Whether `exact` runs backward where the leaf sits: measured across its bounds, else at its `default`, else at stored
- *  0 and 1, the first of those it converts to a finite, nonzero distance. */
+/** Whether `exact` runs backward where the leaf sits: measured across its bounds, else a step from its `default`, else a
+ *  step inward from a lone bound, else at stored 0 and 1, the first of those it converts to a finite, nonzero distance. */
 function decreasing(p: PrefNumber, exact: (stored: number) => number): boolean {
-  const at = p.default;
-  const spans: [number | undefined, number | undefined][] = [[p.min, p.max], [at, at === undefined ? undefined : at + (p.step ?? 1)], [0, 1]];
+  const step = p.step ?? 1;
+  const stepFrom = (at: number | undefined, by: number): [number | undefined, number | undefined] => [at, at === undefined ? undefined : at + by];
+  const spans: [number | undefined, number | undefined][] = [[p.min, p.max], stepFrom(p.default, step), stepFrom(p.min, step), stepFrom(p.max, -step), [0, 1]];
   for (const [from, to] of spans) {
     if (from === undefined || to === undefined) continue;
     const d = exact(to) - exact(from);
@@ -83,16 +84,22 @@ function nonlinearStep(p: PrefNumber, step: number, exact: (stored: number) => n
 function shownBound(exact: number, places: number | undefined, round: (n: number) => number): number {
   if (places === undefined || !Number.isFinite(exact)) return exact;
   const quantum = 10 ** -places;
-  return Number((round(Number((exact / quantum).toFixed(9))) * quantum).toFixed(places));
+  return Number((wholeBy(exact / quantum, round) * quantum).toFixed(places));
 }
 
 /** `exact` rounded up to a whole number of the last place `places` shows, so a step always changes what is shown. */
 function displayStep(exact: number, places: number | undefined): number {
   if (places === undefined) return exact;
   const quantum = 10 ** -places;
-  // The quotient is rounded first so binary dust (1.1 / 0.1 = 11.000000000000002) does not ceil a step up.
-  const quanta = Math.max(1, Math.ceil(Number((exact / quantum).toFixed(9))));
+  const quanta = Math.max(1, wholeBy(exact / quantum, Math.ceil));
   return Number((quanta * quantum).toFixed(places));
+}
+
+/** `n` rounded by `round`, or the whole number it misses only by binary dust (1.1 / 0.1 = 11.000000000000002): a few
+ *  units in its last place, so a real difference however small still rounds. */
+function wholeBy(n: number, round: (n: number) => number): number {
+  const near = Math.round(n);
+  return Math.abs(n - near) <= Math.abs(n) * 16 * Number.EPSILON ? near : round(n);
 }
 
 /** Distinguishes a leaf from a group or a section while walking a schema tree. */
@@ -242,6 +249,7 @@ export function prefLeaves(schema: PrefGroup): Map<string, PrefLeaf> {
       if (key.includes('.')) {
         throw new Error(`[prefs] schema key "${key}" contains "."; group keys are path segments`);
       }
+      if (key === '') throw new Error('[prefs] schema key "" is empty; group keys are path segments, and an empty one names the root');
       if (isArrayIndexKey(key)) {
         throw new Error(`[prefs] schema key "${key}" is an integer; object key order cannot place it among its siblings`);
       }
@@ -269,21 +277,34 @@ export function setOwnPrefValue(tree: Record<string, unknown>, key: string, valu
 
 /** Set `value` at the dotted `path` in `root` itself, creating missing branches and replacing a branch that holds no object. */
 export function assignPrefValueAt(root: Record<string, unknown>, path: string, value: unknown): void {
+  writeAt(root, path, value);
+}
+
+/** {@link assignPrefValueAt}, but where `made` is given, a branch not in it is copied, and the copy added, before
+ *  anything is written in it. */
+function writeAt(root: Record<string, unknown>, path: string, value: unknown, made?: Set<object>): void {
   const parts = path.split('.');
   let cursor = root;
   for (const part of parts.slice(0, -1)) {
     const branch = getOwn(cursor, part);
-    if (typeof branch !== 'object' || branch === null) setOwnPrefValue(cursor, part, {});
+    const held = typeof branch === 'object' && branch !== null;
+    if (!held || (made && !made.has(branch))) {
+      const fresh = held ? { ...branch } : {};
+      made?.add(fresh);
+      setOwnPrefValue(cursor, part, fresh);
+    }
     cursor = getOwn(cursor, part) as Record<string, unknown>;
   }
   setOwnPrefValue(cursor, parts[parts.length - 1]!, value);
 }
 
 /** Values keyed by dotted path, as `PrefsBar` and `BarMenu` take them, as the
- *  nested tree `PrefsForm` reads: the inverse of {@link flattenPrefValues}. */
+ *  nested tree `PrefsForm` reads: the inverse of {@link flattenPrefValues}. A value is put in as it is, and a path
+ *  under it writes in a copy, so `values` is never changed. */
 export function nestPrefValues(values: Readonly<Record<string, unknown>> | undefined): Record<string, unknown> {
   const tree: Record<string, unknown> = {};
-  for (const [path, value] of Object.entries(values ?? {})) assignPrefValueAt(tree, path, value);
+  const made = new Set<object>([tree]);
+  for (const [path, value] of Object.entries(values ?? {})) writeAt(tree, path, value, made);
   return tree;
 }
 
@@ -309,7 +330,7 @@ function prefLeafMatches(pref: PrefLeaf, path: string, query: string): boolean {
  * whitespace query matches everything.
  *
  * An alias answers as the row it draws: its target's name and description
- * where it gives none. That target is looked for in `over`, and in `node`
+ * where it gives none, and `Alias` where it gives no name and shows nothing. That target is looked for in `over`, and in `node`
  * without it; pass the whole schema when `node` is a part of it.
  */
 export function filterPrefSubtree<T extends PrefLeaf | PrefGroup>(
@@ -323,8 +344,9 @@ export function filterPrefSubtree<T extends PrefLeaf | PrefGroup>(
   const within = over ?? (isPrefLeaf(node) ? undefined : (node as PrefGroup));
   const find = (p: string): PrefLeaf | undefined => within && prefLeafAt(within, p);
   if (isPrefLeaf(node)) {
-    const target = node.kind === 'alias' ? prefAliasTarget(node as PrefAlias, find) : undefined;
-    const drawn = target ? prefAliasedLeaf(node as PrefAlias, target.leaf) : node;
+    const alias = node.kind === 'alias' ? (node as PrefAlias) : undefined;
+    const target = alias && prefAliasTarget(alias, find);
+    const drawn = alias === undefined ? node : target ? prefAliasedLeaf(alias, target.leaf) : { ...alias, name: prefAliasName(alias) };
     return prefLeafMatches(drawn, path, q) ? node : null;
   }
   const group = node as PrefGroup;

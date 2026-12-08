@@ -74,9 +74,9 @@ function answered(
   holds: PrefConditionJudge,
 ): PrefCondition {
   const fold = (c: PrefCondition): PrefCondition => {
-    if ('all' in c) return { all: c.all.map(fold) };
-    if ('any' in c) return { any: c.any.map(fold) };
-    if ('not' in c) return { not: fold(c.not) };
+    if (c.all !== undefined) return { all: c.all.map(fold) };
+    if (c.any !== undefined) return { any: c.any.map(fold) };
+    if (c.not !== undefined) return { not: fold(c.not) };
     if (c.from === 'item') return c;
     return holds(c, field) ? ALWAYS : NEVER;
   };

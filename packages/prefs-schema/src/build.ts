@@ -12,10 +12,17 @@ export type PrefLeafRest<L> = Partial<Omit<L, 'kind' | 'name' | 'default'>>;
 
 /** One option of an enum, or its value alone, which is labeled with the value's first letter raised. */
 
-const leaf = <L extends PrefLeaf>(kind: L['kind'], name: string, def: unknown, rest: object | undefined): L =>
-  ({ kind, name, description: '', default: def, ...rest }) as L;
+/** A leaf of `rest`'s fields, but for its kind, name, default, and the fields of `own`: those are the builder's arguments,
+ *  whatever a wider `rest` holds. */
+const leaf = <L extends PrefLeaf>(kind: L['kind'], name: string, def: unknown, rest: object | undefined, own: object = {}): L =>
+  Object.assign({ kind, name, description: '', default: def }, rest, { kind, name, default: def }, own) as L;
 
-const labeled = (value: string): string => (value === '' ? value : value[0]!.toUpperCase() + value.slice(1));
+const labeled = (value: string): string => {
+  const first = value.codePointAt(0);
+  if (first === undefined) return value;
+  const letter = String.fromCodePoint(first);
+  return letter.toUpperCase() + value.slice(letter.length);
+};
 
 /**
  * Builders for a preferences schema, each returning what the literal would
@@ -30,7 +37,7 @@ export const pref = {
     children: C,
     options?: Omit<PrefGroup, 'name' | 'children'>,
   ): Omit<PrefGroup, 'children'> & { children: C } {
-    return { name, ...options, children };
+    return Object.assign({ name }, options, { name, children });
   },
 
   /** A section: a heading over `members`, whose key adds nothing to their paths. */
@@ -39,7 +46,7 @@ export const pref = {
     members: M,
     options?: Omit<PrefSection, 'name' | 'members'>,
   ): Omit<PrefSection, 'members'> & { members: M } {
-    return { name, ...options, members };
+    return Object.assign({ name }, options, { name, members });
   },
 
   number: (name: string, def: number, rest?: PrefLeafRest<PrefNumberBase>): PrefNumberBase & { default: number; clearable?: false } =>
@@ -56,7 +63,7 @@ export const pref = {
     rest?: Omit<PrefLeafRest<PrefEnumBase<T>>, 'options'>,
   ): PrefEnumBase<T> & { default: T; clearable?: false } {
     const full = options.map((option) => (typeof option === 'string' ? { value: option, label: labeled(option) } : option));
-    return { kind: 'enum', name, description: '', default: def, ...rest, options: full };
+    return leaf('enum', name, def, rest, { options: full }) as PrefEnumBase<T> & { default: T; clearable?: false };
   },
 
   /**
@@ -74,15 +81,18 @@ export const pref = {
       label: labeled(value),
       ramp: 'colors' in ramp ? ramp : { colors: ramp },
     }));
-    return { kind: 'enum', name, description: '', default: def, control: 'select', ...rest, options };
+    return leaf('enum', name, def, { control: 'select', ...rest }, { options }) as PrefEnumBase<keyof R & string> & {
+      default: keyof R & string;
+      clearable?: false;
+    };
   },
 
   /** A button firing the registered action `action` (`id` or `id:variant`). Its name defaults to empty, which shows the action's own label. */
   action: (action: string, rest?: Partial<Omit<PrefAction, 'kind' | 'default' | 'action'>>): PrefAction =>
-    leaf('action', '', undefined, { action, ...rest }),
+    leaf('action', rest?.name ?? '', undefined, rest, { action }),
   /** Every action registered in the action group `group`. */
   actions: (group: string, rest?: Partial<Omit<PrefActions, 'kind' | 'default' | 'group'>>): PrefActions =>
-    leaf('actions', '', undefined, { group, ...rest }),
+    leaf('actions', rest?.name ?? '', undefined, rest, { group }),
   label: (name: string, rest?: PrefLeafRest<PrefLabel>): PrefLabel => leaf('label', name, undefined, rest),
   separator: (): PrefSeparator => leaf('separator', '', undefined, undefined),
 };

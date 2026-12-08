@@ -91,7 +91,7 @@ export function prefConditionFlow(condition: PrefCondition | undefined, schema: 
       const id = box(`test:${at}`, lines, entries);
       return { exits: [id], made: [id] };
     }
-    if ('not' in part) {
+    if (part.not !== undefined) {
       const inner = draw(part.not, [], `${at}.not`);
       const id = `not:${at}`;
       // Nothing inside to pass or fail: the not of what always holds is a dead end.
@@ -100,7 +100,7 @@ export function prefConditionFlow(condition: PrefCondition | undefined, schema: 
       join(entries, id);
       return { exits: [id], made: [id] };
     }
-    if ('all' in part) {
+    if (part.all !== undefined) {
       let exits = [...entries];
       const made: string[] = [];
       part.all.forEach((each, i) => {

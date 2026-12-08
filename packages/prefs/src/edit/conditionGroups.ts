@@ -27,13 +27,13 @@ export interface TestRow {
 }
 
 export const isTest = (condition: PrefCondition): condition is PrefTest =>
-  !('all' in condition) && !('any' in condition) && !('not' in condition);
+  condition.all === undefined && condition.any === undefined && condition.not === undefined;
 
 /** `condition` out of its `not`s, with whether they come to one: a `not` of a `not` is neither. */
 function unwrap(condition: PrefCondition): { negated: boolean; inner: PrefCondition } {
   let negated = false;
   let inner = condition;
-  while ('not' in inner) {
+  while (inner.not !== undefined) {
     negated = !negated;
     inner = inner.not;
   }
@@ -52,8 +52,8 @@ export const rowCondition = ({ test, negated }: TestRow): PrefCondition => (nega
 /** `condition` as a group. The `not` of a test is none of that one test. */
 export function groupOf(condition: PrefCondition): ConditionGroup {
   const { negated, inner } = unwrap(condition);
-  if ('all' in inner) return { quantifier: negated ? 'notAll' : 'all', parts: inner.all };
-  if ('any' in inner) return { quantifier: negated ? 'none' : 'any', parts: inner.any };
+  if (inner.all !== undefined) return { quantifier: negated ? 'notAll' : 'all', parts: inner.all };
+  if (inner.any !== undefined) return { quantifier: negated ? 'none' : 'any', parts: inner.any };
   return { quantifier: negated ? 'none' : 'all', parts: [inner] };
 }
 
