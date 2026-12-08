@@ -90,6 +90,12 @@ describe('readsBackdrop', () => {
 });
 
 describe('composite operator names', () => {
+  it('hands out factor pairs no caller can rewrite for every later draw', () => {
+    const factors = blendFactorsOf('source-over') as { destination: string };
+    expect(() => { factors.destination = 'zero'; }).toThrow(TypeError);
+    expect(blendFactorsOf('source-over').destination).toBe('one-minus-source-alpha');
+  });
+
   it('rejects a name that is no operator, inherited ones included, with a RangeError naming it', () => {
     for (const name of ['multiply', 'constructor', 'toString']) {
       expect(() => blendFactorsOf(name as CompositeOp)).toThrow(new RegExp(`unknown composite operator '${name}'`));

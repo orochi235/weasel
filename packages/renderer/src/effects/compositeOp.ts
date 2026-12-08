@@ -26,22 +26,24 @@ export interface BlendFactors {
   destination: BlendFactor;
 }
 
-const OPERATORS: Readonly<Record<CompositeOp, BlendFactors>> = {
-  'source-over': { source: 'one', destination: 'one-minus-source-alpha' },
-  'source-in': { source: 'destination-alpha', destination: 'zero' },
-  'source-out': { source: 'one-minus-destination-alpha', destination: 'zero' },
-  'source-atop': { source: 'destination-alpha', destination: 'one-minus-source-alpha' },
-  'destination-over': { source: 'one-minus-destination-alpha', destination: 'one' },
-  'destination-in': { source: 'zero', destination: 'source-alpha' },
-  'destination-out': { source: 'zero', destination: 'one-minus-source-alpha' },
-  'destination-atop': { source: 'one-minus-destination-alpha', destination: 'source-alpha' },
-  xor: { source: 'one-minus-destination-alpha', destination: 'one-minus-source-alpha' },
-  lighter: { source: 'one', destination: 'one' },
-  copy: { source: 'one', destination: 'zero' },
-};
+// Frozen: the renderer's own blend state shares these entries.
+const frozen = (factors: BlendFactors): Readonly<BlendFactors> => Object.freeze(factors);
+const OPERATORS: Readonly<Record<CompositeOp, Readonly<BlendFactors>>> = Object.freeze({
+  'source-over': frozen({ source: 'one', destination: 'one-minus-source-alpha' }),
+  'source-in': frozen({ source: 'destination-alpha', destination: 'zero' }),
+  'source-out': frozen({ source: 'one-minus-destination-alpha', destination: 'zero' }),
+  'source-atop': frozen({ source: 'destination-alpha', destination: 'one-minus-source-alpha' }),
+  'destination-over': frozen({ source: 'one-minus-destination-alpha', destination: 'one' }),
+  'destination-in': frozen({ source: 'zero', destination: 'source-alpha' }),
+  'destination-out': frozen({ source: 'zero', destination: 'one-minus-source-alpha' }),
+  'destination-atop': frozen({ source: 'one-minus-destination-alpha', destination: 'source-alpha' }),
+  xor: frozen({ source: 'one-minus-destination-alpha', destination: 'one-minus-source-alpha' }),
+  lighter: frozen({ source: 'one', destination: 'one' }),
+  copy: frozen({ source: 'one', destination: 'zero' }),
+});
 
 /** The factor pair `composite` stands for. Throws a `RangeError` naming a string that is no {@link CompositeOp}. */
-export function blendFactorsOf(composite: CompositeOp | BlendFactors): BlendFactors {
+export function blendFactorsOf(composite: CompositeOp | BlendFactors): Readonly<BlendFactors> {
   if (typeof composite !== 'string') return composite;
   if (!Object.hasOwn(OPERATORS, composite)) {
     throw new RangeError(`unknown composite operator '${composite}'; expected one of ${Object.keys(OPERATORS).join(', ')}`);

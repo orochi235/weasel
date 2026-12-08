@@ -35,7 +35,7 @@ import { solidColor, stageSolid, stageGlyphs, tryStageFill } from './batch';
 import { foldColor, foldColorInto } from './foldColor';
 import { batchPaint } from './gradient';
 import { bindPattern, bindGradient } from './paintBind';
-import { drawPathFillByKind } from './pathPaint';
+import { drawPathFillByKind, drawStrokeRibbon } from './pathPaint';
 import { renderPaintToScratch, bindScratchPaint } from './scratchPass';
 import type { ScreenBox } from '../paintedBounds';
 
@@ -100,7 +100,10 @@ function drawTextOutlineGroup(ctx: DrawContext, group: LaidOutGroup, dx: number,
   const strokePaint = group.stroke?.paint;
   if (!strokePaint) return;
   const ribbon = outlineGroupStrokeMesh(group, dx, dy, ctx.state.transform);
-  if (ribbon) drawOutlineMesh(ctx, strokePaint, ribbon);
+  if (!ribbon) return;
+  // Only a ribbon that kept its anchors can carry per-anchor colors; an aligned one is cut without them.
+  if (ribbon.anchorA && group.stroke?.vertexColors?.length) drawStrokeRibbon(ctx, strokePaint, group.stroke.vertexColors, ribbon);
+  else drawOutlineMesh(ctx, strokePaint, ribbon);
 }
 
 /**

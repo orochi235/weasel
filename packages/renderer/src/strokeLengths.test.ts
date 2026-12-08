@@ -15,6 +15,11 @@ describe('resolveStrokeLengths', () => {
     expect(resolveStrokeLengths(scale075, cmd).cmd.stroke.width).not.toBe(2 / 0.75);
   });
 
+  it('resolves a { px } dash against the exact scale while snapping the width', () => {
+    const { stroke } = resolveStrokeLengths(scale075, cmd).cmd;
+    expect(stroke.dash?.[0]).toBeCloseTo(3 / 0.75, 12);
+  });
+
   it('resolves against the exact scale with quantize: false', () => {
     const { stroke } = resolveStrokeLengths(scale075, cmd, { quantize: false }).cmd;
     expect(stroke.width).toBeCloseTo(2 / 0.75, 12);
