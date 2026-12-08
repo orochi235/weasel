@@ -31,14 +31,29 @@ function sceneOf() {
   return scene;
 }
 
-function layerFor(scene: ReturnType<typeof sceneOf>, ids: string[], getPose?: (id: string) => RectPose) {
+/** A dashed outline cannot be the ink grown by its width, so it traces each node's edge. */
+const DASHED = { paint: RED, width: 2, dash: [4, 2], follow: 'shape' } as const;
+
+function layerFor(
+  scene: ReturnType<typeof sceneOf>, ids: string[], getPose?: (id: string) => RectPose,
+  outline: object = DASHED,
+) {
   return createSelectionOverlayLayer<RectPose>({
     getSelection: () => ids.map(asNodeId),
     getPose: getPose ?? ((id) => scene.get(asNodeId(id))!.pose),
     scene,
     handles: false,
-    outline: { paint: RED, width: 2, follow: 'shape' },
+    outline: outline as never,
   });
+}
+
+const PLAIN = { paint: RED, width: 2, follow: 'shape' } as const;
+
+/** The grown ink's group, and the ink it grows and the ink it cuts. */
+function grown(cmds: readonly DrawCommand[]) {
+  const group = cmds[0] as GroupDrawCommand;
+  const [grow, cut] = group.children as GroupDrawCommand[];
+  return { group, grow: grow!, cut: cut!, inks: grow!.children as DrawCommand[] };
 }
 
 function traced(cmds: readonly DrawCommand[]): PathDrawCommand[] {
@@ -46,7 +61,44 @@ function traced(cmds: readonly DrawCommand[]): PathDrawCommand[] {
   return (group?.children ?? []) as PathDrawCommand[];
 }
 
-describe("selection outline with follow: 'shape'", () => {
+describe("selection outline with follow: 'shape', grown from the ink", () => {
+  it('draws the ink in the outline paint, dilates it by the width in device pixels, and cuts the ink out', () => {
+    const cmds = layerFor(sceneOf(), ['oval'], undefined, PLAIN).draw(undefined, VIEW, { ...DIMS, dpr: 2 });
+    const { group, grow, cut, inks } = grown(cmds);
+    expect(group.isolate).toBe(true);
+    expect(grow.effects?.[0]?.uniforms).toEqual({ u_radius: 4 });
+    expect(cut.composite).toBe('destination-out');
+    const [ink] = inks as PathDrawCommand[];
+    expect(ink!.fill?.paint).toBe(RED);
+    expect(ink!.stroke).toBeUndefined();
+    expect(boundsOfPath(ink!.path as Path)).toMatchObject({ x: 0, y: 0, width: 100, height: 60 });
+  });
+
+  it("grows a stroked node's own stroke, unbroken, heads and all", () => {
+    const [ink] = grown(layerFor(sceneOf(), ['arrowed'], undefined, PLAIN).draw(undefined, VIEW, DIMS)).inks as PathDrawCommand[];
+    expect(ink!.fill).toBeUndefined();
+    expect(ink!.stroke).toMatchObject({ width: 4, markerEnd: 'arrow', paint: RED });
+    expect(ink!.stroke?.dash).toBeUndefined();
+  });
+
+  it('grows every selected node in one pass and boxes a group', () => {
+    const cmds = layerFor(sceneOf(), ['ring', 'wire', 'g'], undefined, PLAIN).draw(undefined, VIEW, DIMS);
+    expect(grown(cmds).inks).toHaveLength(2);
+    expect((cmds[1] as PathDrawCommand).kind).toBe('path');
+  });
+
+  it('builds no geometry for a move: the ink is drawn where the node now is', () => {
+    const scene = sceneOf();
+    const layer = layerFor(scene, ['line'], undefined, PLAIN);
+    layer.draw(undefined, VIEW, DIMS);
+    const moved = pathFromD('M 30 20 L 130 20 L 130 80');
+    scene.setPose(asNodeId('line'), moved as never);
+    const [ink] = grown(layer.draw(undefined, VIEW, DIMS)).inks as PathDrawCommand[];
+    expect(ink!.path).toBe(moved);
+  });
+});
+
+describe("selection outline with follow: 'shape', traced", () => {
   it('strokes the silhouette outward at a fixed screen width, in world space', () => {
     const scene = sceneOf();
     const [cmd] = traced(layerFor(scene, ['oval']).draw(undefined, VIEW, DIMS));

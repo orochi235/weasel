@@ -36,6 +36,15 @@ When work merges, retire its entry here in the same change.
   16px / 2,700-command rung with the GL build left off the page, and it could retire the entry.
   Closes when the consumer reports that run, or on 2026-12-01 with none, delete it.
 
+- **(P3) A still frame of the grown selection outline costs more GPU than a moving one.** With 50
+  selected 200-cubic paths at 1280x800 dpr 2 on teitou (M5 Max), timer-query medians over 120 samples
+  were 6.6 ms for a frame drawing the same ink again and 4.8 ms for one drawing it somewhere new;
+  the traced outline it replaced costs 2.5 ms (`tests/perf/selection-highlight.spec.ts`, raw runs in
+  `tests/perf/selection-highlight.runs.jsonl`). Measured, not explained: the two draw the same
+  commands but for the moved paths, so something keyed on path identity (the stroke cache, a
+  retained group surface) is the first suspect. Closes when a still frame costs no more than a
+  moving one, or the gap is explained here and argued.
+
 ---
 
 ## Geometry

@@ -82,11 +82,17 @@ export function createShapeOutliner(): {
 }
 
 function traceEdge(id: string, reads: ShapeOutlineReads, scale: number, edges: EdgeCache): Path | null {
+  const reach = traceableReach(id, reads, scale);
+  return reach && edgeOfReach(id, reach, reads, scale, edges);
+}
+
+/** `id`'s ink reach when it has a shape an outline follows, `null` for a
+ *  group, a node holding members, or one with no shape. */
+export function traceableReach(id: string, reads: ShapeOutlineReads, scale: number): InkReach | null {
   const { scene } = reads;
   const node = scene.get(id as NodeId);
   if (!node || node.kind === 'group' || holdsMembers(scene, id as NodeId)) return null;
-  const reach = inkReachOf(id, node, reads, scale);
-  return reach && edgeOfReach(id, reach, reads, scale, edges);
+  return inkReachOf(id, node, reads, scale);
 }
 
 /** How far a node's ink reaches past its silhouette, read for one frame. */

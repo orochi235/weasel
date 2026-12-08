@@ -3,7 +3,7 @@
  * paths are selected. Run as one vitest test:
  * `npx vitest run --config tests/perf/vitest.scene-bench.config.ts --reporter=default packages/editing/src/chrome/shapeOutline.bench.ts`.
  * Prints one JSON line per round; set `SHAPE_OUTLINE_BENCH_OUT` to also append them to that file, and
- * `SHAPE_OUTLINE_BENCH_COUNTS` (`1,10,50`), `_ROUNDS` (3) and `_FRAMES` (10) to change the run.
+ * `SHAPE_OUTLINE_BENCH_LABEL` to name the runs, `SHAPE_OUTLINE_BENCH_COUNTS` (`1,10,50`), `_ROUNDS` (3) and `_FRAMES` (10) to change the run.
  *
  * - `cold`: a fresh layer's first draw, every edge built.
  * - `warm`: a redraw with nothing changed.
@@ -114,6 +114,7 @@ it('times the shape-following selection outline by selection size', () => {
         expect(cmds.length).toBeGreaterThan(0);
         const ms = { cold, warm: warm / FRAMES, zoom: zoom / FRAMES, drag: drag / FRAMES, commit };
         const line = JSON.stringify({
+          ...(process.env.SHAPE_OUTLINE_BENCH_LABEL ? { label: process.env.SHAPE_OUTLINE_BENCH_LABEL } : {}),
           date: new Date().toISOString(), machine, closed, selected: n, segments: SEGMENTS, round: r, ms,
         });
         process.stdout.write(`${++k}/${total} ${line}\n`);

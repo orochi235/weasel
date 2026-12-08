@@ -29,8 +29,8 @@ import { worldToScreen } from '@weasel-js/core/engine';
 import { PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
 import { effectivePoseFrom, previewPoseIn, previewSourcesFrom } from '@weasel-js/core';
 import { rotationHandleCommands } from './rotationBadge';
-import { createShapeOutliner, shapeOutlineCommands, viewScaleOf } from './shapeOutline';
-import { createOutlineMasker, hiddenAlphaOf, maskedOutlineCommands, requireMaskScene, viewPaints } from './outlineMask';
+import { createShapeOutlinePass } from './shapeOutlinePass';
+import { hiddenAlphaOf, requireMaskScene } from './outlineMask';
 import {
   handleCommandsFor, rectPathFor, resolveHandles,
 } from './handleCommands';
@@ -170,12 +170,13 @@ function buildSelectionLayer<TPose>(
     ? containerAwareBoundsResolver(getPose, d, opts.getChildren, opts.isContainer, opts.scene)
     : null;
   const shapes = opts.outline?.follow === 'shape' ? opts.shapes ?? opts.scene : undefined;
-  const shapeOutliner = shapes ? createShapeOutliner() : null;
   if (opts.outline?.mask && !shapes) throw new Error("weasel: outline.mask needs outline.follow: 'shape'.");
   const maskScene = opts.outline?.mask && shapes ? requireMaskScene(shapes) : null;
-  const masker = maskScene ? createOutlineMasker() : null;
-  const hidden = hiddenAlphaOf(opts.outline?.mask);
-  const reachPx = resolveScreenLength(stroke.width ?? 1, 1);
+  const shapePass = shapes ? createShapeOutlinePass({
+    stroke,
+    reachPx: resolveScreenLength(stroke.width ?? 1, 1),
+    mask: maskScene ? { scene: maskScene, hidden: hiddenAlphaOf(opts.outline?.mask) } : null,
+  }) : null;
   const rotationHandleDistance = passes.handles
     ? rotationBadgeOf(opts)?.distancePx ?? null
     : null;
@@ -184,7 +185,7 @@ function buildSelectionLayer<TPose>(
     id: passes.id,
     label: passes.label,
     space: 'screen',
-    draw: (data, view) => {
+    draw: (data, view, dims) => {
       // The synthetic multi-resize id resolves to `ChromeState.unionBounds`,
       // the same value the affordance hit-tester reads, so painted chrome
       // and its hit region stay in agreement. With no chromeState on the
@@ -225,21 +226,15 @@ function buildSelectionLayer<TPose>(
           ? outlineIdsRaw.filter((id) => !suppressed.has(id as unknown as string))
           : outlineIdsRaw;
         let boxed = outlineIds as readonly string[];
-        if (shapeOutliner && shapes) {
+        if (shapePass && shapes) {
           const previews = previewSourcesFrom(data);
           const reads = {
             scene: shapes,
             poseOf: (id: string) => effectivePoseFrom(data, id) ?? getPose?.(id as never) ?? shapes.get(id as NodeId)?.pose,
             inFlight: (id: string) => previewPoseIn(previews, id) != null,
           };
-          const scale = viewScaleOf(view);
-          const traced = shapeOutliner.outline(boxed, reads, scale);
-          const cmds = masker && maskScene
-            ? maskedOutlineCommands(traced, stroke, view, masker.clips(traced.traced, traced.paths, {
-              ...reads, scene: maskScene, ...viewPaints(data, maskScene),
-            }, scale, reachPx), hidden)
-            : shapeOutlineCommands(traced.paths, stroke, view);
-          for (const cmd of cmds) out.push(cmd);
+          const traced = shapePass.draw(boxed, { reads, view, dpr: dims.dpr, data });
+          for (const cmd of traced.cmds) out.push(cmd);
           boxed = traced.boxed;
         }
         for (const cmd of outlineCommandsFor(boxed, resolveTargetBounds, stroke, pad, view)) out.push(cmd);
