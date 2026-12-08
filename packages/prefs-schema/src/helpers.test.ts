@@ -190,6 +190,13 @@ describe('prefDisplayBounds', () => {
     expect(endless).toBe('min');
   });
 
+  it('reads the direction a step in from a lone bound where nothing else converts', () => {
+    const unit: PrefNumberUnit = { toDisplay: (s) => 1 / s, fromDisplay: (d) => 1 / d };
+    const leaf = { kind: 'number', name: 'R', description: '', default: undefined, clearable: true, min: 2, endless: 'max', unit } as unknown as PrefNumber;
+    expect(prefDisplayBounds(leaf)).toMatchObject({ max: 0.5, endless: 'min' });
+    expect(prefDisplayBounds(leaf).min).toBeUndefined();
+  });
+
   it('sorts a unitless leaf\'s stops and holds them to its bounds, as under an identity unit', () => {
     const leaf: PrefNumber = { kind: 'number', name: 'W', description: '', default: 50, min: 0, max: 100, stops: [50, 10, 200] };
     expect(prefDisplayBounds(leaf).stops).toEqual([10, 50, 100]);

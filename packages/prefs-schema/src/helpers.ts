@@ -54,11 +54,12 @@ function shownStops(stops: readonly number[], toDisplay: (stored: number) => num
   return stops.map((stop) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, toDisplay(stop)))).sort((a, b) => a - b);
 }
 
-/** Whether `exact` runs backward where the leaf sits: measured across its bounds, else at its `default`, else at stored
- *  0 and 1, the first of those it converts to a finite, nonzero distance. */
+/** Whether `exact` runs backward where the leaf sits: measured across its bounds, else a step from its `default`, else a
+ *  step inward from a lone bound, else at stored 0 and 1, the first of those it converts to a finite, nonzero distance. */
 function decreasing(p: PrefNumber, exact: (stored: number) => number): boolean {
-  const at = p.default;
-  const spans: [number | undefined, number | undefined][] = [[p.min, p.max], [at, at === undefined ? undefined : at + (p.step ?? 1)], [0, 1]];
+  const step = p.step ?? 1;
+  const stepFrom = (at: number | undefined, by: number): [number | undefined, number | undefined] => [at, at === undefined ? undefined : at + by];
+  const spans: [number | undefined, number | undefined][] = [[p.min, p.max], stepFrom(p.default, step), stepFrom(p.min, step), stepFrom(p.max, -step), [0, 1]];
   for (const [from, to] of spans) {
     if (from === undefined || to === undefined) continue;
     const d = exact(to) - exact(from);
