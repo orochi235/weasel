@@ -5,7 +5,7 @@ import { usePencilTool } from '@weasel-js/path-tools';
 import type { ToolOptionValues } from '@weasel-js/routing';
 import { createTextTool } from '@weasel-js/text-tools';
 import * as textTools from '@weasel-js/text-tools/presets';
-import { boundsOf, roundPoints, toShape, type WorldRect } from './frac';
+import { boundsOf, toShape, type WorldRect } from './frac';
 import { markStyleFrom } from './options';
 import { seenValues } from './staleness';
 import { ANNOTATION_WEASEL_TOOLS, annotationToolInfo, annotationToolOptions } from './toolMap';
@@ -34,7 +34,7 @@ export function insertedGeometry(
   if (!box) return undefined;
   return {
     pose: box,
-    shape: roundPoints(toShape(vertices, box)),
+    shape: toShape(vertices, box),
   };
 }
 

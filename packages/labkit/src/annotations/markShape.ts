@@ -1,16 +1,16 @@
 import type { SerializedScene } from '@weasel-js/core';
-import { roundPoints, toShape, type WorldRect, worldToFrac } from './frac';
+import { toShape, type WorldRect, worldToFrac } from './frac';
 import type { AnnotationData, FracPoint, FracRect } from './types';
 
 /** Where a mark's vertices sit in its own bounds, from points in the content
- *  box. A point has none to store: its bounds are its position. */
+ *  box. A point has none to store: its bounds are its position. Unrounded, as the pose is: reads round. */
 export function shapeFor(
   kind: AnnotationData['kind'],
   points: readonly FracPoint[] | undefined,
   frac: FracRect,
 ): readonly FracPoint[] | undefined {
   if (!points || kind === 'point') return undefined;
-  return roundPoints(toShape(points, frac));
+  return toShape(points, frac);
 }
 
 export type SerializedMarks = SerializedScene<AnnotationData, 'marks', WorldRect>;
