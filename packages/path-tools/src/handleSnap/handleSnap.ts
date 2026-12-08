@@ -56,7 +56,7 @@ export function handleSnapSource(options: HandleSnapOptionsInput = {}): SnapSour
       }
       const step = Math.abs(opts.angleStep ?? DEFAULT_ANGLE_STEP);
       if (!Number.isFinite(step) || step === 0) return;
-      for (const angle of stepAngles(q.theta, step)) yield { angle, mark: guideLine(pivot, angle, reach) };
+      for (const angle of turnSteps(q.theta, step)) yield { angle, mark: guideLine(pivot, angle, reach) };
     },
   };
 }
@@ -104,6 +104,18 @@ export function createHandleSnapExtension(options: HandleSnapOptionsInput = {}):
       };
     },
   };
+}
+
+const TURN = 2 * Math.PI;
+
+/**
+ * The steps either side of `theta`, counted from 0 up to a whole turn, so a direction is offered as the same step
+ * whichever sign `atan2` gives it; 0 stands for the turn's end.
+ */
+function turnSteps(theta: number, step: number): number[] {
+  const t = ((theta % TURN) + TURN) % TURN;
+  const steps = stepAngles(t, step).filter((angle) => angle > 0 && angle < TURN - 1e-9);
+  return [0, ...steps];
 }
 
 function along(from: Point, angle: number, len: number): Point {

@@ -165,4 +165,11 @@ describe('handle snapping', () => {
     drag.move(polar(-177));
     expect(Math.abs(angleOf(drag.out()))).toBeCloseTo(180, 4);
   });
+
+  it('offers a step past the half turn whichever sign the handle angle has', () => {
+    // 210° is three 70° steps; the handle at -151° is 1° from it.
+    const drag = start({ angleStep: 70 * DEG_TO_RAD, opposite: false }, corner(polar(90), polar(-2)), polar(90));
+    drag.move(polar(-151));
+    expect(angleOf(drag.out())).toBeCloseTo(-150, 4);
+  });
 });

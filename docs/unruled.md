@@ -5189,3 +5189,10 @@ Calls the lanes made without a ruling:
 - 2026-12-08 (the fixer's call): HUD focus moving to another widget mid-composition clears the first edit's preedit and
   drops the rest of that composition, committing it nowhere. Committing it into the first edit, no longer focused, was
   the alternative.
+
+## Audit scour fix 406 (2026-12-08): path-tools' path-edit host, Knead, and handle snapping
+
+- 2026-12-08 (the fixer's call): handle snapping counts its angle steps from 0 up to one whole turn, so with a step
+  that does not divide 360° (70°) the directions offered are 0°, 70°, …, 280°, whichever sign `atan2` gives the
+  handle. Counting from 0 both ways, which offers every multiple of the steps' common divisor with 360°, was the
+  alternative.
