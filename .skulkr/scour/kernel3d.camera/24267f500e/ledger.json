@@ -1,0 +1,652 @@
+{
+ "area": "kernel3d.camera",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/kernel3d/src/actionParamSchema.ts",
+  "packages/kernel3d/src/aim.ts",
+  "packages/kernel3d/src/axisMove/action.ts",
+  "packages/kernel3d/src/axisMove/handles.ts",
+  "packages/kernel3d/src/camera.ts",
+  "packages/kernel3d/src/cameraBindings.ts",
+  "packages/kernel3d/src/cameraDep.ts",
+  "packages/kernel3d/src/cameraRig.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0091328,
+   "minutes": 0.1519,
+   "at": "2026-12-05T21:29:47.119Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2497832,
+   "minutes": 1.7266000000000001,
+   "at": "2026-12-05T21:31:31.795Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.34090200000000004,
+   "minutes": 2.2878,
+   "at": "2026-12-05T21:33:49.359Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.28258239999999996,
+   "minutes": 2.3404833333333332,
+   "at": "2026-12-05T21:36:10.068Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2423732,
+   "minutes": 1.7881333333333334,
+   "at": "2026-12-05T21:37:57.755Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4833618,
+   "minutes": 1.9854,
+   "at": "2026-12-07T02:11:35.758Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5330022000000001,
+   "minutes": 1.8267499999999999,
+   "at": "2026-12-07T02:13:26.267Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5098222000000001,
+   "minutes": 2.53095,
+   "at": "2026-12-07T02:15:58.816Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Aim construction overwrites the viewport’s existing up direction with the default when no explicit up option is supplied.",
+   "where": "packages/kernel3d/src/aim.ts (aimOf3d and aimSpace3d)",
+   "severity": "medium",
+   "scenario": "A viewport configured with a non-default up axis is passed in without an explicit up option. The aim overlay’s frustum can disagree with the viewport’s camera orientation, and aim panning can use the wrong ground plane.",
+   "fix": [
+    "packages/kernel3d/src/aim.ts",
+    "packages/kernel3d/src/ground.ts"
+   ],
+   "cause": "Up-direction resolution skips the viewport’s configured value.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "size": "design"
+  },
+  {
+   "id": "D2",
+   "claim": "A collapsed source pane draws a degenerate 3D aim outline.",
+   "where": "packages/kernel3d/src/aim.ts:47 (frustumOf)",
+   "severity": "low",
+   "scenario": "Use a zero-width viewport with the default camera, then draw its aim in a nonzero-width overview looking at the source eye. All four corner rays fail, so the far rectangle is four copies of the eye. The 3D outline path returns four identical pixels, even though the collapsed pane has no visible extent.",
+   "size": "function",
+   "cause": "failed corner rays replaced with the camera eye",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An axis handle can be drawn even when its drag cannot cast onto an axis plane.",
+   "where": "packages/kernel3d/src/axisMove/handles.ts:82 (axisHandles)",
+   "severity": "medium",
+   "scenario": "With the default level camera in a 200×100 pane, select a cube centered at (5, 0, 0). The positive z arrow projects visibly to the right, but the axis-drag session's facing plane has zero normal because camera forward is parallel to z. Dragging this visible handle produces no axis landing and falls through to the ordinary move delta. A visible handle should move along its displayed axis.",
+   "fix": [
+    "packages/kernel3d/src/snap/session3d.ts",
+    "packages/kernel3d/src/axisMove/action.ts"
+   ],
+   "size": "design",
+   "cause": "rendering uses perspective while casting uses global camera forward",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A multi-selection axis drag measures motion at the wrong depth.",
+   "where": "packages/kernel3d/src/axisMove/action.ts:95 (createAxisMove)",
+   "severity": "medium",
+   "scenario": "With the default camera, select two cubes on z = 0 and z = -10, with the nearer cube leading. Drag the selection's x arrow 20 pixels with snapping suspended. The arrow is laid out at the combined center on z = -5, but the wrapped snap session computes the displacement at the nearer cube's z = 0 plane. The combined center and handle move only about 13 pixels. The dragged handle should track the 20-pixel motion.",
+   "fix": [
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "size": "design",
+   "cause": "drag plane through lead box instead of selection box",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Hit tolerance misses points just outside a wide arrowhead.",
+   "where": "packages/kernel3d/src/axisMove/handles.ts:116 (axisHandleAt)",
+   "severity": "medium",
+   "scenario": "Draw an 80-pixel horizontal handle with a 30-pixel head and use the default 6-pixel hit tolerance. A press one pixel outward from the head's base corner is within 6 pixels of the drawn triangle but more than 6 pixels from the centerline. The handle misses the press despite being within the documented head tolerance.",
+   "size": "function",
+   "cause": "exterior head distance measured to the centerline",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A toward-camera handle can be longer than its side-on length.",
+   "where": "packages/kernel3d/src/axisMove/handles.ts:82 (axisHandles)",
+   "severity": "low",
+   "scenario": "Center a selection at the target of a level camera at yaw π/4 and use a 100-pixel-tall pane and the default 80-pixel length. The positive x arrow projects to about 106 pixels. The documented length is 80 pixels side-on and shorter when the arrow points toward the camera.",
+   "size": "function",
+   "cause": "projecting a world offset with the tip's reduced perspective depth",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Transform Again loses the vertical displacement of an axis move.",
+   "where": "packages/kernel3d/src/axisMove/action.ts:96 (createAxisMove)",
+   "severity": "medium",
+   "scenario": "Raise a selected cube using its y handle in a y-up world, then run Transform Again. The delegated move records only its screen dx/dy. Replay calls the pose descriptor without a 3D landing, so the cube stays at its current height and can shift across the ground instead of rising again.",
+   "fix": [
+    "packages/editing/src/actions/move/action.ts",
+    "packages/editing/src/actions/transformAgain/transformSelection.ts",
+    "packages/core/src/interactions/actions/transform-again/memory.ts"
+   ],
+   "size": "design",
+   "cause": "axis landing discarded by screen-space transform replay",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A camera dep's documented origin shifts the wheel and WebKit pinch anchors twice.",
+   "where": "packages/kernel3d/src/cameraDep.ts:23 (Camera3dDep.origin)",
+   "severity": "medium",
+   "scenario": "For a child pane 200 pixels from the canvas left edge, supply origin x = 200 as documented and wheel or pinch at the pane-local x = 100. Both dispatcher channels already send x = 100 via toViewLocal. The dolly subtracts 200 more and keeps the point at x = -100 fixed, so the scene slides under the pointer. DollyParams also describes the wheel coordinates as canvas-local.",
+   "fix": [
+    "packages/kernel3d/src/tools.ts",
+    "packages/kernel3d/src/createCameraDep.ts",
+    "packages/kernel3d/src/actionParamSchema.ts"
+   ],
+   "size": "design",
+   "cause": "obsolete canvas-local input contract",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An infinite pitch delta moves the camera despite the non-finite turn guard.",
+   "where": "packages/kernel3d/src/camera.ts:220 (orbitBy)",
+   "severity": "low",
+   "scenario": "Call orbitBy on the default camera with deltaYaw = 0 and deltaPitch = Infinity. It moves pitch to MAX_PITCH because clamping erases Infinity before heldFinite sees it. The documented result for a non-finite turn is the original camera.",
+   "size": "line",
+   "cause": "finite check after clamping pitch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Axis handles appear for selections beyond the camera's far clip plane.",
+   "where": "packages/kernel3d/src/axisMove/handles.ts:75 (axisHandles)",
+   "severity": "medium",
+   "scenario": "Select a cube centered at (0, 0, -20) with the camera at (0, 0, 10) and far set to 15. The cube is clipped, but the X and Y arrows still project near the center of the pane and can claim a drag over visible geometry.",
+   "size": "function",
+   "cause": "Handle projection only rejects the near plane",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Orbit and dolly clamp camera fields their gestures do not control.",
+   "where": "packages/kernel3d/src/camera.ts:220 (orbitBy), packages/kernel3d/src/camera.ts:229 (dollyBy)",
+   "severity": "medium",
+   "scenario": "Initialize a large-scene camera at distance 800. Its first small orbit using the default limits also jumps its distance to 500. Conversely, dolly a camera pitched at 0.8 radians with a current maxPitch of 0.5 and it abruptly tilts to 0.5. The tilt also invalidates dollyToward's anchor correction, which assumes the same screen plane before and after zooming.",
+   "size": "function",
+   "cause": "Both operations apply the full orbit clamp",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "In a tilted world, the aim projects and unprojects on different planes.",
+   "where": "packages/kernel3d/src/aim.ts:134 (aimSpace3d), packages/kernel3d/src/aim.ts:141 (aimSpace3d.project), packages/kernel3d/src/aim.ts:145 (aimSpace3d.unproject)",
+   "severity": "medium",
+   "scenario": "Use up = (0, 1, 1) with a camera looking down at the origin. A ray hitting real ground at (0, -2, 2) unprojects to aim coordinates (0, 2, 0). Projecting those coordinates uses world (0, 0, 2), which lies above the real ground and generally appears at a different pixel. A 2D marker consequently appears on a different plane from the one used to drag it.",
+   "fix": [
+    "packages/kernel3d/src/ground.ts"
+   ],
+   "size": "design",
+   "cause": "Projection flattens to a cardinal plane while raycasting uses the tilted plane",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "GPU camera orientation loses precision when orbiting close to a far-away target.",
+   "where": "packages/kernel3d/src/camera.ts:163 (cameraFrame), packages/kernel3d/src/camera.ts:117 (cameraBasis), packages/kernel3d/src/camera.ts:136 (cameraView)",
+   "severity": "low",
+   "scenario": "Orbit around (1e15, 0, 1e15) at distance 0.5, yaw π/6, and pitch 0. The intended horizontal offset is about (0.25, 0.433), but addition to the target rounds it to (0.25, 0.375). The eye-relative GPU frame reconstructs its heading from this rounded offset, turning several degrees away from the yaw that cameraBasis.right and panBy use.",
+   "size": "function",
+   "cause": "View axes reconstructed from world-space subtraction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Axis moves accept snap landings the 3D pose descriptor cannot use.",
+   "where": "packages/kernel3d/src/axisMove/action.ts:148 (alongAxis)",
+   "severity": "medium",
+   "scenario": "Supply a custom snap dep that answers a drag with a snapped screen point and an opaque 2D landing such as { x: 4, y: 5 }. The wrapper takes that answer and skips its own 3D axis cast. The 3D pose descriptor rejects the landing and treats the snapped pixel delta as a level move, so dragging the vertical handle can shift the object on the ground.",
+   "size": "function",
+   "cause": "Any defined landing passes the fallback check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Modifier-wheel mode still captures trackpad pinch when trackpad pinch is disabled.",
+   "where": "packages/kernel3d/src/cameraRig.ts:47 (createCameraRigActions)",
+   "severity": "medium",
+   "scenario": "Set wheel='mod' and trackpadPinch=false on Windows or Linux. A Chromium trackpad pinch arrives as a Ctrl wheel event and matches the remaining mod-wheel binding, so the camera dollies despite the disabled trackpad gesture.",
+   "fix": [
+    "packages/kernel3d/src/cameraBindings.ts"
+   ],
+   "size": "design",
+   "cause": "the two options share indistinguishable wheel events off macOS",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Dragging a pane's axis handle can use the root camera instead of the pane's camera.",
+   "where": "packages/kernel3d/src/axisMove/action.ts:95 (createAxisMove)",
+   "severity": "medium",
+   "scenario": "Use a right-hand view with its own orbit angle, pass viewId='right' to createAxisMove, and inherit the surface's createSnap3dDep(world). The arrow is hit using the right-hand camera, but alongAxis accepts a world landing from the inherited dep, which casts through the root camera. With opposite camera yaws the same drag can move in the opposite direction along the axis.",
+   "fix": [
+    "packages/kernel3d/src/deps.ts",
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "size": "design",
+   "cause": "the view override reaches only handle picking and the fallback session",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A nearly downward up vector can reverse the camera's yaw-zero direction.",
+   "where": "packages/kernel3d/src/camera.ts:76 (orbitFrame)",
+   "severity": "low",
+   "scenario": "With up=(0,-1,0.0000001) and yaw=pitch=0, the shortest turn from +y is about +x and places the eye approximately along -z. With up=(0,-1,0.00001) the shortest turn still places it along -z, but approaching -y along the other plane, up=(0.0000001,-1,0), the shortest turn is about -z and leaves the eye along +z. The near-antipodal fallback uses -z for both, flipping the latter camera compared with up=(0.00001,-1,0).",
+   "size": "function",
+   "cause": "a fixed antipodal frame replaces the defined shortest turn over a neighborhood",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Ctrl+mouse-wheel still dollies when the camera rig's wheel input is disabled.",
+   "where": "packages/kernel3d/src/cameraRig.ts:48 (createCameraRigActions)",
+   "severity": "medium",
+   "scenario": "Configure wheel: false to leave the mouse wheel to the host and keep the default trackpadPinch setting. Hold Ctrl and scroll a physical mouse wheel. DOLLY_TRACKPAD_PINCH matches the same wheel event and consumes it, even though the rig documents wheel: false as never dollied. The option cannot independently turn off this wheel input while keeping Ctrl+wheel pinch emulation.",
+   "fix": [
+    "packages/kernel3d/src/cameraBindings.ts"
+   ],
+   "size": "design",
+   "cause": "physical wheel and trackpad pinch share a binding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Creating an exact top-down orbit camera yields a singular view.",
+   "where": "packages/kernel3d/src/camera.ts:56 (createCamera)",
+   "severity": "medium",
+   "scenario": "Initialize an overhead view with createCamera({ pitch: Math.PI / 2 }). The constructor passes the pitch straight through. Its eye lies on the up axis within lookAt's tolerance, so cameraFrame returns a singular view and picking fails until a gesture clamps the camera. A top-down starting pitch should produce a usable camera immediately, for example by applying the same pole limit at creation.",
+   "size": "line",
+   "cause": "constructor leaves pole pitch unclamped",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Adding a host snap dep makes an axis drag use a different, wrong camera.",
+   "where": "packages/kernel3d/src/axisMove/action.ts:140 (alongAxis)",
+   "severity": "medium",
+   "scenario": "Put axis handles in a detail pane with createAxisMove's viewId set to that pane and provide a surface-wide createSnap3dDep with its default viewId, for example to enable grid snapping. The handle is drawn and hit through the detail camera. As soon as the surface snap dep returns a landing, the axis move uses the surface camera's cast in preference to its own detail-pane cast. If the surface camera is twice as far from the selection, a side-on drag moves twice as far in world units.",
+   "fix": [
+    "packages/kernel3d/src/deps.ts",
+    "packages/kernel3d/src/snap/session3d.ts",
+    "packages/core/src/interactions/actions/snapDep.ts"
+   ],
+   "size": "design",
+   "cause": "the selected view is passed only to the fallback snap dep",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "kernel3d",
+ "carried": {
+  "area": "kernel3d",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1638684,
+    "minutes": 0.14903333333333332,
+    "at": "2026-11-26T05:08:07.816Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 859,
+ "firstArea": "kernel3d_1"
+}

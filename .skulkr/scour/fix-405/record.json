@@ -1,0 +1,280 @@
+{
+ "run": 405,
+ "area": "kernel3d.camera",
+ "commit": "1347e6c59732099b610ccae91a63a9e1ab1bc851",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 18,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T21:03:37.032Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1347e6c59732099b610ccae91a63a9e1ab1bc851",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/camera.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/camera.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/camera.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": true,
+     "files": [
+      "packages/kernel3d/src/camera.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/camera.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "packages/kernel3d/src/snap/session3d.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/deps.ts",
+      "packages/kernel3d/src/snap/session3d.ts",
+      "packages/core/src/interactions/actions/snapDep.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/axisMove/action.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/kernel3d/src/snap/session3d.ts",
+      "packages/kernel3d/src/axisMove/action.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/kernel3d/src/aim.ts",
+      "packages/kernel3d/src/ground.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/kernel3d/src/aim.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/ground.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/axisMove/handles.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/axisMove/handles.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/kernel3d/src/axisMove/handles.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "packages/kernel3d/src/tools.ts",
+      "packages/kernel3d/src/createCameraDep.ts",
+      "packages/kernel3d/src/actionParamSchema.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/cameraBindings.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/kernel3d/src/cameraBindings.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 7255d5be91 (guided)",
+     "sha": "7255d5be91"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 39c34dce80 (guided)",
+     "sha": "39c34dce80"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 7255d5be91 (guided)",
+     "sha": "7255d5be91"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed f588a7564a (guided)",
+     "sha": "f588a7564a"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed f588a7564a (guided)",
+     "sha": "f588a7564a"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 986f08293a (guided)",
+     "sha": "986f08293a"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 71c9ea87f3 (guided)",
+     "sha": "71c9ea87f3"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 249c40a81e (guided)",
+     "sha": "249c40a81e"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 76304baac6 (guided)",
+     "sha": "76304baac6"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 0612a7b8e4 (guided)",
+     "sha": "0612a7b8e4"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed eb9196936e (guided)",
+     "sha": "eb9196936e"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 7772065373 (guided)",
+     "sha": "7772065373"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 6adfd86877 (guided)",
+     "sha": "6adfd86877"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 518275a8f3 (guided)",
+     "sha": "518275a8f3"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 5e227c2900 (guided)",
+     "sha": "5e227c2900"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 5c0c0918ad (guided)",
+     "sha": "5c0c0918ad"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 6d26f6066e (guided)",
+     "sha": "6d26f6066e"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 6d26f6066e (guided)",
+     "sha": "6d26f6066e"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour405-kernel3d.camera-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 619,
+     "total": 619
+    },
+    "gui": true,
+    "tip": "9380aa036e7d1d72c2dfe5e044766c175c326cf9"
+   },
+   "repairs": 0,
+   "costUsd": 6.593949600000001,
+   "minutes": 27.809083333333334,
+   "guided": true
+  }
+ ]
+}
