@@ -243,7 +243,11 @@ function ComboBoxFrame({
   // commit from a text one.
   const onKeyDownCapture = (e: KeyboardEvent<HTMLInputElement>) => {
     pickRef.current = false;
-    if (imeKey(e.nativeEvent)) return;
+    if (imeKey(e.nativeEvent)) {
+      // Safari ends a composition with an Enter whose isComposing is false, which React Aria would take as a commit.
+      if (e.key === 'Enter') e.stopPropagation();
+      return;
+    }
     // React Aria commits on Tab as it does on Enter.
     if (e.key !== 'Enter' && e.key !== 'Tab') return;
     if (held) return;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComboBox } from './ComboBox';
 
@@ -25,5 +25,18 @@ describe('what a ComboBox commits', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('Red');
     expect(onCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a highlighted option alone on Safari\'s composition-ending Enter, keyCode 229', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    const onSelectionChange = vi.fn();
+    render(<ComboBox label="Color" options={OPTIONS} onCommit={onCommit} onSelectionChange={onSelectionChange} />);
+    await user.tab();
+    await user.keyboard('gr{ArrowDown}');
+    expect(screen.getByRole('combobox').getAttribute('aria-activedescendant')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter', keyCode: 229 });
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
   });
 });
