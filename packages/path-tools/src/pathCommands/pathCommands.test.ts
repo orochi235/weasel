@@ -275,13 +275,22 @@ describe('per-anchor stroke data through Join', () => {
     expect(joinedData(batches).stroke.vertexWidths).toEqual([6, 10, 1, 1]);
   });
 
+  it('fills a path with no vertex colors from its solid fill', () => {
+    const a = { pose: line(0, 0, 10, 0), data: { vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], fill: { paint: { color: '#ff0000' } } } };
+    const b = { pose: line(12, 0, 30, 0), data: { fill: { paint: { kind: 'solid', color: '#0000ff' } } } };
+    const { deps, batches } = setup({ a, b }, ['a', 'b']);
+    run(deps);
+    const data = args(batches[0].ops.find((o) => o.name === 'setData')!).to as { vertexColors?: number[] };
+    expect(data.vertexColors).toEqual([1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1]);
+  });
+
   it('drops a channel the other path cannot fill while another channel joins', () => {
     const gradient = { kind: 'linear', stops: [] };
     const a = {
       pose: line(0, 0, 10, 0),
-      data: { vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], fill: { color: '#ff0000' }, stroke: { width: 2, vertexWidths: [1, 3], vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], paint: { color: '#ff0000' } } },
+      data: { vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], fill: { paint: { color: '#ff0000' } }, stroke: { width: 2, vertexWidths: [1, 3], vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], paint: { color: '#ff0000' } } },
     };
-    const b = { pose: line(12, 0, 30, 0), data: { fill: gradient, stroke: { width: 4, paint: gradient } } };
+    const b = { pose: line(12, 0, 30, 0), data: { fill: { paint: gradient }, stroke: { width: 4, paint: gradient } } };
     const { deps, batches } = setup({ a, b }, ['a', 'b']);
     run(deps);
     const data = joinedData(batches) as ReturnType<typeof joinedData> & { vertexColors?: unknown };
