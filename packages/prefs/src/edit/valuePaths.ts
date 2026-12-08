@@ -43,6 +43,23 @@ function rootNodesAt(root: SchemaRoot, path: string | null, node: SchemaNode): A
   return Object.entries(childrenOf(node) ?? {}).flatMap(([key, kid]) => rootNodesAt(root, joinPath(path, key), kid));
 }
 
+/**
+ * Every value path a node of `root` holds: a leaf's, a group's, and a field's inside an `object` leaf, which no
+ * alias can show and a path can still name.
+ */
+export function heldValuePaths(root: SchemaRoot): Set<string> {
+  const out = new Set<string>();
+  const walk = (node: SchemaNode, path: string | null): void => {
+    for (const [key, kid] of Object.entries(childrenOf(node) ?? {})) {
+      const at = joinPath(path, key);
+      if (!isPrefSection(kid)) out.add(valuePathOf(root, at));
+      walk(kid, at);
+    }
+  };
+  walk(root, null);
+  return out;
+}
+
 /** A value path before and after a move; `exact` where it is a valueless row's, which carries no path under it. */
 export type ValueMove = readonly [from: string, to: string, exact?: boolean];
 
