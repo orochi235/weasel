@@ -39,7 +39,7 @@ export const EveryCapInOneRow: Story = {
   tags: ['gallery'],
   render: (args) => (
     <Powerline {...args}>
-      {ALL_CAPS.slice(0, -1).map((cap, i) => (
+      {ALL_CAPS.map((cap, i) => (
         <Badge key={String(cap)} endCap={cap} {...lookProps(BADGE_LOOKS[i % BADGE_LOOKS.length]!)}>
           {typeof cap === 'string' ? cap : `custom-${i}`}
         </Badge>
