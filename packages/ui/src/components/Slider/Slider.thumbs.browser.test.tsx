@@ -12,6 +12,18 @@ afterEach(cleanup);
 const thumbsIn = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[role="slider"]')].map((el) => el.getBoundingClientRect());
 const center = (r: DOMRect) => r.left + r.width / 2;
 
+test('the end thumbs of an inside fit stand the same distance in from either edge of the track', () => {
+  const { container } = render(
+    <div style={{ width: 300 }}>
+      <Slider min={0} max={100} thumbs={[{ value: 0 }, { value: 100 }]} onInput={() => {}} />
+    </div>,
+  );
+  const track = container.querySelector('[data-slider-rail]')!.parentElement!.getBoundingClientRect();
+  const [first, last] = thumbsIn(container);
+  expect(first!.left - track.left).toBeCloseTo(track.right - last!.right, 1);
+  expect(last!.right).toBeLessThanOrEqual(track.right);
+});
+
 test('a press on the right half of an idle thumb lands on the thumb, not the region after it', () => {
   const { container } = render(
     <div style={{ width: 300 }}>

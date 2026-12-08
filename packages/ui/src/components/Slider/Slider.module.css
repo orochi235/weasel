@@ -98,6 +98,8 @@
    * weight. Track itself stays its natural height; the thumb just spills. */
   top: -2px;
   bottom: -2px;
+  /* Its border inside its size, as the rail's half-thumb inset and the centering margin assume. */
+  box-sizing: border-box;
   width: var(--rp-thumb-size, 14px);
   margin-left: calc(var(--rp-thumb-size, 14px) / -2);
   display: flex;
