@@ -18,6 +18,7 @@ import { MeshBakeCache, meshBakeSize } from './bakeCache';
 import { isValidPatch, type MeshPatch, type MeshPoint } from './surface';
 import { MESH_FRAG_SRC, MESH_PROGRAM_ID, MESH_VERT_SRC } from './meshShader';
 import { MESH_WGSL } from '../gpu/webgpu/wgsl/meshPaint';
+import { escapeAttr } from '@weasel-js/registry';
 
 export type { MeshPatch, MeshPoint } from './surface';
 
@@ -328,15 +329,24 @@ export function meshGradientXml(id: string, mesh: MeshGradientPaint): string {
   const P = 'wzl';
   const units = mesh.units === 'bounds' ? 'objectBoundingBox' : 'userSpaceOnUse';
   const space = mesh.interpolate && mesh.interpolate !== 'rgb'
-    ? ` interpolate="${mesh.interpolate}"` : '';
-  const patches = patchesOf(mesh).filter(isValidPatch).map((patch) => {
-    const points = patch.points.map((p) => `${trimNumber(p.x)},${trimNumber(p.y)}`).join(' ');
+    ? ` interpolate="${escapeAttr(mesh.interpolate)}"` : '';
+  const valid = patchesOf(mesh).filter(isValidPatch);
+  const xPlaces = placesFor(valid.flatMap((p) => p.points.map((q) => q.x)));
+  const yPlaces = placesFor(valid.flatMap((p) => p.points.map((q) => q.y)));
+  const patches = valid.map((patch) => {
+    const points = patch.points.map((p) => `${trimNumber(p.x, xPlaces)},${trimNumber(p.y, yPlaces)}`).join(' ');
     // `;`, not a space: a CSS color such as `rgb(255, 0, 0)` holds spaces of its own.
     const colors = patch.colors.join(';');
-    return `<${P}:patch points="${points}" colors="${colors}"/>`;
+    return `<${P}:patch points="${points}" colors="${escapeAttr(colors)}"/>`;
   }).join('');
   return (
-    `<${P}:meshGradient id="${id}" gradientUnits="${units}"${space}>` +
+    `<${P}:meshGradient id="${escapeAttr(id)}" gradientUnits="${units}"${space}>` +
     `${patches}</${P}:meshGradient>`
   );
+}
+
+/** Decimal places that keep coordinates `values` to a millionth of their span, and never fewer than six. */
+function placesFor(values: readonly number[]): number {
+  const span = values.length > 0 ? maxOf(values) - minOf(values) : 0;
+  return span > 0 ? Math.min(100, Math.max(6, 6 + Math.ceil(-Math.log10(span)))) : 6;
 }

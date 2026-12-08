@@ -112,6 +112,20 @@ describe('the mesh-gradient kind', () => {
     expect(meshGradientXml('grad0', mesh)).toContain('interpolate="oklch"');
     expect(meshGradientXml('grad0', { ...mesh, interpolate: 'rgb' })).not.toContain('interpolate=');
   });
+
+  it('escapes an id and colors that hold XML markup', () => {
+    const xml = meshGradientXml('A&"B', seedMeshPatch('#ff0000ff'));
+    expect(xml).toContain('id="A&amp;&quot;B"');
+    expect(new DOMParser().parseFromString(xml.replace(/wzl:/g, ''), 'application/xml')
+      .getElementsByTagName('parsererror')).toHaveLength(0);
+  });
+
+  it('keeps a mesh far smaller than a millionth of a unit apart from a line', () => {
+    const seed = seedMeshPatch('#ff0000ff');
+    const tiny = { ...seed, units: 'local' as const, patches: seed.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x * 4e-7, y: q.y })) })) };
+    const xs = /points="([^"]+)"/.exec(meshGradientXml('g', tiny))![1].split(' ').map((pair) => Number(pair.split(',')[0]));
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(3e-7);
+  });
 });
 
 describe('binding a mesh paint', () => {
