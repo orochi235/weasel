@@ -99,11 +99,10 @@ function nearestIndex<TPose>(
  * a sequence sits.
  */
 export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPose> {
-  /** Whether `a` and `b` sit at different centers; with `within`, past rounding at that container's scale. */
-  const moved = (a: TPose, b: TPose, within?: LayoutContainer): boolean => {
+  /** Whether `a` and `b` sit at different centers, past rounding at `within`'s scale. */
+  const moved = (a: TPose, b: TPose, within: LayoutContainer): boolean => {
     const p = seq.centerOf(a);
     const q = seq.centerOf(b);
-    if (!within) return p.x !== q.x || p.y !== q.y;
     const { x, y, width, height } = within.bounds;
     // Rounding is a few ulps of where the container sits, and a little of its size for the arrangement's arithmetic.
     const tol = 64 * Number.EPSILON * (Math.abs(x) + Math.abs(y)) + 1e-9 * (width + height);
@@ -160,7 +159,7 @@ export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPo
     reflowPoses: shifted,
 
     commitDrop: (container, children, drop, target) =>
-      dropOpsFor(children, drop, shifted(container, children, drop, target), seq.labels, (a, b) => !moved(a, b)),
+      dropOpsFor(children, drop, shifted(container, children, drop, target), seq.labels),
 
     arrive(container, children, arrivals) {
       // A drag lands here after commitDrop has already arranged everyone for

@@ -161,6 +161,23 @@ describe('slots', () => {
     expect(got.get('a')!.rotation).toBeCloseTo(-Math.PI / 2);
     expect(got.get('b')!.rotation).toBeCloseTo(Math.PI / 2);
   });
+
+  it('commits a sibling whose slot turns in place', () => {
+    type Turned = P & { angle: number };
+    const turning = slots<Turned>({
+      arrangement: (_bounds, count) =>
+        count === 1 ? [{ x: 50, y: 50, angle: 0 }] : [{ x: 50, y: 50, angle: 1 }, { x: 80, y: 50, angle: 0 }],
+      slotToPose: (slot, pose) => ({ ...pose, x: slot.x - pose.width / 2, y: slot.y - pose.height / 2, angle: slot.angle ?? 0 }),
+    });
+    const a = { id: 'a', pose: { x: 45, y: 45, width: 10, height: 10, angle: 0 } };
+    const drop = dropOf<Turned>({
+      id: 'z', originPose: { x: 500, y: 500, width: 10, height: 10, angle: 0 },
+      pose: { x: 75, y: 45, width: 10, height: 10, angle: 0 }, sourceContainerId: null,
+    });
+    const target = turning.getDropTargets(container, [a], drop).find((t) => t.pose.x === 75)!;
+    const ops = turning.commitDrop(container, [a], drop, target);
+    expect(ops.map((op) => (op.args as { id: string; to: Turned }).to.angle)).toEqual([1, 0]);
+  });
 });
 
 describe('slots as a scene layout', () => {
