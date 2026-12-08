@@ -53,14 +53,16 @@ function markHeading(
 }
 
 /** A section label as an object key: no dots, since a dotted path is how every
- *  caller addresses a node, and a label is free to hold one. */
+ *  caller addresses a node, and a label is free to hold one; and never all
+ *  digits, since an integer key is enumerated ahead of every other and would
+ *  move the section out of its place. */
 function slugOf(label: string, taken: ReadonlySet<string>): string {
   const base =
     label
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'section';
-  return freshId(base, taken, { from: 2, bare: true });
+  return freshId(/^\d+$/.test(base) ? `section-${base}` : base, taken, { from: 2, bare: true });
 }
 
 /** A subtree with everything `showIf` or `hidden` rules out cut away, or null
@@ -100,15 +102,16 @@ function prune(
     .filter((p) => !sectioned.has(p));
   if (group.name !== '' && group.as !== 'fragment')
     markHeading(resolved, group.name, loose, at, children);
-  const taken = new Set(Object.keys(children));
+  // Every key and every section's slug is taken whether or not it is showing, so a slug never moves as others hide.
+  const taken = new Set(Object.keys(group.children));
   for (const section of resolved.sections) {
     if (section.at !== at || at === '') continue;
+    const slug = slugOf(section.label, taken);
+    taken.add(slug);
     const keys = section.paths
       .map((p) => p.slice(at.length + 1))
       .filter((k) => Object.hasOwn(children, k));
     if (keys.length === 0) continue;
-    const slug = slugOf(section.label, taken);
-    taken.add(slug);
     nested.add(`${at}|${slug}`);
     // In place of its first member, so the subsection keeps the schema's order.
     const sectionChildren: PrefGroup['children'] = {};
@@ -168,6 +171,9 @@ export function sectionTree(
 
   for (const section of resolved.sections) {
     if (section.at !== '') continue;
+    // Taken before what the section shows is known, so hiding one section never hands its slug to the next.
+    const slug = slugOf(section.label, new Set([...slugs, ...rootKeys]));
+    slugs.add(slug);
     const kept: PrefGroup['children'] = {};
     const held: Record<string, unknown> = {};
     for (const path of section.paths) {
@@ -188,8 +194,6 @@ export function sectionTree(
     }
     if (Object.keys(kept).length === 0) continue;
     markHeading(resolved, section.label, section.paths, '', kept);
-    const slug = slugOf(section.label, new Set([...slugs, ...rootKeys]));
-    slugs.add(slug);
     setOwn(children, slug, { name: section.label, children: kept });
     setOwn(values, slug, held);
   }
