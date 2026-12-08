@@ -114,7 +114,8 @@ function repairMap(leaf: PrefMap, stored: unknown, validators: Validators): unkn
   return out ?? stored;
 }
 
-/** Each entry reads as `item` would on its own, so one bad entry costs that entry and not the list. */
+/** Each entry reads as `item` would on its own, so one bad entry costs that entry and not the list. A hole reads as
+ *  an entry holding `undefined` does. */
 function repairList(
   leaf: PrefList,
   stored: unknown,
@@ -123,10 +124,10 @@ function repairList(
   if (!Array.isArray(stored)) return leaf.default;
   if (leaf.minItems !== undefined && stored.length < leaf.minItems) return leaf.default;
   const kept = leaf.maxItems !== undefined && stored.length > leaf.maxItems ? stored.slice(0, leaf.maxItems) : stored;
-  const read = kept.map((entry) => repairPrefValue(leaf.item, entry, validators));
-  return kept === stored && read.every((entry, i) => entry === stored[i]) ? stored : read;
+  const read = Array.from(kept, (entry) => repairPrefValue(leaf.item, entry, validators));
+  const same = kept === stored && read.every((entry, i) => Object.hasOwn(stored, i) && entry === stored[i]);
+  return same ? stored : read;
 }
-
 
 function repairNumber(leaf: PrefNumber, stored: unknown): unknown {
   if (typeof stored !== 'number' || Number.isNaN(stored)) return leaf.default;
