@@ -131,6 +131,27 @@ describe('textOwnsChord', () => {
   });
 });
 
+describe('an element in an XHTML document', () => {
+  function xhtml(body: string): Element {
+    const doc = new DOMParser().parseFromString(
+      `<html xmlns="http://www.w3.org/1999/xhtml"><body>${body}</body></html>`, 'application/xhtml+xml',
+    );
+    return doc.body.firstElementChild!;
+  }
+  const key = (target: Element, k: string): KeyboardEvent => {
+    const e = new KeyboardEvent('keydown', { key: k, bubbles: true });
+    target.dispatchEvent(e);
+    return e;
+  };
+
+  it('is editable, and owns the keys it owns in an HTML document, though its tag name is lowercase', () => {
+    expect(isEditableTarget(xhtml('<input/>'))).toBe(true);
+    expect(isEditableTarget(xhtml('<textarea></textarea>'))).toBe(true);
+    expect(focusedControlOwnsKey(key(xhtml('<input type="range"/>'), 'ArrowLeft'))).toBe(true);
+    expect(focusedControlOwnsKey(key(xhtml('<select></select>'), 'a'))).toBe(true);
+  });
+});
+
 describe('an element in another document', () => {
   function inFrame(html: string): { target: Element; key: (key: string) => KeyboardEvent; done: () => void } {
     const frame = document.createElement('iframe');

@@ -9,7 +9,14 @@ export function isElement(target: EventTarget | null | undefined): target is Ele
   return typeof target === 'object' && target !== null && (target as Partial<Node>).nodeType === 1;
 }
 
+const HTML_NS = 'http://www.w3.org/1999/xhtml';
+
+/** Whether `target` is the HTML element named `localName` (lowercase), in an HTML or an XHTML document, from any window. */
+export function isHtmlElementNamed(target: EventTarget | null | undefined, localName: string): target is HTMLElement {
+  return isElement(target) && target.localName === localName && target.namespaceURI === HTML_NS;
+}
+
 /** Whether `target` is an `<input>`, from this window's document or any other. */
 export function isInputElement(target: EventTarget | null | undefined): target is HTMLInputElement {
-  return isElement(target) && target.tagName === 'INPUT';
+  return isHtmlElementNamed(target, 'input');
 }

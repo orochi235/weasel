@@ -1,5 +1,5 @@
 import { isOneChar } from '@weasel-js/registry';
-import { isInputElement } from './domNode';
+import { isHtmlElementNamed, isInputElement } from './domNode';
 import { focusedElementOf } from './eventElement';
 import { isApplePlatform } from './platform';
 
@@ -22,9 +22,8 @@ export function textOwnsChord(e: { ctrlKey: boolean; metaKey: boolean }, apple =
 export function isEditableTarget(target: EventTarget | null): boolean {
   const el = focusedElementOf(target);
   if (!el) return false;
-  const tag = el.tagName;
-  if (tag === 'TEXTAREA') return true;
-  if (tag === 'INPUT') return TEXT_INPUT_TYPES.has((el as HTMLInputElement).type);
+  if (isHtmlElementNamed(el, 'textarea')) return true;
+  if (isInputElement(el)) return TEXT_INPUT_TYPES.has(el.type);
   if ((el as HTMLElement).isContentEditable) return true;
   const ce = el.getAttribute('contenteditable');
   return ce === 'true' || ce === '' || ce === 'plaintext-only';
@@ -68,7 +67,7 @@ function stepperOwnsKey(e: KeyboardEvent): boolean {
 }
 
 function selectOwnsKey(e: KeyboardEvent): boolean {
-  if (focusedElementOf(e.target)?.tagName !== 'SELECT') return false;
+  if (!isHtmlElementNamed(focusedElementOf(e.target), 'select')) return false;
   if (e.metaKey || e.ctrlKey || e.altKey) return false;
   // A one-character `key` is a printable character, which a select reads as type-ahead.
   return SELECT_NAVIGATION.has(e.key) || isOneChar(e.key);
