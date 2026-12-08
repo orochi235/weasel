@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { MotifFrame, stereo } from '@weasel-js/ui/components/MotifFrame';
+import { MotifFrame, stereo, tab } from '@weasel-js/ui/components/MotifFrame';
 
 // Whether a heading's parts fit the frame they sit in is layout, which only a browser has.
 
@@ -33,4 +33,17 @@ it.each(['top', 'right', 'bottom', 'left'] as const)('keeps no room for a %s ste
   expect(container.querySelector('[data-motif="stereo"]')!.childElementCount).toBe(1);
   const style = getComputedStyle(body);
   for (const edge of ['Top', 'Right', 'Bottom', 'Left'] as const) expect(style[`border${edge}Width`]).toBe('0px');
+});
+
+it('keeps a long unbroken tab title inside its colored tab', () => {
+  const name = 'scene_background_layer_final_v2_copy.png';
+  render(
+    <div style={{ width: 200 }}>
+      <MotifFrame title={name} motif={tab()}>
+        x
+      </MotifFrame>
+    </div>,
+  );
+  const text = screen.getByText(name);
+  expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(text.parentElement!.getBoundingClientRect().right);
 });

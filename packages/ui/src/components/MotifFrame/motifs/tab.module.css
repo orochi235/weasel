@@ -40,7 +40,10 @@
   line-height: 1.2;
 }
 
+/* A title with no break in it breaks anywhere, rather than running past the tab's width cap. */
 .text {
+  min-width: 0;
+  overflow-wrap: anywhere;
   letter-spacing: var(--_s-title-tracking);
   text-transform: var(--_s-title-case);
 }
