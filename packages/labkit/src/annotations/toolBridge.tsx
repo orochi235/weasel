@@ -15,19 +15,34 @@ export interface ToolBridgeProps {
  *  context only exists below `<WeaselProvider>`. */
 export function ToolBridge({ toolId, onActivate }: ToolBridgeProps) {
   const { active, setActive } = useActiveToolContext();
-  useEffect(() => {
-    setActive(toolId);
-  }, [toolId, setActive]);
   const tell = useLatest(onActivate);
-  const pushed = useLatest(toolId);
+  const set = useLatest(setActive);
+  const now = useLatest(active);
+  // The tool last pushed in, and whether the canvas has held it since.
+  const asked = useRef<string | null>(null);
+  const caught = useRef(false);
+  useEffect(() => {
+    asked.current = toolId;
+    caught.current = now.current === toolId;
+    set.current(toolId);
+  }, [toolId, now, set]);
   const last = useRef(active);
   useEffect(() => {
     const before = last.current;
     last.current = active;
-    // Only a change of the canvas's own: the first answer, and one matching what was pushed in, are the trial's.
-    if (active === before || active === null || active === pushed.current) return;
-    const tool = annotationToolFor(active);
+    if (active === before) return;
+    if (active === asked.current) {
+      caught.current = true;
+      return;
+    }
+    // Until the canvas holds the pushed tool, a move is it settling (its opening tool, or one pushed earlier that
+    // the trial has since left), not a pick: handing that back would undo the trial's tool, which pushes it again.
+    if (!caught.current) {
+      if (asked.current !== null) set.current(asked.current);
+      return;
+    }
+    const tool = active === null ? undefined : annotationToolFor(active);
     if (tool) tell.current?.(tool);
-  }, [active, pushed, tell]);
+  }, [active, set, tell]);
   return null;
 }
