@@ -90,6 +90,7 @@ describe("a group whose enableIf reads a row of its own, in PrefsForm", () => {
     };
     render(<PrefsForm layout="rail" schema={schema} values={{ view: { glow: { on: false, size: 1 } } }} onChange={() => {}} />);
     expect(dimmed(screen.getByText('Glow'))).toBe(true);
+    expect(screen.getByText('Glow').closest('[data-disabled]')).not.toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Glow on' })).toBeEnabled();
     expect(screen.getByRole('spinbutton', { name: 'Size' })).toBeDisabled();
   });

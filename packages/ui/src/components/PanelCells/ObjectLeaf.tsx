@@ -7,7 +7,7 @@ import { isPrefLeaf, pairRuns, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf,
 import { MotifFrame } from '../MotifFrame';
 import { FORM_FRAMES } from '../Prefs/frames';
 import { objectRows, type ObjectLeafParts } from '../Prefs/objectRows';
-import { offTitle } from '../Prefs/offTitle';
+import { offAttrs, offTitle } from '../Prefs/offTitle';
 import { pathWithin, selectionAttrs } from '../Prefs/selection';
 import { renderCells, type CellPair, type LeafCell } from './cells';
 import { objectFieldCell, type ObjectFieldOwner } from './objectField';
@@ -88,7 +88,8 @@ export function ObjectLeaf({
     // Depth is drawn only where a label marks it.
     frame: (key, section, inner, { labeled, indent, path }) => [
       prefDrawsAsBox(section.as) ? (
-        <MotifFrame key={`group:${key}`} motif={section.motif} fallback={FORM_FRAMES.labeled} title={labeled ? offTitle(section.name, sectionOff(path)) : undefined} level={5} className={s.objectPanel}>
+        <MotifFrame key={`group:${key}`} motif={section.motif} fallback={FORM_FRAMES.labeled} title={labeled ? offTitle(section.name, sectionOff(path)) : undefined} level={5} className={s.objectPanel}
+          attrs={offAttrs(sectionOff(path))}>
           <div>{inner}</div>
         </MotifFrame>
       ) : (
