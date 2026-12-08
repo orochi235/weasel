@@ -278,6 +278,63 @@
    "at": "2026-11-26T23:20:44.391Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.2562926,
+   "minutes": 1.13035,
+   "at": "2026-12-07T15:48:39.994Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "f5edabf4c197303c561114fba87afef86833d4ed",
+   "findings": 1
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.2516198,
+   "minutes": 0.4300833333333333,
+   "at": "2026-12-07T15:49:07.738Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "findings": 3
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.48361620000000005,
+   "minutes": 4.261416666666666,
+   "at": "2026-12-07T15:54:18.353Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.5493418000000001,
+   "minutes": 3.9115,
+   "at": "2026-12-07T15:58:21.939Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.5100414,
+   "minutes": 2.977133333333333,
+   "at": "2026-12-07T17:21:20.766Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -529,7 +586,7 @@
    "where": "packages/routing/src/interactions/handleDrag/handleDrag.ts:120 (stickyScrollerOf), :97 (scrollersOf, `p === root`)",
    "severity": "medium",
    "scenario": "a handle inside a `position: sticky; top: 0` toolbar with no scrolling ancestor but the page. `scrollersOf` reaches `p === root` and builds `stickyScrollerOf(sticky, root, …)`, whose `moved()` returns `p.top - b.top` with `p = documentElement.getBoundingClientRect()`. The root's rect top is `-scrollY`, so it moves with the scroll. While the toolbar is stuck (`b.top` constant), `moved.y` falls by the page scroll Δ and `localOf` shifts the box down by Δ although it never moved; while it is not yet stuck (box rides the scroll, `b.top` and `p.top` both fall by Δ), `moved.y` stays constant and the real Δ is never compensated. Either way a page scroll during the drag offsets every `onMove`/`onEnd` point by the scroll distance. For a non-root scroller the formula is right because that scroller's border box does not move when it scrolls its content; for the root the scrollport is the viewport (top/left 0), not the root element's box.",
-   "size": "function",
+   "size": "design",
    "cause": "root element rect used as the viewport scrollport",
    "confidence": "sure",
    "firstOccasion": 4,
@@ -546,7 +603,8 @@
     19,
     20,
     25,
-    26
+    26,
+    30
    ],
    "sources": {
     "claude": [
@@ -564,7 +622,8 @@
      25
     ],
     "codex": [
-     26
+     26,
+     30
     ]
    },
    "fix": [
@@ -585,14 +644,16 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    26
+    26,
+    28
    ],
    "sources": {
     "claude": [
      4
     ],
     "codex": [
-     26
+     26,
+     28
     ]
    },
    "fix": [
@@ -640,16 +701,20 @@
    ],
    "size": "function",
    "cause": "walks shadow hosts, not the flat tree (assignedSlot)",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
     5,
-    21
+    21,
+    31
    ],
    "sources": {
     "claude": [
      5,
      21
+    ],
+    "codex": [
+     31
     ]
    }
   },
@@ -749,22 +814,28 @@
    "id": "D18",
    "claim": "BROWSER_RESERVED_CHORDS leaves out OS-level chords a page can never receive, so browserReservedChord does not flag them",
    "where": "packages/routing/src/interactions/browserReservedKeys.ts:33 (BROWSER_RESERVED_CHORDS)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "the header says the list is the union across browsers and desktops and \"errs toward listing a chord\". But `browserReservedChord({kind:'key', key:' ', mods:{alt:true}}, false)` returns null, and Alt+Space opens the window menu on Windows and many Linux desktops. On a Mac, `{key:' ', mods:{ctrl:true}}` returns null (Ctrl+Space switches the input source), so does `{key:' ', mods:{mod:true, ctrl:true}}` (the emoji and symbols viewer), and so does `{key:'q', mods:{mod:true, shift:true}}` (Log Out). Off a Mac, Ctrl+Shift+Q (quit in Chrome on Linux and Windows) also returns null. A kit default bound to any of these passes the reserved-key check and never fires.",
    "size": "line",
    "cause": "incomplete chord table",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 8,
    "sightings": [
     8,
     15,
-    22
+    22,
+    29,
+    30
    ],
    "sources": {
     "claude": [
      8,
      15,
      22
+    ],
+    "codex": [
+     29,
+     30
     ]
    }
   },
@@ -825,16 +896,22 @@
    "scenario": "`reach` enters a new item only when its element differs from the current one **and** its key differs. In a surface that recycles elements (a virtualized grid scrolled mid-sweep, or a row re-keyed after `enter` changes data), the element under the pointer stays the same while `keyOf` now names a different item, so that item is never entered. The doc says `enter` fires \"whenever the item under the pointer changes\". The key should decide, with the element only breaking ties for keys `keyOf` builds fresh each call.",
    "size": "line",
    "cause": "`&&` where key change alone means a new item",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
     9,
-    25
+    25,
+    28,
+    29
    ],
    "sources": {
     "claude": [
      9,
      25
+    ],
+    "codex": [
+     28,
+     29
     ]
    }
   },
@@ -930,11 +1007,13 @@
    "confidence": "sure",
    "firstOccasion": 26,
    "sightings": [
-    26
+    26,
+    28
    ],
    "sources": {
     "codex": [
-     26
+     26,
+     28
     ]
    }
   },
@@ -1008,24 +1087,415 @@
    "id": "D30",
    "claim": "Sweep's sample interpolation can step over an item the segment briefly crosses",
    "where": "packages/routing/src/interactions/sweep/sweep.ts:138 (createSweepAction, travel)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Item at x=10–30, y=0–20; sweep (7,16.5)→(13,22.5) samples x=9,11,13 and never enters the item",
    "fix": [
     "packages/routing/src/interactions/sweep/sweep.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "point sampling instead of segment intersection",
    "confidence": "sure",
    "firstOccasion": 26,
    "sightings": [
-    26
+    26,
+    27,
+    29,
+    30,
+    31
    ],
    "sources": {
     "codex": [
-     26
+     26,
+     27,
+     29,
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A carry can enter a surface after that surface has been unregistered",
+   "where": "packages/routing/src/interactions/carry/carry.ts:122 (startCarry step)",
+   "severity": "medium",
+   "scenario": "Move from surface A to surface B. A's leave callback synchronously removes B, for example by closing a panel. The carry already selected B and calls its enter callback after removal. A removed surface should receive no new stages.",
+   "size": "function",
+   "cause": "destination captured before leave callback",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A scaled sticky handle overcompensates for scroll once it sticks",
+   "where": "packages/routing/src/interactions/handleDrag/handleDrag.ts:149 (stuckOffsetOf)",
+   "severity": "medium",
+   "scenario": "Start a drag on a top-stuck HTML handle with transform: scale(2) inside an untransformed overflow panel. Scroll the panel 20 pixels with the pointer stationary. The layout offset of the stuck handle increases by 20 and its own transform does not scale that offset, but the code subtracts 40 from the panel's 20-pixel scroll. Drag coordinates drift even though the handle stayed in place.",
+   "size": "function",
+   "cause": "own transform applied to layout offset",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Reserved-key checks miss shortcut matches supplied by the non-Latin layout fallback",
+   "where": "packages/routing/src/interactions/browserReservedKeys.ts:92 (keysOf)",
+   "severity": "low",
+   "scenario": "For a Ctrl+R press on a Russian layout, a binding naming the typed letter 'к' can match via event.key, while a binding naming 'r' can match the same physical KeyR via chordKey. The checker rejects the Latin binding but reports the typed-letter binding free even though the browser can reserve that same press.",
+   "size": "design",
+   "cause": "reserved keys modeled without layout aliases",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A boxless wrapper (no box of its own) hides the real containing block during a handle drag",
+   "where": "packages/routing/src/interactions/handleDrag/handleDrag.ts:78 (holds)",
+   "severity": "medium",
+   "scenario": "An absolutely positioned handle sits under a display: contents wrapper with position: relative, inside a static overflow panel, under a positioned outer ancestor. The wrapper generates no box, so the outer ancestor holds the handle and the intervening overflow panel does not scroll it. The walk stops at the wrapper and subsequently counts the panel's scroll, shifting drag coordinates for a stationary handle.",
+   "size": "function",
+   "cause": "containing block inferred from style on boxless ancestors",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A pointer session can stay alive after its origin element moves into another document",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:205 (onLostCapture)",
+   "severity": "low",
+   "scenario": "During a drag, adopt a captured handle into a same-origin iframe and append it before the next pointer event. Losing capture leaves the handle connected to its new document, so the old session ignores the loss. Its listeners remain in the original document, where they cannot see the release in the iframe, and its drag remains active until another recovery event.",
+   "size": "line",
+   "cause": "connectivity checked without checking the owning document",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    31
+   ],
+   "sources": {
+    "codex": [
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "One Escape press reaches every session on the same window that has Escape enabled",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:192 (onKey)",
+   "severity": "low",
+   "scenario": "Two independent handles open Escape-enabled sessions for two touch pointers. The first window capture listener consumes Escape to cancel its session. stopPropagation still permits the second listener on the same window to run, so that session cancels too despite the option saying the key goes no further than the session.",
+   "fix": [
+    "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+   ],
+   "size": "function",
+   "cause": "propagation stopped without respecting an already consumed event",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A click guard can swallow an unrelated click when no new press or keydown comes first",
+   "where": "packages/routing/src/interactions/pointerSession/swallowClick.ts:30 (swallowNextClick)",
+   "severity": "medium",
+   "scenario": "A release arms the guard on an editor surface but generates no click. Before the timeout, a screen reader directly activates a button inside that surface. The accessibility activation can dispatch a click with no preceding pointerdown or keydown in the window, so the guard cancels the action as if it belonged to the release.",
+   "fix": [
+    "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts",
+    "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts",
+    "packages/ui/src/components/Along/useRunScroll.ts",
+    "packages/ui/src/useReorderDragList.ts",
+    "packages/ui/src/components/Tree/useTreeDrag.ts",
+    "packages/ui/src/components/ToolPalette/useToolCarry.tsx",
+    "packages/ui/src/components/ToolbarDock/useDockDrag.ts",
+    "packages/ui/src/components/Bar/useBarReorder.ts"
+   ],
+   "size": "design",
+   "cause": "clicks matched by target and time without release identity",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A threshold drag that has finished still reports itself as dragging",
+   "where": "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts:97 (startThresholdDrag)",
+   "severity": "low",
+   "scenario": "Cross the threshold, retain the handle, then release or call cancel. isDragging() keeps returning true because it reports historical activation. A caller using the documented live state to re-enable interaction keeps treating the finished session as a drag.",
+   "size": "function",
+   "cause": "activation flag returned without checking session lifetime",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    31
+   ],
+   "sources": {
+    "codex": [
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "When an old session sees a new press, it can release the pointer capture the new session just took",
+   "where": "packages/routing/src/interactions/pointerSession/pointerSession.ts:187 (onRepress)",
+   "severity": "low",
+   "scenario": "Open a session from a window capture listener on a mouse press. If the previous release was missed, the new session can successfully capture the same pointer on the same origin before the press reaches the document. The old session then sees the press, cancels as superseded and releases capture on that origin, leaving the new session active without the capture it requested.",
+   "size": "function",
+   "cause": "old teardown releases replacement capture",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "If a leave handler throws during cancel, the carry source never hears the cancellation",
+   "where": "packages/routing/src/interactions/carry/carry.ts:152 (startCarry onCancel)",
+   "severity": "medium",
+   "scenario": "A window blur cancels a carry over a surface whose leave action throws. The session has already torn down, but the throw skips the source's onCancel callback, so a source that removes its drag ghost there keeps showing it and cannot cancel the carry again.",
+   "size": "function",
+   "cause": "source notification depends on surface cleanup succeeding",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A threshold drag whose initialization was rejected can still commit",
+   "where": "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts:59 (maybeActivate)",
+   "severity": "medium",
+   "scenario": "A drag's onStart builds a preview by reading the dragged item, but that item was removed asynchronously after pointerdown and onStart throws. The first move has already set activated and may already have captured the pointer. Later events still call onMove and onEnd, which can attempt to use or commit preview state that never initialized. A failed start should terminate the session and run cancellation cleanup.",
+   "size": "function",
+   "cause": "activation survives a failed start callback",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Flat-tree parent traversal skips slots inside closed shadow roots, because assignedSlot is null there",
+   "where": "packages/routing/src/interactions/elementAt.ts:34 (flatParentOf)",
+   "severity": "low",
+   "scenario": "A custom element puts a sweep surface around a slot inside its closed shadow root. Its own code registers the inner surface and supplies slotted light-DOM buttons as items. Even if the shadow hit test returns the button, assignedSlot is null for a closed root, so traversal goes straight to the light-DOM host and the inner container fails the containment check. The button cannot start a sweep on the surface it is displayed in.",
+   "fix": [
+    "packages/routing/src/interactions/sweep/sweep.ts",
+    "packages/routing/src/interactions/carry/carry.ts",
+    "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+   ],
+   "size": "design",
+   "cause": "slot lookup cannot see a closed root",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The reserved-chord check accepts physical key codes that the key matcher cannot match",
+   "where": "packages/routing/src/interactions/browserReservedKeys.ts:92 (keysOf)",
+   "severity": "low",
+   "scenario": "A configurable binding with key 'x', code 'keyr' and mod true reports a reload conflict. The checker folds the code to lowercase, but matchKeyOrCode compares physical codes case-sensitively, so the browser's 'KeyR' cannot match that code and the binding's reachable Mod+X is not reload.",
+   "size": "function",
+   "cause": "validator and matcher normalize codes differently",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "BROWSER_RESERVED_CHORDS omits Firefox's Windows private-window shortcut, so browserReservedChord does not flag it",
+   "where": "packages/routing/src/interactions/browserReservedKeys.ts:36 (BROWSER_RESERVED_CHORDS)",
+   "severity": "medium",
+   "scenario": "Configure Ctrl+Shift+P in Firefox on Windows. The reserved-chord lookup returns null, although Firefox uses it to open a private window.",
+   "size": "line",
+   "cause": "missing platform shortcut",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A sticky wrapper with no inset never sticks but is taken as the sticky ancestor, hiding the real sticky ancestor that moves the handle",
+   "where": "packages/routing/src/interactions/handleDrag/handleDrag.ts:99 (scrollersOf)",
+   "severity": "medium",
+   "scenario": "A draggable rect sits in a wrapper styled position: sticky with all insets auto, inside a toolbar already stuck at top: 0. Both use the same scrollport. The wrapper takes the only sticky slot and contributes the full scroll delta because it has no insets. Scrolling changes the reported drag coordinates even though the outer toolbar and the rect stayed put.",
+   "size": "function",
+   "cause": "one sticky element retained per scrollport",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "typedWithAltGraph takes Ctrl+Alt+2 on French AZERTY for AltGr text, so the shortcut is dropped",
+   "where": "packages/routing/src/interactions/keyHelpers.ts:92 (typedWithAltGraph)",
+   "severity": "medium",
+   "scenario": "On the Windows Firefox path where Ctrl+Alt reports AltGraph, a French AZERTY number-row shortcut can report key 'é' and code 'Digit2' for a plain Ctrl+Alt press. The helper compares é against the US-layout digit 2 and classifies the chord as typing. Shortcut capture strips the chord modifiers, and editable-target dispatch treats the press as text.",
+   "size": "function",
+   "cause": "unknown layout keys assumed to produce AltGr text",
+   "confidence": "likely",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
     ]
    }
   }
  ],
- "lines": 1164
+ "lines": 1164,
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 26,
+   "from": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+   "to": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f"
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 26,
+   "from": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+   "to": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f"
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 30,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "068a4db86a19829019398ab5bdbfdf09f64b7b1c",
+   "changed": true
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 31,
+   "from": "068a4db86a19829019398ab5bdbfdf09f64b7b1c",
+   "to": "068a4db86a19829019398ab5bdbfdf09f64b7b1c",
+   "changed": false
+  }
+ ],
+ "spotTried": [
+  "D9"
+ ],
+ "reviewAt": "068a4db86a19829019398ab5bdbfdf09f64b7b1c"
 }

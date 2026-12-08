@@ -1,0 +1,209 @@
+{
+ "run": 371,
+ "area": "routing.interactions",
+ "commit": "37b2e1548538938fcc0a485664e13484375aca0d",
+ "on": "main",
+ "ledgerCommit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T01:48:23.274Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "37b2e1548538938fcc0a485664e13484375aca0d",
+   "defects": [
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/handleDrag/handleDrag.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/handleDrag/handleDrag.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/handleDrag/handleDrag.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/browserReservedKeys.ts"
+     ]
+    },
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/browserReservedKeys.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/carry/carry.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/carry/carry.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/keyHelpers.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 32db8ccd7c (guided)",
+     "sha": "32db8ccd7c"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed a84839675c (guided)",
+     "sha": "a84839675c"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 64141b10eb (guided)",
+     "sha": "64141b10eb"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed a356a62930 (guided)",
+     "sha": "a356a62930"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed fb239e0457 (guided)",
+     "sha": "fb239e0457"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 51f9995d4a (guided)",
+     "sha": "51f9995d4a"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed 2585044929 (guided)",
+     "sha": "2585044929"
+    },
+    {
+     "id": "D43",
+     "verdict": "fixed",
+     "line": "[D43] (scour): fixed 14ed520d22 (guided)",
+     "sha": "14ed520d22"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed da33fbbf29 (guided)",
+     "sha": "da33fbbf29"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 3b3f702b69 (guided)",
+     "sha": "3b3f702b69"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed a50281b13d (guided)",
+     "sha": "a50281b13d"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 69ce6a393f (guided)",
+     "sha": "69ce6a393f"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed 86209b87d9 (guided)",
+     "sha": "86209b87d9"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour371-routing.interactions-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3665,
+     "total": 3665
+    },
+    "gui": true,
+    "tip": "7defd1153932b39e98800712b9f378fe3456fec6"
+   },
+   "repairs": 0,
+   "costUsd": 5.609151400000003,
+   "minutes": 25.24165,
+   "guided": true
+  }
+ ]
+}
