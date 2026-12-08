@@ -1,3 +1,11 @@
+/* An absolute box of auto width shrinks to the room right of its left edge, so a panel moved right would narrow and
+   keep the narrower size. Its width is its content's, capped by the container, wherever it sits; a class can set it. */
+:where(.panel) {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+}
+
 .panel {
   cursor: grab;
   touch-action: none;

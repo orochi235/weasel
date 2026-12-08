@@ -36,13 +36,21 @@ function unregisteredLabel(family: string, weight: number, style: 'normal' | 'it
   return paints ? family : `${family} — not loaded`;
 }
 
+/** Label for the current value where the list offers it: bare, unless the family has no face for the variant the
+ *  text renders at and another family paints in its place. */
+function listedLabel(family: string, weight: number, style: 'normal' | 'italic'): string {
+  const { substituted } = resolveFontVariant(family, weight, style);
+  return substituted ? `${family} — no ${fontWeightLabel(weight)}${style === 'italic' ? ' italic' : ''} face, showing ${substituted.resolved}` : family;
+}
+
 /**
  * `Select` options for a font family, read from the font registry now.
  *
  * It offers every tier that can paint: `listAtlasFonts()` for families with a baked atlas, `listCanvasFonts()`
  * for the families the canvas-SDF tier serves, and `listFontOutlines()` for families drawn from their font bytes. A `value` the registry can't back stays on offer as its own
  * entry, naming what paints instead: dropping it would rewrite the document on the next edit, and showing it
- * bare would claim a font is in use that isn't.
+ * bare would claim a font is in use that isn't. For the same reason a listed `value` with no face for `weight` and
+ * `fontStyle` names the family the resolver paints in its place.
  */
 export function fontFamilyOptions(args: FontFamilyOptionsArgs = {}): ListOption<string>[] {
   const { value, weight = 400, fontStyle = 'normal' } = args;
@@ -52,7 +60,10 @@ export function fontFamilyOptions(args: FontFamilyOptionsArgs = {}): ListOption<
     ...listCanvasFonts().map((c) => c.family),
     ...listFontOutlines().filter((f) => f.status !== 'failed').map((f) => f.family),
   ])];
-  const options: ListOption<string>[] = available.map((family) => ({ value: family, label: family }));
+  const options: ListOption<string>[] = available.map((family) => ({
+    value: family,
+    label: family === value ? listedLabel(family, weight, fontStyle) : family,
+  }));
   if (value !== undefined && !available.includes(value)) {
     options.push({ value, label: unregisteredLabel(value, weight, fontStyle) });
   }

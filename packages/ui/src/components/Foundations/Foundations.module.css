@@ -158,24 +158,29 @@
 }
 
 .weightRow {
-  display: grid;
-  grid-template-columns: 130px 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 16px;
+  gap: 0 16px;
 }
 
+/* A sample too wide beside the label at a large sample size wraps onto its own line rather than leave the card. */
 .weightLabel {
+  flex: 0 0 130px;
   font-family: var(--wzl-font-mono);
   font-size: 11px;
   color: var(--wzl-fg-muted);
 }
 
 .weightSample {
+  flex: 1 1 0;
+  overflow-wrap: break-word;
   font-size: 18px;
   color: var(--wzl-fg);
 }
 
 .weightSampleItalic {
+  overflow-wrap: break-word;
   font-size: 14px;
   color: var(--wzl-fg-muted);
   font-style: italic;
@@ -224,7 +229,8 @@
 
 .colorsRow {
   display: grid;
-  grid-template-columns: 220px 1fr 1fr;
+  /* The token column gives way first, ellipsizing, so a narrow pane keeps both swatches in the row. */
+  grid-template-columns: minmax(0, 220px) repeat(2, minmax(min-content, 1fr));
   gap: 12px;
   align-items: center;
   background: var(--wzl-surface);
@@ -257,8 +263,9 @@
 
 .swatchPair {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .swatchPairChip {
@@ -388,8 +395,13 @@
   height: 1px;
 }
 
+/* The sample keeps a visible length in a narrow pane; the token name wraps to make room for it. */
 .borderRow.lineRow {
-  grid-template-columns: 200px minmax(0, 360px) 1fr;
+  grid-template-columns: minmax(min-content, 200px) minmax(48px, 360px) 1fr;
+}
+
+.lineRow .borderToken {
+  overflow-wrap: anywhere;
 }
 
 .lineCaption {

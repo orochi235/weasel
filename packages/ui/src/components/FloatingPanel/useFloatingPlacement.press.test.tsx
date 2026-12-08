@@ -1,0 +1,146 @@
+import { fireEvent, render } from '@testing-library/react';
+import { type ReactNode, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FloatingPlacement } from 'windease';
+import { useFloatingPlacement } from './useFloatingPlacement';
+
+// Every observed element reports one size: a 100x40 panel, a 400x300 host.
+const realRO = globalThis.ResizeObserver;
+
+beforeEach(() => {
+  globalThis.ResizeObserver = class {
+    #cb: ResizeObserverCallback;
+    constructor(cb: ResizeObserverCallback) {
+      this.#cb = cb;
+    }
+    observe(target: Element) {
+      const [width, height] = target.hasAttribute('data-host') ? [400, 300] : [100, 40];
+      this.#cb([{ target, contentRect: { width, height, x: 0, y: 0, top: 0, left: 0 } } as ResizeObserverEntry], this);
+    }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
+
+afterEach(() => {
+  globalThis.ResizeObserver = realRO;
+});
+
+const HOME: FloatingPlacement = { x: 0, y: 0, anchor: 'top-left' };
+
+/** A hook host that can drop its panel, or swap it for another, while it stays mounted. */
+function Host({ panel, onChange }: { panel: string | null; onChange: (next: FloatingPlacement) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { style, startDrag } = useFloatingPlacement({ panelRef: ref, placement: HOME, onPlacementChange: onChange });
+  return panel && <div data-panel={panel} key={panel} onPointerDown={startDrag} ref={ref} style={style} />;
+}
+
+function renderHost(panel: string, onChange: (next: FloatingPlacement) => void) {
+  const result = render(<div data-host=""><Host onChange={onChange} panel={panel} /></div>);
+  const rehost = (next: string | null) => result.rerender(<div data-host=""><Host onChange={onChange} panel={next} /></div>);
+  return { ...result, rehost };
+}
+
+const pointer = { pointerId: 1, buttons: 1 };
+
+describe('a press whose panel goes before it becomes a drag', () => {
+  it('is dropped when the host removes the panel, so a later move and release report nothing', () => {
+    const onChange = vi.fn();
+    const { container, rehost } = renderHost('a', onChange);
+    fireEvent.pointerDown(container.querySelector('[data-panel="a"]') as HTMLElement, { ...pointer, clientX: 100, clientY: 100 });
+    rehost(null);
+    fireEvent.pointerMove(document, { ...pointer, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 200, clientY: 180 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('is dropped when the host replaces the panel, so it never drags the replacement', () => {
+    const onChange = vi.fn();
+    const { container, rehost } = renderHost('a', onChange);
+    fireEvent.pointerDown(container.querySelector('[data-panel="a"]') as HTMLElement, { ...pointer, clientX: 100, clientY: 100 });
+    rehost('b');
+    fireEvent.pointerMove(document, { ...pointer, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 200, clientY: 180 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect((container.querySelector('[data-panel="b"]') as HTMLElement).style.left).toBe('12px');
+  });
+});
+
+function WithPortal({ children, onChange }: { children: ReactNode; onChange: (next: FloatingPlacement) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { style, startDrag } = useFloatingPlacement({ panelRef: ref, placement: HOME, onPlacementChange: onChange });
+  return <div data-panel="" onPointerDown={startDrag} ref={ref} style={style}>{children}</div>;
+}
+
+describe('a press that React bubbles to the panel from outside it', () => {
+  it('leaves a press on a control in a portal rendered from inside the panel alone', () => {
+    const onChange = vi.fn();
+    const onDown = vi.fn();
+    const { getByRole } = render(
+      <div data-host="" onPointerDown={onDown}>
+        <WithPortal onChange={onChange}>{createPortal(<button type="button">pick</button>, document.body)}</WithPortal>
+      </div>,
+    );
+    fireEvent.pointerDown(getByRole('button'), { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { ...pointer, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 200, clientY: 180 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onDown).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a child opting out of dragging inside a web component', () => {
+  it('keeps a press on a data-no-drag surface inside an open shadow root from dragging the panel', () => {
+    const onChange = vi.fn();
+    const { container } = renderHost('a', onChange);
+    const panel = container.querySelector('[data-panel="a"]') as HTMLElement;
+    const host = panel.appendChild(document.createElement('div'));
+    const surface = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+    surface.setAttribute('data-no-drag', '');
+    fireEvent.pointerDown(surface, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { ...pointer, clientX: 200, clientY: 180 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 200, clientY: 180 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(panel.style.left).toBe('12px');
+  });
+});
+
+describe('the release that ends a drag', () => {
+  it('drops the panel where the pointer was released, not at the last move reported', () => {
+    const onChange = vi.fn();
+    const { container } = renderHost('a', onChange);
+    fireEvent.pointerDown(container.querySelector('[data-panel="a"]') as HTMLElement, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { ...pointer, clientX: 130, clientY: 100 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 160, clientY: 100 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject({ x: 72, y: 12 }); // 12 + 60
+  });
+
+  it('drops the panel at a release past the threshold that no move came before', () => {
+    const onChange = vi.fn();
+    const { container } = renderHost('a', onChange);
+    fireEvent.pointerDown(container.querySelector('[data-panel="a"]') as HTMLElement, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 130, clientY: 100 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject({ x: 42, y: 12 }); // 12 + 30
+  });
+});
+
+describe('a drag inside a scaled container', () => {
+  it('keeps the panel under the pointer in a container scaled to half size', () => {
+    // jsdom does no layout: the host is given a 400x300 layout box that renders 200x150, as `scale(0.5)` would.
+    const scaled = (node: HTMLDivElement | null) => {
+      if (!node) return;
+      Object.defineProperty(node, 'offsetWidth', { configurable: true, value: 400 });
+      Object.defineProperty(node, 'offsetHeight', { configurable: true, value: 300 });
+      node.getBoundingClientRect = () => new DOMRect(0, 0, 200, 150);
+    };
+    const { container } = render(<div data-host="" ref={scaled}><Host onChange={() => {}} panel="a" /></div>);
+    const panel = container.querySelector('[data-panel="a"]') as HTMLElement;
+    fireEvent.pointerDown(panel, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { ...pointer, clientX: 150, clientY: 140 });
+    expect(panel.style.left).toBe('112px'); // 12 + 50 / 0.5
+    expect(panel.style.top).toBe('92px'); // 12 + 40 / 0.5
+  });
+});

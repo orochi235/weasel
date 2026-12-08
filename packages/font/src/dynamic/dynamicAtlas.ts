@@ -24,7 +24,7 @@ import type { BmFont, BmFontChar } from '../FontAtlas';
 // `fallback.ts` imports nothing, so this edge cannot close a cycle; keep it
 // that way. (registerFont.ts imports both this module and fallback.ts.)
 import { getFontFallbackPolicy } from '../fallback';
-import { notifyGlyphReady, _clearGlyphReadySubscribers } from '../glyphReady';
+import { notifyGlyphReady, notifyGlyphReadySoon, _clearGlyphReadySubscribers } from '../glyphReady';
 import { PAGE_SIZE, MAX_PAGES, _resetPagesForTests } from './dynamicPages';
 import { dropBakes, onPagesEmptied, requestBake, retryStarved, _resetBakeQueueForTests } from './bakeQueue';
 import { familyKey, watchFontLoads } from './fontLoads';
@@ -177,9 +177,11 @@ export function listCanvasFonts(): readonly CanvasFontEntry[] {
  * lapses (see `isExplicitCanvasFont`) if the policy later changes.
  */
 export function autoEnrollCanvasFont(family: string): void {
-  if (canvasFamilies.has(family) && !autoEnrolledFamilies.has(family)) return;
+  if (canvasFamilies.has(family)) return;
   canvasFamilies.add(family);
   autoEnrolledFamilies.add(family);
+  // `listCanvasFonts` names it now, so a font menu built from that list is stale.
+  notifyGlyphReadySoon();
 }
 
 /**
@@ -331,7 +333,7 @@ function dropOldestFace(): void {
   collectGlyphs(oldest, dropped);
   dropBakes(dropped);
   // Text still holding the face lays out again, and asks for one afresh.
-  notifyGlyphReady();
+  notifyGlyphReadySoon();
 }
 
 /** Read `face`'s metrics off the canvas, and forget the glyphs measured before. */

@@ -59,6 +59,25 @@ export function notifyGlyphReady(): void {
   ready.emit();
 }
 
+let queued = false;
+/** Bumped by the test reset, so a notify queued before it is dropped. */
+let epoch = 0;
+
+/**
+ * @internal {@link notifyGlyphReady}, once, when the code running now returns. A resolve can drop a face or enroll a
+ * family while a React component renders, and a subscriber told then would update other components mid-render.
+ */
+export function notifyGlyphReadySoon(): void {
+  if (queued) return;
+  queued = true;
+  const at = epoch;
+  queueMicrotask(() => {
+    if (at !== epoch) return;
+    queued = false;
+    notifyGlyphReady();
+  });
+}
+
 /** @internal Fired when deferred bakes land: glyphs already measured can now
  *  paint, and nothing about their faces changed. */
 export function notifyGlyphBaked(): void {
@@ -69,4 +88,6 @@ export function notifyGlyphBaked(): void {
 /** @internal Test seam — the subscriber set is module state. */
 export function _clearGlyphReadySubscribers(): void {
   ready = createEmitter();
+  epoch++;
+  queued = false;
 }

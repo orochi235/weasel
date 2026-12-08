@@ -85,6 +85,21 @@ describe('listCanvasFonts enumerates what the dynamic tier will serve', () => {
     expect(listCanvasFonts()).toEqual([{ family: 'Georgia', enrollment: 'explicit' }]);
   });
 
+  it('tells subscribers when the canvas policy enrolls a family, once, so a font menu lists it', async () => {
+    setFontFallbackPolicy('canvas');
+    await Promise.resolve();
+    const notified = vi.fn();
+    subscribeGlyphReady(notified);
+    autoEnrollCanvasFont('Helvetica Neue');
+    autoEnrollCanvasFont('Helvetica Neue');
+    expect(notified).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(notified).toHaveBeenCalledTimes(1);
+    autoEnrollCanvasFont('Helvetica Neue');
+    await Promise.resolve();
+    expect(notified).toHaveBeenCalledTimes(1);
+  });
+
   it('agrees with isCanvasFont for every enrolled family', () => {
     setFontFallbackPolicy('canvas');
     autoEnrollCanvasFont('Helvetica Neue');
@@ -400,6 +415,17 @@ describe('how many faces it keeps', () => {
     getDynamicFace('Tween', 500, 'normal');
     expect(getDynamicFace('UI', 400, 'normal')).toBe(ui);
     expect(getDynamicFace('Tween', 400, 'normal')).not.toBe(second);
+  });
+
+  it('tells subscribers about a dropped face once the code running now returns, not while it runs', async () => {
+    for (let i = 0; i < MAX_DYNAMIC_FACES; i++) getDynamicFace('Tween', 400 + i / 100, 'normal');
+    const notified = vi.fn();
+    subscribeGlyphReady(notified);
+    getDynamicFace('Tween', 500, 'normal');
+    getDynamicFace('Tween', 501, 'normal');
+    expect(notified).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(notified).toHaveBeenCalledTimes(1);
   });
 });
 
