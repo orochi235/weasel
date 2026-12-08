@@ -141,6 +141,23 @@ describe('Scene.replay', () => {
     expect(b.get(x)?.parent).toBeNull();
   });
 
+  it("refuses a removal's undo whose node the peer already holds under that id", () => {
+    const a = make();
+    const steps: HistoryStep[] = [];
+    const x = a.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' }, id: asNodeId('x') });
+    const b = make();
+    b.loadState(a.toJSON());
+    a.history.observe((s) => steps.push(s));
+    a.remove(x);
+    b.replay(wire(steps[0]!));
+    b.add({ kind: 'mark', layer: 'main', pose: box(5), data: { fill: 'blue' }, id: x });
+    a.undo();
+    const before = b.toJSON();
+    expect(() => b.replay(wire(steps[1]!))).toThrow(/collision on "x"/);
+    expect(b.toJSON()).toEqual(before);
+    expect([...b.roots]).toEqual([x]);
+  });
+
   it('refuses inside another edit', () => {
     const b = make();
     expect(() => b.batch('Outer', () => b.replay([]))).toThrow(/inside another edit/);

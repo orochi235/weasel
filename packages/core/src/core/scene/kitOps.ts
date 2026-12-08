@@ -259,6 +259,8 @@ function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TDat
       env.narrowSelection(new Set(p.nodes.map((n) => n.id)));
     },
     revert: (p) => {
+      for (const n of p.nodes) if (state.nodes.has(n.id)) throw new Error(`Scene: id collision on "${n.id}"`);
+      for (const d of p.detached) if (d.parent !== null && !p.nodes.some((n) => n.id === d.parent)) requireNode(d.parent);
       const keys = new Map((p.fnKeys ?? []).map((k) => [k.id, k]));
       // Order-independent: every clone carries its own parent and children.
       for (const n of p.nodes) {
