@@ -1,6 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefAlias } from '../index';
-import { claimSectionKey, claimTopSectionKey, keyFor, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey } from './schemaKeys';
+import { claimSectionKey, claimTopSectionKey, keyFor, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey, validKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, parentPath, pathOf,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -56,7 +56,7 @@ export function aliasNodes<R extends SchemaRoot>(root: R, paths: readonly string
   const next = editChildren(root, dest, (kids) => {
     const taken: ChildMap = { ...keysTakenAt(root, dest, true) };
     const entries: Array<[string, SchemaNode]> = made.map((m) => {
-      const key = uniqueLeafKey(taken, keyFor(destNode, m.alias, aliasKey(root, m.key)));
+      const key = uniqueLeafKey(taken, validKey(keyFor(destNode, m.alias, aliasKey(root, m.key))));
       setOwn(taken, key, m.alias);
       out.push(joinPath(dest, key));
       return [key, m.alias];
@@ -103,10 +103,10 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
       if (isPrefLeaf(node)) {
         const shown = aliasing && prefHoldsValue(node) && canAlias(root, path) ? aliasOf(root, path) : node;
         const key = shown === node ? keyOf(path) : aliasKey(root, keyOf(path));
-        return [leafKey(top ? keyFor(destNode, shown, key) : key, shown, siblings), shown];
+        return [leafKey(top ? validKey(keyFor(destNode, shown, key)) : key, shown, siblings), shown];
       }
-      if (!isPrefSection(node)) return [top ? uniqueKey(taken, keyOf(path)) : keyOf(path), node];
-      const key = top ? claimTopSectionKey(taken, leafKeys, keyOf(path), node, panel) : claimSectionKey(leafKeys, keyOf(path), node, panel, siblings);
+      if (!isPrefSection(node)) return [top ? uniqueKey(taken, validKey(keyOf(path))) : keyOf(path), node];
+      const key = top ? claimTopSectionKey(taken, leafKeys, validKey(keyOf(path)), node, panel) : claimSectionKey(leafKeys, keyOf(path), node, panel, siblings);
       const members = rekeyMembers(node.members, (k, kid, others) => copyOf(joinPath(path, k), kid, false, others));
       return [key, { ...node, members } as SchemaNode];
     };

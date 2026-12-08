@@ -159,3 +159,12 @@ describe('a copied group\'s paths to its own settings', () => {
     expect(nodeAt(next, 'g')).toBe(root.children.g);
   });
 });
+
+describe('a key a host wrote that the editor would refuse', () => {
+  const tree: PrefGroup = { name: 'R', children: { g: { name: 'G', children: { 'line-width': num('Line width') } }, h: { name: 'H', children: {} } } };
+
+  it('is made into one it takes for an alias or a copy set down elsewhere', () => {
+    expect(aliasNodes(tree, ['g/line-width'], { parentPath: 'h', index: 0 }).paths).toEqual(['h/lineWidth']);
+    expect(copyNodes(tree, ['g/line-width'], { parentPath: 'h', index: 0 }).paths).toEqual(['h/lineWidth']);
+  });
+});

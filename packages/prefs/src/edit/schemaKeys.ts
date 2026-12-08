@@ -33,6 +33,12 @@ export function keyFromName(name: string): string {
   return undigit(key);
 }
 
+/** `key` as a key the editor would take: each step of it no key may be, such as a host's `line-width`, made into one
+ *  as {@link keyFromName} makes one of a name (`lineWidth`). */
+export function validKey(key: string): string {
+  return key.split('.').map((step) => (isValidKey(step) && step !== '__proto__' ? step : keyFromName(step) || 'key')).join('.');
+}
+
 /** `key` with `_` before a leading digit, which no key may start with. */
 export function undigit(key: string): string {
   return /^\d/.test(key) ? `_${key}` : key;
