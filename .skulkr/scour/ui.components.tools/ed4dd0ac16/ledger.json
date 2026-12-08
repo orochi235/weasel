@@ -1,0 +1,655 @@
+{
+ "area": "ui.components.tools",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.stories.module.css",
+  "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.stories.tsx",
+  "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx",
+  "packages/ui/src/components/ToolOptionsBar/index.ts",
+  "packages/ui/src/components/ToolPalette/ToolPalette.module.css",
+  "packages/ui/src/components/ToolPalette/ToolPalette.stories.module.css",
+  "packages/ui/src/components/ToolPalette/ToolPalette.stories.tsx",
+  "packages/ui/src/components/ToolPalette/ToolPalette.tsx",
+  "packages/ui/src/components/ToolPalette/index.ts",
+  "packages/ui/src/components/ToolPalette/order.ts",
+  "packages/ui/src/components/ToolPalette/stacks.ts",
+  "packages/ui/src/components/ToolPalette/useToolCarry.tsx",
+  "packages/ui/src/components/ToolRail/RailStack.tsx",
+  "packages/ui/src/components/ToolRail/ToolRail.module.css",
+  "packages/ui/src/components/ToolRail/ToolRail.stories.tsx",
+  "packages/ui/src/components/ToolRail/ToolRail.tsx",
+  "packages/ui/src/components/ToolRail/index.ts",
+  "packages/ui/src/components/ToolRail/items.ts",
+  "packages/ui/src/components/Tooltip/Focusable.tsx",
+  "packages/ui/src/components/Tooltip/Tooltip.module.css",
+  "packages/ui/src/components/Tooltip/Tooltip.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.008484799999999999,
+   "minutes": 0.1398,
+   "at": "2026-12-05T18:12:00.466Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.20942159999999999,
+   "minutes": 1.5956333333333335,
+   "at": "2026-12-05T18:13:38.384Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.33440359999999997,
+   "minutes": 2.2975666666666665,
+   "at": "2026-12-05T18:15:56.666Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2444876,
+   "minutes": 1.8112333333333333,
+   "at": "2026-12-05T18:17:45.673Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3150916,
+   "minutes": 2.1313666666666666,
+   "at": "2026-12-05T18:19:53.993Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A tool carry can survive palette unmount and deliver a stale tool payload.",
+   "where": "packages/ui/src/components/ToolPalette/useToolCarry.tsx:34",
+   "severity": "medium",
+   "scenario": "If the palette unmounts mid-gesture, releasing the pointer over a live target can still deliver the old tool payload.",
+   "cause": "The carry's cancel handle is discarded, so unmount cleanup leaves the carry active.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "size": "function",
+   "confidence": "likely"
+  },
+  {
+   "id": "D2",
+   "claim": "A click on a carry-enabled tool can also drop its payload.",
+   "where": "packages/ui/src/components/ToolPalette/useToolCarry.tsx:34 (useToolCarry)",
+   "severity": "medium",
+   "scenario": "Put a carry-enabled palette over a canvas with a matching carry binding. Press the tool, move a pixel off its edge onto the canvas, and release within the configured drag slop. The carry dispatcher still issues a drop, while the palette leaves the release click unsuppressed. A sub-slop press should only pick the tool.",
+   "fix": [
+    "packages/routing/src/interactions/carry/carry.ts"
+   ],
+   "size": "design",
+   "cause": "slop gates ghost and click suppression but never gates carry delivery",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Carry release clicks are suppressed in the wrong window for embedded palettes.",
+   "where": "packages/ui/src/components/ToolPalette/useToolCarry.tsx:45 (useToolCarry)",
+   "severity": "medium",
+   "scenario": "Render the palette via a React portal into an iframe and drag a tool past slop. The pointer session uses the source document, but the click suppressor attaches to the outer window. A release click dispatched to the captured button in the iframe can still activate the tool or open its stack.",
+   "size": "line",
+   "cause": "global window used instead of the source element's window",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Development stack warnings retain arbitrary missing ids for the lifetime of the page.",
+   "where": "packages/ui/src/components/ToolPalette/stacks.ts:48 (warnStacks)",
+   "severity": "low",
+   "scenario": "In development, open and close editors whose document-defined stacks reference fresh ids for tools that are no longer installed. Every missing id stays in the module-level set after the editor closes, so memory grows with the number of distinct missing ids seen.",
+   "size": "function",
+   "cause": "unbounded module-level warning cache",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ToolPalette/ToolPalette.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Canceling a tool carry with Escape can still select the tool.",
+   "where": "packages/ui/src/components/ToolPalette/useToolCarry.tsx:47 (useToolCarry)",
+   "severity": "medium",
+   "scenario": "Start dragging a tool, move past slop while still within its button, press Escape with the pointer held, then release on that button. Cancel clears the ghost and closes the pointer session before the release. The resulting same-button click activates the tool, though the canceled drag should neither drop nor select.",
+   "size": "function",
+   "cause": "cancellation drops release-click tracking",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "An open stack menu can still run a tool that became disabled.",
+   "where": "packages/ui/src/components/ToolRail/RailStack.tsx:50 (RailStack)",
+   "severity": "medium",
+   "scenario": "Open a stack with several enabled tools and let an external state change disable one member while the menu is open. The menu retains the original enabled row and its original onPress callback. Choosing that row can still run the disabled tool even though reopening the menu would show it disabled. The same path can invoke a removed member or let a menu opened before the rail was disabled remain actionable.",
+   "fix": [
+    "packages/ui/src/components/Menu/useMenuTrigger.tsx",
+    "packages/ui/src/components/ToolRail/ToolRail.tsx"
+   ],
+   "size": "design",
+   "cause": "open menu keeps a snapshot of member availability and callbacks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Grid arrow navigation compresses away cells occupied by slots.",
+   "where": "packages/ui/src/components/ToolRail/ToolRail.tsx:43 (ToolRail)",
+   "severity": "medium",
+   "scenario": "In one two-column run, render A, a slot returning a span, B, and C. The browser draws A and the span on the first row and B and C on the second. Roving navigation counts only A, B, and C, so ArrowDown from A follows the compressed grid to C instead of B directly below it.",
+   "fix": [
+    "packages/ui/src/useRovingTabIndex.ts"
+   ],
+   "size": "design",
+   "cause": "navigation calculates rows from focus targets instead of grid cells",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A temporarily filtered stack forgets its last used tool.",
+   "where": "packages/ui/src/components/ToolPalette/stacks.ts:28 (placeSlots)",
+   "severity": "medium",
+   "scenario": "Choose Ellipse from a Rect and Ellipse stack, then activate Select. Temporarily filter Ellipse out with include, leaving only Rect, and restore the filter. The restored stack shows Rect because the single-member transition unmounted the component storing Ellipse. The stack promises to keep showing its last used member when that member is available.",
+   "fix": [
+    "packages/ui/src/components/ToolRail/ToolRail.tsx",
+    "packages/ui/src/components/ToolRail/RailStack.tsx",
+    "packages/ui/src/components/ToolRail/items.ts",
+    "packages/ui/src/components/ToolPalette/ToolPalette.tsx"
+   ],
+   "size": "design",
+   "cause": "stack history lives in a component discarded by visibility changes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The command story marks Grid as a second current tool.",
+   "where": "packages/ui/src/components/ToolRail/ToolRail.stories.tsx:36 (Demo)",
+   "severity": "low",
+   "scenario": "In WithCommand, leave Select selected and toggle Grid on. The story passes active for both, and the palette form of ActionButton emits aria-current for both and no aria-pressed state for Grid. The example's command should announce its own on/off state while Select remains the current tool.",
+   "size": "function",
+   "cause": "independent toggle demonstrated with the tool-selection prop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Long unbroken tooltip text spills out of its bubble.",
+   "where": "packages/ui/src/components/Tooltip/Tooltip.module.css:12 (.tooltip)",
+   "severity": "low",
+   "scenario": "Display a tooltip naming a long unbroken filename or identifier wider than 260px. The box is capped but the text has no break rule, so it extends past the bubble and can cross the viewport edge even when the bubble itself is positioned inside the viewport.",
+   "size": "line",
+   "cause": "width cap without wrapping for unbroken text",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Missing tool-option values display schema defaults instead of the documented unset state.",
+   "where": "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx:25 (ToolOptionsBarProps)",
+   "severity": "low",
+   "scenario": "Supply a number option with default 12 and omit its path from values → the field displays 12 rather than the documented unset state. ToolOptionsBar passes values unchanged to PrefsBar, whose leafCell substitutes the default.",
+   "size": "line",
+   "cause": "stale value semantics in prop documentation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_2",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Removing the first ungrouped rail item remounts its surviving neighbors.",
+   "where": "packages/ui/src/components/ToolRail/items.ts:73 (railRuns)",
+   "severity": "medium",
+   "scenario": "Render an ungrouped slot followed by two ungrouped buttons, focus one of those buttons, then remove the slot in response to an external state change → the run's React key changes from the slot id to the first button id. The surviving button loses focus, and surviving slots or stack buttons can lose local state.",
+   "fix": [
+    "packages/ui/src/components/ToolRail/ToolRail.tsx"
+   ],
+   "size": "design",
+   "cause": "the run's React identity depends on its first item",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The keyboard-navigation story misidentifies the button in the tab order.",
+   "where": "packages/ui/src/components/ToolPalette/ToolPalette.stories.tsx:75 (KeyboardNav)",
+   "severity": "low",
+   "scenario": "Open KeyboardNav with Select active and press ArrowDown from Select → Lasso gains focus and tabIndex 0 while Select keeps its active state and gets tabIndex -1. The story says only the active tool participates in the tab order, but that applies to entry from outside the palette.",
+   "size": "line",
+   "cause": "story description confuses the entry stop with the focused stop",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Focusable skips validation when its child changes.",
+   "where": "packages/ui/src/components/Tooltip/Focusable.tsx:66 (Focusable)",
+   "severity": "low",
+   "scenario": "Keep Focusable mounted and have its child switch from a native button to a custom component that renders a span and drops the ref and DOM props → the tooltip loses its trigger and the development check stays silent. Neither dependency changes, so the effect never checks the replacement.",
+   "size": "line",
+   "cause": "validation dependencies omit changes to the child",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Native dragging can cancel an enabled in-app carry.",
+   "where": "packages/ui/src/components/ToolPalette/ToolPalette.tsx:143 (ToolPaletteRail)",
+   "severity": "medium",
+   "scenario": "Configure onToolDragStart and carryTool together and return a payload for a tool. A desktop mouse drag on that tool starts the pointer carry but the button is also natively draggable. When the browser starts the HTML drag it can issue pointercancel, which cancels the carry before it can drop on the canvas. The palette needs a way to apply the selected drag behavior to that tool.",
+   "size": "function",
+   "cause": "one press arms competing native and in-app drag paths",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An empty conditional fragment keeps the tool options strip visible.",
+   "where": "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx:50 (ToolOptionsBar)",
+   "severity": "low",
+   "scenario": "Render the bar without a schema and pass a fragment containing conditional controls, all currently false. React counts the fragment itself as a child, so the empty fixed-height strip remains when the controls disappear.",
+   "size": "function",
+   "cause": "Children.toArray does not inspect fragment contents",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_2",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Two simultaneous tool carries display one another's ghosts.",
+   "where": "packages/ui/src/components/ToolPalette/useToolCarry.tsx:39 (useToolCarry)",
+   "severity": "low",
+   "scenario": "Start carries on two different palette buttons with two fingers. Once the first ghost appears, moving the second finger moves the first tool's ghost instead of showing the second tool. Releasing either finger removes the ghost even if the other carry is still active.",
+   "size": "function",
+   "cause": "independent pointer sessions share a single ghost without tracking its owner",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A stack loses its last-used tool when a visibility change moves the stack into another group.",
+   "where": "packages/ui/src/components/ToolPalette/ToolPalette.tsx:147 (ToolPaletteRail)",
+   "severity": "medium",
+   "scenario": "Put Rect in Shapes and Pen and Pencil in Draw, and stack them in that order. Choose Pencil, switch to Select, then exclude Rect. The two remaining members move the stack from Shapes to Draw. React remounts it under the new group, so its face becomes Pen instead of the last-used Pencil.",
+   "fix": [
+    "packages/ui/src/components/ToolRail/ToolRail.tsx",
+    "packages/ui/src/components/ToolRail/RailStack.tsx"
+   ],
+   "size": "design",
+   "cause": "stack history lives below the group keyed by the first visible member",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A secondary pointer press on the stack trigger closes the open menu.",
+   "where": "packages/ui/src/components/ToolRail/RailStack.tsx:72 (RailStack)",
+   "severity": "low",
+   "scenario": "Open the stack menu and right-click its trigger. The raw pointer-down is passed to the menu's close handler, so the open stack closes even though there is no primary activation click. Only the trigger's primary press should toggle the menu.",
+   "size": "line",
+   "cause": "unfiltered pointer-down toggles the menu",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Switching to a tool without options remounts persistent bar controls.",
+   "where": "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx:52 (ToolOptionsBar)",
+   "severity": "medium",
+   "scenario": "Render a keyed loupe control as a child beside the active tool's schema, then switch by shortcut to a tool without options. The same control loses focus and local state because the root switches from PrefsBar to Bar and React unmounts the subtree. A control shared across tools should survive the switch.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+   ],
+   "size": "function",
+   "cause": "schema presence changes the type of the parent around persistent children",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_2",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Using a native meter as a tooltip trigger raises an interactive-role warning.",
+   "where": "packages/ui/src/components/Tooltip/Focusable.tsx:46 (triggerProblem)",
+   "severity": "low",
+   "scenario": "Wrap a native `<meter value={0.5} />` in Focusable to give it a keyboard-reachable tooltip describing the gauge. It has the implicit meter role, which Focusable accepts when declared explicitly, but the development check warns that it lacks an interactive role.",
+   "size": "line",
+   "cause": "checking the role attribute without recognizing native meter and progress semantics",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Explicitly clearing the tools source falls back to unrelated scoped tools.",
+   "where": "packages/ui/src/components/ToolOptionsBar/ActiveToolOptionsBar.tsx:25 (ActiveToolOptionsBar)",
+   "severity": "medium",
+   "scenario": "A host renders the options bar under a provider with Paint active and supplies tools={selectedCanvasTools}, which becomes null when its selected canvas closes. The bar shows the provider's Paint controls and edits their store entries. The prop contract reserves scoped lookup for omission, so an explicitly absent tools source should leave only any supplied children.",
+   "size": "line",
+   "cause": "nullish fallback conflates explicit null with an omitted prop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D13",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Switching to a tool without options resets state in persistent toolbar children.",
+   "where": "packages/ui/src/components/ToolOptionsBar/ActiveToolOptionsBar.tsx:29 (ActiveToolOptionsBar)",
+   "severity": "medium",
+   "scenario": "Supply an uncontrolled input as a tool-independent child, type into it while a brush with options is active, and switch to a selection tool without options. ToolOptionsBar replaces PrefsBar with Bar at the same tree position. React remounts the input, losing its value and focus even though the same child is still supplied.",
+   "fix": [
+    "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx",
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+   ],
+   "size": "design",
+   "cause": "persistent children sit beneath different component types",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D25",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Nested tool option controls write values that the options bar never reads back.",
+   "where": "packages/ui/src/components/ToolOptionsBar/ActiveToolOptionsBar.tsx:36 (ActiveToolOptionsBar)",
+   "severity": "medium",
+   "scenario": "Give a tool a prefs group containing a nested group named Brush with a numeric leaf named radius. PrefsBar draws the leaf and writes the dotted path with setToolOption. The parameter reader enumerates only top-level leaves, so the value is absent on the next render and the control continues to show its default.",
+   "fix": [
+    "packages/routing/src/tools/toolOptions.ts"
+   ],
+   "size": "design",
+   "cause": "bar renders nested leaves while option storage reads top-level leaves",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D26",
+    "sightings": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part10",
+ "lines": 1240,
+ "firstArea": "ui.components.part10_1"
+}

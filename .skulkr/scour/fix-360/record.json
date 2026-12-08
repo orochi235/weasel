@@ -1,0 +1,319 @@
+{
+ "run": 360,
+ "area": "ui.components.tools",
+ "commit": "179494b564dbf87a01363f4a875b134c5d1236d3",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 21,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T23:42:15.282Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "179494b564dbf87a01363f4a875b134c5d1236d3",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolRail/ToolRail.tsx",
+      "packages/ui/src/components/ToolRail/RailStack.tsx",
+      "packages/ui/src/components/ToolRail/items.ts",
+      "packages/ui/src/components/ToolPalette/ToolPalette.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolPalette/ToolPalette.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolPalette/ToolPalette.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolRail/ToolRail.tsx",
+      "packages/ui/src/components/ToolRail/RailStack.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolRail/ToolRail.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Menu/useMenuTrigger.tsx",
+      "packages/ui/src/components/ToolRail/ToolRail.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolRail/RailStack.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolPalette/useToolCarry.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolPalette/useToolCarry.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolPalette/useToolCarry.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/Focusable.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/Focusable.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolOptionsBar/ActiveToolOptionsBar.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx",
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/toolOptions.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolPalette/ToolPalette.stories.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/carry/carry.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolRail/ToolRail.stories.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/useRovingTabIndex.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Tooltip/Tooltip.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 02ea2c423c (guided)",
+     "sha": "02ea2c423c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 9e41f3654c (guided)",
+     "sha": "9e41f3654c"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 721bd81f8e (guided)",
+     "sha": "721bd81f8e"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 02ea2c423c (guided)",
+     "sha": "02ea2c423c"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed c0bb39f805 (guided)",
+     "sha": "c0bb39f805"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed dad47a353e (guided)",
+     "sha": "dad47a353e"
+    },
+    {
+     "id": "D19",
+     "verdict": "not fixed",
+     "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f140f2605b (guided)",
+     "sha": "f140f2605b"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed e8e09301fe (guided)",
+     "sha": "e8e09301fe"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3bc12902de (guided)",
+     "sha": "3bc12902de"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed a7cc435f0e (guided)",
+     "sha": "a7cc435f0e"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 18eae2bdf9 (guided)",
+     "sha": "18eae2bdf9"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 9f26180cf7 (guided)",
+     "sha": "9f26180cf7"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed fcfd8f2787 (guided)",
+     "sha": "fcfd8f2787"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 3e5911699f (guided)",
+     "sha": "3e5911699f"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 9d85c13c70 (guided)",
+     "sha": "9d85c13c70"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f46b9a1369 (guided)",
+     "sha": "f46b9a1369"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 01c5094480 (guided)",
+     "sha": "01c5094480"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed d8e9638b1a (guided)",
+     "sha": "d8e9638b1a"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3f0054d203 (guided)",
+     "sha": "3f0054d203"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 7fc8c91fd3 (guided)",
+     "sha": "7fc8c91fd3"
+    }
+   ],
+   "commits": 24,
+   "branch": "scour360-ui.components.tools-b1",
+   "verify": {
+    "ok": true,
+    "files": 46,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3850,
+     "total": 3850
+    },
+    "gui": true,
+    "tip": "bcfd07b7c5719a5fbabc638de5a3a98017def274"
+   },
+   "repairs": 0,
+   "costUsd": 7.440280599999998,
+   "minutes": 24.62376666666667,
+   "guided": true
+  }
+ ]
+}
