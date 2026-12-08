@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLabMarks } from '../annotations/labMarks';
+import type { ClockCapability } from '../clock/trialClock';
 import { useLabClocks } from '../clock/useLabClocks';
 import type { InstrumentList } from '../instrument/types';
 import { LensRegionsContext } from '../loupe/regions/lensRegionContext';
@@ -78,6 +79,8 @@ export function Lab(given: LabProps) {
   const { storageKey, storage, present, still, clock } = props;
   useWarnIgnoredChange('<Lab>', { storageKey, storage, present, still, clock });
   const [start] = useState(() => presentationStart(present, still));
+  // What the store opens on, read at mount: a change while it loads reaches LabRuntime as a change.
+  const [mounted] = useState<MountedProps>(() => ({ clock, mode: props.mode }));
   if (isDev() && props.seed && !start.presenting) {
     warnSeedIgnored();
   }
@@ -120,9 +123,15 @@ export function Lab(given: LabProps) {
   }
   return (
     <ShellDevtools devtools={props.devtools}>
-      <LabRuntime {...props} opened={opened} start={start} />
+      <LabRuntime {...props} mounted={mounted} opened={opened} start={start} />
     </ShellDevtools>
   );
+}
+
+/** The props the store opens on, as `<Lab>` mounted with them. */
+interface MountedProps {
+  clock: ClockCapability | undefined;
+  mode: LabMode | undefined;
 }
 
 let seedWarned = false;
@@ -138,14 +147,15 @@ function useHeldProps(
   store: OpenedLab['store'],
   instruments: InstrumentList,
   mode: LabMode | undefined,
+  openedMode: LabMode | undefined,
 ): void {
   // The store opened against the list <Lab> mounted with; a later list reaches
   // it here, before paint.
   useLayoutEffect(() => {
     store.getState().setInstruments(instruments);
   }, [instruments, store]);
-  // The store opened at the prop's mode, or at a stored lab's own; only a later change switches it.
-  const held = useRef(mode);
+  // The store opened at the mode <Lab> mounted with, or at a stored lab's own; only a later change switches it.
+  const held = useRef(openedMode);
   useEffect(() => {
     if (mode === held.current) return;
     held.current = mode;
@@ -156,7 +166,7 @@ function useHeldProps(
 function LabRuntime({
   instruments,
   mode,
-  clock,
+  clock: _clock,
   chrome,
   labChrome,
   loupe,
@@ -176,14 +186,19 @@ function LabRuntime({
   messages = true,
   children,
   opened,
+  mounted,
   start,
   ...page
-}: ReturnType<typeof withInstruments> & { opened: OpenedLab; start: PresentationStart }) {
+}: ReturnType<typeof withInstruments> & {
+  opened: OpenedLab;
+  mounted: MountedProps;
+  start: PresentationStart;
+}) {
   const { store } = opened;
-  useHeldProps(store, instruments, mode);
+  useHeldProps(store, instruments, mode, mounted.mode);
 
   const trialIds = useStore(store, useShallow(trialIdsOf));
-  const clocks = useLabClocks(clock, opened.records);
+  const clocks = useLabClocks(mounted.clock, opened.records);
   const modeValue = useStore(store, (s) => s.mode);
   const trialless = instruments.length === 0;
   const lone = useTriallessHistory(trialless, labChrome);
