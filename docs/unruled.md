@@ -1398,8 +1398,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   changes the motion and now says linear stretches only. Whether an insert should split the easing, where the
   easing allows it, is open; the property draws linear tracks only.
 - Ruled 2026-11-10 (my call, overnight sweep): registry's `isPlainObject` takes a prototype from another realm
-  as its `Object.prototype` only when it holds its own `hasOwnProperty` and `isPrototypeOf`, so a bare
-  `Object.create(null)` standing in as a prototype is not one. storage's JSON check had the stricter test; the two
+  as its `Object.prototype` only when it holds its own `hasOwnProperty` and `isPrototypeOf` as non-enumerable
+  functions, so a bare `Object.create(null)` or a dictionary with entries of those names standing in as a prototype
+  is not one. storage's JSON check had the stricter test; the two
   are now one definition.
 - Ruled 2026-11-10 (my call, overnight sweep): `deepEqual` reads an array's hole as `undefined`, so `[, 1]` equals
   `[undefined, 1]`: a hole reads as `undefined`, and JSON cannot tell the two apart either.

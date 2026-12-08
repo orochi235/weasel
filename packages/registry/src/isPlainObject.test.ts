@@ -15,6 +15,8 @@ describe('isPlainObject', () => {
 
   it('rejects an object whose prototype is a bare null-prototype object', () => {
     expect(isPlainObject(Object.create(Object.create(null)))).toBe(false);
+    const dict = Object.assign(Object.create(null), { hasOwnProperty: 1, isPrototypeOf: 2 });
+    expect(isPlainObject(Object.create(dict))).toBe(false);
   });
 
   it('rejects arrays, null, primitives, and class instances', () => {
