@@ -8,8 +8,8 @@ import type { HudDrawCtx, Widget } from './widget';
  * past its retain policy's size, keeps its pixels instead of walking them.
  *
  * Unchanged means the same widgets in the same order, each with the same
- * `hidden`, bounds and `deps`, under the same focus and canvas size; the theme
- * and font are fixed for an attachment. A showing widget that declares no
+ * `hidden`, bounds and `deps`, under the same focus, theme, colors and canvas
+ * size; the font is fixed for an attachment. A showing widget that declares no
  * `deps`, or paints `content` from the scene, changes every frame.
  */
 export function createLayerDeps(hud: Hud): (ctx: HudDrawCtx) => readonly unknown[] {
@@ -22,11 +22,13 @@ export function createLayerDeps(hud: Hud): (ctx: HudDrawCtx) => readonly unknown
   let focused: Widget | null = null;
   let focusVisible = false;
   let width = NaN, height = NaN;
+  let tokens: HudDrawCtx['tokens'] | null = null;
+  let color: HudDrawCtx['color'] | null = null;
 
   return (ctx) => {
     const list = hud.widgets();
     let same = list.length === widgets.length && hud.focused === focused && hud.focusVisible === focusVisible
-      && ctx.dims.width === width && ctx.dims.height === height;
+      && ctx.dims.width === width && ctx.dims.height === height && ctx.tokens === tokens && ctx.color === color;
     for (let i = 0; i < list.length; i++) {
       const w = list[i];
       const b = w.bounds;
@@ -44,7 +46,7 @@ export function createLayerDeps(hud: Hud): (ctx: HudDrawCtx) => readonly unknown
     widgets.length = hidden.length = deps.length = list.length;
     bounds.length = list.length * 4;
     focused = hud.focused; focusVisible = hud.focusVisible;
-    width = ctx.dims.width; height = ctx.dims.height;
+    width = ctx.dims.width; height = ctx.dims.height; tokens = ctx.tokens; color = ctx.color;
     if (!same) held = [(held[0] as number) + 1];
     return held;
   };

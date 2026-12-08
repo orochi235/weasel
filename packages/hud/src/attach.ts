@@ -12,6 +12,8 @@ import {
 import { claimsOf, cursorOf, type Widget, type HudDrawCtx } from './widget';
 import type { HudHitPayload } from './tool';
 import { resolveTheme, weaselTheme, type ColorSourceContext, type ResolvedTheme } from '@weasel-js/theme';
+import { createValueStore, type ValueStore } from '@weasel-js/registry';
+import type { ColorSource } from '@weasel-js/paint';
 import { hudColor } from './colors';
 import { wireFocus } from './domFocus';
 import { createHover } from './hover';
@@ -45,6 +47,18 @@ export interface AttachHudOptions {
   readonly font?: string | FontAtlasUrls;
 }
 
+/** The theme a bound HUD draws with, and the color resolution its widgets' color sources go through. */
+export interface HudStyle {
+  readonly tokens: ResolvedTheme;
+  readonly color: (source: ColorSource) => string | undefined;
+}
+
+/** The style `options` give: their theme and tints, else the built-in theme's. */
+export function hudStyleFor(options: Pick<AttachHudOptions, 'theme' | 'tints'>): HudStyle {
+  const tokens = options.theme ?? resolveTheme(weaselTheme);
+  return { tokens, color: hudColor(options.tints ?? { theme: weaselTheme, resolved: tokens }) };
+}
+
 /**
  * Bind a HUD to a canvas: register its render layer, route pointer input to
  * the widget under the cursor, and register the default font. Returns
@@ -58,7 +72,15 @@ export function attachHud(
   hud: Hud,
   options: AttachHudOptions = {},
 ): () => void {
-  const detach = bindHud(api, hud, options);
+  return attachStyledHud(api, hud, options.font, createValueStore(hudStyleFor(options)));
+}
+
+/** {@link attachHud} drawing with what `style` holds, read each frame: a new style restyles the HUD in place,
+ *  keeping its focus, open menus, and edits, where a re-attach would clear them. */
+export function attachStyledHud(
+  api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font'], style: ValueStore<HudStyle>,
+): () => void {
+  const detach = bindHud(api, hud, font, style);
   // Recorded so a HUD entry built without this HUD finds its loupes.
   const forget = recordHudOn(api, hud);
   return () => { forget(); detach(); };
@@ -88,9 +110,7 @@ function widgetAt(hud: Hud, sx: number, sy: number): Widget | null {
   return null;
 }
 
-function bindHud(api: CanvasExtensionApi, hud: Hud, options: AttachHudOptions): () => void {
-  const theme = options.theme ?? resolveTheme(weaselTheme);
-  const color = hudColor(options.tints ?? { theme: weaselTheme, resolved: theme });
+function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font'], style: ValueStore<HudStyle>): () => void {
   if (hud.attached) {
     throw new Error('weasel-hud: this HUD is already attached to a canvas.');
   }
@@ -98,7 +118,6 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, options: AttachHudOptions): 
   // Register the default font. It loads when a widget first lays out text,
   // which lays out as nothing until then. A named family is the host's to have
   // registered, so there is nothing to fetch and nothing to wait for.
-  const font = options.font;
   const defaultFont = typeof font === 'string' ? font : DEFAULT_FONT_FAMILY;
   let attached = true;
   if (typeof font !== 'string') loadDefaultFont(api, font, () => attached);
@@ -107,17 +126,20 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, options: AttachHudOptions): 
   const hover = createHover(() => api.requestRedraw(), (w) => onHud(hud, w));
 
   const layerDeps = createLayerDeps(hud);
-  const depsCtx: HudDrawCtx = { dims: { width: 0, height: 0 }, defaultFont, tokens: theme, color };
+  const depsCtx: HudDrawCtx = { dims: { width: 0, height: 0 }, defaultFont, ...style.get() };
   const layer: RenderLayer<unknown> = {
     id: 'weasel-hud',
     label: 'HUD',
     space: 'screen',
     deps: (_data, _view, dims) => {
+      const { tokens, color } = style.get();
       depsCtx.dims = dims;
+      depsCtx.tokens = tokens;
+      depsCtx.color = color;
       depsCtx.focusVisible = hud.focusVisible;
       return layerDeps(depsCtx);
     },
-    draw: createLayerDraw(hud, { defaultFont, tokens: theme, color }),
+    draw: createLayerDraw(hud, defaultFont, style),
     hitTest: (worldX, worldY, _data, view, _dims): LayerHit | null => {
       // Convert world to screen so we can hit-test widget bounds.
       const t = viewToTransform(view);
@@ -150,9 +172,11 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, options: AttachHudOptions): 
   const detachFocus = api.element ? wireFocus(api.element, hud, (cx, cy) => hitAt(...clientToHud(api, cx, cy))) : () => {};
 
   hud.bind(canvasHost(api));
+  const unstyle = style.subscribe(() => { api.requestRedraw(); });
 
   return () => {
     attached = false;
+    unstyle();
     // Widgets outlive the attachment. Leaving one believing the pointer is
     // still over it strands it painted as hovered, and a re-attach starts
     // with nothing hovered so it never sees the leave.

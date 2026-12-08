@@ -1,7 +1,8 @@
 import type {
   Action, ActionDeps, CanvasExtensionApi, ClaimableGesture, InvocationCtx, SurfaceContribution,
 } from '@weasel-js/core';
-import { attachHud, type AttachHudOptions } from './attach';
+import { attachStyledHud, hudStyleFor, type AttachHudOptions, type HudStyle } from './attach';
+import { createValueStore, type ValueStore } from '@weasel-js/registry';
 import { loupeAimActions, surfaceKey } from './loupe/loupeRoutes';
 import type { Hud } from './hud';
 import { ANY_MODS, defineAction, hitPredicate, viewToTransform, worldToScreen, type TargetPredicate } from '@weasel-js/core';
@@ -247,12 +248,19 @@ function wheelAction(): Action {
  * installed on.
  */
 export function createHudContribution(hud?: Hud, options?: AttachHudOptions): SurfaceContribution {
+  return createStyledHudContribution(hud, options?.font, createValueStore(hudStyleFor(options ?? {})));
+}
+
+/** {@link createHudContribution} attaching `hud` to draw with what `style` holds, which a theme change writes in place. */
+export function createStyledHudContribution(
+  hud: Hud | undefined, font: AttachHudOptions['font'], style: ValueStore<HudStyle>,
+): SurfaceContribution {
   const surfaces = new Set<object>();
   const presses = createOpenPresses();
   return {
     id: 'weasel-hud',
     attach: (api: CanvasExtensionApi) => {
-      const detach = hud ? attachHud(api, hud, options) : null;
+      const detach = hud ? attachStyledHud(api, hud, font, style) : null;
       const key = surfaceKey(api);
       surfaces.add(key);
       const win = api.element?.ownerDocument.defaultView ?? (typeof window === 'undefined' ? null : window);
