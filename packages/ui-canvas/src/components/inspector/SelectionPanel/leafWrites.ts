@@ -1,6 +1,7 @@
 import type { NodeId } from '@weasel-js/routing';
 import { asNodeId, type Scene } from '@weasel-js/core';
 import { prefStoredReset } from '@weasel-js/prefs';
+import { deepEqual } from '@weasel-js/registry';
 import type { LeafWrites, PanelLeaf } from '@weasel-js/ui/components/PanelCells';
 import { commitLeaf, NO_SETTLE, writable, writeLeaf, type SettleOf } from './commitLeaf';
 import { declaredField, nodeRoot } from './declaredFields';
@@ -69,8 +70,18 @@ export function leafWrites<TData, TLayer extends string, TPose>(
       const ids = selection.current.map(asNodeId);
       const due = leaves.filter(writable);
       for (const leaf of due) restore(leaf);
+      const held = () => ids.map((id) => {
+        const node = scene.get(id);
+        return node && [node.pose, node.data, nodeRoot(node as AnyNode, 'clip'), nodeRoot(node as AnyNode, 'units')];
+      });
       scene.batch(`Reset ${label}`, () => {
-        for (const leaf of due) writeLeaf(scene, ids, leaf, () => prefStoredReset(leaf.leaf), settleOf);
+        // A leaf bounded by another (`minAt`, `maxAt`) is reset against that one as it stands, which an earlier
+        // row may not have reset yet: pass again until a pass changes nothing.
+        for (let pass = 0; pass < due.length; pass++) {
+          const was = held();
+          for (const leaf of due) writeLeaf(scene, ids, leaf, () => prefStoredReset(leaf.leaf), settleOf);
+          if (deepEqual(held(), was)) break;
+        }
       });
     },
     cancel: restore,

@@ -228,3 +228,21 @@ describe('commitLeaf — a node with no data', () => {
     expect(scene.get(asNodeId('a'))!.data).toEqual({ style: { opacity: 0.3 } });
   });
 });
+
+describe('leafWrites reset of a field bounded by another', () => {
+  it('resets both in one call and one undo step, whichever comes first', () => {
+    const num = (name: string, value: number, extra: Record<string, unknown> = {}): PrefLeaf =>
+      ({ kind: 'number', name, description: '', default: value, ...extra }) as PrefLeaf;
+    const width = { path: 'pose.width', leaf: num('Width', 10, { minAt: (read: (p: string) => unknown) => read('data.minWidth') }) };
+    const minWidth = { path: 'data.minWidth', leaf: num('Minimum Width', 5) };
+    const scene = createScene<{ kind: string; minWidth?: number }, 'default', Record<string, number>>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }],
+    });
+    scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: { width: 30 }, data: { kind: 'thing', minWidth: 20 } });
+    const before = scene.historyEntries().length;
+    leafWrites(scene).reset({ current: [asNodeId('a')] }, [width, minWidth], 'Size');
+    const a = scene.get(asNodeId('a'))!;
+    expect([a.pose.width, a.data.minWidth]).toEqual([10, 5]);
+    expect(scene.historyEntries()).toHaveLength(before + 1);
+  });
+});
