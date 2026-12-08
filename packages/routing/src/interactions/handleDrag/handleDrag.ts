@@ -74,9 +74,11 @@ const holdsFixed = (style: CSSStyleDeclaration, root: boolean): boolean => {
     || /auto|hidden/.test(style.getPropertyValue('content-visibility'));
 };
 
-/** Whether a box with `style` is the containing block of a descendant positioned as `position`. */
+/** Whether a box with `style` is the containing block of a descendant positioned as `position`. An element with
+ *  `display: contents` has no box to hold or scroll anything, whatever its style says; the root's is read as `block`. */
 const holds = (position: string | undefined, style: CSSStyleDeclaration | undefined, root: boolean): boolean =>
-  position === 'fixed' ? !!style && holdsFixed(style, root)
+  !root && style?.display === 'contents' ? false
+  : position === 'fixed' ? !!style && holdsFixed(style, root)
   : position === 'absolute' ? !!style && (style.position !== 'static' || holdsFixed(style, root))
   : true;
 
