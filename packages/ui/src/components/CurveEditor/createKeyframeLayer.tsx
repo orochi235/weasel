@@ -12,7 +12,7 @@ import { isPrimaryPress } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
 import { snapRadiusPx as kitSnapRadiusPx } from '../../snap';
 import type { MarkHold } from '../Disabled/controlHold';
-import type { CurveLayer, EmptyDownArgs, KeyDownArgs, LayerCtx, LayerGesture, LayerHit, LayerRenderCtx } from './layerTypes';
+import type { CurveLayer, EmptyDownArgs, KeyDownArgs, LayerCtx, LayerGesture, LayerHit, LayerRenderCtx, ModelPoint } from './layerTypes';
 import {
   activeBezier, applyKeyframeDrag, clampTo, keyframeLayerState, nudgedBezier, nudgedKey, snappedTime, withHandleAt,
   type KeyframeDrag, type KeyframeDragResult, type KeyframeLayerState,
@@ -20,7 +20,7 @@ import {
 import { keyframeHitAt } from './keyframeCurve';
 import { keyframeMarks, type KeyframeNames } from './keyframeMarks';
 import { formatCoord, keyTargetIn } from './layerMarks';
-import { trackedIndex } from './trackedIndex';
+import { draggedTo, trackedIndex } from './gestureTarget';
 
 export { applyKeyframeDrag, keyframeLayerState, type KeyframeDrag, type KeyframeDragResult, type KeyframeLayerState };
 
@@ -132,12 +132,15 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
     return keyframeMarks(state, ctx, names, mark, cfg.played);
   }
 
-  function keyGesture(pressed: KeyframeLayerState, index: number): LayerGesture<KeyframeLayerState> {
+  /** Drag key `index` of `pressed` with the pointer, from where `press` caught it. */
+  function keyGesture(pressed: KeyframeLayerState, index: number, press: ModelPoint): LayerGesture<KeyframeLayerState> {
     const track = keyTracker(pressed, index);
+    const start = keyPoint(pressed.keys[index]);
     return {
-      onMove(state, model, e, ctx) {
+      onMove(state, pointer, e, ctx) {
         const i = track(state);
         if (i === null) return dropped(state);
+        const model = draggedTo(start, press, pointer);
         let t = clampTo(model.x, cfg.xClamp);
         if (cfg.snapX && !e.altKey) {
           const perPx = (ctx.modelRange.xMax - ctx.modelRange.xMin) / ctx.plotSize.width;
@@ -171,7 +174,7 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
       const k = state.keys[index];
       const next = { ...state, selectedKey: index, drag: { kind: 'key' as const, index, t: k.t, value: k.value } };
       extra.commit(next);
-      return keyGesture(next, index);
+      return keyGesture(next, index, extra.model);
     }
     if (hit.kind === 'segment') {
       const { segment } = hit.payload as { segment: number };

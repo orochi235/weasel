@@ -21,7 +21,7 @@ import {
   anchorRulesFor, pressOnCurve, withAnchorMoved, withAnchorNudged, withEmptyInsert, withoutAnchor,
 } from './functionAnchorEdits';
 import { keyTargetIn } from './layerMarks';
-import { trackedIndex } from './trackedIndex';
+import { draggedTo, trackedIndex } from './gestureTarget';
 
 export type {
   ControlPoint, CurveDomain, EndpointMode, AddPointMode, AnchorRenderCtx, CurveSettings, FillSettings, FunctionLayerOptions, FunctionLayerState,
@@ -59,17 +59,18 @@ export function createFunctionLayer(cfg: FunctionLayerOptions = {}): CurveLayer<
 
   /**
    * Drag anchor `index` of `pressed`, following the point it last wrote through a consumer's edits to the list, and
-   * editing nothing once that point is gone.
+   * editing nothing once that point is gone. The anchor moves with the pointer from where `press` caught it.
    */
-  function dragAnchor(index: number, pressed: FunctionLayerState): LayerGesture<FunctionLayerState> {
+  function dragAnchor(index: number, pressed: FunctionLayerState, press: ModelPoint): LayerGesture<FunctionLayerState> {
     let point = pressed.points[index];
+    const start = { x: point.x, y: point.y };
     let at = index;
     let count = pressed.points.length;
     return {
       onMove(state, model, _e, ctx) {
         const i = trackedIndex(state.points, point, at, count);
         if (i === null) return state.activeIndex === null ? state : { ...state, activeIndex: null };
-        const next = withAnchorMoved(state, i, model, ctx.modelRange, rules);
+        const next = withAnchorMoved(state, i, draggedTo(start, press, model), ctx.modelRange, rules);
         point = next.points[i];
         at = i;
         count = next.points.length;
@@ -83,7 +84,7 @@ export function createFunctionLayer(cfg: FunctionLayerOptions = {}): CurveLayer<
   function grab(state: FunctionLayerState, index: number, extra: EmptyDownArgs<FunctionLayerState>): LayerGesture<FunctionLayerState> {
     const next = { ...state, activeIndex: index };
     extra.commit(next);
-    return dragAnchor(index, next);
+    return dragAnchor(index, next, extra.model);
   }
 
   function onContextMenu(
@@ -123,7 +124,7 @@ export function createFunctionLayer(cfg: FunctionLayerOptions = {}): CurveLayer<
       const pressed = pressOnCurve(state, (hit.payload as { segIdx: number }).segIdx, extra.model, ctx.modelRange, rules);
       if (!pressed) return;
       extra.commit(pressed.next);
-      return dragAnchor(pressed.index, pressed.next);
+      return dragAnchor(pressed.index, pressed.next, extra.model);
     }
   }
 

@@ -65,3 +65,22 @@ describe('a key drag the consumer edits the keys under', () => {
     expect(gesture.onCommit!(moved, ctx).keys).toBe(removed.keys);
   });
 });
+
+describe('a drag whose pointer returns to its press', () => {
+  it('puts a key pressed off its center back where it was', () => {
+    const start = keyframeLayerState([{ t: 0.2, value: 0.2 }, { t: 0.5, value: 0.5 }]);
+    const layer = createKeyframeLayer();
+    const { gesture, pressed } = pressOn<KeyframeLayerState>(layer, start, { kind: 'key', payload: { index: 1 } }, { x: 0.55, y: 0.5 });
+    const away = gesture.onMove(pressed, { x: 0.8, y: 0.7 }, moveEvent, ctx);
+    const back = gesture.onMove(away, { x: 0.55, y: 0.5 }, moveEvent, ctx);
+    expect(gesture.onCommit!(back, ctx).keys[1]).toEqual({ t: 0.5, value: 0.5 });
+  });
+
+  it('puts an anchor pressed off its center back where it was', () => {
+    const start = functionLayerState([{ x: 0.1, y: 0.1 }, { x: 0.5, y: 0.5 }, { x: 0.9, y: 0.9 }]);
+    const { gesture, pressed } = pressOn<FunctionLayerState>(createFunctionLayer(), start, { kind: 'anchor', payload: { index: 1 } }, { x: 0.55, y: 0.5 });
+    const away = gesture.onMove(pressed, { x: 0.7, y: 0.7 }, moveEvent, ctx);
+    const back = gesture.onMove(away, { x: 0.55, y: 0.5 }, moveEvent, ctx);
+    expect(back.points[1]).toEqual({ x: 0.5, y: 0.5 });
+  });
+});
