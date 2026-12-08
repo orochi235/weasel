@@ -72,7 +72,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
     <Tooltip {...(bare ? { triggerRef: cue } : {})}>
       {description}
       {disabledReason && <span className={description ? `${s.reason} ${s.autoAfter}` : s.reason}>{disabledReason}</span>}
-      {autoValue != null && (
+      {drawn(autoValue) && (
         <span className={description || disabledReason ? `${s.auto} ${s.autoAfter}` : s.auto}>
           <em className={row.autoWord}>auto</em> {autoValue}
         </span>
@@ -87,7 +87,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
       <span id={help.id} hidden>
         {description && inlineMarkdownText(description)}
         {disabledReason && <> {disabledReason}</>}
-        {autoValue != null && ` auto ${nodeText(autoValue)}`.trimEnd()}
+        {drawn(autoValue) && ` auto ${nodeText(autoValue)}`.trimEnd()}
       </span>,
       host,
     );

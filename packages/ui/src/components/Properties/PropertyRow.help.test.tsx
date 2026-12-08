@@ -133,6 +133,21 @@ describe('PropertyRow with the help icon', () => {
     expect(screen.getByRole('textbox')).toHaveAccessibleDescription('auto 0.5');
   });
 
+  it('adds no auto line for an auto value a condition left out', () => {
+    const isAuto = false as boolean;
+    render(
+      <RowScope autoValue={isAuto && '0.5'}>
+        <PropertyRow label="Opacity" description="How see-through it is.">
+          <input type="text" defaultValue="x" />
+        </PropertyRow>
+      </RowScope>,
+    );
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('How see-through it is.');
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => screen.getByText('ⓘ').focus());
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('auto');
+  });
+
   it('renders no help affordance for an empty or absent description', () => {
     const { rerender } = render(
       <PropertyRow label="Opacity" description="">
