@@ -3,6 +3,8 @@
  * retyped, and very long text with a time budget. Test-only: no package source imports it.
  */
 import fc from 'fast-check';
+import { deepEqual } from '../deepEqual';
+import { getOwn } from '../getOwn';
 
 /** Keys a reader might trip on: prototype names, the codec's tags, and ordinary ones. */
 const hostileKey = fc.constantFrom('__proto__', 'constructor', 'prototype', 'toString', 'valueOf', '__ta', '__num', '__raw',
@@ -37,10 +39,17 @@ export const junk: fc.Arbitrary<unknown> = fc.letrec((tie) => ({
 
 /** Every path to a value inside `v`, arrays and plain objects walked. */
 export function pathsOf(v: unknown, at: readonly (string | number)[] = []): (string | number)[][] {
-  const out: (string | number)[][] = [[...at]];
-  if (Array.isArray(v)) v.forEach((x, i) => out.push(...pathsOf(x, [...at, i])));
-  else if (v !== null && typeof v === 'object' && !ArrayBuffer.isView(v)) {
-    for (const k of Object.keys(v)) out.push(...pathsOf((v as Record<string, unknown>)[k], [...at, k]));
+  const out: (string | number)[][] = [];
+  // A work list, and no spread of one path list into a call, so a document of any width or depth fits.
+  const todo: [unknown, (string | number)[]][] = [[v, [...at]]];
+  for (let next = todo.pop(); next; next = todo.pop()) {
+    const [x, path] = next;
+    out.push(path);
+    if (Array.isArray(x)) for (let i = x.length - 1; i >= 0; i--) todo.push([x[i], [...path, i]]);
+    else if (x !== null && typeof x === 'object' && !ArrayBuffer.isView(x)) {
+      const fields = Object.entries(x);
+      for (let i = fields.length - 1; i >= 0; i--) todo.push([fields[i]![1], [...path, fields[i]![0]]]);
+    }
   }
   return out;
 }
@@ -78,12 +87,18 @@ export function mutate(v: unknown, path: readonly (string | number)[], m: Mutati
   return root;
 }
 
-/** A valid JSON value from `valid`, changed once at one of its paths. */
+/** A valid JSON value from `valid`, changed once at one of its paths: never retyped to the value already there. */
 export function mutated(valid: fc.Arbitrary<unknown>): fc.Arbitrary<{ value: unknown; path: (string | number)[]; m: Mutation }> {
   return valid.chain((v) => {
     const paths = pathsOf(v);
-    return fc.tuple(fc.constantFrom(...paths), mutation).map(([path, m]) => ({ value: mutate(v, path, m), path, m }));
+    return fc.tuple(fc.nat({ max: paths.length - 1 }).map((i) => paths[i]!), mutation)
+      .filter(([path, m]) => m.op !== 'retype' || !deepEqual(valueAt(v, path), m.to))
+      .map(([path, m]) => ({ value: mutate(v, path, m), path, m }));
   });
+}
+
+function valueAt(v: unknown, path: readonly (string | number)[]): unknown {
+  return path.reduce<unknown>((at, step) => (typeof step === 'number' ? (at as unknown[])[step] : getOwn(at as Record<string, unknown>, step)), v);
 }
 
 /** Whether anything added, removed, overwrote or redefined a member of `Object.prototype`, as a reader that assigns
