@@ -42,6 +42,12 @@ export function TokenEditor({ anchor, title, onClose, children }: TokenEditorPro
 /** The editor a token gets without one of its own: its label as text, remade into a token as it is typed. */
 export function TokenText({ value, onCommit }: { value: string; onCommit: (text: string) => void }) {
   const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  // The host may change the token while it is open; the text follows unless the change is what was just typed.
+  if (seen !== value) {
+    setSeen(value);
+    if (value !== text.trim()) setText(value);
+  }
   return (
     <Input
       aria-label="Text"
@@ -49,7 +55,7 @@ export function TokenText({ value, onCommit }: { value: string; onCommit: (text:
       value={text}
       onChange={(next) => {
         setText(next);
-        if (next.trim() !== '') onCommit(next.trim());
+        onCommit(next.trim());
       }}
     />
   );

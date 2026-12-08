@@ -1,3 +1,7 @@
 .narrow {
   inline-size: 220px;
 }
+
+.tiny {
+  inline-size: 100px;
+}

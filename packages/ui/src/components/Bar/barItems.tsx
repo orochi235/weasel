@@ -34,7 +34,7 @@ interface Slotted {
 }
 
 /** The direct children of a bar, fragments and arrays opened, each with its slot's path. */
-function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = []): Slotted[] {
+export function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = []): Slotted[] {
   const list: readonly ReactNode[] = Array.isArray(children) ? children : [children];
   list.forEach((child, i) => {
     const path = `${prefix}${isValidElement(child) && child.key !== null ? `$${child.key}` : i}`;

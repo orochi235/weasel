@@ -1,7 +1,8 @@
-import { Children, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import type { LeafRenderer } from '../PanelCells/renderContext';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
+import { flatChildren } from '../Bar/barItems';
 import type { ControlSizeProps } from '../ControlSize';
 import s from './ToolOptionsBar.module.css';
 import type { HoldProps } from '../Disabled';
@@ -23,7 +24,7 @@ export interface ToolOptionsBarProps extends ControlSizeProps, HoldProps {
    * leaf in its bar form.
    */
   schema?: PrefGroup;
-  /** Each leaf's value, keyed by dotted path. A path with no entry is unset. */
+  /** Each leaf's value, keyed by dotted path. A path with no entry shows its leaf's default. */
   values?: Readonly<Record<string, unknown>>;
   /** A leaf edit, as the dotted path it was declared at and its new value. */
   onChange?: (path: string, value: unknown) => void;
@@ -48,7 +49,7 @@ export interface ToolOptionsBarProps extends ControlSizeProps, HoldProps {
  */
 export function ToolOptionsBar(props: ToolOptionsBarProps) {
   const { label, schema, values, onChange, mixed, renderers, over, children, size, className, disabled, disabledReason, readOnly, readOnlyReason } = props;
-  if (schema === undefined && Children.toArray(children).length === 0) return null;
+  if (schema === undefined && flatChildren(children).length === 0) return null;
   const strip = { label: label ?? 'Tool options', lead: label === undefined ? undefined : 'label', framed: 'band', fit: true, size, disabled, disabledReason, readOnly, readOnlyReason, className: [s.root, className].filter(Boolean).join(' ') } as const;
   // One component type in both cases, so the children keep their state as a tool with options comes and goes.
   return (

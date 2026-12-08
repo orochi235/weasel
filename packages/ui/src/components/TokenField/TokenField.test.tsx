@@ -298,7 +298,7 @@ describe('TokenField', () => {
   it('opens no editor on a locked token, which can still be removed', () => {
     const onChange = vi.fn();
     renderWithIcons(<TokenField aria-label="Tag" value={['a', 'b']} onChange={onChange} locked={(i) => i === 0} />);
-    fireEvent.click(chip('a'));
+    fireEvent.click(screen.getByRole('group', { name: 'a' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Remove a' }));
     expect(onChange).toHaveBeenLastCalledWith(['b']);

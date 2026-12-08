@@ -16,15 +16,20 @@ interface TokenChipProps {
   count: number;
   drag: ReorderDragState;
   chipRef: Ref<HTMLElement>;
+  /** Opens the token's editor; without it the chip is no button. */
   onEdit?: () => void;
   onRemove?: () => void;
+  /** Takes focus even with no editor, so its value can be read, moved, or removed from the keyboard. */
+  reachable: boolean;
   labelProps: HTMLAttributes<HTMLElement>;
 }
 
 /** One token: a badge in a slot that shows where a dragged token would land against it. */
-export function TokenChip({ text, problem, tooltip, id, index, count, drag, chipRef, onEdit, onRemove, labelProps }: TokenChipProps) {
+export function TokenChip({ text, problem, tooltip, id, index, count, drag, chipRef, onEdit, onRemove, reachable, labelProps }: TokenChipProps) {
   const name = text === '' ? 'Empty' : text;
   const side = dropSide(drag.targetIndex, index, count);
+  // A chip that is no button still names its value; one holding its remove button is a group, since an image hides it.
+  const still = onEdit === undefined && reachable ? { tabIndex: 0, role: onRemove ? 'group' : 'img', ...labelProps } : labelProps;
   return (
     <span
       data-token=""
@@ -43,7 +48,7 @@ export function TokenChip({ text, problem, tooltip, id, index, count, drag, chip
         onClick={onEdit}
         onRemove={onRemove}
         removeLabel={`Remove ${name}`}
-        labelProps={labelProps}
+        labelProps={still}
       >
         {text === '' ? ' ' : text}
       </Badge>

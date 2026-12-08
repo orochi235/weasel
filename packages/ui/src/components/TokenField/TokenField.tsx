@@ -48,6 +48,11 @@ export type ItemTokenFieldProps<T> = TokenFieldProps<T> & Required<Pick<TokenFie
 /** Text that ends a token as it is typed. */
 const SEPARATORS = new Set(['Enter', ',']);
 
+/** Whether `next` differs from `prev` anywhere but at index `at`. */
+function changedBesides<T>(prev: readonly T[], next: readonly T[], at: number): boolean {
+  return prev.length !== next.length || prev.some((t, i) => i !== at && !Object.is(t, next[i]));
+}
+
 /**
  * A list edited as a row of chips that wraps, with a text field after them. Typing and pressing Enter or a comma
  * adds a token, as does each comma in pasted text and leaving the field with text in it. A click on a chip, or Enter
@@ -78,13 +83,17 @@ export function TokenField<T>({
   // Held for a reason, the text field stays focusable, read-only, and described by the reason.
   const hold = useNativeHold(own);
   const disabled = hold.refuses;
+  // Read-only, the chips still take focus so their values can be read.
+  const reachable = hold.access.state !== 'disabled';
   const [editing, setEditing] = useState<number | null>(null);
+  const [seen, setSeen] = useState(value);
   const focus = useTokenFocus();
   const movable = reorder && !disabled;
   const removable = !disabled && value.length > minItems;
   const editable = (at: number): boolean => !disabled && at < value.length && locked?.(at) !== true;
   const edit = (at: number): void => { if (editable(at)) setEditing(at); };
-  const { drag, ref, idOf } = useTokenDrag(value, (next, at) => { onChange(next); focus.request(at); }, edit);
+  // A drag begun before the field was held drops nothing.
+  const { drag, ref, idOf } = useTokenDrag(value, (next, at) => { if (!movable) return; onChange(next); focus.request(at); }, edit);
   const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request, held: disabled });
 
   const remove = (at: number): void => {
@@ -107,7 +116,7 @@ export function TokenField<T>({
     }
   };
   const onChipKey = (e: KeyboardEvent<HTMLElement>, at: number): void => {
-    const act = e.target === e.currentTarget && !disabled ? chipKey(e, inlineDirection(e.currentTarget)) : null;
+    const act = e.target === e.currentTarget && reachable ? chipKey(e, inlineDirection(e.currentTarget)) : null;
     if (act === null) return;
     e.preventDefault();
     if (act.kind === 'remove') remove(at);
@@ -115,8 +124,14 @@ export function TokenField<T>({
     else focus.request(at + act.by >= value.length ? 'input' : Math.max(0, at + act.by));
   };
 
+  // An editor follows its token by index, so a list change made elsewhere would move it onto another token: it closes.
+  let current = editing;
+  if (seen !== value) {
+    setSeen(value);
+    if (current !== null && changedBesides(seen, value, current)) current = null;
+  }
   // The current hold, lock, and list govern an open editor: one they no longer allow closes and stays closed.
-  const open = editing !== null && editable(editing) ? editing : null;
+  const open = current !== null && editable(current) ? current : null;
   if (editing !== null && open === null) setEditing(null);
   return hold.wrap(
     <div
@@ -139,8 +154,9 @@ export function TokenField<T>({
           count={value.length}
           drag={drag.state}
           chipRef={(el) => { focus.chips.current[i] = el; }}
-          onEdit={disabled ? undefined : () => edit(i)}
+          onEdit={editable(i) ? () => edit(i) : undefined}
           onRemove={removable ? () => remove(i) : undefined}
+          reachable={reachable}
           labelProps={{
             onKeyDown: (e) => onChipKey(e, i),
             ...(movable && { onPointerDown: drag.rowProps(idOf(i), i).onPointerDown }),

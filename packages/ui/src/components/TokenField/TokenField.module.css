@@ -55,9 +55,12 @@
   --badge-fg: var(--wzl-fg);
 }
 
-.input {
-  flex: 1 0 7rem;
-  min-inline-size: 7rem;
+/* Never wider than the field, so in a narrow one it shrinks on its own line rather than overflowing. Two classes
+   outrank the frame's `input` rule, which would let it shrink to nothing beside the chips. */
+.field .input {
+  box-sizing: border-box;
+  flex: 1 1 7rem;
+  min-inline-size: min(7rem, 100%);
   block-size: calc(var(--wzl-field-h, var(--wzl-control-h)) - 2 * var(--wzl-space-1) - 2px);
   padding: 0 var(--wzl-space-1);
 }

@@ -35,13 +35,19 @@ export const Sweep: Story = {
 /** Plain text labels, one mixed and one disabled, without a sweep. */
 export const Plain: Story = {
   args: { 'aria-label': 'Styles' },
-  render: ({ 'aria-label': ariaLabel }) => {
+  render: ({ 'aria-label': ariaLabel, disabled, readOnly }) => {
     const [value, setValue] = useState<string[]>(['Bold']);
+    const [mixed, setMixed] = useState<string[]>(['Italic']);
     const items: ToggleChipsItem[] = ['Bold', 'Italic', 'Underline', 'Strike', 'Code'].map((w) => ({
       value: w,
       label: <Badge size="sm">{w}</Badge>,
       ...(w === 'Code' ? { disabled: true } : {}),
     }));
-    return <ToggleChips aria-label={ariaLabel} items={items} value={value} mixedValues={['Italic']} onChange={setValue} />;
+    // A chip the user sets is no longer mixed, as a style applied to the whole selection would not be.
+    const onChange = (next: string[]): void => {
+      setMixed((m) => m.filter((v) => next.includes(v) === value.includes(v)));
+      setValue(next);
+    };
+    return <ToggleChips aria-label={ariaLabel} items={items} value={value} mixedValues={mixed} onChange={onChange} disabled={disabled} readOnly={readOnly} />;
   },
 };
