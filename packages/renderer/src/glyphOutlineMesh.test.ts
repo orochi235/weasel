@@ -3,18 +3,18 @@ import type { Stroke } from '@weasel-js/paint';
 import type { LaidOutGroup } from '@weasel-js/text';
 import { outlineGroupMesh, outlineGroupStrokeMesh } from './glyphOutlineMesh';
 import { _resetOutlineStrokeMeshCacheForTests } from './cache/outlineStrokeMeshCache';
-import { mat3 } from '@weasel-js/geom';
+import { mat3, type GlMat3 } from '@weasel-js/geom';
 
 const SQUARE = 'M0 -0.5L0.5 -0.5L0.5 0L0 0Z';
 
-function extent(stroke: Stroke, scale = 100): [number, number, number, number] {
+function extent(stroke: Stroke, scale = 100, transform: GlMat3 = mat3.identity()): [number, number, number, number] {
   const group = {
     family: 'squares', weight: 400, style: 'normal', synthetic: { bold: false, italic: false },
     source: 'outline', page: 0, fill: null, quadData: [], quads: [],
     stroke: { paint: { kind: 'solid', color: '#000' }, ...stroke },
     glyphs: [{ d: SQUARE, key: `stroke-lengths-${scale}`, x: 0, baselineY: 0, scale }],
   } as unknown as LaidOutGroup;
-  const mesh = outlineGroupStrokeMesh(group, 0, 0, mat3.identity())!;
+  const mesh = outlineGroupStrokeMesh(group, 0, 0, transform)!;
   const xs: number[] = [], ys: number[] = [];
   for (let k = 0; k < mesh.vertices.length; k += 2) { xs.push(mesh.vertices[k]); ys.push(mesh.vertices[k + 1]); }
   return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map((n) => Math.round(n * 1e3) / 1e3) as never;
@@ -35,6 +35,16 @@ describe('glyph outline stroke lengths', () => {
     // 140 px per em snaps to 128 for a 1 px width. The square's top edge is 70 px, so a
     // 100 px dash turns down its right edge and stops 30 px below the top, at y = -40.
     expect(extent({ width: { px: 1 }, dash: [100, 1000] }, 140)[3]).toBeCloseTo(-40, 2);
+  });
+
+  it('ends an aligned { px } stroke under a stretch where its length trim says, as a centered one does', () => {
+    // The square's top edge runs 50 world units from x = 0, so a 25-unit trim stops halfway along it
+    // whichever side of the edge the stroke sits, however the view stretches the glyph.
+    const stretch: GlMat3 = Float64Array.from([1, 0, 0, 0, 4, 0, 0, 0, 1]);
+    const trimmed = (align: 'center' | 'inner'): number =>
+      extent({ width: { px: 2 }, align, trim: { end: { length: 25 } } }, 100, stretch)[1];
+    expect(trimmed('center')).toBeCloseTo(25, 1);
+    expect(trimmed('inner')).toBeCloseTo(25, 1);
   });
 
   it('reads a trim edge given as a length in world units', () => {
