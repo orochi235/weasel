@@ -25,7 +25,7 @@ const atom: fc.Arbitrary<PhaseAtom> = fc.record({
   phase: fc.constantFrom('initial', 'engaged', '*'),
 });
 
-/** A free arg the grammar can spell: its slot closes at a `)` before whitespace, a sigil, `=`, or the end. */
+/** A free arg the grammar can spell: no `)` in it that a sigil, `=`, or whitespace follows, where the slot could close. */
 const freeArg = charsOf('aZ1 ()?+=|/*я', 6).filter((s) => !/\)[\s+?=]/.test(s));
 const target = fc.oneof(
   fc.constantFrom('*', 'empty', 'selected-body', 'kind:rect', 'kind:app:note:selected', 'affordance:handle:nw'),

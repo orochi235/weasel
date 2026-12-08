@@ -8,7 +8,7 @@
  *   channel     = '&' | '*' | toolId                   -- '&' = the binding's own tool
  *   phaseValue  = 'initial' | 'engaged' | '*'
  *   argSlot     = '(' argValue ')'                     -- whitespace inside parens is significant;
- *                                                      -- the slot closes at a ')' before WS, a sigil, '=' or the end
+ *                                                      -- the slot closes at the first ')' that a target, a sigil or the end follows
  *   targetSlot  = '=>' WS targetValue                  -- omitted slot defaults to '*' for hasTarget
  *   modSlot     = modAtom (WS modAtom)*
  *   modAtom     = sigil (modName | 'held')
@@ -206,14 +206,15 @@ export function parseRoute(input: string): ParsedRoute {
 }
 
 /** The index of the `)` closing the arg slot that opens `rest`: the first one
- *  the route could go on from, so a `)` inside the slot is the arg's own. An
- *  empty slot is never valid, so a `)` straight after the `(` closes it only
- *  when no later one could: `keyDown()?shift)` is the `)` key, optional Shift. */
+ *  the route could go on from, its next word a target, a modifier, or the end,
+ *  so a `)` inside the slot is the arg's own: `carry(A (B) C)` is the type
+ *  `A (B) C`. An empty slot is never valid, so a `)` straight after the `(`
+ *  closes it only when no later one could: `keyDown()?shift)` is the `)` key,
+ *  optional Shift. */
 function argClose(rest: string): number {
   let first = -1;
   for (let i = rest.indexOf(')'); i >= 0; i = rest.indexOf(')', i + 1)) {
-    const next = rest[i + 1];
-    if (next !== undefined && !/[\s+?=]/.test(next)) continue;
+    if (!/^\s*(?:[+?=]|$)/.test(rest.slice(i + 1))) continue;
     if (i > 1) return i;
     first = i;
   }

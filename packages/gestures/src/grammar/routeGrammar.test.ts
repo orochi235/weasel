@@ -205,6 +205,7 @@ describe('parseRoute v3', () => {
     expect(parseRoute('[*:*] keyDown()?shift)').arg).toBe(')?shift');
     expect(parseRoute('[*:*] keyDown()?shift) +mod').arg).toBe(')?shift');
     expect(() => parseRoute('[*:*] keyDown() +shift')).toThrow(/empty arg/);
+    expect(parseRoute('[*:*] carry(Palette (Shapes) Item) => empty').arg).toBe('Palette (Shapes) Item');
     expect(parseRoute('[*:*] wheel(up) => kind:a').arg).toBe('up');
   });
 
