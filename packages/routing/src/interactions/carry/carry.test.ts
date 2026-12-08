@@ -193,6 +193,24 @@ describe('startCarry', () => {
     expect(carry.active).toBe(false);
     expect(heard).toEqual([]);
   });
+
+  it('enters no surface the one it left removed', () => {
+    const left = document.body.appendChild(document.createElement('div'));
+    left.getBoundingClientRect = rect(0, 100);
+    const right = document.body.appendChild(document.createElement('div'));
+    right.getBoundingClientRect = rect(100, 1000);
+    const heard: CarryStage[] = [];
+    const offRight = addCarrySurface({ element: right, receive: (stage) => { heard.push(stage); return 'handled'; } });
+    const offLeft = addCarrySurface({ element: left, receive: (stage) => { if (stage === 'leave') offRight(); return 'handled'; } });
+    cleanups.push(() => { offLeft(); offRight(); left.remove(); right.remove(); });
+    const onEnd = vi.fn();
+    carryFrom(40, { onEnd });
+    document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 3, bubbles: true, buttons: 1, clientX: 50, clientY: 50 }));
+    document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 3, bubbles: true, buttons: 1, clientX: 500, clientY: 50 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, bubbles: true, clientX: 500, clientY: 50 }));
+    expect(heard).toEqual([]);
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ taken: false }));
+  });
 });
 
 /** A rect from `left` to `right`, and 0 to 1000 down. */
