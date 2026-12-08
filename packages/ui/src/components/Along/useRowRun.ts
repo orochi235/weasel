@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
-import { createPart } from '@weasel-js/registry';
+import { createEmitter, createPart } from '@weasel-js/registry';
 import type { TrackRun, TrackShape } from '@weasel-js/geom';
 import { inlineDirection, type RovingDirection } from '../../useRovingTabIndex';
 import { rowRun } from './rowRun';
@@ -27,15 +27,15 @@ export function useInlineDirection(root: RefObject<HTMLElement | null>): RovingD
 
 /** One observer per document of every `dir` attribute in it, shared by every row: subscribe a listener, get its unsubscribe. */
 const dirChangesIn = createPart((doc: Document): ((listener: () => void) => () => void) => {
-  const listeners = new Set<() => void>();
+  const changed = createEmitter();
   const View = doc.defaultView as (Window & typeof globalThis) | null;
-  const watch = View?.MutationObserver ? new View.MutationObserver(() => { for (const l of [...listeners]) l(); }) : null;
+  const watch = View?.MutationObserver ? new View.MutationObserver(() => changed.emit()) : null;
   return (listener) => {
-    if (listeners.size === 0) watch?.observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ['dir'] });
-    listeners.add(listener);
+    if (changed.size === 0) watch?.observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ['dir'] });
+    const stop = changed.subscribe(listener);
     return () => {
-      listeners.delete(listener);
-      if (listeners.size === 0) watch?.disconnect();
+      stop();
+      if (changed.size === 0) watch?.disconnect();
     };
   };
 });
