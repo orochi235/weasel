@@ -175,7 +175,8 @@ export interface LabBaseProps {
 
 /** Props for `<Lab>`. With a `storageKey` the lab persists — to IndexedDB
  *  unless `storage` names another substrate — and both are read once, at
- *  mount. Without one, nothing persists. */
+ *  mount. Without one, nothing persists. A `storageKey` ending in `':present'`
+ *  is reserved for a lab's presentation, and `<Lab>` throws a `RangeError` for it. */
 export type LabProps = LabBaseProps &
   (
     | { storageKey?: undefined; storage?: undefined }
