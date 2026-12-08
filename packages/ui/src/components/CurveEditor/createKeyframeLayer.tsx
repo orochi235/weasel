@@ -82,6 +82,23 @@ function settleDrag(state: KeyframeLayerState, at: number | null): KeyframeLayer
   return { ...state, ...applyKeyframeDrag({ ...state, drag }), drag: null };
 }
 
+const keyPoint = (k: { t: number; value: number }) => ({ x: k.t, y: k.value });
+
+/**
+ * After a nudge re-sorts a key to `index`, move focus from `keyEl` to the mark at `index` once the plot draws the key
+ * there, at `at`. Marks are keyed by index; a controlled consumer that declines the edit leaves focus where it is.
+ */
+function followFocus(keyEl: Element, index: number, at: { x: number; y: number }): void {
+  requestAnimationFrame(() => {
+    if (keyEl.ownerDocument.activeElement !== keyEl) return;
+    const el = keyEl.parentNode?.querySelector<SVGElement>(`[data-keyframe-index="${index}"]`);
+    if (!el) return;
+    const cx = Number(el.getAttribute('x')) + Number(el.getAttribute('width')) / 2;
+    const cy = Number(el.getAttribute('y')) + Number(el.getAttribute('height')) / 2;
+    if (Math.abs(cx - at.x) < 1e-6 && Math.abs(cy - at.y) < 1e-6) el.focus();
+  });
+}
+
 function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1): LayerGesture<KeyframeLayerState> {
   const track = keyTracker(pressed, segment);
   const at = (state: KeyframeLayerState) => {
@@ -181,13 +198,7 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
     const moved = nudgedKey(state, index, move, ctx.modelRange, cfg);
     if (!moved) return;
     extra.commit({ ...state, ...moved, drag: null });
-    // Marks are keyed by index, so the one at the key's new index is the
-    // element that draws it after the re-sort.
-    if (moved.selectedKey !== index) {
-      keyEl.parentNode
-        ?.querySelector<SVGElement>(`[data-keyframe-index="${moved.selectedKey}"]`)
-        ?.focus();
-    }
+    if (moved.selectedKey !== index) followFocus(keyEl, moved.selectedKey, ctx.toPlot(keyPoint(moved.keys[moved.selectedKey])));
   }
 
   function onKeyDown(
