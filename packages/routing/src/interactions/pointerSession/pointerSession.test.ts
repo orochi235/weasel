@@ -228,6 +228,19 @@ describe('openPointerSession', () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
+  it('leaves the capture a new session on the same origin took when the press it opened on supersedes the old one', () => {
+    const origin = el();
+    const onCancel = vi.fn();
+    openPointerSession(origin, down(), { onCancel });
+    const press = down();
+    const next = openPointerSession(origin, press, {});
+    origin.dispatchEvent(press);
+    expect(onCancel).toHaveBeenCalledWith('superseded');
+    expect(origin.releasePointerCapture).not.toHaveBeenCalled();
+    next.cancel();
+    expect(origin.releasePointerCapture).toHaveBeenCalledTimes(1);
+  });
+
   it('a press from another pointer is not evidence about this one', () => {
     // A second finger landing is not a release of the first.
     const onCancel = vi.fn();

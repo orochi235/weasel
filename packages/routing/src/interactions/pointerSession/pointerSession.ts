@@ -93,7 +93,7 @@ export interface PointerSession {
 }
 
 // Every session still open, so a surface can tell when something inside it has taken its pointer.
-const OPEN = new Map<PointerSession, Element>();
+const OPEN = new Map<PointerSession, { origin: Element; captured: () => boolean }>();
 
 /**
  * Whether a session other than `self` follows `pointerId` from `surface` or an
@@ -103,7 +103,7 @@ const OPEN = new Map<PointerSession, Element>();
  * how one press runs one gesture however many dispatchers share an element.
  */
 export function heldWithin(pointerId: number, surface: Element, self?: PointerSession): boolean {
-  for (const [session, origin] of OPEN) {
+  for (const [session, { origin }] of OPEN) {
     if (session !== self && session.pointerId === pointerId && containsComposed(surface, origin)) return true;
   }
   return false;
@@ -149,12 +149,15 @@ export function openPointerSession(
     win?.removeEventListener('blur', onBlur);
     origin.removeEventListener(LOST_CAPTURE_EVENT, onLostCapture);
     doc.removeEventListener(LOST_CAPTURE_EVENT, onLostCapture, true);
-    if (captured) {
+    // A session opened on the same origin for a new press of this pointer has taken the capture over.
+    if (captured && !capturedByAnother()) {
       try { origin.releasePointerCapture?.(pointerId); } catch { /* already gone */ }
     }
   };
 
   const mine = (e: PointerEvent) => e.pointerId === pointerId;
+  const capturedByAnother = () => [...OPEN].some(([other, held]) =>
+    other.pointerId === pointerId && held.origin === origin && held.captured());
 
   const end = (e: PointerEvent) => {
     if (!active) return;
@@ -233,6 +236,6 @@ export function openPointerSession(
     cancel: () => abort('aborted'),
     capture: () => { if (active && !captured) capture(); },
   };
-  OPEN.set(session, origin);
+  OPEN.set(session, { origin, captured: () => captured });
   return session;
 }
