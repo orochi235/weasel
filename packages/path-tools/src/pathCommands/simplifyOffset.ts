@@ -3,15 +3,16 @@
  * are ongoing actions so a slider can preview them live and commit once —
  * `useOngoingAction('simplifyPath').input({ tolerance })`, then `.commit()`.
  */
-import { simplifyPath } from '@weasel-js/geom';
+import { simplifyPath, type PolygonPath } from '@weasel-js/geom';
 import { offsetPath, type OffsetPathOptions } from '@weasel-js/stroke';
 import { DEFAULT_MITER_LIMIT } from '@weasel-js/paint';
 import { pref, type PrefNumber } from '@weasel-js/prefs-schema';
-import type { Op } from '@weasel-js/core';
+import type { Op, PathNode } from '@weasel-js/core';
 import type { OffsetPathParams } from '../actionParamSchema';
 import type { ActionParamsOf } from '@weasel-js/routing';
 import { createLivePathEditAction } from './livePathEdit';
-import { pathCopy, reshapeOps, slotOf } from '@weasel-js/core';
+import { anchorDataPatch, pathCopy, reshapeOps, slotOf } from '@weasel-js/core';
+import { pieceOrigins } from './pieceOrigins';
 import { icon } from '../icons.gen';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -52,9 +53,16 @@ function offsetOptions(params: Readonly<Partial<OffsetPathParams>>): OffsetPathO
   };
 }
 
+/** `node`'s per-anchor widths and colors carried onto `path`, a refit whose anchors lie on its own path. */
+function carriedAnchorData(node: PathNode, path: PolygonPath): Record<string, unknown> {
+  const { skin: _skinIsGeometryBound, ...carried } = anchorDataPatch(node.node.data, node.path, path, pieceOrigins(node.path, path));
+  return carried;
+}
+
 /**
  * Refit each selected path with as few anchors as keep it
- * within `params.tolerance` of where it was (`simplifyPath`).
+ * within `params.tolerance` of where it was (`simplifyPath`), its per-anchor
+ * widths and colors carried to the anchors it keeps.
  */
 export const simplifyPathAction = createLivePathEditAction<ActionParamsOf<'simplifyPath'>>({
   id: 'simplifyPath',
@@ -63,7 +71,8 @@ export const simplifyPathAction = createLivePathEditAction<ActionParamsOf<'simpl
   param: 'tolerance',
   params: SIMPLIFY_PATH_PARAMS,
   edit: ({ path }, tolerance) => simplifyPath(path, Math.max(tolerance, 0)),
-  commit: (_deps, next) => [...next.values()].flatMap(({ node, path }) => reshapeOps(node, path, 'Simplify')),
+  anchorData: carriedAnchorData,
+  commit: (_deps, next) => [...next.values()].flatMap(({ node, path }) => reshapeOps(node, path, 'Simplify', carriedAnchorData(node, path))),
 });
 
 /**

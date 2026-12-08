@@ -25,6 +25,16 @@ export interface LivePathEditSpec<P = Record<string, unknown>> {
   selectAfter?(ops: Op[]): string[];
   /** Whether the preview draws over the source, which stays in view. */
   overlaysSource?: boolean;
+  /** The per-anchor fields (widths, colors) `node` carries onto `path`, laid over the preview's data; a
+   *  command's `commit` lays the same over its own. Absent, the preview drops any that no longer fit. */
+  anchorData?(node: PathNode, path: PolygonPath): Record<string, unknown>;
+}
+
+/** `node` storing `path` as `spec` previews it: its `anchorData` laid over what `withPath` makes. */
+function previewShape(spec: Pick<LivePathEditSpec, 'anchorData'>, node: PathNode, path: PolygonPath) {
+  const shape = withPath(node, path);
+  const carried = shape && spec.anchorData?.(node, path);
+  return shape && carried && Object.keys(carried).length > 0 ? { pose: shape.pose, data: { ...(shape.data as object), ...carried } } : shape;
 }
 
 function sameParams(a: object, b: object): boolean {
@@ -67,7 +77,8 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
         const none: Partial<P> = {};
         let params: Readonly<Partial<P>> = { ...none, ...given, ...ctx.params };
         let value = read(ctx.params) ?? read(given) ?? initial;
-        let current = new Map<string, { node: PathNode; path: PolygonPath }>();
+        type Entry = { node: PathNode; path: PolygonPath; shape?: ReturnType<typeof withPath> };
+        let current = new Map<string, Entry>();
         const recompute = () => {
           current = new Map();
           for (const node of nodes) {
@@ -78,7 +89,9 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
         recompute();
         const shapeOf = (id: string) => {
           const entry = current.get(id);
-          return entry ? withPath(entry.node, entry.path) : null;
+          if (!entry) return null;
+          if (entry.shape === undefined) entry.shape = previewShape(spec, entry.node, entry.path);
+          return entry.shape;
         };
         const commit = (): void => {
           const done = current;

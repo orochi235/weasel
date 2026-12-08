@@ -230,12 +230,18 @@ describe('per-anchor stroke data on the pieces a command makes', () => {
     expect(stroke.width).toBe(2);
   });
 
-  it('drops widths a simplified path no longer has the anchors for', () => {
-    const { deps, batches } = setup({ a: tapered(circle(120, 50), new Array(120).fill(2), []) }, ['a']);
+  it('carries widths and colors to the anchors a simplified path keeps, in its preview and its commit', () => {
+    const { deps, batches } = setup({ a: tapered(circle(120, 50), new Array(120).fill(3), new Array(480).fill(0.5)) }, ['a']);
     const handle = (simplifyPathAction.invoker as OngoingInvoker).start(ctx(deps, { tolerance: 2 }), {});
+    const preview = (handle.previewData!('a') as { stroke: { vertexWidths?: number[] } }).stroke;
     handle.onEnd!(ctx(deps), 'commit');
-    const data = batches[0].ops.map(args).find((x) => x.to && (x.to as { stroke?: unknown }).stroke)!.to as { stroke: { vertexWidths?: unknown } };
-    expect(data.stroke.vertexWidths).toBeUndefined();
+    const ops = batches[0].ops.map(args);
+    const anchors = countPathAnchors(ops.find((x) => x.to && (x.to as PolygonPath).kind === 'polygon')!.to as PolygonPath);
+    const stroke = (ops.find((x) => x.to && (x.to as { stroke?: unknown }).stroke)!.to as { stroke: { vertexWidths?: number[]; vertexColors?: number[] } }).stroke;
+    expect(anchors).toBeLessThan(120);
+    expect(stroke.vertexWidths).toEqual(new Array(anchors).fill(3));
+    expect(stroke.vertexColors).toEqual(new Array(anchors * 4).fill(0.5));
+    expect(preview.vertexWidths).toEqual(stroke.vertexWidths);
   });
 });
 
