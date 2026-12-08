@@ -167,6 +167,15 @@ describe('the axis move', () => {
     expect(positionOf(r)).toEqual({ x: 0.25, y: expect.closeTo(1.8, 6), z: 0.25 });
   });
 
+  it('runs a host snap through the camera of the view its handles are drawn in', () => {
+    const base = rig([pose3({ x: 0.25, y: 0.5, z: 0.25 })]);
+    const detail: Viewport3d = { ...base.vp, camera: { ...base.vp.camera, distance: 6 } };
+    const world: W = { ...base.world, viewport: (id) => (id === 'detail' ? detail : base.vp) };
+    const r = { ...base, world, vp: detail, move: createAxisMove(world, { selection: base.selection, viewId: 'detail' }) };
+    dragAlong(r, 'x', 1.3, { snap: createSnap3dDep(world) });
+    expect(positionOf(r).x).toBeCloseTo(1.55, 6);
+  });
+
   it('declines a drag that did not start on a handle', () => {
     const r = rig([pose3({ x: 0, y: 0, z: 0 })]);
     const ctx = {

@@ -146,7 +146,8 @@ export interface Snap3dOptions {
   /** Where the marks of the snap in flight are written, for a host to draw
    *  with `projectSnapMarks`. */
   store?: SnapOutcomeStore<Vec3>;
-  /** The view whose camera a gesture is cast through. Default the surface's. */
+  /** The view whose camera a gesture is cast through, unless the gesture's `SnapBegin.viewId` names one. Default the
+   *  surface's. */
   viewId?: string | null;
 }
 
@@ -181,7 +182,7 @@ export function createSnap3dDep<TData, TLayer extends string>(
       const omit = new Set(req.omit);
       const sources = listed.filter((s) => !omit.has(s.id));
       return createSession3d({
-        req, world, sources, store, viewId: opts.viewId,
+        req, world, sources, store, viewId: req.viewId !== undefined ? req.viewId : opts.viewId,
         reachPx: opts.reachPx ?? opts.kitSettings?.get('targets.snapPx') ?? DEFAULT_SNAP_PX,
       });
     },
