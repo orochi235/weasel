@@ -155,7 +155,12 @@ export function LiteLoupe({
   const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
   const reticle = placement?.reticle ?? loupe.lens.shows;
   const dpr = placement?.dpr ?? 1;
-  useLiteSlot(slot, options.hollow ? null : shows, { reticle, factor, width, height, dpr });
+  // The lens's box in the portal's px, the size the host shows it at.
+  const drawn = {
+    width: width * (placement?.scale.x ?? 1),
+    height: height * (placement?.scale.y ?? 1),
+  };
+  useLiteSlot(slot, options.hollow ? null : shows, { reticle, factor, dpr, ...drawn });
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.
   const gestures = (
@@ -171,7 +176,7 @@ export function LiteLoupe({
   const lens = placement ? (
     <LoupeBubble
       aim={placement.aim}
-      diameter={{ width, height }}
+      diameter={drawn}
       shape={shape}
       hollow={options.hollow}
       into={placement.into}

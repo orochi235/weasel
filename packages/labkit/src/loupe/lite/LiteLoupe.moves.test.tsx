@@ -64,3 +64,16 @@ it('places the bubble inside a bordered, scrolled lab body, where absolute posit
   expect(Number.parseFloat(bubble.style.getPropertyValue('--lk-loupe-x'))).toBe(32);
   expect(Number.parseFloat(bubble.style.getPropertyValue('--lk-loupe-y'))).toBe(67);
 });
+
+it('draws the bubble, and asks its source for a box, at the size a scaled host shows the lens', () => {
+  const { source, requests } = recordingSource();
+  render(<Host source={source} />);
+  Object.defineProperty(host(), 'offsetWidth', { value: 400 });
+  Object.defineProperty(host(), 'offsetHeight', { value: 400 });
+  vi.spyOn(host(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 200));
+  fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+  const bubble = document.querySelector<HTMLElement>('.lk-loupe') as HTMLElement;
+  expect(bubble.style.getPropertyValue('--lk-loupe-width')).toBe('100px');
+  expect(bubble.style.getPropertyValue('--lk-loupe-height')).toBe('100px');
+  expect(requests.at(-1)?.size).toEqual({ width: 100, height: 100 });
+});

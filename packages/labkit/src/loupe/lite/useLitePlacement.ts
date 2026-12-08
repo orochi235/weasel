@@ -16,6 +16,9 @@ export interface LitePlacement {
   aim: LoupePoint;
   /** What the lens shows, in client px. */
   reticle: LoupePoint;
+  /** Host px per `into`'s px on each axis: what the lens's host-px width and height are multiplied by to draw it at
+   *  the size the host shows it, under an ancestor scale the host and the portal do not share. */
+  scale: LoupePoint;
   dpr: number;
 }
 
@@ -24,6 +27,12 @@ export function clientPointIn(host: HTMLElement | null, p: LoupePoint): LoupePoi
   if (!host) return p;
   const [x, y] = canvasToClient(host, p.x, p.y);
   return { x, y };
+}
+
+/** `host`'s client scale over `into`'s, axis by axis; 1 on an axis either flattens. */
+function ratioOf(host: LoupePoint, into: LoupePoint): LoupePoint {
+  const axis = (h: number, i: number) => (h > 0 && i > 0 ? h / i : 1);
+  return { x: axis(host.x, into.x), y: axis(host.y, into.y) };
 }
 
 /** Where a lens over `host` centered on `center` and showing `shows` (both host px) is drawn, at `density`, the last
@@ -37,16 +46,18 @@ function placementOf(
   const client = clientPointIn(host, center);
   const reticle = clientPointIn(host, shows);
   const dpr = density ?? host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+  const hostScale = layoutBoxOf(host).scale;
   const body = labBodyOf(host);
   if (body) {
     // The bubble is positioned absolutely in the body: from inside its border, in its scrolled content.
-    const [x, y] = clientToCanvasRect(layoutBoxOf(body), client.x, client.y);
+    const box = layoutBoxOf(body);
+    const [x, y] = clientToCanvasRect(box, client.x, client.y);
     const aim = { x: x - body.clientLeft + body.scrollLeft, y: y - body.clientTop + body.scrollTop };
-    return { into: body, fixed: false, aim, reticle, dpr };
+    return { into: body, fixed: false, aim, reticle, dpr, scale: ratioOf(hostScale, box.scale) };
   }
   const seat = fixedSeat(host);
   const aim = { x: (client.x - seat.left) / seat.scale.x, y: (client.y - seat.top) / seat.scale.y };
-  return { into: seat.host, fixed: true, aim, reticle, dpr };
+  return { into: seat.host, fixed: true, aim, reticle, dpr, scale: ratioOf(hostScale, seat.scale) };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
