@@ -48,19 +48,27 @@ export function registerLayerOps<TData, TLayer extends string, TPose>(
   // Adding and removing find the layer to take out by id, as `placeLayer`
   // does: a replay or a restored history onto a stack in another order then
   // takes out the layer it names, or throws when the scene does not hold it.
+  function putLayer(record: LayerRecord<TLayer>, index: number): void {
+    // As `kit:add` refuses a node id it holds, so a diverged replay fails whole.
+    if (state.layers.some((l) => l.id === record.id)) throw new Error(`Scene: duplicate layer id "${record.id}"`);
+    state.layers.splice(index, 0, stacked(record) as MutableLayerRecord<TLayer>);
+    rebuildLayerIndex();
+  }
+  function takeLayer(id: TLayer): void {
+    const at = requireLayerIndex(id);
+    for (const n of state.nodes.values()) if (n.layer === id) throw new Error(`Scene: cannot remove layer "${id}" while node "${n.id}" is on it`);
+    state.layers.splice(at, 1);
+    rebuildLayerIndex();
+  }
+
   registerKitOp<{ record: UserLayerRecord<TLayer>; index: number }>('kit:addLayer', {
-    apply: (p) => {
-      // As `kit:add` refuses a node id it holds, so a diverged replay fails whole.
-      if (state.layers.some((l) => l.id === p.record.id)) throw new Error(`Scene: duplicate layer id "${p.record.id}"`);
-      state.layers.splice(p.index, 0, stacked(p.record));
-      rebuildLayerIndex();
-    },
-    revert: (p) => { state.layers.splice(requireLayerIndex(p.record.id), 1); rebuildLayerIndex(); },
+    apply: (p) => putLayer(p.record, p.index),
+    revert: (p) => takeLayer(p.record.id),
   });
 
   registerKitOp<{ record: LayerRecord<TLayer>; index: number }>('kit:removeLayer', {
-    apply: (p) => { state.layers.splice(requireLayerIndex(p.record.id), 1); rebuildLayerIndex(); },
-    revert: (p) => { state.layers.splice(p.index, 0, stacked(p.record) as MutableLayerRecord<TLayer>); rebuildLayerIndex(); },
+    apply: (p) => takeLayer(p.record.id),
+    revert: (p) => putLayer(p.record, p.index),
   });
 
   registerKitOp<{ layer: TLayer; from: string; to: string }>('kit:renameLayer', {
@@ -72,8 +80,17 @@ export function registerLayerOps<TData, TLayer extends string, TPose>(
    *  one layer coalesce, and the entry then reverts the first payload from
    *  wherever the last one put the layer. */
   function placeLayer(layer: TLayer, index: number): void {
-    const [rec] = state.layers.splice(requireLayerIndex(layer), 1);
-    state.layers.splice(index, 0, rec);
+    const order = [...state.layers];
+    const [rec] = order.splice(requireLayerIndex(layer), 1);
+    order.splice(index, 0, rec);
+    const place = new Map(order.map((l, i) => [l.id, i]));
+    for (const node of state.nodes.values()) {
+      const parent = node.parent === null ? undefined : state.nodes.get(node.parent);
+      if (parent && place.get(node.layer)! < place.get(parent.layer)!) {
+        throw new Error(`Scene: moveLayer("${layer}", ${index}) — a child may not render below its parent's layer`);
+      }
+    }
+    state.layers.splice(0, state.layers.length, ...order);
     rebuildLayerIndex();
   }
 

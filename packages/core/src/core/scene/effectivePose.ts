@@ -12,7 +12,7 @@ import { carryPathBy, depFrameRebase, frameAffineOf, pathAsPainted, type DepCarr
 import { dependencyIdsOf } from './dependents';
 import { resolveDerivedPath } from './derivedPath';
 import { inheritedPaintIn, type InheritedPaint } from './inheritedPaint';
-import { isDocument } from './documentOf';
+import { documentOf, isDocument } from './documentOf';
 import { nodeAsShown, shownLookup } from './nodeAsShown';
 import { dropPoseKeyedMemoSlots, nodeMemo } from './nodeMemo';
 import type { Path } from '@weasel-js/geom';
@@ -69,11 +69,12 @@ interface PoseMemo<TPose> extends DepRecord<TPose> {
   value: TPose | null;
 }
 
-/** Ids whose derivation is on the stack, by the source they are read from:
- *  two scenes may each hold a node of one id. A dependency graph is meant to be
- *  acyclic and `dependsOn` is unvalidated, so a cycle resolves to the authored
- *  pose at whichever node closes it rather than overflowing the stack. */
-const resolvingIn = createPart((_scope: object) => new Set<NodeId>());
+/** Ids whose derivation is on the stack, by the source they are read from and
+ *  the reading: two scenes may each hold a node of one id, and a derivation may
+ *  ask for its own document pose. A dependency graph is meant to be acyclic and
+ *  `dependsOn` is unvalidated, so a cycle resolves to the authored pose at
+ *  whichever node closes it rather than overflowing the stack. */
+const resolvingIn = createPart((_scope: object): Record<Reading, Set<NodeId>> => ({ effective: new Set(), document: new Set() }));
 
 /** Bumped each time the guard above fires. A derivation that closed a cycle
  *  answered from a fallback rather than from its dependencies, so its value is
@@ -109,9 +110,9 @@ function derivedPoseIn<TPose>(
   const node = shownIn(source, stored, reading);
   const derive = node.derivePose;
   if (derive === undefined) return null;
-  const ids = dependencyIdsOf(node, source.childrenOf);
+  const ids = dependencyIdsOf(node, (id) => source.childrenOf(id));
   if (ids.length === 0) return null;
-  const onStack = resolvingIn(source);
+  const onStack = resolvingIn(source)[reading];
   if (onStack.has(node.id)) {
     cycleHits++;
     return null;
@@ -303,7 +304,7 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
   }
 
   get scene(): object {
-    return this.source;
+    return this.reading === 'document' ? documentOf(this.source) : this.source;
   }
 
   get children(): readonly (DerivedDep<TPose> | undefined)[] {

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createScene } from './scene';
+import { revertName } from './opTable';
 
 type L = 'main' | 'x' | 'y';
 const make = () => createScene<unknown, L>({ systemLayers: [{ id: 'main' }] });
@@ -33,6 +34,39 @@ describe('layer ops replayed onto a drifted stack', () => {
     s.addLayer({ id: 'x', name: 'x' });
     expect(() => s.replay([{ name: 'kit:addLayer', args: { record: userRecord('x'), index: 0 } }])).toThrow(/duplicate layer id "x"/);
     expect(ids(s)).toEqual(['main', 'x']);
+  });
+
+  it('kit:removeLayer throws for a layer a node still sits on', () => {
+    const s = make();
+    s.addLayer({ id: 'x', name: 'x' });
+    const id = s.add({ kind: 'mark', layer: 'x', pose: { x: 0, y: 0, width: 1, height: 1 }, data: null });
+    expect(() => s.replay([{ name: 'kit:removeLayer', args: { record: userRecord('x'), index: 1 } }])).toThrow(/while node/);
+    expect(ids(s)).toEqual(['main', 'x']);
+    expect(s.get(id)?.layer).toBe('x');
+  });
+
+  it("kit:moveLayer's undo throws where it would put a child's layer below its parent's", () => {
+    const s = make();
+    s.addLayer({ id: 'x', name: 'x' });
+    const pose = { x: 0, y: 0, width: 1, height: 1 };
+    const parent = s.add({ kind: 'group', layer: 'main', pose, data: null });
+    s.add({ kind: 'mark', layer: 'x', pose, data: null, parent });
+    expect(() => s.replay([{ name: revertName('kit:moveLayer'), args: { layer: 'x', from: 0, to: 1 } }])).toThrow(/below its parent/);
+    expect(ids(s)).toEqual(['main', 'x']);
+  });
+
+  it("kit:removeLayer's undo throws on a layer id the scene already holds", () => {
+    const s = make();
+    s.addLayer({ id: 'x', name: 'x' });
+    expect(() => s.replay([{ name: revertName('kit:removeLayer'), args: { record: userRecord('x'), index: 0 } }])).toThrow(/duplicate layer id "x"/);
+    expect(ids(s)).toEqual(['main', 'x']);
+  });
+
+  it("kit:setLayer's undo throws for a layer the scene does not hold", () => {
+    const s = make();
+    const id = s.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: null });
+    expect(() => s.replay([{ name: revertName('kit:setLayer'), args: { id, from: 'x', to: 'main' } }])).toThrow(/"x"/);
+    expect(s.get(id)?.layer).toBe('main');
   });
 
   it('undoing kit:addLayer takes out the layer it added after another moved in front of it', () => {

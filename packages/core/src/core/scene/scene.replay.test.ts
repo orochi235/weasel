@@ -125,6 +125,39 @@ describe('Scene.replay', () => {
     expect(b.toJSON()).toEqual(before);
   });
 
+  it('leaves the scene as it was when a kit op names a parent or node the peer does not hold', () => {
+    const b = make();
+    const x = b.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' }, id: asNodeId('x') });
+    const node = (id: string) => ({ kind: 'mark', id, layer: 'main', pose: box(0), data: { fill: 'red' }, parent: null });
+    const before = b.toJSON();
+    expect(() => b.replay([{ name: 'kit:add', args: { ...node('n'), parent: 'p', index: 0 } }])).toThrow(/"p"/);
+    expect(b.get(asNodeId('n'))).toBeUndefined();
+    expect(() => b.replay([{ name: 'kit:move', args: { id: x, fromParent: null, fromIndex: 0, toParent: 'p', toIndex: 0 } }])).toThrow(/"p"/);
+    expect(() => b.replay([{ name: 'kit:remove', args: {
+      nodes: [node('x'), node('y')], detached: [{ id: 'x', parent: null, index: 0 }, { id: 'y', parent: null, index: 1 }],
+    } }])).toThrow(/"y"/);
+    expect(b.toJSON()).toEqual(before);
+    expect([...b.roots]).toEqual([x]);
+    expect(b.get(x)?.parent).toBeNull();
+  });
+
+  it("refuses a removal's undo whose node the peer already holds under that id", () => {
+    const a = make();
+    const steps: HistoryStep[] = [];
+    const x = a.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' }, id: asNodeId('x') });
+    const b = make();
+    b.loadState(a.toJSON());
+    a.history.observe((s) => steps.push(s));
+    a.remove(x);
+    b.replay(wire(steps[0]!));
+    b.add({ kind: 'mark', layer: 'main', pose: box(5), data: { fill: 'blue' }, id: x });
+    a.undo();
+    const before = b.toJSON();
+    expect(() => b.replay(wire(steps[1]!))).toThrow(/collision on "x"/);
+    expect(b.toJSON()).toEqual(before);
+    expect([...b.roots]).toEqual([x]);
+  });
+
   it('refuses inside another edit', () => {
     const b = make();
     expect(() => b.batch('Outer', () => b.replay([]))).toThrow(/inside another edit/);

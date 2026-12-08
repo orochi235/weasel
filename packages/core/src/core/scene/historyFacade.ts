@@ -91,6 +91,15 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const journals = createSceneJournals(env);
   let named = new Set<string>();
   const clear = (): void => { engine.clear(); named = new Set(); };
+  /** A stack change that drops entries: an id no remaining entry can bring back is free to mint again. */
+  const dropping = <A extends unknown[]>(change: (...args: A) => void) => (...args: A): void => {
+    change(...args);
+    if (named.size > 0) {
+      const still = idsNamedBy(engine.serialize());
+      named = new Set([...named].filter((id) => still.has(id)));
+    }
+    notify();
+  };
 
   function step(can: () => boolean, run: () => void): boolean {
     if (!can()) return false;
@@ -109,15 +118,14 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const stack = (): Pick<History, 'canUndo' | 'canRedo' | 'undo' | 'redo'> => env.activeJournal() ?? engine;
 
   const methods: SceneHistoryMethods = {
+    // Through the raw journal, so one installed by the accessor replays and notifies as the engine's steps do.
     undo() {
-      const j = env.activeJournal();
-      if (j) { if (!j.canUndo()) return false; j.undo(); return true; }
-      return step(() => engine.canUndo(), () => engine.undo());
+      const s = journals.target() ?? engine;
+      return step(() => s.canUndo(), () => s.undo());
     },
     redo() {
-      const j = env.activeJournal();
-      if (j) { if (!j.canRedo()) return false; j.redo(); return true; }
-      return step(() => engine.canRedo(), () => engine.redo());
+      const s = journals.target() ?? engine;
+      return step(() => s.canRedo(), () => s.redo());
     },
     canUndo: () => stack().canUndo(),
     canRedo: () => stack().canRedo(),
@@ -169,10 +177,10 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     // Stack-only: nothing applies, but what `canUndo()` answers changes.
     clear: stackOnly(clear),
     recordEntry: stackOnly<Parameters<History['recordEntry']>>((ops, label, opts) => (journals.target() ?? engine).recordEntry(ops, label, opts)),
-    prune: stackOnly<[number]>((t) => engine.prune(t)),
-    switchBranch: stackOnly<[number]>((id) => engine.switchBranch(id)),
-    dropBranch: stackOnly<[number]>((id) => engine.dropBranch?.(id)),
-    dropRedo: stackOnly(() => engine.dropRedo()),
+    prune: dropping<[number]>((t) => engine.prune(t)),
+    switchBranch: dropping<[number]>((id) => engine.switchBranch(id)),
+    dropBranch: dropping<[number]>((id) => engine.dropBranch?.(id)),
+    dropRedo: dropping(() => engine.dropRedo()),
     restore: methods.restoreHistory,
     // Reads forward to the engine, `version` included: it counts history
     // operations, where the scene's counts every mutation.
