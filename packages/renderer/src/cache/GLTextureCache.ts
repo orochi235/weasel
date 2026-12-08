@@ -142,14 +142,18 @@ export class GLTextureCache {
     return true;
   }
 
-  /** Claims `id` for a page made from bytes; false when it is already taken. */
-  private claimPage(id: string): boolean {
-    if (!this.map.has(id)) {
-      this.pages.add(id);
-      return true;
-    }
+  /** Whether `id` is free for a page made from bytes; warns when an image holds it. */
+  private pageIdFree(id: string): boolean {
+    if (!this.map.has(id)) return true;
     if (!this.pages.has(id)) warnPageCollision(id);
     return false;
+  }
+
+  /** Records `tex`, made, as the page under `id`: claimed only once made, so a failed allocation claims nothing. */
+  private keepPage(id: string, tex: GpuTexture): void {
+    this.map.set(id, tex);
+    this.wraps.set(id, 'clamp');
+    this.pages.add(id);
   }
 
   private applyWrap(id: string, tex: GpuTexture, wrap: TextureWrap): void {
@@ -160,9 +164,8 @@ export class GLTextureCache {
   /** Create a single-channel R8 texture from raw bytes (full upload).
    *  No-op if `id` already exists. Same LINEAR/CLAMP sampling as `upload`. */
   uploadR8(id: string, width: number, height: number, data: Uint8Array): void {
-    if (!this.claimPage(id)) return;
-    this.map.set(id, this.gpu.createTexture('r8', CLAMPED, { width, height, data }));
-    this.wraps.set(id, 'clamp');
+    if (!this.pageIdFree(id)) return;
+    this.keepPage(id, this.gpu.createTexture('r8', CLAMPED, { width, height, data }));
   }
 
   /** Patch a rect of an existing R8 texture with tightly-packed w×h bytes. */
@@ -174,12 +177,11 @@ export class GLTextureCache {
    *  of color glyphs. Mipmapped, as a font atlas must never be, because one is
    *  drawn well below the size it was baked at. No-op if `id` already exists. */
   uploadRGBA(id: string, width: number, height: number, data: Uint8Array): void {
-    if (!this.claimPage(id)) return;
+    if (!this.pageIdFree(id)) return;
     const gpu = this.gpu;
     const tex = gpu.createTexture('rgba8', { ...CLAMPED, mipmap: true }, { width, height, data });
     gpu.generateMipmaps(tex);
-    this.map.set(id, tex);
-    this.wraps.set(id, 'clamp');
+    this.keepPage(id, tex);
   }
 
   /** Patch a rect of an existing RGBA texture with tightly-packed w×h texels. */
