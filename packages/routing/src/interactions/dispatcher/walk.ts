@@ -271,11 +271,21 @@ function reportUnregistered(actionId: string): void {
   );
 }
 
-/** Every ranked candidate of a predicting walk, with why it would or would not fire. */
-export function verdictsOf(r: Ranking, walked: Walked, evaluateShadowed: boolean): ResolvedCandidate[] {
-  const stepOf = new Map(walked.steps.map((s) => [s.match, s.step]));
-  // A second binding for a variant already judged higher up inherits that verdict: the walk asks each variant once.
+/** Every ranked candidate of the predicting walks one input took, pass by pass, with why it would or would not fire. */
+export function verdictsOf(
+  passes: ReadonlyArray<{ r: Ranking; walked: Walked }>, evaluateShadowed: boolean,
+): ResolvedCandidate[] {
+  // A second binding for a variant already judged higher up, in this pass or an earlier one, inherits that verdict:
+  // the walks ask each variant once.
   const judged = variantsJudged<ResolvedCandidate['verdict']>();
+  return passes.flatMap(({ r, walked }) => passVerdicts(r, walked, evaluateShadowed, judged));
+}
+
+function passVerdicts(
+  r: Ranking, walked: Walked, evaluateShadowed: boolean,
+  judged: ReturnType<typeof variantsJudged<ResolvedCandidate['verdict']>>,
+): ResolvedCandidate[] {
+  const stepOf = new Map(walked.steps.map((s) => [s.match, s.step]));
   let fired = false;
   const out: ResolvedCandidate[] = [];
   for (const match of r.ordered) {

@@ -39,6 +39,19 @@ describe('prediction with a keymap open', () => {
       .toEqual([['tabber', { kind: 'disabled', reason: 'busy' }]]);
   });
 
+  it("lists the keymap's declined candidates ahead of the ones outside it that the input goes on to", () => {
+    const keymap: Contribution<never> = {
+      id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'click' }, actionId: 'inside' }],
+    };
+    const stack = createKeymapStack();
+    stack.push('loupe', 'Loupe');
+    const actions = [gated('inside', undefined, () => 'busy'), gated('outside', { kind: 'click' }, () => true)];
+    const ctx = makeCtx({ actions: makeRegistry(actions), entriesById: new Map([['loupe', keymap]]), keymaps: stack });
+    const click: InputEvent = { kind: 'click', x: 0, y: 0, ...mods };
+    expect(createDispatcher().resolveAll(click, ctx).map((c) => [c.actionId, c.verdict.kind]))
+      .toEqual([['inside', 'disabled'], ['outside', 'would-fire']]);
+  });
+
   it('lists none for an input the keymap withholds', () => {
     const outside = gated('outside', key('3'), () => 'busy');
     const { dispatcher, ctx } = setup([gated('inside', undefined, () => true), outside]);
