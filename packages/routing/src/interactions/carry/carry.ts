@@ -160,16 +160,24 @@ export function startCarry(
         cb.onEnd?.({ taken: false, event: e });
         return;
       }
-      step(e);
-      const on = over;
-      over = null;
-      const taken = on !== null && surfaces.has(on) && on.receive('drop', payload, e, pointerId) === 'handled';
-      cb.onEnd?.({ taken, event: e });
+      // The source hears the end even when a surface throws on the way: it may be holding a ghost to take down.
+      let taken = false;
+      try {
+        step(e);
+        const on = over;
+        over = null;
+        taken = on !== null && surfaces.has(on) && on.receive('drop', payload, e, pointerId) === 'handled';
+      } finally {
+        cb.onEnd?.({ taken, event: e });
+      }
     },
     onCancel: (reason) => {
       ended = true;
-      leave(last);
-      cb.onCancel?.(reason);
+      try {
+        leave(last);
+      } finally {
+        cb.onCancel?.(reason);
+      }
     },
   }, { missedRelease: 'cancel' });
 

@@ -194,6 +194,29 @@ describe('startCarry', () => {
     expect(heard).toEqual([]);
   });
 
+  it('tells the source of a cancel or a release when the surface under it throws', () => {
+    const el = document.body.appendChild(document.createElement('div'));
+    el.getBoundingClientRect = rect(0, 1000);
+    const off = addCarrySurface({ element: el, receive: (stage) => { if (stage !== 'enter') throw new Error(stage); return 'handled'; } });
+    cleanups.push(() => { off(); el.remove(); });
+    const quiet = (e: Event) => e.preventDefault();
+    window.addEventListener('error', quiet);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const onCancel = vi.fn();
+    const carry = carryFrom(40, { onCancel });
+    document.dispatchEvent(move(1));
+    window.dispatchEvent(new Event('blur'));
+    const onEnd = vi.fn();
+    carryFrom(40, { onEnd });
+    document.dispatchEvent(move(1));
+    document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, bubbles: true, clientX: 50, clientY: 50 }));
+    window.removeEventListener('error', quiet);
+    logged.mockRestore();
+    expect(onCancel).toHaveBeenCalledWith('blur');
+    expect(carry.active).toBe(false);
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ taken: false }));
+  });
+
   it('enters no surface the one it left removed', () => {
     const left = document.body.appendChild(document.createElement('div'));
     left.getBoundingClientRect = rect(0, 100);
