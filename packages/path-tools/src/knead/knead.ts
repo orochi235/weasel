@@ -92,8 +92,11 @@ function strokeFrom(deps: ActionDeps, start: Point) {
         return;
       }
       const radius = worldRadius(scale, radiusOf(params));
-      nodes.push(...text.convert((id, scene) =>
-        brushMeetsBox(at, radius, drawnAabbOf(scene, id, shownNodeOf(scene, id)!.pose, scale ? { scale } : {}))));
+      // The brush as drawn now, at `to`, reaches text as well as where it pushes from.
+      nodes.push(...text.convert((id, scene) => {
+        const box = drawnAabbOf(scene, id, shownNodeOf(scene, id)!.pose, scale ? { scale } : {});
+        return brushMeetsBox(at, radius, box) || brushMeetsBox(to, radius, box);
+      }));
       for (const node of nodes) {
         const from = shapes.get(node.id)?.path ?? node.path;
         const next = kneadPath(from, {

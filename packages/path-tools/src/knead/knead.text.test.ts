@@ -45,6 +45,15 @@ describe('kneadAction over text', () => {
     expect(scene.renderOrderNodes().every((n) => !n.data.path)).toBe(true);
   });
 
+  it('converts text the brush first reaches on its last move', () => {
+    const { scene, add, deps } = setup();
+    add('t', TEXT());
+    const handle = invoker.start(at(deps, 100, 260), PARAMS);
+    handle.onMove?.(at(deps, 100, 125));
+    handle.onEnd?.(at(deps, 100, 125), 'commit');
+    expect(scene.get(asNodeId('t'))).toBeUndefined();
+  });
+
   it('leaves text under a dab that moves nothing as text', () => {
     const { scene, add, deps } = setup();
     add('t', TEXT());
