@@ -59,8 +59,9 @@ function statusAt(
   resolved: ResolvedConfig,
   path: string,
   config: Record<string, unknown>,
-  over?: PrefGroup | PrefSection,
+  overGiven?: PrefGroup | PrefSection,
 ): PrefStatus {
+  const over = overGiven ?? resolved.over;
   const targets = aliasTargetsOf(resolved, config, over);
   const data = prefStatusAt(
     resolved.group,
@@ -90,7 +91,8 @@ function statusAt(
  * holds, as a condition or a function, and so does that of every group above
  * it. `hidden` is the node's own static flag. Both are presentational — a
  * hidden leaf keeps its value and the instrument still reads it. `over` is
- * the schema the panel's aliases point into, where that is not its own.
+ * the schema the panel's aliases point into, where that is not its own:
+ * `resolved.over` where none is given, as for every helper here.
  */
 export function isRowVisible(
   resolved: ResolvedConfig,
@@ -127,8 +129,9 @@ export function isRowActive(
   resolved: ResolvedConfig,
   path: string,
   config: Record<string, unknown>,
-  over?: PrefGroup | PrefSection,
+  overGiven?: PrefGroup | PrefSection,
 ): boolean {
+  const over = overGiven ?? resolved.over;
   const leaf = prefLeafAt(resolved.group, path);
   const { activeIf } = (leaf ?? {}) as Partial<PrefAction>;
   if (leaf?.kind !== 'action' || activeIf === undefined) return false;
@@ -155,12 +158,13 @@ export function conditionedLeaf(
   path: string,
   leaf: PrefLeaf,
   config: Record<string, unknown>,
-  over?: PrefGroup | PrefSection,
+  overGiven?: PrefGroup | PrefSection,
 ): {
   leaf: PrefLeaf;
   disabledAt: (at: string) => boolean;
   entryAt: (item: PrefLeaf, at: string, value: unknown) => PrefEntryApplied;
 } {
+  const over = overGiven ?? resolved.over;
   const read = conditionReader(resolved, config, over);
   const judge = prefJudge(resolved.group, read, undefined, over);
   const { shown, disabled } = applyPrefConditions(resolved.group, judge, { keepEmpty: true });
