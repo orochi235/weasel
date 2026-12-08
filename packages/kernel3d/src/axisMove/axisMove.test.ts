@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   IDENTITY_POSE_COMPOSITION, createScene, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
+import type { SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
@@ -151,6 +152,19 @@ describe('the axis move', () => {
     const r = rig([pose3({ x: 5, y: 0, z: 0 })], undefined, createCamera({}));
     dragAlong(r, 'z', -2);
     expect(positionOf(r).z).toBeCloseTo(-2, 6);
+  });
+
+  it('passes over a host snap whose landing is not a 3D one', () => {
+    const r = rig([pose3({ x: 0.25, y: 0.5, z: 0.25 })]);
+    const flat: SnapDep = {
+      begin: () => ({
+        at: (p) => ({ point: p, held: true, marks: [], landing: { x: 4, y: 5 } }),
+        angle: (theta) => ({ theta, marks: [] }),
+        end() {},
+      }),
+    };
+    dragAlong(r, 'y', 1.3, { snap: flat });
+    expect(positionOf(r)).toEqual({ x: 0.25, y: expect.closeTo(1.8, 6), z: 0.25 });
   });
 
   it('declines a drag that did not start on a handle', () => {

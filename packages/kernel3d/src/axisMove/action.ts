@@ -15,6 +15,7 @@ import {
   roleMods, type Action, type AffordanceHit, type Contribution, type InvocationCtx, type NodeId, type OngoingHandle,
 } from '@weasel-js/routing';
 import { createSnap3dDep } from '../deps';
+import { landing3dOf } from '../snap/landing';
 import { viewportOf, type World3d } from '../world';
 import {
   AXIS_DIRECTIONS, WORLD_AXES, axisHandleAt, axisHandles, type AxisHandle, type AxisHandleOptions, type WorldAxis,
@@ -132,7 +133,7 @@ export function createAxisMove<TData, TLayer extends string>(
 
 /**
  * A snap dep whose move sessions run along `dir`. A session of `host` that
- * reports no landing, as one that is not `createSnap3dDep`'s does not, is passed
+ * reports no 3D landing, as one that is not `createSnap3dDep`'s does not, is passed
  * over for `unsourced`'s, which snaps to nothing but still lands on the axis.
  */
 function alongAxis(dir: { x: number; y: number; z: number }, host: SnapDep | undefined, unsourced: SnapDep): SnapDep {
@@ -145,7 +146,7 @@ function alongAxis(dir: { x: number; y: number; z: number }, host: SnapDep | und
       const session: SnapSession = {
         at(p, mods) {
           const out = theirs.at(p, mods);
-          return out.landing !== undefined ? out : own.at(p, mods);
+          return landing3dOf(out.landing) ? out : own.at(p, mods);
         },
         angle: (theta, mods) => theirs.angle(theta, mods),
         end() {
