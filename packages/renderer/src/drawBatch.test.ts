@@ -30,7 +30,7 @@ import {
   MAX_VERTICES_PER_BATCH, SOLID_LARGE_RING_SIZE, SOLID_RING_SIZE,
   SOLID_RING_SLOT_VERTICES, FLOATS_PER_VERTEX, TEX_SLOT_OFFSET,
 } from './drawBatch';
-import { RAMP_SLOT, PAINT_MODE_IMAGE, paintModeOf } from './shaders/batchFill';
+import { RAMP_SLOT, PAINT_MODE_IMAGE, PAINT_MODE_LINEAR, packSlot, paintModeOf } from './shaders/batchFill';
 import { glProgramHandle, glUniformLocation } from './gpu/webgl/GlProgram';
 import type { ShaderProgram } from './shaders/ShaderProgram';
 import { rendererParts } from './rendererParts';
@@ -299,17 +299,17 @@ describe('renderer — consecutive solid-fill batching', () => {
       expect(verts.map((v) => rampPosition(v[0]))).toEqual([2, 3, 3, 2].map((t) => expect.closeTo(t, 5)));
       // One ramp in a 16-row atlas: the center of row 0.
       expect(new Set(verts.map((v) => v[1]))).toEqual(new Set([0.5 / 16]));
-      // The ramp slot at the plain paint mode — no mode of its own.
-      expect(new Set(verts.map((v) => v[2]))).toEqual(new Set([RAMP_SLOT]));
+      // The ramp slot, in the mode that marks its texel premultiplied.
+      expect(new Set(verts.map((v) => v[2]))).toEqual(new Set([packSlot(RAMP_SLOT, PAINT_MODE_LINEAR)]));
     });
 
     it('gives every gradient in a run the same slot and a row of its own', () => {
       r.render(distinctLinears(4));
       expect(draws()).toEqual([24]);
       const verts = rampVertices();
-      expect(new Set(verts.map((v) => v[2]))).toEqual(new Set([RAMP_SLOT]));
+      expect(new Set(verts.map((v) => v[2]))).toEqual(new Set([packSlot(RAMP_SLOT, PAINT_MODE_LINEAR)]));
       expect(new Set(verts.map((v) => v[1])).size).toBe(4);
-      expect(verts.every((v) => paintModeOf(v[2]) === 0)).toBe(true);
+      expect(verts.every((v) => paintModeOf(v[2]) === PAINT_MODE_LINEAR)).toBe(true);
     });
 
     // Growing the atlas moves every row's v, and the staged vertices name their
