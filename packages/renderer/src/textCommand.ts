@@ -20,12 +20,10 @@ import type { TextPaint, TextPose, TextStyle } from '@weasel-js/text';
 import { DEFAULT_TEXT_STYLE, resolveTextStyleInto, textPoseLayoutInput } from '@weasel-js/text';
 import { layoutRuns, resolveRuns, resolveRunsInto } from '@weasel-js/text';
 import type { StyledRun } from '@weasel-js/text';
-import type { TextVerticalAlign, ResolvedRun, ResolvedTextStyle } from '@weasel-js/text';
-import { isSolidPaint, type Paint } from '@weasel-js/paint';
-import type { Rect } from '@weasel-js/geom';
-import { commandFill, commandStroke } from './patterns/commandPaint';
+import type { TextVerticalAlign, ResolvedTextStyle } from '@weasel-js/text';
 import { noteTextRefill } from './textBounds';
 import { layoutOptsOf } from './textLayout';
+import { paintsResolved, rememberTextPaints } from './textPaints';
 
 /** The style each command resolves into: read while its runs resolve, and
  *  kept by nothing. */
@@ -44,7 +42,7 @@ export function textCommandFromRuns(
   paint?: TextPaint,
   width?: number,
   scale = 1,
-): DrawCommand {
+): TextDrawCommand {
   const resolved = resolveTextStyleInto(resolvedStyle, style, paint, scale);
   return resolveRunPaints({
     kind: 'text',
@@ -145,49 +143,8 @@ export function textCommandFromPose(pose: TextPose, scale = 1): TextDrawCommand 
   };
 }
 
-/** `cmd` with each run's paints resolved against the text's own box: its position, and its `width` (else a finite
- *  `maxWidth`) and `height`, measured from its layout where it has none. */
+/** Build the command's initial paints and remember which ones follow font metrics. */
 function resolveRunPaints(cmd: TextDrawCommand): TextDrawCommand {
-  const runs = cmd.runs;
-  if (runs.every((r) => isSolid(r.fill?.paint) && isSolid(r.stroke?.paint))) return cmd;
-  const box = runs.some((r) => isBounds(r.fill?.paint) || isBounds(r.stroke?.paint))
-    ? textBoxOf(cmd)
-    : { x: cmd.x, y: cmd.y, width: 0, height: 0 };
-  paintsResolved(runs, box);
+  rememberTextPaints(cmd, () => layoutRuns(cmd.runs, layoutOptsOf(cmd)));
   return cmd;
-}
-
-/** `runs`, written in place, with each paint resolved onto `box` by `commandFill` and `commandStroke`. */
-function paintsResolved(runs: ResolvedRun[], box: Rect): ResolvedRun[] {
-  for (const r of runs) {
-    if (r.fill && !isSolid(r.fill.paint)) r.fill = commandFill(r.fill, box);
-    if (r.stroke && !isSolid(r.stroke.paint)) r.stroke = commandStroke(r.stroke, box) ?? undefined;
-  }
-  return runs;
-}
-
-function textBoxOf(cmd: TextDrawCommand): Rect {
-  let width = cmd.width ?? (Number.isFinite(cmd.maxWidth) ? cmd.maxWidth : undefined);
-  let height = cmd.height;
-  let x = cmd.x;
-  if (width === undefined || height === undefined) {
-    // Uncached: the runs are written to after this, which a cached layout of them must not see.
-    const { lines, bounds } = layoutRuns(cmd.runs, layoutOptsOf(cmd));
-    if (width === undefined && lines.length > 0) {
-      let left = Infinity;
-      for (const line of lines) left = Math.min(left, line.x0);
-      x += left;
-    }
-    width ??= bounds.width;
-    height ??= bounds.height;
-  }
-  return { x, y: cmd.y, width, height };
-}
-
-function isBounds(paint: Paint | null | undefined): boolean {
-  return paint != null && (paint as { units?: string }).units === 'bounds';
-}
-
-function isSolid(paint: Paint | null | undefined): boolean {
-  return paint == null || isSolidPaint(paint);
 }

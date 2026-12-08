@@ -2,6 +2,7 @@ import {
   DEFAULT_TEXT_STYLE, cachedLayoutRuns, verticalAlignOffset, type LaidOutRuns, type LayoutRunsOptions,
 } from '@weasel-js/text';
 import type { TextDrawCommand } from './DrawCommand';
+import { refreshTextPaints } from './textPaints';
 
 /** Where a command's layout lands. */
 export interface LaidOutText { laid: LaidOutRuns; dx: number; dy: number }
@@ -25,6 +26,7 @@ const out = { laid: null as unknown as LaidOutRuns, dx: 0, dy: 0 };
  */
 export function laidOutText(cmd: TextDrawCommand): Readonly<LaidOutText> {
   const laid = cachedLayoutRuns(cmd.runs, layoutOptsOf(cmd), 'read');
+  refreshTextPaints(cmd, laid);
   // Applied at upload time, not baked in: a cached layout that absorbed either
   // offset would gain another one every frame and slide off the page.
   out.laid = laid;

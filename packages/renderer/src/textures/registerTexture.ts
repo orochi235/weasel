@@ -148,7 +148,8 @@ export function registerTextureAs(
 /**
  * Drop a registered texture. Every renderer that uploaded it frees its GL
  * copy at the top of its next frame; a draw command still holding the handle
- * then draws nothing and warns. The image itself is the caller's to release.
+ * draws nothing and warns unless a texture owner recreates it on demand,
+ * as a pattern owner does. The image itself is the caller's to release.
  *
  * @returns Whether the handle was registered.
  */
