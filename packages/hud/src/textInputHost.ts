@@ -226,7 +226,7 @@ function watchLayout(element: HTMLElement, place: () => void): { start(): void; 
         observer.observe(element);
       }
       ({ left, top } = element.getBoundingClientRect());
-      if (typeof win.requestAnimationFrame === 'function') frame = win.requestAnimationFrame(watchMoves);
+      watchMoves();
     },
     stop() {
       if (!on || !win) return;
