@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import {
   actionItems,
-  createActionDeps,
   eligibleNow,
   matchActionItem,
   type Action,
@@ -10,7 +9,7 @@ import {
   type ActionEnabledResult,
   type ActionsRegistry,
 } from '@weasel-js/routing';
-import { itemEnabledFor } from '../ActionBar/itemEnabled';
+import { itemDepsFor, itemEnabledFor } from '../ActionBar/itemEnabled';
 
 export interface PaletteItems {
   registry: ActionsRegistry | null;
@@ -69,8 +68,7 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
         m.set(item.key, { enabled: false });
         continue;
       }
-      const deps = depReg ? createActionDeps(item.action, depReg) : undefined;
-      m.set(item.key, itemEnabledFor(item, deps));
+      m.set(item.key, itemEnabledFor(item, itemDepsFor(item, depReg)));
     }
     return m;
   }, [allItems, depReg]);

@@ -54,3 +54,20 @@ it('asks an item whose params carry a world point at that point', () => {
   render(<PlacedState />);
   expect(screen.getByTestId('state').textContent).toBe('false');
 });
+
+const standalone: Action = {
+  id: 'standalone',
+  label: 'Standalone',
+  enabled: (deps) => deps !== undefined || ActionDisabledReason.NotApplicable,
+  invoker: { timing: 'immediate', run: () => {} },
+};
+
+function StandaloneState() {
+  const [state] = useActionStates([{ key: 'standalone', action: standalone, label: 'Standalone', tags: [] }]);
+  return <span data-testid="state">{String(state?.disabled)}</span>;
+}
+
+it('asks an action with no dep registry in scope with the empty deps trigger runs it with', () => {
+  render(<StandaloneState />);
+  expect(screen.getByTestId('state').textContent).toBe('false');
+});
