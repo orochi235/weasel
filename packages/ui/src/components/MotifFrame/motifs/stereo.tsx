@@ -8,7 +8,8 @@ export interface StereoParams {
   side?: 'top' | 'right' | 'bottom' | 'left';
   /**
    * Where the title sits along the bar, in its reading direction: `start` is
-   * the bottom of a left bar and the top of a right one. Defaults to `'center'`.
+   * the bottom of a left bar and the top of a right one under `dir="ltr"`, and
+   * the other end of each under `dir="rtl"`. Defaults to `'center'`.
    */
   labelAlign?: 'start' | 'center' | 'end';
   /** Swaps the bar's fill and title colors, and the border takes the title's. Defaults to false. */
