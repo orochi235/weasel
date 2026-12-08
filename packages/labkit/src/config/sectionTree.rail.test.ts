@@ -10,6 +10,20 @@ const groupAt = (g: PrefGroup, key: string): PrefGroup => {
   return child;
 };
 
+describe('a group a root section names', () => {
+  it('stays a rail page under its section, unless it says how it is drawn', () => {
+    const resolved = resolveConfigSchema(
+      f.schema({
+        cards: f.group({ floor: f.number(1) }).section('View'),
+        tabs: f.group({ cap: f.number(1) }).as('panel').section('View'),
+      }),
+    );
+    const view = groupAt(sectionTree(resolved, { cards: { floor: 1 }, tabs: { cap: 1 } }).group, 'view');
+    expect(groupAt(view, 'cards').as).toBe('page');
+    expect(groupAt(view, 'tabs').as).toBe('panel');
+  });
+});
+
 describe('sectionTree slugs', () => {
   it('keeps a subsection titled with a number where its first member was', () => {
     const resolved = resolveConfigSchema(

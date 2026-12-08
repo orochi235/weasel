@@ -188,7 +188,9 @@ export function sectionTree(
       } else {
         const subtree = prune(resolved, child, path, config, showHidden, nested, verdict);
         if (!subtree) continue;
-        setOwn(kept, path, subtree.group);
+        // A top-level group is a page unless it says otherwise; one level down it is a section unless it says so.
+        const { as } = subtree.group;
+        setOwn(kept, path, as === undefined ? { ...subtree.group, as: 'page' } : subtree.group);
         setOwn(held, path, subtree.values);
       }
     }
