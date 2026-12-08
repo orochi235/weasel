@@ -198,20 +198,9 @@ function rectInFrame(rect: DOMRectReadOnly, el: Element, frame: HTMLElement, blo
   );
 }
 
-const STAND_INS = new WeakMap<HTMLElement, WeakMap<Element, HTMLElement>>();
-
-/**
- * The element to hand React Aria as the `boundaryElement` of an overlay placed in `frame` against a caller's
- * `boundary`: one in the frame that reports `boundary`'s client rect in the frame's px, mapped as
- * {@link targetInFrame} maps a trigger, so flipping and clipping compare a trigger and a boundary in one space.
- * Made on first use for each pair and the same after.
- */
-export function boundaryInFrame(boundary: Element, frame: HTMLElement): HTMLElement {
-  const byBoundary = STAND_INS.get(frame) ?? new WeakMap<Element, HTMLElement>();
-  STAND_INS.set(frame, byBoundary);
-  let standIn = byBoundary.get(boundary);
-  if (standIn) return standIn;
-  standIn = frame.ownerDocument.createElement('div');
+/** A stand-in in `frame` for `boundary`, which {@link boundaryInFrame} describes. */
+function createStandIn(boundary: Element, frame: HTMLElement): HTMLElement {
+  const standIn = frame.ownerDocument.createElement('div');
   standIn.className = s.boundary;
   standIn.setAttribute('aria-hidden', 'true');
   Object.defineProperties(standIn, {
@@ -223,6 +212,17 @@ export function boundaryInFrame(boundary: Element, frame: HTMLElement): HTMLElem
     scrollLeft: { configurable: true, get: () => boundary.scrollLeft },
   });
   frame.appendChild(standIn);
-  byBoundary.set(boundary, standIn);
   return standIn;
+}
+
+const STAND_INS = createPart((frame: HTMLElement) => createPart((boundary: Element) => createStandIn(boundary, frame)));
+
+/**
+ * The element to hand React Aria as the `boundaryElement` of an overlay placed in `frame` against a caller's
+ * `boundary`: one in the frame that reports `boundary`'s client rect in the frame's px, mapped as
+ * {@link targetInFrame} maps a trigger, so flipping and clipping compare a trigger and a boundary in one space.
+ * Made on first use for each pair and the same after.
+ */
+export function boundaryInFrame(boundary: Element, frame: HTMLElement): HTMLElement {
+  return STAND_INS(frame)(boundary);
 }
