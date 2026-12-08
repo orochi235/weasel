@@ -117,7 +117,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
       role={role}
       aria-label={label}
     >
-      <RunBand row={along} shape={shape} />
+      <RunBand row={along} run={run} />
       {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={b.status}>{keys.announcement}</span>}
       <DockBarContext.Provider value={null}>
         <RunScope fresh>{props.fit ? <FitScope value={fit}>{runItems}</FitScope> : runItems}</RunScope>

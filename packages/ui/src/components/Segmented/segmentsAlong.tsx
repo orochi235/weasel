@@ -58,7 +58,7 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
 
   return (
     <div ref={root as RefObject<HTMLDivElement>} onKeyDown={(e) => roving.onKeyDown(e, screenDirection(run))} {...row.rootProps} className={rootCls} role={role} {...naming} style={style} data-sweeps={props.sweeps ? '' : undefined} data-shape={shape.kind} data-variant={variant} data-size={size}>
-      <RunBand row={row} shape={shape} />
+      <RunBand row={row} run={run} />
       {well && segments.length > 0 && <Well run={run} pad={pad} cap={cap} states={segments.map((segment) => segment.state)} stretches={stretches} />}
       <RunScope fresh>{wrap ? wrap(drawn) : drawn}</RunScope>
       <RunEnds row={row} run={run} />

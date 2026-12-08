@@ -40,7 +40,7 @@ export function RadioGroupAlong({ label, description, errorMessage, children, cl
   const { className: _, ...leadAt } = lead ?? {};
   return (
     <div ref={root} {...{ [RUN_HOST]: '' }} {...host.rootProps} className={s.along} data-shape={shape.kind}>
-      <RunBand row={host} shape={shape} />
+      <RunBand row={host} run={run} />
       <RACRadioGroup {...rest} className={[s.group, s.alongGroup, className].filter(Boolean).join(' ')}>
         <RadioSlotsContext.Provider value={slots}>
           <RunScope fresh>

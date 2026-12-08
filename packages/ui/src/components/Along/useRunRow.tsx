@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type RefObject } from 'react';
-import { placeAlongRun, runLength, runPlaceAt, trackShapeD, type RunAlign, type RunPlace, type TrackRun, type TrackShape } from '@weasel-js/geom';
+import { placeAlongRun, runLength, runPlaceAt, trackShapeD, type RunAlign, type RunPlace, type TrackRun } from '@weasel-js/geom';
 import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
 import { placeStyle } from './placeOnRun';
@@ -100,12 +100,13 @@ export function shownOf(center: number, length: number, room: number): number {
 
 /**
  * The box the row's run is drawn across, which client points are mapped into the run's px through, so a rotated
- * ancestor maps back; while the row scrolls it draws the run itself, so a press between items still drags it along.
+ * ancestor maps back; while the row scrolls it draws the run itself, only the stretch of its shape the run covers, so
+ * a press between items still drags it along.
  */
-export function RunBand({ row, shape }: { row: RunRow; shape: TrackShape }): ReactElement {
+export function RunBand({ row, run }: { row: RunRow; run: TrackRun }): ReactElement {
   return (
     <svg className={s.band} aria-hidden="true" ref={row.band}>
-      {row.scrolls && <path className={s.bandPath} d={trackShapeD(shape)} />}
+      {row.scrolls && <path className={s.bandPath} d={trackShapeD(run.shape, run.from, run.to)} />}
     </svg>
   );
 }

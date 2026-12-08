@@ -71,7 +71,7 @@ export function PageTabsAlong<P extends PageTabItem>(props: PageTabsAlongProps<P
       data-shape={shape.kind}
       data-held={parts.hold.held}
     >
-      <RunBand row={host} shape={shape} />
+      <RunBand row={host} run={run} />
       <TabRule run={run} host={host} selected={current} drop={drop} ref={frame} />
       <TabSlotsContext.Provider value={slots}>
         <RunScope fresh>
