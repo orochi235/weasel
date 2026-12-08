@@ -1,0 +1,639 @@
+{
+ "area": "renderer.text",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/retain/tileCull.ts",
+  "packages/renderer/src/spriteSheet.ts",
+  "packages/renderer/src/state/GroupState.ts",
+  "packages/renderer/src/state/colorMatrix.ts",
+  "packages/renderer/src/strokeLengths.ts",
+  "packages/renderer/src/targetRect.ts",
+  "packages/renderer/src/test-seams.ts",
+  "packages/renderer/src/textBounds.ts",
+  "packages/renderer/src/textCommand.ts",
+  "packages/renderer/src/textLayout.ts",
+  "packages/renderer/src/textures/registerTexture.ts",
+  "packages/renderer/src/warmPrograms.ts",
+  "packages/renderer/src/warnOnce.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0124916,
+   "minutes": 0.09018333333333334,
+   "at": "2026-12-06T01:01:40.354Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4457612,
+   "minutes": 3.0835,
+   "at": "2026-12-06T01:04:49.027Z",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3167176,
+   "minutes": 1.8920333333333335,
+   "at": "2026-12-06T01:06:44.342Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3244116,
+   "minutes": 2.3782666666666668,
+   "at": "2026-12-06T01:09:07.443Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.37395839999999997,
+   "minutes": 2.4300166666666665,
+   "at": "2026-12-06T01:11:34.525Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "In-place color matrix composition corrupts unread coefficients",
+   "where": "packages/renderer/src/state/colorMatrix.ts:16 (composeColorMatrix)",
+   "severity": "medium",
+   "scenario": "Compose an outer identity matrix and an inner red/green swap into the outer matrix. Writing the first coefficient changes the outer row's leading 1 to 0 before the second coefficient reads it, so the red output channel is lost. The public helper accepts an output array and gives no non-aliasing restriction.",
+   "size": "function",
+   "cause": "output writes alias live input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Bounds gradients keep the dimensions measured before an asynchronous font loads",
+   "where": "packages/renderer/src/textCommand.ts:164 (paintsResolved)",
+   "severity": "medium",
+   "scenario": "Create and retain a plain text command for “Hello” with a horizontal bounds gradient and no explicit width while its first font is still loading. The initial layout skips the run for lack of metrics, so both gradient endpoints are mapped to the same x. When the registry gains the face, draw-time layout gains glyphs, but the paint has already been replaced with a local gradient and stays collapsed.",
+   "fix": [
+    "packages/renderer/src/textLayout.ts",
+    "packages/renderer/src/draw/text.ts"
+   ],
+   "size": "design",
+   "cause": "layout-dependent paint baked before font generation settles",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Auto-direction paragraphs can fall on both sides of their measured paint box",
+   "where": "packages/renderer/src/textCommand.ts:179 (textBoxOf)",
+   "severity": "medium",
+   "scenario": "With bidi enabled, use align \"start\", no width or maxWidth, and one English paragraph followed by one Arabic paragraph with a horizontal bounds gradient. The first line starts at x and extends right, while the second ends at x and extends left. The box begins at the leftmost line but extends only by the longest individual line width. It should span both sides of the anchor, so the right end of the English line loses part of the gradient range.",
+   "size": "function",
+   "cause": "minimum line origin paired with maximum individual line width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Retained text bounds can cut off glyphs with large ink overhangs",
+   "where": "packages/renderer/src/textBounds.ts:34 (textBox)",
+   "severity": "low",
+   "scenario": "Register a bitmap display face with a swash whose visible glyph extends an em to the left of its pen, then draw it in a retained group. The renderer emits the quad using the face's xoffset, while the retained surface starts only half an em left of the pen plus cull slack. At a large font size the visible swash is clipped by the retained surface, although the same glyph is whole when drawn directly.",
+   "size": "function",
+   "cause": "fixed ink margins used in place of known glyph extents",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A large text layer can throw while collecting retained text refills",
+   "where": "packages/renderer/src/textBounds.ts:94 (collectTexts)",
+   "severity": "low",
+   "scenario": "Retain a text layer containing several hundred thousand short line commands in a code or log view. Once any command has been refilled anywhere in the process, latestTextRefillIn walks the layer. Spreading all its texts into one push exceeds the JavaScript engine's call argument limit and aborts drawing, even if no command in that layer has ever been refilled.",
+   "size": "line",
+   "cause": "unbounded array spread into function arguments",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Tile culling uses horizontal device scale for vertical bounds",
+   "where": "packages/renderer/src/retain/tileCull.ts:28 (boxTree)",
+   "severity": "medium",
+   "scenario": "A 50.4 by 1600 CSS pixel renderer at DPR 1 has a 50 by 1600 backing rect. Retain a group with filled rectangles near y=0 and y=1500 so its surface spans the y=1024 tile seam. An additional rectangle at y=1025 through y=1027 draws entirely into the second tile under the frame projection. The tile tree scales both coordinates by 50/50.4, putting that rectangle's bottom at about device y=1020 even with cull slack. Only the first tile dispatches it, and its scissor discards the whole rectangle.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/retain/contentBounds.ts"
+   ],
+   "size": "design",
+   "cause": "scalar device conversion for independently rounded viewport axes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Independently specified fractional tile edges can leave a one-pixel gap",
+   "where": "packages/renderer/src/targetRect.ts:16 (deviceRectFor)",
+   "severity": "low",
+   "scenario": "At DPR 1.25, place one renderer at CSS x=0.1 with width 64.3 and its neighbor at x=64.4. The first computes its right edge as 80.49999999999999 device pixels and rounds to 80. The second computes its left edge as 80.5 and rounds to 81. A device pixel belongs to neither renderer despite the shared CSS edge.",
+   "size": "function",
+   "cause": "floating-point addition crosses a rounding tie",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Warm-up relies on an optional extension to delete its linked programs",
+   "where": "packages/renderer/src/warmPrograms.ts:30 (start)",
+   "severity": "low",
+   "scenario": "On a WebGL2 context with KHR_parallel_shader_compile but without WEBGL_lose_context, warm-up builds its programs and finishes polling. Its sole cleanup operation is an optional call to lose the context, so the linked programs are never explicitly deleted and GPU allocation survives until the temporary context is collected.",
+   "size": "function",
+   "cause": "no explicit program deletion fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Rotated glyph bounds omit horizontal text decorations",
+   "where": "packages/renderer/src/textBounds.ts:36 (textBox)",
+   "severity": "medium",
+   "scenario": "Draw a single underlined 20-unit glyph rotated 180 degrees with 80 units of positive letter spacing. The underline still extends horizontally to the right by the glyph's pen step, while the box rotates that step to the left and extends only 10 units right of the pen. Retained rendering can clip most of the underline, and culling can discard it where the underline alone intersects the viewport.",
+   "size": "function",
+   "cause": "glyph rotation applied to the decoration extent",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Custom text paints receive a zero-sized bounds box",
+   "where": "packages/renderer/src/textCommand.ts:153 (resolveRunPaints)",
+   "severity": "medium",
+   "scenario": "Register a paint kind whose conversion maps fractional coordinates to its supplied box and whose paint stores those fractions in custom fields. Build a text command with that paint and explicit width 100 and height 30. The conversion gets width and height zero, collapsing its coordinates, while the same paint through textCommandFromPose receives the actual pose box.",
+   "size": "function",
+   "cause": "bounds detection assumes custom paints expose a units field",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A fresh retained draw can reuse a culled group with stale opacity",
+   "where": "packages/renderer/src/retain/tileCull.ts:76 (culledCopy)",
+   "severity": "medium",
+   "scenario": "Draw a retained group containing an ordinary group with one rectangle in each of two tiles. Change the inner group's alpha from 1 to 0.25 and supply the retained parent with a fresh children array containing that group. The fresh array invalidates the retained surface, but each tile keeping the same rectangle reuses its old shallow copy and draws at full opacity. The new surface should reflect the new alpha.",
+   "size": "function",
+   "cause": "culled copies are keyed only by group identity and surviving child identities",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Infinite alignment width produces invalid coordinates for a bounds gradient",
+   "where": "packages/renderer/src/textCommand.ts:170 (textBoxOf)",
+   "severity": "low",
+   "scenario": "Give textCommandFromRuns an explicit width of Infinity, centered text, and a horizontal bounds gradient from x=0 to x=1. Layout treats infinite alignment width as an instruction to center the line about its own midpoint. The gradient mapper uses Infinity as the box width and computes NaN and Infinity for its endpoints. It should use measured text geometry when the width is unbounded.",
+   "size": "line",
+   "cause": "only maxWidth is checked for finiteness",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The text command builder's return type prevents direct use of its in-place refill API",
+   "where": "packages/renderer/src/textCommand.ts:47 (textCommandFromRuns)",
+   "severity": "low",
+   "scenario": "In TypeScript, assign textCommandFromRuns(0, 0, [{ text: 'A' }]) to cmd and pass cmd to textCommandFromRunsInto as its documentation describes. The call fails type checking because the builder returns the full DrawCommand union while the refill requires TextDrawCommand. The builder always produces a text command, so its result should be directly accepted.",
+   "size": "line",
+   "cause": "builder exposes a wider return type than it can produce",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The unregisterTexture documentation incorrectly promises that owned textures stop drawing after unregistering.",
+   "where": "packages/renderer/src/textures/registerTexture.ts:126 (unregisterTexture)",
+   "severity": "low",
+   "scenario": "Unregister the texture handle of a resolved hatch pattern and draw a command that still holds it. The pattern owner revives it during getTexture, so the command keeps drawing even though the public unregisterTexture contract says it draws nothing and warns.",
+   "size": "line",
+   "cause": "public documentation omits owner revival",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "cullToTile builds new group objects and children arrays for every tile on every redraw, so caches keyed on array identity always miss",
+   "where": "packages/renderer/src/retain/tileCull.ts:55 (cullToTile)",
+   "severity": "low",
+   "scenario": "a retained group bigger than `RETAIN_TILE` holds nested groups that are partly culled per tile. Each redraw (draw/retained.ts:167) spreads `{ ...cmd, children }` again. `movesWithView`'s WeakMap memo, `latestTextRefillIn`'s `textsOf`/`latestPart` parts, and any `RetainedKey.children` comparison for a nested group all key on those arrays, so they recompute (walk and collect again) on every tile of every redraw, and never hit.",
+   "fix": [
+    "packages/renderer/src/retain/tileCull.ts"
+   ],
+   "size": "function",
+   "cause": "culled copies are not memoized per tree and tile",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "textBoxOf spreads every line into Math.min, which throws on very long text",
+   "where": "packages/renderer/src/textCommand.ts:174 (textBoxOf)",
+   "severity": "low",
+   "scenario": "build a `textCommandFromRuns` text with no `width` or finite `maxWidth`, a `'bounds'` gradient fill, and more lines than the engine allows as call arguments (about 10⁵ or more, as in a log view). Then `Math.min(...lines.map((l) => l.x0))` throws a `RangeError` and the whole command fails to build. A loop over the lines would give the same minimum.",
+   "fix": [
+    "packages/renderer/src/textCommand.ts"
+   ],
+   "size": "line",
+   "cause": "argument spread over an unbounded array",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D10",
+    "sightings": [
+     3,
+     12,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "frameRect returns NaN rects for a sheet with columns: 0, and a negative or fractional index yields a rect off the grid",
+   "where": "packages/renderer/src/spriteSheet.ts:38 (frameRect)",
+   "severity": "low",
+   "scenario": "`frameRect({ frameWidth: 16, frameHeight: 16, columns: 0 }, 0)` → `0 % 0` is NaN, so `x`/`y` are NaN and the image draws nothing, with no error. `frameRect(sheet, 2.5)` gives `col = 2.5`, a source rect straddling two cells (a half-and-half frame), where the doc only promises \"past the last cell\" behavior. A sheet built from metadata whose `columns` came out 0 (an image narrower than one frame) fails silently.",
+   "fix": [
+    "packages/renderer/src/spriteSheet.ts"
+   ],
+   "size": "line",
+   "cause": "unvalidated grid description and index",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D16",
+    "sightings": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.part2",
+ "carried": {
+  "area": "renderer.part2",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1810394,
+    "minutes": 0.2009,
+    "at": "2026-11-26T05:22:25.900Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.6262013999999998,
+    "minutes": 4.666366666666667,
+    "at": "2026-11-26T13:36:32.677Z",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.4735464,
+    "minutes": 5.6485666666666665,
+    "at": "2026-11-26T13:42:11.804Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.3403739999999997,
+    "minutes": 5.43275,
+    "at": "2026-11-26T13:47:38.180Z",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.0886202,
+    "minutes": 4.433166666666667,
+    "at": "2026-11-26T13:52:04.443Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.184072,
+    "minutes": 4.7457666666666665,
+    "at": "2026-11-26T13:56:49.546Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.9944752,
+    "minutes": 3.6811000000000003,
+    "at": "2026-11-26T14:00:30.900Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.7335657999999998,
+    "minutes": 6.046866666666667,
+    "at": "2026-11-26T14:06:34.015Z",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8739632,
+    "minutes": 3.9273833333333332,
+    "at": "2026-11-26T14:10:29.876Z",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.9600594,
+    "minutes": 3.8155666666666668,
+    "at": "2026-11-26T14:14:19.075Z",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7506667999999999,
+    "minutes": 2.934266666666667,
+    "at": "2026-11-26T14:17:15.347Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0922901999999999,
+    "minutes": 5.34185,
+    "at": "2026-11-26T14:22:36.055Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.2847298000000003,
+    "minutes": 5.024866666666667,
+    "at": "2026-11-26T14:27:37.727Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.831847,
+    "minutes": 3.6428833333333333,
+    "at": "2026-11-26T14:31:16.506Z",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.4540152000000002,
+    "minutes": 5.3256000000000006,
+    "at": "2026-11-26T14:36:36.363Z",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.0273124000000002,
+    "minutes": 4.342499999999999,
+    "at": "2026-11-26T14:40:57.226Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.9136824,
+    "minutes": 7.084783333333334,
+    "at": "2026-11-26T14:48:02.517Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1012,
+ "firstArea": "renderer.part2_4"
+}
