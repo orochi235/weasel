@@ -43,6 +43,17 @@ describe('arrangements', () => {
     expect(ring[1]!.angle).toBeCloseTo(0);
   });
 
+  it('ringSlots faces each slot on an ellipse along its line from the center', () => {
+    const [slot] = ringSlots({ start: Math.PI / 4 })({ x: 0, y: 0, width: 200, height: 100 }, 1);
+    expect(slot!.angle).toBeCloseTo(Math.atan2(slot!.y - 50, slot!.x - 100));
+    expect(slot!.angle).toBeCloseTo(Math.atan2(1, 2));
+  });
+
+  it('ringSlots collapses an axis its inset would pull past the center', () => {
+    const flat = ringSlots({ inset: 30 })({ x: 0, y: 0, width: 100, height: 20 }, 4);
+    expect(flat.map((s) => [Math.round(s.x), Math.round(s.y)])).toEqual([[50, 10], [70, 10], [50, 10], [30, 10]]);
+  });
+
   it('ringSlots over a partial sweep puts a slot on each end', () => {
     const arc = ringSlots({ start: Math.PI, sweep: Math.PI })({ x: 0, y: 0, width: 200, height: 200 }, 3);
     expect(arc.map((s) => [Math.round(s.x), Math.round(s.y)])).toEqual([[0, 100], [100, 0], [200, 100]]);
@@ -126,6 +137,14 @@ describe('slots', () => {
     expect(['z', 'y', 'X'].map((id) => final(id).x + 5)).toEqual([20, 60, 100]);
   });
 
+  it('places an arrival at its nearest slot in a container far from the origin', () => {
+    const far = { id: 'C', bounds: { x: 1e9, y: 0, width: 1, height: 1 } };
+    const dot = (id: string, cx: number): LayoutChild<P> => ({ id, pose: { x: cx - 0.05, y: 0.45, width: 0.1, height: 0.1 } });
+    const got = slots<P>({ arrangement: rowSlots() }).arrive!(far, [dot('a', 1e9 + 0.5), dot('z', 1e9 + 0.125)], new Set(['z']));
+    expect(got!.poses.get('z')!.x + 0.05 - 1e9).toBeCloseTo(0.25);
+    expect(got!.poses.get('a')!.x + 0.05 - 1e9).toBeCloseTo(0.75);
+  });
+
   it('closes up in order when a child departs', () => {
     const children = [at('a', 50), at('c', 250)];
     const got = layout.depart!(container, children, new Set(['b']));
@@ -152,6 +171,23 @@ describe('slots', () => {
     ]);
     expect(got.get('a')!.rotation).toBeCloseTo(-Math.PI / 2);
     expect(got.get('b')!.rotation).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('commits a sibling whose slot turns in place', () => {
+    type Turned = P & { angle: number };
+    const turning = slots<Turned>({
+      arrangement: (_bounds, count) =>
+        count === 1 ? [{ x: 50, y: 50, angle: 0 }] : [{ x: 50, y: 50, angle: 1 }, { x: 80, y: 50, angle: 0 }],
+      slotToPose: (slot, pose) => ({ ...pose, x: slot.x - pose.width / 2, y: slot.y - pose.height / 2, angle: slot.angle ?? 0 }),
+    });
+    const a = { id: 'a', pose: { x: 45, y: 45, width: 10, height: 10, angle: 0 } };
+    const drop = dropOf<Turned>({
+      id: 'z', originPose: { x: 500, y: 500, width: 10, height: 10, angle: 0 },
+      pose: { x: 75, y: 45, width: 10, height: 10, angle: 0 }, sourceContainerId: null,
+    });
+    const target = turning.getDropTargets(container, [a], drop).find((t) => t.pose.x === 75)!;
+    const ops = turning.commitDrop(container, [a], drop, target);
+    expect(ops.map((op) => (op.args as { id: string; to: Turned }).to.angle)).toEqual([1, 0]);
   });
 });
 

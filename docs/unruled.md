@@ -5164,3 +5164,14 @@ Calls the lanes made without a ruling:
 - 2026-12-08 (the fixer's call): `f.curve().range()` throws on equal ends, and `f.number().step()` and
   `f.curve().step()` on a step that is not a finite number above 0, rather than drawing a flat curve or snapping
   to `NaN`.
+## Audit scour fix 395 (2026-12-08): guides' layout strategies
+
+- 2026-12-08 (the fixer's call): `rowSlots`, `gridSlots`, and `ringSlots` give a count that is not finite no slots, so
+  `slots` refuses every child, as `gridSlots` already does for columns that are not finite. An infinite count looped
+  until the array failed. Throwing a `RangeError` was the alternative; an arrangement runs on every drag frame.
+- 2026-12-08 (the fixer's call): `ringSlots` holds each radius at zero once its `inset` would pull that axis past the
+  container's center, so a ring inset 30 in a container 20 high lays its slots along the horizontal center line.
+  Declining the arrangement, which would make `slots` refuse every child, was the alternative.
+- 2026-12-08 (the fixer's call): `createPerContainerStrategy` throws a `RangeError` for a `max` that is `NaN` or
+  negative, as `createTraceRing` does for its limit, and keeps every container's strategy for `Infinity`. A `NaN` max
+  never evicted. Falling back to the default 256 was the alternative.

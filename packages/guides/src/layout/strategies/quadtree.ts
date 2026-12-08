@@ -1,6 +1,7 @@
 import type { Rect } from '@weasel-js/geom';
 import {
   dropOpsFor,
+  sameValue,
   type ContainerBounds,
   type DropTarget,
   type LayoutChild,
@@ -12,7 +13,7 @@ import {
 } from '@weasel-js/core';
 import { containedThenNearest } from '../snaps';
 import { defaultCenterOf } from './sequence';
-import { pickFollowers, wholeDropLandings, type Offer } from './followers';
+import { landedFollowers, landingTarget, pickFollowers, wholeDropLandings, type Offer } from './followers';
 
 
 /** Options for `quadtree`. */
@@ -130,6 +131,11 @@ function freeCells(taken: Taken, depth: number): Cell[] {
   return out;
 }
 
+function defaultSizeOf(pose: unknown): number {
+  const { width = 0, height = 0 } = pose as { width?: number; height?: number };
+  return Math.max(width, height);
+}
+
 function defaultCellToPose<TPose>(cell: Rect, pose: TPose): TPose {
   const { width = 0, height = 0 } = pose as { width?: number; height?: number };
   return {
@@ -156,12 +162,7 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
   const snap = opts.snap ?? containedThenNearest<TPose>();
   const cellToPose = opts.cellToPose ?? defaultCellToPose;
   const centerOf = opts.centerOf ?? defaultCenterOf;
-  const sizeOf =
-    opts.sizeOf ??
-    ((pose: TPose) => {
-      const { width = 0, height = 0 } = pose as { width?: number; height?: number };
-      return Math.max(width, height);
-    });
+  const sizeOf = opts.sizeOf ?? defaultSizeOf;
 
   /** The deepest level whose cells still hold a child of this pose. */
   function depthOf(bounds: ContainerBounds, pose: TPose): number {
@@ -212,8 +213,11 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
     const [lead, ...followers] = drop.members;
     if (!lead || !target) return new Map();
     const out = new Map<string, TPose>([[lead.id, target.pose]]);
-    const cells = pickFollowers(snap, followers, [target.meta as Cell], offersIn(container, children));
-    cells?.forEach((cell, i) => out.set(followers[i]!.id, cellToPose(rectOf(container.bounds, cell), followers[i]!.pose)));
+    const cells =
+      landedFollowers<Cell>(target, followers.length) ?? pickFollowers(snap, followers, [target.meta as Cell], offersIn(container, children));
+    cells?.forEach((cell, i) => {
+      out.set(followers[i]!.id, cellToPose(rectOf(container.bounds, cell), followers[i]!.pose));
+    });
     return out;
   };
 
@@ -234,7 +238,7 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
       const [lead, ...followers] = drop.members;
       if (!lead) return [];
       const offered = offersIn(container, children);
-      return wholeDropLandings(snap, followers, offered(lead, []), offered, overlaps).map((l) => l.lead.target);
+      return wholeDropLandings(snap, followers, offered(lead, []), offered, overlaps).map(landingTarget);
     },
 
     reflowPoses: (container, children, drop, target) => landed(container, children, drop, target),
@@ -242,14 +246,21 @@ export function quadtree<TPose>(opts: QuadtreeOptions<TPose> = {}): QuadtreeStra
     commitDrop: (container, children, drop, target) =>
       dropOpsFor(children, drop, landed(container, children, drop, target), { drop: 'Quadtree drop', shift: 'Quadtree drop' }),
 
+    // The residents go to the cells their places were reckoned in, which a resize in the same edit can move.
     arrive(container, children, arrivals) {
-      const { taken } = assign(container.bounds, children.filter((c) => !arrivals.has(c.id)));
+      const held = children.filter((c) => !arrivals.has(c.id));
+      const residents = assign(container.bounds, held);
       const joining = children.filter((c) => arrivals.has(c.id));
-      const { cells } = assign(container.bounds, joining, taken.cells);
+      const { cells } = assign(container.bounds, joining, residents.taken.cells);
       if (cells.size < joining.length) return null;
-      return {
-        poses: new Map(joining.map((c) => [c.id, cellToPose(rectOf(container.bounds, cells.get(c.id)!), c.pose)])),
-      };
+      const poses = new Map<string, TPose>();
+      for (const c of joining) poses.set(c.id, cellToPose(rectOf(container.bounds, cells.get(c.id)!), c.pose));
+      for (const c of held) {
+        const cell = residents.cells.get(c.id);
+        const pose = cell && cellToPose(rectOf(container.bounds, cell), c.pose);
+        if (pose !== undefined && !sameValue(pose, c.pose)) poses.set(c.id, pose);
+      }
+      return { poses };
     },
 
     cells(container, children) {

@@ -1,6 +1,6 @@
 import type { DropTarget, LayoutChild, LayoutContainer, LayoutDrop, LayoutDropMember, LayoutSnap } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
-import { pickFollowers, wholeDropLandings, type Offer, type OffersFor } from './followers';
+import { landedFollowers, landingTarget, pickFollowers, wholeDropLandings, type Offer, type OffersFor } from './followers';
 import { nearestFreeCell, tileGridOf, tileIndexOf, tileMetaOf, type TileGrid, type TileMeta, type TileShape } from './tileCells';
 
 type CellToPose<TPose> = (cell: Rect, dragged: TPose) => TPose;
@@ -94,7 +94,7 @@ export function tileDropTargets<TPose>(
   const offered = tileOffers(shape, cellToPose, container.id, td);
   return wholeDropLandings(snap, followers, offered(lead, []), offered, (a, b) => a === b)
     .filter((l) => displacedBy(shape, td, drop.members, container.id, [l.lead.at, ...l.followers]) !== null)
-    .map((l) => l.lead.target);
+    .map(landingTarget);
 }
 
 /** Where a drop on `target` puts its members, and the children they displace. */
@@ -107,9 +107,12 @@ export function tileLanding<TPose>(
   if (!lead || !target) return new Map();
   const td = tileDropOf(shape, container, children, drop);
   const leadCell = tileIndexOf(shape, target.meta as TileMeta);
-  const picks = pickFollowers(snap, followers, [leadCell], tileOffers(shape, cellToPose, container.id, td)) ?? [];
+  const picks = landedFollowers<number>(target, followers.length)
+    ?? pickFollowers(snap, followers, [leadCell], tileOffers(shape, cellToPose, container.id, td)) ?? [];
   const out = new Map<string, TPose>([[lead.id, target.pose]]);
-  picks.forEach((cell, i) => out.set(followers[i]!.id, cellToPose(td.grid.rectAt(cell), followers[i]!.pose)));
+  picks.forEach((cell, i) => {
+    out.set(followers[i]!.id, cellToPose(td.grid.rectAt(cell), followers[i]!.pose));
+  });
   const displaced = displacedBy(shape, td, drop.members, container.id, [leadCell, ...picks]) ?? new Map<string, number>();
   for (const [id, cell] of displaced) {
     const resident = children.find((c) => c.id === id)!;

@@ -42,6 +42,7 @@ export function gatherDragged(session: MoveSession, delta: { dx: number; dy: num
         originPose: carryPose(g, startWorld, toEdited),
         pose: world,
         sourceContainerId: (node.parent ?? null) as string | null,
+        node,
       },
       center: { x: b.x + b.width / 2, y: b.y + b.height / 2 },
     });

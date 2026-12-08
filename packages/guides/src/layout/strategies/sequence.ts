@@ -8,6 +8,7 @@ import {
   type LayoutSnap,
   type LayoutStrategy,
 } from '@weasel-js/core';
+import { sequenceWithArrivals } from './arrivals';
 
 /** What makes a sequence layout a row of slots or a shelf-packed flow. */
 export interface Sequencer<TPose> {
@@ -40,12 +41,6 @@ export function defaultCenterOf(pose: unknown): { x: number; y: number } {
   return { x: (p.x ?? 0) + (p.width ?? 0) / 2, y: (p.y ?? 0) + (p.height ?? 0) / 2 };
 }
 
-const withAt = <T,>(list: readonly T[], index: number, item: T): T[] => [
-  ...list.slice(0, index),
-  item,
-  ...list.slice(index),
-];
-
 const withAllAt = <T,>(list: readonly T[], index: number, items: readonly T[]): T[] => [
   ...list.slice(0, index),
   ...items,
@@ -66,30 +61,7 @@ function othersOf<TPose>(
 
 /** The drop's members as children, at the poses the drag proposes, in drag order. */
 const selvesOf = <TPose,>(drop: LayoutDrop<TPose>): LayoutChild<TPose>[] =>
-  drop.members.map((m) => ({ id: m.id, pose: m.pose }));
-
-/** The index that lands `child` nearest where it is now, among those the container can hold. */
-function nearestIndex<TPose>(
-  seq: Sequencer<TPose>,
-  container: LayoutContainer,
-  sequence: ReadonlyArray<LayoutChild<TPose>>,
-  child: LayoutChild<TPose>,
-): number | null {
-  const at = seq.centerOf(child.pose);
-  let best: number | null = null;
-  let bestD = Infinity;
-  for (let i = 0; i <= sequence.length; i++) {
-    const pose = seq.place(container, withAt(sequence, i, child))?.get(child.id);
-    if (pose === undefined) continue;
-    const p = seq.centerOf(pose);
-    const d = (p.x - at.x) ** 2 + (p.y - at.y) ** 2;
-    if (d < bestD) {
-      bestD = d;
-      best = i;
-    }
-  }
-  return best;
-}
+  drop.members.map((m) => ({ id: m.id, pose: m.pose, node: m.node }));
 
 /**
  * The behavior every layout that keeps its children in one ordered sequence
@@ -99,15 +71,13 @@ function nearestIndex<TPose>(
  * a sequence sits.
  */
 export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPose> {
-  const { centerOf } = seq;
-
-  /** Whether `a` and `b` sit at different centers; with `within`, past rounding at that container's scale. */
-  const moved = (a: TPose, b: TPose, within?: LayoutContainer): boolean => {
-    const p = centerOf(a);
-    const q = centerOf(b);
-    if (!within) return p.x !== q.x || p.y !== q.y;
+  /** Whether `a` and `b` sit at different centers, past rounding at `within`'s scale. */
+  const moved = (a: TPose, b: TPose, within: LayoutContainer): boolean => {
+    const p = seq.centerOf(a);
+    const q = seq.centerOf(b);
     const { x, y, width, height } = within.bounds;
-    const tol = 1e-9 * (Math.abs(x) + Math.abs(y) + width + height);
+    // Rounding is a few ulps of where the container sits, and a little of its size for the arrangement's arithmetic.
+    const tol = 64 * Number.EPSILON * (Math.abs(x) + Math.abs(y)) + 1e-9 * (width + height);
     return !(Math.abs(p.x - q.x) <= tol && Math.abs(p.y - q.y) <= tol);
   };
 
@@ -153,7 +123,7 @@ export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPo
       for (let index = 0; index <= others.length; index++) {
         const pose = seq.place(container, withAllAt(others, index, selves))?.get(lead.id);
         if (pose === undefined) continue;
-        targets.push({ pose, origin: centerOf(pose), meta: { index } satisfies IndexMeta });
+        targets.push({ pose, origin: seq.centerOf(pose), meta: { index } satisfies IndexMeta });
       }
       return targets;
     },
@@ -161,7 +131,7 @@ export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPo
     reflowPoses: shifted,
 
     commitDrop: (container, children, drop, target) =>
-      dropOpsFor(children, drop, shifted(container, children, drop, target), seq.labels, (a, b) => !moved(a, b)),
+      dropOpsFor(children, drop, shifted(container, children, drop, target), seq.labels),
 
     arrive(container, children, arrivals) {
       // A drag lands here after commitDrop has already arranged everyone for
@@ -172,13 +142,9 @@ export function sequenceLayout<TPose>(seq: Sequencer<TPose>): LayoutStrategy<TPo
         return arranged(container, all, resting);
       }
       const held = children.filter((c) => !arrivals.has(c.id));
-      let sequence = seq.order(container, held, held.length);
-      for (const c of children) {
-        if (!arrivals.has(c.id)) continue;
-        const index = nearestIndex(seq, container, sequence, c);
-        if (index === null) return null;
-        sequence = withAt(sequence, index, c);
-      }
+      const joining = children.filter((c) => arrivals.has(c.id));
+      const sequence = sequenceWithArrivals(seq, container, seq.order(container, held, held.length), joining);
+      if (!sequence) return null;
       const poses = seq.place(container, sequence);
       return poses && arranged(container, sequence, poses);
     },

@@ -124,6 +124,8 @@ export interface LayoutDragged<TPose> {
   /** The pose the gesture proposes (pointer-driven, pre-snap). */
   pose: TPose;
   sourceContainerId: string | null;
+  /** The dragged child's own scene node, as {@link LayoutChild.node} carries a resident child's. */
+  node?: Node<unknown, string, unknown>;
 }
 
 /** One member of a {@link LayoutDrop}: a dragged child, and the point the drag means for it. */

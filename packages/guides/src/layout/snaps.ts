@@ -32,12 +32,13 @@ export function nearestSnap<TPose>(): LayoutSnap<TPose> {
 
 /** Snap policy that picks the closest target, but only within `tolerance`
  *  world units — beyond that the drop is rejected, as is every drop under a
- *  tolerance that is negative or `NaN`. */
+ *  tolerance that is negative or `NaN`. `tolerance` is read once, here. */
 export function nearestWithin<TPose>(opts: { tolerance: number }): LayoutSnap<TPose> {
-  const tol2 = opts.tolerance * opts.tolerance;
+  const { tolerance } = opts;
+  const tol2 = tolerance * tolerance;
   return {
     pickTarget(targets, pointer) {
-      if (!(opts.tolerance >= 0)) return null;
+      if (!(tolerance >= 0)) return null;
       const got = nearestOf(targets, pointer);
       if (got === null) return null;
       return distance2(got.origin, pointer) <= tol2 ? got : null;
@@ -71,12 +72,9 @@ interface CellMeta {
 }
 
 function isCellMeta(m: unknown): m is CellMeta {
-  return (
-    typeof m === 'object' &&
-    m !== null &&
-    'cellRect' in m &&
-    typeof (m as { cellRect: unknown }).cellRect === 'object'
-  );
+  if (typeof m !== 'object' || m === null || !('cellRect' in m)) return false;
+  const { cellRect } = m as { cellRect: unknown };
+  return typeof cellRect === 'object' && cellRect !== null;
 }
 
 /**

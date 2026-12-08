@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LayoutChild, RectPose } from '@weasel-js/core';
+import { containedThenNearest } from '../snaps';
 import { quadtree } from './quadtree';
 import { dropOf } from './testing/drops';
 
@@ -78,6 +79,25 @@ describe('quadtree', () => {
     expect(got.poses.has('a')).toBe(false);
     const full = [...held, rect('d', 80, 80, 80)];
     expect(one.arrive!(container, [...full, rect('new', 0, 0, 80)], new Set(['new']))).toBeNull();
+  });
+
+  it('moves a resident to the cell it is reckoned in when an arrival comes with a resize', () => {
+    const narrowed = { id: 'C', bounds: { x: 0, y: 0, width: 80, height: 100 } };
+    const got = quadtree<P>({ maxDepth: 1 }).arrive!(narrowed, [rect('s', 5, 5, 40), rect('z', 40, 5, 40)], new Set(['z']));
+    expect(got!.poses.get('s')).toMatchObject({ x: 0, y: 5 });
+    expect(got!.poses.get('z')).toMatchObject({ x: 40, y: 5 });
+  });
+
+  it('lands a drop where its target offered, under a snap whose pick depends on what else is offered', () => {
+    const choosy = quadtree<P>({
+      maxDepth: 1,
+      snap: { pickTarget: (targets, at) => (targets.length < 2 ? null : containedThenNearest<P>().pickTarget(targets, at)) },
+    });
+    const residents = [rect('c', 0, 80, 80), rect('d', 80, 80, 80)];
+    const drop = dropOf(member('lead', { x: 0, y: 0, width: 80, height: 80 }), member('f', { x: 80, y: 0, width: 80, height: 80 }));
+    const target = choosy.getDropTargets(container, residents, drop).find((t) => t.pose.x === 0)!;
+    const landed = choosy.reflowPoses(container, residents, drop, target);
+    expect(landed.get('f')).toEqual({ x: 80, y: 0, width: 80, height: 80 });
   });
 
   it('reports the cells its children hold, for a host that draws them', () => {

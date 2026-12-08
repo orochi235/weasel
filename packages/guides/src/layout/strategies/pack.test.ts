@@ -65,6 +65,27 @@ describe('pack', () => {
     expect(layout.getDropTargets(container, full, dragged)).toEqual([]);
   });
 
+  it('fits children whose widths sum to the container width at decimal scale', () => {
+    const tight = pack<P>();
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 0.3, height: 1 } };
+    const got = tight.arrive!(box, [rect('a', 0, 0, 0.1, 1), rect('b', 0.25, 0, 0.2, 1)], new Set(['b']));
+    expect(got && xy(got.poses, ['a', 'b'])).toEqual([[0, 0], [0.1, 0]]);
+  });
+
+  it('closes the gap a departure leaves along its shelf when shelving the rest afresh would not fit', () => {
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };
+    const left = [rect('b', 40, 0, 60, 40), rect('c', 0, 40, 40, 60), rect('d', 40, 40, 60, 60)];
+    const got = pack<P>().depart!(box, left, new Set(['a']));
+    expect(xy(got.poses, ['b', 'c', 'd'])).toEqual([[0, 0], [0, 40], [40, 40]]);
+  });
+
+  it('takes a batch of arrivals that fits only when an earlier one gives up its nearest index', () => {
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 10, height: 2 } };
+    const children = [rect('A', 0, 0, 1, 1), rect('B', 1, 0, 2, 1), rect('C', 0, 0, 8, 1), rect('D', 0, 100, 9, 1)];
+    const got = pack<P>().arrive!(box, children, new Set(['C', 'D']));
+    expect(got && xy(got.poses, ['D', 'A', 'C', 'B'])).toEqual([[0, 0], [9, 0], [0, 1], [8, 1]]);
+  });
+
   it('grows the container to its content and gives the height back', () => {
     const growing = pack<P>({ gap: 5, overflow: 'grow', minHeight: 30 });
     const full = [rect('a', 10, 20, 100, 30), rect('b', 10, 55, 100, 25)];
@@ -87,6 +108,41 @@ describe('pack', () => {
     const children = [rect('a', 10, 20, 100, 30), rect('b', 10, 55, 100, 25), rect('c', 10, 85, 10, 10)];
     expect(scrolling.childPoses(container, children).get('c')).toMatchObject({ y: 85 });
     expect(scrolling.contentExtent!(container, children)).toEqual({ x: 10, y: 20, width: 100, height: 75 });
+  });
+});
+
+describe("pack's content extent", () => {
+  it('measures the poses a reject-mode container keeps when its shelves no longer fit', () => {
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 50 } };
+    const kept = [rect('a', 0, 0, 60, 40), rect('b', 60, 0, 60, 40)];
+    expect(pack<P>().contentExtent!(box, kept)).toEqual(box.bounds);
+  });
+
+  it('keeps the scroll range of a container narrowed past its children', () => {
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 50, height: 20 } };
+    const kept = [rect('a', 0, 0, 60, 20), rect('b', 0, 20, 60, 20)];
+    expect(pack<P>({ overflow: 'scroll' }).contentExtent!(box, kept)).toEqual({ ...box.bounds, height: 40 });
+  });
+});
+
+describe('pack laying out its own arrangement again', () => {
+  const twice = (bounds: P, children: LayoutChild<P>[]) => {
+    const layout = pack<P>();
+    const box = { id: 'C', bounds };
+    const once = layout.childPoses(box, children);
+    return { once, again: layout.childPoses(box, children.map((c) => ({ id: c.id, pose: once.get(c.id)! }))) };
+  };
+
+  it('keeps a zero-height child ahead of the shelf it shares a top-left with', () => {
+    const { once, again } = twice({ x: 0, y: 0, width: 10, height: 100 }, [rect('z', 0, 0, 6, 0), rect('a', 0, 1, 6, 10)]);
+    expect(xy(once, ['z', 'a'])).toEqual([[0, 0], [0, 0]]);
+    expect(again).toEqual(once);
+  });
+
+  it('keeps a zero-width child ahead of the neighbor it shares a top-left with', () => {
+    const { once, again } = twice({ x: 0, y: 0, width: 100, height: 100 }, [rect('z', 0, 0, 0, 10), rect('a', 1, 0, 50, 10)]);
+    expect(xy(once, ['z', 'a'])).toEqual([[0, 0], [0, 0]]);
+    expect(again).toEqual(once);
   });
 });
 
