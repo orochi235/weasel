@@ -41,13 +41,18 @@ function present(widget: Widget, hud: Hud | undefined): boolean {
   return hud ? onHud(hud, widget) : widget.disposed !== true;
 }
 
-/** Whether `widget`, hit on `hud`, can still hear the pointer. */
-const live = present;
+/** Whether `widget`, hit on `hud`, can still hear the pointer: present, and not hidden. */
+function live(widget: Widget, hud: Hud | undefined): boolean {
+  return !widget.hidden && present(widget, hud);
+}
 
-/** Ends a press on `widget` with an `up` at screen (`x`, `y`). Nothing for a widget no longer present. */
+/** Ends a press on `widget` with an `up` at screen (`x`, `y`), or a `cancel` once it is hidden: a hidden
+ *  widget must not activate, but its press still has to end. Nothing for a widget no longer present. */
 function endPress(widget: Widget, hud: Hud | undefined, x: number, y: number): void {
   if (!present(widget, hud)) return;
-  widget.onPointer({ type: 'up', x, y, native: null } satisfies HudPointerEvent);
+  widget.onPointer(widget.hidden
+    ? { type: 'cancel', native: null } satisfies HudPointerEvent
+    : { type: 'up', x, y, native: null } satisfies HudPointerEvent);
 }
 
 /** The affordance's widget when it can still hear the pointer; the

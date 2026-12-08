@@ -238,3 +238,29 @@ describe('the immediate actions on a widget taken away since the press', () => {
     expect(seen).toEqual([]);
   });
 });
+
+describe('a press on a widget hidden before its release', () => {
+  const deps = { view: { get: () => VIEW } };
+  const hidden = (seen: HudPointerEvent[]): Widget => ({ ...stubWidget(seen), hidden: true });
+  const affordance = (widget: Widget) => ({ kind: HUD_AFFORDANCE_KIND, payload: { widget } });
+
+  it('a click ends it with cancel, not up', () => {
+    const seen: HudPointerEvent[] = [];
+    (actionById('hud.release').invoker as { run(d: unknown, p: unknown): void })
+      .run(deps, { world: { x: 0, y: 0 }, affordance: affordance(hidden(seen)) });
+    expect(seen.map((e) => e.type)).toEqual(['cancel']);
+  });
+
+  it('a drag committing ends it with cancel, not up', () => {
+    const seen: HudPointerEvent[] = [];
+    const widget = stubWidget(seen);
+    type Handle = { onEnd?(c: InvocationCtx, reason: 'commit' | 'cancel'): void };
+    const handle = (actionById('hud.drag').invoker as { start(c: InvocationCtx): Handle }).start(ctx({
+      deps,
+      drag: { start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, delta: { x: 0, y: 0 }, affordance: affordance(widget) },
+    } as Partial<InvocationCtx>));
+    (widget as { hidden: boolean }).hidden = true;
+    handle.onEnd?.(ctx({}), 'commit');
+    expect(seen.map((e) => e.type)).toEqual(['cancel']);
+  });
+});

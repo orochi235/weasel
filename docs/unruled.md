@@ -5154,3 +5154,6 @@ Calls the lanes made without a ruling:
 - 2026-12-08 (the fixer's call): the HUD tells one gesture from another by the affordance object the dispatcher hands
   every event of a gesture (`createOpenPresses` keys each press by it), since a HUD widget event carries no pointer. A
   pointer id threaded through the dispatcher's action params was the alternative.
+- 2026-12-08 (the fixer's call): a HUD widget hidden while pressed hears `cancel` when the click or drag ends, not
+  `up`, and nothing more from the pointer meanwhile; the HUD's bindings stop claiming a hidden widget's gestures.
+  Delivering nothing at all, which would leave a press-lit widget lit when it shows again, was the alternative.
