@@ -28,12 +28,10 @@ export interface AddTrialOptions<TC = Record<string, unknown>> {
 
 /** The default config with `seed` written over it, down the tree: a seed naming
  *  one leaf of a group leaves that group's other leaves at their defaults. */
-function seedConfig<TC>(
-  instrument: Instrument,
-  defaults: TC,
-  seed: Partial<TC> | undefined,
-): TC {
-  return seed ? fillConfigDefaults(seed, defaults, unruledConfigSchema(instrument)?.group) : defaults;
+function seedConfig<TC>(instrument: Instrument, defaults: TC, seed: Partial<TC> | undefined): TC {
+  return seed
+    ? fillConfigDefaults(seed, defaults, unruledConfigSchema(instrument)?.group)
+    : defaults;
 }
 
 /** Splits a seed config into its ordinary values and the dotted paths it wrote

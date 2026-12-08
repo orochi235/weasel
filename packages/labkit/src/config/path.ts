@@ -107,7 +107,8 @@ function fillIn(
   const base = isRecord(stored) ? stored : {};
   const out: Record<string, unknown> = { ...base };
   filling.set(defaults, out);
-  const children = node !== undefined && 'children' in node ? (node.children as SchemaChildren) : undefined;
+  const children =
+    node !== undefined && 'children' in node ? (node.children as SchemaChildren) : undefined;
   for (const [key, value] of Object.entries(defaults)) {
     const child = children && childAt(children, key);
     setOwn(out, key, fillIn(ownAt(base, key), value, child, filling));

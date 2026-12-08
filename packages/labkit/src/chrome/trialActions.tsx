@@ -11,7 +11,9 @@ export const SNAPSHOT_SHORTCUT = { key: 's', mod: true } as const;
 /** What the settings panel reads: the trial's config, and the lab's values for a schema it is drawn over. */
 export function settingsConfig(ctx: TrialChromeContext): Record<string, unknown> {
   const own = ctx.config as Record<string, unknown>;
-  return ctx.configSchema.over && ctx.overValues ? withOverValues(own, ctx.overValues, ctx.configSchema.over) : own;
+  return ctx.configSchema.over && ctx.overValues
+    ? withOverValues(own, ctx.overValues, ctx.configSchema.over)
+    : own;
 }
 
 /** A number JSON cannot write, by the name a config reads back (`"Infinity"`), and a cleared value as `null`. */

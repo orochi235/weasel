@@ -15,10 +15,16 @@ describe('a group a root section names', () => {
     const resolved = resolveConfigSchema(
       f.schema({
         cards: f.group({ floor: f.number(1) }).section('View'),
-        tabs: f.group({ cap: f.number(1) }).as('panel').section('View'),
+        tabs: f
+          .group({ cap: f.number(1) })
+          .as('panel')
+          .section('View'),
       }),
     );
-    const view = groupAt(sectionTree(resolved, { cards: { floor: 1 }, tabs: { cap: 1 } }).group, 'view');
+    const view = groupAt(
+      sectionTree(resolved, { cards: { floor: 1 }, tabs: { cap: 1 } }).group,
+      'view',
+    );
     expect(groupAt(view, 'cards').as).toBe('page');
     expect(groupAt(view, 'tabs').as).toBe('panel');
   });
@@ -42,7 +48,10 @@ describe('sectionTree slugs', () => {
     const resolved = resolveConfigSchema(
       f.schema({
         on: f.boolean(true),
-        a: f.number(1).section('Hold on').showIf((c) => c.on === true),
+        a: f
+          .number(1)
+          .section('Hold on')
+          .showIf((c) => c.on === true),
         b: f.number(2).section('Hold-on'),
       }),
     );

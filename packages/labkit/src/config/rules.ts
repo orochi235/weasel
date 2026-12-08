@@ -96,5 +96,8 @@ function ruledItem(
 ): unknown {
   if (typeof item !== 'object' || item === null) return item;
   const { default: def } = item as { default?: unknown };
-  return { ...applyRules(item as LeafPatch, { key: '', path: ctx.path, default: def }, rules), default: def };
+  return {
+    ...applyRules(item as LeafPatch, { key: '', path: ctx.path, default: def }, rules),
+    default: def,
+  };
 }
