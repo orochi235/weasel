@@ -258,7 +258,7 @@ function placed(items: ReadonlyArray<DrawnSection | DrawnRow | undefined>, marks
           motif={section.motif}
           fallback={FORM_FRAMES.labeled}
           // The title dims, but no `disabled`: its scope would disable a switch row in the body. Each row disables itself.
-          title={framed.titled ? offTitle(section.name, off) : undefined}
+          title={framed.titled ? offTitle(section.name, off === true) : undefined}
           inline={framed.inline}
           level={depth === 0 ? 3 : 5}
           className={s.sectionPanel}
