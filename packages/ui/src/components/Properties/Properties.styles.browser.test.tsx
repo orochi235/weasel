@@ -82,3 +82,17 @@ test('a spanning color row takes the whole width in the default packing of a lis
     expect([row.gridColumnStart, row.gridColumnEnd]).toEqual(['1', '-1']);
   }
 });
+
+test("a stacked row's readout keeps its value's case, and an auto readout cases only the word", () => {
+  const root = mount(`
+    <label class="${s.row} ${s.rowAuto}">
+      <span class="${s.rowLabel}">Radius
+        <em class="${s.readout}"><span class="${s.readoutText} ${s.autoReadout}"><span class="${s.autoWord}" data-part="word">auto</span> · <span data-part="value">4px</span></span></em>
+      </span>
+    </label>
+    <label class="${s.row}"><span class="${s.rowLabel}">Gap <em class="${s.readout}" data-part="plain">4px</em></span></label>`);
+  const style = (part: string) => getComputedStyle(root.querySelector(`[data-part="${part}"]`)!);
+  expect(style('value').textTransform).toBe('none');
+  expect(style('plain').textTransform).toBe('none');
+  expect(style('word').textTransform).toBe('uppercase');
+});
