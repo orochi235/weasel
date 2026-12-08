@@ -6,6 +6,8 @@ import { graphemeEnds } from '@weasel-js/text';
 import { useLegendFit } from './useLegendFit';
 import { LEGEND_ICONS } from './legendIcons';
 import { getOwn } from '@weasel-js/registry';
+import { iconParts } from '@weasel-js/icons';
+import { useIconGlyph } from '@weasel-js/icons/react';
 
 const WIDE_GLYPHS = new Set(['⇥', '↵', '␣']);
 const FUNCTION_KEY = /^F([1-9]|1\d|2[0-4])$/;
@@ -77,7 +79,9 @@ export function KeyCap({ label, inverted = false, variant = 'default', className
   const fit = useLegendFit(ref, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
   const fitted = fit.scale === undefined ? style : ({ ...style, '--key-legend-scale': String(fit.scale) } as CSSProperties);
   const resolvedStyle = font ? { ...fitted, fontFamily: font } : fitted;
-  const glyph = getOwn(LEGEND_ICONS, fit.label);
+  const icon = getOwn(LEGEND_ICONS, fit.label);
+  // Hidden only once its icon can draw: with no icon table in scope the symbol prints as itself.
+  const glyph = useIconGlyph(icon && iconParts(icon)?.name) ? icon : undefined;
   return (
     <kbd
       ref={ref}

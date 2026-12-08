@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { readModuleCss } from '../../testing/readModuleCss';
+import { render } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { KeyCap } from './Keycap';
 import { KeySequence } from './Keycaps';
@@ -47,6 +48,12 @@ describe('KeyCap', () => {
     expect(kbd.hasAttribute('data-sized')).toBe(true);
     const sheet = readModuleCss(resolve(__dirname, 'Keycaps.module.css')).replace(/\/\*[\s\S]*?\*\//g, '');
     expect(/\.key\[data-sized\]\s*\{([^}]*)\}/.exec(sheet)?.[1]).toMatch(/min-width:\s*0;/);
+  });
+
+  it('prints a symbol legend as its character where no icon table can draw it', () => {
+    const kbd = render(<KeyCap label="→" />).container.querySelector('kbd')!;
+    expect(kbd.querySelector('svg')).toBeNull();
+    expect(kbd.innerHTML).toBe('→');
   });
 
   it('draws a symbol legend as an icon, keeping its character as hidden text', () => {
