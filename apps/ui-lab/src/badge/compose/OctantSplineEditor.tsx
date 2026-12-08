@@ -5,7 +5,7 @@ import {
 import { trimNumber } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
 import { type RefObject, useMemo, useRef, useState } from 'react';
-import { type SplineEditorInput, splineEditorActions } from './splineActions';
+import { type SplineEditorInput, splineEditorActions, weighable } from './splineActions';
 import type { SplineAnchor, SplineMode } from './splineAnchors';
 import {
   ANCHOR_LABEL_SIZE, anchorLabelAt, dotRadius, DOT_STROKE, maxAngle, polarPoint, sampleCurve, viewBoxOf,
@@ -80,9 +80,16 @@ function Grid({ mode }: { mode: SplineMode }) {
   );
 }
 
-function AnchorDot({ anchor, mode, pinned, active }: { anchor: SplineAnchor; mode: SplineMode; pinned: boolean; active: boolean }) {
+/** An anchor's dot, spoke and readout. One whose weight bends nothing is drawn at weight one and reads no weight. */
+function AnchorDot({ anchor, mode, pinned, weighs, active }: {
+  anchor: SplineAnchor;
+  mode: SplineMode;
+  pinned: boolean;
+  weighs: boolean;
+  active: boolean;
+}) {
   const at = polarPoint(mode, anchor.s, anchor.r);
-  const text = `(${anchor.s.toFixed(2)}, ${anchor.r.toFixed(1)}) w${anchor.w.toFixed(1)}`;
+  const text = `(${anchor.s.toFixed(2)}, ${anchor.r.toFixed(1)})${weighs ? ` w${anchor.w.toFixed(1)}` : ''}`;
   const label = anchorLabelAt(mode, at, text);
   return (
     <g>
@@ -93,7 +100,7 @@ function AnchorDot({ anchor, mode, pinned, active }: { anchor: SplineAnchor; mod
         data-active={active || undefined}
         cx={at.x}
         cy={at.y}
-        r={dotRadius(anchor.w, active)}
+        r={dotRadius(weighs ? anchor.w : 1, active)}
         strokeWidth={DOT_STROKE}
       />
       <text x={label.x} y={label.y} textAnchor={label.anchor} fontSize={ANCHOR_LABEL_SIZE} className={s.anchorLabel}>
@@ -105,12 +112,14 @@ function AnchorDot({ anchor, mode, pinned, active }: { anchor: SplineAnchor; mod
 
 /** One octant (or quadrant) of a spline base, drawn in polar form with its anchors as dots its actions edit. */
 export function OctantSplineEditor({
-  anchors, mode, evalAtS, disabled = false, onAnchorDraft, onAnchorChange, onAnchorDelete, onAnchorAdd,
+  anchors, mode, evalAtS, disabled = false, weighsEnds = true, onAnchorDraft, onAnchorChange, onAnchorDelete, onAnchorAdd,
 }: {
   anchors: SplineAnchor[];
   mode: SplineMode;
   /** Shows the curve without taking any edit to it. */
   disabled?: boolean;
+  /** Whether the curve bends by its end anchors' weights, so the ends' weights are shown and edited. */
+  weighsEnds?: boolean;
   evalAtS: (s: number) => number;
   /** An anchor as a drag passes through it. */
   onAnchorDraft: (idx: number, next: SplineAnchor) => void;
@@ -124,7 +133,7 @@ export function OctantSplineEditor({
   const [active, setActive] = useState<number | null>(null);
   const samples = sampleCurve(mode, evalAtS);
   const input = useLatest<SplineEditorInput>({
-    mode, anchors, samples, disabled, setActive,
+    mode, anchors, samples, disabled, weighsEnds, setActive,
     draft: onAnchorDraft, commit: onAnchorChange, remove: onAnchorDelete, insert: onAnchorAdd,
   });
   useAnchorTouchClaim(hostRef, svgRef, input);
@@ -153,6 +162,7 @@ export function OctantSplineEditor({
               anchor={anchor}
               mode={mode}
               pinned={idx === 0 || idx === last}
+              weighs={weighable({ anchors, weighsEnds }, idx)}
               active={active === idx}
             />
           ))}
@@ -160,7 +170,8 @@ export function OctantSplineEditor({
       </div>
       <p className={s.help}>
         <strong>Drag</strong> a dot to move it. <strong>Shift-drag</strong> locks it to the curve's normal, so it slides
-        toward or away from the curve without moving along it. <strong>Scroll</strong> over a dot to change its weight,
+        toward or away from the curve without moving along it. <strong>Scroll</strong> over{' '}
+        {weighsEnds ? 'a dot' : 'an interior dot'} to change its weight,
         which its size follows. <strong>Right-click</strong> an interior dot to delete it. <strong>Alt-click</strong> to
         insert an anchor. The end anchors (cream) stay on the cardinal and{' '}
         {mode === 'octant' ? 'diagonal axes' : 'next cardinal axis'}.

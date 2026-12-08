@@ -96,6 +96,26 @@ describe('the spline curve editor', () => {
     expect(onAnchorChange).toHaveBeenCalledWith(1, { s: 0.5, r: 30, w: 1.1 });
   });
 
+  it("leaves an end's weight alone, unread and unedited, on a curve its end weights do not bend", () => {
+    const handlers = { onAnchorDraft: vi.fn(), onAnchorChange: vi.fn(), onAnchorDelete: vi.fn(), onAnchorAdd: vi.fn() };
+    const anchors: SplineAnchor[] = [{ s: 0, r: 48, w: 2 }, ANCHORS[1]!, ANCHORS[2]!];
+    const { container } = render(
+      <OctantSplineEditor anchors={anchors} mode="octant" evalAtS={() => 30} weighsEnds={false} {...handlers} />,
+    );
+    const host = container.querySelector('svg')!.parentElement!;
+    const scroll = (s: number, r: number) => {
+      const at = polarPoint('octant', s, r);
+      host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, deltaY: -100 }));
+    };
+    act(() => scroll(0, 48));
+    expect(handlers.onAnchorChange).not.toHaveBeenCalled();
+    act(() => scroll(0.5, 30));
+    expect(handlers.onAnchorChange).toHaveBeenCalledWith(1, { s: 0.5, r: 30, w: 1.1 });
+    const readouts = [...container.querySelectorAll('text')].map((el) => el.textContent);
+    expect(readouts).toContain('(0.00, 48.0)');
+    expect(readouts).toContain('(0.50, 30.0) w1.0');
+  });
+
   it('drops what a scroll fell short of a notch once the wheel pauses', () => {
     const { host, onAnchorChange } = mount();
     const mid = polarPoint('octant', 0.5, 30);

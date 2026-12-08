@@ -7,7 +7,8 @@ import type { SplineCurve } from '../baseParams';
 import type { Params } from '../params';
 import { OctantSplineEditor } from './OctantSplineEditor';
 import {
-  anchorCount, readAnchors, splineEvaluator, splineMode, withAnchor, withAnchorCount, withInsertedAnchor, withoutAnchor,
+  anchorCount, readAnchors, splineEvaluator, splineMode, weighsEnds, withAnchor, withAnchorCount, withInsertedAnchor,
+  withoutAnchor,
 } from './splineAnchors';
 
 type RowContext = Parameters<LeafRenderer>[0];
@@ -60,6 +61,7 @@ function SplineRow({ path, value, values, setValue, drafts, disabled }: RowConte
         anchors={anchors}
         mode={mode}
         disabled={disabled}
+        weighsEnds={weighsEnds(base)}
         evalAtS={splineEvaluator(base, anchors, mode)}
         onAnchorDraft={(idx, next) => draft(withAnchor(bag, idx, next))}
         onAnchorChange={(idx, next) => write(withAnchor(bag, idx, next))}

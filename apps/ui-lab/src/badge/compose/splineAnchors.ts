@@ -138,6 +138,12 @@ export function withInsertedAnchor(bag: SplineParams, s: number, r: number): Spl
   return next;
 }
 
+/**
+ * Whether the named base bends its curve by its end anchors' weights. The B-spline does; the interpolating spline
+ * solves both ends flat, which leaves an end's weight nothing to bend.
+ */
+export const weighsEnds = (base: BadgeBase): boolean => base === 'octant-bspline';
+
 /** r(s) as the named base draws it through `anchors` in `mode`. */
 export function splineEvaluator(base: BadgeBase, anchors: SplineAnchor[], mode: SplineMode = 'octant'): (s: number) => number {
   return base === 'octant-bspline' ? octantBSplineRadius(anchors, mode) : octantSplineRadius(anchors);
