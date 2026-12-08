@@ -207,8 +207,8 @@ const STAND_INS = new WeakMap<HTMLElement, WeakMap<Element, HTMLElement>>();
  * Made on first use for each pair and the same after.
  */
 export function boundaryInFrame(boundary: Element, frame: HTMLElement): HTMLElement {
-  let byBoundary = STAND_INS.get(frame);
-  if (!byBoundary) STAND_INS.set(frame, (byBoundary = new WeakMap()));
+  const byBoundary = STAND_INS.get(frame) ?? new WeakMap<Element, HTMLElement>();
+  STAND_INS.set(frame, byBoundary);
   let standIn = byBoundary.get(boundary);
   if (standIn) return standIn;
   standIn = frame.ownerDocument.createElement('div');
