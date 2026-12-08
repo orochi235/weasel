@@ -12,16 +12,20 @@ import { isExplicitCanvasFont } from './dynamic/dynamicAtlas';
 /** Say, once per family and code point, that no tier has a glyph for it. */
 export function warnMissingGlyph(family: string, cp: number): void {
   if (!claimFallbackWarning(`missing-glyph|${family}|${cp}`)) return;
-  const ch = String.fromCodePoint(cp);
   console.warn(
-    `weasel: no glyph for U+${cp.toString(16).toUpperCase().padStart(4, '0')} ` +
-    `(${JSON.stringify(ch)}) in "${family}", and the dynamic tier could not ` +
+    `weasel: no glyph for ${codePointName(cp)} in "${family}", and the dynamic tier could not ` +
     `rasterize it — skipping the character. ` +
     (isExplicitCanvasFont(family)
       ? 'No installed font the browser matches for it has the character either.'
       : `Bake it into the atlas, or call registerCanvasFont("${family}") to serve ` +
         'missing codepoints from installed fonts.'),
   );
+}
+
+/** `U+2014 ("—")`, or what `cp` is where no character has it. */
+function codePointName(cp: number): string {
+  if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff) return `${cp}, which is not a code point,`;
+  return `U+${cp.toString(16).toUpperCase().padStart(4, '0')} (${JSON.stringify(String.fromCodePoint(cp))})`;
 }
 
 /**
