@@ -249,7 +249,7 @@ function parsePhaseAtom(raw: string, input: string): PhaseAtom {
   const channel = parts[0]!;
   const phase = parts[1]!;
   if (channel === '') {
-    throw new Error(`invalid route (empty channel before ":" in "${raw}"): ${input}`);
+    throw new Error(`invalid route (empty channel before ":" in "${raw}"; write "${phase}" for the binding's own tool): ${input}`);
   }
   if (!VALID_PHASES.has(phase)) {
     throw new Error(`invalid route (unknown phase "${phase}" in "${raw}"): ${input}`);

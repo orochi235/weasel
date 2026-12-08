@@ -49,8 +49,8 @@ comma-separated list of atoms, and the route matches when any one of them does.
 | `*:initial` | No tool is mid-gesture. |
 | `*:*` | Always. |
 
-An atom with no tool id before the colon refers to the tool that owns the
-binding. A binding that belongs to no tool has no "own tool", so `[initial]`,
+A bare phase, with no tool id and no colon (`initial`, not `:initial`), refers
+to the tool that owns the binding. A binding that belongs to no tool has no "own tool", so `[initial]`,
 `[engaged]`, and `[*]` never match for it. Write `[*:*]` for a route that
 should not depend on phase at all.
 
