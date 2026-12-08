@@ -53,3 +53,19 @@ describe.each(writes)('after writing %s over a mipmapped texture', (_, write) =>
     expect(texture.mipmapped).toBe(true);
   });
 });
+
+describe('after a patch of no texels over a mipmapped texture', () => {
+  it('both backends keep sampling every level', () => {
+    const rec = createGLRecorder();
+    const gl = new WebGLDevice(rec.gl);
+    gl.beginFrame();
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    for (const device of [gl, gpu] as GpuDevice[]) {
+      const texture = device.createTexture('rgba8', SAMPLING, image()) as GlTexture | WgpuTexture;
+      device.generateMipmaps(texture);
+      device.writeSubTexture(texture, 2, 2, 0, 3, new Uint8Array(0));
+      expect(texture.mipmapped).toBe(true);
+    }
+  });
+});

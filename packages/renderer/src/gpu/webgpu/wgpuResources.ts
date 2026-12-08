@@ -252,6 +252,7 @@ export function writeTexture(host: ResourceHost, texture: WgpuTexture, data: Gpu
 export function writeSubTexture(host: ResourceHost, texture: WgpuTexture, x: number, y: number, width: number,
   height: number, data: ArrayBufferView): void {
   checkTextureWrite(texture, texture.format, x, y, width, height, data);
+  if (width === 0 || height === 0) return;
   host.beforeWrite(texture);
   dropMips(texture);
   writeRegion(host, texture.gpu, texture.format, x, y, width, height, data);

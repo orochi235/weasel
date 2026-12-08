@@ -226,6 +226,7 @@ export function writeSubTexture(
   x: number, y: number, width: number, height: number, data: ArrayBufferView,
 ): void {
   checkTextureWrite(texture, texture.format, x, y, width, height, data);
+  if (width === 0 || height === 0) return;
   cache.withTexture(texture.handle, () => {
     resetUnpack(gl);
     if (texture.format === 'r8') {
