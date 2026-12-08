@@ -1,0 +1,315 @@
+{
+ "run": 365,
+ "area": "labkit.config.hooks",
+ "commit": "621026d0f0a27ff3169cc87ec91a04d4b5840022",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 21,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T00:27:52.259Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "621026d0f0a27ff3169cc87ec91a04d4b5840022",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/visible.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/visible.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/visible.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/visible.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/visible.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/types.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/types.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/types.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/types.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/toPrefs.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/toPrefs.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/toPrefs.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/ControlRow.tsx",
+      "packages/labkit/src/controls/CompoundRow.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/ControlRow.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/stutter.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/fromPrefs.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/useConfigSchema.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-schema/src/judge.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/prefs-schema/src/alias.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/config/path.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/protocol/schema.ts",
+      "packages/forge/src/frame/index/variants.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d0c11e403f (guided)",
+     "sha": "d0c11e403f"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed d0c11e403f (guided)",
+     "sha": "d0c11e403f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 1bb35f3733 (guided)",
+     "sha": "1bb35f3733"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed a14b4f0ea6 (guided)",
+     "sha": "a14b4f0ea6"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 383a4aa6d6 (guided)",
+     "sha": "383a4aa6d6"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 85a622e40f (guided)",
+     "sha": "85a622e40f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 85a622e40f (guided)",
+     "sha": "85a622e40f"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 85a622e40f (guided)",
+     "sha": "85a622e40f"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 85a622e40f (guided)",
+     "sha": "85a622e40f"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 09ef914196 (guided)",
+     "sha": "09ef914196"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 0a0b095d08 (guided)",
+     "sha": "0a0b095d08"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 280ff45af8 (guided)",
+     "sha": "280ff45af8"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed a14b4f0ea6 (guided)",
+     "sha": "a14b4f0ea6"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed a7cd4eebd7 (guided)",
+     "sha": "a7cd4eebd7"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 6b58fe8d96 (guided)",
+     "sha": "6b58fe8d96"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed f57273c5c9 (guided)",
+     "sha": "f57273c5c9"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed fac8426aa2 (guided)",
+     "sha": "fac8426aa2"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 49103b9525 (guided)",
+     "sha": "49103b9525"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed f4398c015c (guided)",
+     "sha": "f4398c015c"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour365-labkit.config.hooks-b1",
+   "verify": {
+    "ok": true,
+    "files": 43,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3881,
+     "total": 3881
+    },
+    "gui": true,
+    "tip": "b352215e1c262006767fa90e7cd3b2997b00d0c9"
+   },
+   "repairs": 0,
+   "costUsd": 8.922441599999999,
+   "minutes": 25.2049,
+   "guided": true
+  }
+ ]
+}

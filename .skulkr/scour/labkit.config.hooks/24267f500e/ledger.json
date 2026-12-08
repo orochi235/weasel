@@ -1,0 +1,565 @@
+{
+ "area": "labkit.config.hooks",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/config/storedDefault.ts",
+  "packages/labkit/src/config/stutter.ts",
+  "packages/labkit/src/config/toPrefs.ts",
+  "packages/labkit/src/config/types.ts",
+  "packages/labkit/src/config/useConfigSchema.ts",
+  "packages/labkit/src/config/useResolvedConfig.ts",
+  "packages/labkit/src/config/visible.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0067528,
+   "minutes": 0.07625,
+   "at": "2026-12-05T22:08:42.547Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.31652640000000004,
+   "minutes": 1.83035,
+   "at": "2026-12-05T22:10:33.479Z",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.33434839999999993,
+   "minutes": 2.213016666666667,
+   "at": "2026-12-05T22:12:46.541Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4248952,
+   "minutes": 2.3148333333333335,
+   "at": "2026-12-05T22:15:05.730Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3913924,
+   "minutes": 2.6713666666666667,
+   "at": "2026-12-05T22:17:46.295Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A shared prefix can replace a distinct checkbox label with its section heading",
+   "where": "packages/labkit/src/config/stutter.ts:17 (stutters)",
+   "severity": "medium",
+   "scenario": "A section titled Art begins with an Article checkbox → the prefix match lifts the checkbox and renames it Art, although Article identifies a distinct setting that should retain its own row and name.",
+   "size": "function",
+   "cause": "unrestricted prefix matching",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Exported groups put encoded option labels in stored defaults",
+   "where": "packages/labkit/src/config/toPrefs.ts:59 (defaultsOf)",
+   "severity": "medium",
+   "scenario": "Export a group containing a boolean encoded as \"open\" and \"closed\" with an unset default of false → the exported object default stores false at the child key, although the child expects its encoded storage representation and an absent key is what reads as the default.",
+   "size": "line",
+   "cause": "group defaults use the displayed default of encoded children",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Exporting and reimporting a config drops its external condition schema",
+   "where": "packages/labkit/src/config/toPrefs.ts:145 (prefsFromConfig)",
+   "severity": "medium",
+   "scenario": "Export a schema declared over a preferences schema with a row shown only when the external view.grid setting is true, then reimport it via f.prefs and resolve it → the external schema is gone and condition validation rejects view.grid.",
+   "fix": [
+    "packages/labkit/src/config/fromPrefs.ts",
+    "packages/prefs-editor"
+   ],
+   "size": "design",
+   "cause": "conversion loses the external schema reference",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "ConfigPath omits writable children of optional records",
+   "where": "packages/labkit/src/config/types.ts:336 (ConfigPath)",
+   "severity": "medium",
+   "scenario": "An instrument config has an optional grid record with a size field → setConfig('grid.size', 20) is rejected by TypeScript even when grid is present, though runtime path writes support that field.",
+   "size": "function",
+   "cause": "mixed branching results fail the extends-true test",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "ValueAtPath loses the type of optional and variant-specific fields",
+   "where": "packages/labkit/src/config/types.ts:342 (ValueAtPath)",
+   "severity": "medium",
+   "scenario": "Ask for ValueAtPath<{grid?: {size: number}}, 'grid.size'> → the type is unknown because size is not a key of the whole union with undefined, so it gives no numeric type information about the existing field.",
+   "size": "function",
+   "cause": "path lookup checks common keys of an undistributed union",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Visibility helpers ignore the external schema carried by the resolved config",
+   "where": "packages/labkit/src/config/visible.ts:105 (isRowVisible), packages/labkit/src/config/visible.ts:122 (isRowEnabled), packages/labkit/src/config/visible.ts:163 (conditionedLeaf)",
+   "severity": "medium",
+   "scenario": "Resolve a schema declared over a preferences group whose grid setting defaults to true, then call isRowVisible(resolved, 'angle', {angle: 0}) for a row conditioned on grid → the helper hides Angle because it reads undefined, while ControlPanel with the same schema and values shows Angle by using the external default.",
+   "size": "function",
+   "cause": "the optional override never falls back to resolved.over",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Aliases skip function conditions on intermediate aliases",
+   "where": "packages/labkit/src/config/visible.ts:85 (statusAt)",
+   "severity": "medium",
+   "scenario": "A local alias Shortcut points to Basic, which is also an alias and has .enableIf(() => false). Basic is disabled, but Shortcut can still edit the final setting because the data status follows the target to the end and the function pass checks only Shortcut and the final setting.",
+   "fix": [
+    "packages/prefs-schema/src/alias.ts"
+   ],
+   "size": "function",
+   "cause": "intermediate alias paths disappear before predicates are evaluated",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Aliased external actions cannot show their pressed state",
+   "where": "packages/labkit/src/config/visible.ts:142 (isRowActive)",
+   "severity": "medium",
+   "scenario": "Alias an action in the external schema whose activeIf currently holds → ControlRow renders the target at its external path, but isRowActive looks for an action only in the local schema and reports false, so an active action looks unpressed.",
+   "fix": [
+    "packages/labkit/src/controls/ControlRow.tsx"
+   ],
+   "size": "function",
+   "cause": "active lookup uses the local schema for an external target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An externally aliased dialog keeps judging its fields against the saved value",
+   "where": "packages/labkit/src/config/visible.ts:35 (aliasTargetsOf)",
+   "severity": "medium",
+   "scenario": "Open an alias to an external object whose Details field is shown when its Mode field is Advanced. Change Mode to Advanced inside the dialog → Details stays absent until Done and reopen. ControlRow passes a target already conditioned against saved values, and the dialog reuses that target and its reader when the draft changes.",
+   "fix": [
+    "packages/labkit/src/controls/ControlRow.tsx",
+    "packages/labkit/src/controls/CompoundRow.tsx"
+   ],
+   "size": "function",
+   "cause": "external alias conditions capture the pre-dialog config",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A compound dialog can hide a field even though its controlling switch appears on",
+   "where": "packages/labkit/src/config/visible.ts:59 (readerOver)",
+   "severity": "medium",
+   "scenario": "An imported object setting defaults to {}, its Enabled child defaults to true, and its Details child is shown when object.enabled is true. Open its dialog → Enabled appears on because the object control supplies the child default, but Details is absent because the condition reads the missing stored key as undefined.",
+   "size": "function",
+   "cause": "local conditions read raw nested keys without the compound control's fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A numeric section title moves the section ahead of earlier rows on export",
+   "where": "packages/labkit/src/config/toPrefs.ts:16 (claimSlug)",
+   "severity": "low",
+   "scenario": "Export a schema with a standalone Name row followed by a row in section \"2026\" → the section gets the integer key \"2026\", which enumerates ahead of Name in the exported schema. The editor and a subsequent f.prefs import therefore put it first.",
+   "size": "line",
+   "cause": "numeric slugs become integer-index object keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Conditions on unset encoded external settings decode a display default as stored data.",
+   "where": "packages/labkit/src/config/visible.ts:57 (readerOver)",
+   "severity": "medium",
+   "scenario": "An external switch has display default true and an encoding that reads absent storage or the string `'on'` as true. With no stored key, an Angle row testing the switch for true is hidden, although the external control reads as on. prefReader supplies the display default true, then prefJudge passes that boolean through the decoder as though it were stored. The alias target judge at line 35 has the same problem for conditions inside the external schema.",
+   "fix": [
+    "packages/prefs-schema/src/judge.ts"
+   ],
+   "size": "function",
+   "cause": "fills encoded storage with a decoded default before judging",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Numeric schema keys cannot be addressed through the typed instrument writer.",
+   "where": "packages/labkit/src/config/types.ts:336 (ConfigPath)",
+   "severity": "low",
+   "scenario": "Build `f.schema({ 0: f.number(1) })`. Resolution and the controls use the string path `'0'`, but `ConfigPath<ConfigOf<typeof schema>>` is never because TypeScript infers a numeric key and the path type intersects it with string. The instrument's typed setConfig cannot write the setting. ValueAtPath has the related string-to-numeric key mismatch.",
+   "size": "function",
+   "cause": "path types discard numeric property keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Replacing an instrument's config leaves its resolved controls stale.",
+   "where": "packages/labkit/src/config/useConfigSchema.ts:32 (useConfigSchema)",
+   "severity": "low",
+   "scenario": "Keep the same instrument instance, assign a replacement to its writable `config` property, and rerender under the same lab rules. The hook returns the old resolved controls because the instrument and rules identities did not change, even though the schema it reads changed.",
+   "size": "line",
+   "cause": "memo tracks the instrument identity instead of its schema",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A hidden object field can appear visible when nested under a section.",
+   "where": "packages/labkit/src/config/visible.ts:112 (isRowVisible)",
+   "severity": "low",
+   "scenario": "Import a PrefObject with an Advanced section containing a field `grid` marked hidden. Query the field's real dotted path `style.grid` with showHidden false. The data-condition walk reaches the field through the section, but the static check uses schemaNodeAt, which only looks for a direct child keyed grid. With no showIf, the helper reports true even though the field is marked hidden.",
+   "fix": [
+    "packages/labkit/src/config/path.ts"
+   ],
+   "size": "function",
+   "cause": "static visibility lookup does not traverse pathless sections",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Conditions cannot read entries from local lists.",
+   "where": "packages/labkit/src/config/visible.ts:59 (readerOver), packages/labkit/src/config/visible.ts:35 (aliasTargetsOf)",
+   "severity": "medium",
+   "scenario": "A row has `showIf({ path: 'levels.0', above: 3 })` and the local config holds `{ levels: [5] }` for a numeric list. Schema validation accepts the path and the predicate should hold. The condition reader stops at the array and passes undefined to the numeric test. A local alias of the row uses the same plain-record reader.",
+   "size": "function",
+   "cause": "condition reads use the config branch walker for compound values",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Group-relative action conditions read a setting at the root.",
+   "where": "packages/labkit/src/config/visible.ts:142 (isRowActive)",
+   "severity": "medium",
+   "scenario": "Supply a resolved group to the panel with an action inside `tools` whose `activeIf` is `{ from: 'group', path: 'armed' }` and whose sibling `armed` is true. The pressed-state reader takes the condition from the unnormalized leaf and reads root `armed`. With no root `armed`, the button stays unpressed while `tools.armed` is true.",
+   "size": "line",
+   "cause": "active condition bypasses group-relative path resolution",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The schema walk and the panel evaluate group-relative visibility differently.",
+   "where": "packages/labkit/src/config/visible.ts:204 (isConfigNodeShown)",
+   "severity": "medium",
+   "scenario": "A nested row declares `showIf({ from: 'group', path: 'armed' })` and its sibling `armed` is true. The panel resolves the test to the sibling's full path, while Forge's schema walk calls `isConfigNodeShown` with the raw annotation. With no root `armed`, Forge reports the row hidden even though the panel draws it.",
+   "fix": [
+    "packages/forge/src/protocol/schema.ts",
+    "packages/forge/src/frame/index/variants.ts"
+   ],
+   "size": "function",
+   "cause": "the schema-walk helper judges unresolved annotations without the node path",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A typed nested write can replace a Date with a plain object.",
+   "where": "packages/labkit/src/config/types.ts:319 (Branching), packages/labkit/src/config/types.ts:336 (ConfigPath)",
+   "severity": "medium",
+   "scenario": "An instrument declares `when: f.custom('date', new Date())`. The public path and value types accept `setConfig('when.getTime', () => 0)`. The write helper treats the Date as an atomic value and replaces it with a plain object containing only getTime, so subsequent calls such as `config.when.toISOString()` throw. A Date's members should be excluded from writable config paths.",
+   "size": "design",
+   "cause": "any non-array object is typed as a writable config branch",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Exporting a group changes the base used to resolve its group-relative conditions.",
+   "where": "packages/labkit/src/config/toPrefs.ts:65 (groupOf)",
+   "severity": "medium",
+   "scenario": "Put `enabled` and a row with `.showIf({ from: 'group', path: 'enabled' })` under `grid: f.group(...)`. The original condition reads `grid.enabled`. Export wraps the group in an object leaf and leaves the relative condition intact. When `f.prefs` normalizes the exported PrefSection before rebuilding groups, it resolves that reference to root `enabled`. The imported schema throws if that path is missing, or follows the wrong switch if it exists.",
+   "size": "function",
+   "cause": "relative conditions copied after changing their schema context",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A compound dialog draft can make an independently hidden field visible.",
+   "where": "packages/labkit/src/config/visible.ts:177 (conditionedLeaf)",
+   "severity": "medium",
+   "scenario": "Open a compound dialog for an object whose row is shown while `options.on` is true. Its object also has an advanced field hidden by a separate false condition. Turn `on` off inside the dialog. The condition walk sees the draft and drops the whole object, so the fallback returns the original leaf with all fields, including the independently hidden advanced field. The panel still shows the dialog because its row reads the saved config. Conditions inside the open dialog should keep applying as its draft changes.",
+   "size": "function",
+   "cause": "unconditioned fallback when the draft hides the outer row",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.config",
+ "carried": {
+  "area": "labkit.config",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1684284,
+    "minutes": 0.14845,
+    "at": "2026-11-26T05:09:28.275Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 844,
+ "firstArea": "labkit.config_4"
+}
