@@ -95,6 +95,14 @@ describe('PatternPicker rotation', () => {
     expect(next.transform).toEqual(transform);
   });
 
+  it('keeps the tile in use as it is when its pressed swatch is clicked', () => {
+    const onChange = vi.fn();
+    const value: PatternFill = { ...seedPattern('chunks', '#123456'), bg: '#ffffff', density: 0.7 };
+    render(<PatternPicker value={value} color="#123456" onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'chunks' }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('keeps the coordinate units and origin across a tile pick and an image upload', async () => {
     const onChange = vi.fn();
     const value: PatternFill = { ...seedPattern('hatch', '#123456'), units: 'world', origin: { x: 5, y: -3 } };

@@ -151,6 +151,8 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
 
   const pick = (kind: TileKind): void => {
     reading.drop();
+    // The tile in use is kept as it is: a fresh seed would drop its own design.
+    if (tile?.kind === kind) return;
     onChange(carried(seedPattern(kind, color, size), value));
   };
 
