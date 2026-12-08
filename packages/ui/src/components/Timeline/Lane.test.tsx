@@ -492,7 +492,7 @@ describe('Lane in graph mode', () => {
     const onKeysInput = vi.fn();
     const onKeysChange = vi.fn();
     render(<Lane {...base} mode="graph" row={laneOf(sampled)} onKeysInput={onKeysInput} onKeysChange={onKeysChange} />);
-    fireEvent.pointerDown(graphKeys()[1], { clientX: 250, clientY: 0, button: 0 });
+    fireEvent.pointerDown(graphKeys()[1], { clientX: 250, clientY: 1.6, button: 0 });
     fireEvent.pointerMove(document, { clientX: 200, clientY: 10 });
     expect(onKeysInput).toHaveBeenCalledTimes(1);
     fireEvent.pointerUp(document, { clientX: 200, clientY: 10 });
