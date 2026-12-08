@@ -2,8 +2,8 @@ import { composedParentOf, isElement, isHtmlElementNamed } from './domNode';
 
 /** Elements that handle their own press and keys. */
 export const CONTROL_SELECTOR = [
-  'button', 'input', 'select', 'textarea', 'a[href]', 'summary', '[contenteditable=""]', '[contenteditable="true"]',
-  '[contenteditable="plaintext-only"]',
+  'button', 'input', 'select', 'textarea', 'a[href]', 'summary', '[contenteditable=""]', '[contenteditable="true" i]',
+  '[contenteditable="plaintext-only" i]',
   '[role="button"]', '[role="checkbox"]', '[role="switch"]', '[role="radio"]', '[role="link"]',
   '[role="menuitem"]', '[role="menuitemcheckbox"]', '[role="menuitemradio"]', '[role="tab"]', '[role="option"]',
   '[role="combobox"]', '[role="searchbox"]', '[role="slider"]', '[role="spinbutton"]', '[role="textbox"]',

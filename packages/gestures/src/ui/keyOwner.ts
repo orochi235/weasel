@@ -25,7 +25,7 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   if (isHtmlElementNamed(el, 'textarea')) return true;
   if (isInputElement(el)) return TEXT_INPUT_TYPES.has(el.type);
   if ((el as HTMLElement).isContentEditable) return true;
-  const ce = el.getAttribute('contenteditable');
+  const ce = el.getAttribute('contenteditable')?.toLowerCase();
   return ce === 'true' || ce === '' || ce === 'plaintext-only';
 }
 
