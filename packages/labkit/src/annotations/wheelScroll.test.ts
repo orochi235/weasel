@@ -45,6 +45,15 @@ it('converts lines to pixels, and turns shift+vertical into sideways', () => {
   expect(scroll.scrollLeft).toBe(10);
 });
 
+it('scrolls a right-to-left scroller left from its start, and not right past it', () => {
+  const { target, scroll, box } = setup();
+  scroll.style.direction = 'rtl';
+  document.elementsFromPoint = () => [box, scroll];
+  expect(scrollUnder(new WheelEvent('wheel', { deltaX: 10 }), box, target)).toBe(false);
+  expect(scrollUnder(new WheelEvent('wheel', { deltaX: -30 }), box, target)).toBe(true);
+  expect(scroll.scrollLeft).toBe(-30);
+});
+
 it('leaves a scroller at its end alone and reports nothing scrolled', () => {
   const { target, scroll, box } = setup();
   document.elementsFromPoint = () => [box, scroll];
