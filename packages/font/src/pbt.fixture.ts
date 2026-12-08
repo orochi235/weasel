@@ -72,18 +72,25 @@ export function mutations(maxLength = 6): fc.Arbitrary<Mutation[]> {
   return fc.array(mutation, { minLength: 1, maxLength });
 }
 
-/** `bytes` with `edits` applied to the region `[from, to)`; a word edit writes 2 or 4 bytes as its value needs. */
+/**
+ * `bytes` with `edits` applied to the region `[from, to)`; a word edit writes 2 or 4 bytes as its value needs. An
+ * overwrite stays inside the region, so a table-targeted property damages only its table: a zeroed run is cut at the
+ * region's end, and a word with no room for its width there is skipped. Truncation cuts the file.
+ */
 export function mutate(bytes: ArrayBuffer, edits: readonly Mutation[], from = 0, to = bytes.byteLength): ArrayBuffer {
   let out = bytes.slice(0);
   for (const e of edits) {
     const at = from + Math.floor(e.at * (to - from));
-    if (at >= out.byteLength) continue;
+    const end = Math.min(to, out.byteLength);
+    if (at >= end) continue;
     const view = new DataView(out);
     if (e.kind === 'flip') view.setUint8(at, e.byte);
     else if (e.kind === 'word') {
-      if (e.value > 0xffff && at + 4 <= out.byteLength) view.setUint32(at, e.value);
-      else if (at + 2 <= out.byteLength) view.setUint16(at, e.value & 0xffff);
-    } else if (e.kind === 'zero') new Uint8Array(out, at, Math.min(e.length, out.byteLength - at)).fill(0);
+      const width = e.value > 0xffff ? 4 : 2;
+      if (at + width > end) continue;
+      if (width === 4) view.setUint32(at, e.value);
+      else view.setUint16(at, e.value);
+    } else if (e.kind === 'zero') new Uint8Array(out, at, Math.min(e.length, end - at)).fill(0);
     else out = out.slice(0, at);
   }
   return out;
