@@ -34,7 +34,9 @@ async function texelAt(texture: WgpuTexture, level: number): Promise<number[]> {
 }
 
 function expectNear(got: number[], want: number[]): void {
-  got.forEach((channel, i) => expect(Math.abs(channel - want[i]), `[${got}], wanted [${want}]`).toBeLessThanOrEqual(1));
+  got.forEach((channel, i) => {
+    expect(Math.abs(channel - want[i]), `[${got}], wanted [${want}]`).toBeLessThanOrEqual(1);
+  });
 }
 
 describe('WebGPU mipmaps of an odd-sized texture', () => {

@@ -98,7 +98,9 @@ describe('pathFill drawn with reflected uniforms', () => {
       })),
     });
     pass.setPipeline(pipeline);
-    identityNdcGroups(device, pipeline, [bind]).forEach((g, i) => pass.setBindGroup(i, g));
+    identityNdcGroups(device, pipeline, [bind]).forEach((g, i) => {
+      pass.setBindGroup(i, g);
+    });
     pass.setVertexBuffer(0, vbo);
     pass.draw(6);
     pass.end();

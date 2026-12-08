@@ -214,7 +214,10 @@ describe('WebGPU renderers built and freed on one shared device', () => {
     const real = fake.device.lost;
     const counted = { reactions: 0 };
     Object.defineProperty(fake.device, 'lost', {
-      value: { then: (ok?: () => unknown, no?: () => unknown) => { counted.reactions++; return real.then(ok, no); } },
+      value: new Proxy(real, {
+        get: (promise, key) => (key !== 'then' ? Reflect.get(promise, key)
+          : (ok?: () => unknown, no?: () => unknown) => { counted.reactions++; return promise.then(ok, no); }),
+      }),
     });
     return { fake, counted };
   }
