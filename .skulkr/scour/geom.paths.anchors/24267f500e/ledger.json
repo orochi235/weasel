@@ -1,0 +1,685 @@
+{
+ "area": "geom.paths.anchors",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/paths/anchorBrush.ts",
+  "packages/geom/src/paths/anchorEdits.ts",
+  "packages/geom/src/paths/anchorFields.ts",
+  "packages/geom/src/paths/anchorOrigins.ts",
+  "packages/geom/src/paths/anchorSelection.ts",
+  "packages/geom/src/paths/anchorSymmetry.ts",
+  "packages/geom/src/paths/anchorValues.ts",
+  "packages/geom/src/paths/anchors.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.015125600000000001,
+   "minutes": 0.14461666666666667,
+   "at": "2026-12-05T21:09:36.068Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.272924,
+   "minutes": 2.207683333333333,
+   "at": "2026-12-05T21:11:50.016Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2060036,
+   "minutes": 1.8609166666666668,
+   "at": "2026-12-05T21:13:42.851Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2604412,
+   "minutes": 2.462266666666667,
+   "at": "2026-12-05T21:16:10.886Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.308528,
+   "minutes": 2.2233833333333335,
+   "at": "2026-12-05T21:18:24.571Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A closed curve with one anchor cannot be picked or split because closing-segment lookup requires at least two anchors.",
+   "where": "packages/geom/src/paths/anchors.ts (foldClosingCurve, anchorsToPath, segmentEnds)",
+   "severity": "medium",
+   "scenario": "A cubic that returns to its start before closing decodes to one anchor with two handles and re-encodes as a curved loop. nearestSegmentT skips the visible loop, and insertAnchorOnSegment rejects it.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts"
+   ],
+   "cause": "Closing-segment lookup requires at least two anchors.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "line"
+  },
+  {
+   "id": "D2",
+   "claim": "A nearer endpoint can hide an eligible segment under the pointer.",
+   "where": "packages/geom/src/paths/anchorEdits.ts:218 (segmentAt)",
+   "severity": "medium",
+   "scenario": "With tolerance 5, put an open line from (0,0) to (20,0) and a second from (-20,8.5) to (20,8.5). At (4,4), the pointer is more than 5 pixels from every anchor. The first segment's projection wins at distance 4 and is then rejected for being 4 pixels from its endpoint. The second line is 4.5 pixels away and its projected point is clear of both endpoints, but the function returns null.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint exclusion after single-winner search",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Re-entering a handle's length can resize its opposite handle.",
+   "where": "packages/geom/src/paths/anchorFields.ts:121 (handleTarget)",
+   "severity": "medium",
+   "scenario": "On an anchor at (0,0) with in-handle (0,6) and out-handle (0,-3), enter the displayed out length of 3 (or apply a length offset of 0). The trigonometric reconstruction adds a tiny nonzero x component, so the exact comparison treats it as a move and mirrors the in-handle to roughly (0,3). An unchanged field should leave both handles alone.",
+   "size": "function",
+   "cause": "no-op values reconstructed through trigonometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A symmetric position field reports a change when the anchor stays put.",
+   "where": "packages/geom/src/paths/anchorFields.ts:85 (writeAnchorField)",
+   "severity": "medium",
+   "scenario": "Type x=5 on an anchor at (0,0) fixed by the reflection x→−x. The projected delta is (0,0), but translateAnchorBy returns true merely because the anchor exists and the field write reports a move. An edit callback using this result commits an unchanged path.",
+   "fix": [
+    "packages/geom/src/paths/anchorSymmetry.ts"
+   ],
+   "size": "line",
+   "cause": "projected zero delta counted as a change",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Cutting at a coincident anchor carries values from the wrong subpath.",
+   "where": "packages/geom/src/paths/anchorOrigins.ts:170 (editAnchorSetTracked)",
+   "severity": "medium",
+   "scenario": "Make two closed triangles sharing only their (0,0) vertex and assign that vertex weight 0.2 on the first triangle and 0.8 on the second. Cut the second triangle at its shared vertex with openSubpathAt. Both cut endpoints are new objects and the position map resolves both to the first triangle, so both receive 0.2 instead of 0.8.",
+   "fix": [
+    "packages/geom/src/paths/anchorEdits.ts",
+    "packages/geom/src/paths/pathStructure.ts"
+   ],
+   "size": "design",
+   "cause": "source identity lost at cut and recovered by position alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An implicit first anchor aliases the first stored point.",
+   "where": "packages/geom/src/paths/anchorOrigins.ts:49 (heldBy)",
+   "severity": "medium",
+   "scenario": "A command stream starting with L(10,0) has an implicit start at (0,0). The indexed decode returns point index 0 for both anchors even though only the endpoint is stored. Editing and re-encoding gives the new explicit M the endpoint's point values. For constraint remapping, anchorsBefore also maps both anchors back to the old endpoint, so a constraint on that endpoint can follow the start.",
+   "fix": [
+    "packages/geom/src/constraints/pathConstraints.ts"
+   ],
+   "size": "design",
+   "cause": "pre-command pen initialized to a valid point index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Reversing a closed two-anchor curve loses the reversal marker.",
+   "where": "packages/geom/src/paths/anchorOrigins.ts:126 (runsBackward)",
+   "severity": "medium",
+   "scenario": "Reverse a closed oval drawn with two cubic arcs between its left and right anchors using reverseAnchors inside editAnchorSetTracked. For two closed anchors, the old successor and predecessor are the same anchor, so the forward test always wins. Both point origins lack reversed even though the incoming and outgoing handles traded places.",
+   "size": "design",
+   "cause": "traversal direction inferred from ambiguous endpoint adjacency",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/pathStructure.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Shrinking a fully selected one-anchor closed loop clears it.",
+   "where": "packages/geom/src/paths/anchorSelection.ts:31 (neighbors)",
+   "severity": "low",
+   "scenario": "M(0,0) C(20,0,0,20,0,0) Z decodes to one closed anchor. Shrinking selection [0] returns [] because the helper treats both neighbors as missing. The entire closed loop is selected and has no edge, so [0] should survive.",
+   "size": "line",
+   "cause": "closed singleton treated as having open ends",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A reflected pair of subpaths is rejected when they share an anchor.",
+   "where": "packages/geom/src/paths/anchorSymmetry.ts:65 (anchorSymmetry)",
+   "severity": "medium",
+   "scenario": "Reflect about x=0 two open polylines [(-10,0),(0,0),(-10,10)] and [(10,0),(0,0),(10,10)]. Each entire polyline maps onto the other. The first (0,0) is paired with itself because it is encountered first, and segment validation then rejects the transform without trying the other coincident anchor.",
+   "size": "design",
+   "cause": "greedy pairing commits before checking connectivity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Coincident handles can be assigned the wrong sides by a reflection.",
+   "where": "packages/geom/src/paths/anchorSymmetry.ts:46 (landing)",
+   "severity": "medium",
+   "scenario": "Reflect the open polyline with anchors (-10,0), (0,0), (10,0) and both handles of the middle anchor at (0,0). Segment validation accepts the reversed mapping, but landing records the middle anchor as side-preserving because both sides have the same coordinate. Dragging its outgoing handle to (3,2) projects it to (0,2) and leaves the incoming handle at (0,0). The reflected incoming handle should instead follow to (-3,2).",
+   "size": "design",
+   "cause": "handle-side pairing chosen independently of segment direction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Bending a two-arc oval updates the wrong arc under reflection.",
+   "where": "packages/geom/src/paths/anchorSymmetry.ts:266 (bendSegmentSymmetric)",
+   "severity": "medium",
+   "scenario": "Take a closed two-anchor oval with endpoints (-10,0) and (10,0), upper cubic controls at y=6 and lower controls at y=-6. Reflection about y=0 fixes both endpoints and swaps the arcs. Bending the upper arc away from the axis at t=0.5 should bend the lower one by the reflected amount. Endpoint successor order matches in both directions, so the code averages the upper handles with their own reflected positions and leaves the lower handles untouched.",
+   "size": "function",
+   "cause": "segment direction inferred from endpoint order alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Typing a position can move a selected partner off the value it already has.",
+   "where": "packages/geom/src/paths/anchorFields.ts:82 (writeAnchorField)",
+   "severity": "medium",
+   "scenario": "Select both x-mirrored anchors at (-10,0) and (10,0) and type x=10. The right anchor already has that value, so it is omitted from deltas. The symmetric update treats it as an unselected image and moves it to x=-10, swapping the positions instead of setting both selected anchors to x=10 as the direct-selection precedence requires.",
+   "size": "function",
+   "cause": "zero-offset selected anchors omitted from explicit targets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A symmetric handle field edit depends on selection iteration order.",
+   "where": "packages/geom/src/paths/anchorFields.ts:100 (writeAnchorField)",
+   "severity": "medium",
+   "scenario": "Reflect two open vertical cubic segments at x=-10 and x=10 across x=0, with both segments oriented bottom to top and each first anchor's outgoing handle at the same x as its anchor. Select both first anchors and offset outX by 2. Writing in left-then-right order gives handle x coordinates (-12,12); reversing the selection iteration order gives (-8,8). Each write overwrites the previous source through its reflection even though both targets were explicitly selected.",
+   "fix": [
+    "packages/geom/src/paths/anchorSymmetry.ts"
+   ],
+   "size": "design",
+   "cause": "overlapping handle updates applied sequentially",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A path with asymmetric corner cuts is accepted as symmetric.",
+   "where": "packages/geom/src/paths/anchorSymmetry.ts:42 (landing)",
+   "severity": "medium",
+   "scenario": "Give a square a nonzero rounded corner at its upper left and leave its upper right sharp. With reflection across its vertical center, all raw anchor positions and handles match and the transform is accepted. The resolved outline does not match its reflection, so edits are mirrored even though the path is not its own image.",
+   "size": "function",
+   "cause": "pairing ignores corner geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A press on a segment is rejected when it is outside the anchor hit radius.",
+   "where": "packages/geom/src/paths/anchorEdits.ts:224 (segmentAt)",
+   "severity": "medium",
+   "scenario": "Press at (4,4) beside a line from (0,0) to (30,0) with tolerance 5. The press is 4 pixels from the line and about 5.66 pixels from its nearest anchor, but the function rejects it because the projected point (4,0) is 4 pixels from the anchor. The press should hit the segment since it falls outside both anchor hit radii.",
+   "size": "line",
+   "cause": "endpoint exclusion measures from the projection instead of the press",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Editing a closed curve overwrites the value at its closing endpoint.",
+   "where": "packages/geom/src/paths/anchorValues.ts:37 (anchorOriginsOf)",
+   "severity": "medium",
+   "scenario": "Assign different per-anchor colors to the M and the final C ending at that same point, using the separate entries counted by countPathAnchors. Translate an unrelated anchor and remap the colors. The final C still exists but its origin now points to M, so the closing segment loses its previous endpoint color.",
+   "fix": [
+    "packages/geom/src/paths/anchorOrigins.ts"
+   ],
+   "size": "design",
+   "cause": "provenance conflates the two seam commands",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Deleting an open endpoint leaves a handle on the removed segment.",
+   "where": "packages/geom/src/paths/anchorEdits.ts:280 (deleteAnchorsAt)",
+   "severity": "medium",
+   "scenario": "Decode an open two-cubic path with three anchors, then delete the first anchor. Reading fields for the new first anchor still exposes its incoming control from the removed cubic. Writing that field reports success, but serializing the set drops the edit because an open path has no incoming segment at its first anchor.",
+   "size": "function",
+   "cause": "endpoint deletion leaves detached controls in the anchor model",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Growing a selection preserves fractional anchor indices.",
+   "where": "packages/geom/src/paths/anchorSelection.ts:49 (growAnchorSelection)",
+   "severity": "low",
+   "scenario": "On a two-anchor path, grow the selection [0.5]. The result still contains 0.5 even though no anchor has that index and anchorAt rejects it.",
+   "size": "line",
+   "cause": "range-only index validation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A fractional anchor index is accepted and splice truncates it, deleting a real anchor the caller did not identify",
+   "where": "packages/geom/src/paths/anchorEdits.ts:51",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Symmetry detection pairs anchor coordinates and handles without checking adjacency or endpoints, so it accepts a path whose edges are asymmetric",
+   "where": "packages/geom/src/paths/anchorSymmetry.ts:49",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "writeAnchorField under syms applies a `by` handle entry twice when an anchor and its mirror image are both selected",
+   "where": "packages/geom/src/paths/anchorFields.ts:93 (writeAnchorField)",
+   "severity": "medium",
+   "scenario": "a path with 180° rotational symmetry. Anchors A and B are partners under it, and both are selected. Type `outLength` `{ by: 5 }` with `syms` set. A's out handle goes L → L+5, and `moveHandleSymmetric` also writes B's out handle to L+5 as A's image. The loop then reaches B, reads its already-moved handle (L+5) and adds 5 again, giving L+10, and that image is written back onto A. Both handles end at L+10 when they should be at L+5. `inAngle`/`outAngle` with `by` drift the same way. The x/y branch avoids this: it collects deltas first, and `translateEachSymmetric` moves \"an anchor that is itself in `deltas` as asked, not as another's image\". The handle branch has no such guard.",
+   "fix": [
+    "packages/geom/src/paths/anchorFields.ts",
+    "packages/geom/src/paths/anchorSymmetry.ts"
+   ],
+   "size": "function",
+   "cause": "handle targets are computed one anchor at a time, each after the previous anchor's symmetric images have already landed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "bendSegmentSymmetric throws when a grip names a subpath past the end, where bendSegment returns false",
+   "where": "packages/geom/src/paths/anchorSymmetry.ts:213 (flatOf, via bendSegmentSymmetric)",
+   "severity": "low",
+   "scenario": "`bendSegmentSymmetric(set, { sub: set.anchors.length, segIdx: 0, t: .5 }, dx, dy, syms)` with non-empty `syms` (a grip kept from before a subpath was deleted) → `flatOf` reads `set.anchors[k].length` for an undefined `k` and throws TypeError; with `syms = []` the same call returns false via `bendSegment`/`segmentEnds`. `flatOf` duplicates `flatAnchorIndex` in anchorEdits, which returns -1 for this case.",
+   "fix": [
+    "packages/geom/src/paths/anchorSymmetry.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate flat-index helper without range check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D9",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "anchorsToPath re-encodes far-moved anchors in float32 when `like` has no origin, losing precision",
+   "where": "packages/geom/src/paths/anchors.ts:178 (anchorsToPath)",
+   "severity": "low",
+   "scenario": "`editAnchorSet` on a path near 0 (no origin), with an edit that moves anchors far out, for example `translateAnchorBy` by 1e7. Because `like` is given, the builder neither sets an origin nor calls `autoOrigin`. The result stores coords near 1e7 in a Float32Array, where the spacing between representable values is 1. The fractions are lost, which `autoOrigin` exists to prevent. It should fall back to `autoOrigin` when `like.origin` is undefined.",
+   "size": "line",
+   "cause": "autoOrigin skipped whenever `like` is passed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D12",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "geom.paths.part1",
+ "carried": {
+  "area": "geom.paths.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1678634,
+    "minutes": 0.13768333333333332,
+    "at": "2026-11-25T21:18:50.499Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.9741027999999998,
+    "minutes": 3.6587666666666667,
+    "at": "2026-11-26T17:39:53.935Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.985687,
+    "minutes": 3.8448166666666665,
+    "at": "2026-11-26T17:43:44.843Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.0808258,
+    "minutes": 4.59345,
+    "at": "2026-11-26T17:48:20.612Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.2992912,
+    "minutes": 4.489116666666667,
+    "at": "2026-11-26T22:56:43.659Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ]
+ },
+ "lines": 1506,
+ "firstArea": "geom.paths.part1_1",
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "e3efd73ed55761133aa9b396162c7e88ffeed210",
+   "changed": true
+  }
+ ],
+ "reviewAt": "e3efd73ed55761133aa9b396162c7e88ffeed210"
+}

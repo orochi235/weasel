@@ -1,0 +1,275 @@
+{
+ "run": 404,
+ "area": "geom.paths.anchors",
+ "commit": "c100b8b9e03611757516502904517e3d81d85be6",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 18,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T21:02:47.919Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c100b8b9e03611757516502904517e3d81d85be6",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSymmetry.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSymmetry.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSymmetry.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSymmetry.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSymmetry.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSymmetry.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorEdits.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorEdits.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/pathStructure.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorEdits.ts",
+      "packages/geom/src/paths/pathStructure.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/geom/src/paths/anchors.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorFields.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorFields.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSelection.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorSelection.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/constraints/pathConstraints.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchorOrigins.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c553274fe9 (guided)",
+     "sha": "c553274fe9"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 6a0b9fb3e3 (guided)",
+     "sha": "6a0b9fb3e3"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 003e22fbd7 (guided)",
+     "sha": "003e22fbd7"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c0e1cfddb3 (guided)",
+     "sha": "c0e1cfddb3"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c0e1cfddb3 (guided)",
+     "sha": "c0e1cfddb3"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d7c52a8b85 (guided)",
+     "sha": "d7c52a8b85"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 63622eb7fe (guided)",
+     "sha": "63622eb7fe"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed f06144c998 (guided)",
+     "sha": "f06144c998"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 78b7bc7a1a (guided)",
+     "sha": "78b7bc7a1a"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 63622eb7fe (guided)",
+     "sha": "63622eb7fe"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed dea21a1ccf (guided)",
+     "sha": "dea21a1ccf"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 9e13b92a6f (guided)",
+     "sha": "9e13b92a6f"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 9d874bd5d8 (guided)",
+     "sha": "9d874bd5d8"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed c492462cf9 (guided)",
+     "sha": "c492462cf9"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed cbec47aa55 (guided)",
+     "sha": "cbec47aa55"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 2fb5067629 (guided)",
+     "sha": "2fb5067629"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour404-geom.paths.anchors-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5137,
+     "total": 5137
+    },
+    "gui": true,
+    "tip": "ef136d7a8fa13925cbe121af6ddc945667ddab45"
+   },
+   "repairs": 0,
+   "costUsd": 6.115447200000001,
+   "minutes": 19.122716666666665,
+   "guided": true
+  }
+ ]
+}
