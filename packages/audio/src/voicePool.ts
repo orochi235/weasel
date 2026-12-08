@@ -31,6 +31,7 @@ export interface VoiceAcquisition {
 /** Slot accounting for concurrent voices. See `createVoicePool`. */
 export interface VoicePool {
   acquire(record: VoiceRecord): VoiceAcquisition;
+  tryAcquire(record: VoiceRecord): VoiceAcquisition | null;
   release(slot: number, token: number): void;
   setGain(slot: number, token: number, gain: number): void;
   active(): number;
@@ -60,7 +61,8 @@ export function checkVoiceLimit(limit: number): void {
  * specification and cannot be restarted once stopped.
  */
 export function createVoicePool(opts: VoicePoolOptions): VoicePool {
-  checkVoiceLimit(opts.limit);
+  const { limit } = opts;
+  checkVoiceLimit(limit);
   checkSteal(opts.steal);
   const steal = opts.steal ?? 'oldest';
   const live = new Map<number, VoiceRecord & { token: number }>();
@@ -78,14 +80,20 @@ export function createVoicePool(opts: VoicePoolOptions): VoicePool {
     return worst;
   };
 
+  const takeFree = (record: VoiceRecord): VoiceAcquisition | null => {
+    if (live.size >= limit) return null;
+    const token = nextToken++;
+    const slot = free.length > 0 ? free.pop()! : nextSlot++;
+    live.set(slot, { ...record, token });
+    return { slot, token, stolen: null };
+  };
+
   return {
+    tryAcquire: takeFree,
     acquire(record) {
+      const available = takeFree(record);
+      if (available) return available;
       const token = nextToken++;
-      if (live.size < opts.limit) {
-        const slot = free.length > 0 ? free.pop()! : nextSlot++;
-        live.set(slot, { ...record, token });
-        return { slot, token, stolen: null };
-      }
       const slot = victim();
       const stolen = live.get(slot)!.token;
       // Re-inserting moves the slot to the back of the iteration order, so

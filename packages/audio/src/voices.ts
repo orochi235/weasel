@@ -98,6 +98,8 @@ function startVoice(
   scheduledWhen: number,
   onDone: (() => void) | undefined,
   staleFloor: number,
+  now: number,
+  catchUp: boolean,
   teardown: VoiceOps['teardown'],
 ): void {
   // A source already: `catchUp` started it ahead of this pass.
@@ -116,23 +118,6 @@ function startVoice(
     return;
   }
 
-  // The slot is taken here, not at booking time. A voice booked a bar out
-  // would otherwise hold one while silent — and, its `startedAt` being in
-  // the future, be the last thing the 'oldest' policy evicts, so booking
-  // a bar of events would evict everything currently audible.
-  const { slots } = voice;
-  const acquired = slots.pool.acquire({
-    startedAt: scheduledWhen,
-    gain: voice.baseGain * voice.spatialGain,
-  });
-  voice.slot = acquired.slot;
-  voice.token = acquired.token;
-  slots.byToken.set(acquired.token, voice);
-  if (acquired.stolen !== null) {
-    const victim = slots.byToken.get(acquired.stolen);
-    if (victim) teardown(victim);
-  }
-
   let source: SourceLike;
   try {
     source = starter.start(voice, scheduledWhen);
@@ -145,8 +130,36 @@ function startVoice(
   }
   voice.unbook = null;
   voice.catchUp = null;
-  source.onended = () => { teardown(voice); onDone?.(); };
   voice.source = source;
+  source.onended = () => { teardown(voice); onDone?.(); };
+  // Catch-up is only used by release and cancellation. A voice ending, or
+  // already ended on the worklet, must not evict a sounding voice.
+  if (source.ended) return;
+
+  // The slot is taken here, not at booking time. A voice booked a bar out
+  // would otherwise hold one while silent — and, its `startedAt` being in
+  // the future, be the last thing the 'oldest' policy evicts, so booking
+  // a bar of events would evict everything currently audible.
+  const { slots } = voice;
+  const record = { startedAt: scheduledWhen, gain: voice.baseGain * voice.spatialGain };
+  const acquired = catchUp ? slots.pool.tryAcquire(record) : slots.pool.acquire(record);
+  if (!acquired) return;
+  voice.slot = acquired.slot;
+  voice.token = acquired.token;
+  slots.byToken.set(acquired.token, voice);
+  if (acquired.stolen !== null) {
+    const victim = slots.byToken.get(acquired.stolen);
+    if (victim?.source && victim.when <= now && scheduledWhen > now) {
+      // Let the sounding victim reach the incoming voice's actual start.
+      try {
+        victim.source.stop(scheduledWhen / 1000);
+      } catch {
+        teardown(victim);
+      }
+    } else if (victim) {
+      teardown(victim);
+    }
+  }
 }
 
 function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): VoiceHandle {
@@ -166,6 +179,7 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
         // the bookkeeping when the fade reaches the end.
         voice.canceled = true;
         voice.fading = true;
+        poolGain(voice);
         voice.out.level(0, fadeMs);
         try { voice.source.stop(ctx.currentTime + fadeMs / 1000); } catch { /* ended */ }
         return;
@@ -185,6 +199,7 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
         // Like a fade: `onended` tears the voice down once the release is out.
         voice.releasing = true;
         voice.canceled = true;
+        poolGain(voice);
         voice.release();
         return;
       }
@@ -250,7 +265,8 @@ export function createVoices(deps: VoicesDeps): Voices {
 
   const poolGain = (voice: LiveVoice): void => {
     if (voice.slot === null) return;
-    voice.slots.pool.setGain(voice.slot, voice.token, voice.baseGain * voice.spatialGain);
+    const gain = voice.fading || voice.releasing ? 0 : voice.baseGain * voice.spatialGain;
+    voice.slots.pool.setGain(voice.slot, voice.token, gain);
   };
 
   const place = (voice: LiveVoice, out: VoiceOut, at: { gain: number; pan: number }): void => {
@@ -327,15 +343,16 @@ export function createVoices(deps: VoicesDeps): Voices {
         voice.out = chains.take(deps.busInput(busName), level, spatial.pan);
       }
       live.set(id, voice);
-      const begin = (): void => {
+      const begin = (catchUp: boolean): void => {
+        if (catchUp) voice.unqueue?.();
         voice.unqueue = null;
-        startVoice(voice, starter, bookedAt, when, common.onDone, deps.staleFloor(), teardown);
+        startVoice(voice, starter, bookedAt, when, common.onDone, deps.staleFloor(), ctx.currentTime * 1000, catchUp, teardown);
       };
       if (starter.book) {
-        voice.catchUp = () => { if (ctx.currentTime * 1000 >= when) begin(); };
+        voice.catchUp = () => { if (ctx.currentTime * 1000 >= when) begin(true); };
       }
       // A booked voice already sounds at its time, however late this runs.
-      voice.unqueue = deps.scheduler.schedule(when, begin, common.cancelKey, { reportLate: !starter.book });
+      voice.unqueue = deps.scheduler.schedule(when, () => begin(false), common.cancelKey, { reportLate: !starter.book });
       return voiceHandle(ctx, voice, ops);
     },
     stopAll(reason) {

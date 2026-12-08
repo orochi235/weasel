@@ -25,7 +25,7 @@ export interface PlayOptions {
   /** The voice's source ended: it played out, or was stopped, faded, released
    *  or stolen after it started. */
   onDone?: () => void;
-  /** The voice never got a source, so `onDone` will not be called. Called
+  /** The voice was dropped before it began sounding, so `onDone` will not be called. Called
    *  after `play()` has returned, never from inside it. */
   onDrop?: (reason: VoiceDropReason) => void;
 }
@@ -206,8 +206,8 @@ export interface AudioEngineOptions {
   clearTimer?: (handle: unknown) => void;
   /** A voice or an `engine.schedule` callback came due `lateMs` after its
    *  time `when`, both in engine ms: the main thread stalled for longer than
-   *  the lookahead covers, and the voice sounded late by that much. A
-   *  `synthVoices: 'worklet'` voice is never reported: it was not late. */
+   *  the lookahead covers, and the voice sounded late by that much. Voices
+   *  booked on the worklet start on time. Voices that fall back to nodes can be reported. */
   onLate?: (lateMs: number, when: number) => void;
   /** Crossfade for every insert-chain edit and bypass, in ms. Default 15. Throws on one that is
    *  negative or not finite. */

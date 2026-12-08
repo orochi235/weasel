@@ -134,6 +134,8 @@ export function createNoteKernel(note: KernelNote, sampleRate: number): VoiceKer
   const { from, glideTo, partials } = resolveNote(note);
   const glideMs = note.glide?.ms ?? note.duration ?? 100;
   const linear = note.glide?.curve === 'linear';
+  const logFrom = Math.log(from);
+  const logTo = glideTo === undefined ? logFrom : Math.log(glideTo);
   const wave = note.wave ?? 'sine';
   const shape = isInharmonic(wave) ? sineShape : waveShape(wave);
   const tones: { ratio: number; gain: number; decay?: number; phase: number }[] = partials
@@ -143,7 +145,8 @@ export function createNoteKernel(note: KernelNote, sampleRate: number): VoiceKer
     let hz = from;
     if (glideTo !== undefined) {
       const k = glideMs > 0 ? Math.min(1, t / glideMs) : 1;
-      hz = linear ? lerp(from, glideTo, k) : from * (glideTo / from) ** k;
+      if (k === 1) hz = glideTo;
+      else if (k > 0) hz = linear ? lerp(from, glideTo, k) : Math.exp(lerp(logFrom, logTo, k));
     }
     const cycles = (hz * tune) / sampleRate;
     let sum = 0;

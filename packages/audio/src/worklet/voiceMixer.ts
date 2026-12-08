@@ -75,7 +75,7 @@ export function createVoiceMixer(sampleRate: number): VoiceMixer {
       } else if (event.kind === 'release') {
         v.kernel.release();
       } else {
-        v.stop = Math.min(v.stop, Math.max(frame, frameOf(event.at)));
+        v.stop = Math.max(frame, frameOf(event.at));
       }
     },
 

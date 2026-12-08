@@ -16,7 +16,10 @@ export type VoiceOptions = Omit<PlayOptions, 'loop'>;
 
 /** What a voice plays through: a scheduled source node, or a stand-in with
  *  the same end-of-life contract — `onended` fires asynchronously, once. */
-export type SourceLike = Pick<AudioScheduledSourceNode, 'onended' | 'stop' | 'disconnect'>;
+export type SourceLike = Pick<AudioScheduledSourceNode, 'onended' | 'stop' | 'disconnect'> & {
+  /** Whether a booked worklet voice has already finished on the audio thread. */
+  readonly ended?: boolean;
+};
 
 /** Several sources stopped together, as one: the first carries `onended`. */
 export const sourceGroup = (nodes: AudioScheduledSourceNode[]): SourceLike => ({
