@@ -1,9 +1,11 @@
 .frame {
   width: 260px;
+  max-width: 100%;
 }
 
 .wide {
   width: 320px;
+  max-width: 100%;
 }
 
 .value {
