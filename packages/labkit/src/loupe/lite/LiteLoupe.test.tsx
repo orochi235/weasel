@@ -218,4 +218,25 @@ describe('<LiteLoupe>', () => {
     expect(host().contains(b)).toBe(false);
     expect(b.classList.contains('lk-loupe--fixed')).toBe(true);
   });
+
+  it('seats the lens past a themed ancestor that clips, carrying its theme and mode', () => {
+    const { source } = recordingSource();
+    render(
+      <Host
+        source={source}
+        enabled
+        wrap={(c) => (
+          <div data-wzl-theme="dusk" data-wzl-mode="dark" data-testid="themed">
+            {c}
+          </div>
+        )}
+      />,
+    );
+    screen.getByTestId('themed').style.overflow = 'hidden';
+    move(40, 25);
+    const b = bubble() as HTMLElement;
+    expect(b.parentElement).toBe(document.body);
+    expect(b.getAttribute('data-wzl-theme')).toBe('dusk');
+    expect(b.getAttribute('data-wzl-mode')).toBe('dark');
+  });
 });

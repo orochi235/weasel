@@ -42,3 +42,17 @@ it('reads nothing and runs no frames with nothing to follow', () => {
   expect(result.current).toBeUndefined();
   expect(frames).toHaveLength(0);
 });
+
+it('re-renders when a frame finds the value back where an earlier frame saw it, after a render moved it', () => {
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  let camera = { zoom: 1 };
+  const { result, rerender } = renderHook(() => useFollowed(() => camera));
+  tick();
+  camera = { zoom: 2 };
+  rerender();
+  expect(result.current).toEqual({ zoom: 2 });
+  camera = { zoom: 1 };
+  tick();
+  expect(result.current).toEqual({ zoom: 1 });
+});

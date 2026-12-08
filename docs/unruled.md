@@ -1499,6 +1499,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-07 (my call, scour fix 367): a loupe's `onLens` replaced while a lens is up is told null and nothing after,
+  and the replacement is told the lens that shows (the same object), so the drawing moves to its new owner. An inline
+  `onLens` that changes on each parent render is told null and the lens again each time; a host keeping derived state
+  from it passes a stable callback.
 - 2026-12-07 (my call, scour fix 352): a labkit camera's own `contributions` and those `CameraContributionsContext`
   hands it are merged with core's `mergeContributions`, so a contribution id or dep name given by both throws, as a
   surface's do, rather than the host's binding entry quietly replacing the camera's while both installed the rest.

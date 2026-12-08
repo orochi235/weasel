@@ -64,7 +64,9 @@ export function createRoutedSource<C>(
   fallback: LensSource<C> | null,
 ): LensSource<C> & Remeasurable {
   const cells = new Set<RoutedCell<C>>();
-  const docOf = (slot: HTMLElement | null) => slot?.ownerDocument ?? document;
+  // A lab portaled into a popout registers its regions there, so a slotless sample hit-tests their document.
+  const docOf = (slot: HTMLElement | null) =>
+    slot?.ownerDocument ?? regions.all()[0]?.element.ownerDocument ?? document;
   const choose = (slot: HTMLElement | null, client: LoupePoint) =>
     chooseAt(regions, kind, docOf(slot), slot, client) ?? fallback;
 

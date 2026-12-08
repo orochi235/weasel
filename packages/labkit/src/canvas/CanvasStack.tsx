@@ -11,9 +11,9 @@ import {
   useState,
 } from 'react';
 import type { Point, ViewTransform2D } from '../instrument/types';
-import { useFrameSchedule } from '../loupe/lens/useFrameSchedule';
 import { LensRegionsContext, useLensRegion } from '../loupe/regions/lensRegionContext';
 import { createStackSource } from '../loupe/sources/stackSource';
+import { useFrameSchedule } from '../loupe/sources/useFrameSchedule';
 import { normalize2DView } from '../state/view';
 import {
   CameraContext,

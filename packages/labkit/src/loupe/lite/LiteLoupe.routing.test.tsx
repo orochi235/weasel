@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { createLabLoupeSources } from '../lens/LabLoupe';
@@ -74,4 +74,77 @@ it('the lite loupe and the lab’s full loupe pick the same region’s source', 
     dpr: 1,
   });
   expect(seen).toEqual(['outer live', 'outer live']);
+});
+
+it('routes a region’s Pixels source first under mode="pixel", and its Live one by default', () => {
+  const seen: string[] = [];
+  const regions = createLensRegions<unknown>();
+  const both = { live: named('live', 'live', seen), pixels: named('pixels', 'pixels', seen) };
+  function Region() {
+    const ref = useRef<HTMLDivElement | null>(null);
+    useLensRegion(ref, both);
+    return <div ref={ref} data-testid="region" />;
+  }
+  function Host({ mode }: { mode?: 'vector' | 'pixel' }) {
+    const ref = useRef<HTMLDivElement | null>(null);
+    return (
+      <div ref={ref} data-testid={`host-${mode ?? 'vector'}`}>
+        <LiteLoupe hostRef={ref} enabled mode={mode} />
+      </div>
+    );
+  }
+  render(
+    <LensRegionsContext.Provider value={regions}>
+      <Region />
+      <Host mode="pixel" />
+      <Host />
+    </LensRegionsContext.Provider>,
+  );
+  vi.spyOn(document, 'elementsFromPoint').mockReturnValue([screen.getByTestId('region')]);
+  fireEvent.pointerMove(screen.getByTestId('host-pixel'), { clientX: 40, clientY: 25 });
+  expect(seen).toEqual(['pixels']);
+  fireEvent.pointerMove(screen.getByTestId('host-vector'), { clientX: 40, clientY: 25 });
+  expect(seen).toEqual(['pixels', 'live']);
+});
+
+it('routes a still lens again when the host resizes and another region now lies under it', () => {
+  const seen: string[] = [];
+  const regions = createLensRegions<unknown>();
+  const a = { live: named('a', 'live', seen) };
+  const b = { live: named('b', 'live', seen) };
+  function Regions() {
+    const left = useRef<HTMLDivElement | null>(null);
+    const right = useRef<HTMLDivElement | null>(null);
+    useLensRegion(left, a);
+    useLensRegion(right, b);
+    return (
+      <>
+        <div ref={left} data-testid="a" />
+        <div ref={right} data-testid="b" />
+      </>
+    );
+  }
+  function Host() {
+    const ref = useRef<HTMLDivElement | null>(null);
+    return (
+      <div ref={ref} data-testid="host">
+        <LiteLoupe hostRef={ref} enabled />
+      </div>
+    );
+  }
+  render(
+    <LensRegionsContext.Provider value={regions}>
+      <Regions />
+      <Host />
+    </LensRegionsContext.Provider>,
+  );
+  const probe = vi.spyOn(document, 'elementsFromPoint');
+  probe.mockReturnValue([screen.getByTestId('a')]);
+  fireEvent.pointerMove(screen.getByTestId('host'), { clientX: 40, clientY: 25 });
+  expect(seen).toEqual(['a']);
+  probe.mockReturnValue([screen.getByTestId('b')]);
+  act(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
+  expect(seen).toEqual(['a', 'b']);
 });

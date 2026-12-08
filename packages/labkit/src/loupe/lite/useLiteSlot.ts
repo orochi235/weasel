@@ -1,7 +1,8 @@
 import { useLatest } from '@weasel-js/react';
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import type { LoupePoint } from '../lens/lensTypes';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
+import type { LiteTheme } from './liteSeat';
 
 /** What a lite lens asks its source for: where it aims in client px, how far in, its box and the screen's density. */
 export interface LiteRequest {
@@ -59,4 +60,17 @@ export function useLiteSlot(
     h.sent = request;
     h.to.update(request);
   }, [request]);
+}
+
+/** Stamps `theme` on the lens's own element, for a lens seated past the themed host it would otherwise inherit from. */
+export function useCarriedTheme(slot: HTMLElement | null, theme: LiteTheme | null): void {
+  const name = theme?.theme ?? null;
+  const mode = theme?.mode ?? null;
+  useLayoutEffect(() => {
+    if (!slot) return;
+    const stamp = (attr: string, value: string | null) =>
+      value === null ? slot.removeAttribute(attr) : slot.setAttribute(attr, value);
+    stamp('data-wzl-theme', name);
+    stamp('data-wzl-mode', mode);
+  }, [slot, name, mode]);
 }

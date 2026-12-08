@@ -112,6 +112,17 @@ describe('the eyedropper click', () => {
     pick.invoker.run({} as never, {});
     expect(at).toEqual([{ x: 12, y: 34 }, null]);
   });
+
+  it('hands a loupe’s pickAtPointer the click’s client point', () => {
+    const at: unknown[] = [];
+    const pick = createLoupeActions(
+      { ...input, dropping: () => true, pickAtPointer: (client) => at.push(client) },
+      null,
+    ).find((a) => a.id === LOUPE_PICK_ID)!;
+    if (pick.invoker?.timing !== 'immediate') throw new Error('pick is not immediate');
+    pick.invoker.run({} as never, { clientX: 12, clientY: 34 });
+    expect(at).toEqual([{ x: 12, y: 34 }]);
+  });
 });
 
 /** Runs an immediate action's invoker, as the dispatcher does. */

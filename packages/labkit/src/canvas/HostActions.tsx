@@ -21,6 +21,9 @@ export interface HostActionsProps {
   actions: readonly Action[];
   /** Whether a press on the host is the actions' to take. Default false. */
   pointer?: boolean;
+  /** On a dispatcher of the host's own, whether a wheel that landed in a camera nested inside is the actions' to
+   *  take first, asked per wheel. Omitted, the camera has it first. */
+  wheelFirst?: () => boolean;
   /** Told the registry the actions join, and whether it is a camera's, while they are registered. */
   onRegistry?: (registry: ActionsRegistry, onCamera: boolean) => (() => void) | undefined;
 }
@@ -70,6 +73,7 @@ function HostDispatch({
   pointer = false,
   onRegistry,
   registry,
+  wheelFirst,
 }: HostActionsProps & { registry: ActionsRegistry }) {
   useRegistered(registry, actions, onRegistry, false);
   useGestureDispatcher({
@@ -78,6 +82,7 @@ function HostDispatch({
     entriesById: NO_TOOLS,
     channels: pointer ? POINTER_CHANNELS : CHANNELS,
     hears: 'own',
+    wheelFirst,
   });
   return null;
 }

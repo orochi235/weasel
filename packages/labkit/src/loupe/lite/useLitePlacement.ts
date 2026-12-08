@@ -1,9 +1,10 @@
-import { fixedSeat } from '@weasel-js/gestures';
 import { watchDevicePixelRatio } from '@weasel-js/react';
 import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
-import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
 import type { LoupePoint } from '../lens/lensTypes';
+import { type LiteTheme, liteSeatOf } from './liteSeat';
+import { useHostMoves } from './useHostMoves';
 
 /** Where a lite lens is drawn, measured off the host after each render that moves it. */
 export interface LitePlacement {
@@ -15,7 +16,12 @@ export interface LitePlacement {
   aim: LoupePoint;
   /** What the lens shows, in client px. */
   reticle: LoupePoint;
+  /** Host px per `into`'s px on each axis: what the lens's host-px width and height are multiplied by to draw it at
+   *  the size the host shows it, under an ancestor scale the host and the portal do not share. */
+  scale: LoupePoint;
   dpr: number;
+  /** The theme the bubble carries when seated past its host's themed ancestor, which clipped it. */
+  theme: LiteTheme | null;
 }
 
 /** `p`, a point in `host`'s own px, in client px. */
@@ -23,6 +29,12 @@ export function clientPointIn(host: HTMLElement | null, p: LoupePoint): LoupePoi
   if (!host) return p;
   const [x, y] = canvasToClient(host, p.x, p.y);
   return { x, y };
+}
+
+/** `host`'s client scale over `into`'s, axis by axis; 1 on an axis either flattens. */
+function ratioOf(host: LoupePoint, into: LoupePoint): LoupePoint {
+  const axis = (h: number, i: number) => (h > 0 && i > 0 ? h / i : 1);
+  return { x: axis(host.x, into.x), y: axis(host.y, into.y) };
 }
 
 /** Where a lens over `host` centered on `center` and showing `shows` (both host px) is drawn, at `density`, the last
@@ -36,19 +48,34 @@ function placementOf(
   const client = clientPointIn(host, center);
   const reticle = clientPointIn(host, shows);
   const dpr = density ?? host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+  const hostScale = layoutBoxOf(host).scale;
   const body = labBodyOf(host);
   if (body) {
-    // The body is a box the bubble is laid out in, not a surface drawn in, so its own corner is the origin.
-    const [x, y] = clientToCanvasRect(layoutBoxOf(body), client.x, client.y);
-    return { into: body, fixed: false, aim: { x, y }, reticle, dpr };
+    // The bubble is positioned absolutely in the body: from inside its border, in its scrolled content.
+    const box = layoutBoxOf(body);
+    const [x, y] = clientToCanvasRect(box, client.x, client.y);
+    const aim = {
+      x: x - body.clientLeft + body.scrollLeft,
+      y: y - body.clientTop + body.scrollTop,
+    };
+    return {
+      into: body,
+      fixed: false,
+      aim,
+      reticle,
+      dpr,
+      scale: ratioOf(hostScale, box.scale),
+      theme: null,
+    };
   }
-  const seat = fixedSeat(host);
+  const seat = liteSeatOf(host);
   const aim = { x: (client.x - seat.left) / seat.scale.x, y: (client.y - seat.top) / seat.scale.y };
-  return { into: seat.host, fixed: true, aim, reticle, dpr };
+  const scale = ratioOf(hostScale, seat.scale);
+  return { into: seat.host, fixed: true, aim, reticle, dpr, scale, theme: seat.theme };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
- *  when the display's density changes under a still lens. */
+ *  when the display's density changes or the host moves under a still lens. */
 export function useLitePlacement(
   host: RefObject<HTMLElement | null>,
   visible: boolean,
@@ -57,6 +84,8 @@ export function useLitePlacement(
 ): LitePlacement | null {
   const [placement, setPlacement] = useState<LitePlacement | null>(null);
   const [density, setDensity] = useState<number | null>(null);
+  const [moves, moved] = useReducer((n: number) => n + 1, 0);
+  useHostMoves(host, visible, moved);
   const { x: cx, y: cy } = center;
   const { x: sx, y: sy } = shows;
   useEffect(() => {
@@ -68,12 +97,13 @@ export function useLitePlacement(
       setDensity(null);
     };
   }, [host, visible]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves, each of which re-places the lens
   useLayoutEffect(() => {
     const el = host.current;
     const placed =
       visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density) : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
-  }, [host, visible, cx, cy, sx, sy, density]);
+  }, [host, visible, cx, cy, sx, sy, density, moves]);
   return placement;
 }

@@ -14,9 +14,10 @@ const pageOf = (canvas: HTMLElement | null): { x: number; y: number } => ({
  * The wheel listeners for the capture and bubble phases. A wheel that landed on
  * this surface is handled while capturing, ahead of the element's other wheel
  * listeners; one that landed in a surface nested inside waits for the bubble,
- * after that surface has had it and left it.
+ * after that surface has had it and left it, unless `first` says it is this
+ * surface's to take first, while capturing.
  */
-export function wheelInput(core: DispatchCore, pinchLive: () => boolean): {
+export function wheelInput(core: DispatchCore, pinchLive: () => boolean, first: () => boolean): {
   capture: (e: WheelEvent) => void;
   bubble: (e: WheelEvent) => void;
 } {
@@ -59,8 +60,8 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean): {
   };
 
   return {
-    capture: (e) => { if (!landedNestedIn(core.canvas, e)) onWheel(e); },
+    capture: (e) => { if (!landedNestedIn(core.canvas, e) || first()) onWheel(e); },
     // A wheel an element in the nested surface handled is spent, though it still bubbles.
-    bubble: (e) => { if (!e.defaultPrevented && landedNestedIn(core.canvas, e)) onWheel(e); },
+    bubble: (e) => { if (!e.defaultPrevented && landedNestedIn(core.canvas, e) && !first()) onWheel(e); },
   };
 }

@@ -179,24 +179,28 @@ test('an expanded trial keeps its marks over it and takes new ones', {
   fireEvent.click(screen.getByRole('button', { name: 'Expand trial' }));
   const box = pane.closest('.lk-lightbox') as HTMLElement;
   expect(box.matches(':popover-open')).toBe(true);
-  const big = pane.getBoundingClientRect();
-  expect(big.width).toBeGreaterThan(window.innerWidth * 0.5);
+  expect(pane.getBoundingClientRect().width).toBeGreaterThan(window.innerWidth * 0.5);
 
   // The input box followed the pane into the top layer, and is what a press
-  // over the pane reaches.
+  // over the pane reaches. The pane is measured afresh each time: the trial's
+  // marks list can open after the expand and move it over.
   const input = document.querySelector('.lk-annotate__input') as HTMLElement;
   await waitFor(() => {
+    const big = pane.getBoundingClientRect();
     const r = input.getBoundingClientRect();
     expect(r.left).toBeCloseTo(big.left, 0);
     expect(r.width).toBeCloseTo(big.width, 0);
+    expect(document.elementFromPoint(big.left + big.width / 2, big.top + big.height / 2)).toBe(
+      input,
+    );
   });
-  expect(document.elementFromPoint(big.left + big.width / 2, big.top + big.height / 2)).toBe(input);
 
   // The first mark is drawn over the expanded pane: somewhere along the
   // pane's middle row the rectangle's stroke crosses it, and the margins of
   // that row, outside the mark, are still the pane's flat blue.
   await waitFor(
     async () => {
+      const big = pane.getBoundingClientRect();
       const row = await rowAt(big.top + big.height / 2, big.left + 2, big.right - 2);
       expect(row[0]?.join()).toBe(BLUE);
       expect(row.at(-1)?.join()).toBe(BLUE);
@@ -205,7 +209,7 @@ test('an expanded trial keeps its marks over it and takes new ones', {
     { timeout: 5000 },
   );
 
-  await drawRect(big);
+  await drawRect(pane.getBoundingClientRect());
   await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('2'));
 
   // The under buffer was lifted below the trial and covers the window, and the

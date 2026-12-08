@@ -14,6 +14,7 @@ import {
   type HostPointer,
   hostPointOf,
 } from './hostLoupe';
+import { squareRadiusOf } from './LoupeBubble';
 import type { LoupeLens, ResolvedLoupe } from './types';
 import { useLensReport } from './useLensReport';
 
@@ -68,11 +69,19 @@ function lensShown(over: boolean, enabled: boolean, peeking: boolean): boolean {
   return over && (enabled || peeking);
 }
 
-/** Whether a host point falls inside the lens as drawn: its box, or the ellipse a round one is clipped to. */
-function insideLens(lens: LoupeLens, p: LoupePoint): boolean {
-  const u = (p.x - lens.center.x) / (lens.width / 2);
-  const v = (p.y - lens.center.y) / (lens.height / 2);
-  return lens.shape === 'circle' ? u * u + v * v <= 1 : Math.abs(u) <= 1 && Math.abs(v) <= 1;
+/** Whether a host point falls inside the lens as drawn: the ellipse a round one is clipped to, or a square one's box
+ *  with its corners rounded by `radius`. */
+function insideLens(lens: LoupeLens, p: LoupePoint, radius: number): boolean {
+  const dx = Math.abs(p.x - lens.center.x);
+  const dy = Math.abs(p.y - lens.center.y);
+  const hw = lens.width / 2;
+  const hh = lens.height / 2;
+  if (lens.shape === 'circle') return (dx / hw) ** 2 + (dy / hh) ** 2 <= 1;
+  if (dx > hw || dy > hh) return false;
+  const r = Math.min(radius, hw, hh);
+  const cx = dx - (hw - r);
+  const cy = dy - (hh - r);
+  return cx <= 0 || cy <= 0 || cx * cx + cy * cy <= r * r;
 }
 
 /** The box the lens is drawn in and what it shows: where the host's `place` puts it, asked only while the lens
@@ -123,6 +132,24 @@ function useFollowOptions(
   useEffect(() => {
     model.setFactor(Math.min(maxFactor, Math.max(minFactor, model.factor)));
   }, [model, minFactor, maxFactor]);
+}
+
+/** A client point as a pointer's. */
+const clientOf = (p: LoupePoint) => ({ clientX: p.x, clientY: p.y });
+
+/** Subscribed while the lens is up, then sampled once: a child's effect (a source taking the first hold) can provoke a
+ *  frame before this one runs. Sampled again when the subscription goes too: a source taken away leaves no color. */
+function useResampleWhileShown(
+  model: LoupeModel,
+  visible: boolean,
+  subscribeResample: UseLoupeOptions['subscribeResample'],
+): void {
+  useEffect(() => {
+    if (!visible) return;
+    const off = subscribeResample?.(() => model.resample());
+    model.resample();
+    return off;
+  }, [visible, subscribeResample, model]);
 }
 
 /** Whether the hook's host has unmounted. The model holds no resources, and `dispose` is one-way, so unmounting only
@@ -208,27 +235,22 @@ export function useLoupe({
 
   // Turning the loupe off with the pointer still inside must put the lens away,
   // and the model only reconsiders on an aim; turning it on must open the lens
-  // where the pointer already is.
+  // where the pointer already is, which the model takes only once it is on.
   useEffect(() => {
     if (enabled) aimAtPointer();
-    else if (!pointer.peeking) bump();
-  }, [enabled, aimAtPointer, pointer]);
+    bump();
+  }, [enabled, aimAtPointer]);
 
-  // Subscribed while the lens is up, then sampled once: a child's effect (a
-  // source taking the first hold) can provoke a frame before this one runs.
-  // This render's `enabled`: `enabledRef` holds the last committed one.
-  const visible = lensShown(pointer.over, enabled, pointer.peeking);
+  // Off as soon as this render's `enabled` is, but on only once `enabledRef`
+  // has committed it and the effect above has aimed the model at the pointer,
+  // so the lens never opens on the aim it had before.
+  const visible = lensShown(pointer.over, enabled && enabledRef.current, pointer.peeking);
 
   const lens = lensOf(options, model, visible);
   const lensRef = useLatest(lens);
 
   useLensReport(options.onLens, visible ? lens : null);
-  useEffect(() => {
-    if (!visible || !subscribeResample) return;
-    const off = subscribeResample(() => model.resample());
-    model.resample();
-    return off;
-  }, [visible, subscribeResample, model]);
+  useResampleWhileShown(model, visible, subscribeResample);
 
   const wheelRateRef = useLatest(useKitSetting('loupe.wheelRate') ?? LOUPE_WHEEL_RATE);
   const inputRef = useRef<LoupeInputApi | null>(null);
@@ -238,9 +260,11 @@ export function useLoupe({
     changed: bump,
     magnifyBy: (deltaY) => magnify(modelRef.current, deltaY, wheelRateRef.current),
     dropping: () => droppingRef.current,
-    pickAtPointer: () => {
-      const at = pointerOnHost();
-      if (at && shown() && insideLens(lensRef.current, at)) modelRef.current?.pick(at);
+    pickAtPointer: (client) => {
+      const host = hostRefRef.current.current;
+      const at = hostPointOf(host, client ? { ...pointer, client: clientOf(client) } : pointer);
+      if (at && shown() && insideLens(lensRef.current, at, squareRadiusOf(host)))
+        modelRef.current?.pick(at);
       else if (at) void dropperRef.current?.pick(at);
     },
   });

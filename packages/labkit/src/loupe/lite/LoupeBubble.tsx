@@ -3,6 +3,14 @@ import type { CSSProperties, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import type { LoupeShape } from './types';
 
+/** The corner radius a square lens is drawn with (`.lk-loupe--square` in `Loupe.less`), as `el` resolves it, in px;
+ *  0 where it resolves none. */
+export function squareRadiusOf(el: Element | null): number {
+  const view = el?.ownerDocument.defaultView;
+  if (!el || !view) return 0;
+  return Number.parseFloat(view.getComputedStyle(el).getPropertyValue('--wzl-radius-sm')) || 0;
+}
+
 /** Props for `<LoupeBubble>`. */
 export interface LoupeBubbleProps {
   /** Where the lens is centered, in its container's own pixels: `into`'s when given. */
@@ -27,8 +35,9 @@ export interface LoupeBubbleProps {
  * a source draws into it.
  *
  * It takes no pointer events, so the pan, the wheel and anything underneath
- * keep working while it is up — and it is `aria-hidden`, since it magnifies
- * content already on the page rather than adding any.
+ * keep working while it is up — and it is `aria-hidden` and `inert`, since it
+ * magnifies content already on the page rather than adding any: a control copied
+ * into it takes neither focus nor a click.
  */
 export function LoupeBubble({
   aim,
@@ -58,7 +67,7 @@ export function LoupeBubble({
     .filter(Boolean)
     .join(' ');
   const lens = (
-    <div ref={hostRef} className={className} style={style} aria-hidden="true">
+    <div ref={hostRef} className={className} style={style} aria-hidden="true" inert>
       {children}
     </div>
   );

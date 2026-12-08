@@ -85,8 +85,8 @@ export interface HostLoupeInputDeps {
   shown: () => boolean;
   /** Aim the model at the pointer's last spot over the host. */
   aimAtPointer: () => void;
-  /** Pick at the pointer's spot over the host. */
-  pickAtPointer: () => void;
+  /** Pick at `client`, the click's point, or at the pointer's last spot over the host when it is null. */
+  pickAtPointer: (client: { x: number; y: number } | null) => void;
   magnifyBy: (deltaY: number) => void;
   dropping: () => boolean;
   /** Something the render reads changed. */
@@ -120,6 +120,6 @@ export function createHostLoupeInput(
       changed();
     },
     dropping: deps.dropping,
-    pickAtPointer: deps.pickAtPointer,
+    pickAtPointer: (client) => deps.pickAtPointer(client ?? null),
   };
 }

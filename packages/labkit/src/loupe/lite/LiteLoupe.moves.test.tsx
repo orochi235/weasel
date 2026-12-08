@@ -1,0 +1,98 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useRef } from 'react';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { LensSource, LensSourceRequest } from '../sources/lensSource';
+import { LiteLoupe } from './LiteLoupe';
+
+afterEach(() => vi.restoreAllMocks());
+
+/** A source recording every request it is sent. */
+function recordingSource() {
+  const requests: LensSourceRequest<unknown>[] = [];
+  const source: LensSource<unknown> = {
+    kind: 'live',
+    produces: 'dom',
+    label: () => 'Recorded',
+    status: () => true,
+    subscribe: () => () => {},
+    attach(_slot, request) {
+      requests.push(request);
+      return { update: (next) => requests.push(next), detach: () => {} };
+    },
+  };
+  return { source, requests };
+}
+
+function Host({ source }: { source: LensSource<unknown> }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  return (
+    <div ref={ref} data-testid="host">
+      <LiteLoupe hostRef={ref} source={source} enabled />
+    </div>
+  );
+}
+
+const host = () => screen.getByTestId('host');
+
+it('re-aims the capture at the host’s new place after a scroll moves it under a still lens', () => {
+  const { source, requests } = recordingSource();
+  render(<Host source={source} />);
+  fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+  expect(requests.at(-1)?.reticle).toEqual({ x: 40, y: 25 });
+  vi.spyOn(host(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -30, 0, 0));
+  act(() => {
+    window.dispatchEvent(new Event('scroll'));
+  });
+  expect(requests.at(-1)?.reticle).toEqual({ x: 40, y: -5 });
+});
+
+it('places the bubble inside a bordered, scrolled lab body, where absolute positioning starts', () => {
+  const { source } = recordingSource();
+  render(
+    <div className="lk-lab__body" data-testid="body">
+      <Host source={source} />
+    </div>,
+  );
+  const body = screen.getByTestId('body');
+  Object.defineProperty(body, 'clientLeft', { value: 8 });
+  Object.defineProperty(body, 'clientTop', { value: 8 });
+  Object.defineProperty(body, 'scrollTop', { value: 50 });
+  fireEvent.pointerMove(host(), { clientX: 140, clientY: 125 });
+  const bubble = document.querySelector<HTMLElement>('.lk-loupe') as HTMLElement;
+  expect(bubble.parentElement).toBe(body);
+  // Its 200 px box centered on (140 - 8, 125 - 8 + 50).
+  expect(Number.parseFloat(bubble.style.getPropertyValue('--lk-loupe-x'))).toBe(32);
+  expect(Number.parseFloat(bubble.style.getPropertyValue('--lk-loupe-y'))).toBe(67);
+});
+
+it('draws the bubble, and asks its source for a box, at the size a scaled host shows the lens', () => {
+  const { source, requests } = recordingSource();
+  render(<Host source={source} />);
+  Object.defineProperty(host(), 'offsetWidth', { value: 400 });
+  Object.defineProperty(host(), 'offsetHeight', { value: 400 });
+  vi.spyOn(host(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 200));
+  fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+  const bubble = document.querySelector<HTMLElement>('.lk-loupe') as HTMLElement;
+  expect(bubble.style.getPropertyValue('--lk-loupe-width')).toBe('100px');
+  expect(bubble.style.getPropertyValue('--lk-loupe-height')).toBe('100px');
+  expect(requests.at(-1)?.size).toEqual({ width: 100, height: 100 });
+});
+
+it('moves a still lens’s report to a new onLens, telling the one it replaced null', () => {
+  function Reporting({ onLens }: { onLens: (l: unknown) => void }) {
+    const ref = useRef<HTMLDivElement | null>(null);
+    return (
+      <div ref={ref} data-testid="host">
+        <LiteLoupe hostRef={ref} hollow enabled onLens={onLens} />
+      </div>
+    );
+  }
+  const first = vi.fn();
+  const second = vi.fn();
+  const { rerender } = render(<Reporting onLens={first} />);
+  fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+  expect(first).toHaveBeenLastCalledWith(expect.objectContaining({ center: { x: 40, y: 25 } }));
+  rerender(<Reporting onLens={second} />);
+  expect(first).toHaveBeenLastCalledWith(null);
+  expect(second).toHaveBeenLastCalledWith(expect.objectContaining({ center: { x: 40, y: 25 } }));
+});

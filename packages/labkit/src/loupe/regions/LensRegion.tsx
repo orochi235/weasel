@@ -5,7 +5,6 @@ import { CameraContext } from '../../canvas/CameraInput';
 import { CanvasStackContext } from '../../canvas/CanvasStackContext';
 import { fromCameraView } from '../../canvas/cameraView';
 import type { ViewTransform2D } from '../../instrument/types';
-import { useFrameSchedule } from '../lens/useFrameSchedule';
 import type { LoupeRenderArgs } from '../lite/types';
 import { useFollowed } from '../lite/useFollowed';
 import type { LoupeSource } from '../sourceLens';
@@ -14,6 +13,7 @@ import { createPixelSource } from '../sources/pixelSource';
 import { createRenderSource, domLensContent, RenderSourcePortals } from '../sources/renderSource';
 import { createSceneSource, type SceneViewSource } from '../sources/sceneSource';
 import { createStackSource } from '../sources/stackSource';
+import { useFrameSchedule } from '../sources/useFrameSchedule';
 import { useLensRegion } from './lensRegionContext';
 
 /** Props for `<LensRegion>`. */

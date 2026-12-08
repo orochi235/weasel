@@ -40,7 +40,7 @@ function claimSoleLoupe(registry: ActionsRegistry, onCamera: boolean): (() => vo
 }
 
 /** The loupe's input, routed: on the camera's dispatcher when its host is the camera's element, and on one of its
- *  own anywhere else. */
+ *  own anywhere else, which takes the wheel ahead of a camera nested in the host while the lens is up. */
 export function LoupeGestures({ hostRef, input, peekKey, dropping }: LoupeGesturesProps) {
   const actions = useMemo(() => createLoupeActions(input, peekKey), [input, peekKey]);
   return (
@@ -49,6 +49,7 @@ export function LoupeGestures({ hostRef, input, peekKey, dropping }: LoupeGestur
       actions={actions}
       pointer={dropping}
       onRegistry={claimSoleLoupe}
+      wheelFirst={input.shown}
     />
   );
 }

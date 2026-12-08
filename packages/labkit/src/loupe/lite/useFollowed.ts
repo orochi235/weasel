@@ -1,6 +1,6 @@
 import { useLatest, useVisibleRaf } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 
 /**
  * `read()`, read fresh at every render, and read again on every visible frame so the caller re-renders when the
@@ -8,22 +8,26 @@ import { useEffect, useRef, useState } from 'react';
  */
 export function useFollowed<T>(read: (() => T) | undefined): T | undefined {
   const readRef = useLatest(read);
-  const seen = useRef<{ value: T } | null>(null);
-  const [, setSeen] = useState<{ value: T } | null>(null);
+  // What the last commit rendered, which a frame compares against: a render between frames may have moved it.
+  const committed = useRef<{ value: T } | null>(null);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
   const following = read !== undefined;
+  const value = read?.();
+  useLayoutEffect(() => {
+    committed.current = following ? { value: value as T } : null;
+  });
   const loop = useVisibleRaf((_time, loop) => {
     const r = readRef.current;
     if (!r) return;
     loop.request();
-    const value = r();
-    if (seen.current && deepEqual(seen.current.value, value)) return;
-    seen.current = { value };
-    setSeen(seen.current);
+    const next = r();
+    if (committed.current && deepEqual(committed.current.value, next)) return;
+    rerender();
   });
   useEffect(() => {
     if (!following) return;
     loop.request();
     return () => loop.cancel();
   }, [loop, following]);
-  return read?.();
+  return value;
 }
