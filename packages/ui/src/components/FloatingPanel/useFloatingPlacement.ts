@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { type Corner, DEFAULT_INSET, type FloatingPlacement } from 'windease';
 import { dragPlacement, floatingItem, ITEM_ID, shownPlacement, STRATEGY } from './dragPlacement';
-import { useFloatingBoxes } from './floatingBoxes';
+import { scaleOf, useFloatingBoxes } from './floatingBoxes';
 import { isInControlWithin, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 
 /** What {@link useFloatingPlacement} reads. */
@@ -62,7 +62,8 @@ function isInteractive(e: ReactPointerEvent, panel: Element): boolean {
  * while dragging; the release reports the result once, and the box stays where it was dropped until `placement`
  * first changes or the next press. That hold compares `placement` by identity, so a host passes a stable object, not one
  * built afresh each render. Each move places the box from where it was pressed by the pointer's whole travel, so a
- * corner it passed or an edge it was held against does not offset it from the pointer. Only the primary button drags.
+ * corner it passed or an edge it was held against does not offset it from the pointer; that travel is divided by the
+ * container's scale, measured at the press, so the box stays under the pointer in a transformed container. Only the primary button drags.
  * Escape puts it back. Persists nothing.
  */
 export function useFloatingPlacement({
@@ -76,7 +77,7 @@ export function useFloatingPlacement({
   const options = useMemo(() => ({ inset }), [inset]);
   const dragPx = useKitSetting('gestures.dragPx');
 
-  const { container, size, origin } = useFloatingBoxes(panelRef, containerRef);
+  const { container, size, origin, boxes } = useFloatingBoxes(panelRef, containerRef);
   // Where a drag has the box, and the placement it started from. After the release it holds until `placement` moves
   // off that one, so a host that commits a tick later never shows the box back where it was.
   const [live, setLive] = useState<{ at: FloatingPlacement; over: FloatingPlacement; dragging: boolean } | null>(null);
@@ -119,6 +120,8 @@ export function useFloatingPlacement({
     drag.current?.handle.cancel();
     setLive(null);
     const press = { x: e.clientX, y: e.clientY };
+    // The pointer moves in viewport pixels and the panel in the container's, which a transform can scale apart.
+    const scale = boxes ? scaleOf(boxes.parent) : { x: 1, y: 1 };
     let last = press;
     const over = latest.current.placement;
     // windease keeps an anchored placement's own x/y as the drag's base, which a whole-travel delta then offsets.
@@ -132,7 +135,7 @@ export function useFloatingPlacement({
     const follow = (ev: PointerEvent): void => {
       if (ev.clientX === last.x && ev.clientY === last.y) return;
       last = { x: ev.clientX, y: ev.clientY };
-      at = dragPlacement(from, ev.clientX - press.x, ev.clientY - press.y, latest.current);
+      at = dragPlacement(from, (ev.clientX - press.x) / scale.x, (ev.clientY - press.y) / scale.y, latest.current);
       moved = true;
       setLive({ at, over, dragging: true });
     };

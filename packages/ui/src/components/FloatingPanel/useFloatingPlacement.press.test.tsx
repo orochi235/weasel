@@ -126,3 +126,21 @@ describe('the release that ends a drag', () => {
     expect(onChange.mock.calls[0]?.[0]).toMatchObject({ x: 42, y: 12 }); // 12 + 30
   });
 });
+
+describe('a drag inside a scaled container', () => {
+  it('keeps the panel under the pointer in a container scaled to half size', () => {
+    // jsdom does no layout: the host is given a 400x300 layout box that renders 200x150, as `scale(0.5)` would.
+    const scaled = (node: HTMLDivElement | null) => {
+      if (!node) return;
+      Object.defineProperty(node, 'offsetWidth', { configurable: true, value: 400 });
+      Object.defineProperty(node, 'offsetHeight', { configurable: true, value: 300 });
+      node.getBoundingClientRect = () => new DOMRect(0, 0, 200, 150);
+    };
+    const { container } = render(<div data-host="" ref={scaled}><Host onChange={() => {}} panel="a" /></div>);
+    const panel = container.querySelector('[data-panel="a"]') as HTMLElement;
+    fireEvent.pointerDown(panel, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { ...pointer, clientX: 150, clientY: 140 });
+    expect(panel.style.left).toBe('112px'); // 12 + 50 / 0.5
+    expect(panel.style.top).toBe('92px'); // 12 + 40 / 0.5
+  });
+});
