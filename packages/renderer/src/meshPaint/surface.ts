@@ -42,10 +42,15 @@ export function isTensorPatch(patch: MeshPatch<unknown>): boolean {
   return patch.points.length >= 16;
 }
 
-/** A patch is twelve boundary points, or sixteen with the interior, and four
- *  corner colors. Anything else cannot be evaluated, and saying so here beats painting nonsense. */
+/** A patch is twelve finite boundary points, or sixteen with the interior, and four corner colors. Anything
+ *  else, a document's patch with a list missing included, cannot be evaluated, and saying so here beats
+ *  painting nonsense. */
 export function isValidPatch(patch: MeshPatch<unknown>): boolean {
-  return (patch.points.length === 12 || patch.points.length === 16) && patch.colors.length === 4;
+  const points: unknown = patch?.points;
+  const colors: unknown = patch?.colors;
+  if (!Array.isArray(points) || !Array.isArray(colors) || colors.length !== 4) return false;
+  if (points.length !== 12 && points.length !== 16) return false;
+  return points.every((p: Partial<MeshPoint> | null) => Number.isFinite(p?.x) && Number.isFinite(p?.y));
 }
 
 function bezier(p0: MeshPoint, p1: MeshPoint, p2: MeshPoint, p3: MeshPoint, t: number): MeshPoint {

@@ -53,6 +53,11 @@ function asMesh(fill: Paint): MeshGradientPaint {
   return fill as unknown as MeshGradientPaint;
 }
 
+/** `mesh`'s patches, none for a mesh read from a document with its list missing. */
+export function patchesOf(mesh: MeshGradientPaint): readonly MeshPatch[] {
+  return (mesh.patches as readonly MeshPatch[] | undefined) ?? [];
+}
+
 // `asPaint`'s cast, kept local: this module must import nothing from the
 // registry, whose state the lazy kind's self-contained copy would duplicate.
 function asFill(mesh: MeshGradientPaint): Paint {
@@ -156,7 +161,7 @@ export function meshFromStops(stops: readonly GradStop[]): MeshGradientPaint {
  * `meshFromStops`, and for any other mesh the ramp across its top.
  */
 export function meshStops(mesh: MeshGradientPaint): GradStop[] {
-  const valid = mesh.patches.filter(isValidPatch);
+  const valid = patchesOf(mesh).filter(isValidPatch);
   if (valid.length === 0) return [];
   const xs = valid.flatMap((p) => [p.points[0].x, p.points[3].x]);
   const lo = minOf(xs);
@@ -180,9 +185,9 @@ export function meshStops(mesh: MeshGradientPaint): GradStop[] {
   return stops;
 }
 
-/** Every patch mapped through `move`. */
+/** Every patch mapped through `move`; one that cannot be evaluated is kept as it is. */
 function mapPatches(mesh: MeshGradientPaint, move: (p: MeshPoint) => MeshPoint): MeshPatch[] {
-  return mesh.patches.map((patch) => ({ ...patch, points: patch.points.map(move) }));
+  return patchesOf(mesh).map((patch) => (isValidPatch(patch) ? { ...patch, points: patch.points.map(move) } : patch));
 }
 
 // ─── The bake cache ─────────────────────────────────────────────────────────
@@ -226,7 +231,7 @@ function devicePixelsOf(ctx: PaintBindContext, mesh: MeshGradientPaint, box: Mes
 }
 
 function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint): CachedBake | null {
-  const box = meshBounds(mesh.patches);
+  const box = meshBounds(patchesOf(mesh));
   if (!box) return null;
   const size = meshBakeSize(devicePixelsOf(ctx, mesh, box), ctx.maxTextureSize);
 
@@ -235,7 +240,7 @@ function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint): CachedBake 
   const hit = cache.get(key, size);
   if (hit) return { texture: hit, box };
 
-  const baked = bakeMesh(mesh.patches, mesh.interpolate ?? 'rgb', size);
+  const baked = bakeMesh(patchesOf(mesh), mesh.interpolate ?? 'rgb', size);
   if (!baked) return null;
 
   const texture = ctx.createTexture(baked.size, baked.size, baked.pixels);
@@ -246,7 +251,7 @@ function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint): CachedBake 
 
 function bindMesh(ctx: PaintBindContext, fill: Paint): PaintBinding | null {
   const mesh = asMesh(fill);
-  if (!mesh.patches.some(isValidPatch)) return null;
+  if (!patchesOf(mesh).some(isValidPatch)) return null;
 
   const entry = ensureBake(ctx, mesh);
   if (!entry) return null;
@@ -316,7 +321,7 @@ export function meshGradientXml(id: string, mesh: MeshGradientPaint): string {
   const units = mesh.units === 'bounds' ? 'objectBoundingBox' : 'userSpaceOnUse';
   const space = mesh.interpolate && mesh.interpolate !== 'rgb'
     ? ` interpolate="${mesh.interpolate}"` : '';
-  const patches = mesh.patches.map((patch) => {
+  const patches = patchesOf(mesh).filter(isValidPatch).map((patch) => {
     const points = patch.points.map((p) => `${trimNumber(p.x)},${trimNumber(p.y)}`).join(' ');
     // `;`, not a space: a CSS color such as `rgb(255, 0, 0)` holds spaces of its own.
     const colors = patch.colors.join(';');

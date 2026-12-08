@@ -30,5 +30,5 @@ export const meshGradientKind: PaintKindEntry = {
 
 /** The patches the renderer draws, tolerating a mesh read from a document with its lists missing. */
 function drawnPatches(mesh: Partial<MeshGradientPaint>): MeshPatch[] {
-  return (mesh.patches ?? []).filter((p) => Array.isArray(p?.points) && Array.isArray(p.colors) && isValidPatch(p));
+  return (mesh.patches ?? []).filter(isValidPatch);
 }

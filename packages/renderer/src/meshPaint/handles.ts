@@ -7,7 +7,7 @@
  * (`paintToLocalUnits`) and normalizes the result back (`paintToBoundsUnits`).
  */
 
-import type { MeshGradientPaint } from './meshPaint';
+import { patchesOf, type MeshGradientPaint } from './meshPaint';
 import { isTensorPatch, isValidPatch, type MeshPatch, type MeshPoint } from './surface';
 
 /** What a handle moves: a patch corner, one of the two controls of an edge,
@@ -61,7 +61,7 @@ function same(a: MeshPoint, b: MeshPoint): boolean {
  */
 export function meshHandles(mesh: MeshGradientPaint): MeshHandle[] {
   const handles: { id: string; kind: MeshHandleKind; at: MeshPoint; refs: MeshPointRef[] }[] = [];
-  mesh.patches.forEach((patch, p) => {
+  patchesOf(mesh).forEach((patch, p) => {
     if (!isValidPatch(patch)) return;
     patch.points.forEach((at, index) => {
       const kind = kindOf(index);
@@ -110,10 +110,10 @@ export function moveMeshHandle(
   }
   return {
     ...mesh,
-    patches: mesh.patches.map((patch, p) => ({
+    patches: patchesOf(mesh).map((patch, p) => (isValidPatch(patch) ? {
       ...patch,
       points: patch.points.map((point, i) => placed.get(`${p}:${i}`) ?? point),
-    })),
+    } : patch)),
   };
 }
 
@@ -130,7 +130,7 @@ export interface MeshGuides {
 export function meshGuides(mesh: MeshGradientPaint): MeshGuides {
   const edges: MeshGuides['edges'] = [];
   const arms: MeshGuides['arms'] = [];
-  for (const patch of mesh.patches) {
+  for (const patch of patchesOf(mesh)) {
     if (!isValidPatch(patch)) continue;
     const p = patch.points;
     for (let k = 0; k < 4; k++) {

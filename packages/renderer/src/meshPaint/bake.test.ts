@@ -163,3 +163,12 @@ describe('bakeMesh alpha', () => {
     expect(Math.abs(a - 128)).toBeLessThanOrEqual(6);
   });
 });
+
+describe('meshBounds over patches it cannot evaluate', () => {
+  it('bounds the valid patches alone', () => {
+    const lost = { ...squarePatch({ x: 5, y: 0, width: 1, height: 1 }) };
+    lost.points = lost.points.map((p) => ({ x: Number.NaN, y: p.y }));
+    const listless = { colors: ['#000', '#000', '#000', '#000'] } as unknown as MeshPatch;
+    expect(meshBounds([squarePatch(), lost, listless])).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+});
