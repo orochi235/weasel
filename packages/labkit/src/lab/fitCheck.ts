@@ -154,7 +154,7 @@ export function useLabFitWarning(labBody: Element | null): void {
     // A shrinking window overflows for a frame or two before the workspace
     // re-lays out, so only overflow that outlasts the resize is reported.
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const stop = watchResize([lab.ownerDocument.documentElement, lab, shellBody, labBody], () => {
+    const schedule = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         const why = explainLabScroll(lab, shellBody);
@@ -162,7 +162,23 @@ export function useLabFitWarning(labBody: Element | null): void {
         stop();
         console.warn(`[labkit] <Lab> should fit its container without scrolling, but ${why}.`);
       }, SETTLE_MS);
+    };
+    const stopResize = watchResize(
+      [lab.ownerDocument.documentElement, lab, shellBody, labBody],
+      schedule,
+    );
+    // Content can grow past the shell without resizing any watched box.
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(shellBody, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
     });
+    const stop = () => {
+      stopResize();
+      mutations.disconnect();
+    };
     return () => {
       clearTimeout(timer);
       stop();
