@@ -92,8 +92,9 @@ function emphasisRules(surface: StanceSurface): string[] {
 }
 
 function gradeRules(surface: StanceSurface): string[] {
+  // A named tint wins the hue over the grade in every slot the grade colors.
   const body = slotDecls(surface, [
-    ...GRADE_SLOTS.map((slot): [string, string] => [slot, slot === 'tint' ? 'var(--wzl-tint, var(--wzl-grade))' : 'var(--wzl-grade)']),
+    ...GRADE_SLOTS.map((slot): [string, string] => [slot, 'var(--wzl-tint, var(--wzl-grade))']),
     ['accent', 'var(--wzl-tint, var(--wzl-grade))'],
   ]);
   if (!body.length) return [];

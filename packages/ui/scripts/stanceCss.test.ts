@@ -69,8 +69,8 @@ describe('stance rules', () => {
     expect(grade).toBeGreaterThan(text.lastIndexOf(`.panel[data-motif][data-stance=`));
     expect(text).toContain(`.panel[data-motif][data-grade][data-nested]`);
     expect(text.slice(grade)).toContain('--_s-tint: var(--wzl-tint, var(--wzl-grade));');
-    expect(text.slice(grade)).toContain('--_s-border-color: var(--wzl-grade);');
-    expect(text.slice(grade)).toContain('--_s-title-color: var(--wzl-grade);');
+    expect(text.slice(grade)).toContain('--_s-border-color: var(--wzl-tint, var(--wzl-grade));');
+    expect(text.slice(grade)).toContain('--_s-title-color: var(--wzl-tint, var(--wzl-grade));');
   });
 
   it('draws high emphasis in the accent and low emphasis muted', () => {

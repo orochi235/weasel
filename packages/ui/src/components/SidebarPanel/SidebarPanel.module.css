@@ -217,7 +217,7 @@
 
 :where(.panel)[data-grade] {
   --_s-tint: var(--wzl-tint, var(--wzl-grade));
-  --_s-title-color: var(--wzl-grade);
+  --_s-title-color: var(--wzl-tint, var(--wzl-grade));
   --_s-accent: var(--wzl-tint, var(--wzl-grade));
 }
 
