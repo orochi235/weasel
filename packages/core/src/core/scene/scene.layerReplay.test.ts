@@ -45,6 +45,16 @@ describe('layer ops replayed onto a drifted stack', () => {
     expect(s.get(id)?.layer).toBe('x');
   });
 
+  it("kit:moveLayer's undo throws where it would put a child's layer below its parent's", () => {
+    const s = make();
+    s.addLayer({ id: 'x', name: 'x' });
+    const pose = { x: 0, y: 0, width: 1, height: 1 };
+    const parent = s.add({ kind: 'group', layer: 'main', pose, data: null });
+    s.add({ kind: 'mark', layer: 'x', pose, data: null, parent });
+    expect(() => s.replay([{ name: revertName('kit:moveLayer'), args: { layer: 'x', from: 0, to: 1 } }])).toThrow(/below its parent/);
+    expect(ids(s)).toEqual(['main', 'x']);
+  });
+
   it("kit:removeLayer's undo throws on a layer id the scene already holds", () => {
     const s = make();
     s.addLayer({ id: 'x', name: 'x' });

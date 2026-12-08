@@ -117,27 +117,6 @@ export type LayerEdits<TData, TLayer extends string, TPose> = Pick<
   | 'addLayer' | 'removeLayer' | 'renameLayer' | 'moveLayer'
 >;
 
-/** Throw when moving a layer to give `order` would put a child below its parent. */
-function assertOrderKeepsChildrenAbove<TData, TLayer extends string, TPose>(
-  nodes: ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>,
-  order: readonly LayerRecord<TLayer>[],
-  layer: TLayer,
-  index: number,
-): void {
-  const place = new Map<TLayer, number>();
-  for (let i = 0; i < order.length; i++) place.set(order[i].id, i);
-  for (const node of nodes.values()) {
-    if (node.parent === null) continue;
-    const parent = nodes.get(node.parent);
-    if (!parent) continue;
-    if (place.get(node.layer)! < place.get(parent.layer)!) {
-      throw new Error(
-        `Scene: moveLayer("${layer}", ${index}) — a child may not render below its parent's layer`,
-      );
-    }
-  }
-}
-
 export function createLayerEdits<TData, TLayer extends string, TPose>(
   env: LayerEditsEnv<TData, TLayer, TPose>,
 ): LayerEdits<TData, TLayer, TPose> {
@@ -207,10 +186,6 @@ export function createLayerEdits<TData, TLayer extends string, TPose>(
       const from = requireLayerIndex(layer);
       const to = heldIndex(index, layers.length - 1, 'Scene.moveLayer');
       if (from === to) return;
-      const proposed = [...layers];
-      const [rec] = proposed.splice(from, 1);
-      proposed.splice(to, 0, rec);
-      assertOrderKeepsChildrenAbove(nodes, proposed, layer, index);
       record('kit:moveLayer', { layer, from, to }, 'moveLayer');
     },
   };
