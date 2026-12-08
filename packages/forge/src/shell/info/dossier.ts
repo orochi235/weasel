@@ -51,12 +51,12 @@ export interface Dossier {
 }
 
 /** Every leaf of `shape` the trial's controls show at `config`, depth first, carrying its dotted path. */
-function leaves(shape: ConfigShape, shown: (entry: ConfigEntry) => boolean, prefix = ''): { path: string; node: ConfigNode }[] {
+function leaves(shape: ConfigShape, shown: (entry: ConfigEntry, path: string) => boolean, prefix = ''): { path: string; node: ConfigNode }[] {
   const out: { path: string; node: ConfigNode }[] = [];
   for (const [key, entry] of Object.entries(shape)) {
     if (prefix === '' && isForgePath(key)) continue;
-    if (!shown(entry)) continue;
     const path = prefix ? `${prefix}.${key}` : key;
+    if (!shown(entry, path)) continue;
     if (isConfigBranch(entry)) out.push(...leaves(entry.children, shown, path));
     else if (!entry.annotations.hidden) out.push({ path, node: entry });
   }
@@ -64,9 +64,9 @@ function leaves(shape: ConfigShape, shown: (entry: ConfigEntry) => boolean, pref
 }
 
 /** Whether the trial's controls draw an entry of `schema` at `config`, by its own `showIf`. */
-function shownAt(schema: ConfigSchema<unknown>, group: ResolvedConfig['group'], config: unknown): (entry: ConfigEntry) => boolean {
+function shownAt(schema: ConfigSchema<unknown>, group: ResolvedConfig['group'], config: unknown): (entry: ConfigEntry, path: string) => boolean {
   const record = isPlainObject(config) ? config : {};
-  return (entry) => isConfigNodeShown(entry, record, group, schema.over);
+  return (entry, path) => isConfigNodeShown(entry, record, group, schema.over, path);
 }
 
 /**

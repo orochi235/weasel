@@ -2,6 +2,7 @@ import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it, vi } from 'vitest';
 import { f } from './builder';
 import { resolveConfigSchema } from './resolve';
+import type { ConfigEntry } from './types';
 import { isConfigNodeShown, isRowEnabled, isRowVisible } from './visible';
 
 const schema = () =>
@@ -151,6 +152,23 @@ describe('isConfigNodeShown', () => {
     expect(isConfigNodeShown(seed, { mode: 'column' }, group)).toBe(false);
     expect(isConfigNodeShown(grid, { mode: 'column' }, group)).toBe(false);
     expect(isConfigNodeShown(showGrid, {}, group)).toBe(true);
+  });
+
+  it("reads a test from the node's group against the path it is given, as the panel does", () => {
+    const grouped = f.schema({
+      tools: f.group({
+        armed: f.boolean(true),
+        aim: f.number(0).showIf({ from: 'group', path: 'armed' }),
+      }),
+    });
+    const { group } = resolveConfigSchema(grouped, []);
+    const aim = (grouped.nodes.tools as { children: { aim: ConfigEntry } }).children.aim;
+    expect(isConfigNodeShown(aim, { tools: { armed: true } }, group, undefined, 'tools.aim')).toBe(
+      true,
+    );
+    expect(isConfigNodeShown(aim, { tools: { armed: false } }, group, undefined, 'tools.aim')).toBe(
+      false,
+    );
   });
 });
 

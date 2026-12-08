@@ -11,6 +11,7 @@ import {
   type PrefLeaf,
   type PrefSection,
   type PrefStatus,
+  prefConditionInGroup,
   prefJudge,
   prefLeafAt,
   prefReader,
@@ -210,15 +211,21 @@ function withRowShown(group: PrefGroup, path: string): PrefGroup {
  * walk that skips what is under a node not shown counts the nesting. `schema`
  * is that schema resolved, which a condition reads each leaf's `encoding` from.
  * `over` is the schema it was drawn over, whose defaults a condition reads where
- * `config` holds nothing.
+ * `config` holds nothing. `path` is the node's own dotted path, which a test
+ * reading from its group (`from: 'group'`) is read against, as the panel reads it.
  */
 export function isConfigNodeShown(
   entry: ConfigEntry,
   config: Record<string, unknown>,
   schema: PrefGroup | PrefSection,
   over?: PrefGroup | PrefSection,
+  path = '',
 ): boolean {
   const judge = prefJudge(schema, prefReader(schema, config, over), undefined, over);
-  if (!prefStatusUnder(ROOT_PREF_STATUS, entry.annotations, judge).shown) return false;
+  const { showIf } = entry.annotations;
+  // A group's own tests read from the group itself, a leaf's from the group it sits in.
+  const group = 'children' in entry ? path : path.slice(0, Math.max(0, path.lastIndexOf('.')));
+  const own = showIf === undefined ? {} : { showIf: prefConditionInGroup(showIf, group) };
+  if (!prefStatusUnder(ROOT_PREF_STATUS, own, judge).shown) return false;
   return entry.options.showIf?.(config) ?? true;
 }
