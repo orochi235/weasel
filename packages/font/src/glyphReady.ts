@@ -52,6 +52,13 @@ export function faceGeneration(): number {
   return faces;
 }
 
+/** @internal A reset seam dropped faces: what was measured under them is stale. Tells no subscriber, since a
+ *  reset runs between tests, where a canvas still subscribed belongs to the last one. */
+export function _staleFacesForTests(): void {
+  generation++;
+  faces++;
+}
+
 /** @internal Fired by a glyph source when what it measures or serves changed. */
 export function notifyGlyphReady(): void {
   generation++;

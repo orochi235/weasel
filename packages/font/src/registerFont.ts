@@ -6,7 +6,7 @@
 
 import { _clearHeldFontUrls, claimFontUrls, landFontUrls, releaseFontUrls } from './heldFontUrls';
 import { normalizeVariant, type FontStyle, type FontVariant } from './fontStyle';
-import { notifyGlyphReady } from './glyphReady';
+import { _staleFacesForTests, notifyGlyphReady } from './glyphReady';
 import { fetchAtlasFace } from './fetchAtlasFace';
 import { _clearFallbackWarnings } from './fallback';
 import { variantKey } from './variantKey';
@@ -32,6 +32,7 @@ export function _resetFontRegistryForTests(): void {
   registeredFamilies.clear();
   _clearFallbackWarnings();
   _clearHeldFontUrls();
+  _staleFacesForTests();
 }
 
 /** Options for {@link registerFont}. */
