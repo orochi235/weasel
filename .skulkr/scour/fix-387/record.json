@@ -1,0 +1,268 @@
+{
+ "run": 387,
+ "area": "prefs.store",
+ "commit": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T16:00:03.326Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+   "defects": [
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/store.ts"
+     ]
+    },
+    {
+     "id": "D52",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/snapshot.ts",
+      "packages/prefs/src/store.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/snapshot.ts",
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "packages/storage/src/records.ts",
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    },
+    {
+     "id": "D51",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/storeWrites.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/usePrefsStore.ts"
+     ]
+    },
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/usePrefsStore.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/usePrefsStore.ts"
+     ]
+    },
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/autoReset.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/autoReset.ts"
+     ]
+    },
+    {
+     "id": "D50",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "packages/prefs/src/prefBindings.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D52",
+     "verdict": "fixed",
+     "line": "[D52] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D51",
+     "verdict": "fixed",
+     "line": "[D51] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D43",
+     "verdict": "fixed",
+     "line": "[D43] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    },
+    {
+     "id": "D50",
+     "verdict": "fixed",
+     "line": "[D50] (scour): fixed 6a8b5841eb (guided)",
+     "sha": "6a8b5841eb"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed 93f94dc17d (guided)",
+     "sha": "93f94dc17d"
+    }
+   ],
+   "commits": 30,
+   "branch": "scour383-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 240,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5314,
+     "total": 5314
+    },
+    "gui": true,
+    "tip": "355f5df6e0fe9624782334a8a261497aca8f2c31"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 78.15583333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 383,
+   "area": "audio.voices"
+  },
+  {
+   "run": 384,
+   "area": "forge.shell.loupe.lenses"
+  },
+  {
+   "run": 385,
+   "area": "geom.paths.fairing"
+  },
+  {
+   "run": 386,
+   "area": "geom.paths.corners"
+  },
+  {
+   "run": 387,
+   "area": "prefs.store"
+  },
+  {
+   "run": 388,
+   "area": "prefs.edit.conditions"
+  },
+  {
+   "run": 389,
+   "area": "renderer.text"
+  },
+  {
+   "run": 390,
+   "area": "plot.marks"
+  },
+  {
+   "run": 391,
+   "area": "path-tools.pen.tool"
+  },
+  {
+   "run": 392,
+   "area": "path-tools.constraintLinks"
+  }
+ ],
+ "relanded": "2026-12-08T17:13:55.343Z"
+}

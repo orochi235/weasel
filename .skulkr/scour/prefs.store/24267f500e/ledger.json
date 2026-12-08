@@ -92,6 +92,39 @@
    "at": "2026-12-05T23:24:17.295Z",
    "matcher": "gpt-6.2-sol",
    "findings": 18
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7316794,
+   "minutes": 3.3324333333333334,
+   "at": "2026-12-07T02:02:53.529Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.745649,
+   "minutes": 3.84055,
+   "at": "2026-12-07T02:06:45.114Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.664203,
+   "minutes": 2.5425666666666666,
+   "at": "2026-12-07T02:09:18.820Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
   }
  ],
  "defects": [
@@ -430,7 +463,10 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
@@ -438,7 +474,10 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9
     ]
    },
    "fix": [
@@ -481,7 +520,8 @@
     3,
     4,
     5,
-    6
+    6,
+    8
    ],
    "sources": {
     "codex": [
@@ -489,29 +529,35 @@
      3,
      4,
      5,
-     6
+     6,
+     8
     ]
    },
    "fix": [
-    "packages/prefs/src/weightAxes.ts"
+    "packages/prefs/src/weightAxes.ts",
+    "packages/animator/src/axisNames.ts"
    ]
   },
   {
    "id": "D15",
    "claim": "A dependency edit during CSS generation can leave the virtual stylesheet stale",
    "where": "packages/prefs/src/vite.ts:73 (weaselPrefsCss load), packages/prefs/src/vite.ts:79 (weaselPrefsCss watchChange)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "During a rebuild, a newly imported file under the Vite root is read early, then changes again while a later schema loads. The watch callback sees only the dependencies of the previous successful build and ignores the edit, so the pending sheet completes with the earlier value and stays cached.",
-   "size": "function",
+   "size": "design",
    "cause": "invalidation only considers dependencies from a completed build",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    8,
+    9
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     8,
+     9
     ]
    }
   },
@@ -590,11 +636,13 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    8
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     8
     ]
    }
   },
@@ -680,11 +728,13 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7
     ]
    }
   },
@@ -744,12 +794,16 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    6
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      4,
-     6
+     6,
+     7,
+     8
     ]
    }
   },
@@ -770,11 +824,13 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    9
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     9
     ]
    }
   },
@@ -932,11 +988,13 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     7
     ]
    }
   },
@@ -951,11 +1009,13 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     7
     ]
    }
   },
@@ -994,11 +1054,345 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Writes made after close has started can still be persisted.",
+   "where": "packages/prefs/src/store.ts:254 (createPrefsStore.close)",
+   "severity": "medium",
+   "scenario": "Queue an edit on a store from openPrefs, start close() on a slow adapter, and write a second value before awaiting close. The store already reports closed and warns that the second edit will be local. Its cache still accepts queued writes while the first flush is in flight, and its close loop flushes the second edit as well. Reopening can read the supposedly local edit.",
+   "size": "design",
+   "cause": "store closes before the underlying cache stops accepting persistent writes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/storage/src/records.ts",
+    "packages/prefs/src/storeWrites.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "An explicit selector override leaves dependent legacy selectors at their live options.",
+   "where": "packages/prefs/src/store.ts:210 (createPrefsStore.get)",
+   "severity": "medium",
+   "scenario": "The current schema no longer declares B split by A, but B still holds a readable old scope with a distinct option for each A option. With A live at x, asking get(B, { at: { A: 'y' } }) still returns the option for x. values({ at: { A: 'y' } }) does the same, and another pref split by B also reads the wrong branch under that hypothetical selection.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "design",
+   "cause": "hypothetical selection patches a previously computed selection without refolding its dependent selectors",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A failed render can leave a prefs cache open indefinitely.",
+   "where": "packages/prefs/src/usePrefsStore.ts:85 (acquire)",
+   "severity": "medium",
+   "scenario": "Mount a valid schema, then attempt to render a second schema with an invalid dotted group key over the same adapter and prefix. The failing render adds an entry to bySchema, then prefLeaves throws before any cleanup is scheduled. When the valid component unmounts, the failed entry keeps bySchema nonempty and the shared cache retains its storage and lifecycle listeners.",
+   "size": "function",
+   "cause": "shared registration precedes validation and has no failure cleanup",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Pinning a scoped Auto value can expose overridden defaults in other options.",
+   "where": "packages/prefs/src/store.ts:201 (createPrefsStore.setAuto)",
+   "severity": "medium",
+   "scenario": "A number starts Auto at 10 and has a closed theme scope with a proposed dark value of 20. While Auto, both themes read 10. With the live theme light, setAuto(path, false) makes a scalar write under light and stores 10 as the shared member. Dark now reads 20 through its proposed override even though pinning the Auto value is meant to preserve what the options read.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "a whole-value pin uses the edit path for a single selection",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Clearing one nested option drops the proposed values of other options.",
+   "where": "packages/prefs/src/storeWrites.ts:45 (dropCleared)",
+   "severity": "medium",
+   "scenario": "A number defaults to 1, has a closed outer scope with a stored types branch, and its shared member is a nested layout scope proposing 3 for explorer and 5 for grid. Clear explorer under the shared outer option with set(path, undefined, { at }). The nested scope has no explicit members left, so dropCleared removes it entirely while retaining types. Grid now reads 1 instead of its unchanged proposed value of 5.",
+   "size": "function",
+   "cause": "pruning considers only stored members and ignores schema-proposed members",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An older unmount can evict a shared cache before a later unmount's writes land.",
+   "where": "packages/prefs/src/usePrefsStore.ts:76 (closeSharedOnceFlushed)",
+   "severity": "medium",
+   "scenario": "Unmount while write A is flushing, remount on the same prefix, then write B and unmount again before A lands. When A lands, the first cleanup sees an empty bySchema and removes the shared cache although the second cleanup's flush is still pending. A third mount in that interval opens from storage and misses B on its first render.",
+   "size": "function",
+   "cause": "cache retirement checks current holder count without checking for a newer cleanup",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A multi-selection reset can treat absent target properties as already at their default.",
+   "where": "packages/prefs/src/sources/selectionSource.ts:44 (createSelectionSource)",
+   "severity": "low",
+   "scenario": "A selection host supplies shown so one target without an optional property shows undefined, and the leaf's declared default is a number. With every target so absent, valueAt correctly shows no property. Reset planning passes that reading to readingIsAtReset, which applies prefValueOrDefault again and concludes every target already holds the default, so the host never receives the reset to that default.",
+   "fix": [
+    "packages/prefs/src/autoReset.ts"
+   ],
+   "size": "function",
+   "cause": "reset comparison defaults a reading after the host's shown policy",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A scoped enum's resolved value can disagree with the option its own selector state selects.",
+   "where": "packages/prefs/src/snapshot.ts:177 (selectionOf)",
+   "severity": "medium",
+   "scenario": "First persist B split by C, then remove B's scope declaration and introduce A scoped by B, write A, and finally remove A's declaration so another pref can use A as a selector. The reader still accepts both old records. The first pass resolves A without B's selection and never revisits it. The final pass can expose A's B-specific option while a pref split by A uses A's fallback option. Reads with an empty at object can also expose the fallback instead of A's ordinary value.",
+   "fix": [
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "design",
+   "cause": "split selectors are evaluated in one pass against plain selectors only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A choice binding passes a stored value that cannot be decoded through as undefined.",
+   "where": "packages/prefs/src/prefBindings.ts:29 (useShown)",
+   "severity": "medium",
+   "scenario": "Bind a non-clearable encoded enum to a choice control and reopen with a stored representation that no longer matches an option. Enum repair passes encoded values through and the encoding API explicitly permits read() to return undefined for an unmatched value. The hook returns that undefined with a string type and can switch the choice control into uncontrolled mode.",
+   "size": "function",
+   "cause": "the fallback runs before decoding and never sees a missing decoded option",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "When the final flush fails, the shared cache is still evicted, so a remount reads stale storage.",
+   "where": "packages/prefs/src/usePrefsStore.ts:75 (closeSharedOnceFlushed)",
+   "severity": "medium",
+   "scenario": "After unmount, the final flush returns false for a queued write and the cache still has the edit. Teardown calls close, which starts another asynchronous flush, and immediately deletes the shared entry. A remount during that send opens over the old persisted value and no longer shares the pending edit, contrary to the function's remount guarantee.",
+   "size": "function",
+   "cause": "the shared entry is discarded before the retry settles",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Resetting a layout group leaves its alias rows out of the reset plan.",
+   "where": "packages/prefs/src/sources/policy.ts:26 (sourceResetPlan)",
+   "severity": "medium",
+   "scenario": "A resettable group contains an alias to view.grid in the backing schema. The alias row shows an edited value and its own reset works when given view.grid. Resetting the group resolves just the layout group, then prefResets drops the alias as valueless without following its target. For an alias-only group the heading's reset appears disabled even when the row is edited.",
+   "fix": [
+    "packages/prefs/src/autoReset.ts"
+   ],
+   "size": "function",
+   "cause": "group resets resolve schema fallback only at the starting path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A legacy stored value shaped like the empty-record marker is read as one and disables the whole store.",
+   "where": "packages/prefs/src/stamp.ts:60 (isEmptyRecord)",
+   "severity": "low",
+   "scenario": "A legacy unstamped application map stores { $at: 100, $empty: true } as ordinary fields. Opening it with zero migrations classifies it as an empty marker from version 100. The version check disables persistence for every preference, and the map itself disappears from stored(). The legacy map has no record envelope and was valid data before empty pins existed.",
+   "fix": [
+    "packages/prefs/src/migrate.ts",
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "design",
+   "cause": "the marker format overlaps the legacy raw-value namespace",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A pair run accepts partners that appear in the wrong order.",
+   "where": "packages/prefs/src/pair.ts:28 (pairRuns)",
+   "severity": "medium",
+   "scenario": "A declares its partners as [B, C], and a saved order puts the fields in A, C, B order → all three still form one paired row even though PrefPair requires each named partner to follow the preceding one in declaration order.",
+   "size": "function",
+   "cause": "the run compares row keys without checking partner order",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A whole-scope write does not encode Infinity, so the value is lost when the store reloads.",
+   "where": "packages/prefs/src/storeWrites.ts:99 (prefWrites)",
+   "severity": "medium",
+   "scenario": "A number with no declared scopes gets set to a scope by an existing enum → nested Infinity reaches JSON without encoding and reloads as null. The same scope on a number with declared scopes preserves Infinity.",
+   "size": "function",
+   "cause": "whole-scope encoding is gated on current scope declarations",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "An admitted selector skips validation once a real preference takes its name.",
+   "where": "packages/prefs/src/splitCheck.ts:58 (admittedSelectors)",
+   "severity": "low",
+   "scenario": "An app adds a real mode enum but leaves mode in admits from the older schema → the store warns about the collision and still admits arbitrary mode strings. A caller passing a stale option through at can get a mode that the enum does not offer, or write a scoped branch that normal reads discard.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "function",
+   "cause": "diagnosed admission collisions remain active during reads and writes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
     ]
    }
   }
@@ -1031,8 +1425,80 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "9b68061ae5f678c2fc97042f02081fe3ab16eb76",
    "changed": true
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "d793f27767eb6fb752981d7e9ee5ca022faa80e5",
+   "to": "04dfb0ed9554b7a6b93a34f5dc92ff7e439005f9",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "04dfb0ed9554b7a6b93a34f5dc92ff7e439005f9",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
   }
  ],
- "reviewAt": "9b68061ae5f678c2fc97042f02081fe3ab16eb76",
+ "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
  "firstArea": "prefs_2"
 }
