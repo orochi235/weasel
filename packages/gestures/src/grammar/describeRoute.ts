@@ -188,7 +188,7 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
     case 'multiTouchTap':
       return userDoes(required, `taps with ${arg ?? 'multiple'} fingers`);
     case 'contextMenu':
-      return userDoes(required, `opens the context menu${target}`);
+      return userDoes(required, `right-clicks${target}`);
     case 'longPress':
       return userDoes(required, `long-presses${target}`);
     case 'click':
