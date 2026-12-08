@@ -77,7 +77,14 @@ function sessionMembers(scene: Scene<unknown, string, unknown>, state: SessionSt
     selectable: { value: selection.legal },
     subscribe: {
       value(listener: () => void) {
-        const offScene = scene.subscribe(listener);
+        // The scene's notice also covers its own session's selection, which is not this session's.
+        let seen = scene.getContentVersion();
+        const offScene = scene.subscribe(() => {
+          const now = scene.getContentVersion();
+          if (now === seen) return;
+          seen = now;
+          listener();
+        });
         const offSelection = selection.subscribe(listener);
         return () => { offScene(); offSelection(); };
       },

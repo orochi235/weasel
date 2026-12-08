@@ -137,6 +137,20 @@ describe('createEditingSession — what a session owns', () => {
     expect(heardScene).toHaveBeenCalledTimes(1);
   });
 
+  it("does not tell a session's subscribers of the scene's own selection", () => {
+    const { scene, add } = makeScene();
+    const a = add();
+    const one = createEditingSession(scene);
+    const heardOne = vi.fn();
+    one.subscribe(heardOne);
+    const before = one.getVersion();
+    scene.setSelection([a]);
+    expect(heardOne).not.toHaveBeenCalled();
+    expect(one.getVersion()).toBe(before);
+    scene.setPose(a, box(1, 0));
+    expect(heardOne).toHaveBeenCalledTimes(1);
+  });
+
   it('opens over a session’s document, and refuses a document reading', () => {
     const { scene } = makeScene();
     const one = createEditingSession(scene);
