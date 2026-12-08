@@ -223,14 +223,18 @@ export function pairNodes(before: SchemaRoot, after: SchemaRoot, originOf?: Orig
   const moved = new Map<string, string>();
   const reserved = new Set(claimed.values());
   for (const from of gone.sort((x, y) => keysOf(x).length - keysOf(y).length)) {
+    const own = claimed.get(from);
+    const mine = own !== undefined && added.has(own) ? own : undefined;
     const via = [...moved].find(([f]) => isUnder(from, f));
-    if (via) {
-      const to = via[1] + from.slice(via[0].length);
-      if (added.has(to)) { added.delete(to); pairs.push([from, to]); continue; }
+    // A node travels with its moved branch unless its own origin sends it elsewhere.
+    const carried = via && via[1] + from.slice(via[0].length);
+    if (carried !== undefined && added.has(carried) && (mine ?? carried) === carried && (carried === own || !reserved.has(carried))) {
+      added.delete(carried);
+      pairs.push([from, carried]);
+      continue;
     }
     const node = a.get(from)!;
-    const mine = claimed.get(from);
-    const to = (mine !== undefined && added.has(mine) ? mine : undefined)
+    const to = mine
       ?? [...added].find((p) => !reserved.has(p) && kindOf(b.get(p)!) === kindOf(node) && b.get(p)!.name === node.name);
     left.push([from, to]);
     if (to === undefined) continue;
