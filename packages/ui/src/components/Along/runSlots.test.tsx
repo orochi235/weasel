@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { createContext, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { arcShape, lineShape, trackRun } from '@weasel-js/geom';
 import { bendAt, insideOf } from './runBend';
 import { createRunSlots, RUN_HOST, useRunSlot, useRunSlotHost, type RunSlots } from './runSlots';
@@ -101,6 +101,34 @@ describe('slot host thickness', () => {
       expect(screen.getByTestId('host')).toHaveAttribute('data-thickness', '18');
     } finally {
       Object.defineProperty(HTMLElement.prototype, 'offsetHeight', realHeight);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('watches the size of a slot replaced under the same key in its own commit', async () => {
+    const watched = new Set<Element>();
+    const fire: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { fire.push(cb); }
+      observe(el: Element) { watched.add(el); }
+      unobserve(el: Element) { watched.delete(el); }
+      disconnect() {}
+    });
+    let swap = (): void => {};
+    function Swapped() {
+      const [n, setN] = useState(0);
+      swap = () => setN((m) => m + 1);
+      return <Chip key={n} id="a" />;
+    }
+    try {
+      render(<Thick><Swapped /></Thick>);
+      const first = screen.getByTestId('a');
+      expect(watched.has(first)).toBe(true);
+      await act(async () => swap());
+      const next = screen.getByTestId('a');
+      expect(next).not.toBe(first);
+      expect(watched.has(next)).toBe(true);
+    } finally {
       vi.unstubAllGlobals();
     }
   });
