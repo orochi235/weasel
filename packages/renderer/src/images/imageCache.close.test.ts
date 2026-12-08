@@ -1,8 +1,14 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { releaseImageSource } from '../cache/GLImageCache';
 import {
   __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, bitmapSrc, getImageBitmap, holdImageBitmaps,
   imageStatus, releaseImage, setImageCacheBudget,
 } from './imageCache';
+
+vi.mock('../cache/GLImageCache', async (original) => ({
+  ...(await original<typeof import('../cache/GLImageCache')>()),
+  releaseImageSource: vi.fn(),
+}));
 
 /** A bitmap that counts its `close()` calls and reads 0×0 once closed, as a real one does. */
 function counted(side = 2): ImageBitmap & { closes: number } {
@@ -117,6 +123,18 @@ describe('the image cache closes the bitmaps it drops', () => {
     outer();
     expect(a.closes).toBe(1);
     expect(b.closes).toBe(0);
+  });
+
+  it('frees the textures a draw during a hold uploaded again, when the hold closes the bitmap', () => {
+    const b = counted();
+    const release = holdImageBitmaps();
+    adoptBitmapSrc('weasel-bitmap:elsewhere.4', b);
+    releaseImage('weasel-bitmap:elsewhere.4');
+    const freed = () => vi.mocked(releaseImageSource).mock.calls.filter(([key]) => key === b).length;
+    expect(freed()).toBe(1);
+    release();
+    expect(b.closes).toBe(1);
+    expect(freed()).toBe(2);
   });
 
   it('leaves open a bitmap dropped under a hold and taken back before it ends', () => {

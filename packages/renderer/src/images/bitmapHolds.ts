@@ -52,7 +52,11 @@ export function holdImageBitmaps(): () => void {
     if (--holds > 0) return;
     const pending = closeLater;
     closeLater = new Set();
-    for (const bitmap of pending) bitmap.close();
+    // A draw during the hold may have uploaded the bitmap again since it was dropped.
+    for (const bitmap of pending) {
+      releaseImageSource(bitmap);
+      bitmap.close();
+    }
   };
 }
 
