@@ -31,6 +31,9 @@ export function stripWgslComments(src: string): string {
   return out + src.slice(from);
 }
 
+/** The pattern of any run of attributes, each `@name` with or without arguments, and the space after each. */
+export const WGSL_ATTRIBUTES = String.raw`(?:@\w+\s*(?:\([^)]*\))?\s*)*`;
+
 /** A WGSL integer literal's pattern: decimal or hex, with an optional `i` or `u` suffix. */
 export const WGSL_INT = String.raw`(?:0[xX][0-9a-fA-F]+|\d+)[iu]?`;
 
