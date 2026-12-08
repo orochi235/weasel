@@ -345,20 +345,20 @@ export type ConfigPath<T> = unknown extends T
       }[keyof T]
     : never;
 
-/** The key of `T` a path segment names, a numeric key included. */
-type KeyNamed<T, S extends string> = {
+/** The key of `T` a dotted path's segment `S` names, a numeric key included. */
+export type ConfigKeyNamed<T, S extends string> = {
   [K in keyof T]-?: K extends string | number ? (`${K}` extends S ? K : never) : never;
 }[keyof T];
 
-/** {@link ValueAtPath} in each member of `T`, `never` where a member has no such path. */
-type ValueIn<T, P extends string> = T extends unknown
+/** {@link ValueAtPath} in each member of the union `T`, `never` where a member has no such path. */
+export type ValueAtPathIn<T, P extends string> = T extends unknown
   ? P extends `${infer Head}.${infer Rest}`
-    ? [KeyNamed<T, Head>] extends [never]
+    ? [ConfigKeyNamed<T, Head>] extends [never]
       ? never
-      : ValueAtPath<T[KeyNamed<T, Head>], Rest>
-    : [KeyNamed<T, P>] extends [never]
+      : ValueAtPath<T[ConfigKeyNamed<T, Head>], Rest>
+    : [ConfigKeyNamed<T, P>] extends [never]
       ? never
-      : T[KeyNamed<T, P>]
+      : T[ConfigKeyNamed<T, P>]
   : never;
 
 /** The type at a dotted path, through an optional record and into each
@@ -366,9 +366,9 @@ type ValueIn<T, P extends string> = T extends unknown
  *  config's type spells out. */
 export type ValueAtPath<T, P extends string> = unknown extends T
   ? unknown
-  : [ValueIn<NonNullable<T>, P>] extends [never]
+  : [ValueAtPathIn<NonNullable<T>, P>] extends [never]
     ? unknown
-    : ValueIn<NonNullable<T>, P>;
+    : ValueAtPathIn<NonNullable<T>, P>;
 
 /** An instrument's config, declared once. */
 export interface ConfigSchema<TC> {
