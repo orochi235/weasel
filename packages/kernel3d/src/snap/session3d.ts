@@ -137,11 +137,12 @@ function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TD
   const from = () => subject.anchor.position;
   const along = alongOf(req.along);
   if (along) {
-    const center = scale(add(subject.anchor.box.min, subject.anchor.box.max), 0.5);
+    // Where `axisHandles` draws the handle, so the drag is measured at its depth.
+    const center = scale(add(subject.box.min, subject.box.max), 0.5);
     return {
       along,
       plane(vp) {
-        const normal = facingAlong(cameraBasis(vp.camera, vp.up).forward, along);
+        const normal = facingAlong(normalize(sub(center, cameraBasis(vp.camera, vp.up).eye)), along);
         return normal && { normal, offset: dot(normal, center) };
       },
       anchor: (vp) => projectPoint(center, vp),
@@ -168,9 +169,10 @@ function alongOf(along: readonly number[] | undefined): Vec3 | undefined {
   return n > 0 && Number.isFinite(n) ? (n === 1 ? v : scale(v, 1 / n)) : undefined;
 }
 
-/** The normal of the plane containing `along` that most faces the camera, or null when `along` points at it. */
-function facingAlong(forward: Vec3, along: Vec3): Vec3 | null {
-  const n = sub(forward, scale(along, dot(forward, along)));
+/** The normal of the plane containing `along` that most faces a line of sight `sight`, or null when `along` runs
+ *  down it. */
+function facingAlong(sight: Vec3, along: Vec3): Vec3 | null {
+  const n = sub(sight, scale(along, dot(sight, along)));
   return len(n) < 1e-6 ? null : normalize(n);
 }
 

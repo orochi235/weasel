@@ -24,7 +24,7 @@ export type Aim3d = ViewAim<Frustum3d> & { readonly kind: 'frustum'; readonly vi
 /** How a kernel3d view meets a 2D one. */
 export interface Aim3dOptions {
   /** The world's up: the axis the camera turns about and the ground, where a 2D world lies, is at right angles to.
-   *  `World3d.up`, as `createInsert3dDep` takes it. Default `+y`. */
+   *  `World3d.up`, as `createInsert3dDep` takes it. Default the viewport's own `up`, else `+y`. */
   up?: Vec3;
 }
 
@@ -38,21 +38,24 @@ function paneCorners(viewport: Viewport3d): { x: number; y: number }[] {
   ];
 }
 
-function frustumOf(viewport: Viewport3d): Frustum3d {
+/** The frustum, and whether every corner of the pane cast a ray. One that did not, as through a pane with no area,
+ *  stands at the eye, and the frustum outlines nothing. */
+function frustumOf(viewport: Viewport3d): { frustum: Frustum3d; cast: boolean } {
   const { camera } = viewport;
   const { eye, forward } = cameraBasis(camera, viewport.up);
+  const rays = paneCorners(viewport).map((c) => rayAt(viewport, c));
   const at = (depth: number): Vec3[] =>
-    paneCorners(viewport).map((c) => {
-      const ray = rayAt(viewport, c);
+    rays.map((ray) => {
       if (!ray) return eye;
       const d = normalize(ray.direction);
       return add(eye, scale(d, depth / dot(d, forward)));
     });
-  return {
+  const frustum = {
     eye,
     near: at(camera.near) as unknown as Frustum3d['near'],
     far: at(camera.far) as unknown as Frustum3d['far'],
   };
+  return { frustum, cast: rays.every((ray) => ray !== null) };
 }
 
 /**
@@ -99,16 +102,17 @@ function projectAll(space: AimSpace, points: readonly AimPoint[]): AimOutline | 
  * outlines its footprint on the ground, the ground's two axes carrying the 2D world's x and y.
  */
 export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOptions = {}): Aim3d {
-  const up = opts.up ?? DEFAULT_UP;
+  const up = opts.up ?? given.up ?? DEFAULT_UP;
   const viewport = { ...given, up };
   const axes = groundAxes(up);
-  const extent = frustumOf(viewport);
+  const { frustum: extent, cast } = frustumOf(viewport);
   return {
     viewId,
     kind: 'frustum',
     extent,
     viewport,
     outlineIn(space) {
+      if (!cast) return null;
       if (space.kind === '3d') return projectAll(space, extent.far.map((p) => toAimPoint(p, axes)));
       const onGround = footprint(extent, up, axes);
       return onGround && projectAll(space, onGround);
@@ -129,7 +133,7 @@ export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOpt
  * so a 2D world's points lie on the ground. It projects through `projectPoint` and unprojects onto the ground.
  */
 export function aimSpace3d(given: Viewport3d, viewId: string | null, opts: Aim3dOptions = {}): AimSpace {
-  const up = opts.up ?? DEFAULT_UP;
+  const up = opts.up ?? given.up ?? DEFAULT_UP;
   const viewport = { ...given, up };
   const axes = groundAxes(up);
   const { x: ox, y: oy } = rectOf(viewport);

@@ -42,15 +42,22 @@ const grounded = (vp: Viewport3d, u: Vec3): Viewport3d => ({
 });
 
 describe('ground axes and aim points, property', () => {
-  it('name three distinct axes, and convert world points both ways exactly', () => {
+  it('name three distinct axes, and convert world points both ways, exactly for an exact axis `up`', () => {
     fc.assert(fc.property(up, v3(1e6), (u, p) => {
       const axes = groundAxes(u);
       expect(new Set([axes.u, axes.v, axes.up]).size).toBe(3);
       expect(axes.sign).toBe(Math.sign(u[axes.up]));
       const back = fromAimPoint(toAimPoint(p, axes), axes);
-      expect(back).toEqual({ ...p, [axes.up]: p[axes.up] + 0 });
       const flat = { x: p.x, y: p.y };
-      expect(toAimPoint(fromAimPoint(flat, axes), axes)).toEqual({ ...flat, z: 0 });
+      const level = toAimPoint(fromAimPoint(flat, axes), axes);
+      if (Math.abs(u.x) + Math.abs(u.y) + Math.abs(u.z) === 1) {
+        expect(back).toEqual({ x: p.x + 0, y: p.y + 0, z: p.z + 0 });
+        expect(level).toEqual({ x: flat.x + 0, y: flat.y + 0, z: 0 });
+        return;
+      }
+      const tol = 1e-9 * (1 + Math.abs(p.x) + Math.abs(p.y) + Math.abs(p.z));
+      for (const a of ['x', 'y', 'z'] as const) expect(Math.abs(back[a] - p[a])).toBeLessThanOrEqual(tol);
+      expect(Math.abs(level.x - flat.x) + Math.abs(level.y - flat.y) + Math.abs(level.z ?? 0)).toBeLessThanOrEqual(tol);
     }), runs(RUNS));
   }, T);
 });
@@ -126,7 +133,10 @@ describe('aimSpace3d, property', () => {
 
 function footprintOf(vp: Viewport3d, u: Vec3, minExtent: number, ...commit: Parameters<ReturnType<typeof createInsert3dDep>['commit']>): Footprint | null {
   let seen: Footprint | null = null;
-  createInsert3dDep({ world: { viewport: () => vp, up: u }, minExtent, mint: (f) => ((seen = f), 'n' as NodeId) }).commit(...commit);
+  createInsert3dDep({ world: { viewport: () => vp, up: u }, minExtent, mint: (f) => {
+    seen = f;
+    return 'n' as NodeId;
+  } }).commit(...commit);
   return seen;
 }
 

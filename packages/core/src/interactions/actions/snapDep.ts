@@ -67,6 +67,9 @@ export interface SnapBegin {
   /** How the camera's world maps into the parallax plane the gesture's points
    *  are in, read each frame; absent or null in the camera's own world. */
   plane?: () => PlaneMap | null;
+  /** The view whose camera a host with several casts the gesture's points through, in place of the one its dep
+   *  was built for; null for the surface's. Absent: the dep's own. */
+  viewId?: string | null;
   /** Sources asked for this gesture only, after the canvas's own, under the
    *  same ranking; one sharing an id with a source still asked throws. Their
    *  points are 2D world coordinates, so a 3D host does not take them. */

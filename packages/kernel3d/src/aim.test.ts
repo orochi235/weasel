@@ -65,6 +65,19 @@ describe('aimOf3d', () => {
     const moved = aimOf3d(VP, 'p', Z_UP).pannedIn(FLAT, { x: 0, y: 0 }, { x: 1, y: 0 }) as Aim3d;
     expect(cameraOfAim3d(moved).target).toEqual({ x: 1, y: 0, z: 0 });
   });
+  it('takes the viewport’s own up when no option names one', () => {
+    const zUp = { ...VP, up: Z_UP.up };
+    expect(aimOf3d(zUp, 'p').outlineIn(FLAT)).toEqual(aimOf3d(VP, 'p', Z_UP).outlineIn(FLAT));
+    expect(aimSpace3d(zUp, null).unproject({ x: 100, y: 80 })).toEqual(aimSpace3d(VP, null, Z_UP).unproject({ x: 100, y: 80 }));
+  });
+
+  it('outlines nothing for a pane with no width', () => {
+    const collapsed = aimOf3d({ ...VP, width: 0 }, 'p');
+    const overview = aimSpace3d({ ...VP, camera: createCamera({ distance: 30, yaw: 1 }) }, null);
+    expect(collapsed.outlineIn(overview)).toBeNull();
+    expect(collapsed.outlineIn(FLAT)).toBeNull();
+  });
+
   it('names the view it was read in', () => {
     expect(aimOf3d(VP, 'p').viewId).toBe('p');
   });
@@ -72,8 +85,8 @@ describe('aimOf3d', () => {
   it('lays its corners on the near and far planes, top-left first, clockwise', () => {
     const { eye, near, far } = aimOf3d(VP, 'p').extent;
     expect(eye).toEqual({ x: 0, y: 0, z: 10 });
-    near.forEach((c) => expect(10 - c.z).toBeCloseTo(VP.camera.near, 6));
-    far.forEach((c) => expect(10 - c.z).toBeCloseTo(VP.camera.far, 6));
+    for (const c of near) expect(10 - c.z).toBeCloseTo(VP.camera.near, 6);
+    for (const c of far) expect(10 - c.z).toBeCloseTo(VP.camera.far, 6);
     for (const quad of [near, far]) {
       const [tl, tr, br, bl] = quad;
       expect(tl.x).toBeLessThan(0); expect(tl.y).toBeGreaterThan(0);
@@ -125,6 +138,15 @@ describe('aimSpace3d', () => {
     expect(above.y).toBeCloseTo(there.y, 6);
     const hit = aimSpace3d(DOWN, 'p', down).unproject(MID)!;
     expect(hit.z).toBe(0);
+  });
+
+  it('projects a point back where it unprojected from in a world whose up leans off every axis', () => {
+    const tilt = { up: { x: 0, y: 1, z: 1 } };
+    const space = aimSpace3d({ ...VP, camera: createCamera({ pitch: 1 }) }, null, tilt);
+    const at = space.unproject({ x: 120, y: 40 })!;
+    const px = space.project(at)!;
+    expect(px.x).toBeCloseTo(120, 6);
+    expect(px.y).toBeCloseTo(40, 6);
   });
 
   it('unprojects to null where the ray runs parallel to the ground', () => {

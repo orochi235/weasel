@@ -15,6 +15,7 @@ import {
   roleMods, type Action, type AffordanceHit, type Contribution, type InvocationCtx, type NodeId, type OngoingHandle,
 } from '@weasel-js/routing';
 import { createSnap3dDep } from '../deps';
+import { landing3dOf } from '../snap/landing';
 import { viewportOf, type World3d } from '../world';
 import {
   AXIS_DIRECTIONS, WORLD_AXES, axisHandleAt, axisHandles, type AxisHandle, type AxisHandleOptions, type WorldAxis,
@@ -77,7 +78,8 @@ export function createAxisMove<TData, TLayer extends string>(
     ...(opts.headPx !== undefined ? { headPx: opts.headPx } : {}),
     ...(opts.axes ? { axes: opts.axes } : {}),
   };
-  const unsourced = createSnap3dDep(world, { viewId: opts.viewId ?? null });
+  const viewId = opts.viewId ?? null;
+  const unsourced = createSnap3dDep(world, { viewId });
   const inner = moveAction.invoker;
 
   const action: Action = {
@@ -92,7 +94,7 @@ export function createAxisMove<TData, TLayer extends string>(
       start(ctx: InvocationCtx, binding): OngoingHandle {
         const axis = axisOfHit(ctx.drag?.affordance);
         if (!axis || inner?.timing !== 'ongoing') return {};
-        const snap = alongAxis(AXIS_DIRECTIONS[axis], ctx.deps.snap, unsourced);
+        const snap = alongAxis(AXIS_DIRECTIONS[axis], viewId, ctx.deps.snap, unsourced);
         return inner.start({ ...ctx, deps: { ...ctx.deps, snap } }, binding);
       },
     },
@@ -132,20 +134,23 @@ export function createAxisMove<TData, TLayer extends string>(
 
 /**
  * A snap dep whose move sessions run along `dir`. A session of `host` that
- * reports no landing, as one that is not `createSnap3dDep`'s does not, is passed
+ * reports no 3D landing, as one that is not `createSnap3dDep`'s does not, is passed
  * over for `unsourced`'s, which snaps to nothing but still lands on the axis.
+ * Both cast through `viewId`'s camera, the one the handles are drawn with.
  */
-function alongAxis(dir: { x: number; y: number; z: number }, host: SnapDep | undefined, unsourced: SnapDep): SnapDep {
+function alongAxis(
+  dir: { x: number; y: number; z: number }, viewId: string | null, host: SnapDep | undefined, unsourced: SnapDep,
+): SnapDep {
   const along = [dir.x, dir.y, dir.z];
   return {
     begin(req) {
-      const own = unsourced.begin({ ...req, along });
-      const theirs = host?.begin({ ...req, along });
+      const own = unsourced.begin({ ...req, along, viewId });
+      const theirs = host?.begin({ ...req, along, viewId });
       if (!theirs) return own;
       const session: SnapSession = {
         at(p, mods) {
           const out = theirs.at(p, mods);
-          return out.landing !== undefined ? out : own.at(p, mods);
+          return landing3dOf(out.landing) ? out : own.at(p, mods);
         },
         angle: (theta, mods) => theirs.angle(theta, mods),
         end() {

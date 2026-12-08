@@ -43,7 +43,7 @@ export interface Camera3d {
 /** How a camera's depth is written; see {@link Camera3d.depth}. */
 export type CameraDepth = 'standard' | 'log';
 
-/** Short of vertical: at exactly ±π/2 the eye lands on the up axis and `lookAt` degenerates. */
+/** Short of vertical, so an orbit stops at the pole rather than turning the camera over it. */
 export const MAX_PITCH = Math.PI / 2 - 0.01;
 const Y_UP: Vec3 = { x: 0, y: 1, z: 0 };
 
@@ -72,9 +72,11 @@ function orbitFrame(up: Vec3 | undefined): OrbitFrame {
   // An `up` with no direction, or none finite, is no `up`: +y.
   if (!Number.isFinite(u.x + u.y + u.z) || (u.x === 0 && u.z === 0 && !(u.y < 0))) return null;
   const c = u.y;
+  const side2 = u.x * u.x + u.z * u.z;
   // Straight down has no shortest turn; take the half turn about x.
-  if (1 + c < 1e-12) return { x: { x: 1, y: 0, z: 0 }, y: u, z: { x: 0, y: 0, z: -1 } };
-  const k = 1 / (1 + c);
+  if (side2 === 0) return { x: { x: 1, y: 0, z: 0 }, y: u, z: { x: 0, y: 0, z: -1 } };
+  // 1 / (1 + c), taken as (1 - c) / side2 when pointing down, where 1 + c cancels to nothing.
+  const k = c >= 0 ? 1 / (1 + c) : (1 - c) / side2;
   return {
     x: { x: c + u.z * u.z * k, y: -u.x, z: -u.x * u.z * k },
     y: u,
@@ -103,6 +105,12 @@ export interface CameraBasis {
 
 /** The camera's basis: every reading of where it is and how it is turned goes through this one. */
 export function cameraBasis(camera: Camera3d, worldUp?: Vec3): CameraBasis {
+  return orbitOf(camera, worldUp).basis;
+}
+
+/** The basis, with the eye's offset from the target as the angles give it: far from the world's origin, `eye` less
+ *  `target` rounds away the direction the offset keeps. */
+function orbitOf(camera: Camera3d, worldUp?: Vec3): { basis: CameraBasis; offset: Vec3 } {
   const { target, yaw, pitch, distance } = camera;
   const frame = orbitFrame(worldUp);
   const horizontal = Math.cos(pitch) * distance;
@@ -112,9 +120,9 @@ export function cameraBasis(camera: Camera3d, worldUp?: Vec3): CameraBasis {
     z: horizontal * Math.cos(yaw),
   });
   const eye = { x: target.x + offset.x, y: target.y + offset.y, z: target.z + offset.z };
-  return {
+  const basis = {
     eye,
-    forward: normalize(sub(target, eye)),
+    forward: normalize(scale(offset, -1)),
     right: inFrame(frame, { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) }),
     up: inFrame(frame, {
       x: -Math.sin(yaw) * Math.sin(pitch),
@@ -123,6 +131,13 @@ export function cameraBasis(camera: Camera3d, worldUp?: Vec3): CameraBasis {
     }),
     orbitUp: frame ? frame.y : Y_UP,
   };
+  return { basis, offset };
+}
+
+/** The view matrix for an eye at `eye`, set back from its target by `offset`. It is upright about the basis's own
+ *  up, which stays defined with the eye on the orbit axis, where the orbit axis is parallel to the view. */
+function viewOf(eye: Vec3, offset: Vec3, basis: CameraBasis): Mat4 {
+  return lookAt(eye, sub(eye, offset), basis.up);
 }
 
 /** The eye's world position. */
@@ -132,8 +147,8 @@ export function cameraEye(camera: Camera3d, worldUp?: Vec3): Vec3 {
 
 /** World-to-view matrix, upright about `worldUp`. */
 export function cameraView(camera: Camera3d, worldUp?: Vec3): Mat4 {
-  const { eye, orbitUp } = cameraBasis(camera, worldUp);
-  return lookAt(eye, camera.target, orbitUp);
+  const { basis, offset } = orbitOf(camera, worldUp);
+  return viewOf(basis.eye, offset, basis);
 }
 
 /** World-to-clip matrix for a pane of the given width/height `aspect`. Far from the world's origin a float32 copy of
@@ -158,9 +173,9 @@ export interface CameraFrame {
  *  Relative to the eye the matrix holds no translation, so a float32 copy of it keeps the precision a position near
  *  the eye has, however far both are from the world's origin. */
 export function cameraFrame(camera: Camera3d, aspect: number, worldUp?: Vec3, origin?: Vec3): CameraFrame {
-  const { eye, orbitUp } = cameraBasis(camera, worldUp);
-  const o = origin ?? eye;
-  const view = lookAt(sub(eye, o), sub(camera.target, o), orbitUp);
+  const { basis, offset } = orbitOf(camera, worldUp);
+  const o = origin ?? basis.eye;
+  const view = viewOf(sub(basis.eye, o), offset, basis);
   return {
     origin: o,
     viewProjection: multiply(perspective(camera.fov, aspect, camera.near, camera.far), view),
@@ -194,11 +209,20 @@ export const DEFAULT_ORBIT_LIMITS: OrbitLimits = {
 /** The camera with its pitch and distance inside `limits`. Returns `camera`
  *  itself when it already holds. */
 export function clampCamera(camera: Camera3d, limits: Partial<OrbitLimits> = {}): Camera3d {
-  const l = { ...DEFAULT_ORBIT_LIMITS, ...limits };
-  const pitch = clamp(camera.pitch, clamp(l.minPitch, -MAX_PITCH, MAX_PITCH), clamp(l.maxPitch, -MAX_PITCH, MAX_PITCH));
-  const distance = clamp(camera.distance, l.minDistance, l.maxDistance);
+  const pitch = pitchIn(camera.pitch, limits);
+  const distance = distanceIn(camera.distance, limits);
   if (pitch === camera.pitch && distance === camera.distance) return camera;
   return { ...camera, pitch, distance };
+}
+
+function pitchIn(pitch: number, limits: Partial<OrbitLimits>): number {
+  const l = { ...DEFAULT_ORBIT_LIMITS, ...limits };
+  return clamp(pitch, clamp(l.minPitch, -MAX_PITCH, MAX_PITCH), clamp(l.maxPitch, -MAX_PITCH, MAX_PITCH));
+}
+
+function distanceIn(distance: number, limits: Partial<OrbitLimits>): number {
+  const l = { ...DEFAULT_ORBIT_LIMITS, ...limits };
+  return clamp(distance, l.minDistance, l.maxDistance);
 }
 
 /** `moved`, or `camera` itself where a gesture would leave its place or
@@ -210,23 +234,25 @@ function heldFinite(camera: Camera3d, moved: Camera3d): Camera3d {
 }
 
 /** The camera turned about its target by the given radians, pitch held inside
- *  `limits`. Yaw is not wrapped. A turn that is not finite leaves it as it is. */
+ *  `limits`; its distance is left as it is. Yaw is not wrapped. A turn that is not finite leaves it as it is. */
 export function orbitBy(
   camera: Camera3d,
   deltaYaw: number,
   deltaPitch: number,
-  limits?: Partial<OrbitLimits>,
+  limits: Partial<OrbitLimits> = {},
 ): Camera3d {
-  return heldFinite(camera, clampCamera(
-    { ...camera, yaw: camera.yaw + deltaYaw, pitch: camera.pitch + deltaPitch },
-    limits,
-  ));
+  const turned = { ...camera, yaw: camera.yaw + deltaYaw, pitch: camera.pitch + deltaPitch };
+  // Checked before the clamp, which would turn an infinite pitch into a limit.
+  if (heldFinite(camera, turned) === camera) return camera;
+  return { ...turned, pitch: pitchIn(turned.pitch, limits) };
 }
 
-/** The camera with its distance multiplied by `factor`, held inside `limits`.
- *  A `NaN` factor leaves it as it is. */
-export function dollyBy(camera: Camera3d, factor: number, limits?: Partial<OrbitLimits>): Camera3d {
-  return heldFinite(camera, clampCamera({ ...camera, distance: camera.distance * factor }, limits));
+/** The camera with its distance multiplied by `factor`, held inside `limits`; its pitch is left as it is.
+ *  A factor that is `NaN` or carries the distance past the double range leaves it as it is. */
+export function dollyBy(camera: Camera3d, factor: number, limits: Partial<OrbitLimits> = {}): Camera3d {
+  const dollied = { ...camera, distance: camera.distance * factor };
+  if (heldFinite(camera, dollied) === camera) return camera;
+  return { ...dollied, distance: distanceIn(dollied.distance, limits) };
 }
 
 /**

@@ -59,7 +59,7 @@ describe('orbitBy', () => {
     expect(MAX_PITCH).toBeLessThan(Math.PI / 2);
   });
 
-  it('leaves the eye off the up axis at full pitch, so lookAt stays defined', () => {
+  it('stops the eye short of the up axis at full pitch', () => {
     const eye = cameraEye(orbitBy(createCamera({ distance: 5 }), 0, 10));
     expect(Math.hypot(eye.x, eye.z)).toBeCloseTo(5 * Math.cos(MAX_PITCH), 9);
   });
@@ -69,6 +69,13 @@ describe('orbitBy', () => {
     const after = orbitBy(before, 1, 0.2);
     expect(after.distance).toBe(7);
     expect(after.target).toEqual({ x: 1, y: 2, z: 3 });
+  });
+});
+
+describe('orbit and dolly limits', () => {
+  it('leave alone the field the gesture does not move', () => {
+    expect(orbitBy(createCamera({ distance: 800 }), 0.1, 0.1).distance).toBe(800);
+    expect(dollyBy(createCamera({ pitch: 0.8 }), 0.9, { maxPitch: 0.5 }).pitch).toBe(0.8);
   });
 });
 
@@ -170,6 +177,14 @@ describe('cameraViewProjection', () => {
   });
 });
 
+describe('a camera looking straight down', () => {
+  it('casts a ray through the middle of its pane, down onto its target', () => {
+    const cam = createCamera({ distance: 5, pitch: Math.PI / 2 });
+    const ray = rayThroughScreenPoint({ x: 400, y: 300 }, RECT, cameraViewProjection(cam, RECT.width / RECT.height));
+    expectVecClose(normalize(ray!.direction), { x: 0, y: -1, z: 0 }, 9);
+  });
+});
+
 describe('cameraFrame', () => {
   const R = 6.4e6;
   const cam = createCamera({ distance: 10, yaw: 0.3, pitch: 0.2, target: { x: R, y: 0.5 * R, z: -R } });
@@ -190,6 +205,13 @@ describe('cameraFrame', () => {
     const m = cameraFrame(cam, aspect).viewProjection;
     expect([m[12], m[13], m[15]]).toEqual([0, 0, 0]);
     expect(Math.abs(m[14])).toBeLessThan(1);
+  });
+
+  it('faces the way its yaw says when close to a target far from the world’s origin', () => {
+    // Added to the target, the eye's offset rounds to a different heading.
+    const near = createCamera({ distance: 0.5, yaw: Math.PI / 6, target: { x: 1e15, y: 0, z: 1e15 } });
+    const ray = rayThroughScreenPoint({ x: 400, y: 300 }, RECT, cameraFrame(near, aspect).viewProjection);
+    expectVecClose(normalize(ray!.direction), { x: -Math.sin(Math.PI / 6), y: 0, z: -Math.cos(Math.PI / 6) }, 9);
   });
 
   it('is cameraViewProjection relative to the world’s origin', () => {
