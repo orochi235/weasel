@@ -164,8 +164,7 @@ export class WeaselRenderer {
     this.retained.releaseAll();
     this.tileTextures.releaseAll();
     this.paintScratch.release();
-    this.res.restore(this.imageMinification);
-    this.programs.restore();
+    try { this.res.restore(this.imageMinification); } finally { this.programs.restore(); }
   }
 
   /** Free every GPU resource this renderer created and detach its
@@ -179,13 +178,16 @@ export class WeaselRenderer {
     if (this.disposed) return;
     this.disposed = true;
     this.loss?.detach();
-    this.res.dispose();
-    this.programs.dispose();
-    this.effectTargets.releaseAll();
-    this.retained.releaseAll();
-    this.tileTextures.releaseAll();
-    this.paintScratch.release();
-    this.gpu.dispose?.();
+    try {
+      this.res.dispose();
+    } finally {
+      this.programs.dispose();
+      this.effectTargets.releaseAll();
+      this.retained.releaseAll();
+      this.tileTextures.releaseAll();
+      this.paintScratch.release();
+      this.gpu.dispose?.();
+    }
   }
 
   /**

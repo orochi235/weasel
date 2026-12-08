@@ -5,6 +5,7 @@ import { mat3 } from '@weasel-js/geom';
 import type { Paint } from '@weasel-js/paint';
 import { registerPaintDrawKind, type PaintBindContext } from './paintKinds';
 import type { DrawCommand } from './DrawCommand';
+import { CustomPrograms } from './shaders/CustomPrograms';
 
 // A kind that binds nothing and only records what the renderer handed it.
 const seen: PaintBindContext[] = [];
@@ -75,6 +76,41 @@ describe('paint-kind resources', () => {
     canvas.fire('webglcontextlost');
     canvas.fire('webglcontextrestored');
     expect(release).toHaveBeenCalledTimes(1);
+    r.render(frame);
+    expect(seen[1].resources).not.toBe(seen[0].resources);
+  });
+
+  it('frees every built-in resource on dispose when a paint release throws, then rethrows it', () => {
+    register();
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 10, height: 10, dpr: 1 });
+    r.render(frame);
+    seen[0].resources.onRelease(() => { throw new Error('paint release'); });
+    rec.reset();
+    expect(() => r.dispose()).toThrow('paint release');
+    const names = rec.calls.map((c) => c.name);
+    expect(names).toContain('deleteProgram');
+    expect(names.filter((n) => n === 'deleteBuffer').length).toBeGreaterThanOrEqual(2);
+    expect(names).toContain('deleteTexture');
+  });
+
+  it('rebuilds everything on a restore when a paint release throws, then rethrows it', () => {
+    register();
+    const rec = createGLRecorder();
+    const canvas = fakeCanvas(rec.gl);
+    const r = new WeaselRenderer({ canvas: canvas as unknown as HTMLCanvasElement, width: 10, height: 10, dpr: 1 });
+    r.render(frame);
+    seen[0].resources.onRelease(() => { throw new Error('paint release'); });
+    canvas.fire('webglcontextlost');
+    rec.reset();
+    const programsRestored = vi.spyOn(CustomPrograms.prototype, 'restore');
+    expect(() => canvas.fire('webglcontextrestored')).toThrow('paint release');
+    expect(programsRestored).toHaveBeenCalledTimes(1);
+    programsRestored.mockRestore();
+    const names = rec.calls.map((c) => c.name);
+    expect(names).toContain('linkProgram');
+    expect(names.filter((n) => n === 'createBuffer').length).toBeGreaterThanOrEqual(2);
+    expect(names).toContain('createTexture');
     r.render(frame);
     expect(seen[1].resources).not.toBe(seen[0].resources);
   });

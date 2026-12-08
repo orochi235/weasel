@@ -104,11 +104,11 @@ export class ContextResources {
     };
   }
 
-  /** Rebuild everything after the context comes back. What the lost one held
-   *  is dropped, not deleted: its handles died with it. */
+  /** Rebuild everything after the context comes back, rethrowing after the last what a paint kind's release threw.
+   *  What the lost one held is dropped, not deleted: its handles died with it. */
   restore(imageMinification: ImageMinification): void {
     const gpu = this.gpu;
-    this.paintResources.release();
+    const released = settle(() => this.paintResources.release());
     this.paintResources = createPaintResources();
     for (const lazy of this.lazyPrograms()) lazy.abandon();
     this.batchFill = createBatchFill(gpu);
@@ -124,6 +124,7 @@ export class ContextResources {
     this.drawBatch = new DrawBatch(gpu, this.batchFill);
     this.whiteTexture = createWhiteTexture(gpu);
     this.startFirstFrame();
+    released();
   }
 
   /** Stop answering for the images the lost context held, so a context that
@@ -138,12 +139,12 @@ export class ContextResources {
     this.imageCache = new GLImageCache(this.gpu, mode, this.imageCache);
   }
 
-  /** Free every GPU resource held here. */
+  /** Free every GPU resource held here, rethrowing after the last what a paint kind's release threw. */
   dispose(): void {
     const gpu = this.gpu;
     this.meshCache.dispose();
     this.textLayers.dispose();
-    this.paintResources.release();
+    const released = settle(() => this.paintResources.release());
     for (const lazy of this.lazyPrograms()) lazy.release();
     gpu.deleteProgram(this.batchFill);
     if (this.idComposite) gpu.deleteProgram(this.idComposite);
@@ -159,6 +160,17 @@ export class ContextResources {
     this.drawBatch.dispose();
     if (this.whiteTexture) gpu.deleteTexture(this.whiteTexture);
     this.whiteTexture = null;
+    released();
+  }
+}
+
+/** Run `step` now, and return what rethrows its error, so a teardown can finish before reporting it. */
+function settle(step: () => void): () => void {
+  try {
+    step();
+    return () => {};
+  } catch (err) {
+    return () => { throw err; };
   }
 }
 
