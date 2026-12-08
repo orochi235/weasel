@@ -406,6 +406,10 @@
      2,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.tools",
+    "id": "D22"
    }
   },
   {
@@ -671,6 +675,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.tools",
+    "id": "D23"
    }
   },
   {
@@ -693,6 +701,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.tools",
+    "id": "D24"
    }
   },
   {
@@ -767,6 +779,71 @@
    ],
    "sources": {
     "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Missing tool-option values display schema defaults instead of the documented unset state.",
+   "where": "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx:25 (ToolOptionsBarProps)",
+   "severity": "low",
+   "scenario": "Supply a number option with default 12 and omit its path from values → the field displays 12 rather than the documented unset state. ToolOptionsBar passes values unchanged to PrefsBar, whose leafCell substitutes the default.",
+   "size": "line",
+   "cause": "stale value semantics in prop documentation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tools",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D11",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An empty conditional fragment keeps the tool options strip visible.",
+   "where": "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx:50 (ToolOptionsBar)",
+   "severity": "low",
+   "scenario": "Render the bar without a schema and pass a fragment containing conditional controls, all currently false. React counts the fragment itself as a child, so the empty fixed-height strip remains when the controls disappear.",
+   "size": "function",
+   "cause": "Children.toArray does not inspect fragment contents",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tools",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D16",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Switching to a tool without options remounts persistent bar controls.",
+   "where": "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx:52 (ToolOptionsBar)",
+   "severity": "medium",
+   "scenario": "Render a keyed loupe control as a child beside the active tool's schema, then switch by shortcut to a tool without options. The same control loses focus and local state because the root switches from PrefsBar to Bar and React unmounts the subtree. A control shared across tools should survive the switch.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+   ],
+   "size": "function",
+   "cause": "schema presence changes the type of the parent around persistent children",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.tools",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D20",
+    "sightings": [
      5
     ]
    }

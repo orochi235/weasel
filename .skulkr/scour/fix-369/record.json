@@ -1,0 +1,224 @@
+{
+ "run": 369,
+ "area": "ui.components.part9_2",
+ "commit": "e61daefcc728afadfd5180260a390ccb84b1d94a",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T01:33:50.200Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e61daefcc728afadfd5180260a390ccb84b1d94a",
+   "defects": [
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenField/TokenEditor.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenField/TokenEditor.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenField/TokenEditor.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToggleChips/ToggleChips.stories.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToggleChips/ToggleChips.stories.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenField/TokenChip.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenField/TokenChip.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolOptionsBar/ToolOptionsBar.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Segmented/segmentSweep.tsx",
+      "packages/ui-input/src/selection.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenField/TokenField.module.css"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/TokenField/tokenDrag.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ToolGroup/ToolGroup.tsx",
+      "packages/ui/src/components/ToolGroup/ToolGroup.module.css"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 1ce3c3ef9d (guided)",
+     "sha": "1ce3c3ef9d"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed a7d346030a (guided)",
+     "sha": "a7d346030a"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 9a877be975 (guided)",
+     "sha": "9a877be975"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed aa538e47d1 (guided)",
+     "sha": "aa538e47d1"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed aa538e47d1 (guided)",
+     "sha": "aa538e47d1"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 7843551033 (guided)",
+     "sha": "7843551033"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 7843551033 (guided)",
+     "sha": "7843551033"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 5f9d6b5f09 (guided)",
+     "sha": "5f9d6b5f09"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed d08ce266fc (guided)",
+     "sha": "d08ce266fc"
+    },
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 313b3b90e9 (guided)",
+     "sha": "313b3b90e9"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed b656f4925c (guided)",
+     "sha": "b656f4925c"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 127f822ddc (guided)",
+     "sha": "127f822ddc"
+    },
+    {
+     "id": "D33",
+     "verdict": "not fixed",
+     "line": "[D33] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 10,
+   "branch": "scour369-ui.components.part9_2-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1047,
+     "total": 1047
+    },
+    "gui": true,
+    "tip": "5f9d6b5f097be8675c2cdb0db57163a0cf317030"
+   },
+   "repairs": 0,
+   "costUsd": 4.136947799999999,
+   "minutes": 14.352416666666667,
+   "guided": true
+  }
+ ]
+}
