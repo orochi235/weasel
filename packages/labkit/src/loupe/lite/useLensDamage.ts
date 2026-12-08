@@ -24,18 +24,33 @@ interface Drawn {
 }
 
 /** Redraws the tiles under each drawn lens box, each converted through its own host while that is in the page, and
- *  where it was drawn once an unmount has taken the host out. */
+ *  where it was drawn once an unmount has taken the host out; false, redrawing nothing, with no damage to report to. */
 function invalidate(
-  damage: { invalidateBox: (box: Box) => void },
+  damage: { readonly current: { invalidateBox: (box: Box) => void } | null },
   drawn: readonly (Drawn | null)[],
-): void {
+): boolean {
+  const to = damage.current;
+  if (!to) return false;
   for (const d of drawn)
-    if (d) damage.invalidateBox(d.host.isConnected ? clientBoxOf(d.host, d.lens) : d.at);
+    if (d) to.invalidateBox(d.host.isConnected ? clientBoxOf(d.host, d.lens) : d.at);
+  return true;
 }
 
 /** `lens` as drawn over `host` now, or null with either missing. */
 const drawnOf = (lens: LoupeLens | null, host: HTMLElement | null): Drawn | null =>
   lens && host ? { lens, host, at: clientBoxOf(host, lens) } : null;
+
+/** Redraws the box `was` holds and `lens`'s over the host `host` holds now, and keeps `lens`'s in `was`, while there
+ *  is damage to report to. */
+function moveDrawn(
+  damage: Parameters<typeof invalidate>[0],
+  was: { current: Drawn | null },
+  host: RefObject<RefObject<HTMLElement | null>>,
+  lens: LoupeLens | null,
+): void {
+  const now = drawnOf(lens, host.current.current);
+  if (invalidate(damage, [was.current, now])) was.current = now;
+}
 
 /**
  * The `onLens` a loupe reports through: the host's own, and for a hollow lens on a tiled surface, the damage each move
@@ -59,11 +74,7 @@ export function useLensDamage(
     (lens: LoupeLens | null) => {
       onLens?.(lens);
       last.current = lens;
-      const d = damageLatest.current;
-      if (!d) return;
-      const now = drawnOf(lens, host.current.current);
-      invalidate(d, [was.current, now]);
-      was.current = now;
+      moveDrawn(damageLatest, was, host, lens);
     },
     [onLens, damageLatest, host],
   );
@@ -71,7 +82,7 @@ export function useLensDamage(
   // drawing unless they redraw now.
   useEffect(() => {
     if (!damage) return;
-    const redraw = () => invalidate(damage, [was.current]);
+    const redraw = () => invalidate({ current: damage }, [was.current]);
     was.current = drawnOf(last.current, host.current.current);
     redraw();
     return () => {

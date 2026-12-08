@@ -48,7 +48,8 @@ it('magnifies on a wheel over a nested camera while the lens is up, and leaves i
   expect(onLens).toHaveBeenLastCalledWith(expect.objectContaining({ factor: 6 }));
   wheel();
   expect(onZoom).not.toHaveBeenCalled();
-  expect((onLens.mock.lastCall?.[0] as LoupeLens).factor).toBeLessThan(6);
+  const [magnified] = onLens.mock.lastCall ?? [];
+  expect((magnified as LoupeLens).factor).toBeLessThan(6);
   fireEvent.pointerLeave(screen.getByTestId('host'));
   wheel();
   expect(onZoom).toHaveBeenCalledTimes(1);
