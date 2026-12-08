@@ -188,7 +188,8 @@ export function dropUnlisted(stored: unknown, overridesOf: PrefOverridesLookup |
  * down is made the declared one first, so nothing reads differently for it:
  * a plain value becomes the shared value of the scope it stands in for, and
  * a value split by any other selector becomes the shared value it reads under
- * `now`, the selection the reader sees. An option's own value is plain, and
+ * `now`, the selection the reader sees. An option a closed list proposes a
+ * value for keeps that shared value as its own. An option's own value is plain, and
  * a write replaces it whole, unless it is split already by the next selector
  * in, as a nested default holds it: then the write goes on into that.
  */
@@ -202,7 +203,7 @@ export function writeDeclared(
   if (isPrefScope(stored) && stored.$by === by) scope = stored;
   else {
     const shared = isPrefScope(stored) ? prefScopeValue(stored, now, absent, overridesOf) : stored;
-    scope = held ? { $by: by, $in: {}, [PREF_ELSE]: shared } : { $by: by, $in: {} };
+    scope = held ? { $by: by, $in: proposedHeld(by, shared, overridesOf), [PREF_ELSE]: shared } : { $by: by, $in: {} };
   }
   const option = getOwn(under, by);
   if (option === undefined || shares(scope, option, overridesOf)) {
@@ -211,6 +212,13 @@ export function writeDeclared(
   const own = getOwn(scope.$in, option);
   const kept = isPrefScope(own) && own.$by === inner[0] ? writeDeclared(own, inner, under, now, next, absent, overridesOf) : next;
   return { ...scope, $in: { ...scope.$in, [option]: kept } };
+}
+
+/** An own value of `shared` for each option a closed list proposes a value for, which read `shared` before the scope
+ *  it stands in for was made, so making it changes none of them. */
+function proposedHeld(by: string, shared: unknown, overridesOf: PrefOverridesLookup | undefined): Record<string, unknown> {
+  const overrides = overridesOf?.(by);
+  return overrides === undefined || named(overrides) ? {} : Object.fromEntries(Object.keys(overrides).map((option) => [option, shared]));
 }
 
 function mapMembers(scope: PrefScope, fn: (member: unknown) => unknown): PrefScope {
