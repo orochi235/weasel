@@ -50,6 +50,9 @@ export function AlignOverTrigger({
   const passes = useRef(0);
   // Settled, the list is the user's to scroll: it is no longer brought back to its selected row.
   const settled = useRef(false);
+  // How far the list was scrolled when its row was last brought into view. A settled list the user has scrolled since
+  // is measured as if it had not been, or a later render would chase the row with the whole popover.
+  const revealedAt = useRef(0);
   // The rows' text and the selected row as last measured: a change to either restarts the passes, since the row to
   // land has moved or is another. Read from the list itself, as a children list or inline `options` is a new object
   // on every render of its parent.
@@ -115,10 +118,15 @@ export function AlignOverTrigger({
     const { scaleX, scaleY } = blockFrame(popover);
     // React Aria scrolls the selected row into view a frame after this, which would carry it off the trigger;
     // scrolled here first, the row is measured where it will be shown and React Aria finds nothing to do.
-    if (!settled.current) revealRow(label, scaleY);
+    const list = label.closest<HTMLElement>('[role=listbox]');
+    if (!settled.current) {
+      revealRow(label, scaleY);
+      revealedAt.current = list?.scrollTop ?? 0;
+    }
     const box = popover.getBoundingClientRect();
     const seat = trigger.getBoundingClientRect();
     const row = label.getBoundingClientRect();
+    const scrolled = ((list?.scrollTop ?? 0) - revealedAt.current) * scaleY;
     const shown = value.getBoundingClientRect();
     const rowSpan = tabled ? leadRect(label) : row;
     const shownSpan = tabled ? leadRect(value) : shown;
@@ -128,7 +136,7 @@ export function AlignOverTrigger({
     // placed in an overlay frame is held to the frame's part of the viewport.
     const frame = popover.closest('[data-weasel-overlay-frame]');
     const view = visibleSpan(trigger.ownerDocument, frame ? realRect(frame) : undefined);
-    const over = shown.top + shown.height / 2 - seat.top - (row.top + row.height / 2 - box.top) - seat.height;
+    const over = shown.top + shown.height / 2 - seat.top - (row.top + scrolled + row.height / 2 - box.top) - seat.height;
     // React Aria caps the popover to the room below its top, shrinking the list in it: what has to fit is the list
     // at its full height, or a list capped once is never lifted to show the rest.
     const lowest = view.bottom - EDGE * scaleY - fullHeight(popover, box, scaleY) - seat.bottom;
