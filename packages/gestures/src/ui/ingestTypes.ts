@@ -1,13 +1,15 @@
 /** Which external content a `drop` or `paste` spec's MIME globs let through. */
 
 /** MIME-glob match: `'image/*'` prefix-matches the major type; anything
- *  else is an exact (case-insensitive) match; bare `'*'` or `'*\/*'` matches all. */
+ *  else is an exact (case-insensitive) match, of the whole type or of the type
+ *  without its parameters (`text/plain;charset=utf-8` matches `text/plain`);
+ *  bare `'*'` or `'*\/*'` matches all. */
 export function mimeMatchesGlob(mime: string, glob: string): boolean {
   const m = mime.toLowerCase();
   const g = glob.toLowerCase();
   if (g === '*' || g === '*/*') return true;
   if (g.endsWith('/*')) return m.startsWith(g.slice(0, -1));
-  return m === g;
+  return m === g || m.split(';', 1)[0]!.trim() === g;
 }
 
 /** The MIME of an item whose type is not known yet: a file hovering in an OS
