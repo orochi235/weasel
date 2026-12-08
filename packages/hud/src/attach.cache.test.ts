@@ -176,6 +176,23 @@ describe('attachHud: widget command cache', () => {
     expect(layerDeps({ ...DIMS, width: 500 })).not.toBe(held);
   });
 
+  it('draws afresh when a widget caches again after drawing uncached', () => {
+    const { hud, paint } = attached();
+    let color = 'red';
+    const w = plain({
+      deps: () => [0],
+      draw: () => [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 1, height: 1 }, fill: { paint: { kind: 'solid', color } } }],
+    });
+    hud.add(w);
+    paint();
+    const deps = w.deps;
+    delete w.deps;
+    color = 'blue';
+    paint();
+    w.deps = deps;
+    expect(paint()[0]).toMatchObject({ fill: { paint: { color: 'blue' } } });
+  });
+
   it('rebuilds a widget that declares no deps on every repaint', () => {
     const { hud, paint } = attached();
     const draw = vi.fn(() => []);

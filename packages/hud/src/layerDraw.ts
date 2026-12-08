@@ -50,7 +50,11 @@ export function createLayerDraw(
 function cachedCommands(
   cache: WeakMap<Widget, CachedFrame>, w: Widget, ctx: HudDrawCtx, focus: number,
 ): DrawCommand[] {
-  if (!w.deps) return w.draw(ctx);
+  if (!w.deps) {
+    // A frame drawn uncached outdates the cached one: caching again must not hand that back.
+    cache.delete(w);
+    return w.draw(ctx);
+  }
   const deps = w.deps(ctx);
   const b = w.bounds;
   const hit = cache.get(w);
