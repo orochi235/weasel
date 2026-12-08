@@ -30,13 +30,17 @@ export type { MeshPatch, MeshPoint } from './surface';
  *
  * `interpolate` is the space corner colors blend through, matching the three
  * gradients.
+ *
+ * A paint must not be changed once drawn: the renderer keeps its bake keyed by
+ * the paint object, so new patches or a new `interpolate` go in a new paint,
+ * as `moveMeshHandle` returns one.
  */
 export interface MeshGradientPaint {
-  kind: 'mesh-gradient';
-  patches: MeshPatch[];
-  units?: PaintUnits;
-  interpolate?: ColorSpace;
-  opacity?: number;
+  readonly kind: 'mesh-gradient';
+  readonly patches: readonly MeshPatch[];
+  readonly units?: PaintUnits;
+  readonly interpolate?: ColorSpace;
+  readonly opacity?: number;
 }
 
 /** The kind's id, as `Paint['fill']` carries it. */
@@ -55,7 +59,7 @@ function asMesh(fill: Paint): MeshGradientPaint {
 
 /** `mesh`'s patches, none for a mesh read from a document with its list missing. */
 export function patchesOf(mesh: MeshGradientPaint): readonly MeshPatch[] {
-  return (mesh.patches as readonly MeshPatch[] | undefined) ?? [];
+  return (mesh.patches as typeof mesh.patches | undefined) ?? [];
 }
 
 // `asPaint`'s cast, kept local: this module must import nothing from the
