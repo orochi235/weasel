@@ -35,6 +35,7 @@ export type {
 export { alignedStrokeRect, alignedStrokeRectHolds } from './alignedStrokeRect';
 export {
   TILE_KINDS,
+  TILE_SPEC_FIELDS,
   isImagePatternPaint,
   isPatternPaint,
   isTileKind,

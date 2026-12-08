@@ -36,7 +36,7 @@ export interface PatternPlacement {
  * `size` is the tile's edge length, and doubles as its extent in paint
  * space — a bigger `size` rasterizes a bigger tile rather than magnifying
  * a small one, which is why there is no separate scale field. It rounds to
- * whole pixels, and a size past 2048 is drawn at 2048.
+ * whole pixels, a finite size past 2048 is drawn at 2048, and an infinite one draws nothing.
  */
 export type TilePatternSpec =
   | { kind: 'hatch'; color: string; size?: number; lineWidth?: number }
@@ -55,6 +55,15 @@ export type TilePatternSpec =
 
 /** The built-in tile kinds. */
 export type TileKind = TilePatternSpec['kind'];
+
+/** Each tile kind's optional fields and the type each holds: with `kind` and `color`, everything that decides
+ *  how its tile draws. */
+export const TILE_SPEC_FIELDS: { readonly [K in TileKind]: Readonly<Record<string, 'number' | 'string'>> } = {
+  hatch: { size: 'number', lineWidth: 'number' },
+  crosshatch: { size: 'number', lineWidth: 'number' },
+  dots: { size: 'number', radius: 'number' },
+  chunks: { bg: 'string', size: 'number', density: 'number', chunkSize: 'number', seed: 'number' },
+};
 
 /** A paint of one of the built-in tiles. Plain data, so it survives
  *  serialization. */

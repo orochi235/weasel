@@ -1,13 +1,14 @@
 import type { TexturePaint } from '@weasel-js/paint';
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import { mat3, type Rect } from '@weasel-js/geom';
+import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import type { GradientUV } from '../drawBatch';
 import { PAINT_MODE_IMAGE, withMatrix } from '../shaders/batchFill';
-import { getTexture, type TextureEntry } from '../textures/registerTexture';
+import { getTexture, noteTextureDrawnAt, type TextureEntry } from '../textures/registerTexture';
 import { patternTileSpace } from '../math/patternSpace';
-import type { DrawContext } from './drawContext';
+import { devicePerCss, type DrawContext } from './drawContext';
 import { retryUncut } from './clip';
 import { flushBatch } from './flushBatch';
+import { stageImage } from './batch';
 import { openRun, runTakes, slotForAtlas, takeHulls, takeMatrix } from './batchRun';
 import { gradientSpaceInverse } from './gradient';
 import { texturedUnder } from './foldColor';
@@ -18,6 +19,8 @@ export interface PatternBatchPaint {
   kind: 'pattern';
   id: string;
   source: TextureEntry['source'];
+  /** Uploaded by the source's identity, as an image quad's bitmap: see `TextureEntry.weak`. */
+  weak: boolean;
   opacity: number;
   uv: GradientUV;
 }
@@ -46,8 +49,10 @@ export function patternBatchPaint(
   if (!tileSpace) return null;
   const g = mat3.multiply(tileSpace, ctx.state.transform);
   const [tw, th] = tileExtent(fill, entry);
+  noteTileDrawnAt(ctx, fill.texture.id, tileSpace, tw, th);
   return {
-    kind: 'pattern', id: fill.texture.id, source: entry.source, opacity: fill.opacity ?? 1,
+    kind: 'pattern', id: fill.texture.id, source: entry.source, weak: entry.weak === true,
+    opacity: fill.opacity ?? 1,
     uv: {
       ux: g[0] / tw, uy: g[3] / tw, u0: g[6] / tw,
       vx: g[1] / th, vy: g[4] / th, v0: g[7] / th,
@@ -65,6 +70,22 @@ export function tileExtent(paint: TexturePaint, { source, size }: TextureEntry):
 }
 
 /**
+ * Tell the texture's owner how many device pixels one tile of `tw` × `th`
+ * spans, `tileSpace` taking a screen point to tile units: an image pattern's
+ * picture is then rastered sharp enough for the tile, whatever size another
+ * reader of the same picture draws it at.
+ */
+export function noteTileDrawnAt(ctx: DrawContext, id: string, tileSpace: GlMat3, tw: number, th: number): void {
+  const det = Math.abs(tileSpace[0] * tileSpace[4] - tileSpace[1] * tileSpace[3]);
+  if (!(det > 0) || !Number.isFinite(det)) return;
+  const k = devicePerCss(ctx) / det;
+  noteTextureDrawnAt(id, {
+    width: tw * Math.hypot(tileSpace[4], tileSpace[1]) * k,
+    height: th * Math.hypot(tileSpace[3], tileSpace[0]) * k,
+  });
+}
+
+/**
  * Open or continue a run for `vertices` more of pattern-filled geometry,
  * flushing first if the run would overflow, has no slot for the tile, or holds
  * it already and the registry has since replaced its pixels: the upload
@@ -73,6 +94,11 @@ export function tileExtent(paint: TexturePaint, { source, size }: TextureEntry):
 function stagePattern(
   ctx: DrawContext, paint: PatternBatchPaint, vertices: number,
 ): { slot: number; tint: readonly [number, number, number, number] } {
+  if (paint.weak) {
+    const bitmap = paint.source as ImageBitmap;
+    ctx.imageCache.upload(bitmap, bitmap);
+    return stageImage(ctx, bitmap, 'linear', false, 'repeat', vertices);
+  }
   const under = texturedUnder(ctx, false);
   const open = ctx.batchState;
   if (open !== undefined

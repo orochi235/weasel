@@ -59,8 +59,14 @@ type Stored = [key: string, record: Record<string, unknown>];
 const storedTrial = (backing: Map<string, unknown>): Stored | undefined =>
   [...backing].find(([key]) => key.startsWith(PREFIX)) as Stored | undefined;
 
-/** The trial's record once storage holds its marks. */
+/**
+ * The trial's record once storage holds its marks. The page hiding sends the marks' and the records' debounced
+ * writes at once: under a loaded full run, waiting them out on the clock outlasts `waitFor`'s deadline.
+ */
 async function storedWithMarks(backing: Map<string, unknown>): Promise<Stored> {
+  act(() => {
+    window.dispatchEvent(new Event('pagehide'));
+  });
   await waitFor(() => expect(storedTrial(backing)?.[1].annotations).toBeDefined());
   return storedTrial(backing) as Stored;
 }

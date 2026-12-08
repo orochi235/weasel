@@ -2,7 +2,9 @@
  * A text node that clips, against real WebGL2 and the real Inter files: no
  * glyph ink past its box, on either text tier, and none lost inside it. The
  * clip is a rect group the renderer cuts on the CPU, so these are pixel
- * probes rather than a baseline.
+ * probes rather than a baseline. A raster export draws outlines at every size
+ * for a face that has them, so the distance-field tier is a second family
+ * registered without.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { registerFont, registerFontOutlines, outlineStatus } from '@weasel-js/font';
@@ -14,6 +16,7 @@ import atlasUrl from '../../../../assets/fonts/inter/inter.png?url';
 import ttfUrl from '../../../../assets/fonts/inter/inter.ttf?url';
 
 const FAMILY = 'overflow-inter';
+const ATLAS_FAMILY = 'overflow-inter-atlas';
 const FONT_SIZE = 32;
 // Three lines of 40 in a box 40 tall: the second and third hang below it.
 const POSE: RectPose = { x: 10, y: 10, width: 120, height: 40 };
@@ -28,7 +31,10 @@ function render(overflow: 'visible' | 'clip', scale: number): RasterImage {
     kind: 'mark', layer: 'main', pose: POSE,
     data: {
       text: 'HHHH\nHHHH\nHHHH',
-      style: { fontFamily: FAMILY, fontSize: FONT_SIZE, lineHeight: 1.25 },
+      style: {
+        fontFamily: scale * FONT_SIZE >= OUTLINE_MIN_SCREEN_PX ? FAMILY : ATLAS_FAMILY,
+        fontSize: FONT_SIZE, lineHeight: 1.25,
+      },
       fill: { paint: { kind: 'solid', color: '#ffffffff' } },
       overflow,
     },
@@ -47,6 +53,7 @@ function inkIn(img: RasterImage, scale: number, y0: number, y1: number): number 
 
 beforeAll(async () => {
   await registerFont(FAMILY, {}, metricsUrl, atlasUrl);
+  await registerFont(ATLAS_FAMILY, {}, metricsUrl, atlasUrl);
   registerFontOutlines(FAMILY, {}, ttfUrl);
   for (let i = 0; i < 100 && outlineStatus(FAMILY) !== 'ready'; i++) {
     render('visible', OUTLINE_SCALE);

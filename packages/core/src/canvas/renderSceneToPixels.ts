@@ -271,6 +271,8 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
         // Dynamic canvas-SDF glyphs must all bake inline — this path is
         // synchronous with no notify-and-redraw, and print must be complete.
         bakeBudget: Infinity,
+        // Print has no reason to sample a distance field for a glyph it can evaluate exactly.
+        textOutlineMinScreenSize: 0,
       });
     } else {
       renderer.resize({ width, height, dpr: 1 });

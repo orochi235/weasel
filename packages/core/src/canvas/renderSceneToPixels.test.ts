@@ -335,6 +335,23 @@ describe('renderSceneToPixels — GL execution (glRecorder)', () => {
 });
 
 describe('createRasterSession', () => {
+  it('draws text from font outlines at any size, as WeaselRendererOptions.textOutlineMinScreenSize says print does', () => {
+    const rec = createGLRecorder();
+    let minScreen: number | undefined;
+    const spy = vi.spyOn(WeaselRenderer.prototype, 'renderIds').mockImplementation(function (this: WeaselRenderer) {
+      minScreen = (this as unknown as { textOutlineMinScreenSize: number }).textOutlineMinScreenSize;
+      return {} as never;
+    });
+    const session = createRasterSession({ gl: rec.gl });
+    try {
+      session.renderIds({ scene: fakeScene([]), sourceRect: RECT, scale: { x: 1, y: 1 } });
+      expect(minScreen).toBe(0);
+    } finally {
+      session.dispose();
+      spy.mockRestore();
+    }
+  });
+
   it('renderIds measures screen units at the plan\'s pixel ratio, as render does', () => {
     const rec = createGLRecorder();
     const spy = vi.spyOn(WeaselRenderer.prototype, 'renderIds').mockReturnValue({} as never);

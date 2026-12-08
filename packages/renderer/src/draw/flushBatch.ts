@@ -71,6 +71,7 @@ export function flushBatch(ctx: DrawContext): void {
     // the value, which is most flushes.
     ctx.imageCache.setMagFilter(entry.image, entry.sampling === 'nearest' ? 'nearest' : 'linear');
     ctx.imageCache.setMinFilter(entry.image, entry.mips);
+    ctx.imageCache.setWrap(entry.image, entry.wrap);
   }
   // Every slot named, so none keeps a texture an earlier flush bound and has
   // since freed.

@@ -1,0 +1,245 @@
+{
+ "run": 377,
+ "area": "renderer.patterns",
+ "commit": "9d45e0f5a9a928b8d00ea5e31e435e33e1478f19",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 15,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T02:48:52.002Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9d45e0f5a9a928b8d00ea5e31e435e33e1478f19",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/index.ts",
+      "packages/renderer/src/patterns/tileGeometry.ts",
+      "packages/renderer/src/patterns/resolveSpec.ts",
+      "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/resolveSpec.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/tileGeometry.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/tileGeometry.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/tileGeometry.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/images/imageCache.ts",
+      "packages/renderer/src/WeaselRenderer.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/images/imageCache.ts",
+      "packages/renderer/src/draw/paintBind.ts",
+      "packages/renderer/src/draw/patternBatch.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/renderer/src/patterns/tileGeometry.test.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/renderer/src/patterns/tileGeometry.test.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/patterns.test.ts",
+      "packages/svg/src/patterns.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/textures/registerTexture.ts",
+      "packages/renderer/src/images/bitmapNames.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/paint/src/patternPaint.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/patterns/resolveSpec.test.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/renderSceneToPixels.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed fb7f2a600a (guided)",
+     "sha": "fb7f2a600a"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 876a24bbea (guided)",
+     "sha": "876a24bbea"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 51a9608229 (guided)",
+     "sha": "51a9608229"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 49a00a094d (guided)",
+     "sha": "49a00a094d"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 6bf773d763 (guided)",
+     "sha": "6bf773d763"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 19f82f150a (guided)",
+     "sha": "19f82f150a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed e6c3e4304c (guided)",
+     "sha": "e6c3e4304c"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 78141eec89 (guided)",
+     "sha": "78141eec89"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b1ba1a6ce0 (guided)",
+     "sha": "b1ba1a6ce0"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 49a00a094d (guided)",
+     "sha": "49a00a094d"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed ff27171566 (guided)",
+     "sha": "ff27171566"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 876a24bbea (guided)",
+     "sha": "876a24bbea"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 14681d1352 (guided)",
+     "sha": "14681d1352"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 5aba1b0224 (guided)",
+     "sha": "5aba1b0224"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour377-renderer.patterns-b1",
+   "verify": {
+    "ok": true,
+    "files": 48,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4757,
+     "total": 4757
+    },
+    "gui": true,
+    "tip": "ced7710b329107033cac4b250e024d02b6aa329b"
+   },
+   "repairs": 0,
+   "costUsd": 14.537779399999998,
+   "minutes": 60.88478333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-08T03:27:12.188Z",
+ "relanded": "2026-12-08T03:49:45.862Z"
+}

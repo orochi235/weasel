@@ -7,7 +7,7 @@
  * serializer would let the raster and vector forms drift apart silently.
  */
 
-import type { TilePatternSpec } from '@weasel-js/paint';
+import { tryParseColor, type TilePatternSpec } from '@weasel-js/paint';
 import { MAX_TILE_SIZE } from './rasterizeTile';
 
 /** One primitive within a pattern tile, in tile-local coordinates. */
@@ -25,9 +25,10 @@ export interface TileGeometry {
 
 /** Defaults per tile kind, matching each factory's signature. A given `size` rounds to whole pixels, since
  *  the raster tile can only hold whole ones and the vector tile has to repeat at the same period, and is held
- *  to the raster tile's largest. */
+ *  to the raster tile's largest. An infinite one stays infinite: like `createTilePattern`'s, it draws no tile. */
 export function tileSize(spec: TilePatternSpec): number {
-  if (spec.size !== undefined) return Math.min(Math.round(spec.size), MAX_TILE_SIZE);
+  const { size } = spec;
+  if (size !== undefined) return Number.isFinite(size) ? Math.min(Math.round(size), MAX_TILE_SIZE) : size;
   switch (spec.kind) {
     case 'hatch': return 5;
     case 'crosshatch': return 6;
@@ -37,7 +38,7 @@ export function tileSize(spec: TilePatternSpec): number {
   }
 }
 
-/** The most chunks one tile scatters, whatever its size and density. */
+/** The most chunks one tile scatters, or translucent copies of a line or dot it stacks, whatever its fields. */
 export const MAX_CHUNKS = 1 << 18;
 
 /** Seeded PRNG (mulberry32) — `chunks` places its scatter with this, so the
@@ -54,33 +55,26 @@ function mulberry32(seed: number): () => number {
 
 /** Resolve a pattern spec to the shapes that make up one tile. Consumers that
  *  want to draw a pattern swatch themselves — a picker, an SVG export — read
- *  this rather than rasterizing a texture. */
+ *  this rather than rasterizing a texture. A size holding no whole pixel, or an infinite one, has no shapes. */
 export function tileGeometry(spec: TilePatternSpec): TileGeometry {
   const s = tileSize(spec);
   const { color } = spec;
+  if (!(s >= 1 && s < Infinity)) return { size: s, shapes: [] };
 
   switch (spec.kind) {
     case 'hatch': {
       const width = spec.lineWidth ?? 1;
-      return { size: s, shapes: forwardDiagonals(s, width, color) };
+      return { size: s, shapes: diagonals(s, width, color, false) };
     }
     case 'crosshatch': {
       const width = spec.lineWidth ?? 0.8;
       return {
         size: s,
-        shapes: [...forwardDiagonals(s, width, color), ...backwardDiagonals(s, width, color)],
+        shapes: [...diagonals(s, width, color, false), ...diagonals(s, width, color, true)],
       };
     }
-    case 'dots': {
-      const r = spec.radius ?? 1;
-      if (!(r >= 0)) return { size: s, shapes: [] };
-      if (r >= s * Math.SQRT1_2) return { size: s, shapes: [{ kind: 'rect', x: 0, y: 0, width: s, height: s, color }] };
-      const c = s / 2, shapes: TileShape[] = [];
-      for (const oy of wraps(c, r, s)) {
-        for (const ox of wraps(c, r, s)) shapes.push({ kind: 'circle', cx: c + ox, cy: c + oy, r, color });
-      }
-      return { size: s, shapes };
-    }
+    case 'dots':
+      return { size: s, shapes: dots(s, spec.radius ?? 1, color) };
     case 'chunks': {
       const density = spec.density ?? 0.35;
       const chunkSize = spec.chunkSize ?? 3;
@@ -121,46 +115,77 @@ export function tileGeometry(spec: TilePatternSpec): TileGeometry {
   }
 }
 
+/** A dot of radius `r` at the tile's middle, and every copy of it a whole number of tiles away that reaches into
+ *  the tile. Translucent copies stack where they overlap, as they do in the plane: a copy covering the whole tile
+ *  is the tile's rect, and there are at most {@link MAX_CHUNKS}; an opaque dot covering it is the only shape. */
+function dots(s: number, r: number, color: string): TileShape[] {
+  // A canvas arc throws on a negative or NaN radius.
+  if (!(r >= 0)) return [];
+  const tile: TileShape = { kind: 'rect', x: 0, y: 0, width: s, height: s, color };
+  if (r >= s * Math.SQRT1_2 && isOpaque(color)) return [tile];
+  const c = s / 2, offsets = wraps(c, r, s, MAX_CHUNKS), shapes: TileShape[] = [];
+  for (const oy of offsets) {
+    for (const ox of offsets) {
+      if (shapes.length >= MAX_CHUNKS) return shapes;
+      const cx = c + ox, cy = c + oy;
+      const far = Math.hypot(Math.max(Math.abs(cx), Math.abs(cx - s)), Math.max(Math.abs(cy), Math.abs(cy - s)));
+      shapes.push(far <= r ? tile : { kind: 'circle', cx, cy, r, color });
+    }
+  }
+  return shapes;
+}
+
 /** The offsets, whole periods of a tile `s` wide, that place a copy of something at `c` reaching `r` either
- *  side wherever a copy reaches into the tile: 0 first. */
-function wraps(c: number, r: number, s: number): number[] {
+ *  side wherever a copy reaches into the tile: 0 first, and no more than `limit`. */
+function wraps(c: number, r: number, s: number, limit = Infinity): number[] {
   const out = [0];
   if (!(s > 0) || !Number.isFinite(r)) return out;
-  for (let o = s; c + o - r < s; o += s) out.push(o);
-  for (let o = -s; c + o + r > 0; o -= s) out.push(o);
+  for (let o = s; c + o - r < s && out.length < limit; o += s) out.push(o);
+  for (let o = -s; c + o + r > 0 && out.length < limit; o -= s) out.push(o);
   return out;
 }
 
-/** How far past the tile a diagonal and its stubs run: far enough that a butt cap clears the corner its
- *  line's width reaches across, which takes `width / (2√2)`. */
-const overrun = (width: number): number => Math.max(1, width / 2);
-
-/** The forward (`/`) diagonal, plus the two corner stubs that make it tile
- *  seamlessly across the edges. None for a width that is not positive, which a
- *  canvas ignores, stroking at the last width it was given. */
-function forwardDiagonals(s: number, width: number, color: string): TileShape[] {
-  if (!(width > 0)) return [];
-  const e = overrun(width);
-  return [
-    { kind: 'line', x1: -e, y1: s + e, x2: s + e, y2: -e, width, color },
-    { kind: 'line', x1: -e, y1: e, x2: e, y2: -e, width, color },
-    { kind: 'line', x1: s - e, y1: s + e, x2: s + e, y2: s - e, width, color },
-  ];
+/** Whether `color` hides what it is drawn over, so copies of a shape stacked on one point look like one. A color
+ *  the paint package cannot read counts as translucent. */
+function isOpaque(color: string): boolean {
+  const rgba = tryParseColor(color);
+  return rgba !== null && rgba[3] >= 1;
 }
 
-/** The backward (`\`) diagonal and its two stubs. */
-function backwardDiagonals(s: number, width: number, color: string): TileShape[] {
-  if (!(width > 0)) return [];
-  const e = overrun(width);
-  return [
-    { kind: 'line', x1: -e, y1: -e, x2: s + e, y2: s + e, width, color },
-    { kind: 'line', x1: s - e, y1: -e, x2: s + e, y2: e, width, color },
-    { kind: 'line', x1: -e, y1: s - e, x2: e, y2: s + e, width, color },
-  ];
+/** Every copy of one family of diagonals reaching into the tile: those where `x + y` (forward, `/`) or `x - y`
+ *  (backward, `\`) is a whole number of tiles, each run a pixel past the tile so its butt caps clear it.
+ *  Translucent copies stack where they overlap, as they do in the plane: a copy covering the whole tile is the
+ *  tile's rect, and there are at most {@link MAX_CHUNKS}; an opaque one covering it is the only shape. None for
+ *  a width that is not positive, which a canvas ignores, stroking at the last width it was given, nor for an
+ *  infinite one, which puts the ends at infinity. */
+function diagonals(s: number, width: number, color: string, backward: boolean): TileShape[] {
+  if (!(width > 0 && width < Infinity)) return [];
+  // `c` is the copy's `x + y` (or `x - y`), which runs from `lo` to `hi` across the tile; it reaches `half`
+  // either side.
+  const lo = backward ? -s : 0, hi = lo + 2 * s, half = width * Math.SQRT1_2;
+  const tile: TileShape = { kind: 'rect', x: 0, y: 0, width: s, height: s, color };
+  const solid = isOpaque(color);
+  const shapes: TileShape[] = [];
+  for (let m = Math.ceil((lo - half) / s); m * s < hi + half && shapes.length < MAX_CHUNKS; m++) {
+    const c = m * s;
+    if (Math.max(c - lo, hi - c) <= half) {
+      if (solid) return [tile];
+      shapes.push(tile);
+      continue;
+    }
+    // The ends sit where the other diagonal coordinate is a pixel past the tile.
+    const a = backward ? -1 : -(s + 1), b = backward ? 2 * s + 1 : s + 1;
+    shapes.push(backward
+      ? { kind: 'line', x1: (a + c) / 2, y1: (a - c) / 2, x2: (b + c) / 2, y2: (b - c) / 2, width, color }
+      : { kind: 'line', x1: (c + a) / 2, y1: (c - a) / 2, x2: (c + b) / 2, y2: (c - b) / 2, width, color });
+  }
+  return shapes;
 }
 
 /** Draw a tile's shapes to a 2D context — the raster half of the pair. */
-export function drawTileShapes(oc: CanvasRenderingContext2D, geometry: TileGeometry): void {
+export function drawTileShapes(
+  oc: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, geometry: TileGeometry,
+): void {
   for (const shape of geometry.shapes) {
     if (shape.kind === 'line') {
       oc.strokeStyle = shape.color;

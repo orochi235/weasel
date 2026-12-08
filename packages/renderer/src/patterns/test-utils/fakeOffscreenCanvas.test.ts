@@ -1,6 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas } from './fakeOffscreenCanvas';
 
+describe('installFakeOffscreenCanvas', () => {
+  afterEach(uninstallFakeOffscreenCanvas);
+
+  it("logs each canvas's calls apart, so drawing on an older canvas leaves the newest one's log alone", () => {
+    const state = installFakeOffscreenCanvas();
+    const first = new OffscreenCanvas(4, 4).getContext('2d')!;
+    new OffscreenCanvas(8, 8);
+    first.fillRect(0, 0, 1, 1);
+    expect(state.calls).toEqual([]);
+  });
+});
+
 describe('uninstallFakeOffscreenCanvas', () => {
   afterEach(() => vi.unstubAllGlobals());
 
