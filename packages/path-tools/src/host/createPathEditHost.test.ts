@@ -114,6 +114,27 @@ describe('createPathEditHost', () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
+  it('tells subscribers once per mode switch when a target leaves and reenters the mode to move paths', () => {
+    const modes = createModeRegistry({ initial: 'normal' });
+    let on: string | null = null;
+    const target = {
+      get: () => on,
+      open: (id: string) => {
+        if (on !== null) { on = null; modes.setMode('normal'); }
+        on = id;
+        modes.setMode('path-edit');
+      },
+      close: () => { on = null; modes.setMode('normal'); },
+    };
+    const host = createPathEditHost({ modes, target });
+    host.setEditingId('a');
+    const heard = vi.fn();
+    host.subscribe(heard);
+    host.setEditingId('b');
+    expect(host.editingId()).toBe('b');
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
   it('names no path while the open one fails `editable`', () => {
     const host = createPathEditHost({ id: 'rect', editable: (id) => id !== 'rect' });
     expect(host.editingId()).toBeNull();

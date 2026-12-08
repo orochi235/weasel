@@ -70,6 +70,23 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
   const changed = createEmitter();
   const inMode = () => !modes || modes.current().id === mode;
   const held = () => (target ? target.get() : id);
+  /** Open `next`, or close the open path for null, through the target or the registry. */
+  function retarget(next: string | null, wasOpen: boolean): void {
+    if (target) {
+      if (next !== null) target.open(next);
+      else target.close();
+      return;
+    }
+    const kept = id;
+    id = next;
+    try {
+      if (modes && next !== null) modes.setMode(mode);
+      else if (modes && wasOpen) modes.setMode(exitMode);
+    } catch (err) {
+      id = kept;
+      throw err;
+    }
+  }
   return {
     editingId: () => {
       const open = inMode() ? held() : null;
@@ -78,24 +95,16 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
     setEditingId(next) {
       // Without a registry, only the held path says whether one is open.
       const wasOpen = modes ? inMode() : held() !== null;
-      const was = modes?.current().id;
-      if (target) {
-        if (next !== null) target.open(next);
-        else if (wasOpen) target.close();
-        else return;
-      } else {
-        const kept = id;
-        id = next;
-        try {
-          if (modes && next !== null) modes.setMode(mode);
-          else if (modes && wasOpen) modes.setMode(exitMode);
-        } catch (err) {
-          id = kept;
-          throw err;
-        }
+      if (target && next === null && !wasOpen) return;
+      let switched = false;
+      const heard = modes?.subscribe(() => { switched = true; });
+      try {
+        retarget(next, wasOpen);
+      } finally {
+        heard?.();
       }
       // A mode switch has told every subscriber already.
-      if (modes?.current().id === was) changed.emit();
+      if (!switched) changed.emit();
     },
     selectedAnchors: () => anchors,
     setSelectedAnchors(next) {
