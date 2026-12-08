@@ -3,6 +3,7 @@
    * thumb puts an end thumb flush with the edge; `fractionToPosition` in
    * Slider.tsx is the same geometry for painters. */
   --rp-thumb-inset: calc(var(--rp-thumb-size, 14px) / 2);
+  --rp-track-border: 1px;
   position: relative;
   user-select: none;
   -webkit-user-select: none;
@@ -49,7 +50,7 @@
   min-width: 0;
   height: var(--rp-track-height, 24px);
   background: var(--wzl-surface-sunken);
-  border: 1px solid var(--wzl-border);
+  border: var(--rp-track-border) solid var(--wzl-border);
   border-radius: var(--wzl-radius-sm);
   box-shadow: var(--wzl-bevel-sunken, none);
   cursor: var(--rp-track-cursor, crosshair);
@@ -153,7 +154,8 @@
    size — which left 4px of dead space under the labels whatever the thumb's size. */
 .readoutsBelow {
   position: relative;
-  margin-inline: var(--rp-thumb-inset);
+  /* In line with the rail, which is inset from inside the track's border. */
+  margin-inline: calc(var(--rp-thumb-inset) + var(--rp-track-border));
   height: calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight));
   margin-top: var(--wzl-space-2);
 }

@@ -24,6 +24,18 @@ test('the end thumbs of an inside fit stand the same distance in from either edg
   expect(last!.right).toBeLessThanOrEqual(track.right);
 });
 
+test('an overhanging end thumb and its readout below share one center', async () => {
+  const { container } = render(
+    <div style={{ width: 300 }}>
+      <Slider min={0} max={100} thumbFit="overhang" thumbs={[{ value: 0 }, { value: 100 }]} readoutPlacement="below-thumb" renderReadout={(t) => `${t.value}`} onInput={() => {}} />
+    </div>,
+  );
+  await document.fonts.ready;
+  const thumbs = thumbsIn(container);
+  const readouts = [...container.querySelectorAll('[data-readout="below"]')].map((el) => el.getBoundingClientRect());
+  for (const i of [0, 1]) expect(Math.abs(center(readouts[i]!) - center(thumbs[i]!))).toBeLessThan(0.5);
+});
+
 test('a press on the right half of an idle thumb lands on the thumb, not the region after it', () => {
   const { container } = render(
     <div style={{ width: 300 }}>
