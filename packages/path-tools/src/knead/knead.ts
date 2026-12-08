@@ -156,18 +156,21 @@ export const kneadAction = defineAction({
         const entry = live.shapes.get(id);
         return entry ? withPath(entry.node, entry.path) : null;
       };
+      const step = (move: InvocationCtx): void => {
+        const p = params(move);
+        radiusPx = radiusOf(p);
+        const dab = { to: { x: move.world.x, y: move.world.y }, scale: deps.view?.get().scale };
+        dabs.push(dab);
+        live.dab(dab, p);
+      };
       return {
         kind: 'knead',
         cursor: () => brushRing(radiusPx),
-        onMove(move): void {
-          const p = params(move);
-          radiusPx = radiusOf(p);
-          const dab = { to: { x: move.world.x, y: move.world.y }, scale: deps.view?.get().scale };
-          dabs.push(dab);
-          live.dab(dab, p);
-        },
-        onEnd(_end, reason): void {
+        onMove: step,
+        onEnd(end, reason): void {
           if (reason === 'cancel') { live.shapes.clear(); live.text.cancel(); return; }
+          // The release can land past the last move; an end with no drag carries no pointer.
+          if (end.drag) step(end);
           live.commit();
         },
         replay(replayed): void {

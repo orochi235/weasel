@@ -39,6 +39,16 @@ describe('kneadAction', () => {
     expect(Math.min(...pushed.map((p) => p.y))).toBeLessThan(-5);
   });
 
+  it('pushes on to where the pointer is released', () => {
+    const { deps, batches } = setup('M0 0 H100 V100 H0 Z');
+    const handle = invoker.start(at(deps, 50, 0), { params: { radiusPx: 20, strength: 1 } });
+    handle.onMove!(at(deps, 50, -1));
+    const release = { ...at(deps, 50, -10), drag: { start: { x: 50, y: 0 }, current: { x: 50, y: -10 }, delta: { x: 0, y: -10 } } } as InvocationCtx;
+    handle.onEnd!(release, 'commit');
+    const pushed = pathToAnchors((batches[0].ops[0].args as { to: PolygonPath }).to).anchors[0];
+    expect(Math.min(...pushed.map((p) => p.y))).toBeLessThan(-5);
+  });
+
   it('leaves the path as it was when the stroke is canceled', () => {
     const { deps, batches } = setup('M0 0 H100 V100 H0 Z');
     const handle = invoker.start(at(deps, 50, 0), {});
