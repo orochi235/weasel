@@ -74,11 +74,12 @@ export class GLMeshCache {
   handleFor(mesh: Mesh, attribute?: MeshAttribute): GLMeshHandle {
     const cached = this.map.get(mesh);
     if (cached && sameAttribute(cached.attribute, attribute)) return cached.handle;
+    // Uploaded before the old entry is retired: if this throws, the old entry and its resources stay intact.
+    const { handle, resources } = this.upload(mesh, attribute);
     if (cached && this.persistent.delete(cached.resources)) {
       this.finalizer.unregister(mesh);
       this.transientThisFrame.push(cached.resources);
     }
-    const { handle, resources } = this.upload(mesh, attribute);
     this.map.set(mesh, { handle, resources, attribute });
     this.persistent.add(resources);
     this.finalizer.register(mesh, resources, mesh);
