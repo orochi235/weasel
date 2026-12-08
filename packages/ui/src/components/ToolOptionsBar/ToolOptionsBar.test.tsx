@@ -59,6 +59,8 @@ describe('ToolOptionsBar', () => {
     expect(container).toBeEmptyDOMElement();
     rerender(<ToolOptionsBar label="Text">{null}{false}</ToolOptionsBar>);
     expect(container).toBeEmptyDOMElement();
+    rerender(<ToolOptionsBar label="Text"><>{false}<>{null}</></></ToolOptionsBar>);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('renders with a schema and no children', () => {
