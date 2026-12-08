@@ -53,6 +53,8 @@ export class ContextResources {
   /** What registered paint kinds hang their GPU state on. One per context
    *  generation: a restore releases it and opens the next. */
   paintResources: OwnedPaintResources = createPaintResources();
+  /** From a context loss until its restore. */
+  private lost = false;
 
   constructor(gpu: GpuDevice, imageMinification: ImageMinification) {
     this.gpu = gpu;
@@ -109,6 +111,7 @@ export class ContextResources {
   restore(imageMinification: ImageMinification): void {
     const gpu = this.gpu;
     const released = settle(() => this.paintResources.release());
+    this.lost = false;
     this.paintResources = createPaintResources();
     for (const lazy of this.lazyPrograms()) lazy.abandon();
     this.batchFill = createBatchFill(gpu);
@@ -131,12 +134,14 @@ export class ContextResources {
    *  never comes back pins none of them and limits no other renderer's size. */
   contextLost(): void {
     this.imageCache.abandon();
+    this.lost = true;
   }
 
   /** Free every image texture and sample images under `mode` from here on. */
   setImageMinification(mode: ImageMinification): void {
     this.imageCache.dispose();
     this.imageCache = new GLImageCache(this.gpu, mode, this.imageCache);
+    if (this.lost) this.imageCache.abandon();
   }
 
   /** Free every GPU resource held here, rethrowing after the last what a paint kind's release threw. */

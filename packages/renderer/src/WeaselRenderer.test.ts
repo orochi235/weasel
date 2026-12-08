@@ -88,12 +88,12 @@ describe('WeaselRenderer context loss', () => {
     recorder = createGLRecorder();
   });
 
-  function makeFakeCanvas() {
+  function makeFakeCanvas(gl: WebGL2RenderingContext = recorder.gl) {
     const listeners = new Map<string, EventListener>();
     return {
       width: 0,
       height: 0,
-      getContext: () => recorder.gl,
+      getContext: () => gl,
       addEventListener: (type: string, listener: EventListener) => {
         listeners.set(type, listener);
       },
@@ -206,6 +206,24 @@ describe('WeaselRenderer context loss', () => {
     r.dispose();
     r.setImageMinification('mipmap');
     expect(maxImageTextureSide()).toBe(before);
+  });
+
+  it('builds no live image cache for a lost context when its minification changes, and one once restored', () => {
+    const small = new Proxy(recorder.gl, {
+      get(target, prop) {
+        if (prop === 'getParameter') return (p: number) => (p === target.MAX_TEXTURE_SIZE ? 7 : target.getParameter(p));
+        return Reflect.get(target, prop);
+      },
+    });
+    const before = maxImageTextureSide();
+    const canvas = makeFakeCanvas(small);
+    const r = new WeaselRenderer({ canvas, width: 10, height: 10, dpr: 1 });
+    canvas.dispatchEvent('webglcontextlost');
+    r.setImageMinification('mipmap');
+    expect(maxImageTextureSide()).toBe(before);
+    canvas.dispatchEvent('webglcontextrestored');
+    expect(maxImageTextureSide()).toBe(7);
+    r.dispose();
   });
 
   // A proxy, as with registerProgram below: the recorder answers every lookup,
