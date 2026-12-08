@@ -24,9 +24,10 @@ export function useHeldKeys(target?: EventTarget | null): ReadonlySet<string> {
       setHeld((prev) => {
         const next = new Set(prev);
         next.delete(code);
-        // macOS sends no key-up for a key released while Command is down, so letting go of Command
+        // macOS sends no key-up for a key released while Command is down, so letting go of the last Command
         // lets go of everything but the other modifiers, whether or not Command's key-down was seen.
-        if (apple && code.startsWith('Meta')) for (const c of prev) if (!MODIFIER_CODE.test(c)) next.delete(c);
+        const lastMeta = !next.has('MetaLeft') && !next.has('MetaRight');
+        if (apple && code.startsWith('Meta') && lastMeta) for (const c of prev) if (!MODIFIER_CODE.test(c)) next.delete(c);
         return next.size === prev.size ? prev : next;
       });
     };

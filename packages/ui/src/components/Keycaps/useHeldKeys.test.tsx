@@ -59,3 +59,15 @@ it('lights a key already held when tracking began from its first repeat', () => 
   act(() => { fireEvent.keyDown(window, { code: 'ArrowUp', repeat: true }); });
   expect([...result.current]).toEqual(['ArrowUp']);
 });
+
+it('keeps the other keys held on macOS while the other Command key is still down', () => {
+  vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+  const { result } = renderHook(() => useHeldKeys());
+  act(() => {
+    fireEvent.keyDown(window, { code: 'MetaLeft' });
+    fireEvent.keyDown(window, { code: 'MetaRight' });
+    fireEvent.keyDown(window, { code: 'KeyK' });
+    fireEvent.keyUp(window, { code: 'MetaLeft' });
+  });
+  expect([...result.current].sort()).toEqual(['KeyK', 'MetaRight']);
+});
