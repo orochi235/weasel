@@ -279,6 +279,9 @@
 .title {
   margin: 0;
   flex: 1;
+  /* A long URL or identifier wraps rather than pushing the close button past the edge. */
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-family: var(--_s-title-font);
   font-size: var(--_s-title-size);
   font-weight: var(--_s-title-weight);
