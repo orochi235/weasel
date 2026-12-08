@@ -1,4 +1,4 @@
-import { getGestureDescriptor, type GestureName } from './gestures';
+import { getGestureDescriptor, isKeyGesture, type GestureName } from './gestures';
 import { eventKeyName, keyRouteName, parseKeyRoute, type ParsedKeyRoute } from './keyRouteGrammar';
 import type { ParsedRoute, PhaseAtom, ParsedModifiers, ModifierKey } from './routeGrammar';
 import { parseTargetSpec } from '../ui/matchTarget';
@@ -146,8 +146,6 @@ function userDoes(required: readonly string[], verb: string): string {
   if (required.length === 1) return `the user ${required[0]}-${verb}`;
   return `the user holds ${joinAnd(required)} and ${verb}`;
 }
-
-const isKeyGesture = (g: GestureName): boolean => g === 'keyDown' || g === 'keyUp' || g === 'keyHeld';
 
 /** A route's concrete arg (undefined for the `'*'` wildcard) and its
  *  modifiers; for a key gesture, the arg's key route is split, its key kept

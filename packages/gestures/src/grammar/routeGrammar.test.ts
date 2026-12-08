@@ -209,6 +209,13 @@ describe('parseRoute v3', () => {
     expect(parseRoute('[*:*] wheel(up) => kind:a').arg).toBe('up');
   });
 
+  it('rejects a key route routeToSpec would refuse, so no description reads it as a shortcut', () => {
+    expect(() => parseRoute('[*:*] keyDown(z?shift) +shift')).toThrow(/both name shift/);
+    expect(() => parseRoute('[*:*] keyUp(z?shift) ?shift')).toThrow(/both name shift/);
+    expect(() => parseRoute('[*:*] keyDown(z?cape)')).toThrow(/unknown optional modifier/);
+    expect(parseRoute('[*:*] keyDown(z?shift) +mod').arg).toBe('z?shift');
+  });
+
   it('rejects unbalanced argSlot parens', () => {
     expect(() => parseRoute('[initial] keyDown(ArrowDown')).toThrow(/unbalanced|paren/i);
   });

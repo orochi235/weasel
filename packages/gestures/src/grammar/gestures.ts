@@ -106,6 +106,11 @@ export function getGestureDescriptor(name: GestureName): GestureDescriptor {
   return d;
 }
 
+/** Whether a gesture's arg is a key route: `keyDown`, `keyUp`, or `keyHeld`. */
+export function isKeyGesture(name: GestureName): boolean {
+  return name === 'keyDown' || name === 'keyUp' || name === 'keyHeld';
+}
+
 /** Whether a string names a gesture the grammar recognizes. */
 export function isKnownGestureName(name: string): name is GestureName {
   return BY_NAME.has(name);

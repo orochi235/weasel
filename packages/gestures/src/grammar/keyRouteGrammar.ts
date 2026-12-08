@@ -9,7 +9,8 @@
  * grammar only widens which events match, never narrows.
  */
 import type { KeySpec, ModSpec } from '../ui/spec';
-import { VALID_MOD_NAMES, type ModifierKey } from './routeGrammar';
+import { VALID_MOD_NAMES, type ModifierKey } from './modifierNames';
+import type { ParsedModifiers } from './routeGrammar';
 
 /** An optional modifier in a key route — the same set as the canonical
  *  {@link ModifierKey}. */
@@ -41,6 +42,15 @@ export function parseKeyRoute(input: string): ParsedKeyRoute {
     seen.add(m);
   }
   return { key, optionalMods: mods as OptionalMod[] };
+}
+
+/** Parse a key gesture's arg as its key route, refusing one that names a
+ *  modifier the route's mod slot also names: `keyDown(z?shift) +shift`. */
+export function keyArgRoute(arg: string, modifiers: ParsedModifiers): ParsedKeyRoute {
+  const r = parseKeyRoute(arg);
+  const twice = r.optionalMods.find((m) => modifiers[m] !== undefined);
+  if (twice) throw new Error(`the key route and the mod slot both name ${twice}: ${arg}`);
+  return r;
 }
 
 /** Render a parsed key route back to its canonical source form. Round-trips

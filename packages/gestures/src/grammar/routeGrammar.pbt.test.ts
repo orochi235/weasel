@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { runs, timeoutFor } from '../pbt.fixture';
-import { GESTURE_DESCRIPTORS, getGestureDescriptor, type GestureName } from './gestures';
+import { GESTURE_DESCRIPTORS, getGestureDescriptor, isKeyGesture, type GestureName } from './gestures';
 import { formatKeyRoute, parseKeyRoute, type OptionalMod } from './keyRouteGrammar';
 import {
   RESERVED_ID_NAMES, RESERVED_ID_PREFIXES, VALID_MOD_NAMES, collapseShiftPairs, formatPhaseAtom, formatRoute,
@@ -27,6 +27,11 @@ const atom: fc.Arbitrary<PhaseAtom> = fc.record({
 
 /** A free arg the grammar can spell: no `)` in it that a sigil, `=`, or whitespace follows, where the slot could close. */
 const freeArg = charsOf('aZ1 ()?+=|/*я', 6).filter((s) => !/\)[\s+?=]/.test(s));
+/** A key the key-route grammar can spell: the `?` key, or one with no `?` that is not the `*` wildcard. */
+const keyName = fc.oneof(fc.constant('?'), charsOf('aZ1 )(+=*я', 4).filter((s) => !s.includes('?') && s !== '*'));
+/** A key gesture's arg: a key route the arg slot can hold. */
+const keyArg = fc.record({ key: keyName, optionalMods: fc.shuffledSubarray([...VALID_MOD_NAMES] as OptionalMod[]) })
+  .map(formatKeyRoute).filter((s) => !/\)[\s+?=]/.test(s));
 const target = fc.oneof(
   fc.constantFrom('*', 'empty', 'selected-body', 'kind:rect', 'kind:app:note:selected', 'affordance:handle:nw'),
   charsOf('ak:=>()*-', 6).filter((s) => !RESERVED_ID_PREFIXES.has(s[0]!)),
@@ -41,6 +46,7 @@ const mods: fc.Arbitrary<ParsedModifiers> = fc.tuple(...VALID_MOD_NAMES.map(() =
 const route: fc.Arbitrary<ParsedRoute> = fc.constantFrom(...GESTURE_DESCRIPTORS.map((d) => d.name)).chain((gesture: GestureName) => {
   const desc = getGestureDescriptor(gesture);
   const arg = !desc.arg ? fc.constant(undefined)
+    : isKeyGesture(gesture) ? fc.oneof(fc.constant('*'), keyArg)
     : desc.arg.values === 'free' ? fc.oneof(fc.constant('*'), freeArg)
       : fc.constantFrom('*', ...desc.arg.values);
   return fc.record({
@@ -51,8 +57,10 @@ const route: fc.Arbitrary<ParsedRoute> = fc.constantFrom(...GESTURE_DESCRIPTORS.
     held: gesture === 'hover' ? requirement : fc.constant(undefined),
   }).map(({ held, ...r }): ParsedRoute => {
     // An omitted slot parses to the descriptor's default, so a `*` arg on a gesture whose default is a value is
-    // the slot spelled out, and parses back as `*`.
-    return { ...r, gesture, ...(held ? { held } : {}) };
+    // the slot spelled out, and parses back as `*`. A modifier the key route names leaves the mod slot.
+    const inKey = isKeyGesture(gesture) && r.arg !== undefined && r.arg !== '*' ? parseKeyRoute(r.arg).optionalMods : [];
+    const modifiers = Object.fromEntries(Object.entries(r.modifiers).filter(([m]) => !inKey.includes(m as OptionalMod))) as ParsedModifiers;
+    return { ...r, modifiers, gesture, ...(held ? { held } : {}) };
   });
 });
 
@@ -110,11 +118,10 @@ describe('formatRoute and parseRoute', () => {
 });
 
 describe('key routes', () => {
-  const key = fc.oneof(fc.constant('?'), charsOf('aZ1 )(+=*я', 4).filter((s) => !s.includes('?') && s !== '*'));
   const optional = fc.shuffledSubarray([...VALID_MOD_NAMES] as OptionalMod[]);
 
   it('parse back from their canonical form', () => {
-    fc.assert(fc.property(key, optional, (k, optionalMods) => {
+    fc.assert(fc.property(keyName, optional, (k, optionalMods) => {
       const r = { key: k, optionalMods };
       expect(parseKeyRoute(formatKeyRoute(r))).toEqual(r);
     }), runs(RUNS));

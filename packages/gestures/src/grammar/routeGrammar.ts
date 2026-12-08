@@ -29,9 +29,13 @@
  *   [*] click => empty                         -- self, any phase
  *   [*:*] drag(middle)                         -- a middle-button drag, any tool, any phase
  */
-import { getGestureDescriptor, isKnownGestureName, type GestureName } from './gestures';
+import { getGestureDescriptor, isKeyGesture, isKnownGestureName, type GestureName } from './gestures';
+import { keyArgRoute } from './keyRouteGrammar';
+import { MOD_NAME_SET, VALID_MOD_NAMES, type ModifierKey } from './modifierNames';
 import type { RoutePhase } from '../ui/phase';
 import { sameList } from '@weasel-js/registry';
+
+export { MOD_NAME_SET, VALID_MOD_NAMES, type ModifierKey };
 
 /** Channel reference for a phase atom. `'&'` = the binding's own tool;
  *  `'*'` = any tool; otherwise a registered tool id. */
@@ -64,12 +68,6 @@ export const RESERVED_ID_NAMES: ReadonlySet<string> = new Set([
  *  `ParsedModifiers` map means "must not be held" (the strict default). */
 export type ModRequirement = 'required' | 'optional';
 
-/** Canonical modifier names accepted in the modSlot, in canonical order. */
-export const VALID_MOD_NAMES = ['mod', 'shift', 'alt', 'ctrl', 'meta'] as const;
-
-/** A single modifier name accepted in the modSlot. */
-export type ModifierKey = (typeof VALID_MOD_NAMES)[number];
-
 /** Parsed-form modifiers — structured map; absent keys are implicitly
  *  forbidden. Empty object = "no modifiers held". */
 export type ParsedModifiers = Partial<Record<ModifierKey, ModRequirement>>;
@@ -81,11 +79,6 @@ export const RESERVED_SIGILS: ReadonlySet<string> = new Set(['!', '@', '#', '$',
 
 /** Active (parseable) sigils today: `+` required, `?` optional. */
 export const ACTIVE_SIGILS: ReadonlySet<string> = new Set(['+', '?']);
-
-/** Runtime membership test for {@link ModifierKey}, for validating a modifier
- *  name that arrives as a plain string. */
-const MOD_NAME_SET: ReadonlySet<string> = new Set(VALID_MOD_NAMES);
-export { MOD_NAME_SET };
 
 /** v3 parsed-route shape. */
 export interface ParsedRoute {
@@ -200,6 +193,9 @@ export function parseRoute(input: string): ParsedRoute {
     }
     modifiers[name as ModifierKey] = sigil === '+' ? 'required' : 'optional';
     rest = rest.slice(nameMatch[0].length).trimStart();
+  }
+  if (arg !== undefined && arg !== '*' && isKeyGesture(gestureName)) {
+    try { keyArgRoute(arg, modifiers); } catch (e) { throw new Error(`invalid route (${(e as Error).message}): ${input}`); }
   }
 
   return { phases, gesture: gestureName, arg, target, modifiers, ...(held ? { held } : {}) };
