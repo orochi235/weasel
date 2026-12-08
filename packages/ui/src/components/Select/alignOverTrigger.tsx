@@ -74,8 +74,8 @@ export function AlignOverTrigger({
     const label = popover.querySelector(`[data-selected] .${s.optionLabel}`);
     if (!value || !label) {
       delete popover.dataset.align;
-      if (applied.offset !== BELOW.offset || applied.crossOffset !== BELOW.crossOffset)
-        onMeasure(BELOW);
+      // By identity: `Select` lets only `BELOW` itself flip, and an over nudge can equal it in numbers.
+      if (applied !== BELOW) onMeasure(BELOW);
       return;
     }
     if (passes.current > 3) {

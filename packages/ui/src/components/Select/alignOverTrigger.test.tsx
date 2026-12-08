@@ -162,6 +162,13 @@ describe('AlignOverTrigger', () => {
     expect(getByTestId('popover').dataset.align).toBeUndefined();
   });
 
+  it('hangs a list that lost its selected row below the trigger from an over nudge with the same numbers', () => {
+    const onMeasure = vi.fn();
+    render(<Harness selected={false} applied={{ ...BELOW }} onMeasure={onMeasure} />);
+    expect(onMeasure).toHaveBeenCalledWith(BELOW);
+    expect(onMeasure.mock.calls.at(-1)![0]).toBe(BELOW);
+  });
+
   it('matches the centers of the selected row and a centered value', () => {
     const onMeasure = vi.fn();
     const before = () => {
