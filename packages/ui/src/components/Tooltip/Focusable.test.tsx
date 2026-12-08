@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { createElement, type ReactElement } from 'react';
+import { createElement, type DOMAttributes, type ReactElement } from 'react';
+import type { FocusableElement } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
 import { Focusable } from './Focusable';
@@ -70,14 +71,14 @@ describe('Focusable', () => {
   it('checks a new child that replaces the first', () => {
     warn = vi.spyOn(console, 'warn');
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const at = (child: ReactElement) => (
+    const at = (child: ReactElement<DOMAttributes<FocusableElement>, string>) => (
       <TooltipTrigger>
         <Focusable>{child}</Focusable>
         <Tooltip>Save the document</Tooltip>
       </TooltipTrigger>
     );
     const { rerender } = render(at(<button type="button">Save</button>));
-    rerender(at(<Plain />));
+    rerender(at(<Plain /> as unknown as ReactElement<DOMAttributes<FocusableElement>, string>));
     expect(focusableWarnings(error)).toEqual([['<Focusable> child must forward its ref to a DOM element.']]);
     error.mockRestore();
   });

@@ -120,13 +120,14 @@ describe('ToolPalette carryTool', () => {
     const tools = fakeTools([tool('a')]);
     const { unmount } = renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />, { container: doc.body });
     const a = doc.querySelector<HTMLButtonElement>('button[aria-label="a"]')!;
-    const PE = frame.contentWindow!.PointerEvent ?? frame.contentWindow!.MouseEvent;
+    const view = frame.contentWindow as unknown as typeof globalThis;
+    const PE = view.PointerEvent ?? view.MouseEvent;
     const at = (type: string, x: number, init: PointerEventInit = {}) =>
       new PE(type, { bubbles: true, cancelable: true, button: 0, buttons: 1, pointerId: 1, clientX: x, clientY: 10, ...init } as PointerEventInit);
     a.dispatchEvent(at('pointerdown', 10));
     doc.dispatchEvent(at('pointermove', 60));
     doc.dispatchEvent(at('pointerup', 60, { buttons: 0 }));
-    a.dispatchEvent(new (frame.contentWindow!.MouseEvent)('click', { bubbles: true, cancelable: true, detail: 1 }));
+    a.dispatchEvent(new view.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
     expect(tools.setActive).not.toHaveBeenCalled();
     unmount();
     frame.remove();
