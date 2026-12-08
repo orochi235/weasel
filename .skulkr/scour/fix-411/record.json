@@ -1,0 +1,269 @@
+{
+ "run": 411,
+ "area": "gestures.grammar",
+ "commit": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T22:41:35.885Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "packages/gestures/src/grammar/describeRoute.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/describeRoute.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/describeRoute.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/gestures/src/grammar/keyRouteGrammar.ts",
+      "packages/gestures/src/grammar/routeToSpec.ts",
+      "packages/devtools/src/views/GestureRoute.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/describeRoute.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/gestures/src/grammar/describeRoute.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/describeRoute.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/routeGrammar.ts",
+      "packages/gestures/docs/guides/matching-routes.md"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "packages/routing/src/tools/routing/reflection/registry.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/routeGrammar.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/routeGrammar.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/routeGrammar.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/routeGrammar.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/routeGrammar.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/routeGrammar.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/tools/routing/reflection/registry.ts",
+      "packages/gestures/src/grammar/describeRoute.ts",
+      "packages/gestures/src/grammar/routeToSpec.ts",
+      "packages/gestures/src/grammar/keyRouteGrammar.ts",
+      "packages/gestures/src/ui/keySugar.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/gestures/src/grammar/routeGrammar.ts",
+      "packages/gestures/src/grammar/describeRoute.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ed5a9d9c5f (guided)",
+     "sha": "ed5a9d9c5f"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 242590b17d (guided)",
+     "sha": "242590b17d"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed ed5a9d9c5f (guided)",
+     "sha": "ed5a9d9c5f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 605e816377 (guided)",
+     "sha": "605e816377"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed e56adaa8cc (guided)",
+     "sha": "e56adaa8cc"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 76131cb7cf (guided)",
+     "sha": "76131cb7cf"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 84f7050f1a (guided)",
+     "sha": "84f7050f1a"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 9d1edf63be (guided)",
+     "sha": "9d1edf63be"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 7e7be98d33 (guided)",
+     "sha": "7e7be98d33"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 7b55df5734 (guided)",
+     "sha": "7b55df5734"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 5eeed64bea (guided)",
+     "sha": "5eeed64bea"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 8cdebd298c (guided)",
+     "sha": "8cdebd298c"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 8e1c8b359b (guided)",
+     "sha": "8e1c8b359b"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 4908451cf9 (guided)",
+     "sha": "4908451cf9"
+    },
+    {
+     "id": "D16",
+     "verdict": "not fixed",
+     "line": "[D16] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7e7be98d33 (guided)",
+     "sha": "7e7be98d33"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed ad5473e461 (guided)",
+     "sha": "ad5473e461"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour411-gestures.grammar-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4070,
+     "total": 4070
+    },
+    "gui": true,
+    "tip": "7e7be98d337b9f0d201270dce8c7fdef15e10508"
+   },
+   "repairs": 0,
+   "costUsd": 5.436926799999998,
+   "minutes": 18.76775,
+   "guided": true
+  }
+ ]
+}

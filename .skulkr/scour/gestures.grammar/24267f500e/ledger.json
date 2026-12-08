@@ -1,0 +1,578 @@
+{
+ "area": "gestures.grammar",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/gestures/src/grammar/canonicalModifiers.ts",
+  "packages/gestures/src/grammar/describeRoute.ts",
+  "packages/gestures/src/grammar/gestures.ts",
+  "packages/gestures/src/grammar/keyRouteGrammar.ts",
+  "packages/gestures/src/grammar/routeGrammar.ts",
+  "packages/gestures/src/grammar/routeToSpec.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.009358799999999999,
+   "minutes": 0.14816666666666667,
+   "at": "2026-12-05T21:20:24.066Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2227296,
+   "minutes": 1.4928333333333335,
+   "at": "2026-12-05T21:21:54.657Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.25003600000000004,
+   "minutes": 1.5685,
+   "at": "2026-12-05T21:23:29.827Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2730128,
+   "minutes": 1.5711833333333334,
+   "at": "2026-12-05T21:25:04.432Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2565416,
+   "minutes": 1.9118666666666666,
+   "at": "2026-12-05T21:26:59.418Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4744062,
+   "minutes": 1.8916333333333335,
+   "at": "2026-12-07T02:17:03.843Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.44469059999999994,
+   "minutes": 1.6757,
+   "at": "2026-12-07T02:18:46.876Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.45416460000000003,
+   "minutes": 1.7759,
+   "at": "2026-12-07T02:20:42.794Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The wildcard-channel idle route description says the gesture can fire when any tool is idle, but the matcher requires that no channel be engaged.",
+   "where": "packages/gestures/src/grammar/describeRoute.ts (phaseAtomParts); packages/gestures/src/ui/match.ts (matchPhaseAtom)",
+   "severity": "medium",
+   "scenario": "With one idle tool and another engaged, the description suggests the gesture can fire, but the matcher rejects it.",
+   "fix": [
+    "packages/gestures/src/grammar/describeRoute.ts"
+   ],
+   "cause": "The description uses an any-channel condition for a phase that requires all channels to be idle.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D2",
+   "claim": "Hover-leave descriptions incorrectly apply the held-button rule to surface exits.",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:191 (actionClause)",
+   "severity": "medium",
+   "scenario": "The description of `[*:*] hover(leave) +held` says the pointer must move off the surface with a button held. A surface exit with no button held matches too because `matchSpec` skips the held check for an off-surface event. For a targeted route the held rule applies to crossing onto another target, and the surface-exit exception still applies.",
+   "size": "function",
+   "cause": "Button condition applied uniformly to moves and exits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A route rejected for a duplicate key modifier is described as executable.",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:141 (foldKeyRoute)",
+   "severity": "medium",
+   "scenario": "`parseRoute('[*:*] keyDown(z?shift) +shift')` succeeds. The description tells the inspector reader that the route fires on Shift-Z, since the fold retains required Shift. Passing those same parsed slots to `routeToSpec` throws because both slots name Shift.",
+   "fix": [
+    "packages/gestures/src/grammar/keyRouteGrammar.ts",
+    "packages/gestures/src/grammar/routeToSpec.ts",
+    "packages/devtools/src/views/GestureRoute.tsx"
+   ],
+   "size": "function",
+   "cause": "Key modifier validation differs between description and conversion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The parser rejects the documented empty-channel shorthand.",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:252 (parsePhaseAtom)",
+   "severity": "low",
+   "scenario": "The matching-routes guide says an atom with no tool ID before the colon refers to the binding's owning tool. `[:engaged] keyDown(Escape)` instead throws “empty channel before ':'.” Following the guide should produce the same self-channel atom as `[engaged]`.",
+   "size": "line",
+   "cause": "Empty channel rejected before shorthand resolution",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Parsing can silently interpret target names as modifier requirements.",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:161 (parseRoute)",
+   "severity": "medium",
+   "scenario": "A click spec targeting a custom kind named `rating+shift` matches that exact kind without modifiers. Its reflected route is `[*:*] click => kind:rating+shift`. Copying the route into a binding instead targets kind `rating` and requires Shift. An exact target containing an embedded reserved sigil such as `kind:vendor@2` also fails to read back, even though its target does not start with a reserved prefix.",
+   "size": "design",
+   "cause": "Target names and modifier tokens share unescaped delimiters",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/registry.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Formatting a phase route for a registered tool ID containing a colon produces an unreadable route.",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:272 (formatPhaseAtom)",
+   "severity": "medium",
+   "scenario": "A host registers tool `app:rect` and writes a wheel binding with a phase atom for that tool's engaged state. The spec matches an engaged channel named `app:rect`, and the reflected route prints `[app:rect:engaged] wheel`. Reading that route throws because the phase atom has multiple colons.",
+   "size": "design",
+   "cause": "Channel IDs are emitted without escaping phase delimiters",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Formatting a reflected key binding drops the literal asterisk key.",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:363 (formatRoute)",
+   "severity": "medium",
+   "scenario": "A runtime key spec for the asterisk key with Shift required matches Shift+8 on a US layout. Reflection passes its literal `*` into the formatter, which emits `[*:*] keyDown +shift` as though it had received the wildcard sentinel. The resulting description says any key with Shift, and copying the route as an override throws for lack of a concrete key.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/registry.ts",
+    "packages/gestures/src/grammar/describeRoute.ts",
+    "packages/gestures/src/grammar/routeToSpec.ts",
+    "packages/gestures/src/grammar/keyRouteGrammar.ts",
+    "packages/gestures/src/ui/keySugar.ts"
+   ],
+   "size": "design",
+   "cause": "Literal key and wildcard share a string sentinel",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A space before the phase colon silently binds the route to the wrong channel.",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:249 (parsePhaseAtom)",
+   "severity": "medium",
+   "scenario": "A host with tool id `rect` accepts `[rect :initial] wheel` but stores the channel as `\"rect \"`. While `rect` is engaged, the wheel route still fires because the matcher looks for a different channel. Whitespace around the separator should either preserve the channel name or produce a parse error if disallowed.",
+   "size": "function",
+   "cause": "the parser trims each whole atom but preserves whitespace next to the colon",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Primary-button drag descriptions omit the required button.",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:200 (actionClause)",
+   "severity": "low",
+   "scenario": "A shortcut list describes `[*:*] drag` as firing when the user “drags anywhere.” A middle-button drag anywhere fails to match it because the omitted argument resolves to primary. The list should say the primary button is required, as it identifies the button for middle and secondary routes.",
+   "size": "line",
+   "cause": "primary is the only button choice with no description",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An unconstrained phase is described as requiring a tool.",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:91 (phaseAtomParts)",
+   "severity": "low",
+   "scenario": "Describe an ambient `[*:*] keyDown(Escape)` binding. The tooltip says it fires “while any tool is in any phase,” even though the binding fires with no active or owning tool. The description should express that the phase is unrestricted.",
+   "size": "function",
+   "cause": "wildcard channel rendered as a tool subject",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Five-finger gestures match as specs but cannot be expressed as routes.",
+   "where": "packages/gestures/src/grammar/gestures.ts:84 (GESTURE_DESCRIPTORS)",
+   "severity": "low",
+   "scenario": "Use a five-finger tap on a touchscreen. A `{ kind: 'multiTouchTap', fingers: 5 }` spec can match it, but the equivalent `[*:*] multiTouchTap(5)` is rejected, including when produced by reflection. The same restriction affects `multiTouch(5)`.",
+   "fix": [
+    "packages/gestures/src/grammar/routeGrammar.ts",
+    "packages/gestures/docs/guides/matching-routes.md"
+   ],
+   "size": "design",
+   "cause": "finite grammar enumeration for uncapped runtime counts",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Shift-pair collapse misses key routes that place another optional modifier in different slots.",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:313 (isShiftTwin)",
+   "severity": "low",
+   "scenario": "Collapse `[*:*] keyDown(a?alt)` and `[*:*] keyDown(a) ?alt +shift`. Both specs allow Alt and differ only in Shift, yet the shortcut list keeps both instead of emitting one route with optional Shift.",
+   "size": "function",
+   "cause": "shift comparison uses syntax before key modifier normalization",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A closing parenthesis in the payload type can truncate a free carry argument.",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:212 (argClose)",
+   "severity": "low",
+   "scenario": "A host starts a carry with a custom type `Palette (Shapes) Item` and uses that exact type in its carry spec. Reflection emits `[*:*] carry(Palette (Shapes) Item)`. Parsing stops at the parenthesis before the space and rejects the remaining `Item)`, so the same filter cannot be recovered from the reflected route.",
+   "size": "function",
+   "cause": "argument scanning commits before checking the rest of the route",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The modifier glossary in the route field definitions leaves out the platform-key alias.",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:27 (ROUTE_FIELD_DEFINITIONS)",
+   "severity": "low",
+   "scenario": "The glossary says unlisted modifiers must not be held. For `[*:*] click +mod` the matcher requires Ctrl on Windows and Meta on macOS, even though neither physical modifier is separately listed. For `+mod ?ctrl` on Windows the glossary also implies Ctrl may be released, but the runtime requires it.",
+   "size": "line",
+   "cause": "physical key requirements are described without resolving Mod",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The asterisk key is treated as a wildcard only when the route has no inline optional modifiers, so otherwise identical routes match differently",
+   "where": "packages/gestures/src/grammar/routeToSpec.ts:28 (routeToSpec)",
+   "severity": "low",
+   "scenario": "`[*:*] keyDown(*) ?shift` throws that a concrete key is needed, while `[*:*] keyDown(*?shift)` compiles to the literal asterisk key with optional Shift. A caller using a numpad asterisk can lose the binding by moving the same modifier to the outer slot or by removing it to require an unmodified asterisk. The grammar should distinguish a literal asterisk consistently from an omitted key.",
+   "fix": [
+    "packages/gestures/src/grammar/routeGrammar.ts",
+    "packages/gestures/src/grammar/describeRoute.ts"
+   ],
+   "size": "design",
+   "cause": "bare asterisk doubles as the omitted-key sentinel",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Formatting a runtime binding whose phase list is empty emits a route that does not parse",
+   "where": "packages/gestures/src/grammar/routeGrammar.ts:357 (formatRoute)",
+   "severity": "low",
+   "scenario": "Reflect a click binding with `phase: []` through `routesForSpec`. The matcher accepts the spec in every phase, but reflection passes its empty list to the formatter, which emits `[] click`. Parsing that string throws. Formatting this input should preserve the unrestricted match as `[*:*] click`.",
+   "size": "line",
+   "cause": "empty runtime phase list serialized without normalization",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The context-menu description says a menu opens even when the route suppresses it",
+   "where": "packages/gestures/src/grammar/describeRoute.ts:183 (actionClause)",
+   "severity": "low",
+   "scenario": "Bind `[*:*] contextMenu => empty` to an action that clears selection. A right-click on empty canvas runs the action and the dispatcher suppresses the browser menu, but the description says the route fires when the user opens the context menu. It should describe the input that requests a menu.",
+   "size": "line",
+   "cause": "describes the browser default action instead of the triggering input",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "gestures",
+ "carried": {
+  "area": "gestures",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1652334,
+    "minutes": 0.13146666666666668,
+    "at": "2026-11-25T21:19:04.796Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.055786,
+    "minutes": 4.330733333333334,
+    "at": "2026-11-26T17:40:35.210Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.8887204,
+    "minutes": 4.188766666666666,
+    "at": "2026-11-26T23:01:00.239Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1587636000000001,
+    "minutes": 5.176550000000001,
+    "at": "2026-11-26T23:06:11.008Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9638312,
+    "minutes": 3.522383333333333,
+    "at": "2026-11-26T23:09:42.510Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 946,
+ "firstArea": "gestures_1"
+}
