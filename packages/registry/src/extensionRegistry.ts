@@ -168,9 +168,18 @@ function earlier(a: number | undefined, b: number | undefined): number | undefin
 /** A registry's own listeners, so subscribing to it never shares a subscription a listener holds on its store or
  *  its parent; it hears the store and the parent only while it has listeners, and calls `beforeParent` before
  *  passing on a change of the parent. */
-function createChanges(store: Reflection<unknown>, parent: Reflection<unknown> | null, beforeParent: () => void) {
+function createChanges(
+  store: Reflection<unknown>, parent: Reflection<unknown> | null, beforeParent: () => void, getVersion: () => number,
+) {
   const changes = createEmitter();
-  const notify = (): void => { changes.emit(); };
+  /** The version listeners last heard, so a change the store and the parent both announce reaches them once. */
+  let heard = -1;
+  const notify = (): void => {
+    const version = getVersion();
+    if (version === heard) return;
+    heard = version;
+    changes.emit();
+  };
   let offUpstream: (() => void) | null = null;
   const subscribe = (listener: () => void): (() => void) => {
     if (changes.size === 0) {
@@ -211,7 +220,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     return earlier(mine, parentOrder?.(id));
   };
   let cached: { version: number; entries: readonly ReflectedEntry<V>[] } | null = null;
-  const { notify, subscribe } = createChanges(store, parent, () => { leans?.settle(); });
+  const { notify, subscribe } = createChanges(store, parent, () => { leans?.settle(); }, () => getVersion());
   const leans = parent ? createLeans(parent, same, {
     take(id, lean) {
       held.set(id, lean.holding);

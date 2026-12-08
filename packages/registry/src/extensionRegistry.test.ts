@@ -306,5 +306,16 @@ describe('createExtensionRegistry', () => {
     expect(child.entries().map((e) => e.key)).toEqual(['y', 'x']);
     expect(versions.at(-1)).toBe(child.getVersion());
   });
-});
 
+  it('calls a child listener once when it takes over an id its parent drops', () => {
+    const parent = make();
+    const child = make(parent);
+    const release = parent.register('x', 'v');
+    child.register('x', 'v');
+    const listener = vi.fn();
+    child.subscribe(listener);
+    release();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(child.get('x')).toBe('v');
+  });
+});
