@@ -5139,3 +5139,8 @@ Calls the lanes made without a ruling:
   changes size, even when the user had scrolled away from it; and treats entries replaced by others with the same ids
   as the same list, revealing nothing unless the geometry moves. Revealing on every new `entries` array, which a host
   that builds one per render would turn into a snap back on each render, was the alternative.
+## Audit scour fix 380 (2026-12-07): registry
+
+- 2026-12-07 (the fixer's call): a reflectable's `push` throws a `RangeError` for a `NaN` rank, which no rank orders
+  against, so a rank computed from bad input cannot put a lower tier live over a higher one. Reading `NaN` as the
+  default rank of 0 was the alternative.

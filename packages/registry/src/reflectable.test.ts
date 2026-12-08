@@ -453,6 +453,16 @@ describe('createReflectable clash warning', () => {
     expect(r.get('k')).toBe('override');
   });
 
+  it('says every higher-ranked registrant must go before a clashing one goes live', () => {
+    const warn = spyWarn();
+    const r = createReflectable<string>();
+    r.push('k', 'x', { rank: 10 });
+    r.push('k', 'y', { rank: 20 });
+    r.push('k', 'a');
+    r.push('k', 'b');
+    expect(warn.mock.calls[0]![0]).toMatch(/under 2 higher-ranked registrants, and goes live once all of them are released/);
+  });
+
   it('is silent outside development', () => {
     vi.stubEnv('NODE_ENV', 'production');
     const warn = spyWarn();
