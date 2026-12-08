@@ -36,10 +36,21 @@ selected open paths: CPU first draw 4,620 → 90 ms, drag 36 → 12 ms; GPU at 1
 costing more GPU than moving ones is unexplained: `docs/PERF.md`. No branch fleet run; browser tests for both
 packages passed on the fleet.
 
-**Next: B — build stroke outlines from offset curves**, not a triangle mesh union (`coverageBoundary.ts`).
-Same path feeds `strokeToPath` (Outline Stroke), export and `outline.mask`'s occluder regions, so saved
-outputs change; robustness at cusps, tight curvature, and wide strokes on short segments is the risk. Its own
-arc with before/after numbers. Not started.
+**B is built (2026-12-07 night), on `stroke-offset-outline`** (`.worktrees/stroke-offset-outline`), stacked
+on `draw-selection-highlight`: merge all three together. Mike's ask: "resume the handoff and look at implementing
+B" (2026-12-07). `strokeToPath` no longer unions the ribbon's triangles: `expandPolyline` reports each join's
+and cap's rim (`ribbon.ts` now returns them), `tessellate/ribbonRings.ts` reads one ring per run off the pieces
+(−n edge forward, end cap, +n edge back, start cap; each piece winds once, so nonzero fill = coverage), and
+geom's new `ringsToPath` unions them through `coverageBoundary`. `coverageBoundary` now casts rays along the
+outline's short side and `crossingsOf` sweeps its long side; point keys are numbers, the point merge is a sort.
+Not true offset curves (no curve refit): rings come from the same ribbon geometry, so outline and drawn stroke
+still can't disagree and there is no new cusp/curvature risk. Pinned by `ribbonRings.test.ts` (ring union vs
+triangle union across joins, caps, dash, taper). Numbers (msb-uai, interleaved, raw in
+`packages/stroke/src/strokeToPath.bench.runs.jsonl`): 200-cubic wave 5–7× faster (w6 84 → 15 ms, dashed 208 →
+31), w60 3.9×, million-wide 1.2×. Fleet: 67 test files using the changed code passed, `typecheck:packages geom
+stroke` and eslint clean. No `test:fleet` branch run (diff selects 2,619 files; leave it to the batch).
+Changesets: stroke perf+data (points no longer float32-rounded), geom `ringsToPath` api, geom perf.
+`trianglesToPath` keeps its public export but nothing in the repo calls it now.
 
 Also open from the outline work: zoom re-measures each selected path's handle box per scale (~2 ms/path);
 reusing across scales moves the box under a pixel. Mike hasn't ruled.
