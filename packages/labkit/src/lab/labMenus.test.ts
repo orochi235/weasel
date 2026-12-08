@@ -103,6 +103,19 @@ describe('labMenuBar', () => {
     expect(Object.keys(lab.children)).toEqual(['~add', '~sep1', 'reset']);
   });
 
+  it("keeps the declared root's conditions on the bar", () => {
+    const enableIf = { path: 'tools.on', is: true };
+    const declared = {
+      ...pref.group('', {
+        tools: pref.group('Tools', { go: pref.action('x.go') }, { as: 'menu' }),
+      }),
+      enableIf,
+    } as PrefGroup;
+    const bar = labMenuBar({ ...base, declared });
+    expect(bar.enableIf).toEqual(enableIf);
+    expect(Object.keys(bar.children)).toEqual(['lab', 'tools', 'view']);
+  });
+
   it("throws on a declared 'lab' or 'view' that is not a menu", () => {
     for (const key of ['lab', 'view']) {
       const declared = pref.group('', { [key]: pref.boolean('Flag', false) });

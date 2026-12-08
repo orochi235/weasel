@@ -52,11 +52,13 @@ function addRows(instruments: InstrumentList): PrefLeaf | PrefGroup {
 /** A header menu's rows as a schema: each row that runs something names the command `LabCommands` registers
  *  for it, a submenu is a menu of its own, and a separator starts a new section. */
 function menuRows(id: string, entries: readonly MenuEntry[], keys: readonly string[]): Children {
-  const sections: Children[] = [{}];
+  let at: Children = {};
+  const sections = [at];
   for (const e of entries) {
-    const at = sections[sections.length - 1]!;
-    if (e.kind === 'separator') sections.push({});
-    else if (e.kind === 'item')
+    if (e.kind === 'separator') {
+      at = {};
+      sections.push(at);
+    } else if (e.kind === 'item')
       setOwn(at, e.key, pref.action(labMenuEntryCommandId(id, [...keys, e.key])));
     else if (e.kind === 'submenu') {
       const rows = menuRows(id, e.entries, [...keys, e.key]);
@@ -140,9 +142,11 @@ function merged(
  */
 export function labMenuBar(input: LabMenuBarInput): PrefGroup {
   const { lab, view, ...rest } = input.declared?.children ?? {};
-  return pref.group('', {
+  const children = {
     lab: merged('lab', labMenu(input), lab),
     ...rest,
     view: merged('view', viewMenu(input.zoom, takesMarks(input.instruments)), view),
-  });
+  };
+  // The declared root's own options, its conditions among them, hold over the whole bar.
+  return input.declared ? { ...input.declared, children } : pref.group('', children);
 }
