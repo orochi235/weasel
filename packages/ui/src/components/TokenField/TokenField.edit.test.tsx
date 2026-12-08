@@ -17,4 +17,20 @@ describe('TokenField editor', () => {
     fireEvent.change(editorText(), { target: { value: 'blues' } });
     expect(onChange).toHaveBeenLastCalledWith(['blues']);
   });
+
+  it('makes an emptied token empty when create accepts empty text', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" value={['a', 'b']} onChange={onChange} />);
+    fireEvent.click(chip('b'));
+    fireEvent.change(editorText(), { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith(['a', '']);
+  });
+
+  it('keeps the token when create refuses the emptied text', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" value={['a', 'b']} onChange={onChange} create={(t) => (t === '' ? undefined : t)} />);
+    fireEvent.click(chip('b'));
+    fireEvent.change(editorText(), { target: { value: ' ' } });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

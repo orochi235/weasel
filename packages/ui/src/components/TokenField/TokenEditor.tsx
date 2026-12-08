@@ -55,7 +55,7 @@ export function TokenText({ value, onCommit }: { value: string; onCommit: (text:
       value={text}
       onChange={(next) => {
         setText(next);
-        if (next.trim() !== '') onCommit(next.trim());
+        onCommit(next.trim());
       }}
     />
   );
