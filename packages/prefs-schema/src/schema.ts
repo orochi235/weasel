@@ -81,8 +81,9 @@ export interface PrefBase<K extends string, Value> {
    *  weasel-ui `PrefsForm` and labkit's `ControlPanel`. A group whose
    *  `enableIf` reads this leaf is switched by it: see `PrefGroup.enableIf`. */
   heading?: boolean;
-  /** Glyph naming this leaf. A name from `@weasel-js/icons`; this package draws
-   *  nothing. Read where a leaf's `name` has nowhere to go — a
+  /** Glyph naming this leaf: an `IconSpec` from `@weasel-js/icons`, a
+   *  qualified ref made by its `icon()` or a subject with a corner mark, not a
+   *  bare name. This package draws nothing. Read where a leaf's `name` has nowhere to go — a
    *  `pair`ed row is labeled by the pair, so its fields have only the glyph
    *  to tell them apart. */
   icon?: IconSpec;
@@ -208,8 +209,8 @@ export interface PrefEnumBase<T extends string = string>
   extends PrefValueBase<'enum', T | undefined> {
   /** `short` holds shorter forms of `label`, longest first, for a segmented
    *  control too narrow for the full one — down to a capital or two. `icon`
-   *  names a glyph, drawn in place of any text form where it resolves. A name
-   *  from `@weasel-js/icons`; this package draws nothing. The full `label` stays the accessible name, so neither the abbreviation nor the glyph becomes the only thing naming
+   *  names a glyph, drawn in place of any text form where it resolves: an
+   *  `IconSpec` from `@weasel-js/icons`, as a leaf's `icon` is. This package draws nothing. The full `label` stays the accessible name, so neither the abbreviation nor the glyph becomes the only thing naming
    *  the option.
    *
    *  `disabled` marks an option a control reports but cannot author — the
