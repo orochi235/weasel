@@ -1,0 +1,801 @@
+{
+ "area": "renderer.patterns",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/patterns/rasterizeTile.ts",
+  "packages/renderer/src/patterns/resolveImage.ts",
+  "packages/renderer/src/patterns/resolveSpec.ts",
+  "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts",
+  "packages/renderer/src/patterns/tileGeometry.ts",
+  "packages/renderer/src/pbt.fixture.ts",
+  "packages/renderer/src/readPixels.ts",
+  "packages/renderer/src/rendererParts.ts",
+  "packages/renderer/src/rendererTypes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0125716,
+   "minutes": 0.08795,
+   "at": "2026-12-06T01:00:20.780Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.34730320000000003,
+   "minutes": 2.361283333333333,
+   "at": "2026-12-06T01:02:46.077Z",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2515724,
+   "minutes": 2.02765,
+   "at": "2026-12-06T01:04:51.078Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2367,
+   "minutes": 1.8203333333333334,
+   "at": "2026-12-06T01:06:42.288Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2722232,
+   "minutes": 1.9563333333333335,
+   "at": "2026-12-06T01:08:40.011Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.26146400000000003,
+   "minutes": 1.7974666666666665,
+   "at": "2026-12-06T01:10:29.053Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An image pattern can stay blank in a retained group after decoding",
+   "where": "packages/renderer/src/patterns/resolveImage.ts:27 (sync)",
+   "severity": "medium",
+   "scenario": "Render a retained group whose stable children include a path filled with a cold image pattern. The texture lookup starts decoding and the retained surface stores the blank fill. After the decode finishes, render the same commands again. The decode did not change the texture registry version, and the retained surface bypasses the lookup that would register the decoded bitmap. The fill stays blank until something else invalidates the surface.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "image readiness is invisible to the retained cache until texture lookup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Wide translucent hatches omit lines that reach into the tile",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:141 (forwardDiagonals)",
+   "severity": "medium",
+   "scenario": "A hatch with size 5, lineWidth 10 and rgba(0,0,0,0.5) draws only the diagonals at x+y = 0, 5 and 10. The periodic diagonal at x+y = -5 is within the stroke radius of points near the top-left corner, and the one at x+y = 15 reaches the bottom-right corner. Both contributions disappear at the tile boundaries, changing opacity at the seams. The backward family in crosshatch has the same fixed-copy limit.",
+   "size": "function",
+   "cause": "fixed number of periodic stroke copies",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/patterns/tileGeometry.test.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Increasing a translucent dot radius can make the tile lighter",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:77 (tileGeometry)",
+   "severity": "medium",
+   "scenario": "With size 6 and color rgba(0,0,0,0.5), a radius of 4 draws overlapping dots. At tile coordinate (0.5, 3), two circles contribute alpha 0.75. Increasing the radius to 4.3 takes the rectangle shortcut and reduces the same point to alpha 0.5 even though both circles still cover it. The shortcut preserves coverage but drops the opacity of overlaps.",
+   "size": "design",
+   "cause": "full-coverage shortcut assumes opaque dots",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/patterns/tileGeometry.test.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Tile drawing callbacks are typed as receiving an HTML canvas context",
+   "where": "packages/renderer/src/patterns/rasterizeTile.ts:21 (rasterizeTile)",
+   "severity": "medium",
+   "scenario": "A createTilePattern callback calls ctx.canvas.toDataURL() to snapshot its drawing. The callback type accepts this call, but the actual canvas is an OffscreenCanvas, which exposes convertToBlob() instead, so the call throws. The type should expose the context the callback actually receives.",
+   "fix": [
+    "packages/renderer/src/patterns/index.ts",
+    "packages/renderer/src/patterns/tileGeometry.ts",
+    "packages/renderer/src/patterns/resolveSpec.ts",
+    "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+   ],
+   "size": "design",
+   "cause": "incompatible 2D context cast",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A tile spec's extra toJSON hook can make unrelated fills share one texture",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:54 (specId)",
+   "severity": "low",
+   "scenario": "Reuse tile paint objects from a model that carries an own toJSON method, such as an object with kind, color and toJSON: () => ({ preset: 'hatch' }). Resolving a red hatch first and a blue hatch with the same hook returns the red texture for both. After eviction, the id cannot even rebuild the red hatch because the hook removed its kind.",
+   "size": "function",
+   "cause": "JSON serialization invokes caller-supplied hooks on the cache key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Calls on an old fake canvas appear in the newest canvas's log",
+   "where": "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts:62 (FakeOffscreenCanvas constructor)",
+   "severity": "low",
+   "scenario": "Create one fake canvas, keep its context, then create another under the same installation. Call fillRect on the first context. The latest canvas's state.calls now reports that draw despite its own context having received no calls. Tests that keep and draw to multiple canvases can assert against the wrong canvas.",
+   "size": "function",
+   "cause": "all fake contexts retain the same mutable call array",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The text outline option misstates how raster export handles small text",
+   "where": "packages/renderer/src/rendererTypes.ts:145 (WeaselRendererOptions.textOutlineMinScreenSize)",
+   "severity": "low",
+   "scenario": "A caller relies on the documented headless behavior to export a 24 px glyph from a face with registered outlines. The raster session constructs WeaselRenderer without textOutlineMinScreenSize, so the default 48 px threshold applies and the glyph uses the SDF tier. The comment says the headless path uses 0 and would use the outline at that size.",
+   "fix": [
+    "packages/core/src/canvas/renderSceneToPixels.ts"
+   ],
+   "size": "line",
+   "cause": "documented export override absent from renderer construction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Resetting the pattern spec cache abandons its owned bitmaps",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:68 (_resetPatternSpecCacheForTests)",
+   "severity": "low",
+   "scenario": "Resolve a hatch using a real OffscreenCanvas, reset the spec cache, then resolve the same hatch again. The reset leaves the first bitmap registered but drops the cache's record of it. Rebuilding replaces the registry entry without closing the first bitmap. Tests that also reset the registry lose both references without closing the bitmap either.",
+   "size": "function",
+   "cause": "test reset clears records without evicting owned resources",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/patterns/resolveSpec.test.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A tile size of positive infinity produces a capped built-in tile but no custom tile.",
+   "where": "packages/renderer/src/patterns/rasterizeTile.ts:9 (rasterizeTile), packages/renderer/src/patterns/tileGeometry.ts:30 (tileSize)",
+   "severity": "low",
+   "scenario": "Resolve a built-in hatch with size Infinity, then request a custom tile at the same size. The built-in path renders at 2048 pixels, but the custom path returns null before drawing. The shared size policy promises to cap sizes beyond 2048, so the two entry points should agree.",
+   "fix": [
+    "packages/renderer/src/patterns/patterns.test.ts",
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "line",
+   "cause": "finiteness checked before clamping on only one path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A small image node can make a full-size SVG pattern blurry.",
+   "where": "packages/renderer/src/patterns/resolveImage.ts:29 (sync)",
+   "severity": "medium",
+   "scenario": "Use a 256×256 SVG as an image pattern with its natural extent and also draw that source in a 16×16 image node. The image node can shrink the shared raster to 16×16. The pattern still repeats every 256 pixels, but it now stretches that smaller bitmap across each tile. Its lookup never requests a raster suitable for the pattern, so the loss of detail persists even after the small node is removed.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/renderer/src/draw/paintBind.ts",
+    "packages/renderer/src/draw/patternBatch.ts"
+   ],
+   "size": "design",
+   "cause": "pattern lookup shares the image raster without declaring its resolution needs",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Subpixel chunks saturate well before the requested density.",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:91 (tileGeometry)",
+   "severity": "low",
+   "scenario": "On a 48-pixel tile with chunkSize 0.25, densities 0.1 and 0.35 request about 3,686 and 12,902 chunks respectively under the factory's documented density formula. Both produce the exact same 2,304 seeded chunks. More than one subpixel mark can contribute coverage to a pixel, so the tile-area cap discards meaningful density changes even though both counts are well below MAX_CHUNKS.",
+   "size": "line",
+   "cause": "a one-chunk-per-pixel cap on subpixel geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Image patterns keep runtime bitmaps alive even though the image cache holds them weakly.",
+   "where": "packages/renderer/src/patterns/resolveImage.ts:34 (sync)",
+   "severity": "medium",
+   "scenario": "Use bitmapSrc to make a new pattern from each video frame and drop the previous frame's bitmap reference when it leaves the scene. Local bitmap names are weakly held and bypass the image cache budget, but sync registers each bitmap strongly. Even after the renderer is disposed, the module-level registry keeps all of those frames alive unless the caller explicitly releases every name.",
+   "fix": [
+    "packages/renderer/src/textures/registerTexture.ts",
+    "packages/renderer/src/images/bitmapNames.ts"
+   ],
+   "size": "design",
+   "cause": "strong texture registration defeats weak bitmap ownership",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A negative chunk tile size still runs the full scatter loop.",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:88 (tileGeometry)",
+   "severity": "medium",
+   "scenario": "Change a chunks swatch's size to -4096 and call the chunks factory or export it to SVG. Squaring the negative size yields a positive area and allocates 262144 rectangles with negative dimensions. The factory then drops the tile at rasterization and SVG receives an invalid extent. A tile with no drawable extent should resolve before scattering.",
+   "size": "function",
+   "cause": "invalid edge length converted to positive area",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Extra application fields can cause resolution of an otherwise valid tile paint to fail.",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:52 (specId)",
+   "severity": "low",
+   "scenario": "Pass a hatch paint variable with an additional owner field pointing back to the object that owns the paint. The variable satisfies the structurally typed paint contract, and the extra field has no effect on rasterization, but the cache key serializes that circular object and throws before drawing. Use the tile fields that determine the raster to form the key.",
+   "fix": [
+    "packages/paint/src/patternPaint.ts"
+   ],
+   "size": "function",
+   "cause": "cache key includes unrelated enumerable properties",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An infinite hatch width produces no raster lines and invalid SVG stroke widths.",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:142 (forwardDiagonals)",
+   "severity": "low",
+   "scenario": "A computed lineWidth of Infinity passes the positive-width check and makes the endpoints infinite. Canvas ignores the non-finite path coordinates, while the SVG serializer receives invalid geometry and stroke widths. Both paths should receive an empty shape list for a width neither can draw. Backward diagonals have the same guard.",
+   "size": "line",
+   "cause": "width check accepts positive infinity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Async readback decodes with width/height from the caller's mutable rect instead of the checked copy, misordering rows or throwing if the rect changes before settle",
+   "where": "packages/renderer/src/readPixels.ts:26",
+   "severity": "medium",
+   "scenario": "caller changes or reuses the rect object before the readback promise settles; rows decode with wrong dimensions or the copy throws",
+   "fix": [
+    "packages/renderer/src/readPixels.ts"
+   ],
+   "size": "line",
+   "cause": "callback reads uncaptured caller object",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "chunks tile scattering stops at the first chunk that covers the tile, so every later chunk is dropped",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:89 (tileGeometry, `chunks` case)",
+   "severity": "low",
+   "scenario": "a `chunks` spec with a large `chunkSize` and a translucent `color` (e.g. `#0008`), where chunk k of N is wide enough to cover the tile. The loop `return`s at chunk k, so chunks k+1..N, which would stack over the covering rect and darken it, are never emitted. The raster and SVG tiles then show a lighter tile than drawing every chunk would. The comment only accounts for the chunks drawn before it (\"what it covers stays under it\"), not for the ones after.",
+   "size": "line",
+   "cause": "early return in place of a cap on the remaining chunks",
+   "confidence": "likely",
+   "fix": [
+    "packages/renderer/src/patterns/tileGeometry.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D3",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "createTilePattern rejects a size below 1, though its options say sizes are rounded to whole pixels",
+   "where": "packages/renderer/src/patterns/rasterizeTile.ts:6 (rasterizeTile)",
+   "severity": "low",
+   "scenario": "`createTilePattern({ size: 0.6, draw })`. `TilePatternOptions.size` is documented as \"rounded to whole ones\", which gives 1, but the guard `opts.size >= 1` runs on the unrounded value and returns `null`. `tileSize()` rounds before this check, so built-in specs are not affected; direct callers are.",
+   "fix": [
+    "packages/renderer/src/patterns/rasterizeTile.ts",
+    "packages/renderer/src/patterns/index.ts"
+   ],
+   "size": "line",
+   "cause": "guard checks the value before rounding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D5",
+    "sightings": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A revived pattern tile can differ from the original because the JSON round-trip turns NaN and Infinity fields into null",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:45 (specId), :117 (revive)",
+   "severity": "low",
+   "scenario": "a dots spec `{ kind: 'dots', color: 'red', radius: NaN }`. The first build sees `radius` NaN, `!(r >= 0)` holds, and the tile is empty. The id is `JSON.stringify`, so the id holds `\"radius\":null`. After eviction (more than 256 specs, or a public `unregisterTexture`), `getTexture` revives it from the id: `radius` is now `null`, `spec.radius ?? 1` gives 1, and the same handle draws a dot grid. The same goes for `lineWidth: Infinity` (revived as the default width) and `size: Infinity`. A handle should draw the same tile before and after eviction. Also, two specs that draw differently (`radius: NaN` vs `radius: null`) share one id.",
+   "fix": [
+    "packages/renderer/src/patterns/resolveSpec.ts"
+   ],
+   "size": "function",
+   "cause": "lossy JSON encoding used as the rebuild key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D15",
+    "sightings": [
+     6,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The chunks tile caps its count at s², which still hangs on a large tile",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:83 (tileGeometry, chunks)",
+   "severity": "low",
+   "scenario": "`{ kind: 'chunks', color, size: 4096, chunkSize: 0.01 }` gives `wanted` ≈ 5.9e10, which the cap reduces to `s*s` = 16.7M. That builds 16.7M or more shape objects (each wrapped copy pushes another), and `drawTileShapes` then makes that many `ellipse` calls: a hang and a memory spike while one tile resolves. The comment says the cap exists so the scatter \"only hangs\" no more. The cap needs to be a fixed bound, or the chunk size needs a floor (below about a pixel adds no coverage).",
+   "size": "function",
+   "cause": "cap scales with tile area, not bounded",
+   "confidence": "likely",
+   "fix": [
+    "packages/renderer/src/patterns/tileGeometry.ts",
+    "packages/renderer/src/patterns/rasterizeTile.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D19",
+    "sightings": [
+     9,
+     10,
+     11,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Reviving an evicted pattern tile bypasses the failed-rasterize memo, so a failing tile retries canvas rasterization on every draw",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:118 (revive)",
+   "severity": "low",
+   "scenario": "A draw command holds a `pattern:` handle whose tile was evicted (more than `PATTERN_TILE_CACHE_LIMIT` specs, or a public `unregisterTexture`). Rasterizing that spec now fails, for example because `getContext('2d')` returns null under canvas-memory pressure. Every `getTexture` miss calls `revive` → `build`, which allocates a new `OffscreenCanvas` and fails again. That repeats on every lookup of every frame. `resolvePatternSpec` checks `failed` (keyed by `failedUnder`) to stop exactly this, but `revive` never consults it. Expected: `revive` returns early for an id in `failed` under the same `OffscreenCanvas`, as `resolvePatternSpec` does.",
+   "size": "line",
+   "cause": "failed memo checked on one entry path only",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D24",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A tile paint's size has no upper bound, so a very large size allocates a canvas of that size when the tile is rasterized",
+   "where": "packages/renderer/src/patterns/rasterizeTile.ts:5 (rasterizeTile)",
+   "severity": "low",
+   "scenario": "a document deserialized with `{ kind: 'chunks', color: '#000', size: 100000 }`. `tileSize` gives 100000. `rasterizeTile` creates `new OffscreenCanvas(100000, 100000)`; nothing checks it against a texture size limit. Then `tileGeometry` caps the chunk count at `s * s` (1e10), which does not bind here: `wanted = s²·0.35/9 ≈ 3.9e8`. The loop pushes hundreds of millions of ellipse shapes (up to 9 copies each with wraps) and the tab hangs or runs out of memory. The same `tileGeometry` call runs for SVG export. The cap's own comment says it exists to stop hangs (\"past that a scatter covers nothing more, and only hangs\"), but it only bounds small tiles. Expected: the tile side is clamped (or the paint declined) at a bound such as the max texture side, and the shape count is bounded in absolute terms.",
+   "fix": [
+    "packages/renderer/src/patterns/tileGeometry.ts",
+    "packages/renderer/src/patterns/rasterizeTile.ts"
+   ],
+   "size": "function",
+   "cause": "tile size unbounded; shape cap scales with size²",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D25",
+    "sightings": [
+     17
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.part2",
+ "carried": {
+  "area": "renderer.part2",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1810394,
+    "minutes": 0.2009,
+    "at": "2026-11-26T05:22:25.900Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.6262013999999998,
+    "minutes": 4.666366666666667,
+    "at": "2026-11-26T13:36:32.677Z",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.4735464,
+    "minutes": 5.6485666666666665,
+    "at": "2026-11-26T13:42:11.804Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.3403739999999997,
+    "minutes": 5.43275,
+    "at": "2026-11-26T13:47:38.180Z",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.0886202,
+    "minutes": 4.433166666666667,
+    "at": "2026-11-26T13:52:04.443Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.184072,
+    "minutes": 4.7457666666666665,
+    "at": "2026-11-26T13:56:49.546Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.9944752,
+    "minutes": 3.6811000000000003,
+    "at": "2026-11-26T14:00:30.900Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.7335657999999998,
+    "minutes": 6.046866666666667,
+    "at": "2026-11-26T14:06:34.015Z",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8739632,
+    "minutes": 3.9273833333333332,
+    "at": "2026-11-26T14:10:29.876Z",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.9600594,
+    "minutes": 3.8155666666666668,
+    "at": "2026-11-26T14:14:19.075Z",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7506667999999999,
+    "minutes": 2.934266666666667,
+    "at": "2026-11-26T14:17:15.347Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0922901999999999,
+    "minutes": 5.34185,
+    "at": "2026-11-26T14:22:36.055Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.2847298000000003,
+    "minutes": 5.024866666666667,
+    "at": "2026-11-26T14:27:37.727Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.831847,
+    "minutes": 3.6428833333333333,
+    "at": "2026-11-26T14:31:16.506Z",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.4540152000000002,
+    "minutes": 5.3256000000000006,
+    "at": "2026-11-26T14:36:36.363Z",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.0273124000000002,
+    "minutes": 4.342499999999999,
+    "at": "2026-11-26T14:40:57.226Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.9136824,
+    "minutes": 7.084783333333334,
+    "at": "2026-11-26T14:48:02.517Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 889,
+ "firstArea": "renderer.part2_2"
+}
