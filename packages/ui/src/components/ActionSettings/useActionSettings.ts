@@ -9,7 +9,7 @@ export interface ActionSettingsForm {
   schema: PrefGroup;
   values: Record<string, unknown>;
   mixed: ReadonlySet<string>;
-  /** A prefs form's `onChange`: triggers the action with the params the change makes. */
+  /** A prefs form's `onChange`: runs the action with the params the change makes, an ongoing one as one whole edit. */
   onChange: (path: string, value: unknown) => void;
 }
 
@@ -40,11 +40,15 @@ export function useActionSettings(item: ActionItem | undefined): ActionSettingsF
     [read],
   );
   const id = action?.id;
+  const ongoing = action?.invoker?.timing === 'ongoing';
   const params = item?.params;
   const onChange = useCallback((path: string, value: unknown) => {
     if (!settings || id === undefined) return;
     const made = actionSettingsParams(settings, path, value, params);
-    if (made) registry?.trigger(dynamicActionId(id), made);
-  }, [registry, settings, id, params]);
+    if (!made) return;
+    // `trigger` never runs an ongoing action: one opened and committed at once is one run and one undo step.
+    if (ongoing) registry?.begin(dynamicActionId(id), made)?.end('commit');
+    else registry?.trigger(dynamicActionId(id), made);
+  }, [registry, settings, id, ongoing, params]);
   return settings && state ? { schema: settings.schema, ...state, onChange } : null;
 }
