@@ -4,8 +4,9 @@ import type { ResolvedConfig } from './types';
 
 /**
  * Whether a row's label only repeats the heading above it: the same word, or
- * one word grown from the other, as "Pump" under "Pumping". Such a row is a
- * heading with a control, written as a heading over a row.
+ * one word grown from the other by an ending, as "Pump" under "Pumping". A
+ * word that only starts with the other, as "Article" under "Art", is a word of
+ * its own. Such a row is a heading with a control, written as a heading over a row.
  */
 export function stutters(heading: string, label: string): boolean {
   const h = heading.trim().toLowerCase();
@@ -14,7 +15,21 @@ export function stutters(heading: string, label: string): boolean {
   if (h === l) return true;
   if (/\s/.test(h) || /\s/.test(l)) return false;
   const [short, long] = h.length < l.length ? [h, l] : [l, h];
-  return short.length >= 3 && long.startsWith(short);
+  return short.length >= 3 && grownFrom(short, long);
+}
+
+/** The endings that grow a word into another form of itself. */
+const ENDINGS = new Set(['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings']);
+
+/** Whether `long` is `short` with an ending: its last consonant doubled ("snapping") or its last `e` dropped
+ *  ("scaling") on the way. */
+function grownFrom(short: string, long: string): boolean {
+  const stems = short.endsWith('e') ? [short, short.slice(0, -1)] : [short];
+  return stems.some((stem) => {
+    if (!long.startsWith(stem)) return false;
+    const rest = long.slice(stem.length);
+    return ENDINGS.has(rest) || (rest[0] === stem.at(-1) && ENDINGS.has(rest.slice(1)));
+  });
 }
 
 const warned = createPart((_resolved: ResolvedConfig) => new Set<string>());
