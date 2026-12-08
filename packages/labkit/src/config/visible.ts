@@ -16,6 +16,7 @@ import {
   prefStatusAt,
   prefStatusUnder,
   ROOT_PREF_STATUS,
+  resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
 import { schemaNodeAt } from './path';
 import type { ConfigEntry, ResolvedConfig } from './types';
@@ -123,7 +124,7 @@ export function isRowEnabled(
 /**
  * Whether the action at a dotted path is drawn pressed: it has an `activeIf`,
  * and that holds. `over` is the schema the panel is drawn over, which the
- * condition may read a setting of.
+ * condition may read a setting of, and where an alias's target action sits.
  */
 export function isRowActive(
   resolved: ResolvedConfig,
@@ -132,7 +133,10 @@ export function isRowActive(
   overGiven?: PrefGroup | PrefSection,
 ): boolean {
   const over = overGiven ?? resolved.over;
-  const leaf = prefLeafAt(resolved.group, path);
+  const leaf = prefLeafAt(resolvePrefGroupConditions(resolved.group), path);
+  // A path the panel's own schema holds no leaf at is an alias's target in `over`.
+  if (leaf === undefined && over !== undefined)
+    return aliasTargetsOf(resolved, config, over).activeAt(path);
   const { activeIf } = (leaf ?? {}) as Partial<PrefAction>;
   if (leaf?.kind !== 'action' || activeIf === undefined) return false;
   return prefJudge(

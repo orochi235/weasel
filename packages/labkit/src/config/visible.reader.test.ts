@@ -43,7 +43,12 @@ describe('a condition reading a value the config does not spell out', () => {
         default: [],
         item: leaf({ kind: 'number', name: 'Level', default: 0 }),
       }),
-      deep: leaf({ kind: 'number', name: 'Deep', default: 0, showIf: { path: 'levels.0', above: 3 } }),
+      deep: leaf({
+        kind: 'number',
+        name: 'Deep',
+        default: 0,
+        showIf: { path: 'levels.0', above: 3 },
+      }),
     });
     expect(isRowVisible(resolved, 'deep', { levels: [5], deep: 0 })).toBe(true);
     expect(isRowVisible(resolved, 'deep', { levels: [2], deep: 0 })).toBe(false);
@@ -67,7 +72,12 @@ describe('a condition reading an unset encoded setting of the schema drawn over'
       },
     };
     const resolved = resolvedOf({
-      angle: leaf({ kind: 'number', name: 'Angle', default: 0, showIf: { path: 'grid', is: true } }),
+      angle: leaf({
+        kind: 'number',
+        name: 'Angle',
+        default: 0,
+        showIf: { path: 'grid', is: true },
+      }),
     });
     expect(isRowVisible(resolved, 'angle', { angle: 0 }, false, over)).toBe(true);
   });
