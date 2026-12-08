@@ -34,6 +34,14 @@ function Chip({ id, family = ChipSlots }: { id: string; family?: typeof ChipSlot
   return <span data-testid={id} {...slot}>{id}</span>;
 }
 
+/** A chip that replaces its own element, same key, in a commit of its own when `swapped.swap` is called. */
+const swapped = { swap: (): void => {} };
+function Swapped() {
+  const [n, setN] = useState(0);
+  swapped.swap = () => setN((m) => m + 1);
+  return <Chip key={n} id="a" />;
+}
+
 const x = (id: string) => screen.getByTestId(id).style.getPropertyValue('--at-x');
 
 describe('run slots', () => {
@@ -114,17 +122,11 @@ describe('slot host thickness', () => {
       unobserve(el: Element) { watched.delete(el); }
       disconnect() {}
     });
-    let swap = (): void => {};
-    function Swapped() {
-      const [n, setN] = useState(0);
-      swap = () => setN((m) => m + 1);
-      return <Chip key={n} id="a" />;
-    }
     try {
       render(<Thick><Swapped /></Thick>);
       const first = screen.getByTestId('a');
       expect(watched.has(first)).toBe(true);
-      await act(async () => swap());
+      await act(async () => swapped.swap());
       const next = screen.getByTestId('a');
       expect(next).not.toBe(first);
       expect(watched.has(next)).toBe(true);

@@ -111,7 +111,7 @@ function bendText(root: HTMLElement, frame: Element, run: TrackRun, bends: Map<T
         const o = bend.span.getBoundingClientRect();
         const origin = toRoot(o.left, o.top);
         const drawn = linesFor(bend, lines.length);
-        lines.forEach(({ data, rect }, i) => lay(drawn[i]!, run, toRoot(rect.left + rect.width / 2, rect.top + rect.height / 2), origin, turn, parent, data));
+        for (const [i, { data, rect }] of lines.entries()) lay(drawn[i]!, run, toRoot(rect.left + rect.width / 2, rect.top + rect.height / 2), origin, turn, parent, data);
       }
     }
   }
