@@ -47,12 +47,15 @@ export const packetBitsPerRow = (data: PacketData): number => {
  *  backward or starts past the last bit. A fractional end is read as the bit it falls in. */
 function lastBit(field: PacketField): number | null {
   const end = Math.min(Math.floor(field.end), PACKET_MAX_BIT);
-  return field.start >= 0 && end >= Math.floor(field.start) ? end : null;
+  return field.start >= 0 && field.end >= field.start && end >= Math.floor(field.start) ? end : null;
 }
 
 /** A field cut where it wraps: one piece per row it covers, up to {@link PACKET_MAX_BIT}, a fractional bit read as the
  *  bit it falls in. None for a field that runs backward or starts past it. */
 export function packetPieces(field: PacketField, bitsPerRow: number): PacketPiece[] {
+  if (!Number.isSafeInteger(bitsPerRow) || bitsPerRow < 1) {
+    throw new RangeError(`packetPieces: bitsPerRow must be a positive integer, got ${bitsPerRow}`);
+  }
   const end = lastBit(field);
   if (end === null) return [];
   const start = Math.floor(field.start);

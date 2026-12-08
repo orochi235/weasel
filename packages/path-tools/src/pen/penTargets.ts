@@ -72,7 +72,11 @@ function pathsNear(
   const edit = deps.editAnchors;
   if (!area || !edit) return [];
   const view = deps.view;
+  // The area query requires overlap. Pad its edges so a touching candidate
+  // reaches the exact screen-radius check in nearestPathAnchor.
   const e = pxExtent(px, viewScale(deps));
+  e.x += Number.EPSILON * Math.max(1, Math.abs(wx), e.x);
+  e.y += Number.EPSILON * Math.max(1, Math.abs(wy), e.y);
   const ids = area.hitTestArea({ x: wx - e.x, y: wy - e.y, width: 2 * e.x, height: 2 * e.y }, view);
   const out: Array<{ id: string; path: PolygonPath }> = [];
   for (const id of ids) {

@@ -46,7 +46,7 @@ export function createFolds(draftKey: string | undefined): Folds {
     const held = new Map<string, readonly string[]>();
     return {
       open: (assetId) => [...(held.get(scopedKey('folds', assetId)) ?? [])],
-      save: (assetId, folded) => { held.set(scopedKey('folds', assetId), folded); },
+      save: (assetId, folded) => { held.set(scopedKey('folds', assetId), [...folded]); },
     };
   }
   const key = (assetId: string): string => scopedKey(`${draftKey}:folds`, assetId);
