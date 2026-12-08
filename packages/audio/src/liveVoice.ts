@@ -72,8 +72,7 @@ export interface LiveVoice {
   /** A synth voice's note-off. Null for a buffer voice, and until it starts. */
   release: (() => void) | null;
   releasing: boolean;
-  /** Null once torn down, when a chain goes back to be reused: a handle
-   *  that outlives its voice must not write to another voice's nodes. */
+  /** Null for a queued node voice and after teardown, when its chain can be reused. */
   out: VoiceOut | null;
   /** A booked voice's cancel, until it starts. */
   unbook: (() => void) | null;
@@ -86,6 +85,7 @@ export interface LiveVoice {
   when: number;
   baseGain: number;
   spatialGain: number;
+  pan: number;
   rate: number;
   detune: number;
   /** Kept so `setListener` can re-spatialize a voice that is already playing. */

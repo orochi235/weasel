@@ -101,6 +101,7 @@ function startVoice(
   now: number,
   catchUp: boolean,
   teardown: VoiceOps['teardown'],
+  allocate: () => VoiceOut,
 ): void {
   // A source already: `catchUp` started it ahead of this pass.
   if (voice.canceled || voice.source !== null) return;
@@ -120,6 +121,7 @@ function startVoice(
 
   let source: SourceLike;
   try {
+    voice.out ??= allocate();
     source = starter.start(voice, scheduledWhen);
   } catch (err) {
     // Not back to the idle chains: whatever the starter built before it threw is still wired into this one.
@@ -288,6 +290,7 @@ export function createVoices(deps: VoicesDeps): Voices {
   const setPan = (voice: LiveVoice, pan: number): void => {
     const hadPosition = voice.position !== undefined;
     voice.position = undefined;
+    voice.pan = pan;
     if (!voice.out) return;
     if (hadPosition) place(voice, voice.out, { gain: 1, pan });
     else voice.out.pan(pan);
@@ -323,30 +326,35 @@ export function createVoices(deps: VoicesDeps): Voices {
       const bookedAt = ctx.currentTime * 1000;
       const when = common.when ?? bookedAt;
       const baseGain = common.gain ?? 1;
-      const spatial = common.position ? spatialOf(common.position) : { gain: 1, pan: common.pan ?? 0 };
-      const level = baseGain * spatial.gain;
+      const pan = common.pan ?? 0;
 
       const voice: LiveVoice = {
         id, slots, slot: null, token: 0, key: common.cancelKey, onDrop: common.onDrop,
         source: null, env: null, retune: null, release: null, releasing: false,
         out: null, unbook: null, unqueue: null, catchUp: null,
-        when, baseGain, spatialGain: spatial.gain,
+        when, baseGain, spatialGain: 1, pan,
         rate: common.rate ?? 1, detune: common.detune ?? 0,
         position: common.position,
         playing: true, canceled: false, fading: false, rampEnd: 0,
       };
+      const placement = () => voice.position ? spatialOf(voice.position) : { gain: 1, pan: voice.pan };
       if (starter.book) {
-        const booking = starter.book(voice, { bus: busName, when, level, pan: spatial.pan });
+        const spatial = placement();
+        voice.spatialGain = spatial.gain;
+        const booking = starter.book(voice, { bus: busName, when, level: baseGain * spatial.gain, pan: spatial.pan });
         voice.out = booking.out;
         voice.unbook = booking.cancel;
-      } else {
-        voice.out = chains.take(deps.busInput(busName), level, spatial.pan);
       }
       live.set(id, voice);
+      const allocate = (): VoiceOut => {
+        const spatial = placement();
+        voice.spatialGain = spatial.gain;
+        return chains.take(deps.busInput(busName), voice.baseGain * spatial.gain, spatial.pan);
+      };
       const begin = (catchUp: boolean): void => {
         if (catchUp) voice.unqueue?.();
         voice.unqueue = null;
-        startVoice(voice, starter, bookedAt, when, common.onDone, deps.staleFloor(), ctx.currentTime * 1000, catchUp, teardown);
+        startVoice(voice, starter, bookedAt, when, common.onDone, deps.staleFloor(), ctx.currentTime * 1000, catchUp, teardown, allocate);
       };
       if (starter.book) {
         voice.catchUp = () => { if (ctx.currentTime * 1000 >= when) begin(true); };
