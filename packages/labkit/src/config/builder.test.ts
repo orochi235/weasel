@@ -161,6 +161,13 @@ describe('builder / groups', () => {
     expect(s.defaults()).toEqual({ a: { b: { c: 1 } } });
   });
 
+  it('refuses an object field keyed with a dot, and a union variant declaring its tag', () => {
+    expect(() => f.object({ 'offset.x': f.number(3) })).toThrow(/"offset\.x"/);
+    expect(() =>
+      f.union('type', { a: f.object({ type: f.number(1) }), b: f.object({ r: f.number(1) }) }),
+    ).toThrow(/variant "a" declares a field "type"/);
+  });
+
   it('hands out its list, object and map defaults fresh on every call', () => {
     const tags = f.list(['a']);
     const point = f.object({ x: f.number(1) });

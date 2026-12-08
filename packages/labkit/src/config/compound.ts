@@ -118,6 +118,17 @@ function itemLeaf(
   return leaf;
 }
 
+/** `key`, after throwing where it holds a `.`: prefs reads a dotted key as a path, so its control would read and
+ *  write a value the object never holds. */
+function plainKey(key: string): string {
+  if (key.includes('.')) {
+    throw new Error(
+      `[labkit] f.object field "${key}" holds a "."; a path reads it as nested fields, so nest an f.object instead`,
+    );
+  }
+  return key;
+}
+
 function createListNode(def: readonly string[]): ListNode;
 function createListNode<T>(def: readonly T[], item: ConfigNode<T>): ListNode<T>;
 function createListNode<T>(def: readonly T[], item?: ConfigNode<T>): ListNode<T> {
@@ -171,7 +182,7 @@ export const compound = {
 
   /** One value with these fields, read and written whole at this key — where
    *  `f.group` makes each field a leaf of its own. A field's label defaults to
-   *  its key, title-cased. */
+   *  its key, title-cased. A key holding a `.` throws, since a path reads it as two. */
   object: <const S extends Fields>(fields: S): ObjectNode<FieldValues<S>> =>
     new ObjectNode(
       Object.fromEntries(
@@ -179,7 +190,7 @@ export const compound = {
       ) as FieldValues<S>,
       {
         children: Object.fromEntries(
-          Object.entries(fields).map(([key, node]) => [key, itemLeaf(node, key)]),
+          Object.entries(fields).map(([key, node]) => [key, itemLeaf(node, plainKey(key))]),
         ),
       },
     ),
@@ -190,13 +201,22 @@ export const compound = {
 
   /** One of several objects, told apart by the string its `tag` field holds:
    *  `f.union('type', { linear: f.object({ angle: f.number(90) }), radial: f.object({ radius: f.number(1) }) })`.
-   *  It starts as the first variant; a variant's label defaults to its key, title-cased. */
+   *  It starts as the first variant; a variant's label defaults to its key, title-cased. A variant declaring a
+   *  field named `tag` throws: the tag is the union's to write. */
   union: <const Tag extends string, const V extends Variants>(
     tag: Tag,
     variants: V,
   ): UnionNode<VariantValues<Tag, V>> => {
     const [first] = Object.entries(variants);
     if (!first) throw new Error('[labkit] f.union needs at least one variant');
+    for (const [key, node] of Object.entries(variants)) {
+      const { children } = node.annotations as { children?: Record<string, unknown> };
+      if (children && Object.hasOwn(children, tag)) {
+        throw new Error(
+          `[labkit] f.union variant "${key}" declares a field "${tag}", the union's tag, which the union writes itself; rename the field or the tag`,
+        );
+      }
+    }
     return new UnionNode({ ...first[1].default, [tag]: first[0] } as VariantValues<Tag, V>, {
       tag,
       variants: Object.fromEntries(

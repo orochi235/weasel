@@ -156,7 +156,8 @@ function fieldsOf(shape: ObjectShape, value: unknown, omit?: string): Record<str
   const held = isPlainObject(value) ? value : {};
   const fields: Record<string, Leaf> = {};
   for (const [key, field] of Object.entries(shape.value)) {
-    if (key === omit) continue;
+    // A dotted key reads as a path, which f.object refuses: no control edits it.
+    if (key === omit || key.includes('.')) continue;
     const leaf = shaped(field, getOwn(held, key));
     if (leaf) setOwn(fields, key, leaf);
   }
