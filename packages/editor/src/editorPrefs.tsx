@@ -1,13 +1,14 @@
-import { createContext, useContext, useState } from 'react';
-import { openPrefsSync, type PrefGroup, type PrefsStore } from '@weasel-js/prefs';
-import { usePrefsState, type PrefsFormBinding } from '@weasel-js/prefs/react';
+import { createContext, useContext, type ReactNode } from 'react';
+import type { openPrefsSync, PrefGroup, PrefsStore } from '@weasel-js/prefs';
+import { usePrefsState, usePrefsStore, type PrefsFormBinding } from '@weasel-js/prefs/react';
 import { PrefsDialog, type PrefsDialogProps } from '@weasel-js/ui/components/Prefs';
 
 /** What `openPrefsSync` takes besides the schema. */
 export type EditorPrefsOptions = Parameters<typeof openPrefsSync>[1];
 
-/** An editor's preferences: a store already open, or what `openPrefsSync` needs to open one. Options are read once,
- *  on mount, and the store they open is kept for the page's life; pass a store where the shell can remount. */
+/** An editor's preferences: a store already open, or what `openPrefsSync` needs to open one. A store opened from options
+ *  is shared by every shell naming the same `storage`, `prefix`, and `schema` (`storage` and `schema` by identity), and
+ *  closed once the last of them unmounts or names others. */
 export type EditorPrefs<S extends PrefGroup = PrefGroup> = PrefsStore<S> | ({ schema: S } & EditorPrefsOptions);
 
 /** What the preferences dialog takes past the store's own binding: `layout`, `renderers` for the app's own kinds,
@@ -25,10 +26,21 @@ export const EditorPrefsContext = createContext<EditorPrefsValue | null>(null);
 
 const isStore = <S extends PrefGroup>(prefs: EditorPrefs<S>): prefs is PrefsStore<S> => !('storage' in prefs);
 
-/** `prefs` as a store: itself, or the one its options opened on the first render. */
-export function useOpenedPrefs<S extends PrefGroup>(prefs: EditorPrefs<S> | undefined): PrefsStore<S> | null {
-  const [opened] = useState(() => (prefs && !isStore(prefs) ? openPrefsSync(prefs.schema, prefs) : null));
-  return prefs && isStore(prefs) ? prefs : opened;
+/** `children` given `prefs` as a store: itself, null for none, or the one its options open, held while this is
+ *  mounted. Switching `prefs` between options and a store or none remounts what `children` renders. */
+export function WithPrefsStore({ prefs, children }: {
+  prefs: EditorPrefs | undefined;
+  children: (store: PrefsStore<PrefGroup> | null) => ReactNode;
+}) {
+  if (prefs && !isStore(prefs)) return <OpenedPrefs options={prefs}>{children}</OpenedPrefs>;
+  return <>{children(prefs ?? null)}</>;
+}
+
+function OpenedPrefs({ options, children }: {
+  options: { schema: PrefGroup } & EditorPrefsOptions;
+  children: (store: PrefsStore<PrefGroup>) => ReactNode;
+}) {
+  return <>{children(usePrefsStore(options.schema, options))}</>;
 }
 
 /** The preferences store of the `<EditorShell>` above, or null outside one or when it was given none. `S` is the

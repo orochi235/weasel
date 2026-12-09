@@ -1,4 +1,5 @@
-import { localStorageAdapter, openRecordsSync, sameStored, type OwnedRecordCache, type RecordCache } from '@weasel-js/storage';
+import { createPart } from '@weasel-js/registry';
+import { localStorageAdapter, openRecordsSync, type OwnedRecordCache, type RecordCache } from '@weasel-js/storage';
 
 /** One stored entry: its key and the value it holds. A value JSON reads back as itself, so that every storage
  *  adapter keeps it exactly; core's `encodeSnapshot` makes one of a snapshot holding typed arrays. */
@@ -50,7 +51,7 @@ function withSlot<T>(key: string, records: RecordCache | undefined, run: (slot: 
 /**
  * The entry under `key` read through `read`, or `fallback()` when there is none, when its records could not be read,
  * or when `read` throws on what is there. `read` is handed a copy, free to change. An entry `read` throws on is copied
- * to `<key>:unreadable`, with a `console.error`, and until that copy has landed {@link writeSession} and `useAutosave`
+ * to `<key>:unreadable`, or `:2`, `:3` and on after it while an earlier one holds that name, with a `console.error`, and until that copy has landed {@link writeSession} and `useAutosave`
  * refuse to write over or remove `key`, answering false and trying the copy again on each save: like a failed
  * {@link writeSession}, a failed read does not cost the stored document. `records` is where the entries are kept, a
  * cache opened before the read; without it, `localStorage`, under `key` itself.
@@ -73,11 +74,18 @@ export function readSlot<T>(slot: SessionSlot, read: (value: unknown) => T, fall
 }
 
 const UNREADABLE = ':unreadable';
-const asideOf = ({ records, name }: SessionSlot): SessionSlot => ({ records, name: `${name}${UNREADABLE}` });
+/** Where `value`, read from `slot` and found unreadable, is kept aside: `<name>:unreadable`, or `:2`, `:3` and on after
+ *  it while an earlier unreadable entry holds that name. */
+function asideOf({ records, name }: SessionSlot, value: unknown): SessionSlot {
+  const base = `${name}${UNREADABLE}`;
+  let aside = base;
+  for (let n = 2; records.has(aside) && !records.sameStored(records.get(aside), value); n++) aside = `${base}:${n}`;
+  return { records, name: aside };
+}
 const keyOf = ({ records, name }: SessionSlot): string => `${records.prefix}${name}`;
 
 /** Whether `key` is where {@link readStored} keeps an unreadable entry aside, not an entry of its own. */
-export const isUnreadableKey = (key: string): boolean => key.endsWith(UNREADABLE);
+export const isUnreadableKey = (key: string): boolean => /:unreadable(?::\d+)?$/.test(key);
 
 // The unreadable entries not yet known to be kept aside, each by the cache it was read from and its name there, and
 // its value. One read through `sessionSlots`' own `localStorage` caches is held by its key, since every call opens
@@ -96,47 +104,66 @@ function hold(slot: SessionSlot, value: unknown): void {
   if (!localCaches.has(slot.records)) recordsHeld.set(slot.records, held);
 }
 
+/** Let go of `value`, held for `slot`, unless something else is held there since. */
+function release(slot: SessionSlot, value: unknown): void {
+  const { held, at } = heldOf(slot);
+  if (held.has(at) && slot.records.sameStored(held.get(at), value)) held.delete(at);
+}
+
 const keptAside = (aside: SessionSlot, value: unknown): boolean =>
-  !aside.records.pending(aside.name) && sameStored(aside.records.get(aside.name), value);
+  !aside.records.pending(aside.name) && aside.records.sameStored(aside.records.get(aside.name), value);
 
 function keepUnreadable(slot: SessionSlot, value: unknown, err: unknown): void {
-  const aside = asideOf(slot);
-  if (keptAside(aside, value)) return;
+  const aside = asideOf(slot, value);
+  if (keptAside(aside, value)) {
+    release(slot, value);
+    return;
+  }
   hold(slot, value);
   if (!aside.records.writable) {
     console.error(`weasel: the entry under "${keyOf(slot)}" could not be read, and could not be kept aside`, err);
     return;
   }
-  if (sameStored(aside.records.get(aside.name), value)) return;
-  aside.records.set(aside.name, value);
-  console.error(
-    `weasel: the entry under "${keyOf(slot)}" could not be read; it is being kept under "${keyOf(aside)}", and nothing is saved over it until it is`,
-    err,
-  );
+  if (!aside.records.sameStored(aside.records.get(aside.name), value)) {
+    aside.records.set(aside.name, value);
+    console.error(
+      `weasel: the entry under "${keyOf(slot)}" could not be read; it is being kept under "${keyOf(aside)}", and nothing is saved over it until it is`,
+      err,
+    );
+  }
+  void aside.records.flush().then(() => {
+    if (keptAside(aside, value)) release(slot, value);
+  });
 }
 
-/** Whether `doc` may be written: true unless it holds an entry {@link readStored} could not read whose copy aside has
+/** Whether `doc`, a document or a dependent, may be written: true unless it holds an entry {@link readStored} could not read whose copy aside has
  *  not landed, which is tried again here first. Answers at once, not as a promise, when nothing is held, so the save
  *  starts its write in the same tick, as one on `pagehide` must. */
 function secureUnreadable(doc: SessionSlot): Promise<boolean> | true {
   const { held, at } = heldOf(doc);
   if (!held.has(at)) return true;
   const value = held.get(at);
-  const aside = asideOf(doc);
-  const release = (): true => {
-    if (held.get(at) === value) held.delete(at);
+  const aside = asideOf(doc, value);
+  const done = (): true => {
+    release(doc, value);
     return true;
   };
   // Written over by someone else since: there is nothing left here to keep.
-  if (!sameStored(doc.records.has(doc.name) ? doc.records.get(doc.name) : undefined, value)) return release();
-  if (keptAside(aside, value)) return release();
+  if (!doc.records.sameStored(doc.records.has(doc.name) ? doc.records.get(doc.name) : undefined, value)) return done();
+  if (keptAside(aside, value)) return done();
   return (async () => {
-    if (aside.records.writable && !sameStored(aside.records.get(aside.name), value)) aside.records.set(aside.name, value);
+    if (aside.records.writable && !aside.records.sameStored(aside.records.get(aside.name), value)) aside.records.set(aside.name, value);
     if (aside.records.pending(aside.name)) await aside.records.flush();
-    if (aside.records.writable && keptAside(aside, value)) return release();
+    if (aside.records.writable && keptAside(aside, value)) return done();
     console.error(`weasel: the unreadable entry under "${keyOf(doc)}" could not be kept under "${keyOf(aside)}"; it is not saved over`);
     return false;
   })();
+}
+
+/** {@link secureUnreadable} of every slot a save writes over or removes. */
+function secureAll(slots: readonly SessionSlot[]): Promise<boolean> | true {
+  const waits = slots.map(secureUnreadable).filter((secured) => secured !== true);
+  return waits.length === 0 ? true : Promise.all(waits).then((all) => all.every(Boolean));
 }
 
 /** Flush the caches holding `slots`, and answer whether each slot's write landed: a write of another record in one
@@ -158,11 +185,32 @@ function replace(slot: SessionSlot, left: unknown, next: unknown): void {
   else slot.records.set(slot.name, next);
 }
 
+// The last save to each document, by the cache holding it and its name there, or, for `sessionSlots`' own
+// `localStorage` caches, by its key: each save waits for the one before it, start to finish.
+const savesIn = createPart((_records: RecordCache) => new Map<string, Promise<void>>());
+const localSaves = new Map<string, Promise<void>>();
+const savesOf = (doc: SessionSlot): { saves: Map<string, Promise<void>>; at: string } =>
+  localCaches.has(doc.records) ? { saves: localSaves, at: keyOf(doc) } : { saves: savesIn(doc.records), at: doc.name };
+
+/** Run `save` once the saves started before it under `at` have finished: at once when none is on its way, so a save
+ *  on `pagehide` starts its write in the same tick. */
+function inTurn<T>(saves: Map<string, Promise<void>>, at: string, save: () => Promise<T>): Promise<T> {
+  const before = saves.get(at);
+  const run = before ? before.then(save) : save();
+  const done = run.then(() => {}, () => {});
+  saves.set(at, done);
+  void done.then(() => {
+    if (saves.get(at) === done) saves.delete(at);
+  });
+  return run;
+}
+
 /**
  * {@link writeSession} into the records `slotOf` names for each key. The dependents are removed before the document
  * is written and written once it has landed, so storage that writes each record on its own, as IndexedDB does, never
  * holds a dependent beside a document it was not saved with, even when the page goes away partway. When a dependent
- * cannot be removed, nothing is written over the document and the answer is false.
+ * cannot be removed, nothing is written over the document and the answer is false. Saves to one document run one at
+ * a time, in the order they were called.
  */
 export async function writeSlots(
   slotOf: (key: string) => SessionSlot,
@@ -170,11 +218,21 @@ export async function writeSlots(
   dependents: readonly SessionEntry[] = [],
 ): Promise<boolean> {
   const doc = slotOf(primary[0]);
+  const { saves, at } = savesOf(doc);
+  return inTurn(saves, at, () => writeNow(doc, slotOf, primary, dependents));
+}
+
+async function writeNow(
+  doc: SessionSlot,
+  slotOf: (key: string) => SessionSlot,
+  primary: SessionEntry,
+  dependents: readonly SessionEntry[],
+): Promise<boolean> {
   if (!doc.records.writable) return false;
-  const secured = secureUnreadable(doc);
-  if (secured !== true && !(await secured)) return false;
   const deps = dependents.map(([key, value]) => [slotOf(key), value] as const);
   const depSlots = deps.map(([slot]) => slot);
+  const secured = secureAll([doc, ...depSlots]);
+  if (secured !== true && !(await secured)) return false;
   const before = [doc, ...depSlots].map((slot) => [slot, stateOf(slot)] as const);
   for (const slot of depSlots) slot.records.delete(slot.name);
   if (depSlots.some((slot) => slot.records.pending(slot.name)) && !(await flushAll(depSlots))) {
@@ -191,7 +249,7 @@ export async function writeSlots(
     await flushAll([doc, ...depSlots]);
     return false;
   }
-  if (deps.length === 0) return true;
+  if (deps.length === 0 || next === ABSENT) return true;
   for (const [slot, value] of deps) if (value !== undefined) replace(slot, ABSENT, value);
   if (!(await flushAll(depSlots))) {
     for (const [slot, value] of deps) replace(slot, value, ABSENT);
@@ -202,9 +260,10 @@ export async function writeSlots(
 
 /**
  * Write a document and the entries that depend on it, such as its undo stacks, best-effort. A document value of
- * `undefined` removes the document, and a dependent's removes that dependent. One {@link readStored} could not read is
- * neither written over nor removed until its copy aside has landed. A dependent that fails to
- * save after its document did is removed along with the other dependents, because an older undo stack would replay
+ * `undefined` removes the document and its dependents, writing none of them, and a dependent's removes that
+ * dependent. One {@link readStored} could not read is neither written over nor removed until its copy aside has
+ * landed. Saves of one document run one at a time, in the order they were called. A dependent that fails to save
+ * after its document did is removed along with the other dependents, because an older undo stack would replay
  * against the wrong document. When the document itself fails, the previous document and its dependents are put back
  * as they were. Resolves whether the document was saved. `records` is where the entries are kept; without it,
  * `localStorage`, under the keys themselves.
@@ -214,10 +273,14 @@ export async function writeSession(
   dependents: readonly SessionEntry[] = [],
   records?: RecordCache,
 ): Promise<boolean> {
-  const slots = sessionSlots(records);
-  try {
-    return await writeSlots(slots.slot, primary, dependents);
-  } finally {
-    await slots.close();
-  }
+  if (records) return writeSlots(sessionSlots(records).slot, primary, dependents);
+  // Its caches open once the saves before it are done, so each reads what they left.
+  return inTurn(localSaves, primary[0], async () => {
+    const slots = sessionSlots();
+    try {
+      return await writeNow(slots.slot(primary[0]), slots.slot, primary, dependents);
+    } finally {
+      await slots.close();
+    }
+  });
 }

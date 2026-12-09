@@ -9,7 +9,7 @@ export type MenuContributions = Readonly<Record<string, MenuRuns | undefined>>;
 
 /** A title on the menu bar. */
 export interface MenuTitle {
-  /** The key its contribution is filed under. */
+  /** The key its contribution is filed under; not an array index such as `'2026'`. */
   key: string;
   title: string;
   /** The access letter that opens it. */
@@ -39,15 +39,21 @@ export function menu(title: string, runs: MenuRuns, access?: string): PrefGroup 
 }
 
 /** The menu bar `MenuBar` draws: a menu per title in `titles` order, from what `contributions` files under each.
- *  A contribution whose key no title names is left out. */
+ *  A contribution whose key no title names is left out. Throws on a title whose key is an array index (`'2026'`), which
+ *  an object lists ahead of every other key, so the bar could not keep `titles` order. */
 export function editorMenuBar(
   contributions: MenuContributions,
   titles: readonly MenuTitle[] = EDITOR_MENU_TITLES,
 ): PrefGroup {
   const menus: Record<string, PrefGroup> = {};
   for (const { key, title, access, always } of titles) {
+    if (isArrayIndex(key)) {
+      throw new Error(`editorMenuBar: the menu title key "${key}" is a number, which would list it ahead of the others; give it a key that is not one`);
+    }
     const runs = getOwn(contributions, key);
     if (runs !== undefined || always) setOwn(menus, key, menu(title, runs ?? {}, access));
   }
   return pref.group('Menu bar', menus, { as: 'bar' });
 }
+
+const isArrayIndex = (key: string): boolean => /^(?:0|[1-9]\d*)$/.test(key) && Number(key) < 2 ** 32 - 1;

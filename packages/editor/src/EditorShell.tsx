@@ -1,20 +1,21 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { AmbientContributionsProvider, WeaselProvider } from '@weasel-js/core';
 import { ShellDevtools } from '@weasel-js/devtools/mount';
-import type { PrefGroup } from '@weasel-js/prefs';
+import type { PrefGroup, PrefsStore } from '@weasel-js/prefs';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { EDITOR_CONTEXT_MENUS_CONTRIBUTION } from './contextMenus';
 import { type EditorCommandOptions, PrefsCommand, useEditorKeys } from './editorCommands';
 import {
-  type EditorPrefs, EditorPrefsContext, EditorPrefsDialog, type EditorPrefsDialogProps, useOpenedPrefs,
+  type EditorPrefs, EditorPrefsContext, EditorPrefsDialog, type EditorPrefsDialogProps, WithPrefsStore,
 } from './editorPrefs';
 import { editorMenuBar, type MenuContributions, type MenuTitle } from './menuBar';
 import { ShortcutSheetHost } from './shortcutSheet';
 
 /** Props for {@link EditorShell}. */
 export interface EditorShellProps<S extends PrefGroup = PrefGroup> {
-  /** The app's preferences. With them the shell registers `editor.preferences` and draws its dialog. */
+  /** The app's preferences. With them the shell registers `editor.preferences` and draws its dialog. Switching them
+   *  between options and a store, or to none, remounts the shell's children. */
   prefs?: EditorPrefs<S>;
   /** The preferences dialog's own props: its layout, renderers for the app's kinds, a header switch. */
   prefsDialog?: EditorPrefsDialogProps;
@@ -72,12 +73,15 @@ export function EditorShell<S extends PrefGroup = PrefGroup>(props: EditorShellP
 const DEFAULT_AMBIENT = [EDITOR_CONTEXT_MENUS_CONTRIBUTION];
 const NO_AMBIENT: typeof DEFAULT_AMBIENT = [];
 
-function ShellBody({
-  prefs, prefsDialog, preferences, shortcuts = {}, menus, menuTitles, menuBar = 'row', menuBarClassName, topbar,
-  contextMenus = true, children,
-}: EditorShellProps) {
+function ShellBody({ prefs, ...props }: EditorShellProps) {
   useEditorKeys();
-  const store = useOpenedPrefs(prefs);
+  return <WithPrefsStore prefs={prefs}>{(store) => <ShellFrame {...props} store={store} />}</WithPrefsStore>;
+}
+
+function ShellFrame({
+  store, prefsDialog, preferences, shortcuts = {}, menus, menuTitles, menuBar = 'row', menuBarClassName, topbar,
+  contextMenus = true, children,
+}: Omit<EditorShellProps, 'prefs'> & { store: PrefsStore<PrefGroup> | null }) {
   const [prefsOpen, setPrefsOpen] = useState(false);
   const open = useCallback(() => setPrefsOpen(true), []);
   const prefsValue = useMemo(() => (store ? { store, open } : null), [store, open]);

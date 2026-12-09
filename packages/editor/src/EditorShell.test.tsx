@@ -1,11 +1,12 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { type ActionsRegistry, createScene, type MenuHost, SceneCanvas, type ToolsApi, useActionsRegistry, useCommand, useMenuHost } from '@weasel-js/core';
-import { useState } from 'react';
+import { memo, StrictMode, useState } from 'react';
 import { pref } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { renderWithIcons as render } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EDITOR_ACTIONS } from './editorCommands';
+import { useEditorPrefs } from './editorPrefs';
 import { EditorShell } from './EditorShell';
 import { menuRun } from './menuBar';
 import { usePublishEditorTools } from './shortcutSheet';
@@ -40,6 +41,29 @@ const scene = () => createScene<{ kind: 'rect' }, 'main', { x: number; y: number
   { systemLayers: [{ id: 'main' }] },
 );
 
+let prefsStore: ReturnType<typeof useEditorPrefs> = null;
+function PrefsProbe() {
+  prefsStore = useEditorPrefs();
+  return null;
+}
+
+/** Publishes `tools` under a new tool sets array on every render; `tick` only makes it render. */
+const InlineSetsWorkspace = memo(function InlineSetsWorkspace({ label, tools }: { label: string; tools: ToolsApi | null; tick?: number }) {
+  usePublishEditorTools(tools, [{ ...SHAPE_TOOLS, label }]);
+  return null;
+});
+
+function InlineSetsShell({ tick }: { tick: number }) {
+  const [tools, setTools] = useState<ToolsApi | null>(null);
+  return (
+    <EditorShell>
+      <SceneCanvas features={[presets.draw]} scene={scene()} layers={{}} width={64} height={64} defaultTools={[SHAPE_TOOLS]} onToolsCreated={setTools} />
+      <InlineSetsWorkspace label="A" tools={tools} tick={tick} />
+      <InlineSetsWorkspace label="B" tools={tools} />
+    </EditorShell>
+  );
+}
+
 describe('EditorShell', () => {
   it('opens the preferences dialog from its command', () => {
     render(<EditorShell prefs={prefs()}><Probe /></EditorShell>);
@@ -66,6 +90,25 @@ describe('EditorShell', () => {
     unmount();
     render(<EditorShell prefs={prefs()} preferences={null}><Probe /></EditorShell>);
     expect(registry?.list().some((a) => a.id === EDITOR_ACTIONS.preferences)).toBe(false);
+  });
+
+  it('closes the store its prefs options open when it unmounts, under StrictMode too', async () => {
+    const { unmount } = render(<StrictMode><EditorShell prefs={prefs()}><PrefsProbe /></EditorShell></StrictMode>);
+    expect(prefsStore?.closed).toBe(false);
+    unmount();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(prefsStore?.closed).toBe(true);
+  });
+
+  it('drops the store and its command once its prefs options are taken away', () => {
+    const options = prefs();
+    const { rerender } = render(<EditorShell prefs={options}><Probe /><PrefsProbe /></EditorShell>);
+    expect(prefsStore).not.toBeNull();
+    rerender(<EditorShell><Probe /><PrefsProbe /></EditorShell>);
+    expect(prefsStore).toBeNull();
+    expect(registry?.list().some((a) => a.id === EDITOR_ACTIONS.preferences)).toBe(false);
+    modComma();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('opens the shortcut sheet on Shift+/, listing the tools a canvas publishes', () => {
@@ -115,6 +158,20 @@ describe('EditorShell', () => {
     rerender(shell('A', 'C'));
     rerender(shell('C'));
     expect(shown()).toEqual(['C']);
+  });
+
+  it('keeps the newest publisher shown while an older one passes a new toolSets array each render', () => {
+    const shown = () => {
+      key({ key: '?', code: 'Slash', shiftKey: true });
+      const sheet = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+      const names = ['A', 'B'].filter((n) => within(sheet).queryByRole('region', { name: n }) !== null);
+      fireEvent.keyDown(sheet, { key: 'Escape' });
+      return names;
+    };
+    const { rerender } = render(<InlineSetsShell tick={0} />);
+    expect(shown()).toEqual(['B']);
+    rerender(<InlineSetsShell tick={1} />);
+    expect(shown()).toEqual(['B']);
   });
 
   it('registers no shortcut sheet for `shortcuts={null}`', () => {

@@ -5263,3 +5263,8 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): the calibration picture's text exercise passes a label whose origin is within 2 px
   of the dot on any side. Requiring the origin inside the guide box too, which failed a label 1 px left of the dot
   and passed one 1 px right of it, was the alternative.
+## Audit scour fix 436 (2026-12-09): editor.shell
+
+- 2026-12-09 (the fixer's call): `openSessionRecords` resolves `undefined`, leaving the session where it was, when a
+  newer session in `fallback` fails to move in, so the app opens that newer one from `fallback` rather than the older
+  one `storage` still holds. Opening the older one with a warning was the alternative.
