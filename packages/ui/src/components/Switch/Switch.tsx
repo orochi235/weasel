@@ -53,6 +53,7 @@ export const Switch = forwardRef(function Switch(
   useEffect(() => {
     const el = input.current;
     if (!el) return;
+    el.indeterminate = indeterminate;
     if (indeterminate) {
       el.setAttribute('role', 'checkbox');
       el.setAttribute('aria-checked', 'mixed');
@@ -79,6 +80,8 @@ export const Switch = forwardRef(function Switch(
         onClickCapture?.(e);
       }}
       onChange={(on) => {
+        // A click clears the native mixed state, which only a change of `indeterminate` would set again.
+        if (input.current) input.current.indeterminate = indeterminate;
         const next = indeterminate || on;
         setOwn(next);
         onChange?.(next, mods.current);

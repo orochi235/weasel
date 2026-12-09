@@ -47,10 +47,12 @@ describe('Switch', () => {
     // A switch has no mixed state in ARIA, so a mixed one speaks as a checkbox.
     const sw = screen.getByRole('checkbox');
     expect(sw).toHaveAttribute('aria-checked', 'mixed');
+    expect((sw as HTMLInputElement).indeterminate).toBe(true);
     expect(sw.closest('label')).toHaveAttribute('data-indeterminate');
     rerender(<Switch>Snap</Switch>);
     expect(sw).toHaveAttribute('role', 'switch');
     expect(sw).not.toHaveAttribute('aria-checked');
+    expect((sw as HTMLInputElement).indeterminate).toBe(false);
     expect(sw.closest('label')).not.toHaveAttribute('data-indeterminate');
   });
 
@@ -59,6 +61,7 @@ describe('Switch', () => {
     render(<Switch indeterminate isSelected onChange={onChange}>Snap</Switch>);
     fireEvent.click(screen.getByRole('checkbox'));
     expect(onChange).toHaveBeenCalledWith(true, { alt: false });
+    expect((screen.getByRole('checkbox') as HTMLInputElement).indeterminate).toBe(true);
   });
 
   it('shows on after a click turns an uncontrolled indeterminate switch on', () => {
