@@ -1,5 +1,5 @@
 import type * as t from '@babel/types';
-import type { Bindings } from './ast.ts';
+import { type Bindings, isTransparent } from './ast.ts';
 
 /** The local a default export that names no binding of its own is declared as. */
 export const DEFAULT_LOCAL = '*default*';
@@ -144,15 +144,10 @@ function assignedNames(program: t.Program): Set<string> {
 }
 
 export function patternNames(node: t.LVal | t.ObjectProperty['value'] | null | undefined): string[] {
+  if (isTransparent(node)) return patternNames(node.expression as t.LVal);
   switch (node?.type) {
     case 'Identifier':
       return [node.name];
-    case 'TSAsExpression':
-    case 'TSSatisfiesExpression':
-    case 'TSTypeAssertion':
-    case 'TSNonNullExpression':
-    case 'ParenthesizedExpression':
-      return patternNames(node.expression as t.LVal);
     case 'ObjectPattern':
       return node.properties.flatMap((p) => patternNames(p.type === 'RestElement' ? p.argument : p.value));
     case 'ArrayPattern':
