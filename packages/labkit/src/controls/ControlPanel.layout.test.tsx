@@ -47,6 +47,18 @@ describe('<ControlPanel> packing', () => {
     expect(rowOf('Width')?.className).not.toMatch(/rowInline/);
   });
 
+  it('draws a block leaf\u2019s control across the row with no label beside it', () => {
+    const wide = resolveConfigSchema(
+      f.schema({ note: f.string('a').label('Note').block(), width: f.number(256) }),
+      [],
+    );
+    render(<ControlPanel schema={wide} config={{ note: 'a', width: 256 }} setConfig={vi.fn()} />);
+    const note = screen.getByRole('textbox', { name: 'Note' });
+    expect(note.closest('label')).toBeNull();
+    expect(note.closest('.lk-control-custom')).not.toBeNull();
+    expect(rowOf('Width')).not.toBeNull();
+  });
+
   it('lets a section set its labels over the panel', () => {
     const sectioned = resolveConfigSchema(
       f.schema({
