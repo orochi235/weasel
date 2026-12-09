@@ -31,4 +31,41 @@ describe('effectiveSections across kinds', () => {
     } };
     expect(paths({ rect, star })).toEqual(['data.keep']);
   });
+
+  it('leaves out a leaf one kind draws as a readout and another lets you edit', () => {
+    expect(paths({
+      rect: { name: 'Rect', members: { 'data.size': num('Size'), 'data.keep': num('Keep') } },
+      star: { name: 'Star', members: { 'data.size': num('Size', { readout: true }), 'data.keep': num('Keep') } },
+    })).toEqual(['data.keep']);
+  });
+
+  it('shares an enum whose kinds differ only in the words and swatches on its options', () => {
+    const mode = (reason: string, ramp?: string[]): PrefLeaf => ({ kind: 'enum', name: 'Mode', description: '', default: 'a', options: [
+      { value: 'a', label: 'A', ...(ramp ? { ramp } : {}) },
+      { value: 'b', label: 'B', disabled: true, disabledReason: reason },
+    ] }) as PrefLeaf;
+    expect(paths({
+      rect: { name: 'Rect', members: { 'data.mode': mode('Rects cannot') } },
+      star: { name: 'Star', members: { 'data.mode': mode('Stars cannot', ['#000', '#fff']) } },
+    })).toEqual(['data.mode']);
+  });
+
+  it('shares an object whose kinds lay its fields out under different sections', () => {
+    const style = (children: Record<string, unknown>): PrefLeaf =>
+      ({ kind: 'object', name: 'Style', description: '', default: {}, children }) as PrefLeaf;
+    expect(paths({
+      rect: { name: 'Rect', members: { 'data.style': style({ look: { name: 'Appearance', members: { size: num('Size') } } }) } },
+      star: { name: 'Star', members: { 'data.style': style({ size: num('Size') }) } },
+    })).toEqual(['data.style']);
+  });
+
+  it('shares a union whose kinds name its variants differently', () => {
+    const settings = (name: string): PrefLeaf => ({ kind: 'union', name: 'Settings', description: '', tag: 'type', default: { type: 'a' }, variants: {
+      a: { kind: 'object', name, description: '', default: {}, children: { size: num('Size') } },
+    } }) as PrefLeaf;
+    expect(paths({
+      rect: { name: 'Rect', members: { 'data.settings': settings('Plain') } },
+      star: { name: 'Star', members: { 'data.settings': settings('Simple') } },
+    })).toEqual(['data.settings']);
+  });
 });

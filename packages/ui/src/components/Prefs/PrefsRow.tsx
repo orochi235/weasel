@@ -12,6 +12,7 @@ import {
 } from '@weasel-js/prefs';
 import type { BarCell, BarLeafNode } from '../PrefsBar/barNodes';
 import type { ControlForm } from '../ActionButton/controlForm';
+import { aliasDisabledAt } from './aliasDisabledAt';
 import { prefDrawsActionRow } from './registeredActions';
 import { aliasOfNothing, prefDrawsNoControl, PrefWords } from './PrefWords';
 import { rowWidthOf } from './compound';
@@ -163,7 +164,7 @@ export function prefRenderContext(
     ...(ctx.fields ? { fields: ctx.fields } : {}),
     disabled: ctx.disabled?.has(own) ?? false,
     // The row answers by the form's own schema, at its own path; what is inside an alias's by its target's.
-    disabledAt: inside?.disabledAt ?? ((at) => ctx.disabled?.has(at) ?? false),
+    disabledAt: inside ? aliasDisabledAt(inside, ctx.disabled?.has(own) ?? false, path) : (at) => ctx.disabled?.has(at) ?? false,
     ...(ctx.active?.has(own) ? { active: true } : {}),
     ...(ctx.active ? { activeAt: (at: string) => ctx.active!.has(at) } : {}),
     ...(ctx.hidden ? { hidden: ctx.hidden.has(own), hiddenAt: inside?.hiddenAt ?? ((at: string) => ctx.hidden!.has(at)) } : {}),

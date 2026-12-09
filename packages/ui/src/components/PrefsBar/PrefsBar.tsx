@@ -3,6 +3,7 @@ import { applyPrefConditions, orderPrefGroup, createAliasTargets, prefJudge, pre
 import type { LiveControl } from '../Prefs/commitPolicy';
 import { entryApplier, type EntryAt } from '../Prefs/entry';
 import { useParamsPolicy } from '../Prefs/useParamsPolicy';
+import { aliasDisabledAt } from '../Prefs/aliasDisabledAt';
 import { paneChildren } from '../Prefs/PrefsPane';
 import { pathIsMixed, type WalkCtx } from '../Prefs/PrefsRow';
 import { prefFieldChoices, type PrefFieldChoice } from '../Prefs/schema';
@@ -144,7 +145,7 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
     fields,
     disabled: draw.disabled.has(own),
     // The cell answers by the bar's own schema, at its own path; what is inside an alias's by its target's.
-    disabledAt: at === undefined ? (under) => draw.disabled.has(under) : draw.targets.disabledAt,
+    disabledAt: at === undefined ? (under) => draw.disabled.has(under) : aliasDisabledAt(draw.targets, draw.disabled.has(own), at),
     ...(draw.active.has(own) ? { active: true } : {}),
     activeAt: at === undefined ? (under) => draw.active.has(under) : draw.targets.activeAt,
     entryAt: at === undefined ? draw.entryAt : draw.targets.entryAt,
