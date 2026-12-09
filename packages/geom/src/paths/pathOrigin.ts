@@ -101,9 +101,19 @@ export function originFor(xy: ArrayLike<number>): { x: number; y: number } | und
  * they disagree it is the first such part's, with a warning.
  */
 export function joinPaths(parts: readonly PolygonPath[]): PolygonPath {
+  let nk = 0;
+  for (const p of parts) nk += p.coords.length;
+  return joinPathsFrom(parts, joinedOrigin(parts, nk));
+}
+
+/** {@link joinPaths}, measured from `origin` whatever the parts hold: for a caller rejoining pieces
+ *  of one path, whose coordinates its own frame already stores. */
+export function joinPathsFrom(
+  parts: readonly PolygonPath[],
+  origin: { readonly x: number; readonly y: number } | undefined,
+): PolygonPath {
   let nc = 0, nk = 0;
   for (const p of parts) { nc += p.commands.length; nk += p.coords.length; }
-  const origin = joinedOrigin(parts, nk);
   const leads = parts.map((p, i) => leadOf(p, i, origin));
   for (const l of leads) { nc += (l.move ? 1 : 0) - l.skip; nk += l.move ? 2 : 0; }
   const commands = new Uint8Array(nc);

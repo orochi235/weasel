@@ -9,7 +9,7 @@ import { evalSeg, nearestOnSeg, subSeg, type Seg } from '../booleans/contourSegm
 import { parseSubpaths } from '../booleans/contours';
 import { crossingStops } from '../intersect/pathCrossings';
 import { writeSubpaths, type SegmentRun } from '../intersect/writeSubpaths';
-import { joinPaths } from './pathOrigin';
+import { joinPathsFrom } from './pathOrigin';
 import { placeSubpaths } from './splitSubpaths';
 import { keepCorners } from './cornerRestore';
 import { wrapPositive } from '../angle';
@@ -119,6 +119,7 @@ function withOthersAsHeld(path: PolygonPath, sub: number, snipped: PolygonPath):
     else if (stroked++ !== sub) parts.push(slice);
     else if (snipped.commands.length > 0) parts.push(snipped);
   }
-  const joined = joinPaths(parts);
+  // Rejoined in `path`'s own frame, so an untouched subpath keeps the coordinates it had.
+  const joined = joinPathsFrom(parts, path.origin);
   return { ...joined, fillRule: path.fillRule, ...(path.openFill !== undefined ? { openFill: path.openFill } : {}) };
 }

@@ -33,6 +33,17 @@ describe('snipPathAt', () => {
     expect(r.path.openFill).toBe('none');
   });
 
+  it('keeps the subpaths it leaves in the path\'s own frame', () => {
+    const far: PolygonPath = {
+      kind: 'polygon', fillRule: 'nonzero',
+      commands: Uint8Array.from([PATH_M, PATH_L, PATH_M, PATH_L, PATH_M, PATH_L]),
+      coords: Float32Array.from([0, 0, 30, 0, 0, 20, 1, 20, 1e9, 40, 1e9 + 128, 40]),
+    };
+    const r = snipPathAt(far, [pathFromD('M10 -10 V10')], { x: 20, y: 0 })!;
+    expect(r.path.origin).toBeUndefined();
+    expect(coords(r.path)).toEqual([0, 0, 10, 0, 0, 20, 1, 20, 1e9, 40, 1e9 + 128, 40]);
+  });
+
   it('cuts at the path crossing itself', () => {
     const loop = pathFromD('M0 0 L20 20 L20 0 L0 20');
     const r = snipPathAt(loop, [], { x: 20, y: 10 })!;
