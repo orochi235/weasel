@@ -53,12 +53,6 @@ export async function captureAvailability(load: Load = loadPlaywright): Promise<
 /** Headers describing the body as it came over the wire, which Node's fetch has already decoded. */
 const WIRE_HEADERS = new Set(['content-encoding', 'content-length', 'transfer-encoding']);
 
-/** Headers a redirect to another origin does not carry on, as fetch drops them. */
-const CREDENTIAL_HEADERS = new Set(['authorization', 'cookie', 'proxy-authorization']);
-
-const withoutCredentials = (headers: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(Object.entries(headers).filter(([name]) => !CREDENTIAL_HEADERS.has(name.toLowerCase())));
-
 /** `headers` as `route.fulfill` takes them: without the wire headers, and every `set-cookie` on a line of its own,
  *  which Playwright splits back into one header each. */
 function fulfilledHeaders(headers: Headers): Record<string, string> {
@@ -68,45 +62,31 @@ function fulfilledHeaders(headers: Headers): Record<string, string> {
   return out;
 }
 
-/** How many redirects an allowlisted request may follow before it is aborted. */
-const MAX_REDIRECTS = 5;
-
 /**
  * A request to an allowlisted origin, fetched from Node so its certificate is checked even when the page's context
- * ignores certificate errors. Only GET and HEAD pass. Redirects are followed here, each hop's origin checked against
- * `reach`, because Playwright hands a redirected request to the browser without calling the route handler again.
+ * ignores certificate errors. Only GET and HEAD pass. A redirect goes back to the browser as it came, its cookies
+ * included, once its target's origin passes `reach`: the browser follows it through the route again, so each URL is
+ * requested once and the browser keeps its own redirect limit and credential rules.
  */
 async function passThrough(route: Route, reach: (origin: string) => boolean, fetchImpl: typeof fetch): Promise<void> {
   const request = route.request();
   const method = request.method();
   if (method !== 'GET' && method !== 'HEAD') return route.abort();
   try {
-    let url = request.url();
-    let headers = request.headers();
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      const response = await fetchImpl(url, { method, headers, redirect: 'manual' });
-      const location = response.headers.get('location');
-      if (response.status >= 300 && response.status < 400 && location !== null) {
-        await response.body?.cancel().catch(() => {});
-        const next = new URL(location, url);
-        if (!reach(next.origin)) return await route.abort();
-        if (next.origin !== new URL(url).origin) headers = withoutCredentials(headers);
-        url = next.href;
-        continue;
-      }
-      // Served at the URL it was asked for, a moved body would resolve its relative references from there; the
-      // browser follows a redirect to where it landed, and that request comes back through the route.
-      if (url !== request.url()) {
-        await response.body?.cancel().catch(() => {});
-        return await route.fulfill({ status: 302, headers: { location: url } });
-      }
-      return await route.fulfill({
-        status: response.status,
-        headers: fulfilledHeaders(response.headers),
-        body: Buffer.from(await response.arrayBuffer()),
-      });
+    const url = request.url();
+    const response = await fetchImpl(url, { method, headers: request.headers(), redirect: 'manual' });
+    const location = response.headers.get('location');
+    if (response.status >= 300 && response.status < 400 && location !== null) {
+      await response.body?.cancel().catch(() => {});
+      const next = new URL(location, url);
+      if (!reach(next.origin)) return await route.abort();
+      return await route.fulfill({ status: response.status, headers: { ...fulfilledHeaders(response.headers), location: next.href } });
     }
-    await route.abort();
+    return await route.fulfill({
+      status: response.status,
+      headers: fulfilledHeaders(response.headers),
+      body: Buffer.from(await response.arrayBuffer()),
+    });
   } catch {
     await route.abort();
   }

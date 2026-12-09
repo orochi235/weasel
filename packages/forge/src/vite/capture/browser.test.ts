@@ -342,7 +342,7 @@ describe('launchCaptureBrowser', () => {
   });
 
   it.each(['http', 'https'])(
-    'follows an allowlisted redirect from Node, and aborts one leaving the allowed origins, under an %s dev server',
+    'hands an allowlisted redirect back to the browser, and aborts one leaving the allowed origins, under an %s dev server',
     async (protocol) => {
       const fake = fakePlaywright();
       const fetched: { url: string; redirect?: RequestRedirect }[] = [];
@@ -365,35 +365,50 @@ describe('launchCaptureBrowser', () => {
       expect(await decide(handler!, 'https://fonts.gstatic.com/leak')).toBe('abort');
       expect(fetched).toEqual([
         { url: 'https://fonts.gstatic.com/s/face.woff2', redirect: 'manual' },
-        { url: 'https://fonts.gstatic.com/s/v2/face.woff2', redirect: 'manual' },
         { url: 'https://fonts.gstatic.com/leak', redirect: 'manual' },
       ]);
       await browser.close();
     },
   );
 
-  it('drops credentials from a redirected request when the hop changes origin, as fetch does', async () => {
+  it('passes the cookies a redirect sets on to the browser, which sends them to its target', async () => {
     const fake = fakePlaywright();
-    const sent: [string, Record<string, string>][] = [];
-    const hops: Record<string, string> = {
-      'https://a.example/x': '/y',
-      'https://a.example/y': 'https://b.example/z',
-    };
-    const fetchImpl = (async (input: string, init?: RequestInit) => {
-      sent.push([input, { ...(init?.headers as Record<string, string>) }]);
-      const location = hops[input];
-      return location ? new Response(null, { status: 302, headers: { location } }) : new Response('ok');
+    const fetchImpl = (async () =>
+      new Response(null, {
+        status: 302,
+        headers: [
+          ['location', '/image.png'],
+          ['set-cookie', 'grant=1; Path=/'],
+        ],
+      })) as typeof fetch;
+    const browser = await launched(fake.load, fetchImpl);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://img.example']);
+    const [handler] = fake.routes;
+    const { fulfilled } = await route(handler!, 'https://img.example/start');
+    expect(fulfilled).toEqual({
+      status: 302,
+      headers: { location: 'https://img.example/image.png', 'set-cookie': 'grant=1; Path=/' },
+    });
+    await browser.close();
+  });
+
+  it('requests a redirect target once, when the browser follows the redirect, so a one-time URL still loads', async () => {
+    const fake = fakePlaywright();
+    const counts: Record<string, number> = {};
+    const fetchImpl = (async (input: string) => {
+      counts[input] = (counts[input] ?? 0) + 1;
+      return input.endsWith('/a')
+        ? new Response(null, { status: 302, headers: { location: '/b?token=once' } })
+        : new Response('png');
     }) as typeof fetch;
     const browser = await launched(fake.load, fetchImpl);
-    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://a.example', 'https://b.example']);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://cdn.example']);
     const [handler] = fake.routes;
-    const headers = { authorization: 'Bearer t', cookie: 'k=v', 'proxy-authorization': 'p', accept: 'font/woff2' };
-    expect((await route(handler!, 'https://a.example/x', 'GET', headers)).decision).toBe('fulfill');
-    expect(sent).toEqual([
-      ['https://a.example/x', headers],
-      ['https://a.example/y', headers],
-      ['https://b.example/z', { accept: 'font/woff2' }],
-    ]);
+    const first = await route(handler!, 'https://cdn.example/a');
+    const location = first.fulfilled?.headers.location;
+    expect(location).toBe('https://cdn.example/b?token=once');
+    expect((await route(handler!, location!)).fulfilled?.status).toBe(200);
+    expect(counts).toEqual({ 'https://cdn.example/a': 1, 'https://cdn.example/b?token=once': 1 });
     await browser.close();
   });
 
@@ -416,21 +431,6 @@ describe('launchCaptureBrowser', () => {
     expect(await decide(handler!, 'https://a.example/x')).toBe('fulfill');
     expect(await decide(handler!, 'https://a.example/out')).toBe('abort');
     expect(canceled).toEqual(['https://a.example/x', 'https://a.example/out']);
-    await browser.close();
-  });
-
-  it('aborts an allowlisted request that redirects without end', async () => {
-    const fake = fakePlaywright();
-    let fetches = 0;
-    const fetchImpl = (async () => {
-      fetches++;
-      return new Response(null, { status: 302, headers: { location: `/hop${fetches}` } });
-    }) as typeof fetch;
-    const browser = await launched(fake.load, fetchImpl);
-    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://fonts.gstatic.com']);
-    const [handler] = fake.routes;
-    expect(await decide(handler!, 'https://fonts.gstatic.com/loop')).toBe('abort');
-    expect(fetches).toBe(6);
     await browser.close();
   });
 
