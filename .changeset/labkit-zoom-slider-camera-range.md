@@ -1,7 +1,7 @@
 ---
-'@weasel-js/labkit': patch
+'@weasel-js/labkit': minor
 ---
 
-A trial's zoom slider and percentage field range over its camera's zoom limits, so they reach every zoom the zoom buttons can, and no further. The chrome context's new `zoomRange` carries those limits.
+A trial's zoom slider and percentage field reach every zoom its camera allows, and no further. The chrome context's new `zoomRange` carries the camera's limits.
 
 <!-- entry: fix api -->

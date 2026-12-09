@@ -2,6 +2,6 @@
 '@weasel-js/labkit': patch
 ---
 
-A chrome contribution id holding `/` throws when the chrome is merged, so no sidebar section can fold and unfold with a Settings group, whose folds are keyed `settings/<group>`.
+A chrome contribution id holding `/` throws, so no sidebar section shares a fold with a Settings group. Settings groups fold under `settings/<group>`.
 
 <!-- entry: fix behavior -->
