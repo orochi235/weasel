@@ -12,6 +12,8 @@ export interface ZoomControlProps {
    *  (`docs/conventions.md`, "Edit callbacks"): a drag and a typed zoom are each one edit. Either may be left out. */
   onZoomInput?: (zoom: number) => void;
   onZoomChange?: (zoom: number) => void;
+  /** The protocol's `onCancel`: a slider drag was abandoned, after `onZoomInput` was handed the zoom it began from. */
+  onZoomCancel?: () => void;
   /** Smallest selectable zoom. Defaults to 0.1 (10%). */
   min?: number;
   /** Largest selectable zoom. Defaults to 8 (800%). */
@@ -41,6 +43,7 @@ export function ZoomControl({
   zoom,
   onZoomInput,
   onZoomChange,
+  onZoomCancel,
   min: minProp = 0.1,
   max: maxProp = 8,
   className,
@@ -68,6 +71,7 @@ export function ZoomControl({
         thumbs={[{ value: toTrack(shown), valueText: percent }]}
         onInput={onZoomInput && ((next) => onZoomInput(zoomAt(next[0].value)))}
         onChange={(next) => onZoomChange?.(zoomAt(next[0].value))}
+        onCancel={onZoomCancel}
         readoutPlacement="none"
       />
       {/* `style: 'percent'` formats a fraction, so the field carries the scale
