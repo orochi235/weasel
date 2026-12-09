@@ -1,6 +1,7 @@
 /**
  * One region of a scene as an SVG document, and the `svg` export format.
  */
+import { appendAll } from '@weasel-js/registry';
 import type { RenderDiagnosticSink } from '@weasel-js/core';
 import { layoutTextPose } from '@weasel-js/text';
 import {
@@ -12,7 +13,6 @@ import { serializeSvg } from './serialize';
 import type { SerializeOptions } from './serializeOptions';
 import type { SvgNode } from './types';
 import { warmSvg } from './warm';
-import { appendAll } from './appendAll';
 
 /** Options for {@link exportRegionSvg}. */
 export interface ExportRegionSvgOptions

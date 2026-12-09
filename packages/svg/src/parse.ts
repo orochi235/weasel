@@ -8,6 +8,7 @@
  * carries `transform` data — even on `<g>` nodes.
  */
 
+import { appendAll } from '@weasel-js/registry';
 import {
   type Matrix, type ParseOptions, type ParseResult,
   type SvgNode, type SvgPathNode,
@@ -46,7 +47,6 @@ import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShap
 import { collectDocumentMeta, collectElementMeta } from './readMeta';
 import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { rootFactsOf, wrapRoot } from './rootElement';
-import { appendAll } from './appendAll';
 import { NESTING_LIMIT } from './nestingLimit';
 import { SVG_NS, tagOf } from './svgTag';
 

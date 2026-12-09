@@ -8,6 +8,7 @@
  * none re-triggers itself or another. Undo, redo, and history replays never
  * run passes: they restore an edit whose passes already ran.
  */
+import { appendAll } from '@weasel-js/registry';
 import type { Op } from 'core/ops/types';
 import { unwind } from './boundOps';
 import type { NodeId } from './types';
@@ -141,7 +142,7 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
         // An op that reports it changed nothing leaves the edit-pass op elidable.
         const done = env.apply(ops, env.adapter());
         applied += done.applied;
-        outer.push(...done.outer);
+        appendAll(outer, done.outer);
       }
     } catch (err) {
       unwind(outer);

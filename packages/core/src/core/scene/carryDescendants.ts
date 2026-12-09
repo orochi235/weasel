@@ -4,6 +4,7 @@
  * one, a page move. A descendant stored in a frame that moves rides it; one
  * stored above it, under an envelope, stays behind unless it is written too.
  */
+import { appendAll } from '@weasel-js/registry';
 import { composeWorldPose, frameAtOrAbove, rebaseLocalPose, type PoseAdapter, type PoseComposition } from './composeFrame';
 import { scenePoseAdapter } from './scenePoseAdapter';
 import { definesFrame } from './effectivePose';
@@ -72,7 +73,7 @@ export function heldInFrame(
     const node = scene.get(c);
     if (!node) continue;
     out.push(c);
-    if (!definesFrame(node)) out.push(...heldInFrame(scene, c));
+    if (!definesFrame(node)) appendAll(out, heldInFrame(scene, c));
   }
   return out;
 }
