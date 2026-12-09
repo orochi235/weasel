@@ -241,6 +241,19 @@ describe('override plies', () => {
       overrides.set(ID, lower);
       expect(overrides.read(ID)!.pose).toBe(upper.pose);
     });
+
+    it('keeps a writer\'s place when its entry is cleared from another node', () => {
+      const { overrides } = setup();
+      const lower = { pose: at(1) };
+      const upper = { pose: at(2) };
+      overrides.set(ID, lower);
+      overrides.set(ID, upper);
+      overrides.clear(ID);
+      overrides.clear(asNodeId('elsewhere'), lower);
+      overrides.set(ID, upper);
+      overrides.set(ID, lower);
+      expect(overrides.read(ID)!.pose).toBe(upper.pose);
+    });
   });
 });
 
