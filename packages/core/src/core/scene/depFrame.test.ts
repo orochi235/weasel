@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { linePath, type PoseLinear } from '@weasel-js/geom';
 import { RIGID_POSE_COMPOSITION } from './composePose';
+import { carryPathBy } from './depFrame';
 import { derivedDepOf } from './effectivePose';
 import { createScene } from './scene';
 import type { DerivedDep, RectPose } from './types';
@@ -36,5 +37,15 @@ describe('a derived path read across frames', () => {
 
   it('is not scaled again by a dependency whose transform has no inverse', () => {
     expect(framedDependency([0, 0, 0, 2])).toEqual(linePath({ x: 100, y: 0 }, { x: 100, y: 20 }));
+  });
+});
+
+describe('carryPathBy', () => {
+  it('keeps one copy per matrix, so readers in two frames each get theirs back', () => {
+    const path = linePath({ x: 0, y: 0 }, { x: 10, y: 0 });
+    const a = carryPathBy(path, [1, 0, 0, 1, 5, 0]);
+    const b = carryPathBy(path, [1, 0, 0, 1, 0, 5]);
+    expect(carryPathBy(path, [1, 0, 0, 1, 5, 0])).toBe(a);
+    expect(carryPathBy(path, [1, 0, 0, 1, 0, 5])).toBe(b);
   });
 });
