@@ -48,6 +48,11 @@ function swap(hs: Handoffs, old: Placed, next: Placed): void {
   hs.place(next);
 }
 
+/** Whether run `a` plays backward: from its time scale, which keeps its sign while it is paused. */
+function backwardOf(table: Handoffs['host']['table'], a: ActiveAnimation | undefined): boolean {
+  return a ? a.timeScale * table.direction() < 0 : false;
+}
+
 /** Starts the main-thread continuation of run `id`, `a` on the table, from `local` ms into
  *  `motion` at the pace `a` held. The run ends with it, whichever way it leaves, unless
  *  `canceling()` says the run's own cancel is what ends it. */
@@ -56,8 +61,7 @@ function carryOn(
   canceling: () => boolean,
 ): AnimationHandle {
   const { ctx, table } = hs.host;
-  // From its time scale, which keeps its sign while it is paused.
-  const backward = a ? a.timeScale * table.direction() < 0 : false;
+  const backward = backwardOf(table, a);
   let child: AnimationHandle;
   try {
     child = ends.takeBack(motion, local, backward, () => {
@@ -117,12 +121,16 @@ export function launch(
   const letGo = (value: readonly number[] | null): void => {
     if (gone) return;
     gone = true;
-    if (value) binding.write(s.axes.from(value));
-    placed.animation.cancel();
-    hs.remove(placed);
-    if (s.handoff === handoff) s.handoff = null;
-    const a = entry();
-    if (a) a.compositor = false;
+    try {
+      if (value) binding.write(s.axes.from(value));
+    } finally {
+      // Gone from here, so no later teardown comes back for the rest: a style that throws skips none of it.
+      placed.animation.cancel();
+      hs.remove(placed);
+      if (s.handoff === handoff) s.handoff = null;
+      const a = entry();
+      if (a) a.compositor = false;
+    }
   };
   /** Commits `value`, then lets go showing `shown()`, even past a setter that throws. */
   const commitAndLetGo = (value: readonly number[] | null, shown: () => readonly number[]): void => {
@@ -142,7 +150,9 @@ export function launch(
   const release = (): void => {
     if (gone) return;
     const [a, at] = [entry(), local()];
-    letGo(null);
+    // Going forward the continuation commits where the run stands, which shows it; going backward
+    // the committed value stays the destination, so where the run stands is shown inline.
+    letGo(backwardOf(table, a) ? motion.at(at) : null);
     child = carryOn(hs, id, a, motion, at, ends, () => canceling);
   };
   const handoff = {
@@ -162,7 +172,12 @@ export function launch(
     if (child) return false;
     const at = nowMs - placed.offset;
     if (scale < 0 && at <= 0) return end(true);
-    if (scale > 0 && at >= motion.ms) return end(false);
+    if (scale > 0 && at >= motion.ms) {
+      if (motion.rests) return end(false);
+      // Still moving where its sampling stopped: the main thread carries it on from there.
+      release();
+      return false;
+    }
     // The browser ended ahead of the animator's clock: placed back, it finishes again.
     if (finished) { finished = false; hs.place(placed); ctx.sleep(id, motion.ms - at); }
     return false;

@@ -196,4 +196,11 @@ describe('composites: another animator\'s animation', () => {
       .toThrow(/pass 0's factory returned another animator's animation/);
     expect(animator.isActive()).toBe(false);
   });
+
+  it('refuses one from an animator that has issued no more ids than this one', () => {
+    const { animator } = mountAnimator();
+    const { animator: other } = mountAnimator();
+    expect(() => animator.loop(() => other.tween({ from: 0, to: 1, ms: 100, onTick: () => {} }), { cancelKey: 'l' }))
+      .toThrow(/pass 0's factory returned another animator's animation/);
+  });
 });

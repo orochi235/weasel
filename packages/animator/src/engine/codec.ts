@@ -147,7 +147,7 @@ export function createCodec(
   const voices = new Map<number, Voice>();
   // Tweens are cued together at the next frame, not one by one as they start: a burst of starts then
   // keeps the caller's objects together rather than each a voice apart, which the frame loop reads.
-  const queue: Voice[] = [];
+  const queue = new Set<Voice>();
   const rewinds = createRewinds<Voice>();
   const clocks = createVoiceClocks();
   let time = 0;
@@ -169,13 +169,19 @@ export function createCodec(
   };
 
   /** Cues spring `v`, played back past its start, afresh from its first frame once its clock runs
-   *  forward to where it was cued, as far in as the clock has passed that. */
-  const replay = (v: Voice): void => {
+   *  forward to where it was cued, as far in as the clock has passed that; one whose clock passes
+   *  there partway through the next `dtMs` starts there. */
+  const replay = (v: Voice, dtMs: number): void => {
     if (v.kind !== 'spring' || v.clock === undefined || v.cuedAt === undefined) return;
     const now = clocks.read(v.clock);
     const rate = clocks.rateOf(v.clock);
-    if (now === undefined || !(rate > 0) || now < v.cuedAt) return;
+    if (now === undefined || !(rate > 0)) return;
     const over = now - v.cuedAt;
+    const wait = -over / rate;
+    if (wait > 0) {
+      if (wait < dtMs) clocks.recue(v, () => recueSpring(rewinds, v, v.spring!, rate, time + wait));
+      return;
+    }
     clocks.recue(v, () => {
       recueSpring(rewinds, v, v.spring!, rate);
       if (over > 0) v.handle.seek(over);
@@ -191,6 +197,7 @@ export function createCodec(
     clocks.leave(v);
     rewinds.remove(v);
     voices.delete(id);
+    queue.delete(v);
     parks.end(v);
   }
 
@@ -198,8 +205,8 @@ export function createCodec(
     frame(dtMs) {
       parks.flushAll();
       for (const v of queue) cueQueued(v, fault);
-      queue.length = 0;
-      for (const v of rewinds.waiting()) replay(v);
+      queue.clear();
+      for (const v of rewinds.waiting()) replay(v, dtMs);
       time = Math.min(Number.MAX_VALUE, time + dtMs);
       lanes.frame(time);
       rewinds.frame();
@@ -208,7 +215,7 @@ export function createCodec(
     tween(s) {
       const v = joinTween(lanes, s);
       keep(v, s.id, s.clock);
-      queue.push(v);
+      queue.add(v);
       return v.slot;
     },
     spring(s) {

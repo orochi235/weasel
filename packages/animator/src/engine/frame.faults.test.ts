@@ -11,7 +11,7 @@ function rig() {
   const events: AnimatorEvent[] = [];
   hosted.animator.watch((e) => { events.push(e); });
   const seen: number[] = [];
-  hosted.animator.tween({ from: 0, to: 100, ms: 100, easing: 'linear', onTick: (v) => seen.push(v) });
+  const beside = hosted.animator.tween({ from: 0, to: 100, ms: 100, easing: 'linear', onTick: (v) => seen.push(v) });
   let value = 0;
   const target = createTarget({ get: () => value, set: (v: number) => { value = v; } });
   /** Runs a frame at `t`, answering whether it asked for another. */
@@ -21,7 +21,7 @@ function rig() {
     hosted.tick(t);
     return asked > before;
   };
-  return { animator: hosted.animator, events, seen, target, value: () => value, tick };
+  return { animator: hosted.animator, beside: beside.id, events, seen, target, value: () => value, tick };
 }
 
 describe('a frame whose voices or holds throw', () => {
@@ -152,7 +152,7 @@ describe("a target whose getter throws while it is shown", () => {
     r.tick(0);
     bad = true;
     expect(() => r.tick(20)).not.toThrow();
-    expect(r.animator.live().some((a) => a.kind === 'tween' && a.id !== 1)).toBe(false);
+    expect(r.animator.live().some((a) => a.kind === 'tween' && a.id !== r.beside)).toBe(false);
     r.tick(50);
     expect(r.seen.at(-1)).toBeCloseTo(50);
     errors.mockRestore();

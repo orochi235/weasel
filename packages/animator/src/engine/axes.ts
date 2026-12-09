@@ -57,7 +57,7 @@ export function allFinite(a: ArrayLike<number>): boolean {
 }
 
 /** The axes of `sample`'s shape: a number, a plain array of numbers, or a plain object whose
- *  fields are all numbers. Null for any other shape, which blits cannot move. */
+ *  fields are all numbers, with at least one axis. Null for any other shape, which blits cannot move. */
 export function axesOf<T>(sample: T): Axes<T> | null {
   if (typeof sample === 'number') {
     return {
@@ -70,26 +70,35 @@ export function axesOf<T>(sample: T): Axes<T> | null {
     };
   }
   if (Array.isArray(sample)) {
-    if (!sample.every((x) => typeof x === 'number')) return null;
+    // Every function reads this count, never `sample.length`: its owner may resize it later.
+    const n = sample.length;
+    if (n === 0) return null;
+    // A loop rather than `every`, which skips a sparse array's holes.
+    for (let i = 0; i < n; i++) if (typeof sample[i] !== 'number') return null;
     return {
-      count: sample.length,
-      shape: `array:${sample.length}`,
-      to: (v) => (v as number[]).slice(),
+      count: n,
+      shape: `array:${n}`,
+      to: (v) => {
+        const out = new Array<number>(n);
+        for (let i = 0; i < n; i++) out[i] = (v as number[])[i]!;
+        return out;
+      },
       from: (a, at = 0) => {
-        const out = new Array<number>(sample.length);
-        for (let i = 0; i < out.length; i++) out[i] = a[at + i]!;
+        const out = new Array<number>(n);
+        for (let i = 0; i < n; i++) out[i] = a[at + i]!;
         return out as T;
       },
       add: (v, delta) => {
-        const out = new Array<number>(sample.length);
-        for (let i = 0; i < out.length; i++) out[i] = (v as number[])[i]! + delta[i]!;
+        const out = new Array<number>(n);
+        for (let i = 0; i < n; i++) out[i] = (v as number[])[i]! + delta[i]!;
         return out as T;
       },
       write: (v, out, at) => {
-        for (let i = 0; i < sample.length; i++) out[at + i] = (v as number[])[i]!;
+        for (let i = 0; i < n; i++) out[at + i] = (v as number[])[i]!;
       },
     };
   }
+
   if (!isPlainObject(sample)) return null;
   const keys = Object.keys(sample).sort();
   if (keys.length === 0 || !keys.every((k) => typeof sample[k] === 'number')) return null;
