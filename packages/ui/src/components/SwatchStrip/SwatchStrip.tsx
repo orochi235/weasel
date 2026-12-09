@@ -8,12 +8,12 @@ import { Select } from '../Select';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { heldState } from '../Disabled/controlHold';
 import {
-  RecentColorsProvider,
   normalizeRecentColor,
   useRecentColors,
   useRecentColorsStore,
   type RecentColorsStore,
 } from '../RecentColors';
+import { RecentColorsScope } from '../RecentColors/RecentColorsProvider';
 import { BUILTIN_PALETTES, type SwatchPalette } from './palettes';
 import s from './SwatchStrip.module.css';
 
@@ -201,11 +201,9 @@ export function SwatchStrip(props: SwatchStripProps): ReactElement {
       aria-label={props['aria-label'] ?? 'Swatches'}
       data-held={heldState(access)}
     >
-      {/* A store given by prop is where applies here record too. Wrapped whenever there is a store, so a prop that
-          becomes the context's store, or stops being it, does not remount the grids. */}
-      {holdScope(props, store
-        ? <RecentColorsProvider store={store}>{grids}</RecentColorsProvider>
-        : grids)}
+      {/* A store given by prop is where applies here record too. Always wrapped, so a store that comes, goes, or
+          becomes the context's does not remount the grids. */}
+      {holdScope(props, <RecentColorsScope store={store}>{grids}</RecentColorsScope>)}
     </div>
   );
 }

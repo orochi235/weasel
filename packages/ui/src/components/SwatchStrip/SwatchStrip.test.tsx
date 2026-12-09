@@ -183,4 +183,14 @@ describe('SwatchStrip', () => {
     expect(screen.getByRole('button', { name: 'Red' })).toBe(red);
     expect(document.activeElement).toBe(red);
   });
+
+  it('keeps its palette swatches mounted when it is given a store', () => {
+    const store = createRecentColorsStore({ storage: null });
+    const { rerender } = render(<SwatchStrip palettes={[WARM]} onSelect={() => {}} />);
+    const red = screen.getByRole('button', { name: 'Red' });
+    red.focus();
+    rerender(<SwatchStrip store={store} palettes={[WARM]} onSelect={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Red' })).toBe(red);
+    expect(document.activeElement).toBe(red);
+  });
 });

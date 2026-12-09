@@ -24,6 +24,12 @@ export function RecentColorsProvider({ store, children }: RecentColorsProviderPr
   );
 }
 
+/** Provides `store` as given, `null` for none, so a component keeps one tree whether it has a store or not. Within
+ *  ui only: unlike {@link RecentColorsProvider} it makes no store of its own. */
+export function RecentColorsScope({ store, children }: { store: RecentColorsStore | null; children?: ReactNode }): ReactElement {
+  return <RecentColorsContext.Provider value={store}>{children}</RecentColorsContext.Provider>;
+}
+
 /** The nearest provider's store, or `null` outside one. */
 export function useRecentColorsStore(): RecentColorsStore | null {
   return useContext(RecentColorsContext);
