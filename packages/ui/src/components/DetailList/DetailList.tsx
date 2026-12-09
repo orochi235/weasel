@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext, useId, useRef } from 'react'
 import s from './DetailList.module.css';
 import { type Grade, useAppearance } from '../appearance';
 import { useTwoUp } from './useTwoUp';
+import { shows } from '../Field/fieldSemantics';
 
 /** Whether a row's label sits beside its value or above it. */
 export type DetailListLayout = 'inline' | 'block';
@@ -97,13 +98,9 @@ export function DetailList({ children, title, layout = 'inline', values = 'text'
   );
 }
 
-/** Whether `node` renders nothing: nullish, a boolean, an empty string, or a list holding only those. */
-const rendersNothing = (node: ReactNode): boolean =>
-  node == null || typeof node === 'boolean' || node === '' || (Array.isArray(node) && node.every(rendersNothing));
-
 /** One label and its value in a {@link DetailList}. */
 export function DetailRow({ label, children, placeholder = '–', grade, values, className }: DetailRowProps) {
-  const empty = rendersNothing(children);
+  const empty = !shows(children);
   const listValues = useContext(ListValues);
   const figures = (values ?? listValues) === 'figures';
   const appearance = useAppearance({ grade });

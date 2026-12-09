@@ -63,6 +63,12 @@ describe('spanLayout', () => {
     expect(spanAt(gappy, 30)?.id).toBe('a');
   });
 
+  it('names the span where the playhead is held, for a moment outside the window', () => {
+    const win = { from: 100, to: 200 };
+    const placed = placeSpans([{ id: 'a', label: 'before', ms: 100, start: 0 }, { id: 'b', label: 'shown', ms: 100 }], win);
+    expect(spokenAt(placed, win, 50)).toBe('shown, 0% through');
+  });
+
   it('follows the latest end on a track, not the last span placed on it', () => {
     const placed = placeSpans([
       { id: 'a', label: 'a', ms: 10 }, { id: 'b', label: 'b', ms: 3, start: 2 }, { id: 'c', label: 'c', ms: 4 },
@@ -80,6 +86,20 @@ describe('open spans', () => {
     ], { from: 0, to: 60 });
     expect(Object.fromEntries(placed.map((p) => [p.span.id, p.open]))).toEqual({ a: false, b: false, c: false, d: true });
     expect(placeSpans([{ id: 'a', label: 'a', ms: 1 }], { from: 0, to: 1 })[0]!.open).toBe(true);
+  });
+
+  it('closes the first of one span object given twice, which the second follows', () => {
+    const step: SpanStripSpan = { id: 'step', label: 'a long label on a short step', ms: 1 };
+    expect(placeSpans([step, step], { from: 0, to: 10 }).map((p) => p.open)).toEqual([false, true]);
+  });
+
+  it('lays out a trace of 200 000 spans', () => {
+    const spans = Array.from({ length: 200_000 }, (_, i): SpanStripSpan => ({ id: String(i), label: '', ms: 1, track: i % 3 }));
+    const win = stripWindow(spans);
+    expect(win.to).toBe(66_667);
+    const placed = placeSpans(spans, win);
+    expect(placed[0]!.tracks).toBe(3);
+    expect(placed.filter((p) => p.open)).toHaveLength(3);
   });
 });
 
@@ -116,6 +136,12 @@ describe('SpanStrip', () => {
     expect(screen.getByRole('meter').style.getPropertyValue('--at')).toBe('0.45000');
     const fix = container.querySelectorAll<HTMLElement>('[data-state="active"]')[0]!;
     expect([fix.style.getPropertyValue('--span-from'), fix.style.getPropertyValue('--span-share')]).toEqual(['0.30000', '0.60000']);
+  });
+
+  it('gives a fractional window its own values, unrounded', () => {
+    render(<SpanStrip spans={[{ id: 'a', label: 'a', ms: 0.3, start: 0.1 }]} window={{ from: 0.1, to: 0.4 }} at={0.25} aria-label="lane" />);
+    const meter = screen.getByRole('meter');
+    expect(['aria-valuemin', 'aria-valuenow', 'aria-valuemax'].map((a) => meter.getAttribute(a))).toEqual(['0.1', '0.25', '0.4']);
   });
 
   it('draws on a window it is given, its value in that time', () => {
@@ -299,5 +325,13 @@ describe('rulerTicks', () => {
     for (const st of [0, -5]) {
       expect(() => rulerTicks({ from: 0, to: 100 }, 640, { steps: [st], format: String })).toThrow(RangeError);
     }
+  });
+
+  it('returns on a window whose tick index passes 2^53', () => {
+    const win = { from: 1_700_000_000_000, to: 1_700_000_000_000.001 };
+    const ticks = rulerTicks(win, 1024, { steps: [0.0001], format: String });
+    expect(ticks.length).toBeGreaterThan(0);
+    expect(ticks.length).toBeLessThanOrEqual(11);
+    expect(new Set(ticks.map((t) => t.at)).size).toBe(ticks.length);
   });
 });

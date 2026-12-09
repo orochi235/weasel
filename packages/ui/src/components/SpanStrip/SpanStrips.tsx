@@ -46,9 +46,13 @@ export function rulerTicks(win: Span, widthPx: number, { steps, origin = 0, form
   const step = steps.find((st) => st >= least) ?? largest * Math.ceil(least / largest);
   // A step's float error must not drop the tick on either end of the window.
   const slack = step * 1e-9;
+  const first = Math.ceil((win.from - origin - slack) / step);
+  const count = Math.floor((win.to + slack - origin) / step) - first + 1;
+  // Counted, not stepped until past the end: beyond 2^53 an index stops moving when one is added, and its ticks repeat.
   const out: RulerTick[] = [];
-  for (let i = Math.ceil((win.from - origin - slack) / step); origin + i * step <= win.to + slack; i++) {
-    out.push({ at: origin + i * step, label: format(origin + i * step) });
+  for (let k = 0; k < count; k++) {
+    const at = origin + (first + k) * step;
+    if (at !== out.at(-1)?.at) out.push({ at, label: format(at) });
   }
   return out;
 }

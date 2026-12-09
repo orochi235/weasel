@@ -9,7 +9,6 @@ import {
 import { tiling } from '../../tiling';
 import { SwatchRings } from './SwatchRings';
 import { useSwatchReadout } from './swatchReadout';
-import s from './SwatchGrid.module.css';
 
 /** One swatch. `value: null` is the "no paint" swatch. */
 export interface SwatchGridOption {
@@ -107,7 +106,7 @@ function SwatchGridLine(props: SwatchGridProps): ReactElement {
   return hold.wrap(
     <div
       ref={rootRef}
-      className={[s.grid, tiles.className, className].filter(Boolean).join(' ')}
+      className={[tiles.className, className].filter(Boolean).join(' ')}
       role="group"
       aria-label={props['aria-label']}
       style={tiles.style}

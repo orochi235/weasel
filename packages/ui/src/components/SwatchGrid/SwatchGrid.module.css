@@ -1,5 +1,6 @@
-/* The glyph's box; a ring's swatch already is one, placed absolutely by its ring. The grid itself tiles (tiling.module.css). */
-.grid > .swatch {
+/* The glyph's box, in a grid or alone. Of no specificity, so a ring placing its swatch absolutely outranks it wherever
+   either sheet loads. The grid itself tiles (tiling.module.css). */
+:where(.swatch) {
   position: relative;
 }
 
