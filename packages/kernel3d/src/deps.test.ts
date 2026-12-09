@@ -468,10 +468,23 @@ describe('createPoseDescriptor', () => {
 
     const preview = scene.overrides.hold();
     preview.set([[idsOf(scene)[0]!, moved]]);
+    expect(descriptor.translate!(start, 120, 0)).toEqual(moved);
     vp = viewport({ camera: createCamera({ distance: 0, target: { x: 0, y: 0.5, z: 0 } }) });
     expect(descriptor.translate!(start, 120, 0)).toEqual(moved);
     preview.drop();
     expect(descriptor.translate!(start, 120, 0)).toBe(start);
+  });
+
+  it('casts afresh when that camera cast a ray before the preview in flight began', () => {
+    let vp = viewport();
+    const descriptor = createPoseDescriptor(world(scene, () => vp));
+    const start = pose3({ x: 0, y: 0.5, z: 0 });
+    descriptor.translate!(start, 120, 0);
+    const preview = scene.overrides.hold();
+    preview.set([[idsOf(scene)[1]!, start]]);
+    vp = viewport({ camera: createCamera({ distance: 0, target: { x: 0, y: 0.5, z: 0 } }) });
+    expect(descriptor.translate!(start, 120, 0)).toBe(start);
+    preview.drop();
   });
 
   it('leaves a pose where it is when no camera has cast a ray yet', () => {
