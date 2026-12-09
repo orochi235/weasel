@@ -222,7 +222,13 @@ function zoomContributions(instrument: Instrument, ctx: TrialChromeContext): Tri
     region: 'viewport',
     group: 'zoom',
     render: (c) => (
-      <ZoomControl zoom={c.zoom ?? 1} onZoomInput={c.setZoom} onZoomChange={c.setZoom} />
+      <ZoomControl
+        zoom={c.zoom ?? 1}
+        min={c.zoomRange?.min}
+        max={c.zoomRange?.max}
+        onZoomInput={c.setZoom}
+        onZoomChange={c.setZoom}
+      />
     ),
   });
   if (!orbit) {

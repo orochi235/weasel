@@ -145,6 +145,7 @@ export function useTrialChromeContext({
       isLastTrial,
       zoom: camera ? camera.zoomOf(record.view) : (view2d?.zoom ?? null),
       setZoom,
+      ...(camera ? { zoomRange: camera.zoomRange() } : {}),
       ...undoChrome(undoBindings),
       runAction: actions?.run ?? NO_RUN,
       ...loupeChrome(loupe),

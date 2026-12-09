@@ -4,6 +4,7 @@ import type { MenuEntry } from '@weasel-js/menu';
 import type { ColorModePreference } from '@weasel-js/theme';
 import type { AppearanceProps } from '@weasel-js/ui/appearance';
 import type { ReactNode } from 'react';
+import type { ZoomRange } from '../canvas/CameraInput';
 import type { AutoReports } from '../config/autoReports';
 import type { ResolvedConfig } from '../config/types';
 import type { TrialGuidesChrome } from '../rulers/types';
@@ -202,6 +203,8 @@ export interface TrialChromeContext extends ToolSlotContext, SidebarSlotContext 
    *  when the trial has no camera zoom, which is not the same as being 3D. */
   zoom: number | null;
   setZoom: (z: number) => void;
+  /** How far the trial's camera zooms, as `setZoom` clamps to it. Absent with no camera registered. */
+  zoomRange?: ZoomRange;
 
   canUndo: boolean;
   canRedo: boolean;
