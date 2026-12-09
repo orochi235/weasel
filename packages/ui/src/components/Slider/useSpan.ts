@@ -42,6 +42,8 @@ export function useScale(span: ReturnType<typeof useSpan>, strict: boolean, step
 
   const valueToFraction = useCallback((v: number): number => (max === min ? 0 : map.toFraction(v)), [map, min, max]);
   const fractionToValue = map.toValue;
+  // An endless end's stop pulls only a pointer past the finite range, which the branches below decide.
+  const finiteStops = useMemo(() => stops.filter((stop) => stop >= lo && stop <= hi), [stops, lo, hi]);
 
   /** The value a pointer at track fraction `f` chooses, before bounds. `free` passes magnetic stops by. */
   const valueAt = useCallback(
@@ -51,11 +53,11 @@ export function useScale(span: ReturnType<typeof useSpan>, strict: boolean, step
       if (!strict && hi < max && at > valueToFraction(hi)) return at - valueToFraction(hi) >= (1 - valueToFraction(hi)) / 2 ? max : hi;
       if (!strict && lo > min && at < valueToFraction(lo)) return valueToFraction(lo) - at >= valueToFraction(lo) / 2 ? min : lo;
       return sliderAt(f, {
-        min: strict ? min : lo, max: strict ? max : hi, step, origin: lo, stops, strict, free, pull: stopSnapPx / length,
+        min: strict ? min : lo, max: strict ? max : hi, step, origin: lo, stops: strict ? stops : finiteStops, strict, free, pull: stopSnapPx / length,
         toFraction: valueToFraction, toValue: fractionToValue,
       });
     },
-    [fractionToValue, valueToFraction, strict, stops, step, lo, hi, min, max, stopSnapPx],
+    [fractionToValue, valueToFraction, strict, stops, finiteStops, step, lo, hi, min, max, stopSnapPx],
   );
 
   // `pullPx`: how near, in px along the track, a magnetic stop pulls a pointer.

@@ -78,6 +78,14 @@ describe('paintGradientTrack', () => {
     expect(bg).toMatch(/right 0 \/ calc\(100% - rail\(0\.75\)\) 100%/);
   });
 
+  it('takes a hatch option given as undefined at its default, as a caller spreading optional settings passes it', () => {
+    const renderTrack = paintGradientTrack({ gradient: () => '#888', activeRange: [0.25, 0.75], hatch: { angleDeg: undefined, stripe: 3 } });
+    const bg = (renderTrack(ctx) as ReactElement<{ style: CSSProperties }>).props.style.background as string;
+    expect(bg).toContain('repeating-linear-gradient(135deg, transparent 0 3px');
+    const { container: c } = render(<>{renderTrack({ ...ctx, along: true })}</>);
+    expect(c.querySelector('pattern')!.getAttribute('patternTransform')).toBe('rotate(45)');
+  });
+
   it('omits overlays when activeRange covers full range', () => {
     const renderTrack = paintGradientTrack({
       gradient: () => '#888',

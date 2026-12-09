@@ -2,6 +2,7 @@ import type { ReactNode, CSSProperties } from 'react';
 import type { TrackCtx } from './';
 import { GradientCurve } from './paintGradientCurve';
 import { sampledCssStops } from '@weasel-js/paint';
+import { withDefaults } from '../Badge/shapes/params';
 
 /**
  * Options for {@link paintGradientTrack}.
@@ -40,14 +41,15 @@ const DEFAULT_HATCH = { angleDeg: 135, stripe: 2, gap: 4, dim: 75 };
  * hatching.
  */
 export function paintGradientTrack(opts: GradientTrackOptions): (ctx: TrackCtx) => ReactNode {
-  const { gradient, samples = 16, breaks, activeRange, hatch } = opts;
+  const { gradient, samples = 16, breaks, activeRange } = opts;
+  const h = withDefaults(DEFAULT_HATCH, opts.hatch);
 
   return (ctx: TrackCtx) => {
     // Its ends in either order: two free thumbs passed as the range swap places once one is dragged past the other.
     const ends = activeRange ? activeRange.map((v) => ctx.valueToFraction(v)) : [0, 1];
     const [low, high] = [Math.min(ends[0]!, ends[1]!), Math.max(ends[0]!, ends[1]!)];
     if (ctx.along) {
-      return <GradientCurve ctx={ctx} gradient={gradient} samples={samples} breaks={breaks} active={[low, high]} hatch={{ ...DEFAULT_HATCH, ...hatch }} />;
+      return <GradientCurve ctx={ctx} gradient={gradient} samples={samples} breaks={breaks} active={[low, high]} hatch={h} />;
     }
     // Laid from the span's start: its right end under 'rtl'.
     const [start, end] = ctx.shape.direction === 'rtl' ? ['right', 'left'] : ['left', 'right'];
@@ -55,7 +57,6 @@ export function paintGradientTrack(opts: GradientTrackOptions): (ctx: TrackCtx) 
 
     const layers: string[] = [];
     if (activeRange) {
-      const h = { ...DEFAULT_HATCH, ...hatch };
       const stripe = `repeating-linear-gradient(${h.angleDeg}deg, transparent 0 ${h.stripe}px, var(--wzl-surface) ${h.stripe}px ${h.stripe + h.gap}px)`;
       const dimColor = `color-mix(in srgb, var(--wzl-surface) ${h.dim}%, transparent)`;
       const dimOverlay = `linear-gradient(${dimColor}, ${dimColor})`;

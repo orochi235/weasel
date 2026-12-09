@@ -72,6 +72,22 @@ describe('Slider edit protocol', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('ends a drag released where it began as a cancel, putting the start back', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const { press, move, release } = setup(
+      <Slider min={0} max={1} step={0.01} thumbs={[{ value: 0.5 }]} onInput={onInput} onChange={onChange} onCancel={onCancel} />,
+    );
+    press();
+    move(140);
+    move(100);
+    release(100);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onInput.mock.calls.at(-1)![0][0].value).toBe(0.5);
+  });
+
   it('a key step is one edit: a preview and its commit', () => {
     const onInput = vi.fn();
     const onChange = vi.fn();

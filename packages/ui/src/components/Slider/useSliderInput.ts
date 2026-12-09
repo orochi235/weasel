@@ -15,6 +15,8 @@ export interface SliderInputArgs<T extends Thumb> {
   scale: ReturnType<typeof useScale>;
   geometry: SliderGeometry;
   trackRef: RefObject<HTMLDivElement | null>;
+  /** Thumb `i`'s own element, which a track press focuses. */
+  thumbAt: (i: number) => HTMLElement | null;
   /** The direction values run on screen, and the one a region is laid out in. */
   keyDirection: 'ltr' | 'rtl';
   direction: 'ltr' | 'rtl';
@@ -22,7 +24,7 @@ export interface SliderInputArgs<T extends Thumb> {
 
 /** A slider's drags, regions, presses, and keys, under its hold: one press owns the slider, a key waits for it, and
  *  becoming held cancels it. */
-export function useSliderInput<T extends Thumb>({ props, span, scale, geometry, trackRef, keyDirection, direction }: SliderInputArgs<T>) {
+export function useSliderInput<T extends Thumb>({ props, span, scale, geometry, trackRef, thumbAt, keyDirection, direction }: SliderInputArgs<T>) {
   const { thumbs, step, constraint } = props;
   const { stops, min, max } = span;
   const { valueToFraction, valueAt } = scale;
@@ -32,7 +34,7 @@ export function useSliderInput<T extends Thumb>({ props, span, scale, geometry, 
   useCancelWhenHeld(hold.refuses, drags.cancel, regions.cancel);
   // One press owns the slider: a second finger starts neither a thumb drag nor a region drag.
   const busy = () => drags.held() || regions.held();
-  const pointer = hold.pointer(useSliderPointer<T>({ thumbs, props, trackRef, geometry, valueAt, valueToFraction, onInput: drags.onInput, onChange: drags.onChange, drags: { ...drags, held: busy } }));
+  const pointer = hold.pointer(useSliderPointer<T>({ thumbs, props, trackRef, thumbAt, geometry, valueAt, valueToFraction, onInput: drags.onInput, onChange: drags.onChange, drags: { ...drags, held: busy } }));
   const keyDown = hold.keys(onThumbKeyDown<T>({ thumbs, stops, min, max, step, constraint, keyStep: props.keyStep, range: props.range, onInput: drags.onInput, onChange: drags.onChange, direction: keyDirection, busy }));
   return { drags, hold, regions, pointer, keyDown };
 }

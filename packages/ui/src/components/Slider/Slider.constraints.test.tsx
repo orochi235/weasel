@@ -12,6 +12,15 @@ describe('Slider thumb limits', () => {
     expect(limits(getByRole('slider'))).toEqual([20, 80]);
   });
 
+  it('publishes bounds that reach past the track as the track\'s ends, where keys and drags stop', () => {
+    const neighbors = ({ thumbs, index }: { thumbs: readonly { value: number }[]; index: number }): [number, number] =>
+      [thumbs[index - 1]?.value ?? -Infinity, thumbs[index + 1]?.value ?? Infinity];
+    const { getAllByRole } = render(
+      <Slider min={0} max={100} thumbs={[{ value: 30, bounds: neighbors }, { value: 60, bounds: [-50, 150] }]} onInput={() => {}} />,
+    );
+    expect(getAllByRole('slider').map(limits)).toEqual([[0, 60], [0, 100]]);
+  });
+
   it('publishes the limits ordered neighbors set', () => {
     const { getAllByRole } = render(
       <Slider min={0} max={100} step={1} constraint="ordered" thumbs={[{ value: 10 }, { value: 50 }, { value: 90 }]} onInput={() => {}} />,

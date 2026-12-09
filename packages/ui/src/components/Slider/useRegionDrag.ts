@@ -9,6 +9,7 @@ import { isPrimaryPress, pastDragThreshold } from '@weasel-js/gestures';
 import { sameThumbValues } from './tagged';
 import { stopShifted } from './thumbDragValues';
 import { regionLimits, regionReach, shiftedPair, type RegionPair } from './regionPlace';
+import { useRecountWatch } from './useRecountWatch';
 
 /** What a region drag reads: the thumbs and their handlers, the span, and the map and geometry a pointer goes through. */
 export interface RegionDragArgs<T extends Thumb> {
@@ -29,6 +30,7 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
   const { valueToFraction, fractionToValue, snap } = scale;
   const dragPx = useKitSetting('gestures.dragPx');
   const sessionRef = useRef<PointerSession | null>(null);
+  const recount = useRecountWatch(props.thumbs.length);
   useEffect(() => () => { sessionRef.current?.cancel(); }, []);
 
   const held = (): boolean => sessionRef.current?.active === true;
@@ -43,6 +45,9 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
     const [lo, hi] = regionReach(limits, [f[index - 1]!, f[index]!]);
     const press = { clientX: e.clientX, clientY: e.clientY };
     let latest: T[] | null = null;
+    // A thumb list that changes length under the drag loses it: the drag only says it was canceled, as its start
+    // would undo the change.
+    const live = recount.watch();
     const pair = [index - 1, index] as const;
     // Each of the two lands where a dragged thumb could, held inside the reach they share.
     // `pull`: how near a magnetic stop pulls, as a track fraction; 0 when the pointer passes stops by.
@@ -67,7 +72,7 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
     // No capture: a region draws content of its own, and capture would retarget pointerup and kill the click on it.
     sessionRef.current = openPointerSession(region, e, {
       onMove: (ev) => {
-        if (!latest && !pastDragThreshold(press, ev, dragPx)) return;
+        if (live.lost || (!latest && !pastDragThreshold(press, ev, dragPx))) return;
         const m = geometry.measure(ev.clientX, ev.clientY);
         if (!m) return;
         latest = moved(m.gRaw, ev.altKey ? 0 : snap.pullPx / m.length);
@@ -75,13 +80,21 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
       },
       onEnd: () => {
         sessionRef.current = null;
+        recount.unwatch();
         // A press that became a drag is not also a click on what the region drew.
         if (latest) swallowNextClick(region);
-        if (latest && !sameThumbValues(latest, thumbs)) onChange(latest);
+        if (!latest) return;
+        if (live.lost) { onCancel(); return; }
+        if (!sameThumbValues(latest, thumbs)) { onChange(latest); return; }
+        // Released where it began after a preview: a cancel, so a consumer holding the preview open hears its end.
+        onInput(moved(null));
+        onCancel();
       },
       onCancel: () => {
         sessionRef.current = null;
+        recount.unwatch();
         if (!latest) return;
+        if (live.lost) { onCancel(); return; }
         onInput(moved(null));
         onCancel();
       },

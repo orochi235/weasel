@@ -37,6 +37,16 @@ describe('Slider endless', () => {
     expect(onChange).toHaveBeenLastCalledWith([{ value: 100 }]);
   });
 
+  it('leaves a drag inside the finite range there, however near the magnetic infinity stop it comes', () => {
+    const onInput = vi.fn();
+    const { getByRole } = render(<Slider min={0} max={100} endless="max" stops={[0, 50]} thumbs={[{ value: 50 }]} onInput={onInput} />);
+    const thumb = getByRole('slider');
+    stubRect(thumb.parentElement!, { left: 0, width: 100 });
+    fireEvent.pointerDown(thumb, { clientX: (50 / 105) * 100, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: (99 / 105) * 100, clientY: 12, pointerId: 1 });
+    expect(onInput.mock.calls.at(-1)![0][0].value).toBeCloseTo(99, 5);
+  });
+
   it('adds a stop for infinity after the last of evenly spaced stops, labeled with its word', () => {
     const onChange = vi.fn();
     const { getByRole, container } = render(
@@ -117,10 +127,11 @@ describe('Slider endless', () => {
 
   it('opens the low end of a log track, its stop a twentieth of the track before min', () => {
     const onInput = vi.fn();
-    const { container, getByRole } = render(
-      <Slider min={1} max={1000} step={1} endless="min" scale={logScale} thumbs={[{ value: -Infinity }]} onInput={onInput} />,
-    );
+    const ui = (value: number) => <Slider min={1} max={1000} step={1} endless="min" scale={logScale} thumbs={[{ value }]} onInput={onInput} />;
+    const { container, getByRole, rerender } = render(ui(-Infinity));
     expect(Number(getByRole('slider').getAttribute('aria-valuenow'))).toBeCloseTo(10 ** -0.15, 6);
+    // A press that picks the thumb's own value sends nothing, so the presses start from a thumb elsewhere.
+    rerender(ui(500));
     stubRect(container.querySelector('[data-slider-rail]')!, { left: 0, width: 210 });
     fireEvent.pointerDown(container.querySelector('[data-slider-track]')!, { clientX: 1, clientY: 12, button: 0 });
     expect(onInput).toHaveBeenLastCalledWith([{ value: -Infinity }]);
