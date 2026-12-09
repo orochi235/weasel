@@ -26,6 +26,18 @@
    "at": "2026-12-04T04:38:28.514Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.139559,
+   "minutes": 0.12375,
+   "at": "2026-12-05T00:17:22.423Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
   }
  ],
  "defects": [
@@ -265,6 +277,25 @@
     "id": "D20",
     "sightings": [
      13
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Inspector reports tokens that appear only in unused var() fallback arguments as reads of the inspected element",
+   "where": "apps/theme-editor/src/theme/inspect.ts:97 (tokensReadAt)",
+   "severity": "low",
+   "scenario": "ActionButton width uses var(field height, var(toolbar height)); field height is set, but the inspector reports both tokens, so a user edits the toolbar height token, which has no effect",
+   "size": "function",
+   "cause": "collects every var() reference, ignoring whether the fallback is used",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
     ]
    }
   }
