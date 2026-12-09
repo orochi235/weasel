@@ -147,7 +147,7 @@ export function createCodec(
   const voices = new Map<number, Voice>();
   // Tweens are cued together at the next frame, not one by one as they start: a burst of starts then
   // keeps the caller's objects together rather than each a voice apart, which the frame loop reads.
-  const queue: Voice[] = [];
+  const queue = new Set<Voice>();
   const rewinds = createRewinds<Voice>();
   const clocks = createVoiceClocks();
   let time = 0;
@@ -191,6 +191,7 @@ export function createCodec(
     clocks.leave(v);
     rewinds.remove(v);
     voices.delete(id);
+    queue.delete(v);
     parks.end(v);
   }
 
@@ -198,7 +199,7 @@ export function createCodec(
     frame(dtMs) {
       parks.flushAll();
       for (const v of queue) cueQueued(v, fault);
-      queue.length = 0;
+      queue.clear();
       for (const v of rewinds.waiting()) replay(v);
       time = Math.min(Number.MAX_VALUE, time + dtMs);
       lanes.frame(time);
@@ -208,7 +209,7 @@ export function createCodec(
     tween(s) {
       const v = joinTween(lanes, s);
       keep(v, s.id, s.clock);
-      queue.push(v);
+      queue.add(v);
       return v.slot;
     },
     spring(s) {
