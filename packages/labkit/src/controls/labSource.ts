@@ -91,6 +91,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     (options?.draft === true && draftConfig ? draftConfig : setConfig)(path, value);
   const source: PrefsSource = {
     schema: resolved.group,
+    ...(over ? { over } : {}),
     valueAt,
     write,
     update: (path, fn, options) =>
