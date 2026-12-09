@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState } from 'react';
 import { decimal } from '@weasel-js/quantity';
 import { PropertyField, PropertyList, PropertyRow } from '@weasel-js/ui/components/Properties';
+import { LiveColor } from './liveFields.story';
 import st from './PropertyList.stories.module.css';
 
 const meta: Meta<typeof PropertyList> = {
@@ -46,10 +47,10 @@ export const FourColors: Story = {
   render: (args) => (
     <div className={st.column}>
       <PropertyList {...args}>
-        <PropertyField kind="color" label="A" value="#b08adb" onChange={() => {}} />
-        <PropertyField kind="color" label="B" value="#7fb069" onChange={() => {}} />
-        <PropertyField kind="color" label="C" value="#e07a5f" onChange={() => {}} />
-        <PropertyField kind="color" label="D" value="#74c69d" onChange={() => {}} />
+        <LiveColor label="A" initial="#b08adb" />
+        <LiveColor label="B" initial="#7fb069" />
+        <LiveColor label="C" initial="#e07a5f" />
+        <LiveColor label="D" initial="#74c69d" />
       </PropertyList>
     </div>
   ),
@@ -60,9 +61,9 @@ export const ThreeColors: Story = {
   render: (args) => (
     <div className={st.column}>
       <PropertyList {...args}>
-        <PropertyField kind="color" label="A" value="#b08adb" onChange={() => {}} />
-        <PropertyField kind="color" label="B" value="#7fb069" onChange={() => {}} />
-        <PropertyField kind="color" label="C" value="#e07a5f" onChange={() => {}} />
+        <LiveColor label="A" initial="#b08adb" />
+        <LiveColor label="B" initial="#7fb069" />
+        <LiveColor label="C" initial="#e07a5f" />
       </PropertyList>
     </div>
   ),
@@ -73,12 +74,12 @@ export const ColorPairingBrokenBySlider: Story = {
   render: (args) => (
     <div className={st.column}>
       <PropertyList {...args}>
-        <PropertyField kind="color" label="A" value="#b08adb" onChange={() => {}} />
+        <LiveColor label="A" initial="#b08adb" />
         <PropertyRow label="Divider">
           <input type="text" defaultValue="full width row" />
         </PropertyRow>
-        <PropertyField kind="color" label="B" value="#7fb069" onChange={() => {}} />
-        <PropertyField kind="color" label="C" value="#e07a5f" onChange={() => {}} />
+        <LiveColor label="B" initial="#7fb069" />
+        <LiveColor label="C" initial="#e07a5f" />
       </PropertyList>
     </div>
   ),

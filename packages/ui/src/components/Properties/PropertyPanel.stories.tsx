@@ -6,6 +6,7 @@ import { EffectList, type EffectKind, type EffectListItem } from '@weasel-js/ui/
 import { Subpanel, PropertyField, PropertyList, type PropertyListPack, PropertySpan, PropertyPanel, PropertyRow } from '@weasel-js/ui/components/Properties';
 import { Switch } from '@weasel-js/ui/components/Switch';
 import { Sequence, valuesSweep } from '@weasel-js/ui/components/Sequence';
+import { LiveColor, LiveSlider } from './liveFields.story';
 import s from './PropertyPanel.stories.module.css';
 
 // Args common to most stories — exposed as controls so the
@@ -93,7 +94,7 @@ export const NoTitle: Story = {
     <div style={{ width }}>
       <PropertyPanel title={title || undefined}>
         <PropertyList pack={pack}>
-          <PropertyField kind="number" control="slider" label="Just a slider" value={50} min={0} max={100} onChange={() => {}} />
+          <LiveSlider label="Just a slider" initial={50} min={0} max={100} />
         </PropertyList>
       </PropertyPanel>
     </div>
@@ -186,9 +187,9 @@ export const ListWithoutChrome: Story = {
   render: ({ pack, width }) => (
     <div style={{ width }}>
       <PropertyList pack={pack}>
-        <PropertyField kind="number" control="slider" label="Bare" value={50} min={0} max={100} onChange={() => {}} />
-        <PropertyField kind="color" label="Color A" value="#b08adb" onChange={() => {}} />
-        <PropertyField kind="color" label="Color B" value="#1a1428" onChange={() => {}} />
+        <LiveSlider label="Bare" initial={50} min={0} max={100} />
+        <LiveColor label="Color A" initial="#b08adb" />
+        <LiveColor label="Color B" initial="#1a1428" />
       </PropertyList>
     </div>
   ),
