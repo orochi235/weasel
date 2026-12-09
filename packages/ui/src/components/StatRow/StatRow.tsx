@@ -44,7 +44,9 @@ function StatItem({ stat }: { stat: Stat }): ReactElement {
       <dt className={s.label}>
         {shows(stat.tip) ? (
           <TooltipTrigger>
-            <Focusable><span className={s.tipped} tabIndex={0}>{stat.label}</span></Focusable>
+            {/* A trigger needs an interactive role; `img` named by the word, as Badge's tipped label, promises no action. */}
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: focus is how a keyboard reader opens the tip. */}
+            <Focusable><span className={s.tipped} tabIndex={0} role="img" aria-label={stat.label}>{stat.label}</span></Focusable>
             <Tooltip placement="top">{stat.tip}</Tooltip>
           </TooltipTrigger>
         ) : stat.label}

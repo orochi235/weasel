@@ -34,7 +34,11 @@ describe('StatRow', () => {
   });
 
   it('makes a word with a tip focusable and shows the tip in a tooltip on focus', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     draw();
+    expect(warn.mock.calls.flat().join(' ')).not.toMatch(/Focusable/);
+    warn.mockRestore();
+    expect(screen.getByRole('img', { name: 'left' })).toBe(screen.getByText('left'));
     const word = screen.getByText('left');
     expect(word.tabIndex).toBe(0);
     fireEvent.keyDown(document.body, { key: 'Tab' });
