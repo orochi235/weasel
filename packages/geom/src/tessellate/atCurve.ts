@@ -31,7 +31,7 @@ export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: 
   const i0 = ends[k];
   const i1 = ends[k + 1];
   const ctl = run?.controls?.[k];
-  const seg = ctl && ctl.length > 0 ? segmentCoords([p[i0 * 2], p[i0 * 2 + 1], p[(i1 % n) * 2], p[(i1 % n) * 2 + 1]], ctl, 2, 0) : null;
+  const seg = run && ctl && ctl.length > 0 ? placedSegment(p, n, i0, i1, run, k, ctl) : null;
   let x: number, y: number;
   if (seg) [x, y] = bezierPoint(seg, 2, f);
   else {
@@ -42,6 +42,16 @@ export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: 
   let length = 0;
   for (let i = 0; i < chord; i++) length += chordLength(p, n, i);
   return { length: length + u * chordLength(p, n, chord), x, y };
+}
+
+/** Segment `k` of `run` as Bézier coordinates from `pl`'s point `i0` to its point `i1`, the
+ *  controls moved with the start as far as `pl` sits from `run` there. */
+function placedSegment(
+  p: readonly number[], n: number, i0: number, i1: number, run: LengthRun, k: number, ctl: ArrayLike<number>,
+): number[] {
+  const dx = p[i0 * 2] - run.points[k * 2], dy = p[i0 * 2 + 1] - run.points[k * 2 + 1];
+  const moved = Array.from(ctl, (v, i) => v + (i % 2 === 0 ? dx : dy));
+  return segmentCoords([p[i0 * 2], p[i0 * 2 + 1], p[(i1 % n) * 2], p[(i1 % n) * 2 + 1]], moved, 2, 0);
 }
 
 /** The indices of `pl`'s anchor-aligned points, then `n` for a closed one's return to its first,
