@@ -1,5 +1,6 @@
 import { isPlainObject } from '@weasel-js/core';
 import {
+  isPrefLinearUnit,
   type PrefLeaf,
   type PrefList,
   type PrefMap,
@@ -10,6 +11,7 @@ import {
   prefObjectField,
   prefSectionLeaves,
   prefVariantOf,
+  resolvePrefUnit,
 } from '@weasel-js/prefs';
 import { qty, withUnit } from '@weasel-js/quantity';
 import { getOwn } from '@weasel-js/registry';
@@ -40,9 +42,12 @@ export function summarizeValue(value: unknown): string {
 /** `value` as `leaf`'s field writes it — through its `display` or its unit, and infinity as the word its
  *  `endless` end gives it — or `undefined` where the leaf says nothing of how it shows. */
 export function numberText(leaf: PrefNumber, value: number): string | undefined {
-  const plain =
-    leaf.display === undefined && leaf.infinity === undefined && leaf.unit === undefined;
-  if (plain && Number.isFinite(value)) return undefined;
+  const { unit: given } = leaf;
+  const bare = leaf.display === undefined && leaf.infinity === undefined && Number.isFinite(value);
+  if (bare && given === undefined) return undefined;
+  // A unit made of functions may say how it writes a value; a linear unit's own format only rounds.
+  if (bare && given !== undefined && !isPrefLinearUnit(given) && given.format !== undefined)
+    return resolvePrefUnit(given).format(value);
   const field = prefFieldProps(leaf, { value, setValue: () => {} });
   if (field?.kind !== 'number' || typeof field.value !== 'number') return undefined;
   const text = qty(field.value, field.display ?? defaultDisplay(field)).text;
