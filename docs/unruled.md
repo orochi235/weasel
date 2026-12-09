@@ -3784,7 +3784,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): A badge rendered `as="span"` never runs `onClick`, including on a removable one whose
   tooltip splits the label off, where the label had run it. A span badge has no role or key handling to make a click
-  reachable; running `onClick` on every span badge was the alternative.
+  reachable; running `onClick` on every span badge was the alternative. Reversed the same day: a span badge runs
+  `onClick`, with or without `onRemove` (d5ea1cd109).
 
 ## Audit round sixty (2026-11-20): the component kit, part eight
 
