@@ -33,8 +33,48 @@ interface CaptureWindow {
   __forgeCapture?: { render(payload: CapturePayload): Promise<void> };
 }
 
-/** Whether a capture could start, without starting Chromium: Playwright loads and its Chromium is installed. */
-export async function captureAvailability(load: Load = loadPlaywright): Promise<{ available: true } | { unavailable: string }> {
+/** Playwright's browser registry, which names every executable it installs. */
+interface Registry {
+  findExecutable(name: string): { executablePath(): string | undefined } | undefined;
+}
+
+/** The modules that have held Playwright's registry, newest first: the bundle holds it a level deeper. */
+const REGISTRY_MODULES = ['playwright-core/lib/coreBundle', 'playwright-core/lib/server/registry/index'];
+
+const isRegistry = (value: unknown): value is Registry =>
+  typeof (value as Partial<Registry> | undefined)?.findExecutable === 'function';
+
+/**
+ * The executable `chromium.launch({ headless: true })` starts: Playwright's headless shell, which only its registry
+ * names, or the full browser's when no registry this knows can be read.
+ */
+export function headlessShellPath(playwright: Playwright): string {
+  try {
+    const fromPlaywright = createRequire(createRequire(import.meta.url).resolve('playwright'));
+    for (const id of REGISTRY_MODULES) {
+      let found: unknown;
+      try {
+        found = (fromPlaywright(id) as { registry?: unknown }).registry;
+      } catch {
+        continue;
+      }
+      const registry = isRegistry(found) ? found : (found as { registry?: unknown } | undefined)?.registry;
+      if (!isRegistry(registry)) continue;
+      const path = registry.findExecutable('chromium-headless-shell')?.executablePath();
+      if (path) return path;
+    }
+  } catch {
+    // No resolvable Playwright to ask: fall through to the full browser.
+  }
+  return playwright.chromium.executablePath();
+}
+
+/** Whether a capture could start, without starting Chromium: Playwright loads and the Chromium its headless launch
+ *  starts is installed. */
+export async function captureAvailability(
+  load: Load = loadPlaywright,
+  executableOf: (playwright: Playwright) => string = headlessShellPath,
+): Promise<{ available: true } | { unavailable: string }> {
   let playwright: Playwright;
   try {
     playwright = await load();
@@ -43,7 +83,7 @@ export async function captureAvailability(load: Load = loadPlaywright): Promise<
   }
   let executable: string;
   try {
-    executable = playwright.chromium.executablePath();
+    executable = executableOf(playwright);
   } catch (err) {
     return { unavailable: messageOf(err) };
   }

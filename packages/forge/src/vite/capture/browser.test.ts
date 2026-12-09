@@ -4,6 +4,7 @@ import {
   CAPTURE_CLOSED,
   type CaptureBrowser,
   captureAvailability,
+  headlessShellPath,
   IDLE_CLOSE_MS,
   INSTALL_CHROMIUM,
   INSTALL_PLAYWRIGHT,
@@ -173,9 +174,10 @@ afterEach(() => vi.useRealTimers());
 
 describe('captureAvailability', () => {
   const withExecutable = (path: string) => async () => ({ chromium: { executablePath: () => path } }) as never;
+  const fullBrowser = (playwright: { chromium: { executablePath(): string } }) => playwright.chromium.executablePath();
 
   it('says Pixels is available when Playwright loads and its Chromium is installed, launching nothing', async () => {
-    expect(await captureAvailability(withExecutable(process.execPath))).toEqual({ available: true });
+    expect(await captureAvailability(withExecutable(process.execPath), fullBrowser)).toEqual({ available: true });
   });
 
   it('asks for Playwright when it cannot be loaded', async () => {
@@ -185,7 +187,14 @@ describe('captureAvailability', () => {
   });
 
   it('asks for Chromium when Playwright has none installed', async () => {
-    expect(await captureAvailability(withExecutable('/no/such/chromium'))).toEqual({ unavailable: INSTALL_CHROMIUM });
+    expect(await captureAvailability(withExecutable('/no/such/chromium'), fullBrowser)).toEqual({ unavailable: INSTALL_CHROMIUM });
+  });
+
+  it('checks the headless shell a headless launch starts, not the full browser', async () => {
+    const { chromium } = await import('playwright');
+    const shell = headlessShellPath({ chromium } as never);
+    expect(shell).not.toBe(chromium.executablePath());
+    expect(shell).toMatch(/headless.shell/);
   });
 });
 
