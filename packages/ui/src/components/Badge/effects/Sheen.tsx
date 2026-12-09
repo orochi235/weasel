@@ -13,6 +13,8 @@ export interface BadgeSheenEffectParams {
 }
 
 const DEFAULTS: Required<BadgeSheenEffectParams> = { lightFrom: 'tl', intensity: 0.22 };
+/** The opacity the gradient keeps across the face's middle, never past its peak. */
+const MID_OPACITY = 0.04;
 
 // Gradient runs from the shadow corner (0%) to the lit corner (100%).
 const FACE_COORDS: Record<BadgeCorner, { x1: string; y1: string; x2: string; y2: string }> = {
@@ -29,6 +31,7 @@ const Sheen: EffectModule<BadgeSheenEffectParams> = {
     if (variant !== 'solid' && variant !== 'subtle') return null;
     const cfg = finiteParams({ ...DEFAULTS, ...params }, DEFAULTS);
     const peak = Math.max(0, Math.min(cfg.intensity, 1));
+    const mid = Math.min(MID_OPACITY, peak);
     const region = outlineRegion(sampler, 0);
     return (
       <>
@@ -38,8 +41,8 @@ const Sheen: EffectModule<BadgeSheenEffectParams> = {
           </clipPath>
           <linearGradient id={gradId} {...FACE_COORDS[lightCorner(cfg.lightFrom, 'sheen')]}>
             <stop offset="0%"   stopColor="black" stopOpacity={peak} />
-            <stop offset="45%"  stopColor="black" stopOpacity="0.04" />
-            <stop offset="58%"  stopColor="white" stopOpacity="0.04" />
+            <stop offset="45%"  stopColor="black" stopOpacity={mid} />
+            <stop offset="58%"  stopColor="white" stopOpacity={mid} />
             <stop offset="100%" stopColor="white" stopOpacity={peak} />
           </linearGradient>
         </defs>
