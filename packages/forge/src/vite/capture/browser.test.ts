@@ -4,6 +4,7 @@ import {
   CAPTURE_CLOSED,
   type CaptureBrowser,
   captureAvailability,
+  headlessShellPath,
   IDLE_CLOSE_MS,
   INSTALL_CHROMIUM,
   INSTALL_PLAYWRIGHT,
@@ -70,8 +71,9 @@ async function decide(handler: (route: FakeRoute) => unknown, url: string): Prom
 
 /** A stand-in for Playwright recording what forge asks of it. `hold` keeps each screenshot pending until released;
  *  the first `hang` renders never settle. */
-function fakePlaywright({ hold = false, hang = 0 } = {}) {
+function fakePlaywright({ hold = false, hang = 0, holdClose = false } = {}) {
   let hangs = hang;
+  const closing: (() => void)[] = [];
   const launches: { closed: boolean; disconnect(): void; contextsClosed: number[] }[] = [];
   const pagesClosed: number[] = [];
   const contexts: number[] = [];
@@ -82,7 +84,11 @@ function fakePlaywright({ hold = false, hang = 0 } = {}) {
   const routes: ((route: FakeRoute) => unknown)[] = [];
   const sockets: ((url: URL) => boolean)[] = [];
   const contextOptions: unknown[] = [];
+  const closeListeners: (() => void)[] = [];
   const page = {
+    on: (event: string, listener: () => void) => {
+      if (event === 'close') closeListeners.push(listener);
+    },
     route: async (_pattern: string, handler: (route: FakeRoute) => unknown) => {
       routes.push(handler);
     },
@@ -133,6 +139,7 @@ function fakePlaywright({ hold = false, hang = 0 } = {}) {
             };
           },
           close: async () => {
+            if (holdClose) await new Promise<void>((resolve) => closing.push(resolve));
             record.closed = true;
           },
         };
@@ -151,6 +158,13 @@ function fakePlaywright({ hold = false, hang = 0 } = {}) {
     pagesClosed,
     routes,
     sockets,
+    closePage: () => {
+      for (const listener of closeListeners) listener();
+    },
+    /** Lets every Chromium close held by `holdClose` finish. */
+    finishClosing: () => {
+      for (const resolve of closing.splice(0)) resolve();
+    },
   };
 }
 
@@ -164,9 +178,10 @@ afterEach(() => vi.useRealTimers());
 
 describe('captureAvailability', () => {
   const withExecutable = (path: string) => async () => ({ chromium: { executablePath: () => path } }) as never;
+  const fullBrowser = (playwright: { chromium: { executablePath(): string } }) => playwright.chromium.executablePath();
 
   it('says Pixels is available when Playwright loads and its Chromium is installed, launching nothing', async () => {
-    expect(await captureAvailability(withExecutable(process.execPath))).toEqual({ available: true });
+    expect(await captureAvailability(withExecutable(process.execPath), fullBrowser)).toEqual({ available: true });
   });
 
   it('asks for Playwright when it cannot be loaded', async () => {
@@ -176,7 +191,14 @@ describe('captureAvailability', () => {
   });
 
   it('asks for Chromium when Playwright has none installed', async () => {
-    expect(await captureAvailability(withExecutable('/no/such/chromium'))).toEqual({ unavailable: INSTALL_CHROMIUM });
+    expect(await captureAvailability(withExecutable('/no/such/chromium'), fullBrowser)).toEqual({ unavailable: INSTALL_CHROMIUM });
+  });
+
+  it('checks the headless shell a headless launch starts, not the full browser', async () => {
+    const { chromium } = await import('playwright');
+    const shell = headlessShellPath({ chromium } as never);
+    expect(shell).not.toBe(chromium.executablePath());
+    expect(shell).toMatch(/headless.shell/);
   });
 });
 
@@ -229,6 +251,32 @@ describe('launchCaptureBrowser', () => {
     expect(fake.launches).toHaveLength(2);
     expect(fake.launches[1]!.closed).toBe(false);
     await browser.close();
+    expect(fake.launches[1]!.closed).toBe(true);
+  });
+
+  it('starts no Chromium for a capture, nor finishes closing, until an idle Chromium has finished closing', async () => {
+    vi.useFakeTimers();
+    const fake = fakePlaywright({ holdClose: true });
+    const browser = await launched(fake.load);
+    await browser.capture('http://x/', payload);
+    await vi.advanceTimersByTimeAsync(IDLE_CLOSE_MS);
+    const next = browser.capture('http://x/', payload);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.launches).toHaveLength(1);
+    fake.finishClosing();
+    await next;
+    expect(fake.launches).toHaveLength(2);
+    expect(fake.launches[0]!.closed).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(IDLE_CLOSE_MS);
+    let shut = false;
+    const closing = browser.close().then(() => {
+      shut = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shut).toBe(false);
+    fake.finishClosing();
+    await closing;
     expect(fake.launches[1]!.closed).toBe(true);
   });
 
@@ -342,7 +390,7 @@ describe('launchCaptureBrowser', () => {
   });
 
   it.each(['http', 'https'])(
-    'follows an allowlisted redirect from Node, and aborts one leaving the allowed origins, under an %s dev server',
+    'hands an allowlisted redirect back to the browser, and aborts one leaving the allowed origins, under an %s dev server',
     async (protocol) => {
       const fake = fakePlaywright();
       const fetched: { url: string; redirect?: RequestRedirect }[] = [];
@@ -365,35 +413,50 @@ describe('launchCaptureBrowser', () => {
       expect(await decide(handler!, 'https://fonts.gstatic.com/leak')).toBe('abort');
       expect(fetched).toEqual([
         { url: 'https://fonts.gstatic.com/s/face.woff2', redirect: 'manual' },
-        { url: 'https://fonts.gstatic.com/s/v2/face.woff2', redirect: 'manual' },
         { url: 'https://fonts.gstatic.com/leak', redirect: 'manual' },
       ]);
       await browser.close();
     },
   );
 
-  it('drops credentials from a redirected request when the hop changes origin, as fetch does', async () => {
+  it('passes the cookies a redirect sets on to the browser, which sends them to its target', async () => {
     const fake = fakePlaywright();
-    const sent: [string, Record<string, string>][] = [];
-    const hops: Record<string, string> = {
-      'https://a.example/x': '/y',
-      'https://a.example/y': 'https://b.example/z',
-    };
-    const fetchImpl = (async (input: string, init?: RequestInit) => {
-      sent.push([input, { ...(init?.headers as Record<string, string>) }]);
-      const location = hops[input];
-      return location ? new Response(null, { status: 302, headers: { location } }) : new Response('ok');
+    const fetchImpl = (async () =>
+      new Response(null, {
+        status: 302,
+        headers: [
+          ['location', '/image.png'],
+          ['set-cookie', 'grant=1; Path=/'],
+        ],
+      })) as typeof fetch;
+    const browser = await launched(fake.load, fetchImpl);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://img.example']);
+    const [handler] = fake.routes;
+    const { fulfilled } = await route(handler!, 'https://img.example/start');
+    expect(fulfilled).toEqual({
+      status: 302,
+      headers: { location: 'https://img.example/image.png', 'set-cookie': 'grant=1; Path=/' },
+    });
+    await browser.close();
+  });
+
+  it('requests a redirect target once, when the browser follows the redirect, so a one-time URL still loads', async () => {
+    const fake = fakePlaywright();
+    const counts: Record<string, number> = {};
+    const fetchImpl = (async (input: string) => {
+      counts[input] = (counts[input] ?? 0) + 1;
+      return input.endsWith('/a')
+        ? new Response(null, { status: 302, headers: { location: '/b?token=once' } })
+        : new Response('png');
     }) as typeof fetch;
     const browser = await launched(fake.load, fetchImpl);
-    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://a.example', 'https://b.example']);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://cdn.example']);
     const [handler] = fake.routes;
-    const headers = { authorization: 'Bearer t', cookie: 'k=v', 'proxy-authorization': 'p', accept: 'font/woff2' };
-    expect((await route(handler!, 'https://a.example/x', 'GET', headers)).decision).toBe('fulfill');
-    expect(sent).toEqual([
-      ['https://a.example/x', headers],
-      ['https://a.example/y', headers],
-      ['https://b.example/z', { accept: 'font/woff2' }],
-    ]);
+    const first = await route(handler!, 'https://cdn.example/a');
+    const location = first.fulfilled?.headers.location;
+    expect(location).toBe('https://cdn.example/b?token=once');
+    expect((await route(handler!, location!)).fulfilled?.status).toBe(200);
+    expect(counts).toEqual({ 'https://cdn.example/a': 1, 'https://cdn.example/b?token=once': 1 });
     await browser.close();
   });
 
@@ -419,18 +482,21 @@ describe('launchCaptureBrowser', () => {
     await browser.close();
   });
 
-  it('aborts an allowlisted request that redirects without end', async () => {
+  it('ends an allowlisted fetch whose response never finishes once its page closes, and aborts its request', async () => {
     const fake = fakePlaywright();
-    let fetches = 0;
-    const fetchImpl = (async () => {
-      fetches++;
-      return new Response(null, { status: 302, headers: { location: `/hop${fetches}` } });
+    let signal: AbortSignal | undefined;
+    const fetchImpl = ((_input: string, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Promise<Response>((_, reject) => signal?.addEventListener('abort', () => reject(signal!.reason)));
     }) as typeof fetch;
     const browser = await launched(fake.load, fetchImpl);
-    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://fonts.gstatic.com']);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://img.example']);
     const [handler] = fake.routes;
-    expect(await decide(handler!, 'https://fonts.gstatic.com/loop')).toBe('abort');
-    expect(fetches).toBe(6);
+    const decided = route(handler!, 'https://img.example/slow.png');
+    expect(signal?.aborted).toBe(false);
+    fake.closePage();
+    expect(signal?.aborted).toBe(true);
+    expect((await decided).decision).toBe('abort');
     await browser.close();
   });
 

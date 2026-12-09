@@ -128,7 +128,11 @@
    },
    "fix": [
     "packages/forge/src/vite/moduleInfo.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "forge.vite.entries",
+    "id": "D38"
+   }
   },
   {
    "id": "D3",
@@ -147,6 +151,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.entries",
+    "id": "D39"
    }
   },
   {
@@ -173,7 +181,11 @@
    },
    "fix": [
     "packages/forge/src/vite/moduleInfo.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "forge.vite.entries",
+    "id": "D40"
+   }
   },
   {
    "id": "D5",
@@ -323,6 +335,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.entries",
+    "id": "D41"
    }
   },
   {
@@ -645,6 +661,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.entries",
+    "id": "D42"
    }
   },
   {
@@ -666,6 +686,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.entries",
+    "id": "D43"
    }
   },
   {
@@ -704,6 +728,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.entries",
+    "id": "D44"
    }
   },
   {
@@ -744,6 +772,344 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A server restart that reuses forge's plugin objects lets the old server's close tear down the new server's capture endpoint",
+   "where": "packages/forge/src/vite/plugin.ts:198 (forge, configureServer / closeServer)",
+   "severity": "medium",
+   "scenario": "a dev server built programmatically (`createServer({ plugins: [forge(...)] })`, or any inline config whose plugin objects survive `server.restart()`, e.g. on an `.env` change). vite's `restartServer` (node_modules/vite/dist/node/chunks/node.js:25206) creates the new server first, which runs `configureServer` and sets the shared `capture` to the new endpoint, then awaits `server._closeServer('restart')`, whose `closeServer` hook runs `capture?.close()` — on the new endpoint. The old endpoint is never closed and the live server's capture endpoint is shut down. It should close the endpoint the closing server opened (keep it per server, or only close when `capture` belongs to the server being closed).",
+   "size": "function",
+   "cause": "module-level state overwritten before the old server's teardown",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D3",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "packageNameOf's top bound is checked as a string prefix, so a sibling directory sharing the prefix counts as inside it",
+   "where": "packages/forge/src/vite/packageName.ts:6 (packageNameOf)",
+   "severity": "medium",
+   "scenario": "`dir.startsWith(top)` accepts a sibling directory sharing the prefix: with `top = '/repo/pkg'` and a file resolved to `/repo/pkg-old/src/x.ts` (history.ts resolves `top` + a path that can climb with `..`), the walk reads `/repo/pkg-old/package.json`, which is outside `top`, and names that package instead of returning null. Compare against `top` with a separator (`dir === top || dir.startsWith(top + sep)`).",
+   "size": "line",
+   "cause": "string prefix used as path containment",
+   "confidence": "sure",
+   "fix": [
+    "packages/forge/src/vite/packageName.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D6",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     7,
+     9,
+     11,
+     12,
+     13,
+     14,
+     15,
+     18,
+     19,
+     20,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Story files added outside the vite root are never indexed because only files that already exist are watched",
+   "where": "packages/forge/src/vite/plugin.ts:73 (watchSources)",
+   "severity": "low",
+   "scenario": "`stories: ['../../packages/*/src/**/*.stories.tsx']` from `apps/workshop`. `server.watcher.add([...files])` adds the story files present at startup, and chokidar reports only those paths. A new `Foo.stories.tsx` created in that tree outside the root never fires `add`, so `stories.update` never runs and the story stays out of the index until the server restarts. Watching the globs' base directories, or the globs themselves, would report new files.",
+   "size": "function",
+   "cause": "watches files, not globs",
+   "confidence": "likely",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D11",
+    "sightings": [
+     4,
+     10,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "closeServer is not a vite plugin hook, so the capture endpoint and its headless Chromium are never closed",
+   "where": "packages/forge/src/vite/plugin.ts:201 (forge, plugin object)",
+   "severity": "medium",
+   "scenario": "start a dev server, request a capture (launches Chromium through `serveCapture`), then `server.close()` or restart the server on a config edit. Vite's server close runs the plugin container's `buildEnd`/`closeBundle`, never a `closeServer` property, so `capture.close()` never runs: the browser and its contexts outlive the server. A restart leaks one per restart. Should close from `buildEnd`/`closeBundle` (as watchRecovery does with `buildEnd`) or from `server.httpServer`'s `close` event inside `configureServer`.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "line",
+   "cause": "nonexistent hook name",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D13",
+    "sightings": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "mayBeStory resolves an identifier inside a function against the file's top-level bindings, ignoring parameters and locals that shadow it",
+   "where": "packages/forge/src/vite/nativeExports.ts:118 (mayBeStory, Identifier case)",
+   "severity": "low",
+   "scenario": "`const s = { a: 1 }; const keep = (s) => s; export const Primary = keep(story(...));` — the call resolves `keep`, its body returns `s`, and `s` is looked up in `scope.bindings` (top level) → `{ a: 1 }` → an object with no spread → false. A real story export is judged not a story and dropped from the loader. Same with a `const` declared inside the function body that shares a top-level name. A name a function binds itself should read as unknown (true), as an unresolved name does.",
+   "size": "function",
+   "cause": "no scope tracking inside function bodies",
+   "confidence": "likely",
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D14",
+    "sightings": [
+     5,
+     10,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "propControls always appends an API export, even when the story has no component",
+   "where": "packages/forge/src/vite/propControls.ts:66 (storyExports)",
+   "severity": "low",
+   "scenario": "With `api` on and a story whose meta names no component (and no fallback), `read` is null and `table` is null. The code still appends `export const <API_EXPORT> = null;`, so `added.code` is never empty. Every story module is rewritten with `map: null`, and that drops the story's source map for a file with nothing to add. The early `if (!added.code) return undefined` can never fire while `api` is on.",
+   "size": "line",
+   "cause": "null table still emitted",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D22",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A rejected TypeScript reader promise is cached, so one failure disables prop controls and the API panel for the rest of the server's life",
+   "where": "packages/forge/src/vite/propControls.ts:107 (propControls transform)",
+   "severity": "low",
+   "scenario": "`reader ??= createPropReader(...)` stores the promise; if `createPropReader` throws past its `require` guard (e.g. `parseJsonConfigFileContent` or `createLanguageService` throwing on a broken `tsconfig.json`), the rejected promise stays in `reader` and every later story transform rejects with the same error, failing every story module, even after the tsconfig is fixed, until a config reload. It should fall back to null (and warn) rather than poisoning every transform.",
+   "fix": [
+    "packages/forge/src/vite/propControls.ts",
+    "packages/forge/src/vite/propTypes.ts"
+   ],
+   "size": "line",
+   "cause": "rejected promise memoized",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D25",
+    "sightings": [
+     10,
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A story served before TypeDoc's JSON exists never picks up its docs once the JSON is written",
+   "where": "packages/forge/src/vite/propControls.ts:73 (storyExports)",
+   "severity": "low",
+   "scenario": "dev server starts with no `dist/typedoc.json`; a story is transformed and `typedoc.file` is not added to its watch files (`docs` is null). Running `typedoc --json` afterward writes the file, but nothing in the module graph links it to the story, so the story is never re-transformed and its API panel keeps showing the types-only reading until some unrelated edit touches the story or its sources. The `typedoc` option's doc says every component is read from types alone only \"while there is no JSON\".",
+   "fix": [
+    "packages/forge/src/vite/propControls.ts",
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "function",
+   "cause": "watch link added only when the file already exists",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D27",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A bare `return;` makes returnsStory treat a function as one that may return a story",
+   "where": "packages/forge/src/vite/nativeExports.ts:68 (returnsStory)",
+   "severity": "low",
+   "scenario": "`function make(x) { if (!x) return; return { title: 'x' }; }` then `export const A = make(1)`: `returnsStory` hands `stmt.argument ?? undefined` to `mayBeStory`, whose `!node` branch answers true (\"cannot be read\"), so `make` reads as returning a story and `A` stays in the loader's set. A missing argument is perfectly readable: it returns `undefined`, never a story; it should answer false.",
+   "size": "line",
+   "cause": "absent return argument conflated with unreadable node",
+   "confidence": "sure",
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D30",
+    "sightings": [
+     15,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A user's own watchRecovery({ quietMs }) placed after forge() is silently inactive",
+   "where": "packages/forge/src/vite/plugin.ts:101 (companions)",
+   "severity": "low",
+   "scenario": "`plugins: [forge({ stories }), watchRecovery({ quietMs: 10_000 })]`. forge always adds its own default `watchRecovery()` first; `configResolved` makes only the first copy by name active, so the user's `quietMs` is dropped with no warning, and `ForgeOptions` has no way to configure or turn off forge's copy. Either the companion should defer to a copy already in `config.plugins`, or forge should take the options.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts",
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "function",
+   "cause": "first-copy-wins with forge always first",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D33",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Plain value exports in a native story file, such as -1, a + b, new Map() or undefined, are indexed as stories",
+   "where": "packages/forge/src/vite/nativeExports.ts:118 (mayBeStory)",
+   "severity": "low",
+   "scenario": "in a native file, `export const MIN = -1;` (UnaryExpression), `export const label = 'a' + 'b';` (BinaryExpression), or `export const none = undefined;` reach the `default`/`Identifier` branches: `UnaryExpression`/`BinaryExpression`/`NewExpression`/`TemplateLiteral`-free expressions are not in `LITERALS`, so `!isLiteralValue` says \"may be a story\", and the global `undefined` is read as an unresolved import (`foreign.value('undefined') ?? true`). indexFile.ts:158 keeps each, so the sidebar lists stories that are not ones. The doc comment says \"a value written out is not\". Likewise a bare `return;` in a helper (`mayBeStory(undefined)` → true). Globals (`isGlobal`) and operator expressions over literals should read as values.",
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts",
+    "packages/forge/src/vite/ast.ts"
+   ],
+   "size": "function",
+   "cause": "globals and operator expressions not treated as values",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D35",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A story passed through Object.defineProperty, defineProperties or setPrototypeOf, or a computed Object['freeze'] call, is not recognized as a story",
+   "where": "packages/forge/src/vite/nativeExports.ts:76 (PASS_THROUGH / objectCallSources), :120 (mayBeStory CallExpression)",
+   "severity": "medium",
+   "scenario": "`export const Primary = Object.defineProperty(story({...}), 'x', { value: 1 })` — these `Object` methods hand back their first argument just as `freeze` does, but they are not in `PASS_THROUGH`, so the call falls to the MemberExpression rule, whose callee object `Object` is a global, and `mayBeStory` answers false: the export is dropped from the index. The same happens for `Object['freeze'](story(...))`, since `objectCallSources` rejects a computed property. Should count as a story when the first argument may be one.",
+   "size": "line",
+   "cause": "incomplete pass-through list; computed member not read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D37",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "On Windows packageNameOf never matches a git-derived `top` written with `/` against `dirname` paths written with `\\`, so no package is found",
+   "where": "packages/forge/src/vite/packageName.ts:6 (packageNameOf)",
+   "severity": "low",
+   "scenario": "history.ts:128 calls `packageNameOf(resolve(top, path), top)` with `top` from `git rev-parse --show-toplevel`, which prints `C:/repo` on Windows. `resolve` gives `C:\\repo\\packages\\x\\src\\a.ts`, so `dirname(file).startsWith('C:/repo')` is false on the first test, the loop never runs, and every file is filed under package `null`; per-package release tags (`<name>@[0-9]*`) are never searched. It should compare normalized paths (or a `relative` that does not climb).",
+   "fix": [
+    "packages/forge/src/vite/packageName.ts"
+   ],
+   "size": "line",
+   "cause": "string prefix test across mixed separators",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D41",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "When top ends in a path separator, the climb never checks top's own directory, so a package.json at top is never found",
+   "where": "packages/forge/src/vite/packageName.ts:6 (packageNameOf)",
+   "severity": "low",
+   "scenario": "Take `top = '/repo/pkg'` and `file = '/repo/pkg-extra/src/a.ts'`. `'/repo/pkg-extra'.startsWith('/repo/pkg')` is true, so the function reads `/repo/pkg-extra/package.json` and returns that name. The doc says the manifest must be \"at or under `top`\". If `top` is instead written `'/repo/pkg/'`, `dirname` never produces a trailing slash, so `'/repo/pkg'.startsWith('/repo/pkg/')` is false: `top`'s own manifest is skipped and the function returns null. The comparison should be on path segments (`dir === top || dir.startsWith(top + sep)`, with `top` normalized).",
+   "size": "line",
+   "cause": "string prefix used as path containment",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part2",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D43",
+    "sightings": [
+     25
     ]
    }
   }
@@ -1037,5 +1403,17 @@
   ]
  },
  "lines": 1075,
- "firstArea": "forge.vite.part2_1"
+ "firstArea": "forge.vite.part2_1",
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": true
+  }
+ ],
+ "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
 }

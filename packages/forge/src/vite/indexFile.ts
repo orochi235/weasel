@@ -219,11 +219,7 @@ function foreignSpec(name: string, node: t.Node | undefined, from: boolean | und
 }
 
 /** Whether `stmt` re-exports another module's export as this one's default. */
-const reexportsDefault = (stmt: t.Statement): boolean =>
-  stmt.type === 'ExportNamedDeclaration' &&
-  !!stmt.source &&
-  stmt.exportKind !== 'type' &&
-  stmt.specifiers.some((s) => s.type === 'ExportSpecifier' && s.exportKind !== 'type' && exportedName(s.exported) === 'default');
+const reexportsDefault = (stmt: t.Statement): boolean => stmt.type === 'ExportNamedDeclaration' && !!stmt.source && isDefaultExport(stmt);
 
 /**
  * What the top-level declarator `d` binds `name` to, as the bindings read it: the declarator itself for a value

@@ -249,7 +249,7 @@ describe('capture endpoint', () => {
     expect(browser.close).toHaveBeenCalledTimes(1);
   });
 
-  it('launches no Chromium for a capture that arrives once the server is closing', async () => {
+  it('launches no Chromium for a capture that arrives once the server is closing, and reports itself unavailable', async () => {
     const browser = fakeBrowser();
     launch.mockResolvedValue(browser);
     await start();
@@ -258,6 +258,7 @@ describe('capture endpoint', () => {
     const late = await post({ ...payload, dpr: 2 });
     expect(late.status).toBe(503);
     expect(launch).toHaveBeenCalledTimes(1);
+    expect(await (await fetch(`${url}__forge/capture`)).json()).toEqual({ available: false, reason: 'the dev server is closing' });
   });
 
   it("lets a capture load the origins the shell config's capture.allowOrigins lists", async () => {
@@ -301,16 +302,17 @@ describe('capture cache', () => {
   let http: Server | null = null;
   afterEach(() => void http?.close());
 
-  /** Serves the endpoint alone, with `allowed` as its origins, and answers a POST of a payload by the PNG's last byte. */
-  const serve = async (allowed: () => readonly string[]) => {
+  /** Serves the endpoint alone, with `allowed` as its origins, on `listen`, and answers a POST of a payload, sent to
+   *  `host`, by the PNG's last byte. */
+  const serve = async (allowed: () => readonly string[], listen = '127.0.0.1') => {
     let handler: ((req: IncomingMessage, res: unknown, next: () => void) => void) | null = null;
     const vite = { middlewares: { use: (fn: typeof handler) => (handler = fn) }, config: { server: {} }, resolvedUrls: null };
     serveCapture(vite as never, '/', allowed);
     http = createHttpServer((req, res) => handler!(req, res, () => ((res.statusCode = 404), res.end())));
-    await new Promise<void>((done) => http!.listen(0, '127.0.0.1', done));
+    await new Promise<void>((done) => http!.listen(0, listen, done));
     const { port } = http.address() as AddressInfo;
-    return async (body: unknown) => {
-      const res = await fetch(`http://127.0.0.1:${port}/__forge/capture`, {
+    return async (body: unknown, host = '127.0.0.1') => {
+      const res = await fetch(`http://${host}:${port}/__forge/capture`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -340,10 +342,17 @@ describe('capture cache', () => {
     allowed = [];
     expect(await post(payload)).toBe(2);
   });
+
+  it("captures a payload again for a request on another of the server's addresses, which the page renders at", async () => {
+    const post = await serve(() => [], '::');
+    expect(await post(payload, '127.0.0.1')).toBe(1);
+    expect(await post(payload, '[::1]')).toBe(2);
+    expect(await post(payload, '127.0.0.1')).toBe(1);
+  });
 });
 
 describe('ownOrigin', () => {
-  const server = { resolvedUrls: null } as unknown as ViteDevServer;
+  const server = { resolvedUrls: null, config: { server: {}, preview: {} } } as unknown as ViteDevServer;
   const reqOn = (localPort: number, localAddress = '127.0.0.1') => ({ socket: { localAddress, localPort } }) as unknown as IncomingMessage;
 
   it("takes a page served on its protocol's default port, whose Origin names no port", () => {
@@ -351,6 +360,20 @@ describe('ownOrigin', () => {
     expect(ownOrigin('http://localhost', reqOn(80), 'http', server)).toBe(true);
     expect(ownOrigin('https://localhost', reqOn(443), 'https', server)).toBe(true);
     expect(ownOrigin('http://localhost', reqOn(8080), 'http', server)).toBe(false);
+  });
+
+  it('takes a page at any name the host check accepts for this server, on its port, and no other', () => {
+    const named = {
+      resolvedUrls: null,
+      config: { server: { allowedHosts: ['dev.test'], origin: 'https://proxy.example' }, preview: {} },
+    } as unknown as ViteDevServer;
+    expect(ownOrigin('http://app.localhost:5173', reqOn(5173), 'http', named)).toBe(true);
+    expect(ownOrigin('http://dev.test:5173', reqOn(5173), 'http', named)).toBe(true);
+    expect(ownOrigin('http://proxy.example:5173', reqOn(5173), 'http', named)).toBe(true);
+    expect(ownOrigin('https://proxy.example', reqOn(5173), 'http', named)).toBe(true);
+    expect(ownOrigin('http://dev.test:8080', reqOn(5173), 'http', named)).toBe(false);
+    expect(ownOrigin('http://evil.test:5173', reqOn(5173), 'http', named)).toBe(false);
+    expect(ownOrigin('http://203.0.113.5:5173', reqOn(5173), 'http', named)).toBe(false);
   });
 });
 

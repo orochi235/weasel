@@ -52,4 +52,14 @@ describe('forge build pages', () => {
     hoistPages(bundle, (file) => emitted.push(file));
     expect(emitted[0]?.source).toBe('<link rel="stylesheet" href="./assets/a.css"><script type="module" src="./assets/a.js"></script>');
   });
+
+  it('rewrites the relative urls a plugin added in single quotes, unquoted, or in a srcset', () => {
+    const source = `<img src='../../assets/a.png' srcset="../../assets/a.png 1x, ../../assets/b.png 2x"><video poster=../../assets/p.png></video><p title="../../x">`;
+    const bundle = { 'node_modules/.forge/index.html': { type: 'asset', source } };
+    const emitted: { source: unknown }[] = [];
+    hoistPages(bundle, (file) => emitted.push(file));
+    expect(emitted[0]?.source).toBe(
+      `<img src='./assets/a.png' srcset="./assets/a.png 1x, ./assets/b.png 2x"><video poster=./assets/p.png></video><p title="../../x">`,
+    );
+  });
 });
