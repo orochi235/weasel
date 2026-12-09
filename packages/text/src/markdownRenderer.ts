@@ -4,6 +4,7 @@
  * included, where the layout put it.
  */
 import { cssFamilyName, faceMetricsFor, type FaceMetrics } from '@weasel-js/font';
+import { fillHasInk, paintChipColor } from '@weasel-js/paint';
 import { markdownToRuns, type StyledRun } from './runs';
 import { fontString } from './textStyle';
 import { graphemeEnds, trackedEnd } from './measure/graphemes';
@@ -150,14 +151,25 @@ function readsRtl(ctx: CanvasRenderingContext2D): boolean {
   return m.actualBoundingBoxLeft > m.actualBoundingBoxRight;
 }
 
+/** What a run's glyphs and rules are filled with: `color`, the all-runs override, where set; else
+ *  the run's own fill as one color; else the Markdown default. `null` for a run whose fill paints
+ *  nothing, which draws no glyph interiors and no rules. */
+function fillStyleOf(run: CanvasPositionedRun, color: string | undefined): string | null {
+  if (color !== undefined) return color;
+  const fallback = run.italic && !run.bold ? 'rgba(255, 255, 255, 0.7)' : '#FFFFFF';
+  if (run.fill === undefined) return fallback;
+  return fillHasInk(run.fill) ? paintChipColor(run.fill.paint) ?? fallback : null;
+}
+
 /**
  * Build a fill+stroke `TextRenderer` pair, laying the text out once.
  *
  * `text` is markdown, read by `markdownToRuns`, or runs already styled. The
  * block, and each line within it, is placed by the context's `textAlign`,
  * and each run by its `textBaseline`. Its `direction` is the base direction a
- * registered bidi engine orders each line by, `'inherit'` read as `'auto'`. The fill pass also paints underline, strikethrough and
- * overline in their run's fill, placed by the same metrics as the GL tier;
+ * registered bidi engine orders each line by, `'inherit'` read as `'auto'`. The fill pass paints each run in
+ * `fontOpts.color` where set, else its own fill, and with it underline, strikethrough and
+ * overline, placed by the same metrics as the GL tier;
  * the stroke pass paints no rules, as on the GL tier.
  */
 export function createMarkdownRenderer(
@@ -226,14 +238,13 @@ export function createMarkdownRenderer(
     };
 
     walk(_ctx, x, y, (run, rx, ry, line) => {
-      const fill = fontOpts.color
-        ?? (run.italic && !run.bold ? 'rgba(255, 255, 255, 0.7)' : '#FFFFFF');
-      _ctx.fillStyle = fill;
-      if (drawsGlyphs(run)) {
-        paintTracked(_ctx, run, rx, ry, (t, tx, ty) => _ctx.fillText(t, tx, ty));
+      const fill = fillStyleOf(run, fontOpts.color);
+      if (fill !== null) {
+        _ctx.fillStyle = fill;
+        if (drawsGlyphs(run)) paintTracked(_ctx, run, rx, ry, (t, tx, ty) => _ctx.fillText(t, tx, ty));
       }
 
-      if (!(run.underline || run.strikethrough || run.overline)) {
+      if (fill === null || !(run.underline || run.strikethrough || run.overline)) {
         flush();
         return;
       }

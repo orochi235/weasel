@@ -60,6 +60,22 @@ describe('createMarkdownRenderer tabs', () => {
   });
 });
 
+describe('createMarkdownRenderer fills', () => {
+  it('paints a run and its rules in its own fill, and nothing inside a run whose fill is null', () => {
+    const { ctx, raw } = recordingCtx();
+    const fills: string[] = [];
+    raw.fillText = (text: string) => { fills.push(`${text} ${raw.fillStyle}`); };
+    raw.fillRect = () => { fills.push(`rule ${raw.fillStyle}`); };
+    const r = createMarkdownRenderer(ctx, [
+      { text: 'a', fill: { paint: { kind: 'solid', color: '#ff0000' } }, underline: true },
+      { text: 'b', fill: null, underline: true },
+      { text: 'c' },
+    ], 10);
+    r.renderer(ctx, '', 0, 0);
+    expect(fills).toEqual(['a #ff0000', 'rule #ff0000', 'c #FFFFFF']);
+  });
+});
+
 describe('createMarkdownRenderer alignment', () => {
   it('anchors start and end alignment by the direction an inherit context resolves to', () => {
     const { ctx, raw, draws } = recordingCtx();
