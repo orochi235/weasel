@@ -132,6 +132,21 @@ describe('StatusRegion', () => {
     expect(kids).toEqual(['S', 'Z', 'N', '|', 'F']);
   });
 
+  it('leaves no cell, separator or spacer for a readout whose render draws nothing', () => {
+    const { container } = renderWithIcons(
+      <StatusRegion
+        contributions={[
+          { id: 'zoom', region: 'status', item: { text: 'Z' } },
+          { id: 'sel', region: 'status', render: () => null },
+          { id: 'none', region: 'status', end: true, render: () => null },
+        ]}
+        ctx={ctx}
+      />,
+    );
+    const bar = container.querySelector('footer') as HTMLElement;
+    expect([...bar.children].map((el) => el.textContent)).toEqual(['Z']);
+  });
+
   it('keeps a readout title as its hover text', () => {
     renderWithIcons(
       <StatusRegion
