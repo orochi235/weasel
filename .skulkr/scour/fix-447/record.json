@@ -1,0 +1,84 @@
+{
+ "run": 447,
+ "area": "core.core.scene.history",
+ "commit": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:51:05.566Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/historyFacade.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/inheritedPaint.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "not fixed",
+     "line": "[D18] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 12,
+   "branch": "scour444-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2942,
+     "total": 2942
+    },
+    "gui": true,
+    "tip": "463f543009a3b880034fcbc7dd03999d2ae21ccd"
+   },
+   "repairs": 0,
+   "costUsd": 0.9522125777777778,
+   "minutes": 19.178183333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 444,
+   "area": "core.core.scene.recording"
+  },
+  {
+   "run": 445,
+   "area": "core.core.scene.nodes"
+  },
+  {
+   "run": 446,
+   "area": "core.core.scene.poses"
+  },
+  {
+   "run": 447,
+   "area": "core.core.scene.history"
+  }
+ ]
+}
