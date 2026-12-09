@@ -508,6 +508,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] labkit: more `useSyncExternalStore` calls with no server snapshot** (2026-12-09). Guided fix 500
+  gave `labkit/chrome`'s theirs; still without one: `lab/LabZoom.tsx` (three calls), `lab/presentationMessages.ts`,
+  `surface/useSurfaceTile.ts`.
+- **(P3) [agent] labkit: `ToolbarRegion`'s roving through `Bar` can take over buttons inside a rendered control**
+  (2026-12-09). `Bar` in ui has no prop to choose which buttons rove; the fix adds one (found beside guided fix 500).
 - **(P3) [agent] routing: settings menus sort an actions leaf's rows with a sort of their own** (2026-12-08).
   `groupItems` in `packages/routing/src/menus/resolveMenu.ts` puts the keys an actions leaf's `order` names first, the
   same ordering `resolveOrder` in `packages/prefs/src/order.ts` owns (the preferences renderer calls it with `'end'`);
