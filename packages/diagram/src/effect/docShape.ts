@@ -34,7 +34,7 @@ const boolean: Check = (v, path) => { if (typeof v !== 'boolean') fail(path, 'is
 const optional = (check: Check): Check => (v, path) => { if (v !== undefined) check(v, path); };
 const listOf = (check: Check): Check => (v, path) => {
   if (!Array.isArray(v)) fail(path, 'is not a list');
-  v.forEach((item, i) => check(item, `${path}[${i}]`));
+  v.forEach((item, i) => { check(item, `${path}[${i}]`); });
 };
 const recordOf = (check: Check): Check => (v, path) => {
   for (const [key, item] of Object.entries(object(v, path))) check(item, `${path}.${key}`);

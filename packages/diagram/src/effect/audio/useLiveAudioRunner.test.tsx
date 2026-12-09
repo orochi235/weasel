@@ -35,6 +35,15 @@ const fakeEngine = () => {
   return { context: createFakeAudioContext(), unlock: async () => {}, graph: () => graph } as never as AudioEngine;
 };
 
+const FILE_TYPE = AUDIO_STAGE_TYPES.find((t) => t.type === 'audio.file')!;
+const FILE_ONLY: EffectPipeline = { stages: [{ id: 'file', title: 'file', type: FILE_TYPE.type, outputs: FILE_TYPE.outputs }], wires: [] };
+
+/** The error a lone file stage's run holds, from a runner on a fake engine. */
+function FileErrors() {
+  const { run } = useLiveAudioRunner({ engine: fakeEngine(), pipeline: FILE_ONLY, previews: 'off' });
+  return <p>{run?.stages.file?.error}</p>;
+}
+
 /** A frame clock the test advances by hand. */
 function fakeFrames() {
   let queued: FrameRequestCallback | null = null;
@@ -216,13 +225,7 @@ describe('useFollowAudioRunner', () => {
   });
 
   it('server-renders the plan\'s errors before a runner mounts', () => {
-    const FILE = AUDIO_STAGE_TYPES.find((t) => t.type === 'audio.file')!;
-    const pipeline: EffectPipeline = { stages: [{ id: 'file', title: 'file', type: FILE.type, outputs: FILE.outputs }], wires: [] };
-    function Errors() {
-      const { run } = useLiveAudioRunner({ engine: fakeEngine(), pipeline, previews: 'off' });
-      return <p>{run?.stages.file?.error}</p>;
-    }
-    expect(renderToString(<Errors />)).toContain('no source audio');
+    expect(renderToString(<FileErrors />)).toContain('no source audio');
   });
 
   it('hands the runner no sources once they go back to undefined', () => {
