@@ -51,8 +51,9 @@ export function planLayerSample(args: LayerSampleArgs): LayerSamplePlan | null {
   const { layers, data, view, dims, point } = args;
   if (!(point.x >= 0 && point.y >= 0 && point.x < dims.width && point.y < dims.height)) return null;
   const half = Math.floor(SPAN / 2);
-  const ox = Math.floor(point.x * dims.dpr) - half;
-  const oy = Math.floor(point.y * dims.dpr) - half;
+  // The backing store is the CSS size rounded, so a point in the last CSS pixel can floor one column past it.
+  const ox = Math.min(Math.floor(point.x * dims.dpr), Math.round(dims.width * dims.dpr) - 1) - half;
+  const oy = Math.min(Math.floor(point.y * dims.dpr), Math.round(dims.height * dims.dpr) - 1) - half;
   const screen = mat3.scaled(mat3.translated(mat3.identity(), -ox, -oy), dims.dpr, dims.dpr);
   const children: DrawCommand[] = [];
   for (const layer of layers) {
