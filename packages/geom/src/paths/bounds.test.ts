@@ -92,4 +92,8 @@ describe('boundsOfPath and moves', () => {
   it('gives a move-only path no drawn bounds', () => {
     expect(drawnBoundsOf(new PathBuilder().moveTo(5, 5).build())).toBeNull();
   });
+
+  it('bounds a move closed at once as the dot it strokes', () => {
+    expect(drawnBoundsOf(new PathBuilder().moveTo(5, 5).close().build())).toEqual({ kind: 'rect', x: 5, y: 5, width: 0, height: 0 });
+  });
 });
