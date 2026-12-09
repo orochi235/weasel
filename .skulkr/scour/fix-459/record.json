@@ -1,0 +1,67 @@
+{
+ "run": 459,
+ "area": "core.core.scene.pathEffects",
+ "commit": "90abbca2113793e6201de34f865c648c6b07046e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:31:24.190Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "90abbca2113793e6201de34f865c648c6b07046e",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/notifier.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 5e4004f965 (guided)",
+     "sha": "5e4004f965"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour458-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5833,
+     "total": 5833
+    },
+    "gui": true,
+    "tip": "9743669a2dffc4e878a218b1657ba5832c328be1"
+   },
+   "repairs": 0,
+   "costUsd": 0.5360921384615385,
+   "minutes": 18.865316666666665,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 458,
+   "area": "core.core.scene_1"
+  },
+  {
+   "run": 459,
+   "area": "core.core.scene.pathEffects"
+  },
+  {
+   "run": 460,
+   "area": "core.core.scene.tree"
+  }
+ ]
+}
