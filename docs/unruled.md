@@ -5253,3 +5253,9 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): a straight `Slider`'s below-thumb readouts take no presses, as its curved ones already
   did, so a press inside the track's slop over a readout reaches the track. A control drawn by `renderReadout` there
   no longer takes clicks; leaving readouts pressable and moving them past the slop was the alternative.
+
+## Audit scour fix 436 (2026-12-09): editor.shell
+
+- 2026-12-09 (the fixer's call): `openSessionRecords` resolves `undefined`, leaving the session where it was, when a
+  newer session in `fallback` fails to move in, so the app opens that newer one from `fallback` rather than the older
+  one `storage` still holds. Opening the older one with a warning was the alternative.
