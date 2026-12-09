@@ -121,7 +121,7 @@ function compositeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState): 
     : { x: 0, y: 0, width: ctx.width, height: ctx.height };
   const reason = `composite ${compositeName(composite)}`;
   const placed: DrawState = { transform: state.transform, alpha: 1, colorMatrix: null };
-  return drawRaster(ctx, pageThrough(ctx.trail), box, placed, reason, reason, true);
+  return drawRaster(ctx, pageThrough(ctx.trail, ctx.dropped), box, placed, reason, reason, true);
 }
 
 /**

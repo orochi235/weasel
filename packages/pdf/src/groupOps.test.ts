@@ -187,6 +187,16 @@ describe('writeGroup', () => {
     expect(content.match(/0 1 0 rg/g)).toHaveLength(2);
   });
 
+  it('leaves a command the stream dropped out of a composite\'s backdrop', async () => {
+    const rasterize = vi.fn(async () => pixels());
+    const rejected: DrawCommand = { ...red, stroke: { paint: { color: '#000' }, width: 1, miterLimit: Infinity } };
+    const under: DrawCommand = { kind: 'group', composite: 'destination-over', children: [red] };
+    const { skipped } = await render([rejected, { kind: 'group', children: [rejected, under] }], { rasterize });
+    expect(skipped.map((s) => s.detail)).toEqual(['path has a non-finite coordinate', 'path has a non-finite coordinate']);
+    const [cmds] = rasterize.mock.calls[0] as unknown as [DrawCommand[]];
+    expect(cmds).toEqual([{ kind: 'group', children: [under] }]);
+  });
+
   it('rasterizes a composite that clears what its group leaves empty over the whole page', async () => {
     const rasterize = vi.fn(async () => pixels());
     await render([red, { kind: 'group', composite: 'source-in', children: [red] }], { rasterize });
