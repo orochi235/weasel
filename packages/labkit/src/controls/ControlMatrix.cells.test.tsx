@@ -195,9 +195,12 @@ describe('<ControlMatrix> cells', () => {
     );
     matrix(schema, [{ key: 'shade' }], { a: { shade: 'flat' }, b: { shade: 'soft' } });
     fireEvent.click(screen.getByRole('button', { name: 'Beta Shading' }));
-    expect(screen.getByRole('dialog', { name: 'Beta Shading' })).toBeInTheDocument();
-    // The help's text is portaled to the body, hidden, for the field's description to point at.
-    expect(screen.getByText('How the shape is lit.')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Beta Shading' });
+    // Each help's text is portaled to the body, hidden: the row label's, and now the popover field's.
+    const described = screen
+      .getAllByText('How the shape is lit.')
+      .map((help) => dialog.querySelector(`[aria-describedby~="${help.id}"]`));
+    expect(described.some((el) => el !== null)).toBe(true);
   });
 
   it('shows a boolean or color row through its summary, opening the popover', () => {
