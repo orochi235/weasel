@@ -113,6 +113,12 @@ export interface PendingIngestItem {
   readonly mime: string;
 }
 
+/** A file's MIME as the browser names it, or `''` for one it does not name yet. */
+function namedMime(type: string | undefined): string {
+  const mime = type ? normalizeMime(type) : '';
+  return mime === 'application/x-moz-file' ? '' : mime;
+}
+
 /**
  * What a drag still in flight says it carries: one item per flavor, kind and
  * MIME only. A browser withholds contents until the drop, so nothing may read
@@ -120,14 +126,16 @@ export interface PendingIngestItem {
  * to preview what the drop would make. Each is typed `IngestItem` so a drop
  * spec can be asked about it; {@link pendingKindOf} tells them apart.
  * A file the browser does not name yet (Firefox reports
- * `application/x-moz-file`, others only a `Files` type) is `UNKNOWN_MIME`.
+ * `application/x-moz-file`, others only a `Files` type) is `UNKNOWN_MIME`
+ * while the drag is protected, and its file's own type once the drop makes it readable.
  */
 export function itemTypesFromDataTransfer(dt: DataTransfer): readonly IngestItem[] {
   const pending: PendingIngestItem[] = [];
   for (const item of Array.from(dt.items ?? [])) {
     if (item.kind === 'file') {
-      const mime = item.type ? normalizeMime(item.type) : '';
-      pending.push({ pending: 'file', mime: mime && mime !== 'application/x-moz-file' ? mime : UNKNOWN_MIME });
+      // At the drop the file is readable, and its own type is what the dispatch after it sees.
+      const mime = namedMime(item.type) || namedMime(item.getAsFile()?.type);
+      pending.push({ pending: 'file', mime: mime || UNKNOWN_MIME });
     } else if (item.kind === 'string') {
       const mime = normalizeMime(item.type);
       if (keepsString(mime)) pending.push({ pending: 'string', mime });
