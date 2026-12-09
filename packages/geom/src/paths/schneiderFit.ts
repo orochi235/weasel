@@ -116,7 +116,8 @@ interface CubicFit {
  * The single cubic from the first sample to the last that best fits the
  * samples between, with its control points held to the given unit tangents:
  * `tStart` leaving the first sample, `tEnd` leaving the last one backward.
- * Only the two handle lengths are solved for.
+ * Only the two handle lengths are solved for; a zero tangent holds its
+ * control on its end.
  *
  * `params` is the curve parameter each sample starts at, chord length when
  * omitted; `passes` is how many times those are refined and the lengths

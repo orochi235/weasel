@@ -42,6 +42,18 @@ describe('fitCubicThroughDeletion', () => {
     }
   });
 
+  it('gives back the original cubic when a handle sat on its end', () => {
+    const p0 = { x: 0, y: 0 }, p1 = { x: 0, y: 0 }, p2 = { x: 0, y: 10 }, p3 = { x: 10, y: 10 };
+    const { left, right } = splitCubicPoints(p0, p1, p2, p3, 0.5);
+    const { c1, c2 } = fitCubicThroughDeletion(
+      { ...p0, outHandle: left[1] },
+      { ...left[3], inHandle: left[2], outHandle: right[1] },
+      { ...p3, inHandle: right[2] },
+    );
+    expect(Math.hypot(c1.x - p1.x, c1.y - p1.y)).toBeLessThan(1e-9);
+    expect(Math.hypot(c2.x - p2.x, c2.y - p2.y)).toBeLessThan(1e-6);
+  });
+
   it('keeps a half circle round when its middle anchor goes', () => {
     // Two quarter arcs of a radius-100 circle, from (100, 0) through (0, 100) to (-100, 0).
     const k = 100 * 0.5523;
