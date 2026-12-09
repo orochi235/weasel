@@ -11,8 +11,6 @@ import { anchorParamsBetween } from './anchorParams';
 import type { Polyline } from './polyline';
 import { lerp } from '../scalar';
 
-const EPS = 1e-9;
-
 interface Sample {
   x: number; y: number;
   a: number; b: number; t: number;
@@ -35,7 +33,7 @@ function sampleAt(
   while (i < n - 1 && (vertexFollows ? cum[i] <= dist : cum[i] < dist)) i++;
   const segStart = cum[i - 1];
   const segLen = cum[i] - segStart;
-  const f = segLen > EPS ? (dist - segStart) / segLen : 0;
+  const f = segLen > 0 ? (dist - segStart) / segLen : 0;
 
   const px = pl.points[(i - 1) * 2], py = pl.points[(i - 1) * 2 + 1];
   const qx = pl.points[i * 2], qy = pl.points[i * 2 + 1];
@@ -101,7 +99,7 @@ export function trimPolyline(
   const total = cum[n - 1];
   const cutA = from;
   const cutB = total - to;
-  if (cutB - cutA <= EPS) return null;
+  if (cutB - cutA <= ROUNDING * total) return null;
 
   // An end not cut keeps every point to it, a last chord too short to sample along included.
   const head = from > 0 ? sampleAt(pl, cum, A, B, T, W, O, cutA, true) : { ...vertexSample(pl, A, B, T, W, O, 0), next: 0 };
