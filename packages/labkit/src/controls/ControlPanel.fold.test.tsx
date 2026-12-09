@@ -45,6 +45,23 @@ describe('<ControlPanel> folding the whole panel', () => {
     );
   });
 
+  it('folds a panel whose remembered folds hold the root key, with no collapsible', () => {
+    render(
+      <ControlPanel
+        title="Layout"
+        schema={schema}
+        config={{ gap: 12 }}
+        setConfig={() => {}}
+        collapsed={{ '': true }}
+        onCollapse={() => {}}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Layout' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
   it('draws no panel twisty unless asked, whatever the sections do', () => {
     render(
       <ControlPanel
@@ -116,5 +133,29 @@ describe('<ControlPanel> fold keys', () => {
       'aria-expanded',
       'true',
     );
+  });
+
+  it('folds a root section apart from a group of the same name', () => {
+    const both = resolveConfigSchema(
+      f.schema({
+        grid: f.group({ size: f.number(4) }).label('Grid'),
+        snap: f.boolean(false).section('grid'),
+      }),
+      [],
+    );
+    const onCollapse = vi.fn();
+    render(
+      <ControlPanel
+        schema={both}
+        config={{ grid: { size: 4 }, snap: false }}
+        setConfig={() => {}}
+        collapsed={{ grid: true }}
+        onCollapse={onCollapse}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'grid' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'grid' }));
+    expect(onCollapse).toHaveBeenCalledWith('#grid', true);
   });
 });

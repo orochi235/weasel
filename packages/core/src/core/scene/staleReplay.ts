@@ -8,6 +8,7 @@
  * inverse of a skipped op is skipped too, so undo then redo changes nothing.
  */
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
+import type { DependentsIndex } from './dependents';
 import type { RemoveSnapshot } from './kitOps';
 import { NODE_FLAG_KINDS } from './nodeFlags';
 import { hasChildren } from './treeShape';
@@ -34,6 +35,7 @@ export interface StaleReplay {
 export function createStaleReplay<TData, TLayer extends string, TPose>(
   nodes: ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>,
   layers: ReadonlyMap<TLayer, number>,
+  dependents: Pick<DependentsIndex, 'dependentsOf'>,
 ): StaleReplay {
   let replaying = 0;
   /** Kit payloads whose last replay was skipped, by the direction it ran in. */
@@ -58,6 +60,12 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
     }
     return false;
   };
+  /** Whether a live node besides those in `ahead` names `id` in its `dependsOn`: taking `id` out would leave it
+   *  pointing at none, where the ones in `ahead` named it before it was there. */
+  const newlyDependedOn = (id: NodeId, ahead: readonly NodeId[] | undefined): boolean => {
+    for (const d of dependents.dependentsOf(id)) if (nodes.has(d) && !(ahead?.includes(d) ?? false)) return true;
+    return false;
+  };
   /** Whether placing `layer` at `index` keeps every child on a layer no lower than its parent's. */
   const keepsChildrenAbove = (layer: TLayer, index: number): boolean => {
     const order = [...layers.keys()].sort((a, b) => layers.get(a)! - layers.get(b)!).filter((l) => l !== layer);
@@ -77,8 +85,9 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
   function stale(kind: string, payload: unknown, forward: boolean): boolean {
     switch (kind) {
       case 'kit:add': {
-        const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer };
-        return forward ? nodes.has(p.id) || !layers.has(p.layer) || !fits(p.id, p.layer, p.parent) : !nodes.has(p.id) || !childless(p.id);
+        const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; dependedBy?: readonly NodeId[] };
+        if (forward) return nodes.has(p.id) || !layers.has(p.layer) || !fits(p.id, p.layer, p.parent);
+        return !nodes.has(p.id) || !childless(p.id) || newlyDependedOn(p.id, p.dependedBy);
       }
       case 'kit:remove': {
         const p = payload as RemoveSnapshot<TData, TLayer, TPose>;

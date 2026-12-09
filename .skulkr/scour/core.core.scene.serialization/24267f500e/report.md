@@ -1,11 +1,11 @@
-# core.core.scene.part3_2: saturation
+# core.core.scene.serialization: saturation
 
-Repeated blind reviews of the area `core.core.scene.part3_2` (12 files, 1219 lines) at the frozen commit
+Repeated blind reviews of the area `core.core.scene.serialization` (12 files, 1219 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.74, or 40 occasions have run.
-Stopped: D8 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $2.33. `skulkr scour report core.core.scene.part3_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.47. `skulkr scour report core.core.scene.serialization` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | claude |        2 |   1 |       10 |   5 |   2 |       15.7 |    5.7 |    23.1% | $1.08 |    $0.99 |     5.4 |
 |  12 | claude |        2 |   0 |       10 |   5 |   1 |       14.6 |    4.6 |    21.9% | $1.48 |    $1.14 |     3.8 |
 |  13 | claude |        1 |   0 |       10 |   5 |   1 |       14.6 |    4.6 |    21.0% | $1.02 |    $1.24 |     2.9 |
+|  14 | codex  |        3 |   1 |       11 |   6 |   1 |       18.0 |    7.0 |    22.5% | $0.02 |    $1.13 |     0.2 |
+|  15 | codex  |        9 |   7 |       18 |  11 |   3 |       36.8 |   18.8 |    30.3% | $0.43 |    $0.71 |     2.5 |
+|  16 | codex  |        9 |   2 |       20 |   7 |   8 |       22.9 |    2.9 |    13.8% | $0.43 |    $0.66 |     2.8 |
+|  17 | codex  |        9 |   2 |       22 |   8 |   4 |       29.5 |    7.5 |    14.2% | $0.42 |    $0.62 |     2.8 |
+|  18 | codex  |       10 |   3 |       25 |   9 |   4 |       34.6 |    9.6 |    13.6% | $0.43 |    $0.56 |     2.5 |
 
 ## Estimates
 
@@ -36,10 +41,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        0 |          – |      – |        – |       – |
-| claude         | Chao2     |         5 |        4 |        4.4 |    0.4 |    20.0% |       – |
-| all sources    | Chao2     |        14 |       12 |       13.0 |    9.8 |    27.4% |       – |
-| codex × claude | Chapman   |         – |       10 |       10.0 |    0.0 |        – |       0 |
+| codex          | Chao2     |         5 |       18 |       24.5 |    6.5 |    14.4% |       – |
+| all sources    | Chao2     |        19 |       27 |       18.0 |   24.3 |    47.3% |       – |
+| codex × claude | Chapman   |         – |       25 |       51.3 |   26.3 |        – |       3 |
 
 ## Defects
 
@@ -52,10 +56,25 @@ Each source's column counts the occasions that found the defect.
 | D3  | noteOp reads a layer op's `id`, but layer ops carry `layer`, so every layer op resets the touched-ids journal                                                                                        | packages/core/src/core/scene/sceneTouches.ts:100 (noteOp, default branch)              |     2 |     0 |      2 | low      |
 | D4  | toJSON writes `pickable: true`, which SerializedNode documents as omitted                                                                                                                            | packages/core/src/core/scene/statedFields.ts:28 (statedFields)                         |     2 |     0 |      3 | low      |
 | D5  | assertSnapshotShape accepts snapshots with malformed layer fields                                                                                                                                    | packages/core/src/core/scene/snapshotShape.ts:40 (assertSnapshotShape)                 |     2 |     0 |      5 | low      |
-| D6  | Stale replay of kit:moveLayer never checks the move against the children-above layer order                                                                                                           | packages/core/src/core/scene/staleReplay.ts:94-99 (stale, case 'kit:moveLayer')        |     3 |     0 |      3 | medium   |
+| D6  | Stale replay of kit:moveLayer never checks the move against the children-above layer order                                                                                                           | packages/core/src/core/scene/staleReplay.ts:94-99 (stale, case 'kit:moveLayer')        |     3 |     1 |      3 | medium   |
 | D7  | Undo of kit:remove checks layer order only between detached roots and their parents, not within the restored subtree                                                                                 | packages/core/src/core/scene/staleReplay.ts:65-70 (stale, case 'kit:remove', !forward) |     3 |     0 |      1 | low      |
-| D8  | nodeShapeFault validates pageRun but not page, clip, units or lod, so snapshots with malformed values in those node fields pass the shape check                                                      | packages/core/src/core/scene/snapshotShape.ts:66 (nodeShapeFault)                      |     6 |     0 |      5 | medium   |
+| D8  | nodeShapeFault validates pageRun but not page, clip, units or lod, so snapshots with malformed values in those node fields pass the shape check                                                      | packages/core/src/core/scene/snapshotShape.ts:66 (nodeShapeFault)                      |     6 |     1 |      5 | medium   |
 | D9  | A NaN scroll offset never compares equal, so every set emits a change and the offset never resets to unscrolled                                                                                      | packages/core/src/core/scene/scrollOffsets.ts:55 (createScrollOffsets.set)             |     6 |     0 |      1 | low      |
 | D10 | Registry upgrades run in insertion order rather than key order, so merge order decides the upgrade sequence                                                                                          | packages/core/src/core/scene/serialization.ts:165 (upgradedSave)                       |     7 |     0 |      1 | low      |
 | D11 | keepLegal after loadState shrinks an EditingSession's selection without notifying its subscribers                                                                                                    | packages/core/src/core/scene/sessionHost.ts:122 (keepLegal)                            |     9 |     0 |      1 | medium   |
-| D12 | A node removed and re-added under the same id in one edit keeps the old node's previews and scroll offset                                                                                            | packages/core/src/core/scene/sessionHost.ts:76 (createSessionHost, forgetGone)         |    11 |     0 |      1 | low      |
+| D12 | A node removed and re-added under the same id in one edit keeps the old node's previews and scroll offset                                                                                            | packages/core/src/core/scene/sessionHost.ts:76 (createSessionHost, forgetGone)         |    11 |     4 |      1 | medium   |
+| D13 | Rolling back a failed removal restores the node but leaves it deselected in another editing session.                                                                                                 | packages/core/src/core/scene/sessionHost.ts:116                                        |    14 |     2 |      0 | medium   |
+| D14 | Scrolled children keep a stale frame after an in-place pose preview edit                                                                                                                             | packages/core/src/core/scene/scrollOffsets.ts:88 (memoScroll)                          |    15 |     3 |      0 | medium   |
+| D15 | Scroll offsets with coordinate getters lose their coordinates when stored                                                                                                                            | packages/core/src/core/scene/scrollOffsets.ts:62 (createScrollOffsets)                 |    15 |     3 |      0 | low      |
+| D16 | Released editing sessions leave an unbounded weak-reference list                                                                                                                                     | packages/core/src/core/scene/sessionHost.ts:107 (createSessionHost.open)               |    15 |     4 |      0 | low      |
+| D17 | Sparse snapshot lists pass shape checks and fail during construction                                                                                                                                 | packages/core/src/core/scene/snapshotShape.ts:41 (assertSnapshotShape)                 |    15 |     3 |      0 | low      |
+| D18 | The view pose adapter drops prototype methods when scrolling is available                                                                                                                            | packages/core/src/core/scene/scrollOffsets.ts:125 (viewPoseAdapter)                    |    15 |     4 |      0 | medium   |
+| D19 | Undoing an add can leave a live node with a missing dependency                                                                                                                                       | packages/core/src/core/scene/staleReplay.ts:81 (stale, kit:add)                        |    15 |     3 |      0 | medium   |
+| D20 | Redo can apply a move whose undo was skipped                                                                                                                                                         | packages/core/src/core/scene/staleReplay.ts:139 (skips)                                |    15 |     3 |      0 | medium   |
+| D21 | Snapshot validation rejects a usable infinite LOD threshold, preventing the saved scene from reopening.                                                                                              | packages/core/src/core/scene/snapshotShape.ts:142 (lodFault)                           |    16 |     1 |      0 | low      |
+| D22 | Changing an ordinary group's child list fails to mark nodes that derive from the group as affected.                                                                                                  | packages/core/src/core/scene/sceneTouches.ts:164 (reached)                             |    16 |     1 |      0 | medium   |
+| D23 | Reloading history can undo an add that was skipped on redo.                                                                                                                                          | packages/core/src/core/scene/staleReplay.ts:40 (createStaleReplay)                     |    17 |     2 |      0 | medium   |
+| D24 | Undoing a recorded insertion can delete a replacement with the same ID.                                                                                                                              | packages/core/src/core/scene/staleReplay.ts:81 (stale)                                 |    17 |     2 |      0 | medium   |
+| D25 | Renames and empty layer changes leave the render worker's layer stack stale.                                                                                                                         | packages/core/src/core/scene/sceneTouches.ts:107 (noteOp)                              |    18 |     1 |      0 | medium   |
+| D26 | Traversing a touched dependency chain takes quadratic time.                                                                                                                                          | packages/core/src/core/scene/sceneTouches.ts:169 (reached)                             |    18 |     1 |      0 | medium   |
+| D27 | Snapshot validation accepts a malformed pasteboard setting that silently changes page placement.                                                                                                     | packages/core/src/core/scene/snapshotShape.ts:100 (nodeShapeFault)                     |    18 |     1 |      0 | low      |

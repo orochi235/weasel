@@ -174,6 +174,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     stale: doc.stale,
     lifted: locks.lifted,
     selection: sessions.actingSelection,
+    eachSelection: (fn) => sessions.each((held) => fn(held.selection)),
     arrivals,
     writePose,
     touched: touches.noteOp,

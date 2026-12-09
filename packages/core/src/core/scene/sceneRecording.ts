@@ -28,6 +28,8 @@ export interface SceneRecordingEnv {
   /** Run with the lock guard lifted. */
   lifted<T>(fn: () => T): T;
   selection: Pick<SceneSelection, 'get' | 'set' | 'replace'>;
+  /** Call `fn` with every open session's selection, the acting one's included. */
+  eachSelection(fn: (selection: Pick<SceneSelection, 'get' | 'replace'>) => void): void;
   arrivals: RecorderEnv['arrivals'] & Pick<ArrivalWindow<unknown>, 'runEdit'>;
   /** The adapter an edit pass's ops apply through. */
   passAdapter(): unknown;
@@ -109,8 +111,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const log = createAppliedLog({
     registered: ops.handlers,
     lifted,
-    getSelection: selection.get,
-    setSelection: selection.replace,
+    eachSelection: env.eachSelection,
     notify, touched: env.touched, touching: env.touching,
   });
   const { atomically, logApplied } = log;

@@ -1,5 +1,6 @@
 import { isPlainObject } from '@weasel-js/core';
 import {
+  isPrefLinearUnit,
   type PrefLeaf,
   type PrefList,
   type PrefMap,
@@ -15,7 +16,7 @@ import {
 import { qty, withUnit } from '@weasel-js/quantity';
 import { getOwn } from '@weasel-js/registry';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
-import { PropertyAutoReadout, RowScope, stepDisplay } from '@weasel-js/ui/components/Properties';
+import { defaultDisplay, PropertyAutoReadout, RowScope } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
 import { autoQuotes } from '../config/autoConfig';
 import type { InDialogOptions, LeafRenderer } from '../config/types';
@@ -24,24 +25,32 @@ import { extra } from './fields';
 
 export type { InDialogOptions };
 
+/** `value` as JSON, a bigint anywhere in it written as its digits, which `JSON.stringify` refuses. */
+const jsonText = (value: unknown): string =>
+  JSON.stringify(value, (_key, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
+
 const written = (entry: unknown): unknown =>
-  entry !== null && typeof entry === 'object' ? JSON.stringify(entry) : entry;
+  entry !== null && typeof entry === 'object' ? jsonText(entry) : entry;
 
 /** A value as one line, knowing nothing of the leaf it belongs to. */
 export function summarizeValue(value: unknown): string {
   if (Array.isArray(value)) return value.length === 0 ? 'None' : value.map(written).join(', ');
   if (value === undefined || value === null || value === '') return 'None';
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return typeof value === 'object' ? jsonText(value) : String(value);
 }
 
 /** `value` as `leaf`'s field writes it — through its `display` or its unit, and infinity as the word its
  *  `endless` end gives it — or `undefined` where the leaf says nothing of how it shows. */
 export function numberText(leaf: PrefNumber, value: number): string | undefined {
-  if (leaf.display === undefined && leaf.infinity === undefined && Number.isFinite(value))
-    return leaf.unit === undefined ? undefined : resolvePrefUnit(leaf.unit).format(value);
+  const { unit: given } = leaf;
+  const bare = leaf.display === undefined && leaf.infinity === undefined && Number.isFinite(value);
+  if (bare && given === undefined) return undefined;
+  // A unit made of functions may say how it writes a value; a linear unit's own format only rounds.
+  if (bare && given !== undefined && !isPrefLinearUnit(given) && given.format !== undefined)
+    return resolvePrefUnit(given).format(value);
   const field = prefFieldProps(leaf, { value, setValue: () => {} });
   if (field?.kind !== 'number' || typeof field.value !== 'number') return undefined;
-  const text = qty(field.value, field.display ?? stepDisplay(field.step)).text;
+  const text = qty(field.value, field.display ?? defaultDisplay(field)).text;
   const unit = field.unit;
   return Number.isFinite(value) && typeof unit === 'string' ? withUnit(text, unit) : text;
 }

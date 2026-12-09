@@ -199,6 +199,21 @@ describe('Scene — replaying an entry whose node an untracked edit took', () =>
     expect(scene.get(B)!.dependsOn).toEqual([A]);
   });
 
+  it('skips undoing an add of a node an untracked edit gave a dependent, but not one named ahead of it', () => {
+    const { scene, add } = makeScene();
+    add('b');
+    add('a');
+    scene.untracked(() => scene.setDependsOn(B, [A]));
+    expect(scene.undo()).toBe(true);
+    expect(scene.get(A)).toBeDefined();
+
+    const C = asNodeId('c');
+    scene.add({ id: C, kind: 'mark', layer: 'default', pose: { ...POSE }, data: { label: 'c' }, dependsOn: [asNodeId('d')] });
+    add('d');
+    expect(scene.undo()).toBe(true);
+    expect(scene.get(asNodeId('d'))).toBeUndefined();
+  });
+
   it('does not undo an add out from under children an untracked edit gave it', () => {
     const { scene, spec, add } = makeScene();
     add('g', 'group');

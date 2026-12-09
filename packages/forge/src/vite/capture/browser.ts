@@ -33,8 +33,48 @@ interface CaptureWindow {
   __forgeCapture?: { render(payload: CapturePayload): Promise<void> };
 }
 
-/** Whether a capture could start, without starting Chromium: Playwright loads and its Chromium is installed. */
-export async function captureAvailability(load: Load = loadPlaywright): Promise<{ available: true } | { unavailable: string }> {
+/** Playwright's browser registry, which names every executable it installs. */
+interface Registry {
+  findExecutable(name: string): { executablePath(): string | undefined } | undefined;
+}
+
+/** The modules that have held Playwright's registry, newest first: the bundle holds it a level deeper. */
+const REGISTRY_MODULES = ['playwright-core/lib/coreBundle', 'playwright-core/lib/server/registry/index'];
+
+const isRegistry = (value: unknown): value is Registry =>
+  typeof (value as Partial<Registry> | undefined)?.findExecutable === 'function';
+
+/**
+ * The executable `chromium.launch({ headless: true })` starts: Playwright's headless shell, which only its registry
+ * names, or the full browser's when no registry this knows can be read.
+ */
+export function headlessShellPath(playwright: Playwright): string {
+  try {
+    const fromPlaywright = createRequire(createRequire(import.meta.url).resolve('playwright'));
+    for (const id of REGISTRY_MODULES) {
+      let found: unknown;
+      try {
+        found = (fromPlaywright(id) as { registry?: unknown }).registry;
+      } catch {
+        continue;
+      }
+      const registry = isRegistry(found) ? found : (found as { registry?: unknown } | undefined)?.registry;
+      if (!isRegistry(registry)) continue;
+      const path = registry.findExecutable('chromium-headless-shell')?.executablePath();
+      if (path) return path;
+    }
+  } catch {
+    // No resolvable Playwright to ask: fall through to the full browser.
+  }
+  return playwright.chromium.executablePath();
+}
+
+/** Whether a capture could start, without starting Chromium: Playwright loads and the Chromium its headless launch
+ *  starts is installed. */
+export async function captureAvailability(
+  load: Load = loadPlaywright,
+  executableOf: (playwright: Playwright) => string = headlessShellPath,
+): Promise<{ available: true } | { unavailable: string }> {
   let playwright: Playwright;
   try {
     playwright = await load();
@@ -43,7 +83,7 @@ export async function captureAvailability(load: Load = loadPlaywright): Promise<
   }
   let executable: string;
   try {
-    executable = playwright.chromium.executablePath();
+    executable = executableOf(playwright);
   } catch (err) {
     return { unavailable: messageOf(err) };
   }
@@ -52,12 +92,6 @@ export async function captureAvailability(load: Load = loadPlaywright): Promise<
 
 /** Headers describing the body as it came over the wire, which Node's fetch has already decoded. */
 const WIRE_HEADERS = new Set(['content-encoding', 'content-length', 'transfer-encoding']);
-
-/** Headers a redirect to another origin does not carry on, as fetch drops them. */
-const CREDENTIAL_HEADERS = new Set(['authorization', 'cookie', 'proxy-authorization']);
-
-const withoutCredentials = (headers: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(Object.entries(headers).filter(([name]) => !CREDENTIAL_HEADERS.has(name.toLowerCase())));
 
 /** `headers` as `route.fulfill` takes them: without the wire headers, and every `set-cookie` on a line of its own,
  *  which Playwright splits back into one header each. */
@@ -68,47 +102,35 @@ function fulfilledHeaders(headers: Headers): Record<string, string> {
   return out;
 }
 
-/** How many redirects an allowlisted request may follow before it is aborted. */
-const MAX_REDIRECTS = 5;
-
 /**
  * A request to an allowlisted origin, fetched from Node so its certificate is checked even when the page's context
- * ignores certificate errors. Only GET and HEAD pass. Redirects are followed here, each hop's origin checked against
- * `reach`, because Playwright hands a redirected request to the browser without calling the route handler again.
+ * ignores certificate errors. Only GET and HEAD pass. A redirect goes back to the browser as it came, its cookies
+ * included, once its target's origin passes `reach`: the browser follows it through the route again, so each URL is
+ * requested once and the browser keeps its own redirect limit and credential rules. `signal` ends the fetch once the
+ * page closes, so a response that never finishes does not outlive its capture.
  */
-async function passThrough(route: Route, reach: (origin: string) => boolean, fetchImpl: typeof fetch): Promise<void> {
+async function passThrough(route: Route, reach: (origin: string) => boolean, fetchImpl: typeof fetch, signal: AbortSignal): Promise<void> {
   const request = route.request();
   const method = request.method();
   if (method !== 'GET' && method !== 'HEAD') return route.abort();
   try {
-    let url = request.url();
-    let headers = request.headers();
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      const response = await fetchImpl(url, { method, headers, redirect: 'manual' });
-      const location = response.headers.get('location');
-      if (response.status >= 300 && response.status < 400 && location !== null) {
-        await response.body?.cancel().catch(() => {});
-        const next = new URL(location, url);
-        if (!reach(next.origin)) return await route.abort();
-        if (next.origin !== new URL(url).origin) headers = withoutCredentials(headers);
-        url = next.href;
-        continue;
-      }
-      // Served at the URL it was asked for, a moved body would resolve its relative references from there; the
-      // browser follows a redirect to where it landed, and that request comes back through the route.
-      if (url !== request.url()) {
-        await response.body?.cancel().catch(() => {});
-        return await route.fulfill({ status: 302, headers: { location: url } });
-      }
-      return await route.fulfill({
-        status: response.status,
-        headers: fulfilledHeaders(response.headers),
-        body: Buffer.from(await response.arrayBuffer()),
-      });
+    const url = request.url();
+    const response = await fetchImpl(url, { method, headers: request.headers(), redirect: 'manual', signal });
+    const location = response.headers.get('location');
+    if (response.status >= 300 && response.status < 400 && location !== null) {
+      await response.body?.cancel().catch(() => {});
+      const next = new URL(location, url);
+      if (!reach(next.origin)) return await route.abort();
+      return await route.fulfill({ status: response.status, headers: { ...fulfilledHeaders(response.headers), location: next.href } });
     }
-    await route.abort();
+    return await route.fulfill({
+      status: response.status,
+      headers: fulfilledHeaders(response.headers),
+      body: Buffer.from(await response.arrayBuffer()),
+    });
   } catch {
-    await route.abort();
+    // The page may be closed already, and its route with it.
+    await route.abort().catch(() => {});
   }
 }
 
@@ -121,11 +143,13 @@ async function guard(page: Page, url: string, allow: readonly string[], hmr: str
   const own = new URL(url);
   const secure = own.protocol === 'https:';
   const reach = new Set([...allow, own.origin]);
+  const closed = new AbortController();
+  page.on('close', () => closed.abort());
   await page.route('**/*', (route) => {
     const origin = new URL(route.request().url()).origin;
     if (origin === own.origin) return route.continue();
     if (!reach.has(origin)) return route.abort();
-    return passThrough(route, (o) => reach.has(o), fetchImpl);
+    return passThrough(route, (o) => reach.has(o), fetchImpl, closed.signal);
   });
   // Only vite's own client socket connects: closing it would have the client reload the page mid-capture.
   const sockets = new Set([`${secure ? 'wss:' : 'ws:'}//${own.host}`, ...(hmr ? [hmr] : [])]);
@@ -161,12 +185,15 @@ export async function launchCaptureBrowser(
   let outstanding = 0;
   let tail: Promise<unknown> = Promise.resolve();
   let closed = false;
+  /** Every Chromium `shut` has let go of, closed: a launch waits for it, so there is never more than one. */
+  let closing: Promise<unknown> = Promise.resolve();
 
-  const shut = async () => {
+  const shut = (): Promise<unknown> => {
     clearTimeout(idle);
-    const closing = chromium;
+    const open = chromium;
     chromium = null;
-    await closing?.then((b) => b.close(), () => {});
+    closing = Promise.all([closing, open?.then((b) => b.close()).catch(() => {})]);
+    return closing;
   };
   const arm = () => {
     clearTimeout(idle);
@@ -185,7 +212,7 @@ export async function launchCaptureBrowser(
   };
   const browser = (): Promise<Browser> => {
     if (closed) return Promise.reject(new Error(CAPTURE_CLOSED));
-    return chromium ?? adopt(playwright.chromium.launch({ headless: true }));
+    return chromium ?? adopt(closing.then(() => playwright.chromium.launch({ headless: true })));
   };
   const render = async (page: Page, payload: CapturePayload, url: string, allow: readonly string[], hmr: string | undefined): Promise<Buffer> => {
     await guard(page, url, allow, hmr, fetchImpl);
@@ -243,9 +270,9 @@ export async function launchCaptureBrowser(
         if (outstanding === 0 && !closed) arm();
       });
     },
-    close() {
+    async close() {
       closed = true;
-      return shut();
+      await shut();
     },
   };
 }

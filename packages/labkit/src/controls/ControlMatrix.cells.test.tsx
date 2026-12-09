@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { PrefLeaf } from '@weasel-js/prefs';
+import { Disabled, ReadOnly } from '@weasel-js/ui/components/Disabled';
 import { describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
 import { resolveConfigSchema } from '../config/resolve';
@@ -93,6 +94,110 @@ describe('<ControlMatrix> cells', () => {
     fireEvent.click(sw);
     expect(document.querySelector('input[type="color"]')).toBeNull();
     expect(setConfig).not.toHaveBeenCalled();
+  });
+
+  it('hands no read-only cell back to inheritance, by Alt-click or Inherit', () => {
+    const number = { kind: 'number', name: 'N', description: '', default: 0, readout: true };
+    const schema = rawSchema({
+      on: {
+        kind: 'boolean',
+        name: 'On',
+        description: '',
+        default: false,
+        readout: true,
+      } as PrefLeaf,
+      n: number as PrefLeaf,
+    });
+    const { setConfig } = matrix(schema, [{ key: 'on' }, { key: 'n' }], {
+      a: { on: true, n: 1 },
+      b: { on: false, n: 2 },
+    });
+    fireEvent.click(screen.getByRole('switch', { name: 'Beta On' }), { altKey: true });
+    expect(setConfig).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Beta N' }));
+    expect(screen.getByRole('button', { name: 'Inherit' })).toBeDisabled();
+  });
+
+  it('holds every cell inside a Disabled or ReadOnly scope', () => {
+    const schema = resolveConfigSchema(
+      f.schema({
+        a: f.group({ on: f.boolean(true).label('On'), ink: f.color('#ff0000').label('Ink') }),
+        b: f.group({ on: f.boolean(true).label('On'), ink: f.color('#ff0000').label('Ink') }),
+      }),
+      [],
+    );
+    const setConfig = vi.fn();
+    const props = {
+      schema,
+      columns: COLUMNS,
+      rows: [{ key: 'on' }, { key: 'ink' }],
+      config: { a: { on: true, ink: '#ff0000' }, b: { on: false, ink: '#00ff00' } },
+      auto: new Set<string>(),
+      setConfig,
+    };
+    const view = render(
+      <Disabled>
+        <ControlMatrix {...props} />
+      </Disabled>,
+    );
+    expect(screen.getByRole('switch', { name: 'Beta On' })).toBeDisabled();
+    expect(screen.getByLabelText('Beta Ink')).toBeDisabled();
+    view.rerender(
+      <ReadOnly>
+        <ControlMatrix {...props} />
+      </ReadOnly>,
+    );
+    const sw = screen.getByRole('switch', { name: 'Beta On' });
+    expect(sw).toHaveAttribute('aria-readonly', 'true');
+    fireEvent.click(sw);
+    fireEvent.click(sw, { altKey: true });
+    expect(document.querySelector('input[type="color"]')).toBeNull();
+    expect(setConfig).not.toHaveBeenCalled();
+  });
+
+  it('keeps a cell disabled for a reason focusable, saying why, and flips nothing', () => {
+    const on = {
+      kind: 'boolean',
+      name: 'On',
+      description: '',
+      default: false,
+      enableIf: { path: 'live' },
+      disabledReason: 'Turn on Live first',
+    } as PrefLeaf;
+    const column = { name: '', children: { on } };
+    const live = { kind: 'boolean', name: 'Live', description: '', default: false } as PrefLeaf;
+    const schema = rawSchema({}, { group: { name: '', children: { live, a: column, b: column } } });
+    const { setConfig } = matrix(schema, [{ key: 'on' }], {
+      live: false,
+      a: { on: false },
+      b: { on: false },
+    });
+    const sw = screen.getByRole('switch', { name: 'Beta On' });
+    expect(sw).toBeEnabled();
+    expect(sw).toHaveAttribute('aria-disabled', 'true');
+    expect(sw).toHaveAccessibleDescription('Turn on Live first');
+    fireEvent.click(sw);
+    expect(setConfig).not.toHaveBeenCalled();
+  });
+
+  it("gives an enum's popover the setting's description", () => {
+    const shade = () =>
+      f
+        .enum('flat', [
+          { value: 'flat', label: 'Flat' },
+          { value: 'soft', label: 'Soft' },
+        ])
+        .label('Shading')
+        .describe('How the shape is lit.');
+    const schema = resolveConfigSchema(
+      f.schema({ a: f.group({ shade: shade() }), b: f.group({ shade: shade() }) }),
+      [],
+    );
+    matrix(schema, [{ key: 'shade' }], { a: { shade: 'flat' }, b: { shade: 'soft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Beta Shading' }));
+    expect(screen.getByRole('dialog', { name: 'Beta Shading' })).toBeInTheDocument();
+    // Each help's text is portaled to the body, hidden: the row label's, and the popover field's.
+    expect(screen.getAllByText('How the shape is lit.')).toHaveLength(2);
   });
 
   it('shows a boolean or color row through its summary, opening the popover', () => {

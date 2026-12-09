@@ -26,3 +26,25 @@
   gap: var(--wzl-space-3);
   min-width: 0;
 }
+
+// A heading's lifted control, with the state its row would show: a dot in the accent while changed, and its error.
+.lk-heading-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wzl-space-2);
+  min-width: 0;
+}
+
+.lk-heading-control[data-changed]::before {
+  content: '';
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--wzl-accent-fg);
+}
+
+.lk-heading-control__error {
+  font-size: var(--wzl-font-size-sm);
+  color: var(--wzl-danger);
+}

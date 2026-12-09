@@ -160,6 +160,62 @@
    "at": "2026-12-04T23:58:34.589Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.017253599999999997,
+   "minutes": 0.23521666666666666,
+   "at": "2026-12-05T17:13:46.508Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.42501600000000006,
+   "minutes": 2.509466666666667,
+   "at": "2026-12-05T17:16:17.564Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.43230080000000004,
+   "minutes": 2.7667333333333333,
+   "at": "2026-12-05T17:19:04.004Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.41956319999999997,
+   "minutes": 2.8413833333333334,
+   "at": "2026-12-05T17:21:55.016Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.42707200000000006,
+   "minutes": 2.4960166666666668,
+   "at": "2026-12-05T17:24:25.243Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
   }
  ],
  "defects": [
@@ -291,13 +347,17 @@
    "sightings": [
     3,
     9,
-    12
+    12,
+    14
    ],
    "sources": {
     "claude": [
      3,
      9,
      12
+    ],
+    "codex": [
+     14
     ]
    }
   },
@@ -344,7 +404,8 @@
     10,
     11,
     12,
-    13
+    13,
+    14
    ],
    "sources": {
     "claude": [
@@ -353,6 +414,9 @@
      11,
      12,
      13
+    ],
+    "codex": [
+     14
     ]
    }
   },
@@ -425,21 +489,404 @@
    "id": "D12",
    "claim": "A node removed and re-added under the same id in one edit keeps the old node's previews and scroll offset",
    "where": "packages/core/src/core/scene/sessionHost.ts:76 (createSessionHost, forgetGone)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "one batch removes node `a` (which has a pose preview or a scroll offset in some session) and inserts a new node with id `a` — e.g. replacing a shape by delete + insert to change its kind. `kit:remove` calls `forgetViewState('a')` → `host.forget('a')`, which defers to settle; at settle `env.getNode('a')` is the new node, so the check `env.getNode(id) === undefined` is false and the old preview/scroll stays attached to the new node. That is the exact hazard `KitOpsEnv.forgetViewState` documents (\"ids are reusable, and one left behind would attach itself to whatever is added under that id next\"). The deferral exists to keep view state when the removing edit is refused/rolled back; it should distinguish \"removal rolled back\" from \"id reused\" (e.g. compare node identity captured at forget time, or record which removals actually landed)",
    "fix": [
-    "packages/core/src/core/scene/sessionHost.ts"
+    "packages/core/src/core/scene/sessionHost.ts",
+    "packages/core/src/core/scene/kitOps.ts",
+    "packages/core/src/core/scene/scene.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "settle check keyed on id, not node identity",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 11,
    "sightings": [
-    11
+    11,
+    15,
+    16,
+    17,
+    18
    ],
    "sources": {
     "claude": [
      11
+    ],
+    "codex": [
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Rolling back a failed removal restores the node but leaves it deselected in another editing session.",
+   "where": "packages/core/src/core/scene/sessionHost.ts:116",
+   "severity": "medium",
+   "scenario": "Select a node in a second session, then remove it from the default session in a batch that throws. The node is restored, but the second session loses its selection.",
+   "cause": "Removal updates selection across all sessions, but rollback restores only the acting session’s selection.",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/appliedLog.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D14",
+   "claim": "Scrolled children keep a stale frame after an in-place pose preview edit",
+   "where": "packages/core/src/core/scene/scrollOffsets.ts:88 (memoScroll)",
+   "severity": "medium",
+   "scenario": "Set a nonzero scroll offset on a container, show a preview pose, and read a child's world pose. Mutate that same preview pose and call overrides.commit for the container. The override marks the pose object edited, but memoScroll returns the old scrolled frame for the same frame and offset objects, so the children can stay at the old position while the container moves.",
+   "fix": [
+    "packages/core/src/core/scene/composeFrame.ts",
+    "packages/core/src/core/scene/scrollOffsets.ts"
+   ],
+   "size": "function",
+   "cause": "scroll memo omits the in-place pose edit stamp",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Scroll offsets with coordinate getters lose their coordinates when stored",
+   "where": "packages/core/src/core/scene/scrollOffsets.ts:62 (createScrollOffsets)",
+   "severity": "low",
+   "scenario": "Pass a DOMPointReadOnly with x = 12 and y = 0 to scroll.set. Its inherited getters pass finite-coordinate validation, but the object spread drops them. The stored offset loses the coordinates, so the view can compute a nonfinite child frame instead of scrolling 12 units.",
+   "size": "line",
+   "cause": "property spread loses inherited axis getters",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Released editing sessions leave an unbounded weak-reference list",
+   "where": "packages/core/src/core/scene/sessionHost.ts:107 (createSessionHost.open)",
+   "severity": "low",
+   "scenario": "Keep one document open and repeatedly create and discard sessions for a read-only document inspector. With no node removals, state loads or changesSince polling, no each call prunes the Set. The session objects can be collected, but the document retains one WeakRef wrapper per session indefinitely.",
+   "size": "function",
+   "cause": "dead session entries are pruned only during traversal",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sessionHost.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Sparse snapshot lists pass shape checks and fail during construction",
+   "where": "packages/core/src/core/scene/snapshotShape.ts:41 (assertSnapshotShape)",
+   "severity": "low",
+   "scenario": "Start from a toJSON result, delete a layer or node by array index on an editable copy, and pass it directly to loadScene. Both forEach validators skip holes, and the later mapping preserves them. Construction receives undefined and can throw a TypeError instead of the documented SnapshotShapeError identifying the bad entry.",
+   "size": "function",
+   "cause": "sparse-array validation skips absent entries",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The view pose adapter drops prototype methods when scrolling is available",
+   "where": "packages/core/src/core/scene/scrollOffsets.ts:125 (viewPoseAdapter)",
+   "severity": "medium",
+   "scenario": "Pass an instance of a class implementing getPose and getParent as prototype methods, along with a standard scene that has a scroll store. The returned adapter has neither method because spread copies only own enumerable properties. Composing a world pose with it throws even in an empty scroll store.",
+   "size": "function",
+   "cause": "spreading a structural adapter discards prototype behavior",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/scrollOffsets.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Undoing an add can leave a live node with a missing dependency",
+   "where": "packages/core/src/core/scene/staleReplay.ts:81 (stale, kit:add)",
+   "severity": "medium",
+   "scenario": "Record an add of A, then use scene.untracked to make existing B depend on A. A is childless, so undo executes the inverse add and deletes A while B still depends on it. Undo should skip that deletion, just as the redo of a removal skips it when an untracked edit created an outside dependent.",
+   "fix": [
+    "packages/core/src/core/scene/kitOps.ts",
+    "packages/core/src/core/scene/treeEdits.ts",
+    "packages/core/src/core/scene/staleReplay.ts"
+   ],
+   "size": "design",
+   "cause": "inverse add never distinguishes newly introduced dependents from pre-existing forward references",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Redo can apply a move whose undo was skipped",
+   "where": "packages/core/src/core/scene/staleReplay.ts:139 (skips)",
+   "severity": "medium",
+   "scenario": "Record a move of A from group G to group H. Untracked, move A to the roots and remove G. Undo skips the move because G no longer exists. Save the scene with its paired history and reopen it. Redo now moves A into H even though undo never moved it out of the roots. The same mismatch can occur without saving when coalesced moves have different base and forward payload objects.",
+   "fix": [
+    "packages/core/src/core/scene/opTable.ts",
+    "packages/history/src/serialized.ts",
+    "packages/history/src/restore.ts",
+    "packages/history/src/walk.ts"
+   ],
+   "size": "design",
+   "cause": "inverse skip state is keyed only by transient payload identity",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Snapshot validation rejects a usable infinite LOD threshold, preventing the saved scene from reopening.",
+   "where": "packages/core/src/core/scene/snapshotShape.ts:142 (lodFault)",
+   "severity": "low",
+   "scenario": "Set a node's LOD to a box rung from 0 and a full rung from Infinity, which keeps the box at finite sizes. The scene accepts and renders that declaration and writes it to its snapshot. Passing that snapshot to loadScene throws SnapshotShapeError, even in memory or after using the codec that preserves Infinity.",
+   "size": "line",
+   "cause": "loader imposes a stricter threshold constraint than the writer and renderer",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Changing an ordinary group's child list fails to mark nodes that derive from the group as affected.",
+   "where": "packages/core/src/core/scene/sceneTouches.ts:164 (reached)",
+   "severity": "medium",
+   "scenario": "Node D lists an ordinary group G in dependsOn and derives its box from the group's child list through DerivedDep.children. After adding the first child C to G, changesSince reports C and lists G as a changed parent, but never follows G's reverse dependencies, leaving an index for D stale.",
+   "size": "function",
+   "cause": "changed parents seed reachability only through child-derived ancestors",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Reloading history can undo an add that was skipped on redo.",
+   "where": "packages/core/src/core/scene/staleReplay.ts:40 (createStaleReplay)",
+   "severity": "medium",
+   "scenario": "Add A, undo it, then add a replacement A through an untracked edit. Redo correctly skips the collision. Save the document and history as JSON and restore them. Undo now deletes the replacement A, whereas undo in the original scene would leave it in place.",
+   "fix": [
+    "packages/core/src/core/scene/opTable.ts",
+    "packages/history/src/serialized.ts",
+    "packages/history/src/restore.ts",
+    "packages/core/src/core/scene/staleReplay.ts",
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/historyFacade.ts"
+   ],
+   "size": "design",
+   "cause": "inverse skip state only exists in a payload-identity WeakMap",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Undoing a recorded insertion can delete a replacement with the same ID.",
+   "where": "packages/core/src/core/scene/staleReplay.ts:81 (stale)",
+   "severity": "medium",
+   "scenario": "Record adding A and then remove it and insert a different node with ID A in an untracked edit. Undo treats the live childless replacement as the original and removes it. The original insertion is stale and stepping past it should preserve the replacement, as redo already does when it encounters an occupied ID.",
+   "fix": [
+    "packages/core/src/core/scene/kitOps.ts",
+    "packages/core/src/core/scene/opTable.ts",
+    "packages/core/src/core/scene/staleReplay.ts",
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ],
+   "size": "design",
+   "cause": "inverse add matches by reusable ID alone",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Renames and empty layer changes leave the render worker's layer stack stale.",
+   "where": "packages/core/src/core/scene/sceneTouches.ts:107 (noteOp)",
+   "severity": "medium",
+   "scenario": "Once a render worker has the scene, add an empty user layer and then add a mark to it. The layer add creates no journal record, so sceneDiff sends only the subsequent mark delta and its order, referring to a layer the worker never received. Removing or renaming an empty layer likewise leaves the worker snapshot out of sync. These layer changes need to trigger the diff's whole-scene path, where it compares the layer stack.",
+   "fix": [
+    "packages/core/src/core/scene/sceneTouches.ts"
+   ],
+   "size": "line",
+   "cause": "touch feed ignores serialized layer changes",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Traversing a touched dependency chain takes quadratic time.",
+   "where": "packages/core/src/core/scene/sceneTouches.ts:169 (reached)",
+   "severity": "medium",
+   "scenario": "In a scene with a long chain of dependent nodes, change the first node and ask for changesSince. The first queue item traverses the full chain, then every queued dependent traverses its whole suffix again before the output set discards the repeats. A single edit in a chain of 10,000 nodes drives roughly 50 million dependency visits on the index refresh path. Expanding only direct edges lets the existing queue and set visit each node once.",
+   "fix": [
+    "packages/core/src/core/scene/sceneTouches.ts"
+   ],
+   "size": "function",
+   "cause": "transitive walks nested inside a closure walk",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Snapshot validation accepts a malformed pasteboard setting that silently changes page placement.",
+   "where": "packages/core/src/core/scene/snapshotShape.ts:100 (nodeShapeFault)",
+   "severity": "low",
+   "scenario": "Load a snapshot with pageRun containing pasteboard set to the string \"true\", for example from an importer carrying string-valued settings. The layout validator ignores pasteboard and the loader accepts it, but pasteboardOn requires literal true, so later placement can move content onto a page. Snapshot validation should reject the non-boolean with a SnapshotShapeError.",
+   "fix": [
+    "packages/core/src/core/scene/snapshotShape.ts"
+   ],
+   "size": "line",
+   "cause": "page-run validation checks only layout fields",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
     ]
    }
   }
@@ -472,8 +919,26 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "7a506a38d803c1f841e27c8fd0d0091303d27246",
    "changed": true
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+   "to": "da58827dd9dd5f63113afcb7171eab42bd336488",
+   "changed": true
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 18,
+   "from": "da58827dd9dd5f63113afcb7171eab42bd336488",
+   "to": "da58827dd9dd5f63113afcb7171eab42bd336488",
+   "changed": false
   }
  ],
- "reviewAt": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+ "reviewAt": "da58827dd9dd5f63113afcb7171eab42bd336488",
  "firstArea": "core.core.scene.part3_2"
 }

@@ -165,3 +165,31 @@ describe('<ControlPanel> heading controls', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+describe('<ControlPanel> a lifted heading control', () => {
+  it("keeps its row's error and changed mark", () => {
+    const schema = resolveConfigSchema(
+      f.schema({
+        look: f
+          .group({
+            kind: f.enum<string>('flat', ['flat', 'soft']).label('Kind').heading(),
+            size: f.number(4).label('Size'),
+          })
+          .label('Look'),
+      }),
+    );
+    render(
+      <ControlPanel
+        schema={schema}
+        config={{ look: { kind: 'soft', size: 4 } }}
+        setConfig={vi.fn()}
+        errors={{ 'look.kind': 'Soft needs a size over 8' }}
+        changed={new Set(['look.kind'])}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Soft needs a size over 8');
+    expect(screen.getByRole('alert').closest('.lk-heading-control')).toHaveAttribute(
+      'data-changed',
+    );
+  });
+});

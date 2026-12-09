@@ -5342,3 +5342,11 @@ Calls the lanes made without a ruling:
   for every voice: a paused, sped-up, or backward tween or path lends its 1× forward speed. Should blits read velocity
   per second of mix time (times the voice's rate), or should the animator scale what it carries? Left unfixed; the
   codec's own `own(id).velocity` for a path is read by nothing.
+## Audit scour fix 505 (2026-12-09): labkit's control panel
+
+- 2026-12-09 (the fixer's call): a `ControlPanel` folds the whole panel when `collapsed` holds the root key `''`,
+  without `collapsible`, but not for `onCollapse` or section keys alone, so a lab remembering only its sections gets
+  no panel twisty. Letting any controlled fold prop imply it, as `useCollapse` does, was the alternative.
+- 2026-12-09 (the fixer's call): a leaf lifted into a heading by `.heading()` shows its `changed` mark as an accent
+  dot before its control and its error as an alert beside it. Keeping such a leaf a row while it has an error was
+  the alternative.

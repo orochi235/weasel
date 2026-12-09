@@ -236,6 +236,16 @@ describe('createEditingSession — one history, and whose selection it restores'
     mode.cancel();
   });
 
+  it('puts back another session’s selection when a removal it narrowed is reverted', () => {
+    const { scene, add } = makeScene();
+    const a = add();
+    const one = createEditingSession(scene);
+    one.setSelection([a]);
+    expect(() => scene.batch('remove', () => { scene.remove(a); throw new Error('later step'); })).toThrow('later step');
+    expect(scene.get(a)).toBeDefined();
+    expect(one.getSelection()).toEqual([a]);
+  });
+
   it('puts back the acting session’s selection when a batch is refused', () => {
     const { scene, add } = makeScene();
     const a = add();

@@ -6,19 +6,22 @@ import { DraftDialogRow } from './DraftDialogRow';
 /** A row whose body hands out its setter, as one that writes after an async step would keep it. */
 function row(props: {
   disabled?: boolean;
+  value?: unknown;
   setValue: (v: unknown) => void;
   kept: ((v: unknown) => void)[];
+  updates?: ((fn: (v: unknown) => unknown) => void)[];
 }) {
   return (
     <DraftDialogRow
       label="Name"
       summary="name"
-      value="old"
+      value={props.value ?? 'old'}
       setValue={props.setValue}
       disabled={props.disabled}
     >
-      {(value, set) => {
+      {(value, set, update) => {
         props.kept.push(set);
+        props.updates?.push(update);
         return <span>draft: {String(value)}</span>;
       }}
     </DraftDialogRow>
@@ -53,5 +56,33 @@ describe('<DraftDialogRow>', () => {
     expect(screen.getByText('draft: new')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(setValue).not.toHaveBeenCalled();
+  });
+
+  it('takes no write from a body that kept its setter from before the row was disabled', () => {
+    const kept: ((v: unknown) => void)[] = [];
+    const setValue = vi.fn();
+    const view = renderWithIcons(row({ setValue, kept }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+    const early = kept.at(-1)!;
+    view.rerender(row({ setValue, kept, disabled: true }));
+    act(() => early('imported'));
+    view.rerender(row({ setValue, kept }));
+    expect(screen.getByText('draft: old')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(setValue).not.toHaveBeenCalled();
+  });
+
+  it('folds a late update into the value the row holds now, not the one it opened with', () => {
+    const kept: ((v: unknown) => void)[] = [];
+    const updates: ((fn: (v: unknown) => unknown) => void)[] = [];
+    const setValue = vi.fn();
+    const at = (value: unknown) => row({ setValue, kept, updates, value });
+    const view = renderWithIcons(at({ a: 1, b: 1 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+    const pending = updates.at(-1)!;
+    view.rerender(at({ a: 1, b: 2 }));
+    act(() => pending((v) => ({ ...(v as object), a: 5 })));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(setValue).toHaveBeenCalledWith({ a: 5, b: 2 });
   });
 });

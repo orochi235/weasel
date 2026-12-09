@@ -1,6 +1,6 @@
 import { parse } from '@babel/parser';
 import type * as t from '@babel/types';
-import { parserPluginsFor } from './ast.ts';
+import { parserPluginsFor, uncast } from './ast.ts';
 import { DEFAULT_LOCAL, patternNames } from './topLevel.ts';
 import { freeNames } from './freeNames.ts';
 
@@ -221,25 +221,15 @@ const isObjectAssign = (callee: t.Node): boolean =>
 
 const isExpression = (node: t.Node): node is t.Expression => !node.type.endsWith('Pattern') && node.type !== 'RestElement';
 
-/** Wrappers that leave the value they hold as it is: parentheses and type-only syntax. */
-const TRANSPARENT = new Set(['ParenthesizedExpression', 'TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion']);
-
-/** `expr` through parentheses and type-only wrappers. */
-function unwrapped(expr: t.Node): t.Node {
-  let node = expr;
-  while (TRANSPARENT.has(node.type)) node = (node as t.TSAsExpression).expression;
-  return node;
-}
-
 /** The name `expr` is, through parentheses and type-only wrappers, or null when it is anything else. */
 function bareName(expr: t.Node): string | null {
-  const node = unwrapped(expr);
+  const node = uncast(expr) ?? expr;
   return node.type === 'Identifier' ? node.name : null;
 }
 
 /** `ns.a` or `ns['a']`, through parentheses and type-only wrappers: the identifier read and the member; else null. */
 function memberRead(expr: t.Node): { from: string; imported: string } | null {
-  const node = unwrapped(expr);
+  const node = uncast(expr) ?? expr;
   if (node.type !== 'MemberExpression' || node.object.type !== 'Identifier') return null;
   const key = node.property;
   const imported = !node.computed && key.type === 'Identifier' ? key.name : key.type === 'StringLiteral' ? key.value : null;

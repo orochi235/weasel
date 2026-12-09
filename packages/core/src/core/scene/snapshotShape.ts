@@ -38,7 +38,7 @@ export function assertSnapshotShape(json: unknown): void {
   const { systemLayers, nodes, doc, version } = json as Record<string, unknown>;
   if (!SUPPORTED_VERSIONS.includes(version)) refuse(`unsupported version ${String(version)}; versions 1, 2 and 3 are supported`);
   if (!Array.isArray(systemLayers)) refuse('`systemLayers` is not an array');
-  (systemLayers as unknown[]).forEach((layer, i) => {
+  eachEntry(systemLayers as unknown[], (layer, i) => {
     const fault = layerShapeFault(layer);
     if (fault) refuse(isPlainObject(layer) && typeof layer.id === 'string' ? `layer "${layer.id}" ${fault}` : `layer ${i} ${fault}`);
   });
@@ -46,10 +46,21 @@ export function assertSnapshotShape(json: unknown): void {
   if (doc !== undefined && !isPlainObject(doc)) refuse('`doc` is not an object');
   // Version 1 reads any kind but `leaf` as a group, or as its classifier says, so only later versions name theirs.
   const kinds = version === 1 ? null : NODE_KINDS;
-  (nodes as unknown[]).forEach((n, i) => {
+  eachEntry(nodes as unknown[], (n, i) => {
     const fault = nodeShapeFault(n, kinds);
     if (fault) refuse(isPlainObject(n) && typeof n.id === 'string' ? `node "${n.id}" ${fault}` : `node ${i} ${fault}`);
   });
+}
+
+/** `fn` on every index of `list`, a hole included as `undefined`, which `forEach` and `every` skip. */
+function eachEntry(list: readonly unknown[], fn: (entry: unknown, i: number) => void): void {
+  for (let i = 0; i < list.length; i++) fn(list[i], i);
+}
+
+/** Whether every index of `list` passes `test`, a hole included as `undefined`. */
+function everyEntry(list: readonly unknown[], test: (entry: unknown) => boolean): boolean {
+  for (let i = 0; i < list.length; i++) if (!test(list[i])) return false;
+  return true;
 }
 
 const NODE_KINDS: readonly string[] = ['mark', 'group'];
@@ -91,13 +102,13 @@ export function nodeShapeFault(n: unknown, kinds: readonly string[] | null = NOD
   if (n.pose === undefined) return 'has no `pose`';
   if (n.parent !== undefined && n.parent !== null && typeof n.parent !== 'string') return 'has a `parent` that is not an id';
   const deps = n.dependsOn;
-  if (deps !== undefined && deps !== 'children' && !(Array.isArray(deps) && deps.every((d) => typeof d === 'string'))) {
+  if (deps !== undefined && deps !== 'children' && !(Array.isArray(deps) && everyEntry(deps, (d) => typeof d === 'string'))) {
     return "has a `dependsOn` that is neither 'children' nor a list of ids";
   }
   for (const flag of ['pickable', 'hidden', 'locked', 'consumesChildren'] as const) {
     if (n[flag] !== undefined && typeof n[flag] !== 'boolean') return `has a \`${flag}\` that is not a boolean`;
   }
-  const runFault = n.pageRun === undefined ? null : pageLayoutFault(n.pageRun);
+  const runFault = n.pageRun === undefined ? null : pageRunFault(n.pageRun);
   if (runFault !== null) return `has a \`pageRun\` that ${runFault}`;
   for (const [key, faultOf] of STATED_FIELD_FAULTS) {
     const fault = n[key] === undefined ? null : faultOf(n[key]);
@@ -107,6 +118,14 @@ export function nodeShapeFault(n: unknown, kinds: readonly string[] | null = NOD
     if (n[jsonKey] !== undefined && typeof n[jsonKey] !== 'string') return `has a \`${jsonKey}\` that is not a string`;
   }
   return null;
+}
+
+/** What is wrong with `run` as `PageRunInfo`: its layout, and whether content may sit outside every page. */
+function pageRunFault(run: unknown): string | null {
+  const layout = pageLayoutFault(run);
+  if (layout !== null) return layout;
+  const { pasteboard } = run as Record<string, unknown>;
+  return pasteboard === undefined || typeof pasteboard === 'boolean' ? null : 'has a `pasteboard` that is not a boolean';
 }
 
 const isOptionalString = (v: unknown): boolean => v === undefined || typeof v === 'string';
@@ -139,8 +158,10 @@ function unitsFault(units: unknown): string | null {
 
 /** What is wrong with `lod` as a `NodeLod`, or `null`. */
 function lodFault(lod: unknown): string | null {
-  const isRung = (r: unknown): boolean => isPlainObject(r) && typeof r.as === 'string' && isFiniteNumber(r.fromPx);
-  return Array.isArray(lod) && lod.every(isRung) ? null : 'is not a list of `{ as, fromPx }`';
+  // An infinite threshold is a rung never reached, which the scene keeps and draws as such.
+  const isRung = (r: unknown): boolean =>
+    isPlainObject(r) && typeof r.as === 'string' && typeof r.fromPx === 'number' && !Number.isNaN(r.fromPx);
+  return Array.isArray(lod) && everyEntry(lod, isRung) ? null : 'is not a list of `{ as, fromPx }`';
 }
 
 /** The stated fields besides `pageRun` a reader takes as they are, each with what is wrong with a value of it. */

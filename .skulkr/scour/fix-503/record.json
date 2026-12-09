@@ -1,0 +1,170 @@
+{
+ "run": 503,
+ "area": "labkit.controls.fields",
+ "commit": "d5cb9047e4ad5595dbba513a2e28d79f048f36c9",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T22:46:28.195Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d5cb9047e4ad5595dbba513a2e28d79f048f36c9",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/labSource.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/labSource.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/labSource.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/inDialog.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/inDialog.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/fields.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/MatrixPopover.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/MatrixSlot.tsx",
+      "packages/labkit/src/controls/MatrixCell.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7437487e75 (guided)",
+     "sha": "7437487e75"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2f83645119 (guided)",
+     "sha": "2f83645119"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 26c23f3e80 (guided)",
+     "sha": "26c23f3e80"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 67063fe561 (guided)",
+     "sha": "67063fe561"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 8dba565f92 (guided)",
+     "sha": "8dba565f92"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 6054a39856 (guided)",
+     "sha": "6054a39856"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 4790ff3215 (guided)",
+     "sha": "4790ff3215"
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 23,
+   "branch": "scour503-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 770,
+     "total": 770
+    },
+    "gui": true,
+    "tip": "8315cb75e2d21680308fec748894f247e2a1371f"
+   },
+   "repairs": 0,
+   "costUsd": 5.911110117647059,
+   "minutes": 39.7181,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 503,
+   "area": "labkit.controls.fields"
+  },
+  {
+   "run": 504,
+   "area": "labkit.controls.matrix"
+  }
+ ],
+ "groupFiles": [
+  "packages/labkit/src/controls/labSource.ts",
+  "packages/labkit/src/controls/inDialog.tsx",
+  "packages/labkit/src/controls/fields.tsx",
+  "packages/labkit/src/controls/MatrixPopover.tsx",
+  "packages/labkit/src/controls/MatrixSlot.tsx",
+  "packages/labkit/src/controls/MatrixCell.tsx",
+  "packages/labkit/src/controls/DraftDialogRow.tsx",
+  "packages/labkit/src/controls/CompoundRow.tsx",
+  "packages/labkit/src/controls/ControlRow.tsx",
+  "packages/ui/src/components/Properties/CurveField.tsx",
+  "packages/labkit/src/controls/MatrixEditor.tsx"
+ ],
+ "verifyRefused": "2026-12-09T23:20:17.292Z",
+ "relanded": "2026-12-09T23:26:12.114Z"
+}

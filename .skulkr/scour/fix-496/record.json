@@ -1,0 +1,204 @@
+{
+ "run": 496,
+ "area": "forge.vite.capture",
+ "commit": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T22:23:05.069Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/browser.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/browser.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/browser.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/browser.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/browser.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/endpoint.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/endpoint.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/capture/endpoint.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/ast.ts",
+      "packages/forge/src/vite/indexFile.ts",
+      "packages/forge/src/vite/componentOf.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/ast.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/build.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e74032d02b (guided)",
+     "sha": "e74032d02b"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 9ed448011b (guided)",
+     "sha": "9ed448011b"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 2c44329cb3 (guided)",
+     "sha": "2c44329cb3"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 2c44329cb3 (guided)",
+     "sha": "2c44329cb3"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 435786c671 (guided)",
+     "sha": "435786c671"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed b628a25bc6 (guided)",
+     "sha": "b628a25bc6"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 38916b8d78 (guided)",
+     "sha": "38916b8d78"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed abc3ce2bb1 (guided)",
+     "sha": "abc3ce2bb1"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 2c12efec5e (guided)",
+     "sha": "2c12efec5e"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 60a7060eff (guided)",
+     "sha": "60a7060eff"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 74e1a332a2 (guided)",
+     "sha": "74e1a332a2"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour496-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6562,
+     "total": 6562
+    },
+    "gui": true,
+    "tip": "527c21504d963b8e41b1d7de2e209191c8c66240"
+   },
+   "repairs": 0,
+   "costUsd": 4.093614336842106,
+   "minutes": 23.246066666666668,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 496,
+   "area": "forge.vite.capture"
+  },
+  {
+   "run": 497,
+   "area": "forge.vite.modules"
+  }
+ ],
+ "groupFiles": [
+  "packages/forge/src/vite/capture/browser.ts",
+  "packages/forge/src/vite/capture/endpoint.ts",
+  "packages/forge/src/vite/ast.ts",
+  "packages/forge/src/vite/indexFile.ts",
+  "packages/forge/src/vite/componentOf.ts",
+  "packages/forge/src/vite/build.ts",
+  "packages/forge/src/vite/nativeExports.ts"
+ ]
+}

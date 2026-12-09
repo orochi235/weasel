@@ -35,29 +35,40 @@ export function dottedName(node: t.Node): string | undefined {
   return object === undefined ? undefined : `${object}.${node.property.name}`;
 }
 
-/** `node` with its casts, non-null assertions and parentheses taken off. */
+/** An expression that hands back the one it holds as it is: parentheses, or type-only syntax (a cast, `satisfies`, a
+ *  non-null assertion, or type arguments on a reference, as in `Button<Props>`). */
+export type Transparent =
+  | t.TSSatisfiesExpression
+  | t.TSAsExpression
+  | t.TSTypeAssertion
+  | t.TSNonNullExpression
+  | t.TSInstantiationExpression
+  | t.ParenthesizedExpression;
+
+const TRANSPARENT: ReadonlySet<string> = new Set([
+  'TSSatisfiesExpression',
+  'TSAsExpression',
+  'TSTypeAssertion',
+  'TSNonNullExpression',
+  'TSInstantiationExpression',
+  'ParenthesizedExpression',
+]);
+
+/** Whether `node` is `Transparent`: its value is the expression it holds. */
+export const isTransparent = (node: t.Node | null | undefined): node is Transparent => node != null && TRANSPARENT.has(node.type);
+
+/** `node` with its parentheses and type-only syntax taken off. */
 export function uncast(node: t.Node | undefined): t.Node | undefined {
   let at = node;
-  while (
-    at?.type === 'TSSatisfiesExpression' ||
-    at?.type === 'TSAsExpression' ||
-    at?.type === 'TSTypeAssertion' ||
-    at?.type === 'TSNonNullExpression' ||
-    at?.type === 'ParenthesizedExpression'
-  ) at = at.expression;
+  while (isTransparent(at)) at = at.expression;
   return at;
 }
 
 /** The name `node` calls, as `calleeName` writes it, through casts and top-level `const`s. */
 export function calleeOf(node: t.Node | undefined, bindings: Bindings, depth = 0): string | undefined {
   if (!node || depth > 16) return undefined;
+  if (isTransparent(node)) return calleeOf(node.expression, bindings, depth + 1);
   switch (node.type) {
-    case 'TSSatisfiesExpression':
-    case 'TSAsExpression':
-    case 'TSTypeAssertion':
-    case 'TSNonNullExpression':
-    case 'ParenthesizedExpression':
-      return calleeOf(node.expression, bindings, depth + 1);
     case 'CallExpression':
       return calleeName(node.callee);
     case 'Identifier':
@@ -93,13 +104,8 @@ const LITERALS: ReadonlySet<string> = new Set([
 /** Whether `node` is written out as a value or made by an operator, through casts and top-level `const`s, so no call returned it. */
 export function isLiteralValue(node: t.Node | undefined, bindings: Bindings, depth = 0): boolean {
   if (!node || depth > 16) return false;
+  if (isTransparent(node)) return isLiteralValue(node.expression, bindings, depth + 1);
   switch (node.type) {
-    case 'TSSatisfiesExpression':
-    case 'TSAsExpression':
-    case 'TSTypeAssertion':
-    case 'TSNonNullExpression':
-    case 'ParenthesizedExpression':
-      return isLiteralValue(node.expression, bindings, depth + 1);
     case 'Identifier':
       return isLiteralValue(bindings.get(node.name), bindings, depth + 1);
     case 'ObjectExpression':
@@ -139,13 +145,8 @@ export function stringLiteral(node: t.Node): string | undefined {
 /** The expression `node` stands for, through casts and top-level `const`s. */
 export function valueOf(node: t.Node | undefined, bindings: Bindings, depth = 0): t.Node | undefined {
   if (!node || depth > 16) return undefined;
+  if (isTransparent(node)) return valueOf(node.expression, bindings, depth + 1);
   switch (node.type) {
-    case 'TSSatisfiesExpression':
-    case 'TSAsExpression':
-    case 'TSTypeAssertion':
-    case 'TSNonNullExpression':
-    case 'ParenthesizedExpression':
-      return valueOf(node.expression, bindings, depth + 1);
     case 'Identifier':
       return valueOf(bindings.get(node.name), bindings, depth + 1);
     default:
@@ -156,13 +157,8 @@ export function valueOf(node: t.Node | undefined, bindings: Bindings, depth = 0)
 /** Whether `node` is written as `undefined` or `void 0`, through casts and top-level `const`s. */
 export function isUndefined(node: t.Node | undefined, bindings: Bindings, depth = 0): boolean {
   if (!node || depth > 16) return false;
+  if (isTransparent(node)) return isUndefined(node.expression, bindings, depth + 1);
   switch (node.type) {
-    case 'TSSatisfiesExpression':
-    case 'TSAsExpression':
-    case 'TSTypeAssertion':
-    case 'TSNonNullExpression':
-    case 'ParenthesizedExpression':
-      return isUndefined(node.expression, bindings, depth + 1);
     case 'Identifier': {
       const bound = bindings.get(node.name);
       return bound ? isUndefined(bound, bindings, depth + 1) : node.name === 'undefined';
@@ -192,12 +188,21 @@ export function stringOf(node: t.Node | undefined, bindings: Bindings): string |
   return value && stringLiteral(value);
 }
 
-export function isDefaultExport(stmt: t.Statement): boolean {
-  if (stmt.type === 'ExportDefaultDeclaration') return true;
-  return (
-    stmt.type === 'ExportNamedDeclaration' &&
-    stmt.specifiers.some((s) => s.type === 'ExportSpecifier' && exportedName(s.exported) === 'default')
+/** Declarations a default export can name that are types alone, leaving the module no default value. */
+const TYPE_DECLARATIONS: ReadonlySet<string> = new Set(['TSInterfaceDeclaration', 'TSDeclareFunction']);
+
+/** The specifier of `stmt` exporting a value as the default, `x as default`; undefined for a type-only one. */
+function defaultSpecifierOf(stmt: t.Statement): t.ExportSpecifier | undefined {
+  if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') return undefined;
+  return stmt.specifiers.find(
+    (s): s is t.ExportSpecifier => s.type === 'ExportSpecifier' && s.exportKind !== 'type' && exportedName(s.exported) === 'default',
   );
+}
+
+/** Whether `stmt` gives its module a default export at runtime: a type-only one, which TypeScript erases, does not. */
+export function isDefaultExport(stmt: t.Statement): boolean {
+  if (stmt.type === 'ExportDefaultDeclaration') return !TYPE_DECLARATIONS.has(stmt.declaration.type);
+  return defaultSpecifierOf(stmt) !== undefined;
 }
 
 /**
@@ -222,11 +227,11 @@ export function docOf(node: t.Node): string | undefined {
 export function defaultExportOf(program: t.Program, bindings: Bindings): t.Node | undefined {
   let found: t.Node | undefined;
   for (const stmt of program.body) {
+    if (!isDefaultExport(stmt)) continue;
     if (stmt.type === 'ExportDefaultDeclaration') found = stmt.declaration;
-    if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
-    for (const spec of stmt.specifiers) {
-      if (spec.type !== 'ExportSpecifier' || spec.exportKind === 'type' || exportedName(spec.exported) !== 'default') continue;
-      found = stmt.source ? undefined : bindings.get(exportedName(spec.local));
+    else if (stmt.type === 'ExportNamedDeclaration') {
+      const spec = defaultSpecifierOf(stmt);
+      found = stmt.source || !spec ? undefined : bindings.get(exportedName(spec.local));
     }
   }
   return found;
@@ -244,15 +249,10 @@ export function objectOf(
   depth = 0,
 ): t.ObjectExpression | null {
   if (!node || depth > 16) return null;
+  if (isTransparent(node)) return objectOf(node.expression, bindings, wrappers, depth + 1);
   switch (node.type) {
     case 'ObjectExpression':
       return node;
-    case 'TSSatisfiesExpression':
-    case 'TSAsExpression':
-    case 'TSTypeAssertion':
-    case 'TSNonNullExpression':
-    case 'ParenthesizedExpression':
-      return objectOf(node.expression, bindings, wrappers, depth + 1);
     case 'CallExpression':
       return wrappers.has(calleeName(node.callee) ?? '')
         ? objectOf(node.arguments[0], bindings, wrappers, depth + 1)
