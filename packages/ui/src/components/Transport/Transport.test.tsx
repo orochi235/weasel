@@ -227,5 +227,5 @@ it('speaks a time before zero with the sign in its locale', () => {
       <Transport {...props} start={-2000} playhead={-1500} onSeek={() => {}} />
     </I18nProvider>,
   );
-  expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toMatch(/^moins 1,50 /);
+  expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toMatch(/^moins 1,50\sseconde$/);
 });
