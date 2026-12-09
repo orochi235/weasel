@@ -216,4 +216,7 @@ export interface TimelineHandle extends AnimationHandle {
    *  zero rate, or stopped at the end it plays toward. A loop turned on after the last pass ended
    *  does not set it moving again. The animator-wide pause is not counted. */
   advancing(): boolean;
+  /** Whether it plays toward 0: its own time scale's sign, a zero one's included (`-0` is backward), turned
+   *  around while the animator plays every animation backward. */
+  playsBackward(): boolean;
 }

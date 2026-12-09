@@ -89,17 +89,20 @@ function literalCss(source: ColorSource, ctx: ColorSourceContext): string | null
   return literal && colorLiteralToCss(literal);
 }
 
-function tintCss(source: ColorRef, ctx: ColorSourceContext): string | null {
+/**
+ * The color at `index` of the tint list in `ctx`, wrapping, as a CSS color: what `{ ref: 'tint', index }` names, read
+ * from the list itself, so a palette entry named `tint` does not stand in for it. `null` where it resolves to nothing.
+ */
+export function tintListCss(index: number, ctx: ColorSourceContext = defaultContext()): string | null {
   const tints = tintsOf(ctx);
-  const index = source.index ?? 0;
   if (isRamp(tints)) return `var(${rampProperty(tints, index, ctx.theme)})`;
   const item = colorItemAt(tints, index);
   if (typeof item === 'string') return item;
-  return isRef(item) && item.ref !== TINT_REF ? colorSourceCss(item, ctx) : literalCss(source, ctx);
+  return isRef(item) && item.ref !== TINT_REF ? colorSourceCss(item, ctx) : literalCss(item, ctx);
 }
 
 function themeRefCss(ref: ColorRef, ctx: ColorSourceContext): string | null {
-  if (ref.ref === TINT_REF) return tintCss(ref, ctx);
+  if (ref.ref === TINT_REF) return tintListCss(ref.index ?? 0, ctx);
   const property = propertyOf(ref, ctx);
   if (property === null) return null;
   return ref.ref.startsWith('--') || tokenLiteral(property, ctx) ? `var(${property})` : null;

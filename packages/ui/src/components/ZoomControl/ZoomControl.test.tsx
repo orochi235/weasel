@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubRect } from '../Slider/testing/stubRect';
 import { ZoomControl } from './ZoomControl';
 
 const field = () => screen.getByRole('textbox', { name: 'Zoom' }) as HTMLInputElement;
@@ -18,14 +19,22 @@ describe('ZoomControl', () => {
     expect(slider.getAttribute('aria-valuenow')).toBe('0');
   });
 
-  it('commits a typed zoom through onZoomChange alone, held inside its range', () => {
+  it('previews and commits a typed zoom, held inside its range', () => {
     const onZoomInput = vi.fn();
     const onZoomChange = vi.fn();
     render(<ZoomControl zoom={1} onZoomInput={onZoomInput} onZoomChange={onZoomChange} max={2} />);
     fireEvent.change(field(), { target: { value: '150%' } });
     fireEvent.blur(field());
-    expect(onZoomChange).toHaveBeenCalledWith(1.5);
-    expect(onZoomInput).not.toHaveBeenCalled();
+    expect(onZoomInput).toHaveBeenCalledExactlyOnceWith(1.5);
+    expect(onZoomChange).toHaveBeenCalledExactlyOnceWith(1.5);
+  });
+
+  it('takes a typed zoom to a caller that passes only onZoomInput', () => {
+    const onZoomInput = vi.fn();
+    render(<ZoomControl zoom={1} onZoomInput={onZoomInput} />);
+    fireEvent.change(field(), { target: { value: '150%' } });
+    fireEvent.blur(field());
+    expect(onZoomInput).toHaveBeenCalledWith(1.5);
   });
 
   it('commits through onZoomChange when there is no onZoomInput', () => {
@@ -69,5 +78,20 @@ describe('ZoomControl', () => {
     expect(onZoomInput).toHaveBeenLastCalledWith(2);
     fireEvent.change(field(), { target: { value: '150%' } });
     expect(() => fireEvent.blur(field())).not.toThrow();
+  });
+
+  it('tells the caller a slider drag was canceled', () => {
+    const onZoomInput = vi.fn();
+    const onZoomChange = vi.fn();
+    const onZoomCancel = vi.fn();
+    render(<ZoomControl zoom={1} onZoomInput={onZoomInput} onZoomChange={onZoomChange} onZoomCancel={onZoomCancel} min={0.25} max={4} />);
+    const thumb = screen.getByRole('slider', { name: 'Zoom' });
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 100, clientY: 4, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 150, clientY: 4, pointerId: 1 });
+    fireEvent.keyDown(thumb, { key: 'Escape' });
+    expect(onZoomInput).toHaveBeenLastCalledWith(1);
+    expect(onZoomCancel).toHaveBeenCalledTimes(1);
+    expect(onZoomChange).not.toHaveBeenCalled();
   });
 });

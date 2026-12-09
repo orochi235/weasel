@@ -7,7 +7,7 @@ import { useTimelinePlayback } from './useTimelinePlayback';
 /** Props for {@link AnimatedTransport}: `<Transport>`'s presentation, less what it reads off `handle`. */
 export interface AnimatedTransportProps extends Pick<TransportProps, 'rates' | 'formatRate' | 'timeReadout' | 'formatTime'> {
   handle: TimelineHandle;
-  /** `false` leaves out the scrub bar. */
+  /** `false` leaves out the scrub bar, as an endless timeline does too. */
   scrub?: false;
 }
 

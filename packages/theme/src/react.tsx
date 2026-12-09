@@ -2,7 +2,7 @@ import { colorLiteralToHex, type ColorSource, type Palette } from '@weasel-js/pa
 import React, { createContext, useCallback, useContext, useMemo, useRef, useLayoutEffect } from 'react';
 import { applyTheme } from './applyTheme';
 import { themeTints, type ColorList } from './colorListItems';
-import { colorSourceCss, colorSourceLiteral } from './colorSource';
+import { colorSourceCss, colorSourceLiteral, tintListCss } from './colorSource';
 import { fullAxisChoice, axisChoiceKey, wzlValue, type AxisChoice } from './axes';
 import { resolveTheme, themeAxes, type ResolvedTheme } from './resolveTheme';
 import { weaselTheme, type Theme } from './theme';
@@ -153,6 +153,15 @@ export function useTints(): ThemeContextValue {
 export function useColorCss(): (source: ColorSource | null | undefined) => string | undefined {
   const ctx = useTints();
   return useCallback((source) => (source == null ? undefined : (colorSourceCss(source, ctx) ?? undefined)), [ctx]);
+}
+
+/**
+ * Turns an index into the tint list in force into a CSS color, wrapping: `tintListCss` against `useTints()`, which no
+ * palette entry named `tint` stands in for. `undefined` where it resolves to nothing.
+ */
+export function useTintCss(): (index: number) => string | undefined {
+  const ctx = useTints();
+  return useCallback((index) => tintListCss(index, ctx) ?? undefined, [ctx]);
 }
 
 /**

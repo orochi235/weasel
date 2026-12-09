@@ -23,11 +23,13 @@ export interface TimelineTestHandle {
 
 export type MakeTimelineOptions = Omit<TimelineOptions, 'tracks'> & {
   tracks?: TimelineOptions['tracks'];
+  /** -1 while the stand-in animator plays every animation backward. Default 1. */
+  direction?: () => number;
 };
 
 /** Drives a `createTimeline` instance through a fake `register`, standing in
  *  for the animator. The one clock driver shared by every timeline test. */
-export function makeTimeline(opts: MakeTimelineOptions): TimelineTestHandle {
+export function makeTimeline({ direction, ...opts }: MakeTimelineOptions): TimelineTestHandle {
   let tick: ((virtualNow: number, scale?: number) => boolean) | null = null;
   let onCancel: (() => void) | undefined;
   let active = false;
@@ -54,7 +56,7 @@ export function makeTimeline(opts: MakeTimelineOptions): TimelineTestHandle {
   const handle = createTimeline(register, 1, {
     ...opts,
     tracks: opts.tracks ?? [numberTrack(() => {})],
-  });
+  }, undefined, undefined, direction);
 
   return {
     handle,

@@ -106,4 +106,45 @@ describe('useTimelinePlayback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(h.seek).not.toHaveBeenCalled();
   });
+
+  it("reads the direction the handle plays in, the animator's included, and restarts from that end", () => {
+    // The animator plays every animation backward while the timeline's own scale stays +1.
+    const h = fakeHandle({ playsBackward: () => true });
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    expect(screen.getByRole('switch', { name: 'Reverse' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.seek).toHaveBeenLastCalledWith(1000);
+    fireEvent.click(screen.getByRole('switch', { name: 'Reverse' }));
+    expect(h.setTimeScale).toHaveBeenLastCalledWith(-1);
+  });
+
+  it('keeps a direction chosen at a zero rate once a rate is chosen', () => {
+    const h = fakeHandle();
+    h.setTimeScale(0);
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Reverse' }));
+    expect(screen.getByRole('switch', { name: 'Reverse' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Rate' }), { key: 'ArrowRight' });
+    expect(h.timeScale()).toBeLessThan(0);
+  });
+
+  it('leaves a timeline held at a zero rate at its end on play', () => {
+    const h = fakeHandle({ time: () => 1000 });
+    h.setTimeScale(0);
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.resume).toHaveBeenCalled();
+    expect(h.seek).not.toHaveBeenCalled();
+  });
+
+  it('shows a seek past the end of a looping timeline where it lands, on its last pass', () => {
+    const h = fakeHandle();
+    h.setLoop(2);
+    h.resume();
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    act(() => { h.seek(2000); });
+    expect(screen.getByTestId('timeline-time').textContent).toBe('1.00s / 1.00s');
+    expect(screen.getByRole('switch', { name: 'Loop' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
 });

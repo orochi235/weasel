@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { after, getOwn } from '@weasel-js/registry';
 import { detectPlatform, keyLegendFromCode, type KeyLabels, type LegendStyle, type Platform } from '@weasel-js/gestures';
 import type { ColorSource } from '@weasel-js/paint';
-import { useColorCss } from '@weasel-js/theme/react';
-import { tintSource } from '../appearance';
+import { useTintColorCss } from '../appearance';
 import { KeyBank } from './KeyBank';
 import { KeyCap } from './Keycap';
 import { placeKeys, type KeyboardKey, type KeyboardLayout, type PlacedKey } from './keyboardLayout';
@@ -82,7 +81,7 @@ export function KeyDiagram({
     };
     return { ...placed, banks: placed.banks.map((bank) => ({ ...bank, keys: bank.keys.map(relabel) })) };
   }, [layout, keys]);
-  const css = useColorCss();
+  const tintCss = useTintColorCss();
   const drawn = placement ? placement.banks.flatMap((bank) => bank.keys) : (keys ?? []).map(asKey);
   const up = useLinger(drawn.some((k) => held.has(k.code)), linger);
   const captioned = marks !== undefined && drawn.some((k) => underOf(getOwn(marks, k.code)) !== undefined);
@@ -90,7 +89,7 @@ export function KeyDiagram({
   const slot = (key: Pick<PlacedKey, 'code' | 'label'> & { width?: number }, id: string, place?: PlacedKey) => {
     const width = place?.width ?? key.width;
     const mark = marks && getOwn(marks, key.code);
-    const tint = css(tintSource(mark?.tint));
+    const tint = tintCss(mark?.tint);
     const vars = {
       ...(place && { '--x': place.x, '--y': place.y }),
       ...(width !== undefined && { '--w': width }),
