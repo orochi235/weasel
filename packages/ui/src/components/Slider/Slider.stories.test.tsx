@@ -8,11 +8,11 @@ vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { t
 
 const { default: meta, Playground, RegionsOnALogScale } = await import('./Slider.stories');
 
-/** The Playground with its thumb count held as forge would hold the arg. */
-function PlaygroundHost() {
+/** The Playground with its thumb count held as forge would hold the arg, and other args as its controls set them. */
+function PlaygroundHost(controls: Record<string, unknown> = {}) {
   const [thumbCount, setThumbCount] = useState(3);
   updateArgs = (patch) => setThumbCount(patch.thumbCount);
-  const args = { ...meta.args, ...Playground.args, thumbCount } as never;
+  const args = { ...meta.args, ...Playground.args, ...controls, thumbCount } as never;
   return Playground.render!(args, {} as never);
 }
 
@@ -47,6 +47,19 @@ describe('Slider Playground story', () => {
     expect(values).toHaveLength(5);
     expect(new Set(values).size).toBe(5);
     expect(values).toEqual([...values].sort((a, b) => a - b));
+  });
+});
+
+describe('Slider Playground story, its range edited', () => {
+  const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
+
+  it('keeps its thumbs, and any it adds, inside a range shrunk under them', () => {
+    const { rerender } = render(<PlaygroundHost />);
+    rerender(<PlaygroundHost max={0.2} />);
+    expect(values().every((v) => v >= 0 && v <= 0.2)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    expect(values()).toHaveLength(4);
+    expect(values().every((v) => v >= 0 && v <= 0.2)).toBe(true);
   });
 });
 

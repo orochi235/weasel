@@ -9,7 +9,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { paintGradientTrack } from '@weasel-js/ui/paint-gradient-track';
 import { oklchDegToHex } from '@weasel-js/paint';
 import st from './Slider.stories.module.css';
-import { lerp } from '@weasel-js/geom';
+import { clamp, lerp } from '@weasel-js/geom';
 
 const meta: Meta<typeof Slider> = {
   title: 'ui/Slider',
@@ -367,6 +367,17 @@ function withThumbInWidestGap(thumbs: readonly Thumb[], min: number, max: number
   return [...thumbs.slice(0, i), { value }, ...thumbs.slice(i)];
 }
 
+/** `thumbs` kept to the Playground's controls: each inside `min`–`max`, then `count` of them, added in the widest gaps
+ *  or removed from the end, so dragging during a count change doesn't yank a different thumb. */
+function thumbsFor(thumbs: readonly Thumb[], { count, min, max }: { count: number; min: number; max: number }): Thumb[] {
+  let next = thumbs.map((t) => {
+    const value = clamp(t.value, min, max);
+    return value === t.value ? t : { ...t, value };
+  });
+  while (next.length < count) next = withThumbInWidestGap(next, min, max);
+  return next.slice(0, count);
+}
+
 function PlaygroundView({
   thumbCount,
   setCount,
@@ -378,15 +389,8 @@ function PlaygroundView({
   const [thumbs, setThumbs] = useState<Thumb[]>(() =>
     evenlySpacedThumbs(thumbCount, sliderArgs.min, sliderArgs.max),
   );
-  // Sync thumbs to the count arg. Remove from the end so dragging during a
-  // count change doesn't yank a different thumb.
-  if (thumbs.length < thumbCount) {
-    let next = thumbs;
-    while (next.length < thumbCount) next = withThumbInWidestGap(next, sliderArgs.min, sliderArgs.max);
-    setThumbs(next);
-  } else if (thumbs.length > thumbCount) {
-    setThumbs(thumbs.slice(0, thumbCount));
-  }
+  const next = thumbsFor(thumbs, { count: thumbCount, min: sliderArgs.min, max: sliderArgs.max });
+  if (next.length !== thumbs.length || next.some((t, i) => t !== thumbs[i])) setThumbs(next);
   return (
     <div className={st.stack}>
       <Slider {...sliderArgs} thumbs={thumbs} onInput={setThumbs} />
