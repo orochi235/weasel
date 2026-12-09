@@ -25,4 +25,11 @@ describe('checkTrueType', () => {
   it('refuses a composite whose instructions run past its end', () => {
     expect(() => checkTrueType(tinySfnt([new Uint8Array(0), dot, composite(WE_HAVE_INSTRUCTIONS)]))).toThrow(/runs past its end/);
   });
+
+  it('refuses a composite naming a glyph the face lacks', () => {
+    expect(() => checkTrueType(tinySfnt([new Uint8Array(0), composite(0)]))).not.toThrow();
+    expect(() => checkTrueType(tinySfnt([new Uint8Array(0), glyphOf(0xffff, ...HEADER, 0, 2, 0)]))).toThrow(
+      'composite glyph names glyph 2, past its last glyph 1',
+    );
+  });
 });

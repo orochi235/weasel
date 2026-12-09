@@ -176,7 +176,8 @@ export function glyphCount(sfnt: ArrayBuffer): number {
 /**
  * Throws, with a `pdf:` message, unless `sfnt` is a TrueType face `subsetTrueType` can read whole: every
  * table inside the file, the sizing fields in range, every glyph inside `glyf`, every metric inside
- * `hmtx`, and every glyph's points, components, and instructions inside its record.
+ * `hmtx`, every glyph's points, components, and instructions inside its record, and every component
+ * one of the face's glyphs.
  */
 export function checkTrueType(sfnt: ArrayBuffer): void {
   const t = readTables(sfnt);
@@ -195,7 +196,9 @@ export function checkTrueType(sfnt: ArrayBuffer): void {
   const glyf = t.get('glyf')!;
   for (const [start, end] of glyphRanges(t, numGlyphs)) {
     if (start > end || end > glyf.byteLength) throw bad('glyph runs outside its "glyf" table');
-    componentsOf(glyf.subarray(start, end));
+    for (const part of componentsOf(glyf.subarray(start, end))) {
+      if (part >= numGlyphs) throw bad(`composite glyph names glyph ${part}, past its last glyph ${numGlyphs - 1}`);
+    }
   }
 }
 
