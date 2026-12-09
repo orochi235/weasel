@@ -3,7 +3,7 @@ import { isBuiltinPref, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs'
 import { qty } from '@weasel-js/quantity';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { defaultDisplay, type PropertyControlProps } from '@weasel-js/ui/components/Properties';
-import { useControlAccess } from '@weasel-js/ui/components/Disabled';
+import { type ControlAccess, useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import {
   type CSSProperties,
@@ -21,6 +21,35 @@ import { isReadoutCell } from './matrixTarget';
 
 /** A color leaf whose default is empty: unset is a value of its own, not black. */
 export const clearable = (leaf: PrefLeaf): boolean => leaf.kind === 'color' && leaf.default === '';
+
+/** How a cell's button is held: natively disabled with no reason to give, else marked and described. */
+interface HoldAttrs {
+  disabled: boolean;
+  'aria-disabled': true | undefined;
+  'aria-description': string | undefined;
+}
+
+/** How the cell drawing `leaf` is held, by its conditions, its readout, and a `Disabled` or `ReadOnly` scope around
+ *  the matrix, as any kit control is. Disabled for a reason, it stays focusable so its tooltip can say why. */
+function useCellHold(
+  leaf: PrefLeaf,
+  disabled: boolean,
+): { access: ControlAccess; hold: HoldAttrs } {
+  const access = useControlAccess({
+    disabled,
+    disabledReason: leaf.disabledReason,
+    readOnly: isReadoutCell(leaf),
+  });
+  const held = access.state === 'disabled';
+  return {
+    access,
+    hold: {
+      disabled: held && !access.reachable,
+      'aria-disabled': (held && access.reachable) || undefined,
+      'aria-description': access.reason,
+    },
+  };
+}
 
 /** What a cell shows of a value it opens a popover to edit. */
 function summaryOf(field: PropertyControlProps | null, leaf: PrefLeaf, value: unknown): ReactNode {
@@ -83,10 +112,9 @@ export function MatrixCell({
       )
     : null;
   const label = hint ? `${name}, ${hint}` : name;
-  // A `Disabled` or `ReadOnly` scope around the matrix holds its cells as it holds any kit control.
-  const access = useControlAccess({ disabled, readOnly: isReadoutCell(leaf) });
+  const { access, hold } = useCellHold(leaf, disabled);
   const readOnly = access.state === 'readOnly';
-  const off = access.state === 'disabled';
+  const held = access.state === 'disabled';
   const writable = access.state === 'enabled';
 
   // Option/Alt-click hands a pinned cell back to the fallback, and does nothing
@@ -106,24 +134,15 @@ export function MatrixCell({
   let control: ReactElement<DOMAttributes<HTMLElement>, string>;
   if (inline && field?.kind === 'boolean') {
     const on = field.value === true;
-    control = (
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={label}
-        aria-readonly={readOnly || undefined}
-        className="lk-control-matrix__switch"
-        disabled={off}
-        onClick={(e) => {
-          if (!unpinned(e) && writable) field.onChange(!on);
-        }}
-      >
-        <span className="lk-control-matrix__track" aria-hidden="true">
-          <span className="lk-control-matrix__thumb" />
-        </span>
-      </button>
-    );
+    control = switchCell({
+      on,
+      label,
+      readOnly,
+      hold,
+      onClick: (e) => {
+        if (!unpinned(e) && writable) field.onChange(!on);
+      },
+    });
   } else if (inline && field?.kind === 'color') {
     // Called, not rendered: `Focusable` attaches its ref and handlers to the element it is handed.
     control = colorCell({
@@ -131,7 +150,8 @@ export function MatrixCell({
       // The native picker writes neither alpha nor nothing, so either of those, or no writing at all, opens the popover.
       inPlace: !field.alpha && !clearable(leaf) && writable,
       label,
-      disabled: off,
+      hold,
+      held,
       unpinned,
       onChange: field.onChange,
       onOpen,
@@ -146,9 +166,9 @@ export function MatrixCell({
         aria-describedby={valueId}
         aria-haspopup="dialog"
         className={valueClass}
-        disabled={off}
+        {...hold}
         onClick={(e) => {
-          if (!unpinned(e)) onOpen(e.currentTarget);
+          if (!unpinned(e) && !held) onOpen(e.currentTarget);
         }}
       >
         <span id={valueId}>{summary ? summary(shown) : summaryOf(field, leaf, shown)}</span>
@@ -156,12 +176,45 @@ export function MatrixCell({
     );
   }
 
-  if (!hint) return control;
+  const tip = access.reason ?? hint;
+  if (!tip) return control;
   return (
     <TooltipTrigger>
       <Focusable>{control}</Focusable>
-      <Tooltip>{hint}</Tooltip>
+      <Tooltip>{tip}</Tooltip>
     </TooltipTrigger>
+  );
+}
+
+/** A switch cell, which flips in place. */
+function switchCell({
+  on,
+  label,
+  readOnly,
+  hold,
+  onClick,
+}: {
+  on: boolean;
+  label: string;
+  readOnly: boolean;
+  hold: HoldAttrs;
+  onClick: (e: MouseEvent) => void;
+}): ReactElement<DOMAttributes<HTMLElement>, string> {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      aria-readonly={readOnly || undefined}
+      className="lk-control-matrix__switch"
+      {...hold}
+      onClick={onClick}
+    >
+      <span className="lk-control-matrix__track" aria-hidden="true">
+        <span className="lk-control-matrix__thumb" />
+      </span>
+    </button>
   );
 }
 
@@ -171,15 +224,18 @@ function colorCell({
   value,
   inPlace,
   label,
-  disabled,
+  hold,
+  held,
   unpinned,
   onChange,
   onOpen,
 }: {
   value: unknown;
+  /** Only a writable cell edits in place. */
   inPlace: boolean;
   label: string;
-  disabled: boolean;
+  hold: HoldAttrs;
+  held: boolean;
   unpinned: (e: MouseEvent) => boolean;
   onChange: (next: string) => void;
   onOpen: (el: HTMLElement) => void;
@@ -192,7 +248,6 @@ function colorCell({
         type="color"
         aria-label={label}
         className="lk-control-matrix__swatch"
-        disabled={disabled}
         value={stored.slice(0, 7)}
         onClick={(e) => {
           unpinned(e);
@@ -209,9 +264,9 @@ function colorCell({
       aria-label={set ? label : `${label}, unset`}
       aria-haspopup="dialog"
       className="lk-control-matrix__value"
-      disabled={disabled}
+      {...hold}
       onClick={(e) => {
-        if (!unpinned(e)) onOpen(e.currentTarget);
+        if (!unpinned(e) && !held) onOpen(e.currentTarget);
       }}
     >
       <span

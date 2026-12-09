@@ -155,6 +155,31 @@ describe('<ControlMatrix> cells', () => {
     expect(setConfig).not.toHaveBeenCalled();
   });
 
+  it('keeps a cell disabled for a reason focusable, saying why, and flips nothing', () => {
+    const on = {
+      kind: 'boolean',
+      name: 'On',
+      description: '',
+      default: false,
+      enableIf: { path: 'live' },
+      disabledReason: 'Turn on Live first',
+    } as PrefLeaf;
+    const column = { name: '', children: { on } };
+    const live = { kind: 'boolean', name: 'Live', description: '', default: false } as PrefLeaf;
+    const schema = rawSchema({}, { group: { name: '', children: { live, a: column, b: column } } });
+    const { setConfig } = matrix(schema, [{ key: 'on' }], {
+      live: false,
+      a: { on: false },
+      b: { on: false },
+    });
+    const sw = screen.getByRole('switch', { name: 'Beta On' });
+    expect(sw).toBeEnabled();
+    expect(sw).toHaveAttribute('aria-disabled', 'true');
+    expect(sw).toHaveAccessibleDescription('Turn on Live first');
+    fireEvent.click(sw);
+    expect(setConfig).not.toHaveBeenCalled();
+  });
+
   it('shows a boolean or color row through its summary, opening the popover', () => {
     const schema = resolveConfigSchema(
       f.schema({
