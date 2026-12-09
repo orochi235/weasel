@@ -2,7 +2,7 @@ import { formatShortcut } from '@weasel-js/gestures';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
-import type { TrialChromeContext, TrialContribution } from '../types';
+import type { ToolbarItem, TrialChromeContext, TrialContribution } from '../types';
 import { groupsOf, inRegion } from './groupsOf';
 
 /** Which end of the title bar a `<TitleBarRegion>` lays out: `'lead'` renders
@@ -21,17 +21,13 @@ export interface TitleBarRegionProps {
 function renderEntry(c: TrialContribution, ctx: TrialChromeContext): ReactNode {
   if (c.render) return <span key={c.id}>{c.render(ctx)}</span>;
   if (!c.item) return null;
-  const {
-    icon,
-    label,
-    shortcut,
-    disabled,
-    disabledReason,
-    danger,
-    pressed,
-    showLabel,
-    onActivate,
-  } = c.item;
+  return <TitleBarButton key={c.id} item={c.item} ctx={ctx} />;
+}
+
+/** One title-bar command as the title bar draws it, for a `render` contribution that has to hold state of its own. */
+export function TitleBarButton({ item, ctx }: { item: ToolbarItem; ctx: TrialChromeContext }) {
+  const { icon, label, shortcut, disabled, disabledReason, danger, pressed, showLabel, onActivate } =
+    item;
   const glyph = <Icon name={icon} size={16} />;
   const keys = formatShortcut(shortcut);
   const common = {
@@ -46,11 +42,11 @@ function renderEntry(c: TrialContribution, ctx: TrialChromeContext): ReactNode {
     onClick: () => onActivate(ctx),
   } as const;
   return showLabel ? (
-    <Button key={c.id} {...common} leadingIcon={glyph}>
+    <Button {...common} leadingIcon={glyph}>
       {label}
     </Button>
   ) : (
-    <Button key={c.id} {...common} iconOnly aria-label={label} tooltip={keys ? undefined : label}>
+    <Button {...common} iconOnly aria-label={label} tooltip={keys ? undefined : label}>
       {glyph}
     </Button>
   );

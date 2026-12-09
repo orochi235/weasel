@@ -1,5 +1,6 @@
 import { prefCanAuto, prefValueOrDefault } from '@weasel-js/prefs';
 import { copyText } from '@weasel-js/react';
+import { useState } from 'react';
 import { resolveAutoConfig } from '../config/autoConfig';
 import { withAutoReports } from '../config/autoReports';
 import { configLeaves } from '../config/leaves';
@@ -8,7 +9,8 @@ import { configValueAt, withConfigValueAt } from '../config/path';
 import { isEncodedLeaf } from '../config/storedDefault';
 import type { ResolvedConfig } from '../config/types';
 import { icon } from '../icons.gen';
-import type { TrialChromeContext, TrialContribution } from './types';
+import { TitleBarButton } from './regions/TitleBarRegion';
+import type { ToolbarItem, TrialChromeContext, TrialContribution } from './types';
 
 /** The chord that saves a snapshot of the focused trial, as the trial's keys match it and its button shows it. */
 export const SNAPSHOT_SHORTCUT = { key: 's', mod: true } as const;
@@ -53,6 +55,20 @@ export function settingsJson(ctx: TrialChromeContext): string {
   const { over } = ctx.configSchema;
   const overValues = over && ctx.overValues ? overValuesIn(ctx.overValues, over) : undefined;
   return JSON.stringify(settingsConfig({ ...ctx, config, overValues }), settingsReplacer, 2);
+}
+
+/** Copy settings as JSON. A page with no clipboard access (plain HTTP on a LAN host), or a refused write, leaves
+ *  the button reading "Copy failed" until a copy takes. */
+function CopySettings({ ctx }: { ctx: TrialChromeContext }) {
+  const [failed, setFailed] = useState(false);
+  const item: ToolbarItem = {
+    icon: icon('core:copy'),
+    label: failed ? 'Copy failed' : 'Copy settings as JSON',
+    showLabel: failed,
+    danger: failed,
+    onActivate: () => void copyText(settingsJson(ctx)).then((took) => setFailed(!took)),
+  };
+  return <TitleBarButton item={item} ctx={ctx} />;
 }
 
 /** The snapshot loader, once there is a snapshot to load, and the title bar's actions on the trial itself. */
@@ -107,11 +123,7 @@ export function trialActions(ctx: TrialChromeContext): TrialContribution[] {
       id: 'copy-settings',
       region: 'titlebar',
       end: true,
-      item: {
-        icon: icon('core:copy'),
-        label: 'Copy settings as JSON',
-        onActivate: () => void copyText(settingsJson(ctx)),
-      },
+      render: (c) => <CopySettings ctx={c} />,
     });
   }
   out.push({
