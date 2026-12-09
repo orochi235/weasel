@@ -134,4 +134,28 @@ describe('<ControlPanel> fold keys', () => {
       'true',
     );
   });
+
+  it('folds a root section apart from a group of the same name', () => {
+    const both = resolveConfigSchema(
+      f.schema({
+        grid: f.group({ size: f.number(4) }).label('Grid'),
+        snap: f.boolean(false).section('grid'),
+      }),
+      [],
+    );
+    const onCollapse = vi.fn();
+    render(
+      <ControlPanel
+        schema={both}
+        config={{ grid: { size: 4 }, snap: false }}
+        setConfig={() => {}}
+        collapsed={{ grid: true }}
+        onCollapse={onCollapse}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'grid' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'grid' }));
+    expect(onCollapse).toHaveBeenCalledWith('#grid', true);
+  });
 });

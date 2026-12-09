@@ -182,13 +182,13 @@ describe('<ControlPanel> collapsible sections', () => {
         schema={schema}
         config={config}
         setConfig={vi.fn()}
-        collapsed={{ Advanced: true }}
+        collapsed={{ '#Advanced': true }}
         onCollapse={onCollapse}
       />,
     );
     expect(screen.getByLabelText('Seed')).not.toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
-    expect(onCollapse).toHaveBeenCalledWith('Advanced', false);
+    expect(onCollapse).toHaveBeenCalledWith('#Advanced', false);
     expect(screen.getByLabelText('Seed')).not.toBeVisible();
   });
 
@@ -229,7 +229,7 @@ describe('<ControlPanel> collapsible sections', () => {
           schema={closedSchema}
           config={config}
           setConfig={vi.fn()}
-          collapsed={{ Advanced: false }}
+          collapsed={{ '#Advanced': false }}
           onCollapse={vi.fn()}
         />,
       );
