@@ -367,13 +367,15 @@ function withThumbInWidestGap(thumbs: readonly Thumb[], min: number, max: number
   return [...thumbs.slice(0, i), { value }, ...thumbs.slice(i)];
 }
 
-/** `thumbs` kept to the Playground's controls: each inside `min`–`max`, then `count` of them, added in the widest gaps
- *  or removed from the end, so dragging during a count change doesn't yank a different thumb. */
-function thumbsFor(thumbs: readonly Thumb[], { count, min, max }: { count: number; min: number; max: number }): Thumb[] {
+/** `thumbs` kept to the Playground's controls: each inside `min`–`max`, in value order under `ordered`, then `count` of
+ *  them, added in the widest gaps or removed from the end, so dragging during a count change doesn't yank a different
+ *  thumb. */
+function thumbsFor(thumbs: readonly Thumb[], { count, min, max, ordered }: { count: number; min: number; max: number; ordered: boolean }): Thumb[] {
   let next = thumbs.map((t) => {
     const value = clamp(t.value, min, max);
     return value === t.value ? t : { ...t, value };
   });
+  if (ordered && next.some((t, i) => i > 0 && t.value < next[i - 1]!.value)) next = [...next].sort((a, b) => a.value - b.value);
   while (next.length < count) next = withThumbInWidestGap(next, min, max);
   return next.slice(0, count);
 }
@@ -389,7 +391,7 @@ function PlaygroundView({
   const [thumbs, setThumbs] = useState<Thumb[]>(() =>
     evenlySpacedThumbs(thumbCount, sliderArgs.min, sliderArgs.max),
   );
-  const next = thumbsFor(thumbs, { count: thumbCount, min: sliderArgs.min, max: sliderArgs.max });
+  const next = thumbsFor(thumbs, { count: thumbCount, min: sliderArgs.min, max: sliderArgs.max, ordered: sliderArgs.constraint === 'ordered' });
   if (next.length !== thumbs.length || next.some((t, i) => t !== thumbs[i])) setThumbs(next);
   return (
     <div className={st.stack}>

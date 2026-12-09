@@ -63,6 +63,15 @@ describe('Slider Playground story, its range edited', () => {
   });
 });
 
+describe('Slider Playground story, its constraint switched', () => {
+  it('puts thumbs that crossed while free in value order when switched to ordered', () => {
+    const { rerender } = render(<PlaygroundHost constraint="free" />);
+    fireEvent.keyDown(screen.getAllByRole('slider')[0]!, { key: 'End' });
+    rerender(<PlaygroundHost constraint="ordered" />);
+    expect(screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')))).toEqual([0.5, 1, 1]);
+  });
+});
+
 describe('Slider RegionsOnALogScale story', () => {
   it('keeps a domain its log scale can take when Min is set to 0', () => {
     const args = { ...meta.args, ...RegionsOnALogScale.args, min: 0 } as never;
