@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { worldCoords } from './pathOrigin';
 import { PathBuilder, asPolygonPath, polygonFromPoints, polylineFromPoints, rectPath, regularPolygonPath, starPath } from './builder';
 import { withCorner } from './cornerSpec';
+import { cornerCuts } from './corners';
 import type { PolygonPath } from '../path';
 import { countPathAnchors } from './anchors';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
@@ -106,6 +107,17 @@ describe('PathBuilder origins', () => {
     const p = new PathBuilder().lineTo(20, 0).setOrigin(10, 0).build();
     expect(p.commands[0]).toBe(PATH_M);
     expect(firstPoint(p)).toEqual([0, 0]);
+  });
+
+  it('keeps each corner spec on its anchor when an origin change numbers an implicit start', () => {
+    const seed = withCorner(new PathBuilder().lineTo(10, 0).lineTo(10, 10).lineTo(0, 10).close().build(), 0, { shape: 'bevel', radius: 2 });
+    const [cut] = cornerCuts(PathBuilder.fromPath(seed).setOrigin(100, 100).build());
+    expect(cut!.anchor).toEqual({ x: 10, y: 0 });
+  });
+
+  it('gives a leading close no move of its own when the origin changes', () => {
+    const p = new PathBuilder().close().moveTo(20, 20).lineTo(30, 20).setOrigin(10, 10).build();
+    expect(Array.from(p.commands)).toEqual([PATH_Z, PATH_M, PATH_L]);
   });
 
   it('starts a first command with no move at the path\'s own (0, 0) once an origin is set', () => {
