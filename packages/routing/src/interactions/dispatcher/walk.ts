@@ -27,7 +27,10 @@ import {
 /** What running a candidate came to: `'fired'` ends the walk, `'empty-handle'`
  *  falls through to the next candidate, `'misbound'` ends it unhandled. */
 export type AttemptResult = 'fired' | 'empty-handle' | 'misbound';
-export type Attempt = (match: MatchResult, action: Action, deps: ActionDeps) => AttemptResult;
+/** `params` are the binding's, as resolved for the gate that passed: an immediate action runs with exactly those. */
+export type Attempt = (
+  match: MatchResult, action: Action, deps: ActionDeps, params: Record<string, unknown> | undefined,
+) => AttemptResult;
 
 /** Every registered entry's bindings, tiered by what the entry declares about
  *  its own eligibility, then the actions registry's. Given the input being
@@ -254,14 +257,14 @@ export function walk(
       }
       push({ kind: 'would-fire' });
       stop = 'fired';
-      winner = { match, action };
+      winner = { match, action, params };
       continue;
     }
-    const result = attempt(match, action, deps);
+    const result = attempt(match, action, deps, params);
     if (result === 'empty-handle') { push({ kind: 'empty-handle' }); continue; }
     push({ kind: result === 'fired' ? 'fired' : 'misbound' });
     stop = result;
-    if (result === 'fired') winner = { match, action };
+    if (result === 'fired') winner = { match, action, params };
   }
   return { steps, stop, winner };
 }

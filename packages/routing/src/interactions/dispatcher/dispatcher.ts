@@ -113,7 +113,7 @@ export function createDispatcher(opts?: {
     endings: 0,
   };
   const invoking = (event: InputEvent, routed?: KeymapRouted): Attempt =>
-    (match, action, deps) => invokeAction(run, event, match, action, deps, routed);
+    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, routed);
 
   /** Route `event` under `ctx`'s view, platform and mapping, and restore the outer input's after, so a dispatch an
    *  action makes from inside another leaves the outer walk's later candidates their own. */
@@ -170,8 +170,8 @@ export function createDispatcher(opts?: {
   function hover(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
     let fired = false;
     const invoke = invoking(event);
-    walk(rank(event, ctx, inFlight.engagedOwners(), false), event, ctx, (match, action, deps) => {
-      if (invoke(match, action, deps) === 'fired') fired = true;
+    walk(rank(event, ctx, inFlight.engagedOwners(), false), event, ctx, (match, action, deps, params) => {
+      if (invoke(match, action, deps, params) === 'fired') fired = true;
       return 'empty-handle';
     }, false);
     return fired ? 'handled' : 'unhandled';

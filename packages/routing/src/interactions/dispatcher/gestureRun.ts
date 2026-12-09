@@ -258,13 +258,14 @@ function reportMisbound(actionId: string, hover: boolean): void {
   );
 }
 
-/** Run the candidate the walk chose, for `event` routed under `routed`. */
+/** Run the candidate the walk chose, for `event` routed under `routed`, an immediate one with the `params` its gate passed. */
 export function invokeAction(
   run: GestureRun,
   event: InputEvent,
   match: MatchResult,
   action: Action,
   deps: ActionDeps,
+  params: Record<string, unknown> | undefined,
   routed: KeymapRouted = { keymapPass: undefined, keymap: null },
 ): AttemptResult {
   const fit = invokerFit(event, action);
@@ -272,10 +273,10 @@ export function invokeAction(
 
   if (action.invoker?.timing === 'immediate') {
     try {
-      const params = immediateRunParams(event, resolveParams(bindingOptionsOf(match.binding)?.params), {
+      const runParams = immediateRunParams(event, params, {
         action, binding: match.binding, viewId: run.viewId(), apple: run.apple(),
       });
-      if (action.invoker.run(deps, params) === 'pass') return 'empty-handle';
+      if (action.invoker.run(deps, runParams) === 'pass') return 'empty-handle';
     } catch (err) {
       console.error(`weasel dispatcher: action "${action.id}" invoker threw`, err);
     }
