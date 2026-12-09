@@ -15,30 +15,43 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
   const lo = clamp(Math.min(from, to), 0, 1);
   const hi = clamp(Math.max(from, to), 0, 1);
   if (lo === 0 && hi === 1) return shape;
-  const a = shape.at(lo).point;
-  const b = shape.at(hi).point;
-  if (shape.kind === 'line') return lineShape(a, b);
-  if (shape.kind === 'arc' && 'arc' in shape) {
-    const { center, radius, direction } = (shape as ArcTrackShape).arc;
-    if (hi === lo) return arcShape({ center, radius: 0, start: 0, end: 0 });
-    return arcShape({ center, radius, start: seen(center, a), end: seen(center, b), direction });
-  }
-  if (shape.kind === 'ellipse' && 'ellipse' in shape) {
-    const { center, radiusX, radiusY, direction } = (shape as EllipseTrackShape).ellipse;
-    if (hi === lo) return ellipseShape({ center, radiusX: 0, radiusY: 0, start: 0, end: 0 });
-    return ellipseShape({ center, radiusX, radiusY, start: seen(center, a), end: seen(center, b), direction });
-  }
+  if (shape.kind === 'line') return lineShape(shape.at(lo).point, shape.at(hi).point);
   const span = hi - lo;
+  const curved = hi > lo ? curvedSlice(shape, lo, hi) : null;
+  // A stretch too short for its end directions to part rebuilds as the whole curve; it is read through instead.
+  if (curved && Math.abs(curved.length - shape.length * span) < shape.length / 2) return curved;
   return {
     kind: shape.kind,
     length: shape.length * span,
     closed: false,
     at: (f, options) => shape.at(lo + (options?.open ? f : clamp(f, 0, 1)) * span, options),
-    nearest(p) {
+    nearest(p, options) {
       const f = nearestInStretch(shape, lo, hi, p);
-      return { f: span === 0 ? 0 : (f - lo) / span, distance: distanceAt(shape, f, p) };
+      const distance = distanceAt(shape, f, p);
+      if (span === 0) return { f: 0, distance };
+      if (!options?.open) return { f: (f - lo) / span, distance };
+      const open = shape.nearest(p, { open: true, about: lo + (options.about ?? 0.5) * span });
+      return { f: (open.f - lo) / span, distance };
     },
   };
+}
+
+/** The direction from an ellipse's center, radii `rx` by `ry`, to the point whose normal is `n`, as `seen` reads it. Read
+ *  off the normal rather than the point, it keeps its precision however far the center sits from the origin. */
+const seenAlong = (n: { x: number; y: number }, rx: number, ry: number): number => seen({ x: 0, y: 0 }, { x: rx * rx * n.x, y: ry * ry * n.y });
+
+/** The stretch `lo..hi` of an arc or an ellipse as one, else null. */
+function curvedSlice(shape: TrackShape, lo: number, hi: number): TrackShape | null {
+  const ends = (rx: number, ry: number) => ({ start: seenAlong(shape.at(lo).normal, rx, ry), end: seenAlong(shape.at(hi).normal, rx, ry) });
+  if (shape.kind === 'arc' && 'arc' in shape) {
+    const { center, radius, direction } = (shape as ArcTrackShape).arc;
+    return arcShape({ center, radius, direction, ...ends(1, 1) });
+  }
+  if (shape.kind === 'ellipse' && 'ellipse' in shape) {
+    const { center, radiusX, radiusY, direction } = (shape as EllipseTrackShape).ellipse;
+    return ellipseShape({ center, radiusX, radiusY, direction, ...ends(radiusX, radiusY) });
+  }
+  return null;
 }
 
 const distanceAt = (shape: TrackShape, f: number, p: { x: number; y: number }): number => {

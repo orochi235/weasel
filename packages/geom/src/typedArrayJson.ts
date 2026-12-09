@@ -1,4 +1,4 @@
-import { hasOwnKey } from '@weasel-js/registry';
+import { getOwn, hasOwnKey } from '@weasel-js/registry';
 
 /** The constructor of each typed array of numbers, under the tag its type is written by. */
 export const TYPED_ARRAY_CONSTRUCTORS = {
@@ -81,15 +81,21 @@ export function isRawWrapper(value: unknown): value is RawWrapper {
   return isPlain(value) && onlyRawKey(value);
 }
 
-const onlyRawKey = (value: object): boolean => {
-  const keys = Object.keys(value);
-  return keys.length === 1 && keys[0] === RAW;
+const onlyRawKey = (value: object, keys = Object.keys(value)): boolean => keys.length === 1 && keys[0] === RAW;
+
+/** Whether `JSON.stringify` writes `value` under an object's `key`: it leaves out a key whose value, after its
+ *  `toJSON`, is `undefined`, a function, or a symbol. */
+const writes = (value: unknown, key: string): boolean => {
+  const v = jsonOf(value, key);
+  return v !== undefined && typeof v !== 'function' && typeof v !== 'symbol';
 };
 
 /** Whether the reader would take a non-array object, written with its own keys, for something the writer wrote: a
  *  tagged array or a wrapper. Any object JSON writes with its own keys reads back as a plain one, a class instance's
  *  included. */
-const misreadAsWritten = (value: object): boolean => onlyRawKey(value) || untagTypedArray(value) !== undefined;
+const misreadAsWritten = (value: object): boolean =>
+  onlyRawKey(value, Object.keys(value).filter((key) => writes(getOwn(value as Record<string, unknown>, key), key))) ||
+  untagTypedArray(value) !== undefined;
 
 /** A copy of an array or a plain object, `each` applied to what it holds with its key; anything else as it is. */
 function within(value: unknown, each: (v: unknown, key: string) => unknown): unknown {
@@ -123,15 +129,21 @@ export function tagTypedArrays(value: unknown): unknown {
   return tagAt(value, '');
 }
 
-function tagAt(value: unknown, key: string): unknown {
+/** What `JSON.stringify` hands a replacer for `value` under `key`: its `toJSON`'s answer, called once, else itself. */
+function jsonOf(value: unknown, key: string): unknown {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function' && typeof value !== 'bigint')) return value;
+  const toJSON = (value as { toJSON?: unknown }).toJSON;
+  return typeof toJSON === 'function' ? toJSON.call(value, key) : value;
+}
+
+function tagAt(raw: unknown, key: string): unknown {
+  const value = jsonOf(raw, key);
   const tagged = tagTypedArray(value);
   if (tagged) return tagged;
   if (value === null || typeof value !== 'object') return value;
-  const toJSON = (value as { toJSON?: unknown }).toJSON;
-  if (typeof toJSON === 'function') return tagAt(toJSON.call(value, key), key);
   if (Array.isArray(value)) return within(value, tagAt);
   const copy = ownCopy(value, tagAt);
-  return misreadAsWritten(value) ? { [RAW]: copy } : copy;
+  return misreadAsWritten(copy) ? { [RAW]: copy } : copy;
 }
 
 /** A copy of `value` with every `TaggedTypedArray` in it a typed array again, and every
