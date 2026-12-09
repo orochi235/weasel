@@ -61,4 +61,39 @@ describe('trackSlice', () => {
     expect(trackSlice(a, 0, 1)).toBe(a);
     close(trackSlice(a, 0.8, 0.2).at(0).point, a.at(0.2).point);
   });
+
+  test("a slice of a path extends its open nearest as its open at does", () => {
+    const path = pathShape(pathFromD('M 0 0 L 100 0'))!;
+    const part = trackSlice(path, 0.25, 0.75);
+    const past = part.at(1.2, { open: true }).point;
+    close(past, { x: 85, y: 0 });
+    expect(part.nearest(past, { open: true }).f).toBeCloseTo(1.2);
+    expect(part.nearest(past).f).toBeCloseTo(1);
+  });
+
+  test('an empty stretch of an arc or an ellipse sits at its station on the curve', () => {
+    const a = arcShape({ center: { x: 100, y: 100 }, radius: 80, start: 300, end: 60 });
+    const e = ellipseShape({ center: { x: 0, y: 0 }, radiusX: 120, radiusY: 60, start: 270, end: 90 });
+    for (const shape of [a, e]) {
+      const part = trackSlice(shape, 0.3, 0.3);
+      expect(part.length).toBe(0);
+      expect(part.closed).toBe(false);
+      close(part.at(0.5).point, shape.at(0.3).point);
+    }
+  });
+
+  test('a sliver of an arc or an ellipse is a sliver, not the whole curve, far from the origin too', () => {
+    const center = { x: 1e7, y: -3e6 };
+    const a = arcShape({ center, radius: 80, start: 300, end: 60 });
+    const e = ellipseShape({ center, radiusX: 120, radiusY: 60, start: 270, end: 90 });
+    const whole = arcShape({ center, radius: 80, start: 0, end: 0 });
+    for (const shape of [a, e, whole]) {
+      for (const [lo, hi] of [[0.3, 0.3 + 1e-15], [0.1 + 0.2, 0.3 + 1e-9], [0.4, 0.6]] as const) {
+        const part = trackSlice(shape, lo, hi);
+        expect(part.closed).toBe(false);
+        expect(part.length).toBeCloseTo(shape.length * (hi - lo), 6);
+        if (hi - lo > 0.1) expect(part.kind === 'arc' ? 'arc' in part : 'ellipse' in part).toBe(true);
+      }
+    }
+  });
 });
