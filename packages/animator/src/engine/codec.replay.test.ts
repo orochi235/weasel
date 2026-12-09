@@ -40,6 +40,19 @@ describe('a spring played back past its start, then forward', () => {
     expect(b.own(2)!.value[0]).toBeLessThan(4);
   });
 
+  it('starts partway through a frame whose clock passes where it was cued', () => {
+    const b = rewoundLate();
+    b.rate(1, 1);
+    b.frame(50);
+    b.frame(100);
+    expect(b.rewound(2)).toBe(false);
+    const fresh = createCodec();
+    fresh.spring({ id: 9, axes: 1, from: [4], to: [0], velocity: [0], ...SPRING });
+    fresh.frame(50);
+    expect(b.own(2)!.value[0]).toBeCloseTo(fresh.own(9)!.value[0]!, 3);
+    expect(b.own(2)!.value[0]).toBeLessThan(4);
+  });
+
   it('stays at its first frame while the clock plays backward', () => {
     const b = rewoundLate();
     steps(b, 2, 50);
