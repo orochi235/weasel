@@ -80,9 +80,9 @@ that clears what the group leaves empty (`source-in`, `source-out`,
 composite is rasterized whole.
 
 Each TrueType face is embedded as a subset of the glyphs the document draws;
-`subsetFonts: false` embeds it whole. A face that is CFF-only, restricted (`fsType` 0x0002), bitmap-only (`fsType`
-0x0200), registered from a WOFF file, or unreadable is drawn as glyph outlines
-instead, so its text is not selectable.
+`subsetFonts: false` embeds it whole. A face registered from a WOFF file embeds
+as the TrueType face it wraps. A face that is CFF-only, restricted (`fsType` 0x0002), bitmap-only (`fsType`
+0x0200), or unreadable is drawn as glyph outlines instead, so its text is not selectable.
 
 ## `skipped`
 
