@@ -139,8 +139,8 @@ export function createDispatcher(opts?: {
     return route(event, ctx);
   }
 
-  /** Rank and walk an input no gesture in flight took, through any open keymap's passes, and record it once, from the
-   *  last pass walked and the outcome the routing settled on. */
+  /** Rank and walk an input no gesture in flight took, through any open keymap's passes, and record it once, from
+   *  every pass walked and the outcome the routing settled on. */
   function route(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
     const trace = ctx.trace?.recording() ? ctx.trace : null;
     const passes: Pass[] = [];
@@ -157,9 +157,8 @@ export function createDispatcher(opts?: {
       binds: (ev) => bindsInKeymap(ev, ctx, inFlight.engagedOwners()),
       engaged: () => inFlight.handles.size > 0,
     }) ?? walkPass(ctx);
-    const last = passes.at(-1);
-    trace?.push(last
-      ? buildDispatchRecord(last.r, last.walked, event, last.ctx, false, outcome)
+    trace?.push(passes.length > 0
+      ? buildDispatchRecord(passes, event, ctx, false, outcome)
       : keymapSettledRecord(event, ctx, inFlight.engagedOwners(), false, outcome));
     if (outcome === 'unhandled') tellUnhandled(passes, event);
     return outcome;

@@ -4,6 +4,7 @@ import type { Action } from '../actions/action';
 import type { Contribution } from '../../contributions/types';
 import { createKeymapStack } from '../../keymaps/keymapStack';
 import { createDispatcher, createDispatchTrace } from './dispatcher';
+import type { DispatchRecord } from './dispatchRecord';
 import type { InputEvent } from './matcher';
 import { makeCtx, makeRegistry } from './testing/dispatcherStubs';
 
@@ -57,5 +58,29 @@ describe('the trace of a key routed through a cascading keymap', () => {
     createDispatcher().handleInput({ kind: 'key', key: '3', ...MODS }, ctx);
     expect(run).toHaveBeenCalledOnce();
   });
-});
 
+  it("keeps the keymap pass's refused binding beside the ambient binding that fired", () => {
+    const inside: Action = {
+      id: 'inside', label: 'inside', enabled: () => 'off', invoker: { timing: 'immediate', run: vi.fn() },
+    };
+    const outside: Action = { id: 'outside', label: 'outside', defaultBinding: key('3'), invoker: { timing: 'immediate', run: vi.fn() } };
+    const keymap: Contribution<never> = {
+      id: 'loupe', eligibility: { keymap: { unbound: 'cascade' } }, bindings: [{ spec: key('3'), actionId: 'inside' }],
+    };
+    const stack = createKeymapStack();
+    stack.push('loupe', 'Loupe');
+    const trace = createDispatchTrace(50, true);
+    const ctx = makeCtx({
+      actions: makeRegistry([inside, outside]), entriesById: new Map([['loupe', keymap]]), keymaps: stack, trace,
+    });
+    const keyDown: InputEvent = { kind: 'key', key: '3', ...MODS };
+    const walkOf = (r: DispatchRecord) => r.ranked.map((c) => [c.candidate.actionId, c.walk.kind]);
+    const expected = [['inside', 'declined'], ['outside', expect.stringMatching(/fire/)]];
+    const dispatcher = createDispatcher();
+    expect(walkOf(dispatcher.explain(keyDown, ctx))).toEqual(expected);
+    dispatcher.handleInput(keyDown, ctx);
+    const records = trace.since(0).entries.filter((e): e is DispatchRecord => e.kind === 'dispatch');
+    expect(records.map(walkOf)).toEqual([expected]);
+    expect(records[0]).toMatchObject({ fired: 'outside', outcome: 'handled' });
+  });
+});

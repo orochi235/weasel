@@ -30,7 +30,7 @@ export function handOff(
       skip.has(action.id) ? 'empty-handle' : invoke(match, action, deps, params)
     ), false);
     // The press ranked again, as a record of its own: which action took the drag, and over which.
-    trace?.push(buildDispatchRecord(r, walked, press, pressCtx, false, walked.stop === 'fired' ? 'handled' : 'unhandled'));
+    trace?.push(buildDispatchRecord([{ r, walked }], press, pressCtx, false, walked.stop === 'fired' ? 'handled' : 'unhandled'));
     notePassed(run, event, passed);
     if (pumpGesture(run, event) !== 'pass') break;
   }

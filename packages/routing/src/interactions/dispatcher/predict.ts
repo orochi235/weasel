@@ -26,12 +26,10 @@ interface Pass {
 }
 
 /** How a dispatch of `event` would route: the pass whose candidates it reaches, `null` when the keymap settled it
- *  without walking any or withheld it from those walked; every pass walked, in order; the last; and the outcome it
- *  would report. */
+ *  without walking any or withheld it from those walked; every pass walked, in order; and the outcome it would report. */
 interface Route {
   pass: Pass | null;
   walked: readonly Pass[];
-  last: Pass | null;
   outcome: 'handled' | 'unhandled';
 }
 
@@ -60,14 +58,14 @@ function routed(
   });
   if (outcome === undefined) {
     const pass = walkPass(ctx);
-    return { pass, walked, last: pass, outcome: pass.walked.winner ? 'handled' : 'unhandled' };
+    return { pass, walked, outcome: pass.walked.winner ? 'handled' : 'unhandled' };
   }
   const pass = walked.at(-1) ?? null;
   // The input reaches the candidates of the pass it ended on only when that pass's verdict is the outcome: a
   // keymap that swallows a key, keeps a press for a click, or closes on Escape withholds it.
   const reached = pass !== null && outcome === (pass.walked.winner ? 'handled' : 'unhandled')
     && (outcome === 'handled' || pass.ctx.keymapPass === 'none');
-  return { pass: reached ? pass : null, walked, last: pass, outcome };
+  return { pass: reached ? pass : null, walked, outcome };
 }
 
 export function resolveAll(
@@ -107,8 +105,8 @@ export function explain(
   busy: boolean,
   opts?: ResolveAllOptions,
 ): DispatchRecord {
-  const { last, outcome } = routed(event, ctx, engaged, busy, true, opts?.evaluateShadowed ?? false);
-  if (last) return buildDispatchRecord(last.r, last.walked, event, last.ctx, true, outcome);
+  const { walked, outcome } = routed(event, ctx, engaged, busy, true, opts?.evaluateShadowed ?? false);
+  if (walked.length > 0) return buildDispatchRecord(walked, event, ctx, true, outcome);
   return keymapSettledRecord(event, ctx, engaged, true, outcome);
 }
 
@@ -127,5 +125,5 @@ export function unwalkedRecord(
   outcome: 'handled' | 'unhandled',
 ): DispatchRecord {
   const none: Walked = { steps: [], stop: 'exhausted', winner: null };
-  return buildDispatchRecord(rank(event, ctx, engaged, true), none, event, ctx, predicted, outcome);
+  return buildDispatchRecord([{ r: rank(event, ctx, engaged, true), walked: none }], event, ctx, predicted, outcome);
 }
