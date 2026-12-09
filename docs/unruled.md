@@ -5305,3 +5305,7 @@ Calls the lanes made without a ruling:
 - `core.core.scene.history` D18 (`packages/core/src/core/scene/inheritedPaint.ts`): `ResolvedPaintFields<T>` is
   published. Should it widen `fill` and `stroke` to admit `PaintedFill | null` and `DrawnStroke | null` where `T` admits
   `'inherit'`, a change to a public type, or stay as it is? Left unfixed (round 408's open question too).
+- `core.core.scene.history` D9: while a journal is open, `canUndo` and `canRedo` answer from the journal, but
+  `undoDepth`, `redoDepth`, `entries` and `historyIndex` from the scene's own stack. Which side should move? Moving the
+  counts breaks the devtools session's `index`/`total`; moving `canUndo` breaks the tests that keep the scene's stack
+  untouched. Tried and backed out in the fix (de2c4b9658); round 408's open question too.
