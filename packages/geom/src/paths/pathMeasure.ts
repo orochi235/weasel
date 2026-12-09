@@ -101,33 +101,16 @@ interface Segment {
  * heading along +X.
  */
 export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeasure | null {
-  const polylines = extractPolylines(
-    path,
-    opts.flattenTolerance === undefined ? {} : { flattenTolerance: opts.flattenTolerance },
-  );
   const table = pathLengthTable(path);
+  let chords = chordsOf(path, table, opts.flattenTolerance, opts.keepCorners === true);
+  if (chords === null) return null;
+  // A tolerance too coarse for any chord to survive must not make a path of positive length measure as a point.
+  if (chords.segments.length === 0 && table.total > 0) {
+    chords = chordsOf(path, table, table.total / 64, opts.keepCorners === true) ?? chords;
+  }
+  const { segments, corners, origin, closed } = chords;
   const ox = table.origin?.x ?? 0;
   const oy = table.origin?.y ?? 0;
-  const cornerTolerance = opts.keepCorners ? (opts.flattenTolerance ?? 0.5) : null;
-  const segments: Segment[] = [];
-  // Per corner kept, the segments that meet there.
-  const corners: [Segment, Segment][] = [];
-  const cornerAt = (a: Segment, b: Segment) => corners.push([a, b]);
-  let first: Point | undefined;
-  let contours = 0;
-  let lastClosed = false;
-  polylines.forEach((pl, r) => {
-    if (pl.points.length === 0) return;
-    contours++;
-    lastClosed = pl.closed;
-    first ??= { x: pl.points[0]! + ox, y: pl.points[1]! + oy };
-    const startIndex = segments.length;
-    pushChords(pl, r, table, segments);
-    smoothVertexHeadings(segments, startIndex, pl.closed, cornerTolerance, cornerAt);
-  });
-  if (first === undefined) return null;
-  const origin = first;
-  const closed = contours === 1 && lastClosed;
   if (segments.length === 0) {
     return {
       length: 0,
@@ -186,6 +169,34 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
       return { s, distance: Math.hypot(q.x - point.x, q.y - point.y), point, tangent: { x: best.tx, y: best.ty } };
     },
   };
+}
+
+/** A path's chords flattened at `tolerance`, with the corners `keepCorners` keeps, its first point, and whether it is
+ *  one closed contour; null for a path with no points. */
+function chordsOf(
+  path: Path, table: LengthTable, tolerance: number | undefined, keepCorners: boolean,
+): { segments: Segment[]; corners: [Segment, Segment][]; origin: Point; closed: boolean } | null {
+  const polylines = extractPolylines(path, tolerance === undefined ? {} : { flattenTolerance: tolerance });
+  const ox = table.origin?.x ?? 0;
+  const oy = table.origin?.y ?? 0;
+  const cornerTolerance = keepCorners ? (tolerance ?? 0.5) : null;
+  const segments: Segment[] = [];
+  // Per corner kept, the segments that meet there.
+  const corners: [Segment, Segment][] = [];
+  const cornerAt = (a: Segment, b: Segment) => corners.push([a, b]);
+  let origin: Point | undefined;
+  let contours = 0;
+  let lastClosed = false;
+  polylines.forEach((pl, r) => {
+    if (pl.points.length === 0) return;
+    contours++;
+    lastClosed = pl.closed;
+    origin ??= { x: pl.points[0]! + ox, y: pl.points[1]! + oy };
+    const startIndex = segments.length;
+    pushChords(pl, r, table, segments);
+    smoothVertexHeadings(segments, startIndex, pl.closed, cornerTolerance, cornerAt);
+  });
+  return origin === undefined ? null : { segments, corners, origin, closed: contours === 1 && lastClosed };
 }
 
 /**
