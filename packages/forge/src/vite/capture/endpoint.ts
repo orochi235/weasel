@@ -15,6 +15,7 @@ export interface CaptureEndpoint {
 }
 
 const MAX_BODY = 16 * 1024 * 1024;
+const CLOSING = 'the dev server is closing';
 
 type Launched = CaptureBrowser | { unavailable: string };
 
@@ -177,7 +178,7 @@ export function serveCapture(
   let closed = false;
 
   const browser = (): Promise<Launched> => {
-    if (closed) return Promise.resolve({ unavailable: 'the dev server is closing' });
+    if (closed) return Promise.resolve({ unavailable: CLOSING });
     if (!launched) {
       const launching = launchCaptureBrowser();
       launched = launching;
@@ -239,7 +240,7 @@ export function serveCapture(
 
   /** Answered without starting Chromium; a launch failure surfaces on the first POST instead. */
   const status = async (res: ServerResponse) => {
-    const result = await captureAvailability();
+    const result = closed ? { unavailable: CLOSING } : await captureAvailability();
     json(res, 200, 'unavailable' in result ? { available: false, reason: result.unavailable } : { available: true });
   };
 
