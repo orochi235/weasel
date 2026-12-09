@@ -150,6 +150,7 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
             <PropertyGroup
               key={sectionKey(section)}
               {...sectionFrame(section, source.motif)}
+              span
               actions={heading.control}
               {...fold(sectionKey(section), section.collapsed, inner.grid)}
             >

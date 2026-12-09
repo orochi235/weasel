@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { PropertySpan } from '@weasel-js/ui/components/Properties';
 import { describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
@@ -102,5 +102,16 @@ describe('<ControlPanel> a pair holding a segmented choice', () => {
       <ControlPanel schema={paired} config={{ mode: 'a', n: 1 }} setConfig={vi.fn()} />,
     );
     expect(container.querySelector('.lk-pair-cell')?.closest(`.${spanClass}`)).toBeNull();
+  });
+});
+
+describe('<ControlPanel> a section', () => {
+  it('takes the whole width of a pairs panel, as a framed group does', () => {
+    const sectioned = resolveConfigSchema(
+      f.schema({ a: f.number(1).section('Advanced'), b: f.number(2).section('Advanced') }),
+      [],
+    );
+    render(<ControlPanel schema={sectioned} config={{ a: 1, b: 2 }} setConfig={vi.fn()} />);
+    expect(screen.getByText('Advanced').closest(`.${spanClass}`)).not.toBeNull();
   });
 });
