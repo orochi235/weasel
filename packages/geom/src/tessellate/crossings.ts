@@ -117,22 +117,19 @@ function edgesOf(flat: FlattenedContours): Edge[] {
   return edges;
 }
 
-/** Record every interior crossing on both edges it cuts. `false`, having
- *  stopped, when there are more than `max`. */
+/** Record every interior crossing on both edges it cuts, each cut with the
+ *  same coordinates and its own edge's anchors. `false`, having stopped, when
+ *  there are more than `max`. */
 function cutAtCrossings(edges: Edge[], max: number): boolean {
   const ends = new Float64Array(edges.length * 4);
   edges.forEach(({ from, to }, i) => ends.set([from.x, from.y, to.x, to.y], i * 4));
   let count = 0;
   forEachCrossing(ends, edges.length, (ei, fi, s, u) => {
     if (++count > max) return true;
-    const e = edges[ei];
-    const node = {
-      x: lerp(e.from.x, e.to.x, s),
-      y: lerp(e.from.y, e.to.y, s),
-      ...anchorsAlong(e, s),
-    };
-    e.cuts.push({ s, node });
-    edges[fi].cuts.push({ s: u, node });
+    const e = edges[ei], f = edges[fi];
+    const x = lerp(e.from.x, e.to.x, s), y = lerp(e.from.y, e.to.y, s);
+    e.cuts.push({ s, node: { x, y, ...anchorsAlong(e, s) } });
+    f.cuts.push({ s: u, node: { x, y, ...anchorsAlong(f, u) } });
     return false;
   });
   return count <= max;
@@ -142,7 +139,8 @@ function cutAtCrossings(edges: Edge[], max: number): boolean {
  * Cut every edge where another's end lies inside it, so outlines that touch
  * without crossing (a corner on an edge, a stretch of edge two contours share)
  * meet at a node both name. The cut takes the touching end's own coordinates,
- * so the two sides of a shared stretch come out as the same pieces.
+ * so the two sides of a shared stretch come out as the same pieces, and the
+ * anchors of its own edge at that point.
  */
 function cutAtContacts(edges: Edge[], eps: number): void {
   const order = edges.map((_, i) => i);
@@ -204,7 +202,7 @@ function cutAt(e: Edge, p: Node, eps: number): void {
   if (Math.hypot(e.from.x + dx * s - p.x, e.from.y + dy * s - p.y) > eps) return;
   const at = (q: Node): boolean => Math.abs(q.x - p.x) <= eps && Math.abs(q.y - p.y) <= eps;
   if (at(e.from) || at(e.to) || e.cuts.some((c) => at(c.node))) return;
-  e.cuts.push({ s, node: p });
+  e.cuts.push({ s, node: { x: p.x, y: p.y, ...anchorsAlong(e, s) } });
 }
 
 /** Anchors for a point `s` of the way along `e`. */
