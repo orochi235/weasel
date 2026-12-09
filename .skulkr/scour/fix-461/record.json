@@ -1,0 +1,178 @@
+{
+ "run": 461,
+ "area": "routing.interactions.dispatcher_1",
+ "commit": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+ "on": "main",
+ "ledgerCommit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:39:35.475Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/attachInput.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 6b596e9dd1 (guided)",
+     "sha": "6b596e9dd1"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed aacc0b5a8d (guided)",
+     "sha": "aacc0b5a8d"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 6b596e9dd1 (guided)",
+     "sha": "6b596e9dd1"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 68fc0458e7 (guided)",
+     "sha": "68fc0458e7"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 68fc0458e7 (guided)",
+     "sha": "68fc0458e7"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 65e2fd01ed (guided)",
+     "sha": "65e2fd01ed"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 5330101ec0 (guided)",
+     "sha": "5330101ec0"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed f15ef236b9 (guided)",
+     "sha": "f15ef236b9"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour461-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 40,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3754,
+     "total": 3754
+    },
+    "gui": true,
+    "tip": "eb7d1a3a25e8efa28d9c9779040ad23ec359d635"
+   },
+   "repairs": 0,
+   "costUsd": 4.327969942857143,
+   "minutes": 20.12,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 461,
+   "area": "routing.interactions.dispatcher_1"
+  },
+  {
+   "run": 462,
+   "area": "routing.interactions.dispatcher.channels"
+  },
+  {
+   "run": 463,
+   "area": "routing.interactions.dispatcher.gestures"
+  },
+  {
+   "run": 464,
+   "area": "routing.interactions.dispatcher.matching"
+  }
+ ],
+ "groupFiles": [
+  "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
+  "packages/routing/src/interactions/dispatcher/attachInput.ts",
+  "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts",
+  "packages/routing/src/interactions/dispatcher/channels/overKeys.ts",
+  "packages/routing/src/ingestion/ingestItems.ts",
+  "packages/routing/src/interactions/dispatcher/buildDispatchRecord.ts",
+  "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+  "packages/routing/src/interactions/dispatcher/predict.ts",
+  "packages/routing/src/interactions/dispatcher/walk.ts",
+  "packages/routing/src/interactions/dispatcher/invokerFit.ts",
+  "packages/routing/src/interactions/dispatcher/inFlightGestures.ts",
+  "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+  "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+  "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+ ]
+}
