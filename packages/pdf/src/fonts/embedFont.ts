@@ -60,6 +60,9 @@ class Face implements EmbeddedFont {
   /** The code the next reading of an already-coded glyph takes: past every glyph id, so a
    *  glyph's first reading can keep its own id as its code. */
   private spare: number;
+  /** Once `spare` passes the last two-byte code, where the search for a code no glyph's first
+   *  reading has taken goes on downward from. */
+  private low: number;
   /** How many glyphs the face has. */
   private readonly glyphs: number;
   private fontRef: PdfRef | undefined;
@@ -73,6 +76,7 @@ class Face implements EmbeddedFont {
   ) {
     this.glyphs = glyphCount(emb.sfnt);
     this.spare = this.glyphs;
+    this.low = this.glyphs - 1;
   }
 
   get ref(): PdfRef {
@@ -91,15 +95,23 @@ class Face implements EmbeddedFont {
     const key = `${gid}|${width ?? ''}|${text}`;
     let code = this.codeOf.get(key);
     if (code === undefined) {
-      if (!this.codes.has(gid)) code = gid;
-      else if (this.spare <= MAX_CODE) code = this.spare++;
-      else return null;
+      const free = this.codes.has(gid) ? this.spareCode() : gid;
+      if (free === null) return null;
+      code = free;
       this.codes.set(code, { gid, text, width });
       this.codeOf.set(key, code);
     }
     this.used.add(gid);
     this.fontRef ??= this.objects.alloc();
     return code;
+  }
+
+  /** A code for a further reading: past every glyph id while one is left, then the highest free one
+   *  below them. A glyph whose own id is taken that way takes a spare code for its first reading. */
+  private spareCode(): number | null {
+    if (this.spare <= MAX_CODE) return this.spare++;
+    while (this.low > 0 && this.codes.has(this.low)) this.low--;
+    return this.low > 0 ? this.low-- : null;
   }
 
   readsAs(code: number): string | undefined {

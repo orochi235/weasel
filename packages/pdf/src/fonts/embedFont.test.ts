@@ -6,6 +6,7 @@ import { name, PdfObjects } from '../objects';
 import { latin1 } from '../latin1';
 import { DocumentFonts } from './embedFont';
 import { type PdfFontSource, registryFontSource } from './fontSource';
+import { tinySfnt } from './sfnt.fixture';
 import { glyphCount } from './subset';
 import type { PdfSkip } from '../writePdf';
 
@@ -173,6 +174,16 @@ describe('DocumentFonts', () => {
     const s = await render(objects, fonts);
     expect(s).toContain('1 beginbfchar');
     expect(s).not.toMatch(/^<0000> <00/m);
+  });
+
+  it('gives a further reading a free code below the glyph ids once none is left past them', async () => {
+    registerInter('pdf-inter-full');
+    const source = withEmbedding({ sfnt: tinySfnt([], 0xffff), advanceOfGlyph: () => 500 });
+    const font = (await new DocumentFonts(new PdfObjects(), source).face('pdf-inter-full', 400, 'normal'))!;
+    const codes = ['a', 'b', 'c'].map((t) => font.useGlyph(5, t));
+    expect(codes).toEqual([5, 0xffff, 0xfffe]);
+    expect(font.readsAs(0xfffe)).toBe('c');
+    expect(font.useGlyph(0xfffe, 'd')).toBe(0xfffd);
   });
 
   it('answers null for a glyph id past the face\'s last glyph, so it is drawn as an outline', async () => {
