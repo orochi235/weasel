@@ -5311,3 +5311,10 @@ Calls the lanes made without a ruling:
   `spring`, `decay`, and a numeric `tween` refuse `[]` as they refuse `{}`, and a sampled track of `[]` keys needs an
   `interpolate` between keys, as one of `{}` keys does. Moving a value of no axes on a voice of none was the
   alternative.
+## Audit scour fix 473 (2026-12-09): animator's engine, open questions
+
+- `animator.engine.codec` D5 (`packages/animator/src/engine/codecVoice.ts`): a spring that interrupts under a key takes
+  the velocity blits' `mix.velocity` reads, which blits gives per second of voice time, unscaled by the voice's rate,
+  for every voice: a paused, sped-up, or backward tween or path lends its 1× forward speed. Should blits read velocity
+  per second of mix time (times the voice's rate), or should the animator scale what it carries? Left unfixed; the
+  codec's own `own(id).velocity` for a path is read by nothing.
