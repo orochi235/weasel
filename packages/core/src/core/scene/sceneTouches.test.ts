@@ -147,12 +147,12 @@ describe('scene.changesSince', () => {
     expect(touchedBy(s, () => bumpNodeMemoGeneration())).toBe('unknown');
   });
 
-  it('names nothing for a layer renamed, or a layer added or taken away empty', () => {
+  it('answers unknown for a layer renamed, or a layer added or taken away empty', () => {
     const s = makeScene();
     mark(s);
-    expect(touchedBy(s, () => s.addLayer({ id: 'extra' as Layer, name: 'extra' }))).toEqual([]);
-    expect(touchedBy(s, () => s.renameLayer('extra' as Layer, 'beds'))).toEqual([]);
-    expect(touchedBy(s, () => s.removeLayer('extra' as Layer))).toEqual([]);
+    expect(touchedBy(s, () => s.addLayer({ id: 'extra' as Layer, name: 'extra' }))).toBe('unknown');
+    expect(touchedBy(s, () => s.renameLayer('extra' as Layer, 'beds'))).toBe('unknown');
+    expect(touchedBy(s, () => s.removeLayer('extra' as Layer))).toBe('unknown');
   });
 
   it('answers unknown to a reader the journal no longer reaches back to', () => {
