@@ -7,6 +7,7 @@
  * reads, and both size them through `insertPreviewExtent`, so the reported
  * bounds and the drawn preview can't disagree.
  */
+import { createEmitter } from '@weasel-js/registry';
 import { overlaysOf, type Dispatcher } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { GestureSource } from '../gestureBounds';
@@ -81,8 +82,8 @@ const NO_OP_UNSUBSCRIBE = (): void => {};
 export function createGestureSource(
   getDispatcher: () => Dispatcher | null | undefined,
 ): GestureSource {
-  const listeners = new Set<() => void>();
-  const notify = (): void => { for (const fn of [...listeners]) fn(); };
+  const listeners = createEmitter();
+  const notify = (): void => { listeners.emit(); };
   let bound: { d: Dispatcher | null | undefined } | null = null;
   let off = NO_OP_UNSUBSCRIBE;
   let base = 0;
@@ -102,9 +103,10 @@ export function createGestureSource(
     subscribe: (fn) => {
       const d = current();
       if (listeners.size === 0) off = d?.subscribe(notify) ?? NO_OP_UNSUBSCRIBE;
-      listeners.add(fn);
+      const leave = listeners.subscribe(fn);
       return () => {
-        if (!listeners.delete(fn) || listeners.size > 0) return;
+        leave();
+        if (listeners.size > 0) return;
         off();
         off = NO_OP_UNSUBSCRIBE;
       };
