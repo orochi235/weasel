@@ -72,6 +72,21 @@ describe('RadioGroup along a curve', () => {
     expect(document.querySelectorAll('label')).toHaveLength(2);
   });
 
+  test('gives a radio whose value is any string a place of its own, apart from the label\'s', () => {
+    render(
+      <Along arc={TOP}>
+        <RadioGroup label="Color">
+          <Radio value={'\u0000lead'}>Odd</Radio>
+          <Radio value="lead">Lead</Radio>
+        </RadioGroup>
+      </Along>,
+    );
+    const run = runOf(TOP);
+    const ds = [screen.getByText('Color'), labelOf('Odd'), labelOf('Lead')].map((el) => run.nearest(at(el)).f * run.length);
+    expect(ds[1]! - ds[0]!).toBeCloseTo(40, 0);
+    expect(ds[2]! - ds[1]!).toBeCloseTo(40, 0);
+  });
+
   test('lays the label first and the radios after it, along the run', () => {
     render(<Sample arc={TOP} />);
     const run = runOf(TOP);

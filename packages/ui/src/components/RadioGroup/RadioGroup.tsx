@@ -11,7 +11,7 @@ import { useRun } from '../Run';
 import { slotClass, slotStyle, useRunSlot } from '../Along/runSlots';
 import { fieldClasses } from '../Field/Field';
 import { FieldFoot, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
-import { RadioGroupAlong, RadioSlotsContext } from './RadioGroupAlong';
+import { RadioGroupAlong, radioSlotKey, RadioSlotsContext } from './RadioGroupAlong';
 import { useControlAccess, type HoldProps } from '../Disabled';
 import type { ControlAccess } from '@weasel-js/ui-logic';
 import { useRacHold } from '../Disabled/racHold';
@@ -81,7 +81,7 @@ export type RadioProps = Omit<RACRadioProps, 'className' | 'children' | 'isDisab
 
 /** One choice in a {@link RadioGroup}. The label is passed as children. */
 export function Radio({ children, className, description, disabled: own, disabledReason, ...rest }: RadioProps) {
-  const slot = useRunSlot(RadioSlotsContext, rest.value);
+  const slot = useRunSlot(RadioSlotsContext, radioSlotKey(rest.value));
   const noteId = useId();
   const group = useContext(RadioGroupStateContext);
   const groupHold = useContext(GroupHoldContext) ?? (group?.isDisabled ? 'disabled' : group?.isReadOnly ? 'readOnly' : 'enabled');

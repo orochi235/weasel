@@ -20,8 +20,11 @@ import s from './RadioGroup.module.css';
 /** The channel a radio group laid along a run hands its radios their places on. */
 export const RadioSlotsContext = createContext<RunSlots | null>(null);
 
-/** The group label's key on the run: one no radio's value can be. */
-const LEAD = '\u0000lead';
+/** The group label's key on the run. A radio's is {@link radioSlotKey}'s, so no value can take the label's place. */
+const LEAD = 'lead';
+
+/** A radio's key on the run, for the value it stands for. */
+export const radioSlotKey = (value: string): string => `radio:${value}`;
 
 /** Props for {@link RadioGroupAlong}: a radio group's, with the shape it lies along settled. */
 export type RadioGroupAlongProps = Omit<RadioGroupProps, keyof HoldProps | keyof FieldStateProps> & RacHoldProps & RacFieldProps & { shape: TrackShape; align: RunAlign };
