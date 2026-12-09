@@ -307,6 +307,16 @@ describe('freehand', () => {
     expect(at2.reason).toContain('mean');
   });
 
+  test('a stroke tracing only part of its guide fails on the gap', () => {
+    for (const id of ['freehand-circle', 'freehand-sine']) {
+      const ex = exercise(id);
+      const pts = curveOf(ex).filter((_, i) => i % 16 === 0 && i < 128);
+      const s = scoreExercise(ex, [strokeOver(pts)], CONTENT, 1);
+      expect(s.status, id).toBe('fail');
+      expect(s.reason, id).toContain('misses the guide');
+    }
+  });
+
   test('one wild point fails on the max while the mean passes', () => {
     const ex = exercise('freehand-circle');
     const pts = curveOf(ex).filter((_, i) => i % 4 === 0);

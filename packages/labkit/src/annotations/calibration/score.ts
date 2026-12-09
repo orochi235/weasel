@@ -6,7 +6,8 @@ import { MARK_COLOR, MARK_WIDTH } from '../paint';
 import type { Annotation } from '../types';
 import type { Box, Exercise, Guide, Pt } from './exercises';
 
-/** Pass at ≤ 2 screen px per geometric error; a freehand stroke passes at a mean ≤ 2 px and a max ≤ 6 px. */
+/** Pass at ≤ 2 screen px per geometric error; a freehand stroke passes at a mean ≤ 2 px and a max ≤ 6 px, with no
+ *  part of its guide further than 6 px from it. */
 export const PASS_PX = 2;
 export const FREEHAND_MAX_PX = 6;
 
@@ -23,6 +24,9 @@ export interface ExerciseScore {
   /** A stroke's furthest point from its guide. */
   max?: number;
   maxPx?: number;
+  /** The furthest its guide gets from a stroke: large where the stroke traces only part of it. */
+  gap?: number;
+  gapPx?: number;
   width?: { expected: number; actual: number; ok: boolean };
   color?: { expected: string; actual: string; ok: boolean };
   reason?: string;
@@ -77,7 +81,7 @@ export function distanceToCurve(p: Pt, curve: readonly Pt[]): number {
   return best;
 }
 
-/** Mean and max distance from a stroke's points to its guide curve. */
+/** Mean and max distance from `points` to the polyline through `curve`: a stroke's to its guide, or a guide's to its stroke. */
 export function curveError(
   points: readonly Pt[],
   curve: readonly Pt[],
@@ -96,6 +100,7 @@ export function curveError(
 interface Geometry {
   error: number;
   max?: number;
+  gap?: number;
   reversed?: boolean;
 }
 
@@ -122,8 +127,9 @@ function geometry(ex: Exercise, m: Annotation, content: Dims): Geometry {
   const g = ex.guide;
   if (g.kind === 'segment') return segmentGeometry(ex, g, m, content);
   if (g.kind === 'curve') {
-    const { mean, max } = curveError(markPoints(m, content), g.points);
-    return { error: mean, max };
+    const pts = markPoints(m, content);
+    const { mean, max } = curveError(pts, g.points);
+    return { error: mean, max, gap: curveError(g.points, pts).max };
   }
   const box = markBox(m, content);
   if (ex.expect === 'text') {
@@ -170,6 +176,10 @@ function failure(ex: Exercise, g: Geometry, pxPerUnit: number): string | undefin
     const maxPx = toScreenPx(g.max ?? 0, pxPerUnit);
     if (over(px, PASS_PX)) return `mean ${formatPx(px)} px > ${PASS_PX}`;
     if (over(maxPx, FREEHAND_MAX_PX)) return `max ${formatPx(maxPx)} px > ${FREEHAND_MAX_PX}`;
+    const gapPx = toScreenPx(g.gap ?? 0, pxPerUnit);
+    if (over(gapPx, FREEHAND_MAX_PX)) {
+      return `misses the guide by ${formatPx(gapPx)} px > ${FREEHAND_MAX_PX}`;
+    }
     return undefined;
   }
   return over(px, PASS_PX) ? `${formatPx(px)} px > ${PASS_PX}` : undefined;
@@ -229,6 +239,7 @@ export function scoreExercise(
     error: g.error,
     errorPx: toScreenPx(g.error, pxPerUnit),
     ...(g.max !== undefined ? { max: g.max, maxPx: toScreenPx(g.max, pxPerUnit) } : {}),
+    ...(g.gap !== undefined ? { gap: g.gap, gapPx: toScreenPx(g.gap, pxPerUnit) } : {}),
     ...style,
     ...(reasons.length > 0 ? { reason: reasons.join('; ') } : {}),
   };
