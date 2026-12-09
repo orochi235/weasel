@@ -127,4 +127,13 @@ describe('useTimelinePlayback', () => {
     fireEvent.keyDown(screen.getByRole('slider', { name: 'Rate' }), { key: 'ArrowRight' });
     expect(h.timeScale()).toBeLessThan(0);
   });
+
+  it('leaves a timeline held at a zero rate at its end on play', () => {
+    const h = fakeHandle({ time: () => 1000 });
+    h.setTimeScale(0);
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.resume).toHaveBeenCalled();
+    expect(h.seek).not.toHaveBeenCalled();
+  });
 });
