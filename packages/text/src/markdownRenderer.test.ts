@@ -41,11 +41,12 @@ describe('createMarkdownRenderer pen positions', () => {
     expect(r.width).toBe(19);
   });
 
-  it('steps no tracking past a soft hyphen it paints a cluster at a time', () => {
+  it('steps no tracking past a soft hyphen it paints with the letter before it', () => {
     const { ctx, draws } = recordingCtx();
     const r = createMarkdownRenderer(ctx, [{ text: 'a\u00adb', letterSpacing: 2 }], 10);
     r.renderer(ctx, '', 0, 0);
-    expect(draws.map((d) => d.x)).toEqual([0, 12, 22]);
+    // The soft hyphen is transparent to joining, so it is drawn with the 'a' it follows.
+    expect(draws.map((d) => [d.text, d.x])).toEqual([['a\u00ad', 0], ['b', 22]]);
     expect(r.width).toBe(34);
   });
 });
