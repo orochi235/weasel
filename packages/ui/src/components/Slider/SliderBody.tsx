@@ -65,7 +65,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   });
   const scale = useScale(span, strict, step, { scale: props.scale, stopSnapPx: props.stopSnapPx, range: props.range });
   const { valueToFraction } = scale;
-  const { drags, hold, regions, pointer, keyDown } = useSliderInput<T>({ props, span, scale, geometry, trackRef, direction, keyDirection: run ? screenDirection(run) : direction });
+  const { drags, hold, regions, pointer, keyDown } = useSliderInput<T>({ props, span, scale, geometry, trackRef, thumbAt: (i) => thumbEls.current[i] ?? null, direction, keyDirection: run ? screenDirection(run) : direction });
 
   const placement = props.readoutPlacement ?? 'none';
   const { renderReadout, display } = props;

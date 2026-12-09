@@ -13,6 +13,8 @@ export interface SliderPointerArgs<T extends Thumb> {
   thumbs: readonly T[];
   props: Pick<SliderProps<T>, 'trackClick' | 'onAddThumb' | 'onRemoveThumb' | 'allowShiftAll' | 'constraint' | 'regionDrag'>;
   trackRef: RefObject<HTMLDivElement | null>;
+  /** Thumb `i`'s own element: a query for `[role="slider"]` would also find a slider a region draws. */
+  thumbAt: (i: number) => HTMLElement | null;
   geometry: SliderGeometry;
   valueAt: (f: number, length: number, free?: boolean) => number;
   valueToFraction: (v: number) => number;
@@ -23,7 +25,7 @@ export interface SliderPointerArgs<T extends Thumb> {
 
 /** The presses on a slider: a thumb, a thumb's context menu, and the bare track. */
 export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
-  const { thumbs, props, trackRef, geometry, valueAt, valueToFraction, onInput, onChange, drags } = a;
+  const { thumbs, props, trackRef, thumbAt, geometry, valueAt, valueToFraction, onInput, onChange, drags } = a;
   const { constraint } = props;
 
   const onThumbPointerDown = (index: number) => (e: ReactPointerEvent) => {
@@ -89,7 +91,7 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
     const next = thumbs.map(t => ({ ...t })) as T[];
     next[index] = { ...next[index], value: draggedValue(next, index, v, drags.dragSpan) };
     // preventDefault above suppresses the focus the press would give; the arrow keys are on the thumb.
-    track.querySelectorAll<HTMLElement>(THUMB)[index]?.focus();
+    thumbAt(index)?.focus();
     drags.beginThumbDrag(track, e, index, next);
   };
 
