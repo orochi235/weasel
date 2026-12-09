@@ -132,7 +132,7 @@ function keepUnreadable(slot: SessionSlot, value: unknown, err: unknown): void {
   });
 }
 
-/** Whether `doc` may be written: true unless it holds an entry {@link readStored} could not read whose copy aside has
+/** Whether `doc`, a document or a dependent, may be written: true unless it holds an entry {@link readStored} could not read whose copy aside has
  *  not landed, which is tried again here first. Answers at once, not as a promise, when nothing is held, so the save
  *  starts its write in the same tick, as one on `pagehide` must. */
 function secureUnreadable(doc: SessionSlot): Promise<boolean> | true {
@@ -154,6 +154,12 @@ function secureUnreadable(doc: SessionSlot): Promise<boolean> | true {
     console.error(`weasel: the unreadable entry under "${keyOf(doc)}" could not be kept under "${keyOf(aside)}"; it is not saved over`);
     return false;
   })();
+}
+
+/** {@link secureUnreadable} of every slot a save writes over or removes. */
+function secureAll(slots: readonly SessionSlot[]): Promise<boolean> | true {
+  const waits = slots.map(secureUnreadable).filter((secured) => secured !== true);
+  return waits.length === 0 ? true : Promise.all(waits).then((all) => all.every(Boolean));
 }
 
 /** Flush the caches holding `slots`, and answer whether each slot's write landed: a write of another record in one
@@ -188,10 +194,10 @@ export async function writeSlots(
 ): Promise<boolean> {
   const doc = slotOf(primary[0]);
   if (!doc.records.writable) return false;
-  const secured = secureUnreadable(doc);
-  if (secured !== true && !(await secured)) return false;
   const deps = dependents.map(([key, value]) => [slotOf(key), value] as const);
   const depSlots = deps.map(([slot]) => slot);
+  const secured = secureAll([doc, ...depSlots]);
+  if (secured !== true && !(await secured)) return false;
   const before = [doc, ...depSlots].map((slot) => [slot, stateOf(slot)] as const);
   for (const slot of depSlots) slot.records.delete(slot.name);
   if (depSlots.some((slot) => slot.records.pending(slot.name)) && !(await flushAll(depSlots))) {
