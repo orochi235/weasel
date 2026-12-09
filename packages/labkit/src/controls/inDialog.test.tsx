@@ -156,6 +156,11 @@ describe('summarizeValue', () => {
     expect(summarizeValue(3)).toBe('3');
     expect(summarizeValue({ a: 1 })).toBe('{"a":1}');
   });
+
+  it('writes a bigint inside an object or a list as its digits', () => {
+    expect(summarizeValue({ bytes: 9007199254740993n })).toBe('{"bytes":"9007199254740993"}');
+    expect(summarizeValue([{ bytes: 2n }])).toBe('{"bytes":"2"}');
+  });
 });
 
 describe('summarizeLeaf', () => {

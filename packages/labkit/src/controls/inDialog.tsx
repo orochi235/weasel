@@ -24,14 +24,18 @@ import { extra } from './fields';
 
 export type { InDialogOptions };
 
+/** `value` as JSON, a bigint anywhere in it written as its digits, which `JSON.stringify` refuses. */
+const jsonText = (value: unknown): string =>
+  JSON.stringify(value, (_key, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
+
 const written = (entry: unknown): unknown =>
-  entry !== null && typeof entry === 'object' ? JSON.stringify(entry) : entry;
+  entry !== null && typeof entry === 'object' ? jsonText(entry) : entry;
 
 /** A value as one line, knowing nothing of the leaf it belongs to. */
 export function summarizeValue(value: unknown): string {
   if (Array.isArray(value)) return value.length === 0 ? 'None' : value.map(written).join(', ');
   if (value === undefined || value === null || value === '') return 'None';
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return typeof value === 'object' ? jsonText(value) : String(value);
 }
 
 /** `value` as `leaf`'s field writes it — through its `display` or its unit, and infinity as the word its
