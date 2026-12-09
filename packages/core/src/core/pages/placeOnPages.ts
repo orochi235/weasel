@@ -114,7 +114,10 @@ export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M ext
   const setPageRun = (id: NodeId, info: PageRunInfo | null): void => {
     const scene = sceneOf();
     const closes = scene.get(id)?.pageRun?.pasteboard === true && info !== null && info.pasteboard !== true;
-    if (!closes) return write(id, info);
+    if (!closes) {
+      write(id, info);
+      return;
+    }
     scene.batch('Set page run', () => {
       write(id, info);
       placeOnPages(scene, scene.roots.filter((root) => root !== id));
