@@ -6,7 +6,7 @@ const dropped = (v: unknown): boolean => v === undefined || typeof v === 'functi
  * `{"$type":"bigint","value":"10"}`, a `NaN` or infinite number as `{"$type":"number","value":"NaN"}`, a reference to an object that contains it as `{"$type":"cycle"}`. An object of
  * its own with a `$type` key is written as `{"$type":"object","value":…}`, so it never reads as a tag. A value JSON
  * writes nothing for (`undefined`, a function, a symbol) is the bare word `undefined`, which no JSON text equals, left
- * out as an object member, and `{"$type":"undefined"}` in an array, where JSON writes `null`. A `Map` or `Set`, which
+ * out as an object member, and `{"$type":"undefined"}` in an array, where JSON writes `null`, as is an array's hole. A `Map` or `Set`, which
  * JSON writes as `{}`, is `{"$type":"Map","size":1,"entries":[["a",1]]}` or the same with `"Set"` and its members, in
  * the order of their written text, so insertion order never matters.
  */
@@ -26,7 +26,7 @@ export function stableStringify(value: unknown): string {
     open.add(v);
     try {
       if (Array.isArray(v)) {
-        return v.map((member, i) => {
+        return Array.from(v, (member, i) => {
           const out = sorted(member, String(i));
           return dropped(out) ? { $type: 'undefined' } : out;
         });
