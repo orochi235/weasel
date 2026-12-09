@@ -379,6 +379,12 @@ describe('width and color', () => {
     expect(blue.status).toBe('pass');
   });
 
+  test('the color box passes in any spelling of the named color', () => {
+    const ex = exercise('color');
+    const m = mark('rect', boxOf(ex), undefined, { color: 'rgb(0, 144, 255)' });
+    expect(scoreExercise(ex, [m], CONTENT, 1).status).toBe('pass');
+  });
+
   test('exercises asking for no width or color report none', () => {
     const ex = exercise('rect');
     const s = scoreExercise(ex, [mark('rect', boxOf(ex), undefined, { width: 9 })], CONTENT, 1);

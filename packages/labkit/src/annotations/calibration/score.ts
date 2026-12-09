@@ -1,5 +1,6 @@
 import type { Dims } from '@weasel-js/core';
 import { distance, pointSegmentDistance } from '@weasel-js/geom';
+import { tryParseColor } from '@weasel-js/paint';
 import { drawnVertices } from '../frac';
 import { MARK_COLOR, MARK_WIDTH } from '../paint';
 import type { Annotation } from '../types';
@@ -145,8 +146,12 @@ function inArea(ex: Exercise, m: Annotation, content: Dims): boolean {
   return inCell(ex.expect === 'text' ? box : center(box), ex.area);
 }
 
-function normalColor(c: string): string {
-  return c.trim().toLowerCase();
+/** Whether two CSS colors paint the same, compared as 8-bit channels; a spelling no parser reads compares as text. */
+function sameColor(a: string, b: string): boolean {
+  const pa = tryParseColor(a);
+  const pb = tryParseColor(b);
+  if (!pa || !pb) return a.trim().toLowerCase() === b.trim().toLowerCase();
+  return pa.every((v, i) => Math.round(v * 255) === Math.round((pb[i] as number) * 255));
 }
 
 function failure(ex: Exercise, g: Geometry, pxPerUnit: number): string | undefined {
@@ -169,7 +174,7 @@ function styleChecks(ex: Exercise, m: Annotation): Pick<ExerciseScore, 'width' |
   }
   if (ex.color !== undefined) {
     const actual = m.color ?? MARK_COLOR;
-    out.color = { expected: ex.color, actual, ok: normalColor(actual) === normalColor(ex.color) };
+    out.color = { expected: ex.color, actual, ok: sameColor(actual, ex.color) };
   }
   return out;
 }
