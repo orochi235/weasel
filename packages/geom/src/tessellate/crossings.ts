@@ -5,6 +5,7 @@ import { lerp } from '../scalar';
 import { anchorParamsBetween } from './anchorParams';
 import { anyContact, contactToleranceFor } from './evenOdd';
 import { nestRings, type Ring } from './nesting';
+import { forEachNearPair, segmentBoxes } from './nearPairs';
 
 /** Flattened contours with each vertex's anchor parameterization. */
 export interface FlattenedContours {
@@ -118,14 +119,19 @@ function edgesOf(flat: FlattenedContours): Edge[] {
   return edges;
 }
 
+/** The edges as `x0, y0, x1, y1`. */
+function endsOf(edges: Edge[]): Float64Array {
+  const ends = new Float64Array(edges.length * 4);
+  edges.forEach(({ from, to }, i) => ends.set([from.x, from.y, to.x, to.y], i * 4));
+  return ends;
+}
+
 /** Record every crossing farther than `eps` from the ends on both edges it
  *  cuts, each cut with the same coordinates and its own edge's anchors, and
  *  answer how many cuts that made; -1, having stopped, past `max`. */
 function cutAtCrossings(edges: Edge[], eps: number, max: number): number {
-  const ends = new Float64Array(edges.length * 4);
-  edges.forEach(({ from, to }, i) => ends.set([from.x, from.y, to.x, to.y], i * 4));
   let count = 0;
-  forEachCrossing(ends, edges.length, eps, (ei, fi, s, u) => {
+  forEachCrossing(endsOf(edges), edges.length, eps, (ei, fi, s, u) => {
     count += 2;
     if (count > max) return true;
     const e = edges[ei], f = edges[fi];
@@ -147,22 +153,12 @@ function cutAtCrossings(edges: Edge[], eps: number, max: number): number {
  */
 function cutAtContacts(edges: Edge[], eps: number, max: number): boolean {
   let count = 0;
-  const order = edges.map((_, i) => i);
-  const lo = (e: Edge): number => Math.min(e.from.x, e.to.x);
-  order.sort((a, b) => lo(edges[a]) - lo(edges[b]));
-  for (let a = 0; a < order.length; a++) {
-    const e = edges[order[a]];
-    const stop = Math.max(e.from.x, e.to.x) + eps;
-    for (let b = a + 1; b < order.length; b++) {
-      const f = edges[order[b]];
-      if (lo(f) > stop) break;
-      if (Math.max(e.from.y, e.to.y) + eps < Math.min(f.from.y, f.to.y)) continue;
-      if (Math.max(f.from.y, f.to.y) + eps < Math.min(e.from.y, e.to.y)) continue;
-      count += +cutAt(e, f.from, eps) + +cutAt(e, f.to, eps) + +cutAt(f, e.from, eps) + +cutAt(f, e.to, eps);
-      if (count > max) return false;
-    }
-  }
-  return true;
+  forEachNearPair(segmentBoxes(endsOf(edges), edges.length), edges.length, eps, (a, b) => {
+    const e = edges[a], f = edges[b];
+    count += +cutAt(e, f.from, eps) + +cutAt(e, f.to, eps) + +cutAt(f, e.from, eps) + +cutAt(f, e.to, eps);
+    return count > max;
+  });
+  return count <= max;
 }
 
 /** How near two points are to count as touching: the tolerance

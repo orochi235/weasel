@@ -3,6 +3,7 @@
 import { polygonContainsPoint, ringSignedArea } from '../polyline';
 import type { FlattenedContours } from './crossings';
 import { pointSegmentDistance } from '../points2';
+import { createBoxIndex } from './nearPairs';
 
 export interface Ring {
   start: number;
@@ -25,18 +26,29 @@ export function nestRings(flat: FlattenedContours): Ring[] {
   const boxes = rings.map((r) => boxOf(coords, r.start, r.end));
   const bySize = rings.map((_, i) => i).filter((i) => rings[i].area !== 0);
   bySize.sort((i, j) => Math.abs(rings[j].area) - Math.abs(rings[i].area));
+  const rank = new Int32Array(rings.length).fill(-1);
+  bySize.forEach((i, k) => { rank[i] = k; });
+  // A ring outside another's box, grown by the tolerance `contains` allows, is not inside it.
+  const grown = new Float64Array(rings.length * 4);
+  boxes.forEach((b, i) => {
+    const eps = toleranceOf(b);
+    grown.set([b[0] - eps, b[1] - eps, b[2] + eps, b[3] + eps], i * 4);
+  });
+  const index = createBoxIndex(grown, rings.length);
   for (let k = 0; k < bySize.length; k++) {
     const r = rings[bySize[k]];
-    for (let m = k - 1; m >= 0; m--) {
-      const o = bySize[m];
-      if (contains(coords, rings[o], boxes[o], r)) {
-        r.parent = o;
-        break;
-      }
-    }
+    const larger: number[] = [];
+    index.queryBox(boxes[bySize[k]], (o) => { if (rank[o] >= 0 && rank[o] < k) larger.push(o); });
+    larger.sort((a, b) => rank[b] - rank[a]);
+    r.parent = larger.find((o) => contains(coords, rings[o], boxes[o], r)) ?? -1;
     r.winding = Math.sign(r.area) + (r.parent >= 0 ? rings[r.parent].winding : 0);
   }
   return rings;
+}
+
+/** How near a ring's outline a point lies to count as on it, for a ring whose box is `box`. */
+function toleranceOf(box: number[]): number {
+  return Math.max(box[2] - box[0], box[3] - box[1]) * 1e-9;
 }
 
 /** Whether `r` lies inside `o`, given that neither crosses the other. Judged
@@ -44,7 +56,7 @@ export function nestRings(flat: FlattenedContours): Ring[] {
  *  inside or out by rounding, then at the first such edge midpoint. A ring
  *  lying wholly on `o`'s outline traces it, and is inside. */
 function contains(coords: number[], o: Ring, box: number[], r: Ring): boolean {
-  const eps = Math.max(box[2] - box[0], box[3] - box[1]) * 1e-9;
+  const eps = toleranceOf(box);
   for (let i = r.start; i < r.end; i++) {
     const x = coords[i * 2], y = coords[i * 2 + 1];
     if (x < box[0] - eps || x > box[2] + eps || y < box[1] - eps || y > box[3] + eps) return false;

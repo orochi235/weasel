@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nestRings } from './nesting';
+import { evenOddRings } from './evenOdd';
 import type { FlattenedContours } from './crossings';
 
 const contours = (...rings: number[][]): FlattenedContours => {
@@ -26,4 +27,12 @@ describe('nestRings', () => {
     const rings = nestRings(contours([0, 0, 10, 0, 10, 10, 0, 10], [11, 0, 12, 0, 12, 1]));
     expect(rings[1].parent).toBe(-1);
   });
+
+  // Stacked in one column, every ring overlaps every other on x, so a sweep along x alone compares them all.
+  it('sorts out 20,000 disjoint rings stacked in one column without comparing every pair', () => {
+    const column = contours(...Array.from({ length: 20_000 }, (_, i) => [0, 3 * i, 10, 3 * i, 10, 3 * i + 1, 0, 3 * i + 1]));
+    const rings = evenOddRings(column);
+    expect(rings).toHaveLength(20_000);
+    expect(rings!.every((r) => r.parent === -1)).toBe(true);
+  }, 3000);
 });
