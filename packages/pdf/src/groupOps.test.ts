@@ -66,6 +66,18 @@ describe('writeGroup', () => {
     expect(content).toContain('0 0.3 0.3 rg\n');
   });
 
+  it('sends a paint\'s opacity through the color matrix, as the renderer does', async () => {
+    const opaque = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1];
+    const stops = [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }];
+    const gradient = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, units: 'local', stops, opacity: 0.5 } as const;
+    for (const paint of [{ color: '#ff0000', opacity: 0.5 }, gradient]) {
+      const { s } = await render([{ kind: 'group', colorMatrix: opaque, children: [{ ...red, fill: { paint } }] }]);
+      expect(s).not.toContain('/ca 0.5');
+    }
+    const { s } = await render([{ ...red, fill: { paint: { color: '#ff0000', opacity: 0.5 } } }]);
+    expect(s).toContain('/ca 0.5');
+  });
+
   it('drops and reports an isolated group with a NaN alpha, as it does one not isolated', async () => {
     const { content, skipped } = await render([{ kind: 'group', isolate: true, alpha: NaN, children: [red] }]);
     expect(content).not.toContain('Do');
