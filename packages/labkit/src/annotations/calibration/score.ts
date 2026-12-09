@@ -154,16 +154,25 @@ function sameColor(a: string, b: string): boolean {
   return pa.every((v, i) => Math.round(v * 255) === Math.round((pb[i] as number) * 255));
 }
 
+/** Screen px as the results print them. */
+export function formatPx(px: number): string {
+  return px.toFixed(2);
+}
+
+/** Whether `px` is over `limit` as printed, so a verdict never contradicts the number beside it: a read rounds a mark's
+ *  position to 4 places, which can put an edge drawn exactly at the limit a few thousandths over it. */
+const over = (px: number, limit: number): boolean => Number(formatPx(px)) > limit;
+
 function failure(ex: Exercise, g: Geometry, pxPerUnit: number): string | undefined {
   if (g.reversed) return 'reversed: drawn from B to A';
   const px = toScreenPx(g.error, pxPerUnit);
   if (ex.guide.kind === 'curve') {
     const maxPx = toScreenPx(g.max ?? 0, pxPerUnit);
-    if (px > PASS_PX) return `mean ${px.toFixed(2)} px > ${PASS_PX}`;
-    if (maxPx > FREEHAND_MAX_PX) return `max ${maxPx.toFixed(2)} px > ${FREEHAND_MAX_PX}`;
+    if (over(px, PASS_PX)) return `mean ${formatPx(px)} px > ${PASS_PX}`;
+    if (over(maxPx, FREEHAND_MAX_PX)) return `max ${formatPx(maxPx)} px > ${FREEHAND_MAX_PX}`;
     return undefined;
   }
-  return px > PASS_PX ? `${px.toFixed(2)} px > ${PASS_PX}` : undefined;
+  return over(px, PASS_PX) ? `${formatPx(px)} px > ${PASS_PX}` : undefined;
 }
 
 function styleChecks(ex: Exercise, m: Annotation): Pick<ExerciseScore, 'width' | 'color'> {

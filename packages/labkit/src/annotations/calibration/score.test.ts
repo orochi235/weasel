@@ -183,6 +183,20 @@ describe('rect and ellipse', () => {
     expect(at2.errorPx).toBeCloseTo(3);
   });
 
+  test('an edge exactly 2 px off passes, though a read rounds its position', () => {
+    const ex = exercise('rect');
+    const b = boxOf(ex);
+    // As a read reports it: y = 32 / 360 rounded to 4 places reads back as 32.004.
+    const m = mark('rect', {
+      ...b,
+      y: (Math.round(((b.y + 2) / H) * 1e4) / 1e4) * H,
+      height: b.height - 2,
+    });
+    const s = scoreExercise(ex, [m], CONTENT, 1);
+    expect(s.errorPx).toBeGreaterThan(2);
+    expect(s.status).toBe('pass');
+  });
+
   test('the nearest of several candidates is the one scored', () => {
     const ex = exercise('rect');
     const b = boxOf(ex);

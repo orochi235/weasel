@@ -5,7 +5,7 @@ import { useAnnotations } from '../AnnotationsContext';
 import type { Annotation, AnnotationsApi } from '../types';
 import { type CalibrationConfig, pxPerUnit } from './condition';
 import { CONTENT, EXERCISES } from './exercises';
-import { type ExerciseScore, scoreAll } from './score';
+import { type ExerciseScore, formatPx, scoreAll } from './score';
 
 export const PICTURE_TARGET = 'picture';
 
@@ -37,7 +37,7 @@ export function calibrationReport(
   };
 }
 
-const px = (v: number | undefined): string => (v === undefined ? '—' : v.toFixed(2));
+const px = (v: number | undefined): string => (v === undefined ? '—' : formatPx(v));
 
 function Row({ instruction, score }: { instruction: string; score: ExerciseScore }) {
   return (
