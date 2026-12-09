@@ -72,6 +72,39 @@
    "at": "2026-12-05T21:20:08.751Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.532163,
+   "minutes": 2.579183333333333,
+   "at": "2026-12-07T02:27:00.039Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5953506,
+   "minutes": 2.6924,
+   "at": "2026-12-07T02:29:42.859Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5774878,
+   "minutes": 2.831733333333333,
+   "at": "2026-12-07T02:32:33.447Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
   }
  ],
  "defects": [
@@ -105,14 +138,19 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    7
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     7
     ]
-   }
+   },
+   "fix": [
+    "packages/geom/src/paths/bendWarp.ts"
+   ]
   },
   {
    "id": "D3",
@@ -126,14 +164,19 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    4
+    4,
+    7
    ],
    "sources": {
     "codex": [
      2,
-     4
+     4,
+     7
     ]
-   }
+   },
+   "fix": [
+    "packages/geom/src/paths/cubicContours.ts"
+   ]
   },
   {
    "id": "D4",
@@ -202,14 +245,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    }
   },
@@ -249,11 +294,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    6
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     6
     ]
    }
   },
@@ -362,14 +409,16 @@
     2,
     3,
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     7
     ]
    }
   },
@@ -518,14 +567,21 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    6,
+    8
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     6,
+     8
     ]
-   }
+   },
+   "fix": [
+    "packages/geom/src/paths/bendWarp.ts"
+   ]
   },
   {
    "id": "D21",
@@ -584,6 +640,443 @@
    ],
    "sources": {
     "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A move followed by a close drops the dot's point from the drawn bounds.",
+   "where": "packages/geom/src/paths/bounds.ts:69 (drawnBoundsOf)",
+   "severity": "medium",
+   "scenario": "`M5 5 Z` is kept as a drawn dot by the contour reader for stroking, just like `M5 5 L5 5`. The bounds reader ignores the close and returns null, so `boundsOfPath` puts the dot's box at the origin and `boundsOfPaths` drops it from an envelope.",
+   "size": "function",
+   "cause": "close commands unconditionally ignored",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Rebasing an implicit start shifts every corner spec onto the previous anchor.",
+   "where": "packages/geom/src/paths/builder.ts:78 (setOrigin)",
+   "severity": "medium",
+   "scenario": "Seed a builder from a polygon with commands `L10 0 L10 10 L0 10 Z` and a bevel spec at index 0, on (10, 0). Call `setOrigin(100, 100)` and build. Rebasing inserts an explicit move at (0, 0) and retains the corner array untouched. The bevel now cuts (0, 0), although rebasing should preserve the drawn outline.",
+   "size": "function",
+   "cause": "inserted anchor does not renumber corner specs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An empty open polyline adds a point at the origin.",
+   "where": "packages/geom/src/paths/builder.ts:213 (polylineFromPoints)",
+   "severity": "medium",
+   "scenario": "Pass `polylineFromPoints([])` and a rectangle at (100, 100) to `boundsOfPaths`. The empty point list produces a zero-size rectangle at the origin, which the bounds reader treats as drawn. The envelope stretches to (0, 0) even though the rectangle at (100, 100) is the only input with points.",
+   "size": "line",
+   "cause": "empty polyline represented as a rectangle",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A large integer side count can hang polygon and star construction.",
+   "where": "packages/geom/src/paths/builder.ts:312 (requireCount)",
+   "severity": "low",
+   "scenario": "Pass `1e20` for polygon sides or star points, for example from a numeric input. The integer check accepts it and the builder starts pushing coordinates synchronously until memory is exhausted. A count that cannot fit the command or coordinate arrays should fail before allocating vertices.",
+   "size": "function",
+   "cause": "count validation lacks a representable upper limit",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Corner decoding puts the implicit start of an origin-relative path at (0, 0) instead of at its origin.",
+   "where": "packages/geom/src/paths/cornerSegments.ts:65 (decodeContours)",
+   "severity": "medium",
+   "scenario": "Decode a polygon whose origin is (1000, 1000) and whose local commands are `L10 0 L10 10 Z`. Its first and closing edges should meet at (1000, 1000). The decoder reads explicit coordinates in world space but leaves the walker's initial pen at (0, 0). A corner spec added at (1010, 1000) can therefore expand a small displaced triangle into one with edges extending to the global origin.",
+   "size": "line",
+   "cause": "segment walker starts in a different coordinate frame from explicit coordinates",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Bending a long segment near one endpoint leaves the grabbed point behind the pointer.",
+   "where": "packages/geom/src/paths/bendSegment.ts:37 (bendSegment)",
+   "severity": "medium",
+   "scenario": "Grab the point 20 px into a 1000 px straight segment using a 5 px hit tolerance, then drag it 100 px perpendicular to the segment. Hit testing permits the grip at t = 0.02. Bend weights target t = 0.05, so the actual held point moves only about 42 px even though the API promises the displacement at the grip. The handle-length limit can still apply if hit testing and the bend agree about where the grip is held.",
+   "fix": [
+    "packages/geom/src/paths/anchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "grip acceptance and bend parameter limits use different criteria",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rebasing a path turns a leading close that was ignored into a stroked dot.",
+   "where": "packages/geom/src/paths/builder.ts:181 (rebased)",
+   "severity": "low",
+   "scenario": "Build with `close().moveTo(20,20).lineTo(30,20)`, then build the same command sequence with `setOrigin(10,10)` at the end. Before rebasing the leading close has no subpath to close. Rebasing inserts an M before that close and creates a visible point contour at (0,0) with round caps, even though changing the coordinate origin should preserve the drawing.",
+   "size": "function",
+   "cause": "implicit move inserted ahead of a leading close",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A disjoint contour near the probe can reverse which side is taken as filled, so the contour grows the wrong way.",
+   "where": "packages/geom/src/paths/contourSides.ts:74 (filledSideAt)",
+   "severity": "medium",
+   "scenario": "Classify the top edge of a clockwise rectangle from (0,0) to (100,0.004), with a disjoint filled rectangle spanning y=-0.02 to -0.005 above its midpoint. The initial probes at y=±0.01 see fill above and empty space below, so growRegion offsets the thin rectangle inward. The nearer pair at y=±0.001 sees that its fill is below. Offset corner tracing uses the same helper and can likewise shrink the setback on a convex apex when the first probe crosses its far edge and the opposite probe enters a separate contour.",
+   "size": "function",
+   "cause": "first asymmetric probe wins even across other boundaries",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Corner restoration can redraw a cut that survived with tangents different from the original.",
+   "where": "packages/geom/src/paths/cornerRestore.ts:246 (failedPlacements)",
+   "severity": "medium",
+   "scenario": "Take a round cut whose incoming cubic has endpoints (-20,0) and (20,0), controls (-7,20) and (7,-20), and a setback equal to the arc length from its midpoint (0,0) to (20,0). Give the corner a long vertical outgoing edge. In the expanded result, reflect only the retained incoming cubic across y=0, keeping the cut and outgoing edge intact. Restoration can extend the reflected cubic to the same anchor and recover the same cut endpoints because reflection preserves length. The cut-start tangent has changed, so expanding the restored result redraws the round cut around a different tangent intersection. The fold should be rejected when it changes the cut between those endpoints.",
+   "size": "function",
+   "cause": "restored geometry validated only at the cut endpoints",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Carrying corners can replace the effective start corner spec with the spec of a dormant twin.",
+   "where": "packages/geom/src/paths/cornerCarry.ts:63 (carryCorners)",
+   "severity": "medium",
+   "scenario": "Reverse a closed contour that opens with a cubic and has an explicit straight closing line to its first point. Give the opening M a round corner and the closing line's coincident endpoint a bevel. Before reversal corner expansion prefers the opening spec. After reversal the final segment is a cubic back to the start, so both source specs map to the same flat index. The later bevel assignment wins and changes the drawn corner.",
+   "fix": [
+    "packages/geom/src/paths/winding.ts"
+   ],
+   "size": "function",
+   "cause": "target anchor collisions overwrite the earlier placement",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Natural-fit bending wraps the shape around a short closed spine when it should extend the spine in a straight line, as documented.",
+   "where": "packages/geom/src/paths/bendAlongPath.ts:51 (bendAlongPath)",
+   "severity": "low",
+   "scenario": "Bend a 50-unit line with natural fit along the perimeter of a 10-by-10 rectangle. Its final 10 units wrap back onto the first edge, so the end is (10, 0). The option promises to continue straight past the spine end, which would take the point to (0, -10) along the last edge's heading.",
+   "fix": [
+    "packages/geom/src/paths/bendWarp.ts"
+   ],
+   "size": "function",
+   "cause": "closed-spine wrapping overrides the documented natural overflow behavior",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A square corner cannot be restored once its collinear cut endpoints have been removed.",
+   "where": "packages/geom/src/paths/cornerRestore.ts:117 (findRun)",
+   "severity": "medium",
+   "scenario": "Give the middle anchor of M0 20 L0 0 L20 0 a square corner with setback 5. Its trace is (0, 5) through (0, 0) to (5, 0). Feed the geometrically identical three-anchor path back through keepCorners after a rewrite collapses collinear points. Both trace endpoints lie on the two edges incident to the middle anchor, but findRun requires two different anchors for the cut run. The intact editable corner is lost.",
+   "size": "function",
+   "cause": "run detection requires at least one whole segment within the cut",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Short nonzero lines lose their tangent, while equivalent cubics keep theirs.",
+   "where": "packages/geom/src/paths/cornerSegments.ts:145 (unit)",
+   "severity": "low",
+   "scenario": "Sample a line from (0, 0) to (1e-13, 0) with sampleContour. The coordinates and arc length are nonzero, but its direction is null. An equivalent cubic with its controls at thirds produces (+1, 0), since the cubic travel test scales its epsilon to the curve. This matters when effects sample normalized artwork before a later scale-up.",
+   "size": "line",
+   "cause": "absolute zero-length threshold applied to straight tangents",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The arriving heading can point backward when an arc-length boundary has been rounded off.",
+   "where": "packages/geom/src/paths/arcRun.ts:108 (arcRun)",
+   "severity": "medium",
+   "scenario": "Measure a straight 100-unit segment ending at (0, 0), followed by a monotone cubic to (0.1, 0) with its last control at its endpoint. Ask for the arriving heading at the run's length. The local distance recovered from 100.1 minus 100 falls slightly below the cubic's length. paramAt therefore returns just under 1. cubicTravelAt treats the first derivative as zero and uses the sign of the second derivative for the outgoing side, returning (-1, 0) instead of (+1, 0).",
+   "size": "function",
+   "cause": "endpoint station converted back by subtraction instead of snapping to the endpoint parameter",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A cut that backtracks along the trace is folded as though it were a single traversal.",
+   "where": "packages/geom/src/paths/cornerRestore.ts:113 (liesOnTrace, called by findRun)",
+   "severity": "low",
+   "scenario": "Restore a bevel with anchor (0, 0) and cut from (0, 10) to (10, 0) into M0 20 L0 10 L6 4 L4 6 L10 0 L20 0. Every sample lies on the bevel so the run passes, and the folded cut has the expected endpoints. The output drops 4√2 units of travel, changing the length and dash placement.",
+   "size": "function",
+   "cause": "membership checks ignore ordering along the trace",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A non-finite sides count (Infinity) leaves the regular polygon/star vertex loop with no finite stop, allocating without end",
+   "where": "packages/geom/src/paths/builder.ts:254",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "offsetCornerTraces builds its probe wedge without an origin, so traces lose float32 precision far from 0",
+   "where": "packages/geom/src/paths/cornerOffset.ts:46 (offsetCornerTraces)",
+   "severity": "medium",
+   "scenario": "a path with origin (1e7, 1e7) and a round corner. The wedge is built with `new PathBuilder().moveTo(at.x + …)`, with no `autoOrigin`/`setOrigin`, so its world coordinates are stored raw in a Float32Array, whose spacing near 1e7 is 1 unit. The trace's `start`/`end` from `cornerCuts(withCorner(wedge, …))` are then off by up to about 0.5 units. `restoreCorners` matches traces at a tolerance of 1e-3, so near the origin the offset corners fold back into specs, but far from it they stay expanded. The rest of the package measures from an origin for exactly this reason (`autoOrigin`).",
+   "size": "line",
+   "cause": "PathBuilder without autoOrigin for world-space geometry",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "offsetCornerTraces resizes from the stored radius rather than the clamped cut the corner actually draws",
+   "where": "packages/geom/src/paths/cornerOffset.ts:40 (offsetCornerTraces)",
+   "severity": "low",
+   "scenario": "a corner whose spec radius is larger than its short edges allow, so `contourCuts` clamps its trim (cut.start/cut.end lie `trim` from the anchor, not `radius`). The new radius is computed as `spec.radius + sign*distance/tan(half)`, and the wedge cuts at that radius. So the trace sits where an unclamped corner would be, not where the offset outline draws the clamped one: it never matches, and the corner stays expanded. `inLen`/`outLen` (the drawn trim) are computed a few lines above but not used for the radius.",
+   "size": "line",
+   "cause": "stored radius used in place of the clamped trim",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D6",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "restoreCorners drops a corner spec stored on a closed contour's twin anchor",
+   "where": "packages/geom/src/paths/cornerRestore.ts:239 (restoreCorners)",
+   "severity": "low",
+   "scenario": "`result` is `M a L b L c L a Z`, a closing line onto the first point, which the walkers keep as a separate twin anchor at flat 3, with a corner spec at index 3. `contourCuts` honors that spec for anchor 0 via `c.twin`. `restoreCorners` builds `specs` only from `result.corners[c.first + k]` over `c.anchors`, which no longer include the twin. So when another trace folds in and the path is rewritten, the twin's spec is gone. The docstring says \"Specs `result` already holds are kept\".",
+   "size": "function",
+   "cause": "twin index not consulted when collecting existing specs",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "outsideSide divides by a zero tangent, sending windingOf into a 2^40-deep recursion",
+   "where": "packages/geom/src/paths/contourSides.ts:52 (outsideSide)",
+   "severity": "medium",
+   "scenario": "growRegion on a path with two or more contours, one of them a closed out-and-back cusp curve such as `M0 0 C10 0 10 0 0 0 Z` beside an ordinary square. That curve is its contour's longest segment. Its derivative at t = 0.5 is zero (`l.c[6]-l.c[4]` = 0), and its chord is zero too, so the fallback also gives `tx = ty = 0` and `tl = 0`. Then `nx`/`ny` are NaN, and `windingOf(contours, NaN, NaN)` reaches `crossings`, where every comparison against NaN is false. Neither early return fires and the `minX > px` fallback never does either, so every segment splits in two until depth 40: about 10^12 calls, a hang. It should answer `null` (no side) for a contour with no usable tangent.",
+   "fix": [
+    "packages/geom/src/paths/contourSides.ts"
+   ],
+   "size": "line",
+   "cause": "no guard for a zero tangent length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D10",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "boundsOfPaths pulls the union out to (0, 0) whenever the set contains an empty path",
+   "where": "packages/geom/src/paths/boundsOfPaths.ts:18 (boundsOfPaths)",
+   "severity": "low",
+   "scenario": "`boundsOfPath` returns a zero-size rect at (0, 0) for a path with no commands (for example `polygonFromPoints([])`), whatever the path's origin. boundsOfPaths folds that rect in like any other, so the envelope of `[emptyPath, shapeAt(10000, 10000)]` runs from (0, 0) to the shape's far corner rather than covering only the shape. An empty path has no extent and should be skipped (and the result should be `null` if every path is empty).",
+   "fix": [
+    "packages/geom/src/paths/boundsOfPaths.ts",
+    "packages/geom/src/paths/bounds.ts"
+   ],
+   "size": "function",
+   "cause": "an empty path's placeholder rect is treated as real bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D11",
+    "sightings": [
      4,
      5
     ]
@@ -653,5 +1146,26 @@
   ]
  },
  "lines": 1435,
- "firstArea": "geom.paths.part1_2"
+ "firstArea": "geom.paths.part1_2",
+ "reviewAt": "ad17394a26ae042fa38f66b019fe1bc84bd5858f",
+ "spotFixes": [
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "d793f27767eb6fb752981d7e9ee5ca022faa80e5",
+   "to": "ad17394a26ae042fa38f66b019fe1bc84bd5858f",
+   "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "ad17394a26ae042fa38f66b019fe1bc84bd5858f",
+   "to": "ad17394a26ae042fa38f66b019fe1bc84bd5858f",
+   "changed": false
+  }
+ ]
 }
