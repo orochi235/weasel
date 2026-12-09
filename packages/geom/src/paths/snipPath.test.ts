@@ -27,6 +27,12 @@ describe('snipPathAt', () => {
     expect(r.path.commands).toHaveLength(0);
   });
 
+  it('keeps the path\'s open fill when nothing is left', () => {
+    const r = snipPathAt({ ...pathFromD('M10 0 H20'), openFill: 'none' }, walls, { x: 15, y: 0 })!;
+    expect(r.path.commands).toHaveLength(0);
+    expect(r.path.openFill).toBe('none');
+  });
+
   it('cuts at the path crossing itself', () => {
     const loop = pathFromD('M0 0 L20 20 L20 0 L0 20');
     const r = snipPathAt(loop, [], { x: 20, y: 10 })!;

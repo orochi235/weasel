@@ -2,6 +2,6 @@
 '@weasel-js/geom': patch
 ---
 
-`snipPathByPolyline` keeps the path's `openFill` on every piece it returns, so an open run cut from an `openFill: 'none'` path still draws no fill.
+`snipPathAt` keeps the path's `openFill` when the snip leaves nothing, so a contour drawn on into the empty result fills as the path said.
 
 <!-- entry: fix -->

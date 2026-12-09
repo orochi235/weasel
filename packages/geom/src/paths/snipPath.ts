@@ -110,7 +110,7 @@ export function snipPathAt(
 
 /** `path` with its stroked subpath `sub` (as `parseSubpaths` counts them) replaced
  *  by `snipped`, every other subpath as `path` holds it, one that strokes nothing
- *  (a lone `M`) included. */
+ *  (a lone `M`) included, and `path`'s fill settings. */
 function withOthersAsHeld(path: PolygonPath, sub: number, snipped: PolygonPath): PolygonPath {
   const parts: PolygonPath[] = [];
   let stroked = 0;
@@ -119,5 +119,6 @@ function withOthersAsHeld(path: PolygonPath, sub: number, snipped: PolygonPath):
     else if (stroked++ !== sub) parts.push(slice);
     else if (snipped.commands.length > 0) parts.push(snipped);
   }
-  return { ...joinPaths(parts), fillRule: path.fillRule };
+  const joined = joinPaths(parts);
+  return { ...joined, fillRule: path.fillRule, ...(path.openFill !== undefined ? { openFill: path.openFill } : {}) };
 }
