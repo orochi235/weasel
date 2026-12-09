@@ -1,0 +1,77 @@
+{
+ "run": 467,
+ "area": "ui.components.PanelCells.cells",
+ "commit": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:00:09.418Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ffa52ec5d5430c3f18a4e49770f99b85c18a3788",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PanelCells/model.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed bca8a942ee (guided)",
+     "sha": "bca8a942ee"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour467-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3922,
+     "total": 3922
+    },
+    "gui": true,
+    "tip": "b77dc93170efa05da79bce278d2e201198ef01d2"
+   },
+   "repairs": 0,
+   "costUsd": 0.46659435384615366,
+   "minutes": 19.7487,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 467,
+   "area": "ui.components.PanelCells.cells"
+  },
+  {
+   "run": 468,
+   "area": "ui.components.PanelCells.render"
+  }
+ ],
+ "groupFiles": [
+  "packages/ui/src/components/PanelCells/model.ts",
+  "packages/ui/src/components/PanelCells/sameMeaning.ts",
+  "packages/ui/src/components/PanelCells/selection.tsx",
+  "packages/ui/src/components/Prefs/objectFieldContext.ts",
+  "packages/ui/src/components/PanelCells/conditions.ts",
+  "packages/ui/src/components/PanelCells/panelSource.ts",
+  "packages/ui-canvas/src/components/inspector/SelectionPanel/commitLeaf.ts",
+  "packages/ui/src/components/PrefsSource/leafContext.ts",
+  "packages/ui/src/components/PanelCells/cells.tsx",
+  "packages/ui/src/components/Prefs/GroupTabs.tsx",
+  "packages/ui/src/components/Prefs/renderLeaf.tsx",
+  "packages/ui/src/components/Bar/renderBarLeaf.tsx"
+ ]
+}
