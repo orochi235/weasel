@@ -17,7 +17,7 @@ import type { Node, RectPose, Scene } from '../scene/types';
 import { useCanvasSize } from './useCanvasSize';
 import type { View } from './view';
 import { composeRectPose, composeWorldPose } from 'core/scene/composePose';
-import { effectivePose } from 'core/scene/effectivePose';
+import { definesFrame, effectivePose } from 'core/scene/effectivePose';
 
 /** Structural point, matching every other `{ x, y }` the kit passes across a
  *  boundary. */
@@ -130,6 +130,10 @@ function worldBoxOf<TData, TLayer extends string, TPose extends RectPose>(
   const adapter = {
     getPose: (id: string) => effectivePose(scene, nodes.get(id)!),
     getParent: (id: string) => nodes.get(id)?.parent ?? null,
+    definesFrame: (id: string) => {
+      const node = nodes.get(id);
+      return node === undefined || definesFrame(node);
+    },
   };
   return composeWorldPose(adapter, nodeId, compose ?? composeRectPose);
 }
