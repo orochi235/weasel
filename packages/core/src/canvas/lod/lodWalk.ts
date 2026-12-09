@@ -68,7 +68,8 @@ function nodeLodRungs(lod: NodeLod, ladder: Ladder | undefined): Resolved {
       const known = own ?? getOwn(BUILT_IN, as);
       return { ...(known ?? BUILT_IN.full!), id: known ? as : 'full', fromPx };
     });
-    held.set(key, r = resolve(rungs, ladder?.sizeOf as Ladder['sizeOf'], ladder?.hysteresis));
+    r = resolve(rungs, ladder?.sizeOf as Ladder['sizeOf'], ladder?.hysteresis);
+    held.set(key, r);
   }
   return r;
 }
