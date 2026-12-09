@@ -162,9 +162,9 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
   const headed = sectionHeaded(section);
   const off = sectionOff(section, scope);
   const title = offTitle(section.name, off);
-  // A section hidden whole carries one mark, on its heading; with no heading each of its rows does.
+  // A section hidden whole carries one mark, on its heading or its tab's panel; with neither each of its rows does.
   const allHidden = parts.filter(partDraws).every(partHidden) && headControl?.hidden !== false;
-  const whole = !hush && headed && allHidden;
+  const whole = !hush && (headed || section.as === 'tab') && allHidden;
   if (whole) parts = partsOf(true);
   const quiet = hush || whole;
   const rowMarks: PanelMarks = quiet ? { ...marks, hidden: undefined } : marks;
@@ -238,10 +238,11 @@ function placed(items: ReadonlyArray<DrawnSection | DrawnRow | undefined>, marks
       const sections = step.tabs.map((drawn) => (drawn as DrawnSection).section);
       const by = sections.some((at) => sectionHolds(at, asked)) ? asked : lead;
       const run = step.tabs.map((drawn) => {
-        const { section: at, content, off } = drawn as DrawnSection;
+        const { section: at, content, off, hidden } = drawn as DrawnSection;
         // An open tab says so with `data-selected` of its own, so a tab is pressed as a rail entry is and the mark is its panel's.
-        const [attrs, panelAttrs] = [{ [RAIL_ATTR]: at.key }, selectionAttrs(at.key, selectedOnly(marks))];
-        return { id: at.key, name: at.name, content, holds: sectionHolds(at, by), attrs, panelAttrs, disabled: off };
+        const [attrs, panelAttrs] = [{ [RAIL_ATTR]: at.key }, { ...selectionAttrs(at.key, selectedOnly(marks)), ...hiddenAttrs(hidden === true) }];
+        const shown = hidden ? <><HiddenBadge lead />{content}</> : content;
+        return { id: at.key, name: at.name, content: shown, holds: sectionHolds(at, by), attrs, panelAttrs, disabled: off };
       });
       out.push(<PanelTabs key={`tabs:${run[0]!.id}`} className={depth === 0 ? s.section : undefined} tabs={run} lead={lead} />);
       continue;
