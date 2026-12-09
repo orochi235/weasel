@@ -5243,3 +5243,9 @@ Calls the lanes made without a ruling:
   (e225c235f4) was reverted in c4c7a1b4e2 before landing. D2 stays open.
 - 2026-12-09 (question, not fixed): a drag handle advertises Alt+Arrow without knowing whether an ancestor handles it.
   A real fix needs a new prop, a published type change. D13 stays open.
+
+## Audit scour fix 429 (2026-12-09): Slider readouts
+
+- 2026-12-09 (the fixer's call): a straight `Slider`'s below-thumb readouts take no presses, as its curved ones already
+  did, so a press inside the track's slop over a readout reaches the track. A control drawn by `renderReadout` there
+  no longer takes clicks; leaving readouts pressable and moving them past the slop was the alternative.

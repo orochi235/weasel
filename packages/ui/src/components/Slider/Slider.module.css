@@ -164,6 +164,8 @@
   margin-inline: calc(var(--rp-thumb-inset) + var(--rp-track-border));
   height: calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight));
   margin-top: var(--wzl-space-2);
+  /* Display only, as on a curve: it sits inside the track's slop, which a press there belongs to. */
+  pointer-events: none;
 }
 
 .readoutsBelow[data-empty] {
