@@ -5,6 +5,8 @@ import type { Action, ActionsProp, ActionsRegistry } from '@weasel-js/routing';
 import { ActionsProvider, InputScope, useActionsRegistry } from '@weasel-js/routing/react';
 import { useActionsPropResolver } from './useActionsPropResolver';
 
+/** Past the quiet the resolver waits for before warning of a partial entry with nothing to merge onto. */
+const QUIET = 1000;
 const action = (id: string, label: string): Action => ({ id, label, invoker: { kind: 'immediate', run: () => {} } } as unknown as Action);
 
 /** Resolves `actions`, then registers `late` in a later effect of the same commit, as a tool's actions are. */
@@ -32,15 +34,39 @@ describe('useActionsPropResolver', () => {
     warn.mockRestore();
   });
 
-  it('warns of a partial entry no action ever takes', async () => {
+  it('warns of a partial entry no action ever takes', () => {
+    vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     mount({ 'nobody.home': { label: 'Nobody' } }, action('tool.sides', 'Adjust sides'));
-    await Promise.resolve();
+    vi.advanceTimersByTime(QUIET);
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+    vi.useRealTimers();
   });
 
-  it('warns of a partial entry once the action it merged onto goes away', async () => {
+  it('does not warn of a partial entry whose action registers a commit later, as a contribution installed on ready does', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const actions = { 'tool.sides': { label: 'Sides' } };
+    let reg: ActionsRegistry | null = null;
+    const Resolver = () => { reg = useActionsRegistry()!; useActionsPropResolver(actions, []); return null; };
+    const Late = () => {
+      const r = useActionsRegistry()!;
+      useEffect(() => r.register(action('tool.sides', 'Adjust sides')), [r]);
+      return null;
+    };
+    const out = render(<ActionsProvider><Resolver /></ActionsProvider>);
+    await Promise.resolve();
+    out.rerender(<ActionsProvider><Resolver /><Late /></ActionsProvider>);
+    vi.advanceTimersByTime(QUIET);
+    expect(warn).not.toHaveBeenCalled();
+    expect(reg!.list().find((a) => a.id === 'tool.sides')?.label).toBe('Sides');
+    warn.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('warns of a partial entry once the action it merged onto goes away', () => {
+    vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const actions = { 'tool.sides': { label: 'Sides' } };
     const Resolver = () => { useActionsPropResolver(actions, []); return null; };
@@ -50,12 +76,13 @@ describe('useActionsPropResolver', () => {
       return null;
     };
     const out = render(<ActionsProvider><Resolver /><Default /></ActionsProvider>);
-    await Promise.resolve();
+    vi.advanceTimersByTime(QUIET);
     expect(warn).not.toHaveBeenCalled();
     out.rerender(<ActionsProvider><Resolver /></ActionsProvider>);
-    await Promise.resolve();
+    vi.advanceTimersByTime(QUIET);
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+    vi.useRealTimers();
   });
 
   it('keeps the merge on top when the action re-registers', () => {
@@ -124,7 +151,8 @@ describe('useActionsPropResolver', () => {
     expect(live().invoker.run).toBe(second);
   });
 
-  it('warns once of a partial entry no action takes, though an inline prop re-applies every render', async () => {
+  it('warns once of a partial entry no action takes, though an inline prop re-applies every render', () => {
+    vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const Inline = () => { useActionsPropResolver({ 'nobody.home': { label: 'Nobody' }, 'tool.sides': { id: 'elsewhere', label: 'S' } }, []); return null; };
     const Default = () => {
@@ -135,9 +163,12 @@ describe('useActionsPropResolver', () => {
     const out = render(<ActionsProvider><Default /><Inline /></ActionsProvider>);
     out.rerender(<ActionsProvider><Default /><Inline /></ActionsProvider>);
     out.rerender(<ActionsProvider><Default /><Inline /></ActionsProvider>);
-    await Promise.resolve();
+    vi.advanceTimersByTime(QUIET);
+    out.rerender(<ActionsProvider><Default /><Inline /></ActionsProvider>);
+    vi.advanceTimersByTime(QUIET);
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
+    vi.useRealTimers();
   });
 
   it('merges onto the registered descriptor, not the wrapped copy the registry lists, and leaves it be', () => {

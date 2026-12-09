@@ -39,23 +39,59 @@ export function useActionsPropResolver(actions: ActionsProp | undefined, default
     const prop = actionsRef.current;
     if (prop === undefined) return;
     const muted = defaultsRef.current;
-    let applied: Applied = { releases: [], live: new Map(), bases: new Map() };
+    let applied: Applied = { releases: [], live: new Map(), bases: new Map(), missing: [] };
     let applying = false;
+    const unmatched = createUnmatchedWarning(reg, warnedIds);
     const apply = () => {
       applying = true;
       try {
         release(applied);
         applied = applyActionsProp(reg, prop, muted, warnedIds);
+        unmatched.ask(applied.missing);
       } finally {
         applying = false;
       }
     };
     apply();
     const off = reg.subscribe(() => {
+      unmatched.wait();
       if (!applying && isStale(reg, prop, applied)) apply();
     });
-    return () => { off(); release(applied); };
+    return () => { off(); unmatched.cancel(); release(applied); };
   }, [reg, actions, actionsRef, defaultsKey, defaultsRef, warnedIds]);
+}
+
+/** How long the registry has to stay unchanged before a partial entry with nothing to merge onto warns: a
+ *  contribution installed once the canvas is ready registers its actions commits after the resolver's first. */
+const UNMATCHED_QUIET_MS = 500;
+
+/** Warns of partial entries with no action to merge onto once the registry has gone quiet with them still
+ *  missing. Every registry change restarts the wait. */
+function createUnmatchedWarning(reg: ActionsRegistry, warnedIds: Set<string>) {
+  let pending: readonly string[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => { if (timer !== undefined) clearTimeout(timer); timer = undefined; };
+  const check = () => {
+    timer = undefined;
+    const listed = new Set(reg.list().map((a) => a.id));
+    for (const slotId of pending) {
+      if (warnedIds.has(slotId) || listed.has(slotId)) continue;
+      warnedIds.add(slotId);
+      console.warn(
+        `weasel actions resolver: actions["${slotId}"] is a partial Action but no default ` +
+        `with this id exists. Pass a complete {label, invoker} descriptor.`,
+      );
+    }
+  };
+  const wait = () => {
+    cancel();
+    if (pending.length > 0) timer = setTimeout(check, UNMATCHED_QUIET_MS);
+  };
+  return {
+    ask(missing: readonly string[]) { pending = missing.filter((id) => !warnedIds.has(id)); wait(); },
+    wait,
+    cancel,
+  };
 }
 
 interface Applied {
@@ -64,6 +100,8 @@ interface Applied {
   live: Map<string, Action>;
   /** For a merge, the descriptor it was built on, where that is registered at this registry's node or a scope above it. */
   bases: Map<string, Action>;
+  /** Slots holding a partial entry that found no action to merge onto. */
+  missing: string[];
 }
 
 function release(applied: Applied): void {
@@ -116,10 +154,11 @@ function applyActionsProp(
   const releases: Array<() => void> = [];
   const live = new Map<string, Action>();
   const bases = new Map<string, Action>();
+  const missing: string[] = [];
 
   if (prop === null) {
     for (const id of new Set(defaults)) releases.push(reg.mute(id));
-    return { releases, live, bases };
+    return { releases, live, bases, missing };
   }
 
   for (const [slotId, entry] of Object.entries(prop)) {
@@ -146,16 +185,8 @@ function applyActionsProp(
         const own = (entry.id === slotId ? entry : { ...entry, id: slotId }) as Action;
         releases.push(reg.register(own));
         live.set(slotId, own);
-      } else if (!warnedIds.has(slotId)) {
-        // Asked once this commit's effects have run, which may register it.
-        queueMicrotask(() => {
-          if (warnedIds.has(slotId) || reg.list().some((a) => a.id === slotId)) return;
-          warnedIds.add(slotId);
-          console.warn(
-            `weasel actions resolver: actions["${slotId}"] is a partial Action but no default ` +
-            `with this id exists. Pass a complete {label, invoker} descriptor.`,
-          );
-        });
+      } else {
+        missing.push(slotId);
       }
       continue;
     }
@@ -170,5 +201,5 @@ function applyActionsProp(
     releases.push(reg.register(merged));
     live.set(slotId, merged);
   }
-  return { releases, live, bases };
+  return { releases, live, bases, missing };
 }
