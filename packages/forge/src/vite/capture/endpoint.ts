@@ -15,13 +15,15 @@ export interface CaptureEndpoint {
 }
 
 const MAX_BODY = 16 * 1024 * 1024;
+const CLOSING = 'the dev server is closing';
 
 type Launched = CaptureBrowser | { unavailable: string };
 
 /** Every render input of a capture, as the cache keys it: a payload's key order is the order its config and state
- *  render in, so it is kept, and the origins a capture may load decide what it shows. */
-const keyOf = (payload: CapturePayload, allowed: readonly string[]) =>
-  createHash('sha1').update(JSON.stringify([payload, [...allowed].sort()])).digest('hex');
+ *  render in, so it is kept; the origins a capture may load decide what it shows; and the page it renders on is what
+ *  the story reads as its location. */
+const keyOf = (payload: CapturePayload, allowed: readonly string[], page: string) =>
+  createHash('sha1').update(JSON.stringify([payload, [...allowed].sort(), page])).digest('hex');
 
 /**
  * A socket address as a URL's host: IPv6 bracketed, IPv4-mapped unwrapped. An address with a zone id, which no WHATWG
@@ -67,22 +69,7 @@ export function hmrSocketOf(
 
 const defaultPort = (protocol: string): string => (protocol === 'https:' ? '443' : protocol === 'http:' ? '80' : '');
 
-const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-/** Whether a browser's `Origin` names this server: the address the request came in on, a loopback name for its
- *  port, or one of the URLs vite printed for it. */
-export function ownOrigin(origin: string, req: IncomingMessage, protocol: string, server: Pick<ViteDevServer, 'resolvedUrls'>): boolean {
-  let url: URL;
-  try {
-    url = new URL(origin);
-  } catch {
-    return false;
-  }
-  if (url.origin === socketOrigin(req, protocol)) return true;
-  if (url.protocol === `${protocol}:` && LOOPBACK.has(url.hostname) && (url.port || defaultPort(url.protocol)) === String(req.socket.localPort)) return true;
-  const printed = [...(server.resolvedUrls?.local ?? []), ...(server.resolvedUrls?.network ?? [])];
-  return printed.some((u) => new URL(u).origin === url.origin);
-}
+const LOOPBACK = new Set(['127.0.0.1', '[::1]']);
 
 /** The hosts vite adds to `allowedHosts` for its host check: `server.host`, the HMR socket's host, `preview.host`, and
  *  `server.origin`'s hostname. */
@@ -100,26 +87,50 @@ const configuredHosts = ({ server, preview }: Pick<ViteDevServer['config'], 'ser
 };
 
 /**
+ * Whether `name` is a host name vite's host check lets name this server: `localhost` or a name under it, a host vite
+ * adds from its config (`server.host`, the HMR host, `preview.host`, `server.origin`), an `allowedHosts` entry, or a
+ * host vite printed. An IP address is left to the caller.
+ */
+function servedName(name: string, server: Pick<ViteDevServer, 'config' | 'resolvedUrls'>): boolean {
+  if (name === 'localhost' || name.endsWith('.localhost')) return true;
+  if (configuredHosts(server.config).includes(name)) return true;
+  const { allowedHosts } = server.config.server;
+  if (Array.isArray(allowedHosts) && allowedHosts.some((entry) => (entry.startsWith('.') ? name === entry.slice(1) || name.endsWith(entry) : name === entry))) return true;
+  const printed = [...(server.resolvedUrls?.local ?? []), ...(server.resolvedUrls?.network ?? [])];
+  return printed.some((u) => new URL(u).hostname === name);
+}
+
+/** Whether a browser's `Origin` names this server: the address the request came in on, `server.origin`, one of the
+ *  URLs vite printed, or, on the request's protocol and port, a loopback address or a name `ownHost` accepts. */
+export function ownOrigin(origin: string, req: IncomingMessage, protocol: string, server: Pick<ViteDevServer, 'config' | 'resolvedUrls'>): boolean {
+  let url: URL;
+  try {
+    url = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (url.origin === socketOrigin(req, protocol)) return true;
+  const printed = [...(server.resolvedUrls?.local ?? []), ...(server.resolvedUrls?.network ?? []), server.config.server.origin];
+  if (printed.some((u) => u !== undefined && URL.canParse(u) && new URL(u).origin === url.origin)) return true;
+  if (url.protocol !== `${protocol}:` || (url.port || defaultPort(url.protocol)) !== String(req.socket.localPort)) return false;
+  return LOOPBACK.has(url.hostname) || servedName(url.hostname, server);
+}
+
+/**
  * Whether a request's `Host` could name this server, as vite's own host check asks before its middlewares answer: an
- * IP address, `localhost` or a name under it, a host vite adds from its config (`server.host`, the HMR host,
- * `preview.host`, `server.origin`), an `allowedHosts` entry, or a host vite printed. A name rebound to this machine
- * fails it. Over HTTPS any host passes, as in vite, since a rebound name cannot present this server's certificate.
+ * IP address or a name `servedName` takes. A name rebound to this machine fails it. Over HTTPS any host passes, as in
+ * vite, since a rebound name cannot present this server's certificate.
  */
 export function ownHost(req: IncomingMessage, protocol: string, server: Pick<ViteDevServer, 'config' | 'resolvedUrls'>): boolean {
   const host = req.headers.host;
-  const { allowedHosts } = server.config.server;
-  if (host === undefined || protocol === 'https' || allowedHosts === true) return true;
+  if (host === undefined || protocol === 'https' || server.config.server.allowedHosts === true) return true;
   let name: string;
   try {
     name = new URL(`http://${host}`).hostname;
   } catch {
     return false;
   }
-  if (name.startsWith('[') || /^\d+\.\d+\.\d+\.\d+$/.test(name) || name === 'localhost' || name.endsWith('.localhost')) return true;
-  if (configuredHosts(server.config).includes(name)) return true;
-  if (allowedHosts?.some((entry) => (entry.startsWith('.') ? name === entry.slice(1) || name.endsWith(entry) : name === entry))) return true;
-  const printed = [...(server.resolvedUrls?.local ?? []), ...(server.resolvedUrls?.network ?? [])];
-  return printed.some((u) => new URL(u).hostname === name);
+  return name.startsWith('[') || /^\d+\.\d+\.\d+\.\d+$/.test(name) || servedName(name, server);
 }
 
 /** A request URL's path, without its query: what an endpoint matches its own path against. Never parsed as a URL,
@@ -167,7 +178,7 @@ export function serveCapture(
   let closed = false;
 
   const browser = (): Promise<Launched> => {
-    if (closed) return Promise.resolve({ unavailable: 'the dev server is closing' });
+    if (closed) return Promise.resolve({ unavailable: CLOSING });
     if (!launched) {
       const launching = launchCaptureBrowser();
       launched = launching;
@@ -203,12 +214,12 @@ export function serveCapture(
     if ('error' in payload) return json(res, 400, payload);
 
     const allowed = allowOrigins();
-    const key = keyOf(payload, allowed);
+    const page = `${socketOrigin(req, protocol)}${base}${payload.isolate ? CAPTURE_PAGES.frame : CAPTURE_PAGES.shell}`;
+    const key = keyOf(payload, allowed, page);
     let png = cache.get(key);
     if (!png) {
       const result = await browser();
       if ('unavailable' in result) return json(res, 503, { available: false, reason: result.unavailable });
-      const page = `${socketOrigin(req, protocol)}${base}${payload.isolate ? CAPTURE_PAGES.frame : CAPTURE_PAGES.shell}`;
       const at = revision;
       try {
         png = await result.capture(page, payload, allowed, hmrSocketOf(new URL(page), server.config.server));
@@ -229,7 +240,7 @@ export function serveCapture(
 
   /** Answered without starting Chromium; a launch failure surfaces on the first POST instead. */
   const status = async (res: ServerResponse) => {
-    const result = await captureAvailability();
+    const result = closed ? { unavailable: CLOSING } : await captureAvailability();
     json(res, 200, 'unavailable' in result ? { available: false, reason: result.unavailable } : { available: true });
   };
 

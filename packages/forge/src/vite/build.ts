@@ -21,9 +21,20 @@ export function writePages(root: string, title?: string): Record<string, string>
   );
 }
 
+/** The attributes vite rewrites asset URLs in, `srcset`'s list of them included. */
+const URL_ATTRIBUTES: ReadonlySet<string> = new Set(['src', 'href', 'xlink:href', 'srcset', 'imagesrcset', 'poster', 'content']);
+
+/** An attribute, its name and its value, quoted either way or not at all. */
+const ATTRIBUTE = /(\s([\w:-]+)\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>`]+)/g;
+
+/** A URL in an attribute value written from two directories down: at its start, or after a `srcset` comma. */
+const NESTED_URL = /(^["']?\s*|,\s*)\.\.\/\.\.\//g;
+
 /** Vite wrote a relative base's urls from two directories down; the documents now sit at the output root. */
 const up = (source: Source) =>
-  (typeof source === 'string' ? source : new TextDecoder().decode(source)).replace(/(\s(?:src|href)=")\.\.\/\.\.\//g, '$1./');
+  (typeof source === 'string' ? source : new TextDecoder().decode(source)).replace(ATTRIBUTE, (all, lead: string, name: string, value: string) =>
+    URL_ATTRIBUTES.has(name.toLowerCase()) ? lead + value.replace(NESTED_URL, '$1./') : all,
+  );
 
 /** Replaces the documents vite emitted at their input path with copies at the output root. */
 export function hoistPages(
