@@ -82,14 +82,19 @@ function pickOnRay<TData, TLayer extends string>(
 }
 
 /**
- * `<SceneCanvas geometry={{ pickEvery }}>` over a 3D world: the node along the
- * ray the point names, cast from the camera of the view the pick is asked for,
- * passing over the layers that view does not paint.
+ * `<SceneCanvas geometry={{ pickEvery }}>` over a 3D world: every node the ray
+ * the point names enters, back to front with the nearest last, cast from the
+ * camera of the view the pick is asked for, passing over the layers that view
+ * does not paint. The canvas takes the nearest its own gates leave, so a front
+ * solid it gates out leaves the one behind it pickable.
  */
 export function createPickNearest<TData, TLayer extends string>(
   world: World3d<TData, TLayer>,
-): (point: { x: number; y: number }, view?: PickingView) => NodeId | null {
-  return (point, view) => pickOnRay(world, view?.viewId, point, undefined, layerGateOf(view));
+): (point: { x: number; y: number }, view?: PickingView) => NodeId[] {
+  return (point, view) => {
+    const ray = rayAt(viewportOf(world, view?.viewId), point);
+    return ray ? worldPickIndex(world).onRay(ray, null, 1, layerGateOf(view)) : [];
+  };
 }
 
 /** The asking view's layer gate, called as a method so it keeps its receiver. */

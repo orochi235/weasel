@@ -34,6 +34,9 @@ export interface WorldPickIndex {
   nearestOnRay(
     ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate,
   ): NodeId | null;
+  /** Every node the ray enters no further along it than `maxT`, back to front: the nearest last, and of a tie on
+   *  distance, the first in render order last. */
+  onRay(ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate): NodeId[];
   /** The nodes whose projected box overlaps `rect`, in render order. */
   inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate): NodeId[];
 }
@@ -168,6 +171,17 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
       }
     });
     return best;
+  }
+
+  onRay(ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate): NodeId[] {
+    const admits = this.admitsFor(layerIsPainted);
+    const hits: { id: NodeId; t: number; rank: number }[] = [];
+    this.tree.collect({ wanted: EVERY, regions: [{ ray: rayProbe(ray, maxT) }] }, (id) => {
+      const t = this.entry(id, ray, excluded, admits);
+      if (t !== null && t <= maxT) hits.push({ id: id as NodeId, t, rank: this.rankOf(id) });
+    });
+    hits.sort((a, b) => b.t - a.t || b.rank - a.rank);
+    return hits.map((h) => h.id);
   }
 
   inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate): NodeId[] {

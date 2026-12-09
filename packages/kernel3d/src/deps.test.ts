@@ -147,8 +147,19 @@ describe('createPickNearest', () => {
   it('passes over a layer the asking view does not paint', () => {
     const scene = createTestScene();
     const pick = createPickNearest(world(scene));
-    expect(pick(CENTER, { viewId: null })).toBe(idsOf(scene)[1]);
-    expect(pick(CENTER, { viewId: null, layerIsPainted: (layer) => layer !== 'solids' })).toBeNull();
+    expect(pick(CENTER, { viewId: null })).toEqual([idsOf(scene)[1]]);
+    expect(pick(CENTER, { viewId: null, layerIsPainted: (layer) => layer !== 'solids' })).toEqual([]);
+  });
+
+  it('answers every solid along the ray, nearest last, so the canvas can pass over a front one it gates', () => {
+    const scene = createTestScene();
+    const vp = viewport();
+    const eye = cameraEye(vp.camera);
+    const middle = idsOf(scene)[1]!;
+    const front = scene.add({
+      kind: 'mark', layer: 'solids', data: {}, pose: pose3(add(eye, scale(sub(vp.camera.target, eye), 0.5))),
+    });
+    expect(createPickNearest(world(scene))(CENTER)).toEqual([middle, front]);
   });
 });
 
