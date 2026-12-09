@@ -1,0 +1,90 @@
+{
+ "area": "core.canvas.deps_1",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/core/src/canvas/deps/changes.ts",
+  "packages/core/src/canvas/deps/chromeRules.ts",
+  "packages/core/src/canvas/deps/colorAt.ts",
+  "packages/core/src/canvas/deps/debug.ts",
+  "packages/core/src/canvas/deps/dispatchSources.ts",
+  "packages/core/src/canvas/deps/dispatcher.ts",
+  "packages/core/src/canvas/deps/editAnchors.ts",
+  "packages/core/src/canvas/deps/enteredGroup.ts",
+  "packages/core/src/canvas/deps/geometryProjection.ts",
+  "packages/core/src/canvas/deps/hitTestArea.ts",
+  "packages/core/src/canvas/deps/index.ts",
+  "packages/core/src/canvas/deps/ingestion.ts",
+  "packages/core/src/canvas/deps/insertFactories.ts",
+  "packages/core/src/canvas/deps/insertParent.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2178958,
+   "minutes": 0.13933333333333334,
+   "at": "2026-12-04T04:44:14.654Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Deleting an entered group after it was reparented enters its former parent, because the stale [X,A] fallback chain is never refreshed on reparent",
+   "where": "packages/core/src/canvas/deps/enteredGroup.ts:47",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.deps",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Marquee selects a node whose overlap with the marquee lies entirely outside the node's clip, since the clip is tested against each rectangle separately",
+   "where": "packages/core/src/canvas/deps/hitTestArea.ts:150 (regionPickQuery)",
+   "severity": "medium",
+   "scenario": "Triangular clip x+y<=10 in the first quadrant; node x=6..10,y=1..6; marquee x=1..9,y=5..9 meet only outside the clip, yet the node is selected",
+   "size": "function",
+   "cause": "clip intersected per-rectangle, not with their overlap",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "core.canvas.deps",
+ "carried": {
+  "area": "core.canvas.deps",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16390839999999998,
+    "minutes": 0.13056666666666666,
+    "at": "2026-11-25T21:13:54.991Z",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 889
+}
