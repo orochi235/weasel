@@ -162,7 +162,7 @@ describe('writeCommands', () => {
       expect(cmds[0]).toMatchObject({ kind: 'group', children: [{ kind: 'path', path: rect, fill }] });
       const colored = { ...cmd, vertexColors: [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1] };
       expect((await render([colored], { rasterize })).skipped).toEqual([]);
-      expect(rasterize.mock.calls[1]![0]).toMatchObject([{ children: [{ vertexColors: colored.vertexColors }] }]);
+      expect((rasterize.mock.calls[1] as unknown as [DrawCommand[]])[0]).toMatchObject([{ children: [{ vertexColors: colored.vertexColors }] }]);
       expect((cmds[0] as { children: { stroke?: unknown }[] }).children[0].stroke).toBeUndefined();
       expect(box.width).toBeGreaterThan(0);
       expect(drawn.content).toMatch(/\/Im1 Do\n/);
