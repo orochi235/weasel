@@ -264,6 +264,7 @@ export const ComposeShowcase: Story = {
       </Badge>
       <Badge
         {...args}
+        grade={undefined}
         emphasis="high"
         variant="outline"
         base="chamfered-rect"
@@ -294,6 +295,7 @@ export const ComposeShowcase: Story = {
       </Badge>
       <Badge
         {...args}
+        grade={undefined}
         emphasis="low"
         variant="outline"
         base="rounded-rect"
@@ -317,6 +319,7 @@ export const ComposeShowcase: Story = {
       </Badge>
       <Badge
         {...args}
+        grade={undefined}
         emphasis="high"
         variant="outline"
         base="rounded-rect"
@@ -327,6 +330,7 @@ export const ComposeShowcase: Story = {
       </Badge>
       <Badge
         {...args}
+        grade={undefined}
         emphasis="low"
         variant="solid"
         base="rounded-rect"
