@@ -63,15 +63,23 @@ export function describeColor(color: string): string {
   return `${c.slice(0, 7)}, ${percent}% opacity`;
 }
 
-/** One spelling per color: whatever paint can read as `#rrggbbaa`, anything else as the recent colors spell it. */
-function colorKey(color: string): string | null {
-  const rgba = tryParseColor(color);
-  return rgba ? normalizeHex(rgbaToHex(rgba), 'rgba') : normalizeRecentColor(color);
+/** A color as {@link same} compares it: its channels as paint reads them, anything else as the recent colors spell it,
+ *  and a blank as null. */
+function colorRead(color: string): readonly [number, number, number, number] | string | null {
+  return tryParseColor(color) ?? normalizeRecentColor(color);
 }
 
-function same(a: string | null, b: string | null): boolean {
+const byteHex = (rgba: readonly [number, number, number, number]): string => normalizeHex(rgbaToHex(rgba), 'rgba');
+
+/** Whether `a` and `b` are one color, channel for channel, or `byByte`, once each channel is rounded to eight bits. A
+ *  blank names no color, so it is the same as nothing. */
+function same(a: string | null, b: string | null, byByte: boolean): boolean {
   if (a === null || b === null) return a === b;
-  return colorKey(a) === colorKey(b);
+  const x = colorRead(a);
+  const y = colorRead(b);
+  if (x === null || y === null) return false;
+  if (typeof x === 'string' || typeof y === 'string') return x === y;
+  return byByte ? byteHex(x) === byteHex(y) : x.every((c, i) => c === y[i]);
 }
 
 /**
@@ -108,9 +116,11 @@ export function SwatchStrip(props: SwatchStripProps): ReactElement {
   };
 
   const recentOptions: SwatchGridOption[] = recent.map((c) => ({ value: c, label: describeColor(c) }));
-  // Match on the color, not its spelling, so `#F00` and `red` light `#ff0000ff`.
+  // Match on the color, not its spelling, so `#F00` and `red` light `#ff0000ff`; the exact color before one only
+  // eight bits close to it.
   const currentIn = (options: readonly SwatchGridOption[]): string | null | undefined => {
-    const match = value === undefined ? undefined : options.find((o) => same(o.value, value));
+    if (value === undefined) return undefined;
+    const match = options.find((o) => same(o.value, value, false)) ?? options.find((o) => same(o.value, value, true));
     return match && swatchId(match);
   };
 

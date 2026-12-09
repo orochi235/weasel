@@ -143,6 +143,24 @@ describe('SwatchStrip', () => {
     expect(screen.getByRole('button', { name: 'Orange' })).toHaveAttribute('aria-current', 'true');
   });
 
+  it('marks the swatch of the exact current color over one only eight bits close to it', () => {
+    const NEAR: SwatchPalette = {
+      id: 'near', name: 'Near',
+      colors: [{ value: '#ff0000ff', label: 'Red' }, { value: 'rgb(255 0 0 / 99.9%)', label: 'Nearly red' }],
+    };
+    render(<SwatchStrip palettes={[NEAR]} value="rgb(255 0 0 / 99.9%)" onSelect={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Nearly red' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Red' })).not.toHaveAttribute('aria-current');
+    cleanupAndRender(<SwatchStrip palettes={[NEAR]} value="rgb(255 0 0 / 99.95%)" onSelect={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Red' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('marks no swatch for a blank value, whatever blank a swatch holds', () => {
+    const BLANK: SwatchPalette = { id: 'blank', name: 'Blank', colors: [{ value: '  ', label: 'Blank' }, ...WARM.colors] };
+    render(<SwatchStrip palettes={[BLANK]} value="" onSelect={() => {}} />);
+    expect(screen.queryByRole('button', { current: true })).toBeNull();
+  });
+
   it('keeps its swatches mounted when its store becomes the provider\'s', () => {
     const own = createRecentColorsStore({ storage: null });
     own.record(['#111111ff']);
