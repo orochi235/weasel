@@ -42,7 +42,7 @@ export function zigzagPath(path: Path, opts: ZigzagPathOptions): Path {
       return { x: at.x + normal.x * side, y: at.y + normal.y * side };
     });
     return smooth ? smoothThrough(points, contour.closed) : polylineContour(points, contour.closed);
-  });
+  }, true);
 }
 
 /** `sampleContour`'s samples, with one more on a closed contour's last segment when it would have an odd count, so the
