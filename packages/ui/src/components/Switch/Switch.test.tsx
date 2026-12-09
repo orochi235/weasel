@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
+import { SwitchContext } from 'react-aria-components';
 import { useState } from 'react';
 import { Field } from '../Field';
 import { Switch } from './Switch';
@@ -77,5 +78,16 @@ describe('Switch', () => {
   it('takes its name from the Field around it when its children render nothing', () => {
     render(<Field label="Wi-Fi"><Switch>{false}</Switch></Field>);
     expect(screen.getByRole('switch', { name: 'Wi-Fi' })).toBeInTheDocument();
+  });
+
+  it('takes its selection from a React Aria SwitchContext, controlled or as a default', () => {
+    const { unmount } = render(<SwitchContext.Provider value={{ isSelected: true }}><Switch>x</Switch></SwitchContext.Provider>);
+    expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(true);
+    unmount();
+    render(<SwitchContext.Provider value={{ defaultSelected: true }}><Switch>x</Switch></SwitchContext.Provider>);
+    const sw = screen.getByRole('switch') as HTMLInputElement;
+    expect(sw.checked).toBe(true);
+    fireEvent.click(sw);
+    expect(sw.checked).toBe(false);
   });
 });

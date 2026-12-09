@@ -1,7 +1,9 @@
-import { forwardRef, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { useObjectRef } from 'react-aria';
+import { forwardRef, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { mergeRefs, useObjectRef } from 'react-aria';
 import {
   Switch as RACSwitch,
+  SwitchContext,
+  useContextProps,
   type SwitchProps as RACSwitchProps,
 } from 'react-aria-components';
 import type { HoldProps } from '../Disabled';
@@ -40,14 +42,17 @@ export type SwitchProps = Omit<RACSwitchProps, 'children' | 'className' | 'isDis
  * `usePrefToggle(store, path)` (`@weasel-js/prefs/react`) onto it rather than holding the state yourself.
  */
 export const Switch = forwardRef(function Switch(
-  props: SwitchProps,
+  given: SwitchProps,
   ref: Ref<HTMLInputElement>,
 ) {
-  const { rest: { children, className, rootRef, onChange, onClickCapture, indeterminate = false, isSelected, defaultSelected = false, ...rest }, rac, wrap } = useRacHold(props);
+  // A SwitchContext is merged here, not in RACSwitch, so a selection it gives reaches the state held below.
+  const [props, contextLabel] = useContextProps(given, null, SwitchContext);
+  const { rest: { children, className, rootRef, inputRef, onChange, onClickCapture, indeterminate = false, isSelected, defaultSelected = false, ...rest }, rac, wrap } = useRacHold(props);
+  const label = useObjectRef(useMemo(() => mergeRefs(rootRef, contextLabel), [rootRef, contextLabel]));
   // Held here rather than by React Aria, whose own flip would turn a mixed switch held selected off.
   const [own, setOwn] = useState(defaultSelected);
   const selected = isSelected ?? own;
-  const input = useObjectRef(ref);
+  const input = useObjectRef(useMemo(() => mergeRefs(ref, inputRef), [ref, inputRef]));
   // ARIA gives `switch` no mixed state, so a mixed one speaks as a checkbox. React Aria writes no aria-checked, and
   // writes its role only when the role it renders changes, so neither is put back under this.
   useEffect(() => {
@@ -71,8 +76,9 @@ export const Switch = forwardRef(function Switch(
       {...rest}
       {...rac}
       {...field}
+      slot={null}
       isSelected={selected}
-      ref={rootRef}
+      ref={label}
       inputRef={input}
       {...(indeterminate ? { 'data-indeterminate': '' } : {})}
       onClickCapture={(e) => {
