@@ -8,12 +8,12 @@ import { Select } from '../Select';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { heldState } from '../Disabled/controlHold';
 import {
-  RecentColorsProvider,
   normalizeRecentColor,
   useRecentColors,
   useRecentColorsStore,
   type RecentColorsStore,
 } from '../RecentColors';
+import { RecentColorsScope } from '../RecentColors/RecentColorsProvider';
 import { BUILTIN_PALETTES, type SwatchPalette } from './palettes';
 import s from './SwatchStrip.module.css';
 
@@ -56,19 +56,34 @@ export interface SwatchStripProps extends HoldProps {
 export function describeColor(color: string): string {
   const c = normalizeRecentColor(color) ?? color;
   if (!c.startsWith('#') || c.length !== 9) return c;
-  const alpha = Math.round(hexAlpha(c) * 100);
-  return alpha === 100 ? c.slice(0, 7) : `${c.slice(0, 7)}, ${alpha}% opacity`;
+  const alpha = hexAlpha(c);
+  if (alpha === 1) return c.slice(0, 7);
+  // Rounded short of 100% and past 0%, so a nearly opaque or nearly clear color is not heard as wholly so.
+  const percent = alpha === 0 ? 0 : Math.min(99, Math.max(1, Math.round(alpha * 100)));
+  return `${c.slice(0, 7)}, ${percent}% opacity`;
 }
 
-/** One spelling per color: whatever paint can read as `#rrggbbaa`, anything else as the recent colors spell it. */
-function colorKey(color: string): string | null {
-  const rgba = tryParseColor(color);
-  return rgba ? normalizeHex(rgbaToHex(rgba), 'rgba') : normalizeRecentColor(color);
+/** A color as {@link same} compares it: its channels as paint reads them, a keyword paint cannot read (`currentColor`)
+ *  in lowercase, as CSS reads keywords in any case, anything else as the recent colors spell it, and a blank as null. */
+function colorRead(color: string): readonly [number, number, number, number] | string | null {
+  const text = normalizeRecentColor(color);
+  if (text === null) return null;
+  return tryParseColor(text) ?? (KEYWORD.test(text) ? text.toLowerCase() : text);
 }
 
-function same(a: string | null, b: string | null): boolean {
+const KEYWORD = /^[a-z][a-z-]*$/i;
+
+const byteHex = (rgba: readonly [number, number, number, number]): string => normalizeHex(rgbaToHex(rgba), 'rgba');
+
+/** Whether `a` and `b` are one color, channel for channel, or `byByte`, once each channel is rounded to eight bits. A
+ *  blank names no color, so it is the same as nothing. */
+function same(a: string | null, b: string | null, byByte: boolean): boolean {
   if (a === null || b === null) return a === b;
-  return colorKey(a) === colorKey(b);
+  const x = colorRead(a);
+  const y = colorRead(b);
+  if (x === null || y === null) return false;
+  if (typeof x === 'string' || typeof y === 'string') return x === y;
+  return byByte ? byteHex(x) === byteHex(y) : x.every((c, i) => c === y[i]);
 }
 
 /**
@@ -105,9 +120,11 @@ export function SwatchStrip(props: SwatchStripProps): ReactElement {
   };
 
   const recentOptions: SwatchGridOption[] = recent.map((c) => ({ value: c, label: describeColor(c) }));
-  // Match on the color, not its spelling, so `#F00` and `red` light `#ff0000ff`.
+  // Match on the color, not its spelling, so `#F00` and `red` light `#ff0000ff`; the exact color before one only
+  // eight bits close to it.
   const currentIn = (options: readonly SwatchGridOption[]): string | null | undefined => {
-    const match = value === undefined ? undefined : options.find((o) => same(o.value, value));
+    if (value === undefined) return undefined;
+    const match = options.find((o) => same(o.value, value, false)) ?? options.find((o) => same(o.value, value, true));
     return match && swatchId(match);
   };
 
@@ -134,7 +151,8 @@ export function SwatchStrip(props: SwatchStripProps): ReactElement {
       lead: <div className={s.heading}>Recent</div>, empty: <p className={s.empty}>No recent colors</p>,
     });
   }
-  if (shown) rings.push({ key: `palette:${shown.id}`, label: shown.name, options: shown.colors, value: currentIn(shown.colors), columns: shown.columns ?? columns, lead: paletteLead });
+  // One key whichever palette shows, so switching keeps the picker leading the ring mounted, and focused.
+  if (shown) rings.push({ key: 'palette', label: shown.name, options: shown.colors, value: currentIn(shown.colors), columns: shown.columns ?? columns, lead: paletteLead });
 
   const grids = curved ? (
     <SwatchRings shape={curved} align={run.align ?? 'center'} groups={rings} onSelect={onSelect} onAltSelect={onAltSelect} />
@@ -183,11 +201,9 @@ export function SwatchStrip(props: SwatchStripProps): ReactElement {
       aria-label={props['aria-label'] ?? 'Swatches'}
       data-held={heldState(access)}
     >
-      {/* A store given by prop is where applies here record too. Wrapped whenever there is a store, so a prop that
-          becomes the context's store, or stops being it, does not remount the grids. */}
-      {holdScope(props, store
-        ? <RecentColorsProvider store={store}>{grids}</RecentColorsProvider>
-        : grids)}
+      {/* A store given by prop is where applies here record too. Always wrapped, so a store that comes, goes, or
+          becomes the context's does not remount the grids. */}
+      {holdScope(props, <RecentColorsScope store={store}>{grids}</RecentColorsScope>)}
     </div>
   );
 }

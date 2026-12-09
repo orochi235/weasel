@@ -31,6 +31,12 @@ describe('describeColor', () => {
     expect(describeColor('#ff000080')).toBe('#ff0000, 50% opacity');
     expect(describeColor('rebeccapurple')).toBe('rebeccapurple');
   });
+
+  it('rounds a nearly opaque color short of 100% and a nearly clear one past 0%', () => {
+    expect(describeColor('#ee6c4dfe')).toBe('#ee6c4d, 99% opacity');
+    expect(describeColor('#ee6c4d01')).toBe('#ee6c4d, 1% opacity');
+    expect(describeColor('#ee6c4d00')).toBe('#ee6c4d, 0% opacity');
+  });
 });
 
 describe('SwatchStrip', () => {
@@ -137,6 +143,30 @@ describe('SwatchStrip', () => {
     expect(screen.getByRole('button', { name: 'Orange' })).toHaveAttribute('aria-current', 'true');
   });
 
+  it('marks the swatch of the exact current color over one only eight bits close to it', () => {
+    const NEAR: SwatchPalette = {
+      id: 'near', name: 'Near',
+      colors: [{ value: '#ff0000ff', label: 'Red' }, { value: 'rgb(255 0 0 / 99.9%)', label: 'Nearly red' }],
+    };
+    render(<SwatchStrip palettes={[NEAR]} value="rgb(255 0 0 / 99.9%)" onSelect={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Nearly red' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Red' })).not.toHaveAttribute('aria-current');
+    cleanupAndRender(<SwatchStrip palettes={[NEAR]} value="rgb(255 0 0 / 99.95%)" onSelect={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Red' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('marks a CSS keyword paint cannot read whatever its case', () => {
+    const INK: SwatchPalette = { id: 'ink', name: 'Ink', colors: [{ value: 'currentColor', label: 'Text color' }, ...WARM.colors] };
+    render(<SwatchStrip palettes={[INK]} value="currentcolor" onSelect={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Text color' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('marks no swatch for a blank value, whatever blank a swatch holds', () => {
+    const BLANK: SwatchPalette = { id: 'blank', name: 'Blank', colors: [{ value: '  ', label: 'Blank' }, ...WARM.colors] };
+    render(<SwatchStrip palettes={[BLANK]} value="" onSelect={() => {}} />);
+    expect(screen.queryByRole('button', { current: true })).toBeNull();
+  });
+
   it('keeps its swatches mounted when its store becomes the provider\'s', () => {
     const own = createRecentColorsStore({ storage: null });
     own.record(['#111111ff']);
@@ -150,6 +180,16 @@ describe('SwatchStrip', () => {
     const red = screen.getByRole('button', { name: 'Red' });
     red.focus();
     rerender(view(own));
+    expect(screen.getByRole('button', { name: 'Red' })).toBe(red);
+    expect(document.activeElement).toBe(red);
+  });
+
+  it('keeps its palette swatches mounted when it is given a store', () => {
+    const store = createRecentColorsStore({ storage: null });
+    const { rerender } = render(<SwatchStrip palettes={[WARM]} onSelect={() => {}} />);
+    const red = screen.getByRole('button', { name: 'Red' });
+    red.focus();
+    rerender(<SwatchStrip store={store} palettes={[WARM]} onSelect={() => {}} />);
     expect(screen.getByRole('button', { name: 'Red' })).toBe(red);
     expect(document.activeElement).toBe(red);
   });

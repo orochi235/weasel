@@ -15,6 +15,7 @@ import {
 import type { SwatchGridOption } from './SwatchGrid';
 import { useSwatchMetrics } from './swatchMetrics';
 import { useSwatchReadout } from './swatchReadout';
+import { useRingFocus } from './ringFocus';
 import { fittedRingPlan, inwardSign, ringDepths, ringsOf, ringThicknesses, shareFoldedRings, type SwatchRing } from './ringPlan';
 import s from './SwatchGrid.module.css';
 
@@ -113,6 +114,7 @@ function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGrou
   const tab = useSwatchStop(marks.first, keys);
   const readout = useSwatchReadout(hover);
   const swatches = () => swatchesIn(root.current);
+  const follow = useRingFocus(swatches, keys);
 
   const swatch = (i: number): RingEntry => ({
     key: String(i),
@@ -126,8 +128,9 @@ function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGrou
         apply={apply}
         {...hold.focus}
         onKeyDown={ringKeyDown(i, columns, rings.length, swatches, swatchKeyDown(i, options, columns, apply, swatches))}
-        onFocus={() => {
+        onFocus={(e) => {
           tab.focused(i);
+          follow.focused(keys[i]!, e.currentTarget);
           readout.focus(options[i]!);
         }}
         onPointerEnter={hover && (() => readout.enter(options[i]!))}
@@ -152,6 +155,7 @@ function RingGroup({ group, rings, align, apply, hold, hover, onSpan }: RingGrou
     <div ref={root} className={group.className ? `${s.ringGroup} ${group.className}` : s.ringGroup} role="group" aria-label={group.label}
       onBlur={(e) => {
         tab.onBlur(e);
+        follow.blurred(e);
         readout.blur(e);
       }}
       onPointerLeave={hover && readout.leaveAll}

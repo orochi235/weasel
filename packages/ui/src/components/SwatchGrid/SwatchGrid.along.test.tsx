@@ -162,6 +162,30 @@ describe('SwatchStrip along a curve', () => {
     const lead = screen.getByRole('group', { name: 'Warm' }).querySelector('[data-ring-item="lead"]')!;
     expect(within(lead as HTMLElement).getByRole('button', { name: /Palette/ })).toBeInTheDocument();
   });
+
+  test('a recent applied from a later ring keeps focus as it moves to the head of the first', () => {
+    const store = createRecentColorsStore({ storage: null });
+    store.record(['#111111ff', '#222222ff', '#333333ff']);
+    render(<Along shape={ARCS['top, clockwise'][0]}><SwatchStrip store={store} palettes={[WARM]} columns={2} onSelect={() => {}} /></Along>);
+    const third = within(screen.getByRole('group', { name: 'Recent colors' })).getByRole('button', { name: '#333333' });
+    expect(third.closest('[data-ring]')).toHaveAttribute('data-ring', '1');
+    third.focus();
+    fireEvent.click(third);
+    const moved = within(screen.getByRole('group', { name: 'Recent colors' })).getByRole('button', { name: '#333333' });
+    expect(moved.closest('[data-ring]')).toHaveAttribute('data-ring', '0');
+    expect(document.activeElement).toBe(moved);
+  });
+
+  test('switching palettes keeps the palette picker leading the ring mounted', () => {
+    const view = (palette: string) => (
+      <Along shape={ARCS['top, clockwise'][0]}><SwatchStrip palettes={[WARM, COOL]} palette={palette} onSelect={() => {}} /></Along>
+    );
+    const { rerender } = render(view('warm'));
+    const picker = screen.getByRole('button', { name: /Palette/ });
+    rerender(view('cool'));
+    expect(screen.getByRole('button', { name: /Palette/ })).toBe(picker);
+    expect(screen.getByRole('button', { name: 'Blue' })).toBeInTheDocument();
+  });
 });
 
 describe('ringStep', () => {

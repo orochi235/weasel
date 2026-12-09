@@ -12,7 +12,7 @@ function ringRows(rings: readonly RingReading[]): Readout[] {
   return rings.map((r) => ({
     id: `ring-${r.ring}`,
     label: `${r.ring} ${r.group}`,
-    value: `${String(r.swatches).padStart(3, ' ')}  r ${num(r.radius, 6, 1)} ±${num(r.radiusSpread, 4, 2)}  step ${num(r.spacing, 5, 1)} ±${num(r.spacingSpread, 4, 2)}`,
+    value: `${String(r.swatches).padStart(3, ' ')}  r ${num(r.radius, 6, 1)} spread ${num(r.radiusSpread, 4, 2)}  step ${num(r.spacing, 5, 1)} spread ${num(r.spacingSpread, 4, 2)}`,
     bad: r.radiusSpread > 1 || r.spacingSpread > 1,
   }));
 }
@@ -56,13 +56,14 @@ export function SwatchArcView({ config }: { config: SwatchArcConfig }): ReactEle
           </div>
         </section>
         <p className={lab.note}>
-          Each row is a ring of its own. Each arrow moves to the neighbor that lies its way on screen, along a ring or across to the next. A ring too long for
+          Each row is a ring of its own. Each arrow moves to the neighbor that lies its way on screen, along a ring or across to the next ring of
+          the same section; Tab moves between the recent colors and the palette. A ring too long for
           the arc scrolls along itself; rows past where the arc bends too tight share the last ring that fits.
         </p>
       </div>
       <div className={`${lab.stack} ${lab.side}`}>
         <Readouts title="Strip" rows={summary} />
-        <Readouts title="Rings: swatches, radius, step along" rows={ringRows(rings)} />
+        <Readouts title="Rings: swatches, radius, step along, each with its spread" rows={ringRows(rings)} />
       </div>
     </div>
   );

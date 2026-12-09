@@ -5212,3 +5212,19 @@ Calls the lanes made without a ruling:
   `count`, Roughen's `detail`, Zigzag's `ridges`) is held within its form's bounds, so `steps: 1e7` makes a tween of
   200. A document that stores a larger count is read as stored (a tween's steps capped at 4096 by the core). Clamping
   only below, as before, was the alternative.
+
+## Audit scour fix 421 (2026-12-08): SwatchStrip
+
+- 2026-12-08 (the fixer's call): a swatch label's opacity rounds to a whole percent held between 1% and 99% for a color
+  neither opaque nor clear, so `#ee6c4dfe` reads `99% opacity` and `#ee6c4d01` reads `1% opacity`. A decimal place
+  near the ends was the alternative.
+- 2026-12-08 (the fixer's call): `SwatchStrip` marks the first swatch exactly its `value`, channel for channel, and
+  only failing one the first that matches at eight bits a channel, so `rgb(255 0 0 / 50%)` still marks `#ff000080`.
+  Matching exactly or not at all was the alternative.
+- 2026-12-08 (the fixer's call): an uncontrolled `SwatchStrip` keeps the palette id it was given or last picked while
+  that palette is not on offer, showing the first meanwhile, and shows it again once it returns, so a `defaultPalette`
+  naming a palette that loads later shows when it does. Left as is; adopting the fallback as the choice was the
+  alternative.
+- 2026-12-08 (the fixer's call): `STANDARD_PALETTE`'s Green is the RGB primary `#00ff00` and its Orange `#ff8800`,
+  not CSS's `green` and `orange`, which `BASIC_PALETTE` offers. A label names the color for a listener, not a CSS
+  keyword. Left as is.

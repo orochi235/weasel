@@ -43,7 +43,8 @@ function StripWithField({ args, palettes }: { args: Story['args']; palettes: rea
 
 /** Applying a swatch, or committing a color in the field beside it, moves
  *  that color to the head of the recent row. The store is in memory here, so
- *  a reload starts empty. Six colors in four columns leave a short last row, which `align` places. */
+ *  a reload starts over from the three colors it is seeded with. Six colors in four columns leave a short last row,
+ *  which `align` places. */
 export const Default: Story = {
   render: (args) => <StripWithField args={args} palettes={[BRAND]} />,
 };

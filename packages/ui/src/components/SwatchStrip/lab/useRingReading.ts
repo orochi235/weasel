@@ -8,10 +8,12 @@ export interface RingReading {
   group: string;
   ring: number;
   swatches: number;
-  /** Mean distance of the swatches' centers from the arc's center, and how far the nearest and farthest differ. */
+  /** Mean distance of the swatches' centers from the arc's center, and how far the nearest and farthest differ; NaN
+   *  for a ring with no swatch shown. */
   radius: number;
   radiusSpread: number;
-  /** Mean distance along the ring between two neighbors' centers, and how far the closest and widest pair differ. */
+  /** Mean distance along the ring between two neighbors' centers, and how far the closest and widest pair differ; NaN
+   *  for a ring with fewer than two swatches shown. */
   spacing: number;
   spacingSpread: number;
   /** Distance of the ring's lead from the arc's center, when it has one. */
@@ -23,17 +25,18 @@ const centerOf = (el: Element, origin: DOMRect): Point => {
   return { x: r.left + r.width / 2 - origin.left, y: r.top + r.height / 2 - origin.top };
 };
 
-const spread = (xs: readonly number[]): number => (xs.length ? maxOf(xs) - minOf(xs) : 0);
-const mean = (xs: readonly number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+const spread = (xs: readonly number[]): number => (xs.length ? maxOf(xs) - minOf(xs) : NaN);
+const mean = (xs: readonly number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 
-/** Every ring under `root`, read again whenever anything under it moves. Swatches scrolled off a ring are left out. */
+/** Every ring under `root`, read again whenever anything under it moves. Swatches scrolled wholly off a ring are left
+ *  out; one partly off it, still shown, counts. */
 export function readRings(root: HTMLElement, center: Point): RingReading[] {
   const origin = root.getBoundingClientRect();
   const out: RingReading[] = [];
   let ring = 0;
   for (const group of root.querySelectorAll<HTMLElement>('[role="group"][aria-label]:has(> [data-ring])')) {
     for (const row of group.querySelectorAll<HTMLElement>('[data-ring]')) {
-      const shown = [...row.querySelectorAll<HTMLElement>('[data-swatch]')].filter((el) => !el.hasAttribute('data-clipped') || el.getAttribute('data-clipped') === 'none');
+      const shown = [...row.querySelectorAll<HTMLElement>('[data-swatch]')].filter((el) => el.getAttribute('data-clipped') !== 'past');
       const points = shown.map((el) => centerOf(el, origin));
       const radii = points.map((p) => Math.hypot(p.x - center.x, p.y - center.y));
       const r = mean(radii);
