@@ -45,6 +45,23 @@ describe('<ControlPanel> folding the whole panel', () => {
     );
   });
 
+  it('folds a panel whose remembered folds hold the root key, with no collapsible', () => {
+    render(
+      <ControlPanel
+        title="Layout"
+        schema={schema}
+        config={{ gap: 12 }}
+        setConfig={() => {}}
+        collapsed={{ '': true }}
+        onCollapse={() => {}}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Layout' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
   it('draws no panel twisty unless asked, whatever the sections do', () => {
     render(
       <ControlPanel

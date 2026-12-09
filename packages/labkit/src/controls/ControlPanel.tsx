@@ -117,7 +117,7 @@ export interface ControlPanelProps<TC extends Record<string, unknown>>
   title?: ReactNode;
   /** Give the whole panel a twisty that folds it down to its title. Its state
    *  rides with the sections': the key is `''`, the root's own path, in both
-   *  `collapsed` and `onCollapse`. */
+   *  `collapsed` and `onCollapse`. Implied where `collapsed` holds that key. */
   collapsible?: boolean;
   /** Start the panel folded. Implies `collapsible`. */
   defaultCollapsed?: boolean;
@@ -279,7 +279,10 @@ function PanelBody<TC extends Record<string, unknown>>({
       {body(resolved.group, '', { pack, layout, grid: gridPack }, titled.path)}
     </PropertyList>
   );
-  const panelFolds = collapsible ?? defaultCollapsed !== undefined;
+  // A remembered root fold implies the panel folds, as a controlled state does for every other fold; the
+  // sections' own `collapsed` keys and `onCollapse` do not, or a lab remembering only sections would get one.
+  const rootFold = collapsed === undefined ? undefined : getOwn(collapsed, '');
+  const panelFolds = collapsible ?? (defaultCollapsed !== undefined || rootFold !== undefined);
   const panel =
     title === undefined &&
     !Object.values(appearance).some((v) => v !== undefined) &&
@@ -297,7 +300,7 @@ function PanelBody<TC extends Record<string, unknown>>({
               collapsible: true,
               twisty,
               defaultCollapsed,
-              collapsed: collapsed ? (collapsed[''] ?? defaultCollapsed ?? false) : undefined,
+              collapsed: collapsed ? (rootFold ?? defaultCollapsed ?? false) : undefined,
               onCollapsedChange: onCollapse ? (next: boolean) => onCollapse('', next) : undefined,
             }
           : {})}
