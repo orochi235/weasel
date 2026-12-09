@@ -87,6 +87,12 @@ describe('pathFromD and path data in error', () => {
     expect(out.warnings).toEqual([expect.stringMatching(/A.*argument/)]);
   });
 
+  it('stops at a line with a number past the double range, rather than sliding the numbers after it', () => {
+    const out = read('M0 0 L1e400 5 10 10');
+    expect(out.commands).toEqual([PATH_M]);
+    expect(out.warnings).toEqual([expect.stringMatching(/L.*argument/)]);
+  });
+
   it('draws an arc whose radius dwarfs its chord as the near-straight curve it is', () => {
     const out = read('M0 0 A1e200 5 0 0 1 10 0 l0 5');
     expect(out.warnings).toEqual([]);

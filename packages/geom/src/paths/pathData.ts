@@ -28,9 +28,8 @@ export interface PathDataCommand {
 /**
  * The commands of an SVG path-data string, each with its numbers, read as SVG reads them: `1e2` is a number and not
  * an `e` command, `.5` and `1.5.5` are `0.5` and `1.5`, `0.5`, and an arc's flags need no separator. Letters are
- * kept as written, relative ones included; a number past the double range is dropped, and in an arc's arguments ends
- * them there, since the flags after it could no longer be told apart. Any other character in an argument run ends
- * the run, and the command is marked `stray`. What `pathFromD` lowers.
+ * kept as written, relative ones included. A number past the double range, or any other character SVG cannot read
+ * there, ends the argument run, and the command is marked `stray`. What `pathFromD` lowers.
  */
 export function tokenizePathData(d: string): PathDataCommand[] {
   const out: PathDataCommand[] = [];
@@ -69,7 +68,8 @@ function readNumbers(s: string): ArgRun {
     const m = NUM_RE_AT.exec(s);
     if (!m) return { args: out, stray: true };
     const n = Number(m[0]);
-    if (Number.isFinite(n)) out.push(n);
+    if (!Number.isFinite(n)) return { args: out, stray: true };
+    out.push(n);
     i = NUM_RE_AT.lastIndex;
   }
   return { args: out, stray: false };
