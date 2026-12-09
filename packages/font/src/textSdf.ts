@@ -44,15 +44,23 @@ export const GLYPH_AREA_FULL = 0.3;
 export const GLYPH_AREA_MARGIN = 1;
 
 /**
- * Whether glyphs drawn `pxPerUv` screen pixels to a unit of texture coordinate
- * (along each axis) off an atlas of `fieldPerUv` need `GLYPH_COVERAGE_GLSL`'s
- * taps. Errs toward yes: a turned or sheared glyph's pixel spans a little more
- * field than its axes say.
+ * Screen pixels a glyph moves per unit of texture coordinate: `[ux, uy, vx, vy]`,
+ * the pixel offset a unit step along u makes, then along v. The linear part of
+ * the map from the atlas to the screen, turn, oblique, and shear included.
  */
-export function glyphNeedsArea(
-  fieldPerUv: readonly [number, number], pxPerUvU: number, pxPerUvV: number,
-): boolean {
-  const fieldPerPx = 0.5 * (fieldPerUv[0] / pxPerUvU + fieldPerUv[1] / pxPerUvV);
+export type GlyphPxPerUv = readonly [ux: number, uy: number, vx: number, vy: number];
+
+/**
+ * Whether glyphs drawn through `pxPerUv` off an atlas of `fieldPerUv` need
+ * `GLYPH_COVERAGE_GLSL`'s taps: the field per pixel the shader reads from the
+ * inverse of that map (`dFdx(uv)`, `dFdy(uv)`), against a threshold a tenth
+ * below where the taps start.
+ */
+export function glyphNeedsArea(fieldPerUv: readonly [number, number], pxPerUv: GlyphPxPerUv): boolean {
+  const [ux, uy, vx, vy] = pxPerUv;
+  const [fu, fv] = fieldPerUv;
+  const det = Math.abs(ux * vy - uy * vx);
+  const fieldPerPx = (0.5 * (Math.hypot(vy * fu, uy * fv) + Math.hypot(vx * fu, ux * fv))) / det;
   return fieldPerPx > GLYPH_AREA_FROM * 0.9;
 }
 

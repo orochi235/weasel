@@ -5,12 +5,14 @@ import {
 import {
   dynamicPageTextureId, ensureFontTexture, glyphFieldScale, glyphGeneration, glyphNeedsArea, hasFontOutlines,
   syncDynamicPageTexture, textureCacheKey, GLYPH_MODE_MSDF, GLYPH_MODE_R8, SYNTH_BOLD_AMOUNT,
+  type GlyphPxPerUv,
 } from '@weasel-js/font';
 import { isSolidPaint, parseColor } from '@weasel-js/paint';
 import type { TextDrawCommand, TextLayerDrawCommand } from '../DrawCommand';
 import type { GpuBuffer, GpuDevice, GpuGeometry } from '../gpu/types';
 import { BATCH_TEXTURE_SLOTS, RAMP_SLOT, packSlot } from '../shaders/batchFill';
 import { GLYPH_INSTANCE_FLOATS, GLYPH_LAYER_LOCATIONS as L } from '../shaders/glyphLayer';
+import { glyphUvAxes, screenUvAxes } from '../glyphCorners';
 import { laidOutText } from '../textLayout';
 import type { DrawContext } from './drawContext';
 import { drawText, glyphPaintKindOf, OUTLINE_MIN_SCREEN_PX } from './text';
@@ -43,9 +45,8 @@ interface Span {
  *  inputs, less the transform. */
 interface AreaProbe {
   readonly fieldScale: readonly [number, number];
-  /** Layer units across a unit of texture coordinate, on each axis. */
-  readonly perU: number;
-  readonly perV: number;
+  /** Layer units a unit of texture coordinate moves, `glyphUvAxes`. */
+  readonly axes: GlyphPxPerUv;
 }
 
 /** A layer as uploaded. */
@@ -196,7 +197,8 @@ export class TextLayers {
           atlases.push({ id, fieldScale, group });
           slot = atlases.length - 1;
         }
-        addProbe(layer.probes, fieldScale, group.quadData);
+        const tanItalic = group.synthetic.italic ? Math.tan(SYNTHETIC_ITALIC_RADIANS) : 0;
+        addProbe(layer.probes, fieldScale, glyphUvAxes(group.quadData, 0, tanItalic));
         const color = parseColor(isSolidPaint(fill) ? fill.color : '#000');
         const opacity = isSolidPaint(fill) ? fill.opacity ?? 1 : 1;
         out.group(
@@ -204,7 +206,7 @@ export class TextLayers {
           color[0], color[1], color[2], color[3] * opacity,
           packSlot(slot + 1, canvas ? GLYPH_MODE_R8 : GLYPH_MODE_MSDF),
           group.synthetic.bold ? SYNTH_BOLD_AMOUNT : 0,
-          group.synthetic.italic ? Math.tan(SYNTHETIC_ITALIC_RADIANS) : 0,
+          tanItalic,
         );
       }
     }
@@ -239,13 +241,11 @@ function textureReady(ctx: DrawContext, group: AtlasUse['group']): boolean {
 }
 
 /** Record how a group's glyphs map texture to layer, from its first quad as `areaGrowth` reads it, once a mapping. */
-function addProbe(probes: AreaProbe[], fieldScale: readonly [number, number], quads: ArrayLike<number>): void {
-  const perU = (quads[2] - quads[0]) / Math.abs(quads[6] - quads[4]);
-  const perV = (quads[3] - quads[1]) / Math.abs(quads[7] - quads[5]);
+function addProbe(probes: AreaProbe[], fieldScale: readonly [number, number], axes: GlyphPxPerUv): void {
   for (const p of probes) {
-    if (p.perU === perU && p.perV === perV && p.fieldScale[0] === fieldScale[0] && p.fieldScale[1] === fieldScale[1]) return;
+    if (p.axes.every((a, i) => a === axes[i]) && p.fieldScale[0] === fieldScale[0] && p.fieldScale[1] === fieldScale[1]) return;
   }
-  probes.push({ fieldScale, perU, perV });
+  probes.push({ fieldScale, axes });
 }
 
 /** A growing buffer of glyph instances (`shaders/glyphLayer.ts`). */
@@ -306,8 +306,7 @@ function drawLayer(ctx: DrawContext, layer: Layer): boolean {
   if (layer.spans.length === 0) return true;
 
   const dpr = (ctx.deviceWidth ?? ctx.widthCss) / (ctx.widthCss || 1);
-  const sx = Math.hypot(m[0], m[1]), sy = Math.hypot(m[3], m[4]);
-  const area = layer.probes.some((p) => glyphNeedsArea(p.fieldScale, sx * dpr * p.perU, sy * dpr * p.perV));
+  const area = layer.probes.some((p) => glyphNeedsArea(p.fieldScale, screenUvAxes(m, dpr, p.axes)));
   flushForOwnDraw(ctx);
   const prog = ctx.glyphLayerProgram!(area);
   const [ox, oy] = layer.origin;

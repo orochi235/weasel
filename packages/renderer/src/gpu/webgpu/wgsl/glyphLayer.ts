@@ -42,16 +42,18 @@ fn corner(v: VIn, r: vec4f, k: i32) -> vec2f {
   var t = v.a_uvRect;${area ? `
   let size = r.zw - r.xy;
   let uvSize = t.zw - t.xy;
-  let pxPerU = length(u.u_model[0].xy) * u.u_devicePx * size.x / abs(uvSize.x);
-  let pxPerV = length(u.u_model[1].xy) * u.u_devicePx * size.y / abs(uvSize.y);
   let field = u.u_fieldScale[o.v_texSlot].v;
   o.v_cell = vec2f(0.0);
-  if (0.5 * (field.x / pxPerU + field.y / pxPerV) > ${NEEDS_AREA}) {
-    let lr = mat2x2f(u.u_model[0].xy, u.u_model[1].xy) * mat2x2f(v.a_pen.z, v.a_pen.w, -v.a_pen.w, v.a_pen.z);
-    let top = lr * vec2f(size.x, 0.0);
-    let side = lr * vec2f(-size.y * v.a_glyph.z, size.y);
-    let span = abs(top.x * side.y - top.y * side.x);
-    if (span > 0.0) {
+  let lr = mat2x2f(u.u_model[0].xy, u.u_model[1].xy) * mat2x2f(v.a_pen.z, v.a_pen.w, -v.a_pen.w, v.a_pen.z);
+  let top = lr * vec2f(size.x, 0.0);
+  let side = lr * vec2f(-size.y * v.a_glyph.z, size.y);
+  let span = abs(top.x * side.y - top.y * side.x);
+  if (span > 0.0) {
+    let pu = u.u_devicePx * top / uvSize.x;
+    let pv = u.u_devicePx * side / uvSize.y;
+    let fieldPerPx = 0.5 * (length(vec2f(pv.y * field.x, pu.y * field.y)) + length(vec2f(pv.x * field.x, pu.x * field.y)))
+      / abs(pu.x * pv.y - pu.y * pv.x);
+    if (fieldPerPx > ${NEEDS_AREA}) {
       let grow = ${GLYPH_AREA_MARGIN.toFixed(1)} / u.u_devicePx;
       let g = grow * size * vec2f(length(side), length(top)) / span;
       r += vec4f(-g, g);
