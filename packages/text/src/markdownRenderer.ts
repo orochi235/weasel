@@ -9,6 +9,7 @@ import { fontString } from './textStyle';
 import { graphemeEnds, trackedEnd } from './measure/graphemes';
 import { glyphWidth } from './measure/measureText';
 import { glyphTurn } from './glyphTurn';
+import { joiningRuns } from './joiningRuns';
 import { DECORATION_KINDS, decorationRule, type DecorationKind } from './layout/decorationMetrics';
 import {
   layoutCanvasRuns, type FaceMetricsFn, type MarkdownFont, type MarkdownFontOptions, type CanvasMeasureFn, type CanvasPositionedRun,
@@ -43,7 +44,7 @@ function canvasMeasure(ctx: CanvasRenderingContext2D): CanvasMeasureFn {
 }
 
 /** Paint `run` at `x` with its tracking after each grapheme cluster but a soft hyphen: through
- *  the context's own `letterSpacing` where it has one, else a cluster at a time.
+ *  the context's own `letterSpacing` where it has one, else a stretch of letters that join at a time.
  *  A `rotate` turns each cluster that many degrees clockwise about its pen on the baseline. */
 function paintTracked(
   c: CanvasRenderingContext2D, run: CanvasPositionedRun, x: number, y: number,
@@ -69,23 +70,36 @@ function paintTracked(
     return;
   }
   if (tracking === 0) { draw(text, x, y); return; }
-  for (const [cluster, pen] of clusterPens(c, text, x, tracking, rtl)) draw(cluster, pen, y);
+  for (const [stretch, pen] of clusterPens(c, text, x, tracking, rtl, true)) draw(stretch, pen, y);
 }
 
 /** `text`'s grapheme clusters left to right, each with the pen it starts at: in
- *  reverse when `rtl`, as a run at one right-to-left level shows them. A cluster
- *  advances as far as it does beside the one to its right, kerning included, so
- *  the pens land where measuring the whole run put its glyphs. */
+ *  reverse when `rtl`, as a run at one right-to-left level shows them. With `joined`,
+ *  each stretch of clusters that join one another (`joiningRuns`) is one, so Arabic keeps its
+ *  joined forms. A cluster advances as far as it does beside the one to its right, kerning
+ *  included, plus `tracking` for each tracked cluster in it, so the pens land where measuring
+ *  the whole run put its glyphs. */
 function clusterPens(
-  c: CanvasRenderingContext2D, text: string, x: number, tracking: number, rtl: boolean,
+  c: CanvasRenderingContext2D, text: string, x: number, tracking: number, rtl: boolean, joined = false,
 ): [string, number][] {
-  const clusters: string[] = [];
+  const graphemes: string[] = [];
   let from = 0;
   for (const end of graphemeEnds(text)) {
-    clusters.push(text.slice(from, end));
+    graphemes.push(text.slice(from, end));
     from = end;
   }
-  if (rtl) clusters.reverse();
+  const clusters = joined ? joiningRuns(graphemes) : graphemes;
+  let g = 0;
+  const tracks = clusters.map((cluster) => {
+    let n = 0;
+    for (let length = 0; length < cluster.length; g++) {
+      const grapheme = graphemes[g]!;
+      length += grapheme.length;
+      if (trackedEnd(grapheme, grapheme.length)) n++;
+    }
+    return n;
+  });
+  if (rtl) { clusters.reverse(); tracks.reverse(); }
   const out: [string, number][] = [];
   let pen = x;
   clusters.forEach((cluster, i) => {
@@ -94,7 +108,7 @@ function clusterPens(
     const advance = next === undefined
       ? c.measureText(cluster).width
       : c.measureText(rtl ? next + cluster : cluster + next).width - c.measureText(next).width;
-    pen += advance + (trackedEnd(cluster, cluster.length) ? tracking : 0);
+    pen += advance + tracking * tracks[i]!;
   });
   return out;
 }

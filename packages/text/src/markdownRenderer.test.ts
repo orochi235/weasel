@@ -85,4 +85,15 @@ describe('createMarkdownRenderer bidi', () => {
     r.renderer(ctx, '', 0, 0);
     expect(draws.map((d) => [d.text, d.x])).toEqual([['ב', 0], ['א', 11]]);
   });
+
+  it('paints a tracked Arabic run a joined stretch at a time, so its letters keep their joined forms', () => {
+    release = registerBidi(bidi);
+    const { ctx, raw, draws } = recordingCtx();
+    raw.direction = 'rtl';
+    // seen, lam and alef join; alef joins nothing after it, so meem stands apart.
+    const r = createMarkdownRenderer(ctx, [{ text: 'سلام', letterSpacing: 1 }], 10);
+    r.renderer(ctx, '', 0, 0);
+    expect(draws.map((d) => [d.text, d.x])).toEqual([['م', 0], ['سلا', 11]]);
+    expect(r.width).toBe(44);
+  });
 });
