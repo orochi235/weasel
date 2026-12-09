@@ -11,7 +11,6 @@ import {
   prefDecodedValue,
   prefLeafAt,
   prefNodeAt,
-  prefResets,
   prefValueOrDefault,
   sourceResetPlan,
 } from '@weasel-js/prefs';
@@ -117,13 +116,12 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
         const under = plan.filter((w) => w.path === path || w.path.startsWith(`${path}.`));
         if (under.length === 0) continue;
         const planned = new Set(under.map((w) => w.path));
-        const node = prefNodeAt(root, path);
         // A group's value is written whole, and the write pins every leaf in it holding no sentinel: one the reset
-        // leaves unpinned keeps it.
-        const kept = (node ? prefResets(node, path) : []).filter(
-          (r) => !planned.has(r.path) && autoAt(r.path) === true,
+        // leaves unpinned keeps it, a readout no reset reaches included.
+        const kept = [...(auto ?? [])].filter(
+          (p) => (p === path || p.startsWith(`${path}.`)) && !planned.has(p) && autoAt(p) === true,
         );
-        const next = [...under, ...kept.map((r) => ({ path: r.path, value: AUTO }))].reduce(
+        const next = [...under, ...kept.map((p) => ({ path: p, value: AUTO }))].reduce(
           (at, w) => withConfigValueAt(at, w.path, w.value),
           config,
         );
