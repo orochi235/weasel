@@ -20,7 +20,8 @@ export interface TitleBarRegionProps {
 
 function renderEntry(c: TrialContribution, ctx: TrialChromeContext): ReactNode {
   if (c.render) return <span key={c.id}>{c.render(ctx)}</span>;
-  if (!c.item) return null;
+  // Already this region's; the check narrows `item` to a title-bar command.
+  if (c.region !== 'titlebar' || !c.item) return null;
   return <TitleBarButton key={c.id} item={c.item} ctx={ctx} />;
 }
 
