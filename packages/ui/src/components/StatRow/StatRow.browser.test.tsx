@@ -7,8 +7,10 @@ afterEach(cleanup);
 
 test('lines up the figures of a row whose words wrap to different heights', () => {
   render(
-    <div style={{ width: 180 }}>
-      <StatRow aria-label="Glance" stats={[
+    <div>
+      {/* A layout that caps a word's width, as a narrow panel's column would. */}
+      <style>{'.capped dt { max-inline-size: 80px; }'}</style>
+      <StatRow aria-label="Glance" className="capped" stats={[
         { label: 'left', value: '7', accent: 'red' },
         { label: 'found in the last several passes', value: '42', accent: 'blue' },
       ]} />
