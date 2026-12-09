@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A `Slider` drag running when the caller adds or deletes a thumb ends there, sending only `onCancel` at its release, so the thumb list the caller set stands.
+A `Slider` drag ends when the caller adds or deletes a thumb under it, sending only `onCancel` at its release.
 
 <!-- entry: fix -->
