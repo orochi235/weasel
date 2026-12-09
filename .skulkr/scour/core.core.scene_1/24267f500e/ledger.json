@@ -890,8 +890,26 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "98bc44acb62c30c033ffc08aac9fc120fc6d18d1",
    "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "98bc44acb62c30c033ffc08aac9fc120fc6d18d1",
+   "to": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "changed": true
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "to": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "changed": false
   }
  ],
- "reviewAt": "98bc44acb62c30c033ffc08aac9fc120fc6d18d1",
+ "reviewAt": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
  "firstArea": "core.core.scene.part1_1"
 }

@@ -22,7 +22,7 @@ export function unionOfChildrenVia<TPose>(
     const boxes = [];
     for (const d of deps) {
       if (d !== undefined) {
-        boxes.push(visualBoundsViaDescriptor(d.pose, poseDescriptorForNode(descriptor, d)));
+        boxes.push(visualBoundsViaDescriptor(d.pose, poseDescriptorForNode(descriptor, d.node)));
       }
     }
     const u = unionAabb(boxes);

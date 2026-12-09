@@ -1,0 +1,80 @@
+{
+ "run": 460,
+ "area": "core.core.scene.tree",
+ "commit": "90abbca2113793e6201de34f865c648c6b07046e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:31:24.214Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "90abbca2113793e6201de34f865c648c6b07046e",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/treeEdits.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/unionOfChildren.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 29ef58fcaf (guided)",
+     "sha": "29ef58fcaf"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 47d5cd8ace (guided)",
+     "sha": "47d5cd8ace"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour458-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5833,
+     "total": 5833
+    },
+    "gui": true,
+    "tip": "9743669a2dffc4e878a218b1657ba5832c328be1"
+   },
+   "repairs": 0,
+   "costUsd": 1.072184276923077,
+   "minutes": 18.8679,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 458,
+   "area": "core.core.scene_1"
+  },
+  {
+   "run": 459,
+   "area": "core.core.scene.pathEffects"
+  },
+  {
+   "run": 460,
+   "area": "core.core.scene.tree"
+  }
+ ]
+}

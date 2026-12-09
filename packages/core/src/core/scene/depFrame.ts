@@ -119,14 +119,24 @@ export function pathAsPainted(path: Path, box: unknown, at: unknown): Path {
  *  kept against it. */
 export function carryPathBy(path: Path, m: Affine): Path {
   const key = m.join(',');
-  const held = carried.get(path);
-  if (held?.key === key) return held.path;
+  let held = carried.get(path);
+  const hit = held?.get(key);
+  if (hit !== undefined) return hit;
   const parts = derivedPartsOf(path);
   const out = parts === undefined
     ? transformPath(path, m)
     : pathFromParts(parts.map((part) => ({ ...part, path: transformPath(part.path, m) })))!;
-  carried.set(path, { key, path: out });
+  if (held === undefined) {
+    held = new Map();
+    carried.set(path, held);
+  } else if (held.size >= CARRIED_PER_PATH) {
+    held.delete(held.keys().next().value!);
+  }
+  held.set(key, out);
   return out;
 }
 
-const carried = new WeakMap<Path, { key: string; path: Path }>();
+/** Copies kept per source path, one per matrix: readers in different frames each keep theirs, and a path carried
+ *  under a matrix that changes every frame holds no more than this. */
+const CARRIED_PER_PATH = 8;
+const carried = new WeakMap<Path, Map<string, Path>>();

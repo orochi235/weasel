@@ -3,6 +3,7 @@
  * into the batch it runs in, or left to the engine or the untracked run that
  * is driving it.
  */
+import { appendAll } from '@weasel-js/registry';
 import type { History, Journal, RecordEntryOptions } from '@weasel-js/history';
 import type { ArrangedPose } from 'core/ops/arrange';
 import type { Op } from 'core/ops/types';
@@ -140,7 +141,7 @@ function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapt
     env.passes.restore(passMark);
     throw err;
   }
-  into.outer.push(...outer);
+  appendAll(into.outer, outer);
   return applied;
 }
 

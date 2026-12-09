@@ -21,7 +21,8 @@ export interface Notifier {
   /** Run `fn` now, or, while a call is held, once the outermost holder is done
    *  and after the subscribers it notifies: for a change notice of another
    *  kind that an edit can cause, so it never reports the edit half applied.
-   *  A function queued twice in one hold runs once. */
+   *  A function queued twice in one hold runs once; one that throws is logged,
+   *  and the rest still run. */
   whenSettled(fn: () => void): void;
 }
 
@@ -35,7 +36,11 @@ export function createNotifier(): Notifier {
     if (held > 0) return;
     for (const fn of settled) {
       settled.delete(fn);
-      fn();
+      try {
+        fn();
+      } catch (err) {
+        console.error('weasel: a settled callback threw', err);
+      }
     }
   };
 

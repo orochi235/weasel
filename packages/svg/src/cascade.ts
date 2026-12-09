@@ -8,7 +8,7 @@
  * the inherited cascade once, and leaves read resolved values directly.
  */
 
-import { createPart } from '@weasel-js/registry';
+import { appendAll, createPart } from '@weasel-js/registry';
 import { parseDeclarations, type Declaration } from './cssScan';
 import { containerLonghands, containerQueryHolds, queryContainerOf } from './container';
 import { compareSpecificity, specificity, type Specificity } from './specificity';
@@ -24,7 +24,6 @@ import {
 import { computeFontRelative, fontSizeOf } from './fontSize';
 import { parseUrlRef } from './color';
 import { animationLonghands, isAnimationLonghandInvalid } from './cssTiming';
-import { appendAll } from './appendAll';
 import { tagOf } from './svgTag';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };

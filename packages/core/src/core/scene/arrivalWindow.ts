@@ -8,7 +8,7 @@
  * closes. Undo, redo and journal replays never open it: they restore an
  * arrangement that was already decided.
  */
-import { createEmitter } from '@weasel-js/registry';
+import { appendAll, createEmitter } from '@weasel-js/registry';
 import type { Op } from 'core/ops/types';
 import { createArrangeOp, type ArrangedPose } from 'core/ops/arrange';
 import { SceneArrivalRefused } from './arrivals';
@@ -138,7 +138,7 @@ function runArrivalEdit(
   const settled: ArrangedPose[] = [];
   const arrange = createArrangeOp({}, () => {
     const out = arrivals.settle();
-    settled.push(...out);
+    appendAll(settled, out);
     return out;
   });
   try {

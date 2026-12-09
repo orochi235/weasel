@@ -20,7 +20,7 @@ export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
   generateId(): NodeId;
   store: Pick<
     ReturnType<typeof createNodeStore<TData, TLayer, TPose>>,
-    'requireNode' | 'siblingsOf' | 'descendants' | 'removalClosure' | 'patchNodeFunctions' | 'noteLiveRemove'
+    'requireNode' | 'siblingsOf' | 'descendants' | 'removalClosure' | 'stageNodeFunctions' | 'noteLiveRemove'
   >;
   locks: Pick<LockGuard<TLayer>, 'refuse' | 'refuseLayer' | 'lifted'>;
   layers: Pick<ReturnType<typeof createLayerStack<TLayer>>, 'requireLayerIndex' | 'assertSubtreeLayer'>;
@@ -74,7 +74,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
   env: TreeEditsEnv<TData, TLayer, TPose>,
 ): TreeEdits<TData, TLayer, TPose> {
   const { nodes, fnFields } = env;
-  const { requireNode, siblingsOf, descendants, removalClosure, patchNodeFunctions } = env.store;
+  const { requireNode, siblingsOf, descendants, removalClosure, stageNodeFunctions } = env.store;
   const { refuse, refuseLayer } = env.locks;
   const { requireLayerIndex, assertSubtreeLayer } = env.layers;
   const { record, edit } = env.recorder;
@@ -127,19 +127,19 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
       env.locks.lifted(() => {
         for (const spec of specs) {
           const payload = addPayload(spec);
+          stageNodeFunctions(spec, payload);
           env.runOp('kit:add', payload);
-          patchNodeFunctions(spec, payload.id, null);
         }
       });
     },
 
     add(spec) {
       const payload = addPayload(spec);
+      stageNodeFunctions(spec, payload);
       const label = `add ${spec.kind}`;
       return edit(label, payload.parent !== null, () => {
         noteArrival(payload.id, payload.parent, null);
         record('kit:add', payload, label);
-        patchNodeFunctions(spec, payload.id, payload);
         return payload.id;
       });
     },
