@@ -5243,3 +5243,8 @@ Calls the lanes made without a ruling:
   (e225c235f4) was reverted in c4c7a1b4e2 before landing. D2 stays open.
 - 2026-12-09 (question, not fixed): a drag handle advertises Alt+Arrow without knowing whether an ancestor handles it.
   A real fix needs a new prop, a published type change. D13 stays open.
+
+## Audit scour fix 431 (2026-12-09): ui.components.Badge.effects_2
+
+- 2026-12-09 (question, not fixed): D7, `BadgeEffectSpec` lets any `type` carry any `params`. The fix is a union that
+  pairs each `type` with its own `params`, a change to a type `@weasel-js/ui` publishes. D7 stays open.
