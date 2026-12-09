@@ -41,3 +41,19 @@ test('two readouts of two lines at one spot do not overlap', async () => {
   const [a, b] = await readouts({ start: 240, end: 120, direction: 'ccw', inset: 16 }, [{ value: 50 }, { value: 50 }], (t) => <>{t.value}<br />units</>);
   expect(overlap(a!, b!)).toBe(false);
 });
+
+test('a readout below a dot thumb larger than the band clears the thumb', async () => {
+  const { container } = render(
+    <div style={{ position: 'relative', width: 240, height: 240, margin: 60 }}>
+      <Along arc={{ start: 240, end: 120, direction: 'ccw', inset: 16 }}>
+        <Slider min={0} max={100} thumbSize={64} readoutPlacement="below-thumb" thumbs={[{ value: 50, shape: 'dot' }]} onInput={() => {}} />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await frame();
+  // At the bottom of the rim, where the run's normal points straight down.
+  const thumb = container.querySelector('[role="slider"]')!.getBoundingClientRect();
+  const readout = container.querySelector('[data-readout="below"]')!.getBoundingClientRect();
+  expect(readout.top).toBeGreaterThanOrEqual(thumb.bottom - 0.5);
+});
