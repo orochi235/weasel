@@ -1,6 +1,8 @@
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { icon } from '../icons.gen';
-import { withBoundShortcuts } from './LabChrome';
+import { useBoundShortcuts, withBoundShortcuts } from './LabChrome';
 import type { LabContribution } from './labTypes';
 
 const header: LabContribution = {
@@ -19,5 +21,16 @@ describe('withBoundShortcuts', () => {
   it('keeps the declared shortcut of an item whose command is not registered', () => {
     const [out] = withBoundShortcuts([header], []);
     expect(out?.item).toMatchObject({ shortcut: { key: 'p' } });
+  });
+});
+
+describe('useBoundShortcuts on a server', () => {
+  function Header() {
+    const [out] = useBoundShortcuts([header]);
+    return createElement('output', null, (out?.item as { label: string }).label);
+  }
+
+  it('renders outside an actions provider', () => {
+    expect(renderToString(createElement(Header))).toContain('Publish');
   });
 });
