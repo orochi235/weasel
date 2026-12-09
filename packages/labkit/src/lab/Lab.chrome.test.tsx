@@ -25,7 +25,7 @@ function silenceRenderError(): void {
 describe('<Lab> chrome', () => {
   it('renders a consumer contribution', async () => {
     const extra: TrialContribution = {
-      id: 'export',
+      id: 'export-data',
       region: 'toolbar',
       item: { icon: Glyph, label: 'Export', onActivate: () => {} },
     };
@@ -62,6 +62,20 @@ describe('<Lab> chrome', () => {
     expect(() => renderWithIcons(<Lab title="T" instruments={[bare]} chrome={[clash]} />)).toThrow(
       /duplicate contribution id "clone"/,
     );
+  });
+
+  it('throws when a consumer id is one a built-in takes only at times, before the built-in appears', async () => {
+    silenceRenderError();
+    const clash: TrialContribution = {
+      id: 'snapshot-load',
+      region: 'toolbar',
+      item: { icon: Glyph, label: 'Mine', onActivate: () => {} },
+    };
+    expect(() =>
+      renderWithIcons(
+        <Lab title="T" instruments={[bare]} chrome={[clash]} suppress={['snapshot-load']} />,
+      ),
+    ).toThrow(/"snapshot-load" belongs to a built-in the trial adds at times/);
   });
 
   it('suppresses the view controls before the trial has a view to size them by', async () => {

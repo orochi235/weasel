@@ -3617,6 +3617,10 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (ruled): `mergeContributions` refuses a contribution id holding `/`, which joins a contribution's id to
   the label of a section inside it (`settings/<group>`) in the keys folds are stored under, so no contribution can
   share a Settings group's fold.
+- 2026-12-09 (the fixer's call): a trial throws on a declared contribution or tool whose id is one a built-in takes
+  only at times (`TRANSIENT_BUILTINS`), whether or not that built-in is there yet and even where `suppress` names it.
+  Checking only the built-ins present let a trial throw later, once it saved its first snapshot, say. Letting a
+  suppressed built-in's id go to a consumer was the alternative, and `suppress` drops every contribution of an id.
 - 2026-11-20 (the fixer's call): a toolbar or header group is announced by its `group` name (`history`, `view`), and
   an ungrouped contribution's bar group carries no name. A label of its own on a group is not offered.
 ## Audit round fifty (2026-11-20): labkit's trial clock

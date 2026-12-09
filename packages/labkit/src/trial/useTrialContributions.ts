@@ -21,6 +21,22 @@ export interface TrialContributionSources {
 }
 
 /**
+ * Throws on a declared contribution or tool taking an id a built-in holds only at times. Merging catches a clash
+ * only while that built-in is there, so this one would throw later, once the trial reaches the state that adds it.
+ */
+function refuseTransientIds(declared: readonly (readonly { id: string }[])[]): void {
+  for (const bundle of declared) {
+    for (const { id } of bundle) {
+      if (!TRANSIENT_BUILTINS.has(id)) continue;
+      throw new Error(
+        `[labkit] contribution id "${id}" belongs to a built-in the trial adds at times; rename yours. ` +
+          'To replace a built-in, suppress the built-in and add yours under another id.',
+      );
+    }
+  }
+}
+
+/**
  * The trial's contributions: the instrument's, the runtime's and the lab's, merged and suppressed. `offered` is
  * what the trial binds keys for; `shown` is what its regions draw, which leaves out the ones `hide` names.
  */
@@ -37,6 +53,7 @@ export function useTrialContributions({
 }: TrialContributionSources): { offered: TrialContribution[]; shown: TrialContribution[] } {
   const floating = sidebar === 'float';
   const offered = useMemo(() => {
+    refuseTransientIds([instrument.tools?.tools ?? [], instrument.chrome ?? [], trialChrome ?? [], chrome ?? []]);
     const kept = suppressContributions(
       mergeContributions(
         floating ? [floatToggle] : [],
