@@ -22,7 +22,7 @@ export function runContributionFrameHooks(
   entries: readonly SurfaceContribution[],
   phase: Phase,
   ctx: ContributionFrameCtx,
-  reported: WeakMap<object, Set<string>>,
+  reported: Set<string>,
 ): void {
   for (const entry of entries) {
     const hook = entry[phase];
@@ -30,10 +30,10 @@ export function runContributionFrameHooks(
     try {
       hook(ctx);
     } catch (err) {
-      const by = reported.get(hook) ?? new Set<string>();
+      // By contribution and phase, not the hook: a hook rebuilt on every render is still the one contribution's.
       const who = `${phase}:${entry.id}`;
-      if (by.has(who)) continue;
-      reported.set(hook, by.add(who));
+      if (reported.has(who)) continue;
+      reported.add(who);
       console.error(`[weasel] contribution "${entry.id}" threw from ${phase}; the frame went on without it.`, err);
     }
   }
@@ -48,7 +48,7 @@ export function useContributionFrameHooks(
   const hasAfter = entries.some((e) => e.afterPaint);
   const entriesRef = useLatest(entries);
   const depsRef = useLatest(deps);
-  const reported = useRef(new WeakMap<object, Set<string>>()).current;
+  const reported = useRef(new Set<string>()).current;
 
   useEffect(() => {
     if (!api || !(hasBefore || hasAfter)) return;
