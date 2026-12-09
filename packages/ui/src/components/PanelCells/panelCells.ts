@@ -8,6 +8,7 @@ import { sourceResetPlan, type PrefAliasTargets, type SelectionSource } from '@w
 import { sourceLeafContext } from '../PrefsSource/leafContext';
 import { getOwn } from '@weasel-js/registry';
 import { rendererOf } from '../PrefsSource/rendererOf';
+import { aliasDisabledAt } from '../Prefs/aliasDisabledAt';
 import type { LiveControl } from '../Prefs/commitPolicy';
 import type { EntryAt } from '../Prefs/entry';
 import type { PrefFieldChoice } from '../Prefs/schema';
@@ -79,7 +80,7 @@ function leafContext(panelLeaf: PanelLeaf, scope: PanelCellScope): LeafContext {
     selectionKey,
     fields,
     disabled: disabled.has(panelLeafKey(panelLeaf)),
-    disabledAt: inside?.disabledAt ?? ((at) => disabled.has(at)),
+    disabledAt: inside ? aliasDisabledAt(inside, disabled.has(key), path) : (at) => disabled.has(at),
     hidden: hidden.has(panelLeafKey(panelLeaf)),
     hiddenAt: inside?.hiddenAt ?? ((at) => hidden.has(at)),
     active: scope.active?.has(panelLeafKey(panelLeaf)) === true,
