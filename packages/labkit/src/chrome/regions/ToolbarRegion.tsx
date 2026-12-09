@@ -10,7 +10,7 @@ import type {
   ToolbarMenuItem,
   TrialChromeContext,
 } from '../types';
-import { groupsOf } from './groupsOf';
+import { groupsOf, inRegion } from './groupsOf';
 
 /** Props for `<ToolbarRegion>`. */
 export interface ToolbarRegionProps<TCtx = TrialChromeContext> {
@@ -47,9 +47,9 @@ function renderMenu<TCtx>(id: string, item: ToolbarMenuItem<TCtx>, ctx: TCtx): R
   );
 }
 
-function renderEntry<TCtx>(c: RegionContribution<TCtx>, ctx: TCtx, region: string): ReactNode {
+function renderEntry<TCtx>(c: RegionContribution<TCtx>, ctx: TCtx): ReactNode {
   if (c.render) return <span key={c.id}>{c.render(ctx)}</span>;
-  if (c.region !== region || !c.item) return null;
+  if (!c.item) return null;
   const item = c.item as ToolbarEntry<TCtx>;
   if (item.kind === 'menu') return renderMenu(c.id, item, ctx);
   const {
@@ -86,15 +86,16 @@ export function ToolbarRegion<TCtx = TrialChromeContext>({
   region = 'toolbar',
   label = 'Trial actions',
 }: ToolbarRegionProps<TCtx>) {
-  if (contributions.length === 0) return null;
-  const groups = groupsOf(contributions);
+  const mine = inRegion(contributions, region);
+  if (mine.length === 0) return null;
+  const groups = groupsOf(mine);
   // A trial's bar is a compact strip of its own; the lab's sits in the shell header, which draws the strip.
   const strip = region !== 'header';
   return (
     <Bar label={label} roving size={strip ? 'sm' : undefined} framed={strip ? 'band' : undefined}>
       {groups.map((g) => (
         <Bar.Group key={g.id} end={g.end} aria-label={g.named ? g.key : undefined}>
-          {g.entries.map((c) => renderEntry(c, ctx, region))}
+          {g.entries.map((c) => renderEntry(c, ctx))}
         </Bar.Group>
       ))}
     </Bar>

@@ -14,6 +14,7 @@ import {
   labItemCommandId,
 } from './labTypes';
 import { mergeContributions } from './merge';
+import { inRegion } from './regions/groupsOf';
 import { SidebarPanes } from './regions/SidebarPanes';
 import { StatusRegion } from './regions/StatusRegion';
 import { ToolbarRegion } from './regions/ToolbarRegion';
@@ -39,7 +40,7 @@ export function contributionsIn<TCtx = LabChromeContext>(
   contributions: readonly LabContribution<TCtx>[],
   region: LabRegion,
 ): LabContribution<TCtx>[] {
-  return contributions.filter((c) => c.region === region);
+  return inRegion(contributions, region);
 }
 
 /** The palette contributions a lab's `tools` stand for. Declaring a tool is

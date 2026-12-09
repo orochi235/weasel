@@ -1,7 +1,7 @@
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Fragment, type ReactNode } from 'react';
 import type { RegionContribution, StatusReadout, TrialChromeContext } from '../types';
-import { groupsOf } from './groupsOf';
+import { groupsOf, inRegion } from './groupsOf';
 
 /** Props for `<StatusRegion>`. */
 export interface StatusRegionProps<TCtx = TrialChromeContext> {
@@ -20,10 +20,10 @@ export function StatusRegion<TCtx = TrialChromeContext>({
   region = 'status',
   className,
 }: StatusRegionProps<TCtx>) {
-  if (contributions.length === 0) return null;
-  const shows = (c: RegionContribution<NoInfer<TCtx>>): boolean =>
-    !!c.render || (c.region === region && !!c.item);
-  const groups = groupsOf(contributions);
+  const mine = inRegion(contributions, region);
+  if (mine.length === 0) return null;
+  const shows = (c: RegionContribution<NoInfer<TCtx>>): boolean => !!c.render || !!c.item;
+  const groups = groupsOf(mine);
   const firstEnd = groups
     .filter((g) => g.end)
     .flatMap((g) => g.entries)
@@ -36,7 +36,7 @@ export function StatusRegion<TCtx = TrialChromeContext>({
           let body: ReactNode;
           let title: string | undefined;
           if (c.render) body = c.render(ctx);
-          else if (c.region === region && c.item) {
+          else if (c.item) {
             const item = c.item as StatusReadout;
             body = item.text;
             title = item.title;

@@ -1,6 +1,6 @@
 import { ToolRail, type ToolRailItem } from '@weasel-js/ui/components/ToolRail';
 import type { RailItem, RegionContribution, ToolSlotContext, TrialChromeContext } from '../types';
-import { inLayoutOrder } from './groupsOf';
+import { inLayoutOrder, inRegion } from './groupsOf';
 
 /** Props for `<PaletteRegion>`. */
 export interface PaletteRegionProps<TCtx extends ToolSlotContext = TrialChromeContext> {
@@ -19,10 +19,11 @@ export function PaletteRegion<TCtx extends ToolSlotContext = TrialChromeContext>
   ctx,
   region = 'palette',
 }: PaletteRegionProps<TCtx>) {
-  if (contributions.length === 0) return null;
-  const items = inLayoutOrder(contributions).flatMap((c): ToolRailItem[] => {
+  const mine = inRegion(contributions, region);
+  if (mine.length === 0) return null;
+  const items = inLayoutOrder(mine).flatMap((c): ToolRailItem[] => {
     if (c.render) return [{ id: c.id, group: c.group, render: () => c.render?.(ctx) }];
-    if (c.region !== region || !c.item) return [];
+    if (!c.item) return [];
     const item = c.item as RailItem<TCtx>;
     const command = 'onActivate' in item ? item : null;
     return [

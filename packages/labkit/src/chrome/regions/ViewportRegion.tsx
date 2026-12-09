@@ -3,7 +3,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { useRovingTabIndex } from '@weasel-js/ui/roving-tab-index';
 import type { TrialChromeContext, TrialContribution } from '../types';
-import { inLayoutOrder } from './groupsOf';
+import { inLayoutOrder, inRegion } from './groupsOf';
 
 /** Props for `<ViewportRegion>`. */
 export interface ViewportRegionProps {
@@ -18,7 +18,8 @@ export interface ViewportRegionProps {
  */
 export function ViewportRegion({ contributions, ctx }: ViewportRegionProps) {
   const { rootRef, onKeyDown } = useRovingTabIndex<HTMLDivElement>({ orientation: 'horizontal' });
-  if (contributions.length === 0) return null;
+  const mine = inRegion(contributions, 'viewport');
+  if (mine.length === 0) return null;
   return (
     <div
       ref={rootRef}
@@ -27,7 +28,7 @@ export function ViewportRegion({ contributions, ctx }: ViewportRegionProps) {
       aria-label="View"
       onKeyDown={onKeyDown}
     >
-      {inLayoutOrder(contributions).map((c) => {
+      {inLayoutOrder(mine).map((c) => {
         if (c.render) {
           return (
             <span key={c.id} className="lk-viewport-controls__item">
@@ -35,7 +36,7 @@ export function ViewportRegion({ contributions, ctx }: ViewportRegionProps) {
             </span>
           );
         }
-        if (c.region !== 'viewport' || !c.item) return null;
+        if (!c.item) return null;
         const { icon, label, shortcut, disabled, disabledReason, pressed, danger, onActivate } =
           c.item;
         return (

@@ -48,3 +48,11 @@ export function groupsOf<T extends ContributionBase>(
 export function inLayoutOrder<T extends ContributionBase>(contributions: readonly T[]): T[] {
   return groupsOf(contributions).flatMap((g) => g.entries);
 }
+
+/** The contributions addressed to `region`, `render` ones included: all a region lays out, and all it groups. */
+export function inRegion<T extends { region: string }>(
+  contributions: readonly T[],
+  region: string,
+): T[] {
+  return contributions.filter((c) => c.region === region);
+}

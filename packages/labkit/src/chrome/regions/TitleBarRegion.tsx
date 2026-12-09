@@ -3,7 +3,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import type { TrialChromeContext, TrialContribution } from '../types';
-import { groupsOf } from './groupsOf';
+import { groupsOf, inRegion } from './groupsOf';
 
 /** Which end of the title bar a `<TitleBarRegion>` lays out: `'lead'` renders
  *  the groups none of whose contributions set `end`, before the title;
@@ -20,7 +20,7 @@ export interface TitleBarRegionProps {
 
 function renderEntry(c: TrialContribution, ctx: TrialChromeContext): ReactNode {
   if (c.render) return <span key={c.id}>{c.render(ctx)}</span>;
-  if (c.region !== 'titlebar' || !c.item) return null;
+  if (!c.item) return null;
   const {
     icon,
     label,
@@ -63,10 +63,10 @@ const keepPress = {
   onMouseDown: (e: MouseEvent) => e.stopPropagation(),
 };
 
-/** Lays a trial's `titlebar` contributions out at one end of the bar. */
+/** Lays a trial's `titlebar` contributions out at one end of the bar; it draws no other region's. */
 export function TitleBarRegion({ contributions, ctx, placement = 'actions' }: TitleBarRegionProps) {
   const wanted = placement === 'actions';
-  const mine = groupsOf(contributions)
+  const mine = groupsOf(inRegion(contributions, 'titlebar'))
     .filter((g) => g.end === wanted)
     .flatMap((g) => g.entries);
   if (mine.length === 0) return null;

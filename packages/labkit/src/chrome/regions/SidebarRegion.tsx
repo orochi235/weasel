@@ -8,7 +8,7 @@ import type {
   SidebarSlotContext,
   TrialChromeContext,
 } from '../types';
-import { inLayoutOrder } from './groupsOf';
+import { inLayoutOrder, inRegion } from './groupsOf';
 
 /** Props for `<SidebarRegion>`. */
 export interface SidebarRegionProps<TCtx extends SidebarSlotContext = TrialChromeContext> {
@@ -120,12 +120,13 @@ export function SidebarRegion<TCtx extends SidebarSlotContext = TrialChromeConte
   ctx,
   region = 'sidebar',
 }: SidebarRegionProps<TCtx>) {
-  if (contributions.length === 0) return null;
+  const mine = inRegion(contributions, region);
+  if (mine.length === 0) return null;
   return (
     <>
-      {inLayoutOrder(contributions).map((c) => {
+      {inLayoutOrder(mine).map((c) => {
         if (c.render) return <div key={c.id}>{c.render(ctx)}</div>;
-        if (c.region !== region || !c.item) return null;
+        if (!c.item) return null;
         if (ctx.undockedPanels?.includes(c.id)) return null;
         const item = c.item as SidebarSection;
         return (

@@ -8,7 +8,7 @@ import type {
   SidebarSlotContext,
   TrialChromeContext,
 } from '../types';
-import { inLayoutOrder } from './groupsOf';
+import { inLayoutOrder, inRegion } from './groupsOf';
 import { Section, type SidebarRegionProps, sectionProps, undockButton } from './SidebarRegion';
 
 const STRATEGIES = { strip: stripStrategy as never };
@@ -167,9 +167,8 @@ export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContex
   // Measured as it changes: a density switch resizes the bars without rendering this.
   const [bar, barRef] = useBarHeight();
 
-  const shown = inLayoutOrder(contributions).filter(
-    (c: RegionContribution<TCtx>) =>
-      c.render || (c.region === region && c.item && !ctx.undockedPanels?.includes(c.id)),
+  const shown = inLayoutOrder(inRegion(contributions, region)).filter(
+    (c: RegionContribution<TCtx>) => c.render || (c.item && !ctx.undockedPanels?.includes(c.id)),
   );
   if (shown.length === 0) return null;
   const folded = (c: RegionContribution<TCtx>) =>
