@@ -37,6 +37,13 @@ describe('<CodeBlock>', () => {
     expect(tokenOf('default')?.classList).not.toContain('keyword');
   });
 
+  it("reads a switch's `default:` as a keyword, and an object key named `default` on its own line as a property", () => {
+    const { container } = render(<CodeBlock code={'switch (x) {\n  default:\n    return { a: 1,\n      default: 2 };\n}'} />);
+    const defaults = [...container.querySelectorAll('.token')].filter((t) => t.textContent === 'default');
+    expect(defaults.map((t) => t.classList.contains('keyword'))).toEqual([true, false]);
+    expect(defaults[1]?.classList).toContain('property');
+  });
+
   it('draws an element only for a token that is colored, so a long block stays a small tree', () => {
     const { container } = render(<CodeBlock code={SOURCE} />);
     expect(container.querySelector('.plain')).toBeNull();

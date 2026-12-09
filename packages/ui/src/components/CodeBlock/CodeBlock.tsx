@@ -23,15 +23,24 @@ const UNSTYLED: PrismTheme = { plain: {}, styles: [] };
 
 // The Prism that prism-react-renderer bundles predates its `literal-property` rule, so an object literal's keys read
 // as plain text and `default:` as a keyword. This is that rule; each grammar copied javascript's when it loaded.
+// Unlike upstream's, it leaves a switch's `default:` and a loop's label to the keyword and plain rules: `default` is a
+// key only after a comma or an object's brace (one not opening a block), and a label is a name before a loop.
 for (const lang of ['javascript', 'typescript', 'jsx', 'tsx'] as const) {
   const grammar = Prism.languages[lang];
   if (!grammar || 'literal-property' in grammar) continue;
   Prism.languages.insertBefore(lang, 'keyword', {
-    'literal-property': {
-      pattern: /((?:^|[,{])[ \t]*)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*:)/m,
-      lookbehind: true,
-      alias: 'property',
-    },
+    'literal-property': [
+      {
+        pattern: /((?:^|[,{])[ \t]*)(?!default\b)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*:(?!\s*(?:for|while|do)\b))/m,
+        lookbehind: true,
+        alias: 'property',
+      },
+      {
+        pattern: /((?:,|(?<!(?:\)|=>|\b(?:else|try|do|finally))\s*)\{)\s*)default(?=\s*:)/,
+        lookbehind: true,
+        alias: 'property',
+      },
+    ],
   });
 }
 
