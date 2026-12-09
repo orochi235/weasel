@@ -6,6 +6,7 @@ import { name, PdfObjects } from '../objects';
 import { latin1 } from '../latin1';
 import { DocumentFonts } from './embedFont';
 import { type PdfFontSource, registryFontSource } from './fontSource';
+import { glyphCount } from './subset';
 import type { PdfSkip } from '../writePdf';
 
 const INTER_TTF = resolve(import.meta.dirname, '../../../../assets/fonts/inter/inter.ttf');
@@ -172,6 +173,14 @@ describe('DocumentFonts', () => {
     const s = await render(objects, fonts);
     expect(s).toContain('1 beginbfchar');
     expect(s).not.toMatch(/^<0000> <00/m);
+  });
+
+  it('answers null for a glyph id past the face\'s last glyph, so it is drawn as an outline', async () => {
+    registerInter('pdf-inter-past');
+    const font = (await new DocumentFonts(new PdfObjects(), registryFontSource).face('pdf-inter-past', 400, 'normal'))!;
+    const count = glyphCount(interBytes());
+    expect(font.useGlyph(count - 1, 'A')).not.toBeNull();
+    expect(font.useGlyph(count, 'A')).toBeNull();
   });
 
   it('answers null for a CFF face, a restricted face, or no bytes', async () => {

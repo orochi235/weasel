@@ -15,8 +15,8 @@ export interface EmbeddedFont {
    * The code that draws glyph `gid`, which a shaper chose, and reads back as `text`: `''` for a
    * glyph that stands for no text of its own. With `width`, in 1000/em, the code moves the pen
    * that far rather than the glyph's own advance. Each reading and width of a glyph takes a
-   * code of its own, mapped to it. Null for `.notdef`, and for a further reading once every
-   * two-byte code is taken.
+   * code of its own, mapped to it. Null for `.notdef`, for an id past the face's last glyph, and for
+   * a further reading once every two-byte code is taken.
    */
   useGlyph(gid: number, text: string, width?: number): number | null;
   /** The text `/ToUnicode` reads code `code` back as: `''` for one that reads as nothing. */
@@ -60,6 +60,8 @@ class Face implements EmbeddedFont {
   /** The code the next reading of an already-coded glyph takes: past every glyph id, so a
    *  glyph's first reading can keep its own id as its code. */
   private spare: number;
+  /** How many glyphs the face has. */
+  private readonly glyphs: number;
   private fontRef: PdfRef | undefined;
   private written = false;
 
@@ -69,7 +71,8 @@ class Face implements EmbeddedFont {
     private readonly baseFont: string,
     private readonly subset: boolean,
   ) {
-    this.spare = glyphCount(emb.sfnt);
+    this.glyphs = glyphCount(emb.sfnt);
+    this.spare = this.glyphs;
   }
 
   get ref(): PdfRef {
@@ -83,7 +86,7 @@ class Face implements EmbeddedFont {
   }
 
   useGlyph(gid: number, text: string, width?: number): number | null {
-    if (gid === 0) return null;
+    if (gid === 0 || gid >= this.glyphs) return null;
     if (width === this.glyphWidth(gid)) width = undefined;
     const key = `${gid}|${width ?? ''}|${text}`;
     let code = this.codeOf.get(key);
