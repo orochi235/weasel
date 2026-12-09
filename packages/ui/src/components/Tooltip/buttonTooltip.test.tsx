@@ -64,4 +64,19 @@ describe('ButtonTooltip', () => {
     expect(onPointerDownCapture).not.toHaveBeenCalled();
     expect(onClickCapture).not.toHaveBeenCalled();
   });
+
+  it('runs no touch handler on a button held for a reason', () => {
+    const onTouchStart = vi.fn();
+    const onTouchEndCapture = vi.fn();
+    render(
+      <ButtonTooltip tip={{ label: 'Save' }} disabled disabledReason="Saving…">
+        <button type="button" onTouchStart={onTouchStart} onTouchEndCapture={onTouchEndCapture}>Save</button>
+      </ButtonTooltip>,
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+    fireEvent.touchStart(button);
+    fireEvent.touchEnd(button);
+    expect(onTouchStart).not.toHaveBeenCalled();
+    expect(onTouchEndCapture).not.toHaveBeenCalled();
+  });
 });
