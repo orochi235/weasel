@@ -37,6 +37,16 @@ describe('Slider endless', () => {
     expect(onChange).toHaveBeenLastCalledWith([{ value: 100 }]);
   });
 
+  it('leaves a drag inside the finite range there, however near the magnetic infinity stop it comes', () => {
+    const onInput = vi.fn();
+    const { getByRole } = render(<Slider min={0} max={100} endless="max" stops={[0, 50]} thumbs={[{ value: 50 }]} onInput={onInput} />);
+    const thumb = getByRole('slider');
+    stubRect(thumb.parentElement!, { left: 0, width: 100 });
+    fireEvent.pointerDown(thumb, { clientX: (50 / 105) * 100, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: (99 / 105) * 100, clientY: 12, pointerId: 1 });
+    expect(onInput.mock.calls.at(-1)![0][0].value).toBeCloseTo(99, 5);
+  });
+
   it('adds a stop for infinity after the last of evenly spaced stops, labeled with its word', () => {
     const onChange = vi.fn();
     const { getByRole, container } = render(
