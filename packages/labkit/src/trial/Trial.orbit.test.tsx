@@ -4,7 +4,7 @@
  * through `useTrialOrbit` and the lab's zoom chrome as a 2D camera does.
  */
 
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { type Camera3d, createCamera } from '@weasel-js/kernel3d';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
@@ -104,7 +104,9 @@ describe('an orbit trial', () => {
     const { view } = await mount();
     const readout = () => document.querySelector('.lk-lab-zoom__readout')?.textContent;
     expect(readout()).toBe('100%');
-    await act(async () => screen.getByRole('button', { name: 'Zoom in' }).click());
+    // The trial's own viewport offers a Zoom in too; this is the lab's.
+    const lab = screen.getByRole('toolbar', { name: 'Zoom' });
+    await act(async () => within(lab).getByRole('button', { name: 'Zoom in' }).click());
     expect(view()?.distance).toBeCloseTo(16);
     expect(view()?.pitch).toBe(0.4);
     expect(readout()).toBe('125%');
