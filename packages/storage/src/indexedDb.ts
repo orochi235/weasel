@@ -47,7 +47,8 @@ function createAdapterChannel(name: string): AdapterChannel {
   return {
     hold() {
       if (typeof BroadcastChannel === 'undefined') return null;
-      const held = (channel ??= openChannel());
+      channel ??= openChannel();
+      const held = channel;
       holders++;
       let released = false;
       const release = (): void => {
