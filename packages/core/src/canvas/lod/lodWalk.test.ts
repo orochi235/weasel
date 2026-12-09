@@ -37,6 +37,13 @@ describe('createLodWalk', () => {
     expect(frame(90)?.rung).toBe('box');
   });
 
+  it('applies a node lod of one rung other than full at every size', () => {
+    const walk = createLodWalk<LadderNode, unknown>({ dpr: 1 });
+    const node: LadderNode = { id: 'g', kind: 'group', lod: [{ as: 'box', fromPx: 0 }] };
+    expect(walk.pick(node, pose(500), view(1))?.rung).toBe('box');
+    expect(walk.pick({ id: 'n', lod: [{ as: 'full', fromPx: 0 }] }, pose(500), view(1))).toBeNull();
+  });
+
   it('keeps the finest rung for a ladder sized Infinity under a zero-scale view', () => {
     const lod = [{ as: 'none', fromPx: 0 }, { as: 'full', fromPx: 10 }] as const;
     const walk = createLodWalk<LadderNode, unknown>({ dpr: 1 });

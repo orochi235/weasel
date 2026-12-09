@@ -11,7 +11,7 @@ import type { LodPick, LodState } from './lodState';
 
 /** What a walk asks of level of detail for each node it visits. */
 export interface LodWalk<TNode, TPose> {
-  /** The rung `node` shows at `pose` under `view`, or null for a node with one rung. */
+  /** The rung `node` shows at `pose` under `view`, or null for a node that only ever draws in full. */
   pick(node: TNode, pose: TPose, view: View): LodPick | null;
   /** The walk is over: what it chose becomes the view's last frame. */
   end(): void;
@@ -132,7 +132,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const r = own !== undefined ? nodeLodRungs(own, ladder)
         : ladder !== undefined ? ladderRungs(ladder)
         : group ? collapsed : null;
-      if (r === null || r.picks.length < 2) return null;
+      if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full')) return null;
       if (view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
       const world = r.sizeOf ? r.sizeOf(node as never, pose) : poseSizeOf(pose);
       const before = rec?.prev(node.id);
