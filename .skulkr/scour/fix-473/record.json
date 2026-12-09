@@ -1,0 +1,184 @@
+{
+ "run": 473,
+ "area": "animator.engine.codec",
+ "commit": "d552e87f0f51e46d3212d4bf84a01e67c47c1a81",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:33:09.124Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d552e87f0f51e46d3212d4bf84a01e67c47c1a81",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/axes.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/axes.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/axes.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/axes.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/codec.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/codec.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/codecVoice.ts",
+      "packages/animator/src/engine/codec.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/animatorApi.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/animatorApi.ts",
+      "packages/animator/src/loop.ts",
+      "packages/animator/src/engine/completions.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed f4978338e9 (guided)",
+     "sha": "f4978338e9"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 7dc66aba5a (guided)",
+     "sha": "7dc66aba5a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed f70b5cd891 (guided)",
+     "sha": "f70b5cd891"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed e2e345b018 (guided)",
+     "sha": "e2e345b018"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 16188b6be3 (guided)",
+     "sha": "16188b6be3"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 813df828d3 (guided)",
+     "sha": "813df828d3"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed bb79bcccbb (guided)",
+     "sha": "bb79bcccbb"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour473-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2948,
+     "total": 2948
+    },
+    "gui": true,
+    "tip": "525f69e92ecdb136939b2bdd0367389aa52103f3"
+   },
+   "repairs": 0,
+   "costUsd": 5.215893187500001,
+   "minutes": 24.7872,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 473,
+   "area": "animator.engine.codec"
+  },
+  {
+   "run": 474,
+   "area": "animator.engine.handoff"
+  }
+ ],
+ "groupFiles": [
+  "packages/animator/src/engine/axes.ts",
+  "packages/animator/src/engine/codec.ts",
+  "packages/animator/src/engine/codecVoice.ts",
+  "packages/animator/src/engine/animatorApi.ts",
+  "packages/animator/src/loop.ts",
+  "packages/animator/src/engine/completions.ts",
+  "packages/animator/src/engine/frame.ts",
+  "packages/animator/src/engine/core.ts",
+  "packages/animator/src/engine/handoff/handoffs.ts",
+  "packages/animator/src/engine/handoff/run.ts",
+  "packages/animator/src/engine/handoff/motion.ts",
+  "packages/animator/src/engine/handoff/start.ts"
+ ]
+}
