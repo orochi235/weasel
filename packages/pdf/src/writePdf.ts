@@ -124,6 +124,7 @@ async function writePages(pages: readonly PdfPage[], opts: WritePdfOptions, defl
       height: page.height,
       trail: [],
       langs,
+      dropped: new Set(),
     };
     // Page units are points, origin top left, y down.
     ctx.out.op('cm', ...mat3.toAffine(pageFlip(page)));

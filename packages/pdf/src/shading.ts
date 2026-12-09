@@ -11,6 +11,7 @@ import {
 import { colorFor, type Rgba } from './color';
 import type { DrawState, PageCtx } from './drawCommands';
 import { latin1Bytes } from './latin1';
+import { num } from './num';
 import { name, type PdfDict, PdfReal, type PdfRef, type PdfValue } from './objects';
 
 type Gradient = Extract<CommandPaint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>;
@@ -22,7 +23,7 @@ type Segment = { lo: number; hi: number; c0: Rgba; c1: Rgba };
 export interface PaintShading {
   shading: string;
   softMask: string | null;
-  /** The fill's constant alpha: opacity, group alpha and any alpha every stop shares. */
+  /** The fill's constant alpha: group alpha and any alpha every stop shares, the paint's opacity among it. */
   alpha: number;
   /** Paint space to the current frame, or `null` when the two are the same. */
   matrix: GlMat3 | null;
@@ -43,6 +44,8 @@ export function paintShading(ctx: PageCtx, paint: CommandPaint, state: DrawState
   const toFrame = paintToFrame(ctx, paint, state);
   const toPaint = toFrame && mat3.invert(toFrame);
   if (!toFrame || !toPaint) return null;
+  // Checked now: the opacity goes into the shading's functions, which are written after the page.
+  num(paint.opacity ?? 1);
   const box = paintBox(path, toPaint);
   let segments = rampSegments(stopsOf(paint, state));
   // Paint space is drawn through `toFrame`, so its numbers are as fine as a coordinate there.
@@ -50,7 +53,7 @@ export function paintShading(ctx: PageCtx, paint: CommandPaint, state: DrawState
   const geometry = geometryOf(paint, box, places);
   if (geometry.degenerate) segments = [{ lo: 0, hi: 1, c0: segments[0].c0, c1: segments[0].c0 }];
 
-  let alpha = (paint.opacity ?? 1) * state.alpha;
+  let alpha = state.alpha;
   const a0 = segments[0].c0[3];
   const uniform = segments.every((s) => s.c0[3] === a0 && s.c1[3] === a0);
   let softMask: string | null = null;
@@ -97,14 +100,15 @@ function paintBox(path: Path, toPaint: GlMat3): Box {
 function stopsOf(paint: Gradient, state: DrawState): Stop[] {
   const resolved = resolveGradientStops(paint.stops);
   const space = paint.interpolate ?? 'rgb';
-  if (resolved.length === 0) return [{ offset: 0, rgba: colorFor([0, 0, 0, 0], state) }];
+  const opacity = paint.opacity ?? 1;
+  if (resolved.length === 0) return [{ offset: 0, rgba: colorFor([0, 0, 0, 0], state, opacity) }];
   const ramp = space === 'rgb'
     ? sampleAlphaSpans(resolved)
     : Array.from({ length: SAMPLED_STOPS }, (_, i) => {
       const t = i / (SAMPLED_STOPS - 1);
       return { offset: t, rgba: sampleResolvedStops(resolved, t, space) };
     });
-  return lendTransparentStops(ramp.map((s) => ({ offset: s.offset, rgba: colorFor(s.rgba, state) })));
+  return lendTransparentStops(ramp.map((s) => ({ offset: s.offset, rgba: colorFor(s.rgba, state, opacity) })));
 }
 
 function sampleAlphaSpans(stops: readonly ResolvedGradientStop[]): ResolvedGradientStop[] {
