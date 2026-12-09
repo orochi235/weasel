@@ -1,11 +1,12 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { type ActionsRegistry, createScene, type MenuHost, SceneCanvas, type ToolsApi, useActionsRegistry, useCommand, useMenuHost } from '@weasel-js/core';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { pref } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { renderWithIcons as render } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EDITOR_ACTIONS } from './editorCommands';
+import { useEditorPrefs } from './editorPrefs';
 import { EditorShell } from './EditorShell';
 import { menuRun } from './menuBar';
 import { usePublishEditorTools } from './shortcutSheet';
@@ -66,6 +67,35 @@ describe('EditorShell', () => {
     unmount();
     render(<EditorShell prefs={prefs()} preferences={null}><Probe /></EditorShell>);
     expect(registry?.list().some((a) => a.id === EDITOR_ACTIONS.preferences)).toBe(false);
+  });
+
+  it('closes the store its prefs options open when it unmounts, under StrictMode too', async () => {
+    let store: ReturnType<typeof useEditorPrefs> = null;
+    function Holder() {
+      store = useEditorPrefs();
+      return null;
+    }
+    const { unmount } = render(<StrictMode><EditorShell prefs={prefs()}><Holder /></EditorShell></StrictMode>);
+    expect(store?.closed).toBe(false);
+    unmount();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(store?.closed).toBe(true);
+  });
+
+  it('drops the store and its command once its prefs options are taken away', () => {
+    let store: ReturnType<typeof useEditorPrefs> = null;
+    function Holder() {
+      store = useEditorPrefs();
+      return null;
+    }
+    const options = prefs();
+    const { rerender } = render(<EditorShell prefs={options}><Probe /><Holder /></EditorShell>);
+    expect(store).not.toBeNull();
+    rerender(<EditorShell><Probe /><Holder /></EditorShell>);
+    expect(store).toBeNull();
+    expect(registry?.list().some((a) => a.id === EDITOR_ACTIONS.preferences)).toBe(false);
+    modComma();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('opens the shortcut sheet on Shift+/, listing the tools a canvas publishes', () => {
