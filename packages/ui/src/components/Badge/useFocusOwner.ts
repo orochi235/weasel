@@ -6,7 +6,9 @@ import { useLayoutEffect, useState } from 'react';
  */
 export function useFocusOwner(): [boolean, (owner: Element | null) => void] {
   const [owner, setOwner] = useState<Element | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- any commit can replace the owner, so every commit checks it
   useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only a commit removes the owner from the document
     if (owner && !owner.isConnected) setOwner(null);
   });
   return [owner !== null, setOwner];
