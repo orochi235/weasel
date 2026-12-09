@@ -111,7 +111,10 @@ export function createGestureSource(
         off = NO_OP_UNSUBSCRIBE;
       };
     },
-    getVersion: () => (last = base + (current()?.getVersion() ?? 0)),
+    getVersion: () => {
+      const d = current();
+      return (last = base + (d?.getVersion() ?? 0));
+    },
     previewSources: () => [...(current()?.inFlight().values() ?? [])],
     overlays: () => {
       const out: OngoingOverlay[] = [];
