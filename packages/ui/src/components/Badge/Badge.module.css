@@ -85,9 +85,9 @@
 }
 .badge[data-variant='solid'] {
   --badge-fill: var(--badge-edge);
-  /* White on a dark fill, near-black on a light one, flipping at OKLab L 0.65: a little above
-     where the two inks tie, so a mid fill like danger keeps white, which reads cleaner there. */
-  --badge-fg: oklch(from var(--badge-fill) clamp(0.18, (0.65 - l) * 1000, 1) 0 0 / 1);
+  /* White on a dark fill, near-black on a light one, flipping at OKLab L 0.58, where the two inks
+     tie in contrast on a neutral fill, so the label takes whichever ink reads better. */
+  --badge-fg: oklch(from var(--badge-fill) clamp(0.18, (0.58 - l) * 1000, 1) 0 0 / 1);
   font-weight: var(--wzl-font-weight-bold);
 }
 .badge[data-variant='subtle'] {

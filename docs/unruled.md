@@ -5212,3 +5212,10 @@ Calls the lanes made without a ruling:
   `count`, Roughen's `detail`, Zigzag's `ridges`) is held within its form's bounds, so `steps: 1e7` makes a tween of
   200. A document that stores a larger count is read as stored (a tween's steps capped at 4096 by the core). Clamping
   only below, as before, was the alternative.
+
+## Audit scour fix 418 (2026-12-08): Badge
+
+- 2026-12-08 (the fixer's call): a solid `Badge` flips its label from white to near-black ink at OKLab L 0.58, where
+  the two inks tie in contrast on a neutral fill, so a fill of L 0.64 takes near-black (5.6:1) rather than white
+  (3.4:1). Some mid fills that kept white for its look, such as a danger fill in that range, turn dark. Keeping the
+  flip at 0.65 for that look was the alternative.
