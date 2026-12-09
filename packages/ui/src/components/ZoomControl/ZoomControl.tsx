@@ -85,7 +85,10 @@ export function ZoomControl({
         formatOptions={PERCENT}
         onChange={(next) => {
           if (!Number.isFinite(next)) return;
-          onZoomChange?.(clamp(next, min, max));
+          // A typed zoom is one edit, previewed and committed at once, as a stepped number field's is.
+          const typed = clamp(next, min, max);
+          onZoomInput?.(typed);
+          onZoomChange?.(typed);
         }}
       />
     </div>
