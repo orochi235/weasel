@@ -2,6 +2,7 @@ import type { AudioEngine, AudioGraph } from '@weasel-js/audio';
 import { createFakeAudioContext } from '@weasel-js/audio/testing/fakeAudioContext';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EffectPipeline, EffectRun } from '../types';
 import type { AudioPreview } from './scope';
@@ -212,6 +213,16 @@ describe('useFollowAudioRunner', () => {
     expect(runner.drawn).not.toHaveBeenCalledWith(undefined);
     unmount();
     expect(vi.mocked(runner.drawn).mock.calls.at(-1)).toEqual([undefined]);
+  });
+
+  it('server-renders the plan\'s errors before a runner mounts', () => {
+    const FILE = AUDIO_STAGE_TYPES.find((t) => t.type === 'audio.file')!;
+    const pipeline: EffectPipeline = { stages: [{ id: 'file', title: 'file', type: FILE.type, outputs: FILE.outputs }], wires: [] };
+    function Errors() {
+      const { run } = useLiveAudioRunner({ engine: fakeEngine(), pipeline, previews: 'off' });
+      return <p>{run?.stages.file?.error}</p>;
+    }
+    expect(renderToString(<Errors />)).toContain('no source audio');
   });
 
   it('hands the runner no sources once they go back to undefined', () => {

@@ -32,7 +32,8 @@ export function useFollowAudioRunner(runner: LiveAudioRunner | null, opts: Follo
   useEffect(() => { runner?.update({ pipeline, sources: sources ?? {} }); }, [runner, pipeline, sources]);
   useEffect(() => { runner?.setPreviews(previews); }, [runner, previews]);
   useEffect(() => { runner?.setPreviewSize({ width, height }); }, [runner, width, height]);
-  const live = useSyncExternalStore(runner?.subscribe ?? noSubscribe, () => runner?.state ?? null);
+  const snapshot = () => runner?.state ?? null;
+  const live = useSyncExternalStore(runner?.subscribe ?? noSubscribe, snapshot, snapshot);
   const planned = useMemo(
     () => (runner !== null ? undefined : errorsRun(livePlan(pipeline, nodes ?? audioStageNodes, sources ?? {}).errors)),
     [runner, pipeline, nodes, sources],
