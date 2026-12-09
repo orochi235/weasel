@@ -20,7 +20,8 @@ export function registerDrawExports(): () => void {
   };
 }
 
-const baseName = (doc: SavedDoc): string => (doc.filename.trim() || DEFAULT_FILENAME).replace(/\.svg$/i, '');
+const stem = (filename: string): string => filename.trim().replace(/\.svg$/i, '').trim();
+const baseName = (doc: SavedDoc): string => stem(doc.filename) || stem(DEFAULT_FILENAME);
 
 /** Whether `format` reads option `key`: one that lists no options is taken to read them all. */
 const reads = (format: ExportFormat, key: string): boolean => !format.options || (format.options as readonly string[]).includes(key);

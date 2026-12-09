@@ -66,6 +66,13 @@ describe('exportPagesFile', () => {
     expect(opts).not.toHaveProperty('scale');
   });
 
+  it('names a document called only .svg as an untitled one', async () => {
+    const format = fake('many', true);
+    const { scene, pages } = twoPages();
+    await exportPagesFile(scene, format, pages, { ...DOC, filename: '.svg' });
+    expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'untitled.many');
+  });
+
   it('names a file of several pages for the document', async () => {
     const format = fake('many', true);
     const { scene, pages } = twoPages();
