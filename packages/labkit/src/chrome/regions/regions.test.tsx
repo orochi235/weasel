@@ -164,6 +164,38 @@ describe('ViewportRegion', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('leaves the buttons inside a rendered control out of its arrow keys and tab stop', () => {
+    renderWithIcons(
+      <ViewportRegion
+        contributions={[
+          {
+            id: 'zoom-in',
+            region: 'viewport',
+            item: { icon: Glyph, label: 'Zoom in', onActivate: () => {} },
+          },
+          {
+            id: 'pair',
+            region: 'viewport',
+            render: () => (
+              <span>
+                <button type="button">Left</button>
+                <button type="button" tabIndex={-1}>
+                  Right
+                </button>
+              </span>
+            ),
+          },
+        ]}
+        ctx={ctx}
+      />,
+    );
+    const left = screen.getByRole('button', { name: 'Left' });
+    expect(left).not.toHaveAttribute('tabindex');
+    act(() => left.focus());
+    fireEvent.keyDown(left, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(left);
+  });
+
   it('hands onActivate the chrome context', () => {
     const onActivate = vi.fn();
     renderWithIcons(

@@ -5,6 +5,8 @@ import { useRovingTabIndex } from '@weasel-js/ui/roving-tab-index';
 import type { TrialChromeContext, TrialContribution } from '../types';
 import { inLayoutOrder, inRegion } from './groupsOf';
 
+const BUTTON = 'lk-viewport-controls__button';
+
 /** Props for `<ViewportRegion>`. */
 export interface ViewportRegionProps {
   contributions: readonly TrialContribution[];
@@ -17,7 +19,11 @@ export interface ViewportRegionProps {
  * controls sit together; groups marked `end` come last.
  */
 export function ViewportRegion({ contributions, ctx }: ViewportRegionProps) {
-  const { rootRef, onKeyDown } = useRovingTabIndex<HTMLDivElement>({ orientation: 'horizontal' });
+  // Only the region's own buttons rove: a rendered control keeps its own focus order and arrow keys.
+  const { rootRef, onKeyDown } = useRovingTabIndex<HTMLDivElement>({
+    orientation: 'horizontal',
+    itemSelector: `.${BUTTON}`,
+  });
   const mine = inRegion(contributions, 'viewport');
   if (mine.length === 0) return null;
   return (
@@ -42,6 +48,7 @@ export function ViewportRegion({ contributions, ctx }: ViewportRegionProps) {
         return (
           <Button
             key={c.id}
+            className={BUTTON}
             variant="ghost"
             iconOnly
             aria-label={label}
