@@ -197,7 +197,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     'data-shape': compose.fromProp ? 'compose' : resolvedShape,
     'data-variant': variant,
     'data-size': size,
-    'data-break': breakStyle,
+    // What the style resolves to, so the label's hit area follows a break set through `style` too.
+    'data-break': styleOverride?.boxDecorationBreak ?? styleOverride?.WebkitBoxDecorationBreak ?? breakStyle,
     'data-focused': focused ? 'true' : undefined,
     onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(true); own?.onFocus?.(e); onFocus?.(e); },
     onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(false); own?.onBlur?.(e); onBlur?.(e); },

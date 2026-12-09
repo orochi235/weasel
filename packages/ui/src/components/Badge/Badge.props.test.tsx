@@ -124,3 +124,17 @@ describe('Badge with a tooltip and no aria-label', () => {
     warn.mockRestore();
   });
 });
+
+describe('Badge break style', () => {
+  it('marks the break a style override sets, so the label clones its hit area with it', () => {
+    const { container } = render(
+      <>
+        <Badge onClick={() => {}} onRemove={() => {}} style={{ boxDecorationBreak: 'clone' }}>a</Badge>
+        <Badge onClick={() => {}} onRemove={() => {}} breakStyle="clone" style={{ WebkitBoxDecorationBreak: 'slice' }}>b</Badge>
+      </>,
+    );
+    const [a, b] = [...container.querySelectorAll<HTMLElement>('[data-shape]')];
+    expect(a.dataset.break).toBe('clone');
+    expect(b.dataset.break).toBe('slice');
+  });
+});
