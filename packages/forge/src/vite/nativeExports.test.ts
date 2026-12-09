@@ -107,4 +107,16 @@ export const plain = new Proxy({ a: 1 }, {});
 `;
     expect(names(code)).toEqual(['Basic']);
   });
+
+  it('reads a copy by the last source that sets the brand, which a meta sets over a story before it', () => {
+    const code = `
+const basic = story({ render: () => null });
+const other = meta({ title: 'Other' });
+export const Shared = Object.assign({}, story({ render: () => null }), meta({ title: 'Other' }));
+export const Spread = { ...basic, ...other };
+export const Restored = Object.assign({}, other, basic, { label: 'x' });
+export const Copied = { ...other, ...basic };
+`;
+    expect(names(code)).toEqual(['Restored', 'Copied']);
+  });
 });

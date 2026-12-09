@@ -1,7 +1,7 @@
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
 import { getOwn } from './ownKeys.ts';
-import { type Bindings, calleeName, isLiteralValue, stringLiteral, uncast, type Wrappers } from './ast.ts';
+import { type Bindings, calleeName, calleeOf, isLiteralValue, stringLiteral, uncast, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
 
 type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration;
@@ -145,6 +145,18 @@ function objectCallSources(node: t.CallExpression, scope: Scope): readonly t.Nod
   return name !== undefined && PASS_THROUGH.has(name) ? node.arguments.slice(0, 1) : null;
 }
 
+/**
+ * Whether an object copied from `sources` in order, each over those before it, may be a story: the last that may set
+ * forge's brand decides, and a `meta(…)` call sets it to meta's, over any story before it.
+ */
+function copyMayBeStory(sources: readonly t.Node[], scope: Scope, depth: number): boolean {
+  for (const source of [...sources].reverse()) {
+    if (scope.wrappers.get(calleeOf(source, scope.bindings) ?? '') === 'meta') return false;
+    if (mayBeStory(source, scope, depth + 1)) return true;
+  }
+  return false;
+}
+
 /** Whether calling `fn` may hand back a story: an async function hands back a promise, and a generator an iterator. */
 export function mayReturnStory(fn: Fn, outer: Scope, depth = 0): boolean {
   if (fn.async || fn.generator) return false;
@@ -190,7 +202,7 @@ export function mayBeStory(node: t.Node | undefined, scope: Scope, depth = 0): b
     case 'CallExpression': {
       const callee = uncast(node.callee) ?? node.callee;
       const sources = objectCallSources(node, scope);
-      if (sources) return sources.some((arg) => mayBeStory(arg, scope, depth + 1));
+      if (sources) return copyMayBeStory(sources, scope, depth);
       const wrapper = scope.wrappers.get(calleeName(callee) ?? '');
       if (wrapper) return wrapper === 'story';
       if (callee.type === 'MemberExpression') return !isLiteralValue(callee.object, scope.bindings) && !isGlobal(callee.object, scope);
@@ -205,7 +217,7 @@ export function mayBeStory(node: t.Node | undefined, scope: Scope, depth = 0): b
       return mayBeStory(node.left, scope, depth + 1) || mayBeStory(node.right, scope, depth + 1);
     case 'ObjectExpression':
       // A spread carries a story's brand into the copy.
-      return node.properties.some((p) => p.type === 'SpreadElement' && mayBeStory(p.argument, scope, depth + 1));
+      return copyMayBeStory(node.properties.flatMap((p) => (p.type === 'SpreadElement' ? [p.argument] : [])), scope, depth);
     default:
       return !isLiteralValue(node, scope.bindings);
   }
