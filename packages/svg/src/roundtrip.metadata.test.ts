@@ -177,3 +177,12 @@ describe('a namespaced element\'s content order', () => {
     expect(first.documentMeta?.m?.elements?.list[0]?.content).toBeUndefined();
   });
 });
+
+describe('a namespaced element\'s attributes', () => {
+  it('keeps an ordinary attribute whose name starts with xmlns, and leaves the declarations out', () => {
+    const namespaces = { m: 'https://example.com/m' };
+    const first = parseSvg('<svg xmlns="http://www.w3.org/2000/svg">'
+      + '<m:source xmlns:m="https://example.com/m" xmlnsVersion="2"/></svg>', { namespaces });
+    expect(first.documentMeta?.m?.elements?.source[0]?.attrs).toEqual({ xmlnsVersion: '2' });
+  });
+});

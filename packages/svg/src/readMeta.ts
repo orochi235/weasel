@@ -89,6 +89,7 @@ export function collectDocumentMeta(
 }
 
 const XML_NS = 'http://www.w3.org/XML/1998/namespace';
+const XMLNS_NS = 'http://www.w3.org/2000/xmlns/';
 const ELEMENT_NODE = 1;
 const TEXT_NODE = 3;
 const CDATA_NODE = 4;
@@ -105,8 +106,8 @@ function collectNamespacedElement(
     const a = el.attributes[i];
     // For namespaced *elements* we collect every attribute (namespaced or
     // not) under the element — unlike root attrs where we filter by NS.
-    // Treat `xmlns:*` as structural and skip.
-    if (a.name.startsWith('xmlns')) continue;
+    // A namespace declaration is structural and skipped.
+    if (a.namespaceURI === XMLNS_NS) continue;
     // A namespaced attribute keeps its prefix, so `id` and `foo:id` stay apart; one in an undeclared
     // namespace is dropped, as an undeclared child is.
     const prefix = a.namespaceURI == null ? '' : a.namespaceURI === XML_NS ? 'xml' : uriToPrefix.get(a.namespaceURI);
