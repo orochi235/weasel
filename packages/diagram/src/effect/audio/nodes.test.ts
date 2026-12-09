@@ -60,6 +60,11 @@ describe('settings', () => {
     expect(() => audioStageNodes['audio.filter']!.settings({ type: 'sideways' }, {})).toThrow(/not a filter type/);
   });
 
+  it('fails an oscillator stage given partials, which its graph node cannot play', () => {
+    const partials = { partials: [{ ratio: 1 }, { ratio: 2.7 }] };
+    expect(() => audioStageNodes['audio.oscillator']!.settings({ wave: partials }, {})).toThrow(/not partials/);
+  });
+
   it('fails a file stage that has no source audio', () => {
     expect(() => audioStageNodes['audio.file']!.settings({}, {})).toThrow(/no source audio/);
   });

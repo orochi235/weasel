@@ -53,7 +53,7 @@ export { checkFilterType, checkNoiseColor, checkWave } from './patchCheck';
 export type { Timers } from './audioTime';
 export { createAudioGraph } from './graph/createAudioGraph';
 export {
-  createFileSourceNode, createNoiseNode, createOscillatorNode, type FileSourceNodeOptions,
+  checkOscillatorWave, createFileSourceNode, createNoiseNode, createOscillatorNode, type FileSourceNodeOptions,
   type NoiseNodeOptions, type OscillatorNodeOptions, type OscillatorWave,
 } from './graph/sources';
 export {

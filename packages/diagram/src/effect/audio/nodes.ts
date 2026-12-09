@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import {
-  checkFilterType, checkNoiseColor, checkWave,
+  checkFilterType, checkNoiseColor, checkOscillatorWave,
   createCompressorNode, createFileSourceNode, createGainNode, createMixNode, createNoiseNode, createOscillatorNode,
   createPanNode, createDelayNode, createFilterNode, createReverbNode, type GraphNodeDef,
 } from '@weasel-js/audio';
@@ -92,7 +92,7 @@ export const audioStageNodes: AudioStageNodes = {
     levels: [],
     build: (ctx, settings) => createFileSourceNode(ctx, { buffer: settings.buffer as AudioBuffer, loop: true }),
   },
-  'audio.oscillator': node('audio.oscillator', { wave: checkWave }, ['frequency'], createOscillatorNode),
+  'audio.oscillator': node('audio.oscillator', { wave: checkOscillatorWave }, ['frequency'], createOscillatorNode),
   'audio.noise': node('audio.noise', { color: checkNoiseColor }, [], createNoiseNode),
   'audio.gain': node('audio.gain', {}, ['gain'], createGainNode),
   'audio.pan': node('audio.pan', {}, ['pan'], createPanNode),
