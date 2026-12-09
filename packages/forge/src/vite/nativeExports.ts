@@ -1,7 +1,7 @@
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
 import { getOwn } from './ownKeys.ts';
-import { type Bindings, calleeName, calleeOf, isLiteralValue, prop, stringLiteral, uncast, valueOf, type Wrappers } from './ast.ts';
+import { type Bindings, calleeName, calleeOf, isLiteralValue, isTransparent, prop, stringLiteral, uncast, valueOf, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
 
 type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration | t.ObjectMethod;
@@ -216,13 +216,8 @@ export function mayCallStory(node: t.Node | undefined, scope: Scope, depth = 0):
  */
 export function mayBeStory(node: t.Node | undefined, scope: Scope, depth = 0): boolean {
   if (!node || depth > 16) return true;
+  if (isTransparent(node)) return mayBeStory(node.expression, scope, depth + 1);
   switch (node.type) {
-    case 'TSSatisfiesExpression':
-    case 'TSAsExpression':
-    case 'TSTypeAssertion':
-    case 'TSNonNullExpression':
-    case 'ParenthesizedExpression':
-      return mayBeStory(node.expression, scope, depth + 1);
     case 'Identifier':
       if (scope.locals?.has(node.name)) return true;
       if (scope.bindings.has(node.name)) return mayBeStory(scope.bindings.get(node.name), fileScope(scope), depth + 1);

@@ -158,4 +158,14 @@ export const Inner = inner();
 `;
     expect(names(code)).toEqual(['Hoisted', 'Inner']);
   });
+
+  it('reads a value through type arguments as through a cast', () => {
+    const code = `
+const make = <T,>() => story({ render: () => null });
+const label = <T,>() => 'x';
+export const Basic = (make<string>)();
+export const text = (label<string>)();
+`;
+    expect(names(code)).toEqual(['Basic']);
+  });
 });
