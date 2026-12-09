@@ -13,9 +13,17 @@ export default meta;
 
 type Story = StoryObj<typeof Timeline>;
 
+/** A story arg the story can change, set again whenever the control changes the arg itself. */
+function useArg<T>(arg: T): [T, (next: T) => void] {
+  const [held, setHeld] = useState({ arg, value: arg });
+  if (held.arg !== arg) setHeld({ arg, value: arg });
+  return [held.arg === arg ? held.value : arg, (value) => setHeld({ arg, value })];
+}
+
 function Harness({ args, initial }: { args: TimelineProps; initial: Track[] }): ReactElement {
   const [tracks, setTracks] = useState(initial);
   const [playhead, setPlayhead] = useState(args.playhead);
+  const [mode, setMode] = useArg(args.mode);
   return (
     // A fixed-height flex column is load-bearing: <Timeline> shrinks into it
     // and scrolls `.lanes`, where a plain block would let it overflow.
@@ -24,6 +32,8 @@ function Harness({ args, initial }: { args: TimelineProps; initial: Track[] }): 
         {...args}
         tracks={tracks}
         playhead={playhead}
+        mode={mode}
+        onModeChange={setMode}
         onChange={setTracks}
         onSeek={setPlayhead}
         renderKeyEditor={({ key }) => <span>value: {String(key.value)}</span>}
