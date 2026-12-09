@@ -116,6 +116,18 @@ describe('Slider drag teardown', () => {
   });
 });
 
+describe('Slider grab offset', () => {
+  it('moves a thumb pressed off its center by the distance the pointer moves, not to the pointer', () => {
+    const onInput = vi.fn();
+    const { container } = render(<Slider min={0} max={100} thumbs={[{ value: 50 }]} onInput={onInput} />);
+    const thumb = container.querySelector<HTMLElement>('[role="slider"]')!;
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 110, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 112, clientY: 12, pointerId: 1 });
+    expect(onInput.mock.calls.at(-1)![0][0].value).toBeCloseTo(51, 5);
+  });
+});
+
 describe('Slider allowShiftAll', () => {
   it('shift-drag moves all thumbs by the same delta clamped to [min, max]', () => {
     const onInput = vi.fn();

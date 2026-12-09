@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
+import { clamp } from '@weasel-js/geom';
 import { DROP_OFF, type SliderGeometry } from './sliderGeometry';
 import { draggedValue, shiftedValues, type DragSpan } from './thumbDragValues';
 import type { SliderProps, Thumb } from './types';
@@ -81,12 +82,15 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       let previewed = seed !== undefined && !sameThumbValues(seed, start);
       if (previewed) onInput(copy(seed!));
       const bounds = dragSpan;
+      // A thumb pressed off its center keeps that offset, so the drag moves it from where it sits.
+      const grab = seed === undefined ? geometry.measure(down.clientX, down.clientY) : null;
+      const offset = grab ? valueToFraction(start[index]!.value) - grab.g : 0;
 
       const onMove = (ev: PointerEvent) => {
         const m = geometry.measure(ev.clientX, ev.clientY);
         const buffer = dragBufferRef.current;
         if (!m || !buffer) return;
-        const v = draggedValue(buffer, index, valueAt(m.g, m.length, ev.altKey), bounds);
+        const v = draggedValue(buffer, index, valueAt(clamp(m.g + offset, 0, 1), m.length, ev.altKey), bounds);
         buffer[index] = { ...buffer[index], value: v };
         previewed = true;
         onInput(copy(buffer));
@@ -115,7 +119,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
 
       sessionRef.current = openPointerSession(origin, down, { onMove, onEnd, onCancel }, NO_CAPTURE);
     },
-    [thumbs, onInput, onChange, handlers, valueAt, dragSpan, geometry, release],
+    [thumbs, onInput, onChange, handlers, valueAt, valueToFraction, dragSpan, geometry, release],
   );
 
   const beginShiftAllDrag = useCallback(
