@@ -1,7 +1,7 @@
 import type { NodeId } from 'core/scene/types';
 import type { CanDropIntoDep } from 'interactions/actions/layoutDeps';
 import { insertParent } from 'canvas/deps/insertParent';
-import { composeChildFrame, composesFrames, type PoseAdapter } from 'core/scene/composeFrame';
+import { composeChildFrame, composesFrames, frameAtOrAbove, type PoseAdapter } from 'core/scene/composeFrame';
 import { viewPoseAdapter } from 'core/scene/scrollOffsets';
 import { definesFrame } from 'core/scene/effectivePose';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
@@ -34,11 +34,14 @@ export function siteIn(sc: AnyScene, parentId: NodeId | null): InsertSite {
   if (composition === undefined || !composesFrames(composition)) {
     return { parent: parent.id, layer: parent.layer, local: (p) => p };
   }
-  const frame = composeChildFrame(viewPoseAdapter(sc, {
+  const reads = viewPoseAdapter(sc, {
     getPose: (id) => sc.get(id as NodeId)!.pose,
     getParent: (id) => sc.get(id as NodeId)?.parent ?? null,
     definesFrame: (id) => definesFrame(sc.get(id as NodeId) ?? {}),
-  } as PoseAdapter<unknown>), parent.id, composition.compose);
+  } as PoseAdapter<unknown>);
+  const frameId = frameAtOrAbove(reads, parent.id);
+  if (frameId === null) return { parent: parent.id, layer: parent.layer, local: (p) => p };
+  const frame = composeChildFrame(reads, frameId, composition.compose);
   if (composition.decompose(frame, frame) === null) return siteIn(sc, null);
   return { parent: parent.id, layer: parent.layer, local: (p) => composition.decompose(frame, p) ?? p };
 }

@@ -106,14 +106,17 @@ export function composeWorldPose<TPose>(
 }
 
 /** World pose of the frame `id`'s children are expressed in: its own world
- *  pose, through the adapter's `childFrame` when it has one and `id` is a
- *  frame. */
+ *  pose, through the adapter's `childFrame` when it has one, when `id` is a
+ *  frame; for an envelope, that of the nearest frame above it. An envelope
+ *  under no frame holds its children in the root frame, which has no pose:
+ *  ask {@link frameAtOrAbove} first where that can happen. */
 export function composeChildFrame<TPose>(
   adapter: PoseAdapter<TPose>,
   id: string,
   compose: (parent: TPose, child: TPose) => TPose,
 ): TPose {
-  return childFrameAt(adapter, id, composeWorldPose(adapter, id, compose));
+  const frame = frameAtOrAbove(adapter, id) ?? id;
+  return childFrameAt(adapter, frame, composeWorldPose(adapter, frame, compose));
 }
 
 /** The frame `id` gives its children when its own pose folds to `world`. */
