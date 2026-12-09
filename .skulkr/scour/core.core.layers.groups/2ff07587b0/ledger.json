@@ -1,0 +1,182 @@
+{
+ "area": "core.core.layers.groups",
+ "commit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+ "files": [
+  "packages/core/src/core/layers/backgroundFill.ts",
+  "packages/core/src/core/layers/children.ts",
+  "packages/core/src/core/layers/dims.ts",
+  "packages/core/src/core/layers/gateLayer.ts",
+  "packages/core/src/core/layers/layerGroup.ts",
+  "packages/core/src/core/layers/layerVisibility.ts",
+  "packages/core/src/core/layers/redrawSource.ts",
+  "packages/core/src/core/layers/render.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.21841180000000002,
+   "minutes": 0.19266666666666668,
+   "at": "2026-12-04T04:50:29.012Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "gateLayer calls the wrapped layer's deps/hitTest detached from their receiver, so a class-based layer that reads this throws and disappears or fails hit-testing",
+   "where": "packages/core/src/core/layers/gateLayer.ts:27 (gateLayer)",
+   "severity": "low",
+   "scenario": "Wrap a class-based render layer whose deps method reads instance state via this; drawing the wrapper throws in deps, the draw loop catches it and returns no commands, so the layer vanishes while the predicate is true; a hitTest reading instance state fails the same way",
+   "fix": [
+    "packages/core/src/core/layers/gateLayer.ts"
+   ],
+   "size": "line",
+   "cause": "methods extracted from the layer lose their this binding",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Hiding a gated tiled layer without its own deps leaves cached tiles visible while hit testing is disabled",
+   "where": "packages/core/src/core/layers/gateLayer.ts:20",
+   "severity": "medium",
+   "scenario": "the wrapper spreads `...layer`, so `tiles` flows through, but gating happens only in `draw`. `drawTiledLayer` paints from the tile pyramid and calls `draw` only to bake. With no `deps` on the wrapped layer, `visible()` going false never stales anything: the held tiles keep drawing while the gate says hidden. With `deps`, the stale tiles still draw (and drive the draw-through path) until rebaked empty. The gate should short-circuit before the tile path, e.g. drop to `[]` in drawLayers or not forward `tiles` blindly.",
+   "cause": "gate applied to draw only, tiles bypass draw",
+   "size": "function",
+   "confidence": "likely",
+   "fix": [
+    "packages/core/src/core/layers/gateLayer.ts",
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Composed redraw source leaks earlier listeners when a later subscribe throws, and skips later unsubscribes when an earlier one throws",
+   "where": "packages/core/src/core/layers/redrawSource.ts:14",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A screen-space layer with `tiles` reports an error on every frame when a tile host is present, yet draws normally without one",
+   "where": "packages/core/src/core/layers/render.ts:282 (drawTiledLayer)",
+   "severity": "low",
+   "scenario": "a layer with `space: 'screen'` and `tiles` set. With a `TileHost`, `drawTiledLayer` throws and `onLayerError` → `console.error` runs every frame (60/s) while the layer paints nothing; with no host (`tiles` absent), the same layer draws live with no complaint. One setup mistake is answered two ways, and the error path is a per-frame flood rather than a once-only warning (`warnLayersOnce`, used for every other setup mistake here). The same layer should get the same treatment either way, warned once — e.g. drawn live with a single warning.",
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "line",
+   "cause": "setup mistake routed through per-frame error reporting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "core.core.layers",
+ "carried": {
+  "area": "core.core.layers",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1691934,
+    "minutes": 0.17676666666666666,
+    "at": "2026-11-25T21:14:11.645Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.029936,
+    "minutes": 1.5323166666666665,
+    "at": "2026-11-28T15:44:10.457Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.5713892,
+    "minutes": 1.3525333333333334,
+    "at": "2026-11-28T15:45:32.020Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.6341973999999999,
+    "minutes": 1.8932333333333333,
+    "at": "2026-11-28T15:47:25.768Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.5467286,
+    "minutes": 1.52945,
+    "at": "2026-11-28T15:48:57.709Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   }
+  ]
+ },
+ "lines": 721,
+ "firstArea": "core.core.layers_1"
+}
