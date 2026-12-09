@@ -5268,3 +5268,12 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): `openSessionRecords` resolves `undefined`, leaving the session where it was, when a
   newer session in `fallback` fails to move in, so the app opens that newer one from `fallback` rather than the older
   one `storage` still holds. Opening the older one with a warning was the alternative.
+
+## Audit scour fix 439 (2026-12-09): SceneCanvas hooks, presets, props, and providers
+
+- 2026-12-09 (the fixer's call): a partial `actions` entry with no action to merge onto warns once the actions
+  registry has gone 500 ms with no change and the id still unregistered, rather than one microtask after the
+  resolver's effect. A grace tied to the canvas handle's `ready` was the alternative.
+- 2026-12-09 (the fixer's call): a preset whose `build` offers a tool id and whose own `tools` lists a different tool
+  of that id throws, naming the preset and telling it to give the id once. Letting the `build`'s tool win was the
+  alternative.
