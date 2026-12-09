@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import type { PrefLeaf } from '@weasel-js/prefs';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -100,5 +101,32 @@ describe('a control panel row for a list of strings', () => {
     );
     open('Notes');
     expect(document.querySelector('textarea')).not.toBeNull();
+  });
+});
+
+describe('a compound readout row', () => {
+  it('shows its entries in a dialog that takes no edit and writes nothing at Done', () => {
+    const setConfig = vi.fn();
+    const tags = {
+      kind: 'list',
+      name: 'Tags',
+      description: '',
+      default: [],
+      item: { kind: 'string', name: 'Tag', description: '', default: '' },
+      readout: true,
+    } as unknown as PrefLeaf;
+    renderWithIcons(
+      <ControlPanel
+        schema={resolveConfigSchema(f.prefs({ name: 'Tags', members: { tags } }), [])}
+        config={{ tags: ['red'] }}
+        setConfig={setConfig}
+      />,
+    );
+    open('Tags');
+    const entry = screen.getByDisplayValue('red');
+    expect(entry).toHaveAttribute('readonly');
+    fireEvent.change(entry, { target: { value: 'blue' } });
+    done();
+    expect(setConfig).not.toHaveBeenCalled();
   });
 });

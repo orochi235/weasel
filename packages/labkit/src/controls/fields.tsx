@@ -79,6 +79,10 @@ export function leafValueAt(config: unknown, path: string, leaf: PrefLeaf): unkn
   return fieldValue(leaf, configValueAt(config, path));
 }
 
+/** Whether `leaf` is a readout: drawn showing its value, and writing none, from a row, a dialog, or a matrix cell. */
+export const isReadoutLeaf = (leaf: PrefLeaf): boolean =>
+  (leaf as { readout?: boolean }).readout === true;
+
 /** What {@link labField} draws a leaf from. */
 export interface LabFieldInput {
   /** What the control is handed: {@link fieldValue}. */

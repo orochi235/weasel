@@ -10,8 +10,8 @@ import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import { isRowEnabled } from '../config/visible';
 import { clearable } from './MatrixCell';
+import { isReadoutLeaf } from './fields';
 import { MatrixEditor, type OpenCell } from './MatrixEditor';
-import { isReadoutCell } from './matrixTarget';
 
 /** What {@link MatrixPopover} draws from. */
 interface MatrixPopoverProps {
@@ -63,7 +63,7 @@ function MatrixDialog({
   const disabled = !isRowEnabled(schema, open.path, config, over);
   // Clear and Inherit write the cell, so a read-only cell, or a scope holding the matrix, refuses them too.
   const locked =
-    useControlAccess({ disabled, readOnly: isReadoutCell(open.cell.leaf) }).state !== 'enabled';
+    useControlAccess({ disabled, readOnly: isReadoutLeaf(open.cell.leaf) }).state !== 'enabled';
   return (
     <RACDialog
       className="lk-control-matrix__editor"

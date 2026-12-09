@@ -1,4 +1,5 @@
 import type { PrefGroup, PrefLeaf, PrefList, PrefSection } from '@weasel-js/prefs';
+import { ReadOnly } from '@weasel-js/ui/components/Disabled';
 import {
   entriesDisabled,
   entryDisabledAt,
@@ -12,7 +13,7 @@ import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { aliasTargetsOf, conditionedLeaf } from '../config/visible';
 import { DraftDialogRow, type DraftDialogRowProps } from './DraftDialogRow';
 import { useFieldChoices } from './fieldChoices';
-import { extra } from './fields';
+import { extra, isReadoutLeaf } from './fields';
 
 /** What a compound leaf's dialog holds: the leaf's control, with the conditions inside it applied. */
 function CompoundControl({
@@ -109,16 +110,20 @@ export function CompoundRow({
   value: unknown;
   setValue: (value: unknown) => void;
 }) {
+  // A readout's dialog shows its value: every control in it is read-only, and Done writes nothing.
+  const readOnly = isReadoutLeaf(control.leaf);
   return (
-    <DraftDialogRow {...dialog} value={value} setValue={setValue}>
+    <DraftDialogRow {...dialog} value={value} setValue={setValue} readOnly={readOnly}>
       {(draft, setDraft) => (
-        <CompoundControl
-          {...control}
-          // A condition inside the leaf reads the value being edited, not the one stored.
-          config={withConfigValueAt(control.config, control.path, draft)}
-          value={draft}
-          onChange={setDraft}
-        />
+        <ReadOnly when={readOnly}>
+          <CompoundControl
+            {...control}
+            // A condition inside the leaf reads the value being edited, not the one stored.
+            config={withConfigValueAt(control.config, control.path, draft)}
+            value={draft}
+            onChange={setDraft}
+          />
+        </ReadOnly>
       )}
     </DraftDialogRow>
   );

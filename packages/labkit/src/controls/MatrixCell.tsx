@@ -15,9 +15,8 @@ import {
 } from 'react';
 import { AUTO } from '../config/auto';
 import { useFieldChoices } from './fieldChoices';
-import { fieldValue } from './fields';
+import { fieldValue, isReadoutLeaf } from './fields';
 import { numberText, summarizeLeaf } from './inDialog';
-import { isReadoutCell } from './matrixTarget';
 
 /** A color leaf whose default is empty: unset is a value of its own, not black. */
 export const clearable = (leaf: PrefLeaf): boolean => leaf.kind === 'color' && leaf.default === '';
@@ -38,7 +37,7 @@ function useCellHold(
   const access = useControlAccess({
     disabled,
     disabledReason: leaf.disabledReason,
-    readOnly: isReadoutCell(leaf),
+    readOnly: isReadoutLeaf(leaf),
   });
   const held = access.state === 'disabled';
   return {

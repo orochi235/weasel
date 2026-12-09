@@ -7,6 +7,8 @@ export interface DraftDialogRowProps
   extends Omit<DialogRowProps, 'children' | 'onOpen' | 'onDone' | 'onCancel'> {
   value: unknown;
   setValue: (value: unknown) => void;
+  /** The body shows the value and writes none, as a disabled row's: Done writes nothing. */
+  readOnly?: boolean;
   /** Turns the draft into the value Done writes. Runs once at Done, and only on a draft that was edited. */
   commit?: (draft: unknown) => unknown;
   /** The dialog's body, editing `value` as a draft; `update` folds into the latest draft. */
@@ -25,9 +27,17 @@ const lateWrite = (label: ReactNode): string =>
  * A dialog row whose body edits a draft: Done writes it, once, and Cancel or
  * Escape drops it. So an edit made in the dialog is one undo step, and the
  * states a body passes through on the way are never written. A disabled row
- * takes no edit and writes nothing at Done.
+ * takes no edit and writes nothing at Done, and neither does a read-only one.
  */
-export function DraftDialogRow({ value, setValue, commit, children, ...row }: DraftDialogRowProps) {
+export function DraftDialogRow({
+  value,
+  setValue,
+  readOnly = false,
+  commit,
+  children,
+  ...row
+}: DraftDialogRowProps) {
+  const held = row.disabled === true || readOnly;
   const [draft, setDraft] = useState<{ value: unknown } | null>(null);
   // Which opening is live, 0 while closed: a body's write lands only in the draft of the opening that drew it.
   const live = useRef(0);
@@ -37,12 +47,12 @@ export function DraftDialogRow({ value, setValue, commit, children, ...row }: Dr
     setDraft(null);
   };
   // A body may write after an await: it reads the row as it is then, not as the render that drew it.
-  const now = useLatest({ value, disabled: row.disabled });
+  const now = useLatest({ value, held });
   const writer =
     (opening: number) =>
     (fn: (prev: unknown) => unknown): void => {
       if (opening !== 0 && live.current === opening) {
-        if (!now.current.disabled)
+        if (!now.current.held)
           setDraft((prev) => ({ value: fn(prev === null ? now.current.value : prev.value) }));
       } else if (isDev()) console.warn(lateWrite(row.label));
     };
@@ -55,7 +65,7 @@ export function DraftDialogRow({ value, setValue, commit, children, ...row }: Dr
         setDraft(null);
       }}
       onDone={() => {
-        if (draft !== null && !row.disabled) setValue(commit ? commit(draft.value) : draft.value);
+        if (draft !== null && !held) setValue(commit ? commit(draft.value) : draft.value);
         closed();
       }}
       onCancel={closed}
