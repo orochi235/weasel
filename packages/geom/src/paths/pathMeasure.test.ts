@@ -82,6 +82,13 @@ describe('measurePath at a coarse flattening tolerance', () => {
     expect(Math.hypot(half.x, half.y)).toBeGreaterThan(1);
   });
 
+  it('finds a point lying on the curve at no distance', () => {
+    const m = measurePath(pathFromD('M0 0 Q0 20 10 0'), { flattenTolerance: 100 })!;
+    const hit = m.nearest({ x: 2.5, y: 10 });
+    expect(hit.distance).toBeLessThan(1e-6);
+    expect(hit.point.x).toBeCloseTo(2.5, 6);
+    expect(hit.point.y).toBeCloseTo(10, 6);
+  });
 });
 
 describe('measurePath at a pen lift', () => {

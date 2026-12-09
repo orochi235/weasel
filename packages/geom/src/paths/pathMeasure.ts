@@ -152,21 +152,37 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
     },
     nearest(q) {
       const p = { x: q.x - ox, y: q.y - oy };
-      let best = segments[0]!;
+      let bestIndex = 0;
       let bestU = 0;
       let bestDist = Infinity;
-      for (const seg of segments) {
+      segments.forEach((seg, i) => {
         const u = Math.min(Math.max(((p.x - seg.ax) * seg.tx + (p.y - seg.ay) * seg.ty) / seg.len, 0), 1);
         const d = Math.hypot(p.x - lerp(seg.ax, seg.bx, u), p.y - lerp(seg.ay, seg.by, u));
         if (d < bestDist) {
-          best = seg;
+          bestIndex = i;
           bestU = u;
           bestDist = d;
         }
+      });
+      const chord = segments[bestIndex]!;
+      let holder = chord;
+      let s = chord.start + chord.arc * bestU;
+      let point = pointAt(chord, s);
+      let distance = Math.hypot(q.x - point.x, q.y - point.y);
+      // The chord's fraction is not the curve's: refine on the exact curve over its arc and its neighbors'.
+      for (let k = bestIndex - 1; k <= bestIndex + 1; k++) {
+        const seg = segments[k];
+        if (!seg || seg.run !== chord.run) continue;
+        if (seg.curve === undefined) seg.curve = segmentArc(table, seg.run, seg.seg);
+        // A straight chord is its own curve, and the projection onto it already exact.
+        if (seg.curve === null) continue;
+        const hit = nearestOnArc(seg, q, pointAt);
+        if (hit.distance < distance) {
+          ({ s, point, distance } = hit);
+          holder = seg;
+        }
       }
-      const s = best.start + best.arc * bestU;
-      const point = pointAt(best, s);
-      return { s, distance: Math.hypot(q.x - point.x, q.y - point.y), point, tangent: { x: best.tx, y: best.ty } };
+      return { s, distance, point, tangent: { x: holder.tx, y: holder.ty } };
     },
   };
 }
@@ -197,6 +213,36 @@ function chordsOf(
     smoothVertexHeadings(segments, startIndex, pl.closed, cornerTolerance, cornerAt);
   });
   return origin === undefined ? null : { segments, corners, origin, closed: contours === 1 && lastClosed };
+}
+
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+
+/** The station on `seg`'s arc nearest `q`, by golden-section search on arc length. */
+function nearestOnArc(
+  seg: Segment, q: Point, pointAt: (seg: Segment, s: number) => Point,
+): { s: number; point: Point; distance: number } {
+  const dist = (s: number) => {
+    const pt = pointAt(seg, s);
+    return Math.hypot(q.x - pt.x, q.y - pt.y);
+  };
+  let a = seg.start;
+  let b = seg.start + seg.arc;
+  let c = b - GOLDEN * (b - a);
+  let d = a + GOLDEN * (b - a);
+  let fc = dist(c);
+  let fd = dist(d);
+  for (let i = 0; i < 40; i++) {
+    if (fc <= fd) {
+      b = d; d = c; fd = fc;
+      c = b - GOLDEN * (b - a); fc = dist(c);
+    } else {
+      a = c; c = d; fc = fd;
+      d = a + GOLDEN * (b - a); fd = dist(d);
+    }
+  }
+  const s = (a + b) / 2;
+  const point = pointAt(seg, s);
+  return { s, point, distance: Math.hypot(q.x - point.x, q.y - point.y) };
 }
 
 /**
