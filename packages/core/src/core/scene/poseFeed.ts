@@ -11,7 +11,8 @@ export interface FeedNode<TData, TLayer extends string, TPose> {
 }
 
 /** What changed since the last `read()`. A node whose effective pose moved, by
- *  value or reference, or whose data or layer reference moved is `changed`; `reset` means every node is in `added`. */
+ *  value or reference, whose data or layer reference moved, or that was replaced
+ *  under its id is `changed`; `reset` means every node is in `added`. */
 export interface FeedDelta<TData, TLayer extends string, TPose> {
   added: readonly FeedNode<TData, TLayer, TPose>[];
   removed: readonly NodeId[];
@@ -32,6 +33,8 @@ const EMPTY = Object.freeze([]) as readonly never[];
 /** What a renderer cares about in a node, as last reported. The node object is
  *  mutated in place, so it is these — not the node — that move. */
 interface Snapshot<TData, TLayer extends string, TPose> {
+  /** The node object itself: one removed and added again under its id, with another kind, is a new one. */
+  node: Node<TData, TLayer, TPose>;
   pose: TPose;
   /** `pose` by value: an override mutates its pose in place and keeps the reference. */
   poseValue: TPose;
@@ -40,7 +43,7 @@ interface Snapshot<TData, TLayer extends string, TPose> {
 }
 
 function snapshotOf<TData, TLayer extends string, TPose>(node: Node<TData, TLayer, TPose>, pose: TPose): Snapshot<TData, TLayer, TPose> {
-  return { pose, poseValue: snapshotPose(pose), data: node.data, layer: node.layer };
+  return { node, pose, poseValue: snapshotPose(pose), data: node.data, layer: node.layer };
 }
 
 function moved<TData, TLayer extends string, TPose>(
@@ -48,7 +51,8 @@ function moved<TData, TLayer extends string, TPose>(
   node: Node<TData, TLayer, TPose>,
   pose: TPose,
 ): boolean {
-  return before.pose !== pose || !samePoseValue(before.poseValue, pose) || before.data !== node.data || before.layer !== node.layer;
+  return before.node !== node || before.pose !== pose || !samePoseValue(before.poseValue, pose)
+    || before.data !== node.data || before.layer !== node.layer;
 }
 
 /** A {@link PoseFeed} over `scene`, reporting effective poses (committed pose

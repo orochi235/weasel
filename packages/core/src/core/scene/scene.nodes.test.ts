@@ -46,6 +46,16 @@ describe('add / remove / move', () => {
     expect(s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'new' } })).toBe('g3');
   });
 
+  it('mints past a run of taken ids longer than a thousand, as a large reloaded document holds', () => {
+    let n = 0;
+    const s = createScene<Data, Layer>({
+      systemLayers: [{ id: 'background' }, { id: 'structures' }, { id: 'plantings' }],
+      generateId: () => asNodeId(`g${n++}`),
+    });
+    for (let i = 0; i < 1500; i++) s.add({ id: asNodeId(`g${i}`), kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'old' } });
+    expect(s.mintId()).toBe('g1500');
+  });
+
   it('gives up on a generator that mints only taken ids', () => {
     const s = createScene<Data, Layer>({
       systemLayers: [{ id: 'background' }, { id: 'structures' }, { id: 'plantings' }],

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION } from './composeFrame';
-import { createScene, loadScene } from './scene';
-import type { NodeId } from './types';
+import { UNION_OF_CHILDREN } from './kitRegistry';
+import { createScene, loadScene, type LoadSceneOptions } from './scene';
+import type { NodeId, RectPose } from './types';
 
 /** A pose the rigid default cannot fold: a 3D one, as kernel3d's `Pose3` is. */
 type Solid = { position: { x: number; y: number; z: number }; rotation: number[]; scale: { x: number; y: number; z: number } };
@@ -63,5 +64,36 @@ describe('loadScene without a composition', () => {
       ],
     }).toJSON();
     expect(loadScene(json).get('c' as NodeId)!.pose).toEqual({ x: 1, y: 1, width: 2, height: 2 });
+  });
+  it('loads non-rect poses held by an envelope group, whose frame no fold reads', () => {
+    const dot = (cx: number) => ({ cx, cy: 0, r: 1 });
+    const json = {
+      version: 3,
+      systemLayers: [{ id: 'a' }],
+      nodes: [
+        { id: 'g', kind: 'group', layer: 'a', parent: null, children: ['c', 'd'], pose: dot(0), data: {},
+          dependsOn: 'children', derivePoseKey: UNION_OF_CHILDREN },
+        { id: 'c', kind: 'mark', layer: 'a', parent: 'g', pose: dot(1), data: {} },
+        { id: 'd', kind: 'mark', layer: 'a', parent: 'g', pose: dot(2), data: {} },
+      ],
+    };
+    expect(loadScene(json as never).get('c' as NodeId)!.pose).toEqual(dot(1));
+  });
+});
+
+describe('loadState', () => {
+  it('localizes an old save under the scene\'s composition, whatever composition its options carry', () => {
+    const json = {
+      version: 2,
+      systemLayers: [{ id: 'a' }],
+      nodes: [
+        { id: 'g', kind: 'group', layer: 'a', parent: null, children: ['c'], pose: { x: 10, y: 10, width: 50, height: 50 }, data: {} },
+        { id: 'c', kind: 'mark', layer: 'a', parent: 'g', pose: { x: 11, y: 11, width: 2, height: 2 }, data: {} },
+      ],
+    };
+    const shared: LoadSceneOptions<object, 'a', RectPose> = { composition: IDENTITY_POSE_COMPOSITION };
+    const rect = createScene<object, 'a'>({ systemLayers: [{ id: 'a' }] });
+    rect.loadState(json as never, shared);
+    expect(rect.get('c' as NodeId)!.pose).toEqual({ x: 1, y: 1, width: 2, height: 2 });
   });
 });
