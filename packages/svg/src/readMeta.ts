@@ -116,16 +116,18 @@ function collectNamespacedElement(
   }
 
   let hasChildElements = false;
+  let hadElement = false;
   const pieces: NamespacedContent[] = [];
   for (let node = el.firstChild; node; node = node.nextSibling) {
     if (node.nodeType === TEXT_NODE || node.nodeType === CDATA_NODE) {
       pieces.push({ text: node.nodeValue ?? '' });
       continue;
     }
+    if (node.nodeType !== ELEMENT_NODE) continue;
+    hadElement = true;
     const c = node as Element;
-    if (node.nodeType !== ELEMENT_NODE || !c.namespaceURI) continue;
-    const prefix = uriToPrefix.get(c.namespaceURI);
-    if (!prefix) continue;  // child in undeclared NS: drop
+    const prefix = c.namespaceURI ? uriToPrefix.get(c.namespaceURI) : undefined;
+    if (!prefix) continue;  // child in undeclared NS: drop, its text with it
     hasChildElements = true;
     if (depth >= NESTING_LIMIT) {
       onWarn(`metadata nests more than ${NESTING_LIMIT} deep; what is deeper is dropped`);
@@ -136,8 +138,10 @@ function collectNamespacedElement(
     pieces.push(pushChild((result.children ??= {}), key, collectNamespacedElement(c, uriToPrefix, onWarn, depth + 1)));
   }
 
-  if (!hasChildElements && el.textContent != null && el.textContent.trim() !== '') {
-    result.text = el.textContent;
+  if (!hasChildElements) {
+    const text = pieces.map((p) => ('text' in p ? p.text : '')).join('');
+    // Whitespace alone is the element's text, unless it only laid out children that were dropped.
+    if (hadElement ? text.trim() !== '' : text !== '') result.text = text;
   }
   const content = orderedContent(pieces);
   if (content) result.content = content;
