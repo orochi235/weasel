@@ -95,16 +95,18 @@ export function pageAt(
 }
 
 /** How much of `b` lies on `page`: the overlap's area, then its width plus height, which ranks a box of no
- *  area (a straight line) by the length of it on the page. `null` when they do not touch. */
+ *  area (a straight line) by the length of it on the page. `null` when they do not overlap: a box only touching
+ *  the page counts only along an axis where the box itself has no extent, as a point or a line on an edge does. */
 function overlap(page: PlacedPage, b: Bounds): readonly [area: number, span: number] | null {
   const w = Math.min(page.x + page.width, b.x + b.width) - Math.max(page.x, b.x);
   const h = Math.min(page.y + page.height, b.y + b.height) - Math.max(page.y, b.y);
-  return w < 0 || h < 0 ? null : [w * h, w + h];
+  if (w < 0 || h < 0 || (w === 0 && b.width > 0) || (h === 0 && b.height > 0)) return null;
+  return [w * h, w + h];
 }
 
 /**
  * The page a world-space box belongs to: the one it overlaps most, the earlier
- * of two it overlaps equally, and `null` when it touches none. A box of no
+ * of two it overlaps equally, and `null` when it overlaps none. A box of no
  * area, such as a straight line's, overlaps most the page holding most of its
  * length. This is the rule that says which page an object is on.
  */
