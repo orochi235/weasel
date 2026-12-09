@@ -38,6 +38,11 @@ describe('regionAround', () => {
     // pinned to the pane's far corner
     expect(regionAround(pane, { x: 370, y: 355 }, 1, 40, 20)).toMatchObject({ x: 760, y: 360 });
   });
+
+  it('cuts a region larger than the target down to it', () => {
+    const tile = { x: 100, y: 0, width: 20, height: 600 };
+    expect(regionAround(tile, { x: 10, y: 50 }, 1, 32, 32)).toEqual({ x: 100, y: 34, width: 20, height: 32 });
+  });
 });
 
 describe('readGl', () => {
