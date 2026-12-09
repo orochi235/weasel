@@ -70,6 +70,20 @@ describe('createPoseFeed', () => {
     expect(delta.changed).toEqual([]);
   });
 
+  it('reports a node replaced under its id by one of another kind as changed, even with the same pose and data', () => {
+    const { scene, id } = makeScene();
+    const feed = createPoseFeed(scene);
+    feed.read();
+
+    const { pose, data, layer } = scene.get(id)!;
+    scene.batch('Replace', () => {
+      scene.remove(id);
+      scene.add({ id, kind: 'group', layer, pose, data });
+    });
+
+    expect(feed.read().changed.map((n) => n.node.kind)).toEqual(['group']);
+  });
+
   it('reports an undo the same way as the edit it reverses', () => {
     const { scene, id } = makeScene();
     const feed = createPoseFeed(scene);
