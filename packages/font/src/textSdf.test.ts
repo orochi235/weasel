@@ -108,10 +108,19 @@ describe('glyph coverage — area taps', () => {
     // Inter's baked atlas: 512 texels wide, range 4, so 128 field units a unit
     // of u; 32 texels an em, so 1/16 of u is an em.
     const field = [128, 128] as const;
-    const pxPerUv = (pxPerEm: number) => pxPerEm * 16;
-    expect(glyphNeedsArea(field, pxPerUv(12), pxPerUv(12))).toBe(true);
-    expect(glyphNeedsArea(field, pxPerUv(40), pxPerUv(40))).toBe(true);
-    expect(glyphNeedsArea(field, pxPerUv(48), pxPerUv(48))).toBe(false);
+    const pxPerUv = (pxPerEm: number) => [pxPerEm * 16, 0, 0, pxPerEm * 16] as const;
+    expect(glyphNeedsArea(field, pxPerUv(12))).toBe(true);
+    expect(glyphNeedsArea(field, pxPerUv(40))).toBe(true);
+    expect(glyphNeedsArea(field, pxPerUv(48))).toBe(false);
+  });
+
+  it('reads a sheared glyph by the inverse derivatives the shader takes, not its axes\' lengths', () => {
+    // Two equally long axes at 45 degrees, each 0.17 field units a pixel along
+    // itself: dFdx and dFdy of uv give the shader about 0.232, past the taps' start.
+    const field = [1, 1] as const;
+    const len = 1 / 0.17, diag = len * Math.SQRT1_2;
+    expect(glyphNeedsArea(field, [len, 0, diag, diag])).toBe(true);
+    expect(glyphNeedsArea(field, [len, 0, 0, len])).toBe(false);
   });
 
   it('puts 16px text and smaller at DPR 1 wholly in area coverage, on either atlas', () => {

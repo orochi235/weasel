@@ -75,17 +75,20 @@ void main() {
   vec4 t = a_uvRect;${area ? `
   vec2 size = r.zw - r.xy;
   vec2 uvSize = t.zw - t.xy;
-  float pxPerU = length(u_model[0].xy) * u_devicePx * size.x / abs(uvSize.x);
-  float pxPerV = length(u_model[1].xy) * u_devicePx * size.y / abs(uvSize.y);
   vec2 field = u_fieldScale[v_texSlot];
   v_cell = vec2(0.0);
-  if (0.5 * (field.x / pxPerU + field.y / pxPerV) > ${NEEDS_AREA}) {
-    // The quad's top and left edges on screen: the transform's linear part of the turned edges.
-    mat2 lr = mat2(u_model[0].xy, u_model[1].xy) * mat2(a_pen.z, a_pen.w, -a_pen.w, a_pen.z);
-    vec2 top = lr * vec2(size.x, 0.0);
-    vec2 side = lr * vec2(-size.y * a_glyph.z, size.y);
-    float span = abs(top.x * side.y - top.y * side.x);
-    if (span > 0.0) {
+  // The quad's top and left edges on screen: the transform's linear part of the turned edges.
+  mat2 lr = mat2(u_model[0].xy, u_model[1].xy) * mat2(a_pen.z, a_pen.w, -a_pen.w, a_pen.z);
+  vec2 top = lr * vec2(size.x, 0.0);
+  vec2 side = lr * vec2(-size.y * a_glyph.z, size.y);
+  float span = abs(top.x * side.y - top.y * side.x);
+  if (span > 0.0) {
+    // glyphNeedsArea: the field per pixel the fragment stage reads from dFdx(uv) and dFdy(uv).
+    vec2 pu = u_devicePx * top / uvSize.x;
+    vec2 pv = u_devicePx * side / uvSize.y;
+    float fieldPerPx = 0.5 * (length(vec2(pv.y * field.x, pu.y * field.y)) + length(vec2(pv.x * field.x, pu.x * field.y)))
+      / abs(pu.x * pv.y - pu.y * pv.x);
+    if (fieldPerPx > ${NEEDS_AREA}) {
       float grow = ${GLYPH_AREA_MARGIN.toFixed(1)} / u_devicePx;
       vec2 g = grow * size * vec2(length(side), length(top)) / span;
       r += vec4(-g, g);
