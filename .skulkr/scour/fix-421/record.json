@@ -1,0 +1,249 @@
+{
+ "run": 421,
+ "area": "ui.components.SwatchStrip",
+ "commit": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T04:14:05.536Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/lab/swatchArcConfig.ts",
+      "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/paint/src/color.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/paint/src/color.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/lab/useRingReading.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/palettes.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "packages/ui/src/components/SwatchStrip/SwatchStrip.stories.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed dc3e2a5d79 (guided)",
+     "sha": "dc3e2a5d79"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d864087888 (guided)",
+     "sha": "d864087888"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed d864087888 (guided)",
+     "sha": "d864087888"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 070b786d08 (guided)",
+     "sha": "070b786d08"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 0c6ce2cd46 (guided)",
+     "sha": "0c6ce2cd46"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 156ed981dc (guided)",
+     "sha": "156ed981dc"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed a70deddc0c (guided)",
+     "sha": "a70deddc0c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed cb2d26ad50 (guided)",
+     "sha": "cb2d26ad50"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed a70deddc0c (guided)",
+     "sha": "a70deddc0c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c1bf0be4cf (guided)",
+     "sha": "c1bf0be4cf"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed c1bf0be4cf (guided)",
+     "sha": "c1bf0be4cf"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed a70deddc0c (guided)",
+     "sha": "a70deddc0c"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 4711fb0d2d (guided)",
+     "sha": "4711fb0d2d"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 3ea0d86be4 (guided)",
+     "sha": "3ea0d86be4"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour421-ui.components.SwatchStrip-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1174,
+     "total": 1174
+    },
+    "gui": true,
+    "tip": "6a8db297ac56fdb0a21cb39534856b2baaa0029f"
+   },
+   "repairs": 0,
+   "costUsd": 3.5546159999999998,
+   "minutes": 15.768383333333333,
+   "guided": true
+  }
+ ]
+}

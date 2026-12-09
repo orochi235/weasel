@@ -1,0 +1,452 @@
+{
+ "area": "ui.components.SwatchStrip",
+ "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "files": [
+  "packages/ui/src/components/SwatchStrip/SwatchStrip.module.css",
+  "packages/ui/src/components/SwatchStrip/SwatchStrip.stories.tsx",
+  "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx",
+  "packages/ui/src/components/SwatchStrip/index.ts",
+  "packages/ui/src/components/SwatchStrip/lab/SwatchArc.stories.module.css",
+  "packages/ui/src/components/SwatchStrip/lab/SwatchArc.stories.tsx",
+  "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx",
+  "packages/ui/src/components/SwatchStrip/lab/swatchArcConfig.ts",
+  "packages/ui/src/components/SwatchStrip/lab/useRingReading.ts",
+  "packages/ui/src/components/SwatchStrip/palettes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0087248,
+   "minutes": 0.15408333333333332,
+   "at": "2026-12-05T18:21:00.653Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.19492879999999999,
+   "minutes": 1.4303166666666667,
+   "at": "2026-12-05T18:22:28.138Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.18760559999999998,
+   "minutes": 1.5208166666666667,
+   "at": "2026-12-05T18:24:01.516Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.235606,
+   "minutes": 1.9231166666666666,
+   "at": "2026-12-05T18:25:57.307Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.23633400000000002,
+   "minutes": 1.62035,
+   "at": "2026-12-05T18:27:34.938Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.19695959999999998,
+   "minutes": 1.1349166666666666,
+   "at": "2026-12-05T18:28:43.400Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The strip silently switches back to a previously unavailable palette when it returns, replacing the fallback swatches the user is browsing.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:99",
+   "severity": "low",
+   "scenario": "The selected palette becomes unavailable and the strip displays a fallback. An update restores the original palette while the user is browsing the fallback, and the strip switches back.",
+   "cause": "The uncontrolled palette ID persists when the display switches to a fallback.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The default story reloads with three recent colors",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.stories.tsx:46 (Default)",
+   "severity": "low",
+   "scenario": "Reload the story after applying a swatch. The store loses that interaction and restores the three seeded colors from StripWithField, whereas the story says the recent row starts empty.",
+   "size": "line",
+   "cause": "story description ignores seeded colors",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Nearly opaque recents lose their opacity in the accessible label",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:60 (describeColor)",
+   "severity": "low",
+   "scenario": "A recent color with value `#ee6c4dfe` has alpha 254/255. The label is just `#ee6c4d`, identical to the fully opaque swatch, although the helper promises opacity for non-opaque colors.",
+   "size": "line",
+   "cause": "rounded opacity used to detect full opacity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Switching palettes on an arc removes the focused picker",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:137 (SwatchStrip)",
+   "severity": "medium",
+   "scenario": "In OnAnArc with Palettes set to Both, focus the palette trigger and switch from Basic to Standard with the keyboard. The ring group's key changes and React unmounts the trigger along with the swatches. Focus cannot stay on the trigger or return to its original DOM node after the popup closes, breaking continued keyboard use from the picker.",
+   "size": "function",
+   "cause": "selected palette id keys the picker ancestor",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Distinct CSS colors can mark the wrong swatch current",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:66 (colorKey)",
+   "severity": "low",
+   "scenario": "Put `#ff0000` before `rgb(255 0 0 / 99.9%)` in a palette and pass the latter as the current value. The strip marks the opaque swatch because both keys round to `#ff0000ff` and currentIn takes the first match. The exact current color is present and should be marked.",
+   "size": "function",
+   "cause": "color equality quantizes channels to eight bits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The arc lab shows a zero radius for a ring with no swatches to measure",
+   "where": "packages/ui/src/components/SwatchStrip/lab/useRingReading.ts:39 (readRings)",
+   "severity": "low",
+   "scenario": "Set Recent colors to 0 with the default arc. The Recent heading and empty message still occupy the outer ring at radius 244 px. Its readout displays a radius of 0 px because there are no swatch centers. The radius should be unavailable or measured from a ring item that exists.",
+   "fix": [
+    "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx"
+   ],
+   "size": "function",
+   "cause": "empty sample mean presented as a measurement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The arc story promises arrow navigation across a boundary the strip cannot cross",
+   "where": "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx:59 (SwatchArcView)",
+   "severity": "low",
+   "scenario": "On the default top arc, focus a central recent swatch and press Down toward the adjacent palette ring. Arrow navigation only looks up swatches inside the focused swatch's group, so it cannot take the step into the palette. The story promises movement across to the next ring without stating the group boundary.",
+   "size": "line",
+   "cause": "story omits group-local navigation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A blank value can mark an unrelated blank swatch current",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:71 (same)",
+   "severity": "low",
+   "scenario": "A caller with a blank color field passes `value=\"\"` and supplies a palette with a whitespace-valued swatch from editable palette data. Both strings normalize to the missing-key sentinel, so the whitespace swatch is marked current. An unresolved color should leave the strip without a current swatch.",
+   "size": "line",
+   "cause": "missing keys compared as equal",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Equivalent spellings of currentColor fail to match",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:66 (colorKey)",
+   "severity": "low",
+   "scenario": "A custom palette uses `currentColor` and the caller passes the equivalent CSS keyword `currentcolor` as the value. The CSS keyword is case-insensitive, but the paint parser falls back to a case-sensitive string comparison and the swatch receives no current mark.",
+   "size": "function",
+   "cause": "verbatim fallback for an unparsed CSS keyword",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "packages/paint/src/color.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Arc readouts label the full spread as a plus-or-minus distance",
+   "where": "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx:15 (ringRows)",
+   "severity": "low",
+   "scenario": "If adjacent steps measure 20 and 22 px, the row displays 21 ±2 px. The measured steps are 1 px either side of the mean. The readout should name the 2 px spread explicitly or show the actual deviation from the mean. The radius field has the same issue.",
+   "size": "line",
+   "cause": "range formatted as deviation from the mean",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Standard’s Green and Orange swatches apply CSS colors that differ from the colors their names identify.",
+   "where": "packages/ui/src/components/SwatchStrip/palettes.ts:27 (STANDARD_PALETTE)",
+   "severity": "low",
+   "scenario": "Pass `value=\"green\"` or `value=\"orange\"` to a default strip. Standard offers the corresponding labels but marks neither, and selecting those swatches applies `#00ff00ff` and `#ff8800ff`. The named colors described for Standard are `#008000ff` and `#ffa500ff`, the values used under those labels in Basic.",
+   "size": "line",
+   "cause": "named labels attached to different RGB values",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Ring readouts omit partly visible swatches.",
+   "where": "packages/ui/src/components/SwatchStrip/lab/useRingReading.ts:36 (readRings)",
+   "severity": "low",
+   "scenario": "Scroll an overflowing palette ring until an end swatch is partly visible. The run fades that swatch and leaves it interactive, but the readout already drops it from the count and geometry. The readout should exclude it once the swatch has scrolled entirely off the ring.",
+   "size": "line",
+   "cause": "the filter drops both partial and fully past items",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The arc lab allows radii that let the palette cover the recent ring’s hit targets.",
+   "where": "packages/ui/src/components/SwatchStrip/lab/SwatchArc.stories.tsx:20 (OnAnArc)",
+   "severity": "medium",
+   "scenario": "Set Box to 200 px and Inset to 80 px with the default swatches and sweep. The outer radius is 20 px, less than the 24 px pitch, so the Basic ring falls back to the Recent ring's path. Bring a recent swatch into view with the keyboard. Basic overflows and its later transparent drag band covers recent swatch centers on that path, taking pointer input meant for the recent swatches. The lab should keep its swatches reachable at selectable settings.",
+   "fix": [
+    "packages/ui/src/components/SwatchStrip/lab/swatchArcConfig.ts",
+    "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx"
+   ],
+   "size": "function",
+   "cause": "box and inset ranges admit an arc too small for both groups",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Applying a recent swatch on the inner ring drops keyboard focus.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:132 (SwatchStrip)",
+   "severity": "medium",
+   "scenario": "Use a wide arc with at least two recent rings, such as the arc lab with six recent colors and three per ring. Focus a swatch on the second recent ring and press Enter. Applying it records it at the head of the list. Its old button unmounts because the new button belongs to a different ring, leaving focus outside the strip. The applied color should retain keyboard focus at its new position.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "recording reorders the focused color across separate ring subtrees",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Equivalent CSS color keyword aliases can leave the current swatch unmarked.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:66 (colorKey)",
+   "severity": "low",
+   "scenario": "Offer a swatch with value \"currentColor\" and pass value=\"currentcolor\" to the strip. Both are spellings of the same case-insensitive CSS keyword. The paint parser does not recognize this keyword, and the fallback preserves case, leaving the swatch unmarked.",
+   "size": "function",
+   "cause": "case-sensitive fallback for CSS keywords",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/paint/src/color.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Adding a recents store remounts the existing palette controls.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:188 (SwatchStrip)",
+   "severity": "low",
+   "scenario": "Focus a palette swatch in a strip without a recent colors store, then set its store prop, for example when enabling the recent colors feature. Inserting a provider above the grid replaces the existing palette subtree, removing browser focus. The existing palette control should survive enabling the recent row.",
+   "size": "function",
+   "cause": "conditional provider changes the palette's ancestry",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 649
+}
