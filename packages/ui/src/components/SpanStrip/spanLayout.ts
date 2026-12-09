@@ -121,6 +121,9 @@ export const clamp01 = (f: number): number => (f > 0 ? Math.min(1, f) : 0);
 /** Where `at` sits along `win`, held between 0 and 1. */
 export const atFraction = (win: Span, at: number): number => clamp01(spanFraction(win, at));
 
+/** `at` held inside `win`, a NaN at its start. */
+export const atIn = (win: Span, at: number): number => (at > win.from ? Math.min(win.to, at) : win.from);
+
 /** The time at fraction `f` of `win`, held inside it. */
 export const msAtFraction = (win: Span, f: number): number => spanValue(win, clamp01(f));
 
@@ -131,9 +134,10 @@ export function spanAt(placed: readonly PlacedSpan[], at: number): SpanStripSpan
   return placed.filter((p) => p.start <= at).sort((x, y) => y.start - x.start)[0]?.span;
 }
 
-/** How a screen reader says where `at` is, when the caller gives no words of its own: `fix, 40% through`. */
+/** How a screen reader says where `at` is, held inside `win` as the playhead is, when the caller gives no words of its
+ *  own: `fix, 40% through`. */
 export function spokenAt(placed: readonly PlacedSpan[], win: Span, at: number): string {
-  const span = spanAt(placed, at);
+  const span = spanAt(placed, atIn(win, at));
   const pct = `${Math.round(atFraction(win, at) * 100)}% through`;
   return span ? `${span.label}, ${pct}` : pct;
 }

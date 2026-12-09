@@ -63,6 +63,12 @@ describe('spanLayout', () => {
     expect(spanAt(gappy, 30)?.id).toBe('a');
   });
 
+  it('names the span where the playhead is held, for a moment outside the window', () => {
+    const win = { from: 100, to: 200 };
+    const placed = placeSpans([{ id: 'a', label: 'before', ms: 100, start: 0 }, { id: 'b', label: 'shown', ms: 100 }], win);
+    expect(spokenAt(placed, win, 50)).toBe('shown, 0% through');
+  });
+
   it('follows the latest end on a track, not the last span placed on it', () => {
     const placed = placeSpans([
       { id: 'a', label: 'a', ms: 10 }, { id: 'b', label: 'b', ms: 3, start: 2 }, { id: 'c', label: 'c', ms: 4 },
