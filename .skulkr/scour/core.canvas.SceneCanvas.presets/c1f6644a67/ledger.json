@@ -1,0 +1,523 @@
+{
+ "area": "core.canvas.SceneCanvas.presets",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/core/src/canvas/SceneCanvas/poseRegistrars.tsx",
+  "packages/core/src/canvas/SceneCanvas/presetBuild.ts",
+  "packages/core/src/canvas/SceneCanvas/presetMerge.ts",
+  "packages/core/src/canvas/SceneCanvas/presetTraits.ts",
+  "packages/core/src/canvas/SceneCanvas/presets/baseline.ts",
+  "packages/core/src/canvas/SceneCanvas/presets/chrome.ts",
+  "packages/core/src/canvas/SceneCanvas/presets/index.ts",
+  "packages/core/src/canvas/SceneCanvas/presets/toolDriven.ts",
+  "packages/core/src/canvas/SceneCanvas/presets/view.ts",
+  "packages/core/src/canvas/SceneCanvas/presets/viewTools.ts",
+  "packages/core/src/canvas/SceneCanvas/props.ts",
+  "packages/core/src/canvas/SceneCanvas/sampleProps.ts",
+  "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts",
+  "packages/core/src/canvas/SceneCanvas/sceneProps.ts",
+  "packages/core/src/canvas/SceneCanvas/sceneViewBounds.ts",
+  "packages/core/src/canvas/SceneCanvas/selectToolProps.ts",
+  "packages/core/src/canvas/SceneCanvas/shapeGeneratorProperties.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0185041999999997,
+   "minutes": 2.1463833333333335,
+   "at": "2026-11-29T16:07:24.672Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.549551,
+   "minutes": 1.3497666666666666,
+   "at": "2026-11-29T16:08:45.834Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.49881679999999995,
+   "minutes": 1.2458,
+   "at": "2026-11-29T16:10:00.743Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.5479754,
+   "minutes": 1.7629,
+   "at": "2026-11-29T16:11:46.733Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.3384902,
+   "minutes": 1.09455,
+   "at": "2026-11-29T16:12:52.615Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2181678,
+   "minutes": 0.11325,
+   "at": "2026-12-04T04:48:51.023Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.13777899999999998,
+   "minutes": 0.1324,
+   "at": "2026-12-05T00:22:55.043Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A preset that offers a tool id from its `build` and lists a different tool of that id in its own `tools` throws against itself",
+   "where": "packages/core/src/canvas/SceneCanvas/presetBuild.ts:131 (usePresetBuilds), packages/core/src/canvas/SceneCanvas/presetMerge.ts:37 (mergeByKey)",
+   "severity": "low",
+   "scenario": "preset `p` has `build` returning `{ tools: { lasso: A } }` and `tools: [B]` with `B.id === 'lasso'`, `A !== B`. `usePresetBuilds` feeds both pools to `mergeByKey` under the same `preset: 'p'`; `refines('p', 'p')` is false (cycles are rejected in features.ts), so it throws `presets \"p\" and \"p\" both give tool \"lasso\", and neither refines the other`. The docstring says a preset's own tools \"are weighed with the offered ones, so `tools` holds the winner of each id either gives\", but there is no winner rule for one preset against itself, and the error message asks the author to make a preset refine itself.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/presetMerge.ts"
+   ],
+   "size": "line",
+   "cause": "same-preset givers not settled (no self-precedence rule)",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "SceneCanvasProps.routing doc says an empty list routes every hit as 'unknown', but routing entries from presets still classify hits",
+   "where": "packages/core/src/canvas/SceneCanvas/props.ts:142 (SceneCanvasProps.routing doc)",
+   "severity": "low",
+   "scenario": "`<SceneCanvas routing={[]} features={[textToolsPreset, …]}>` → `presetRouting` (presetTraits.ts:69) calls `mergeNamedEntries` with `consumer = []`, which returns the presets' own entries followed by `[]`, so text nodes still route as `text`. The doc promises every hit routes as `'unknown'`; it should say an empty list leaves only the presets' entries (or the code should honor it).",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/props.ts"
+   ],
+   "size": "line",
+   "cause": "doc ignores preset routing merged ahead of the prop",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Point tolerance for sheared copies ignores the axis cross term, so near-edge picks are wrongly missed or accepted",
+   "where": "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts:61 (inCopy)",
+   "severity": "low",
+   "scenario": "Pick near a diagonal edge of a sheared copy with nonzero point tolerance; the click is missed or accepted farther away than configured",
+   "size": "line",
+   "cause": "column norms omit the shear cross term of the screen-distance metric",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Scene prop type makes systemLayers optional, so a snapshot missing it type-checks but loadScene rejects it at runtime",
+   "where": "packages/core/src/canvas/SceneCanvas/sceneProps.ts:19",
+   "severity": "low",
+   "scenario": "scene={{ version: 3, nodes: [] }} type-checks; on initial render useBakedScene treats it as a snapshot and loadScene's shape check rejects it for missing systemLayers",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/sceneProps.ts"
+   ],
+   "size": "line",
+   "cause": "relaxed snapshot type marks systemLayers optional",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A preset refinement cycle with conflicting layer-key values crashes key merging by dereferencing an undefined top provider instead of rejecting the cycle with the preset IDs",
+   "where": "packages/core/src/canvas/SceneCanvas/presetMerge.ts:47",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     15,
+     16,
+     18,
+     19,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Copy picking measures tolerance with a scalar scale, so an anisotropic copy transform rejects ink visibly within the screen grab band",
+   "where": "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts:54",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Toggling any one preset re-runs every preset's build, breaking build's once-per-canvas-and-preset contract",
+   "where": "packages/core/src/canvas/SceneCanvas/presetBuild.ts:125 (usePresetBuilds, second useMemo)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     2,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "useStableToolOptions content key collides for strings containing its separators, so stale tool options are kept",
+   "where": "packages/core/src/canvas/SceneCanvas/presetBuild.ts:141 (contentKeyOf)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     10,
+     17,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A singular copy matrix makes the pick query's tolerance (slop) Infinity or NaN",
+   "where": "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts:59 (bareQuery.inCopy)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D15",
+    "sightings": [
+     16,
+     21
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.canvas.SceneCanvas.part1",
+ "carried": {
+  "area": "core.canvas.SceneCanvas.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.144903,
+    "minutes": 0.21481666666666666,
+    "at": "2026-11-25T09:54:43.238Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3468078000000003,
+    "minutes": 2.9062666666666663,
+    "at": "2026-11-25T09:57:41.806Z",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2058129999999998,
+    "minutes": 2.410216666666667,
+    "at": "2026-11-25T10:00:06.481Z",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.5607684000000002,
+    "minutes": 4.938133333333333,
+    "at": "2026-11-25T10:05:02.832Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8136998,
+    "minutes": 2.44735,
+    "at": "2026-11-25T10:07:29.739Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7672104,
+    "minutes": 2.0442666666666667,
+    "at": "2026-11-25T10:09:32.449Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.9804314000000001,
+    "minutes": 2.331366666666667,
+    "at": "2026-11-25T10:11:52.387Z",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.7712334000000001,
+    "minutes": 2.1566666666666667,
+    "at": "2026-11-25T10:14:01.856Z",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.096426,
+    "minutes": 3.1562,
+    "at": "2026-11-25T10:17:11.286Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.9198862000000001,
+    "minutes": 3.037916666666667,
+    "at": "2026-11-25T10:20:13.622Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.6561804,
+    "minutes": 1.7507666666666668,
+    "at": "2026-11-25T10:21:58.725Z",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.6071544,
+    "minutes": 2.0205,
+    "at": "2026-11-25T10:24:00.023Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.6756688,
+    "minutes": 2.14345,
+    "at": "2026-11-25T10:26:08.688Z",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.9579498,
+    "minutes": 2.835316666666667,
+    "at": "2026-11-25T10:28:58.865Z",
+    "findings": 1
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.7563228,
+    "minutes": 2.4448999999999996,
+    "at": "2026-11-25T10:31:25.619Z",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.7696798,
+    "minutes": 2.5876,
+    "at": "2026-11-25T10:34:00.935Z",
+    "findings": 5
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.9478228000000002,
+    "minutes": 2.9311333333333334,
+    "at": "2026-11-25T10:36:56.861Z",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.5151403999999999,
+    "minutes": 1.95685,
+    "at": "2026-11-25T10:38:54.331Z",
+    "findings": 1
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 1.2377948000000003,
+    "minutes": 4.123033333333334,
+    "at": "2026-11-25T10:43:01.770Z",
+    "findings": 2
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.7962100000000001,
+    "minutes": 2.4691166666666664,
+    "at": "2026-11-25T10:45:29.971Z",
+    "findings": 4
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.6866618,
+    "minutes": 2.287680428059896,
+    "at": "2026-11-25T10:49:10.523Z",
+    "findings": 3
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7457472,
+    "minutes": 2.61505,
+    "at": "2026-11-25T10:51:47.482Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1032,
+ "firstArea": "core.canvas.SceneCanvas.part1_3"
+}
