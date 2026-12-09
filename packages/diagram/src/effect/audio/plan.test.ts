@@ -124,6 +124,14 @@ describe('livePlan', () => {
     ]);
   });
 
+  it('carries a bypassed mix on through the input that is fed', () => {
+    const p = plan(
+      [stage('osc', 'audio.oscillator'), stage('mix', 'audio.mix', { bypassed: true }), stage('out', 'audio.output')],
+      [wire('osc', 'mix', 'b'), wire('mix', 'out')],
+    );
+    expect(p.edges).toEqual([{ from: 'osc', to: { output: true } }]);
+  });
+
   it('carries an edge across a bypassed stage', () => {
     const p = plan(
       [stage('osc', 'audio.oscillator'), stage('filter', 'audio.filter', { bypassed: true }), stage('out', 'audio.output')],
