@@ -132,4 +132,18 @@ export const text = examples.toString();
 `;
     expect(names(code)).toEqual(['Basic', 'Built', 'Inline']);
   });
+
+  it("reads a top-level function in the file's scope, not the scope of the function that calls it", () => {
+    const code = `
+const formatter = () => '';
+const examples = { make: () => formatter() };
+function renderSetting() { return formatter(); }
+function make(formatter: unknown) { return renderSetting(); }
+function viaMethod(formatter: unknown) { return examples.make(); }
+export const setting = make(null);
+export const other = viaMethod(null);
+export const Basic = story({ render: () => null });
+`;
+    expect(names(code)).toEqual(['Basic']);
+  });
 });

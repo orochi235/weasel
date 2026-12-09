@@ -51,7 +51,12 @@ export interface Scope {
   foreign?: Foreign;
   /** Names a function being read binds itself, which shadow the file's and read as unknown. */
   locals?: ReadonlySet<string>;
+  /** The file's own scope, where a top-level binding is read wherever it is reached from; absent in that scope. */
+  file?: Scope;
 }
+
+/** The scope `scope`'s file reads its top-level bindings in. */
+const fileScope = (scope: Scope): Scope => scope.file ?? scope;
 
 /** The statements `stmt` runs inside it whose `return`s are its function's. */
 function innerStatements(stmt: t.Statement): t.Statement[] {
@@ -113,7 +118,7 @@ function scopeInside(fn: Fn, scope: Scope): Scope {
   const locals = new Set([...(scope.locals ?? []), ...names]);
   const bindings: Bindings = new Map([...scope.bindings].filter(([name]) => !locals.has(name)));
   const wrappers = new Map([...scope.wrappers].filter(([name]) => !locals.has(name.split('.')[0] ?? name)));
-  return { ...scope, bindings, wrappers, locals };
+  return { ...scope, bindings, wrappers, locals, file: fileScope(scope) };
 }
 
 /** Whether any `return` of `statements`, through every statement that nests others, may hand back a story; a bare `return` cannot. */
@@ -173,9 +178,11 @@ function methodMayCallStory(callee: t.MemberExpression, scope: Scope, depth: num
   const object = own?.type === 'ObjectExpression' ? own : valueOf(own, scope.bindings);
   const name = memberName(callee);
   if (object?.type === 'ObjectExpression' && name !== undefined) {
-    const method = prop(object, name, scope.bindings, scope.wrappers);
-    if (method?.type === 'ObjectMethod') return method.kind !== 'method' || mayReturnStory(method, scope, depth);
-    if (method) return mayCallStory(method, scope, depth + 1);
+    // A literal a binding holds is written at the top level.
+    const at = object === own ? scope : fileScope(scope);
+    const method = prop(object, name, at.bindings, at.wrappers);
+    if (method?.type === 'ObjectMethod') return method.kind !== 'method' || mayReturnStory(method, at, depth);
+    if (method) return mayCallStory(method, at, depth + 1);
   }
   return !isLiteralValue(callee.object, scope.bindings) && !isGlobal(callee.object, scope);
 }
@@ -184,7 +191,7 @@ function methodMayCallStory(callee: t.MemberExpression, scope: Scope, depth: num
 export function mayCallStory(node: t.Node | undefined, scope: Scope, depth = 0): boolean {
   const bare = uncast(node);
   if (bare?.type === 'Identifier' && scope.bindings.has(bare.name)) {
-    return depth > 16 || mayCallStory(scope.bindings.get(bare.name), scope, depth + 1);
+    return depth > 16 || mayCallStory(scope.bindings.get(bare.name), fileScope(scope), depth + 1);
   }
   return isFn(bare) ? mayReturnStory(bare, scope, depth) : !isLiteralValue(bare, scope.bindings);
 }
@@ -208,7 +215,7 @@ export function mayBeStory(node: t.Node | undefined, scope: Scope, depth = 0): b
       return mayBeStory(node.expression, scope, depth + 1);
     case 'Identifier':
       if (scope.locals?.has(node.name)) return true;
-      if (scope.bindings.has(node.name)) return mayBeStory(scope.bindings.get(node.name), scope, depth + 1);
+      if (scope.bindings.has(node.name)) return mayBeStory(scope.bindings.get(node.name), fileScope(scope), depth + 1);
       return scope.imports.has(node.name) && (scope.foreign?.value(node.name) ?? true);
     case 'NewExpression':
       // A constructor can hand back an object of its own, and no global one hands back a story but a `Proxy`, which
