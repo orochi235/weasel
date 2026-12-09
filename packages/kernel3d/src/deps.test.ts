@@ -147,8 +147,19 @@ describe('createPickNearest', () => {
   it('passes over a layer the asking view does not paint', () => {
     const scene = createTestScene();
     const pick = createPickNearest(world(scene));
-    expect(pick(CENTER, { viewId: null })).toBe(idsOf(scene)[1]);
-    expect(pick(CENTER, { viewId: null, layerIsPainted: (layer) => layer !== 'solids' })).toBeNull();
+    expect(pick(CENTER, { viewId: null })).toEqual([idsOf(scene)[1]]);
+    expect(pick(CENTER, { viewId: null, layerIsPainted: (layer) => layer !== 'solids' })).toEqual([]);
+  });
+
+  it('answers every solid along the ray, nearest last, so the canvas can pass over a front one it gates', () => {
+    const scene = createTestScene();
+    const vp = viewport();
+    const eye = cameraEye(vp.camera);
+    const middle = idsOf(scene)[1]!;
+    const front = scene.add({
+      kind: 'mark', layer: 'solids', data: {}, pose: pose3(add(eye, scale(sub(vp.camera.target, eye), 0.5))),
+    });
+    expect(createPickNearest(world(scene))(CENTER)).toEqual([middle, front]);
   });
 });
 
@@ -457,10 +468,23 @@ describe('createPoseDescriptor', () => {
 
     const preview = scene.overrides.hold();
     preview.set([[idsOf(scene)[0]!, moved]]);
+    expect(descriptor.translate!(start, 120, 0)).toEqual(moved);
     vp = viewport({ camera: createCamera({ distance: 0, target: { x: 0, y: 0.5, z: 0 } }) });
     expect(descriptor.translate!(start, 120, 0)).toEqual(moved);
     preview.drop();
     expect(descriptor.translate!(start, 120, 0)).toBe(start);
+  });
+
+  it('casts afresh when that camera cast a ray before the preview in flight began', () => {
+    let vp = viewport();
+    const descriptor = createPoseDescriptor(world(scene, () => vp));
+    const start = pose3({ x: 0, y: 0.5, z: 0 });
+    descriptor.translate!(start, 120, 0);
+    const preview = scene.overrides.hold();
+    preview.set([[idsOf(scene)[1]!, start]]);
+    vp = viewport({ camera: createCamera({ distance: 0, target: { x: 0, y: 0.5, z: 0 } }) });
+    expect(descriptor.translate!(start, 120, 0)).toBe(start);
+    preview.drop();
   });
 
   it('leaves a pose where it is when no camera has cast a ray yet', () => {

@@ -91,7 +91,7 @@ Layout layoutOf() {
   if (capped >= MIN_HEAD) {
     l.headPx = capped;
     l.headHalf = l.headPx * a_shape.w;
-    l.shaft = min(shaftHalf * (l.headPx / wanted), l.headHalf);
+    l.shaft = min(shaftHalf * (l.headPx / wanted), l.headHalf * (1.0 - OVERDRAW));
     l.cut = backFromTip(l.headPx * (1.0 - OVERDRAW), l.tipPx, l.reach, l.tip.w, l.tipBack.w);
   }
   return l;

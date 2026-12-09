@@ -37,4 +37,17 @@ describe('createCameraDep', () => {
     const world = { viewport: (id?: string | null): Viewport3d => ({ camera: id === 'r' ? right : left, width: 10, height: 10 }) };
     expect(createCameraDep(world, { set: () => {}, viewId: 'r' }).get()).toBe(right);
   });
+
+  it('calls its options as methods of the options object, so they keep their receiver', () => {
+    const opts = {
+      camera: createCamera({ yaw: 1 }),
+      set(this: { camera: Camera3d }, c: Camera3d) { this.camera = c; },
+      home(this: { camera: Camera3d }) { return this.camera; },
+    };
+    const dep = createCameraDep({ viewport: (): Viewport3d => ({ camera: opts.camera, width: 10, height: 10 }) }, opts);
+    const next = createCamera({ yaw: -1 });
+    dep.set(next);
+    expect(opts.camera).toBe(next);
+    expect(dep.home!()).toBe(next);
+  });
 });

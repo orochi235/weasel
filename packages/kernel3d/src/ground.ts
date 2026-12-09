@@ -17,7 +17,7 @@ export interface GroundAxes {
   /** -1 when `up` points down its axis, so height still grows along `up`. */
   readonly sign: 1 | -1;
   /** The ground's own directions, unit and at right angles: `u` and `v` are those axes turned onto the plane at
-   *  right angles to `up`, and equal them when `up` lies along its axis. */
+   *  right angles to `up`, and equal them when `up` lies along its axis, rounding aside. */
   readonly dirs: { readonly u: Vec3; readonly v: Vec3; readonly up: Vec3 };
 }
 
@@ -26,6 +26,8 @@ const UNIT: Readonly<Record<Axis, Vec3>> = {
   y: { x: 0, y: 1, z: 0 },
   z: { x: 0, y: 0, z: 1 },
 };
+
+const AXIS_ROUNDING = 1e-12;
 
 /** `up`'s own axis is the one it leans along most. */
 export function groundAxes(up: Vec3): GroundAxes {
@@ -37,6 +39,10 @@ export function groundAxes(up: Vec3): GroundAxes {
       ? { u: 'y', v: 'z', up: 'x', sign: sign(up.x) } as const
       : { u: 'x', v: 'y', up: 'z', sign: sign(up.z) } as const;
   const n = normalize(up);
+  // An `up` off its axis only by rounding, as a quarter turn leaves cos(π/2) ≈ 6e-17, has that axis's ground.
+  if (Math.abs(n[named.u]) <= AXIS_ROUNDING && Math.abs(n[named.v]) <= AXIS_ROUNDING) {
+    return { ...named, dirs: { u: UNIT[named.u], v: UNIT[named.v], up: scale(UNIT[named.up], named.sign) } };
+  }
   const u = normalize(sub(UNIT[named.u], scale(n, dot(n, UNIT[named.u]))));
   const ev = UNIT[named.v];
   const v = normalize(sub(sub(ev, scale(n, dot(n, ev))), scale(u, dot(u, ev))));

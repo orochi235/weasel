@@ -171,8 +171,6 @@ export type GroundGridSourceOptions = {
  * is a fallback, so it holds every axis no target claims and never displaces one.
  */
 export function groundGridSource(opts: GroundGridSourceOptions): SnapSource<Vec3> {
-  const up = normalize(opts.world.up ?? DEFAULT_UP);
-  const [u, v] = planeBasis(up);
   const lines = (c: number): number[] => {
     const k = Math.round(c / opts.step);
     // Past a safe index, lines a step apart are one number or none finite, so the grid offers none there,
@@ -188,6 +186,9 @@ export function groundGridSource(opts: GroundGridSourceOptions): SnapSource<Vec3
     roles: ['pointer', 'geometry'],
     *collect(q) {
       if (!(opts.step > 0 && opts.step < Infinity)) return;
+      // Read per query, as the camera reads it: a host may turn the world's up between gestures.
+      const up = normalize(opts.world.up ?? DEFAULT_UP);
+      const [u, v] = planeBasis(up);
       for (const p of q.probes) {
         if (Math.abs(dot(p.at, up)) > 1e-6 * Math.max(1, len(p.at))) continue;
         const a = dot(p.at, u);
