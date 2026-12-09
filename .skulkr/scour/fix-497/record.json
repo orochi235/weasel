@@ -1,0 +1,154 @@
+{
+ "run": 497,
+ "area": "forge.vite.modules",
+ "commit": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T22:23:05.078Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/nativeExports.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/nativeExports.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/nativeExports.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/nativeExports.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/nativeExports.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/nativeExports.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/nativeExports.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/forge/src/vite/nativeExports.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 154cc4741d (guided)",
+     "sha": "154cc4741d"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 08dbe4d4f1 (guided)",
+     "sha": "08dbe4d4f1"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed cf6373fc13 (guided)",
+     "sha": "cf6373fc13"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed f0d219a5ec (guided)",
+     "sha": "f0d219a5ec"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 8c7e9eb5d4 (guided)",
+     "sha": "8c7e9eb5d4"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed fce45d1396 (guided)",
+     "sha": "fce45d1396"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 67f58167b5 (guided)",
+     "sha": "67f58167b5"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour496-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6562,
+     "total": 6562
+    },
+    "gui": true,
+    "tip": "527c21504d963b8e41b1d7de2e209191c8c66240"
+   },
+   "repairs": 0,
+   "costUsd": 2.977174063157895,
+   "minutes": 23.246933333333335,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 496,
+   "area": "forge.vite.capture"
+  },
+  {
+   "run": 497,
+   "area": "forge.vite.modules"
+  }
+ ]
+}

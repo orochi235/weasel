@@ -52,6 +52,18 @@ export const S = {};
     expect(indexFile(code, FILE, 'ui/Auto').map((e) => e.componentName)).toEqual(['TextInput']);
   });
 
+  it('indexes nothing in a file whose only default export is a type', () => {
+    const typeOnly = `type Props = { a: number };\nexport type { Props as default };\nexport const helper = () => 1;\n`;
+    const iface = `export default interface Props { a: number }\nexport const helper = () => 1;\n`;
+    expect(indexFile(typeOnly, FILE, 'ui/Auto')).toEqual([]);
+    expect(indexFile(iface, FILE, 'ui/Auto')).toEqual([]);
+  });
+
+  it('names a component written with type arguments', () => {
+    const code = `import { Select } from './Select';\nexport default { title: 'Controls/Primary', component: Select<string> };\nexport const A = {};\n`;
+    expect(indexFile(code, FILE, 'ui/Auto').map((e) => e.componentName)).toEqual(['Select']);
+  });
+
   it('reads a file importing forge as a namespace as native', () => {
     const code = `
 import * as forge from '@weasel-js/forge';
