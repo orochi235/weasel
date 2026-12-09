@@ -5,7 +5,7 @@ import type { ResolvedConfig } from '../config/types';
 import { isRowEnabled } from '../config/visible';
 import type { ControlMatrixColumn } from './ControlMatrix';
 import { ControlRow } from './ControlRow';
-import { useFieldChoices } from './fieldChoices';
+import { useFieldChoices, useFieldChoicesOf } from './fieldChoices';
 import { leafValueAt, siblingsAt } from './fields';
 import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
 
@@ -42,7 +42,10 @@ export function MatrixEditor({
   close: () => void;
 }) {
   const { path } = open;
-  const choices = useFieldChoices();
+  const panel = useFieldChoices();
+  const overs = useFieldChoicesOf(over ?? schema.group);
+  // An alias cell's leaf names a setting of the schema it lives in, not of the matrix's.
+  const choices = open.cell.own ? panel : overs;
   const disabled = !isRowEnabled(schema, path, config, over);
   // The field is the leaf the cell draws, at its path: an alias's target, where the cell is an alias.
   const { leaf: shown, at } = open.cell;

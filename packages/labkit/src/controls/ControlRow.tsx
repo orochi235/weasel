@@ -33,6 +33,7 @@ import { aliasTargetsOf, isRowActive } from '../config/visible';
 import { CompoundRow } from './CompoundRow';
 import { CurveRow } from './CurveRow';
 import { type ControlPack, spansGrid } from './controlPack';
+import { FieldChoicesFrom } from './fieldChoices';
 import { labField, siblingsAt, useLabFieldSetting } from './fields';
 import { inDialog, summarizeLeaf } from './inDialog';
 import { labRowContext } from './labSource';
@@ -82,7 +83,11 @@ export function ControlRow<TC extends Record<string, unknown>>(props: ControlRow
   const alias = leaf as PrefAlias;
   const targets = aliasTargetsOf(resolved, props.shown, props.over);
   const target = targets.shown(alias);
-  if (target) return <TargetRow {...props} {...target} inside={props.over && targets} />;
+  if (target) {
+    const row = <TargetRow {...props} {...target} inside={props.over && targets} />;
+    // A `field` leaf there names a setting of the schema it lives in, not of the panel's.
+    return props.over ? <FieldChoicesFrom schema={props.over}>{row}</FieldChoicesFrom> : row;
+  }
   // An alias of nothing is a wiring fault, shown where it sits and not dropped from the panel.
   return (
     <PropertyRow label={prefAliasName(alias)} description={alias.description} layout={props.layout}>
