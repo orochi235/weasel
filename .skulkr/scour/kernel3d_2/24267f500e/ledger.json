@@ -1,0 +1,425 @@
+{
+ "area": "kernel3d_2",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/kernel3d/src/composePose3.ts",
+  "packages/kernel3d/src/createCameraDep.ts",
+  "packages/kernel3d/src/deps.ts",
+  "packages/kernel3d/src/ground.ts",
+  "packages/kernel3d/src/icons.gen.ts",
+  "packages/kernel3d/src/icons.table.ts",
+  "packages/kernel3d/src/index.ts",
+  "packages/kernel3d/src/insert.ts",
+  "packages/kernel3d/src/kitSettings.ts",
+  "packages/kernel3d/src/lines/head.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0090928,
+   "minutes": 0.1489,
+   "at": "2026-12-05T21:34:51.885Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.31837639999999995,
+   "minutes": 1.9790333333333334,
+   "at": "2026-12-05T21:36:51.695Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.30279480000000003,
+   "minutes": 1.7372666666666667,
+   "at": "2026-12-05T21:38:36.234Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2795848,
+   "minutes": 1.4433,
+   "at": "2026-12-05T21:40:03.109Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.29747,
+   "minutes": 1.8591166666666668,
+   "at": "2026-12-05T21:41:54.957Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Insertion can give the node factory a footprint center off the inclined ground plane.",
+   "where": "packages/kernel3d/src/insert.ts (footprintOf); packages/kernel3d/src/ground.ts (groundHit, groundAxes)",
+   "severity": "medium",
+   "scenario": "When the ground normal is tilted, the projected pointer hit can have a nonzero dominant up-axis coordinate. Rebuilding the center with that coordinate set to zero can place it above or below the ground plane.",
+   "cause": "Footprint assembly zeros the projected center's dominant up-axis coordinate.",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function",
+   "fix": [
+    "packages/kernel3d/src/ground.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Projecting a 2D aim point produces a point off the tilted ground plane.",
+   "where": "packages/kernel3d/src/ground.ts:43 (fromAimPoint)",
+   "severity": "medium",
+   "scenario": "With up = (0, 1, 1), the 2D aim point (0, 2) maps to (0, 0, 2) and projects there. Unprojecting intersects the actual tilted ground at a different point. A 2D aim point should map to the ground and round-trip on a visible patch.",
+   "fix": [
+    "packages/kernel3d/src/aim.ts"
+   ],
+   "size": "design",
+   "cause": "aim conversion treats the dominant axis as the entire ground normal",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A filtered foreground hit prevents picking the visible node behind it.",
+   "where": "packages/kernel3d/src/deps.ts:92 (createPickNearest)",
+   "severity": "medium",
+   "scenario": "Wire the helper into SceneCanvas geometry.pickEvery and place a zero-alpha box directly in front of an opaque box. The helper returns only the front id. Core's usePointPick then removes that id with the alpha gate and reports no hit. The visible rear box should be pickable.",
+   "fix": [
+    "packages/kernel3d/src/pickIndex.ts",
+    "packages/core/src/canvas/SceneCanvas/usePointPick.ts",
+    "packages/core/src/core/adapters/types.ts"
+   ],
+   "size": "design",
+   "cause": "nearest-hit reduction occurs before the canvas applies its per-node gates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An unrelated preview can restore a stale camera from an earlier gesture.",
+   "where": "packages/kernel3d/src/deps.ts:49 (createCastableViewportReader)",
+   "severity": "medium",
+   "scenario": "Move a node with a valid viewport and finish the gesture. Make the viewport degenerate, then apply an override to a different node, such as a live style preview. A nudge of the first node can now translate through the cached camera from the earlier move, although the current viewport cannot cast. Only the gesture that established the fallback should be able to keep using it.",
+   "size": "design",
+   "cause": "any scene override is treated as proof of gesture continuity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Camera option methods receive the returned dependency as their receiver.",
+   "where": "packages/kernel3d/src/createCameraDep.ts:34 (createCameraDep)",
+   "severity": "medium",
+   "scenario": "Pass an options object whose set method stores the new camera in this.camera and whose world viewport reads options.camera. Orbit calls dep.set, which assigns dep.camera and leaves the viewport unchanged. Receiver-dependent home, origin, and limits methods likewise read from the wrong object.",
+   "size": "function",
+   "cause": "options methods are copied to another object without preserving their receiver",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Insertion detaches a viewport method from its world receiver.",
+   "where": "packages/kernel3d/src/insert.ts:157 (createInsert3dDep)",
+   "severity": "low",
+   "scenario": "Supply a world with viewport() returning this.pane. Picking and camera deps invoke it through world, but insert destructures it and invokes it as a standalone function. The first build or commit throws when it reads this.pane.",
+   "size": "line",
+   "cause": "viewport method loses its receiver",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Existing drag and insert dependencies keep using the old plane after the world's up direction changes.",
+   "where": "packages/kernel3d/src/deps.ts:207 (createPoseDescriptor)",
+   "severity": "low",
+   "scenario": "Build the deps for a Y-up world, then replace world.up with +Z in a host that lets the user switch the up axis. The camera and picking read +Z on the next call, but unsnapped translate still holds Y fixed and insert still casts and sizes the footprint on the old Y-up ground. Gestures should use the same up as the camera.",
+   "fix": [
+    "packages/kernel3d/src/insert.ts"
+   ],
+   "size": "function",
+   "cause": "up and its derived axes are captured at factory creation while the viewport reads up live",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The node factory loses its options receiver during both build and commit.",
+   "where": "packages/kernel3d/src/insert.ts:151 (createInsert3dDep)",
+   "severity": "low",
+   "scenario": "Pass node as an InsertOptions method that reads this.world to choose a layer from the scene. nodeMinter calls the extracted function directly, so this is undefined and the first attempt to insert throws.",
+   "size": "line",
+   "cause": "node method is passed as a bare callback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Marquee selection includes hidden solids.",
+   "where": "packages/kernel3d/src/deps.ts:126 (createAreaSelect3dDep)",
+   "severity": "medium",
+   "scenario": "Put a hidden cube immediately in front of a visible one on the same visible layer. The ray query can return the hidden cube, since the index tests its AABB and the dep passes only an optional layer gate. The direct node-at-point dep returns the hidden ID, and createPickNearest can lose the visible hit even if the canvas later filters the returned ID. A marquee covering both also returns the hidden ID from hitTestArea.",
+   "fix": [
+    "packages/kernel3d/src/pickIndex.ts"
+   ],
+   "size": "design",
+   "cause": "scene node visibility is missing from 3D candidate filtering",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Insertion under a parent on a higher layer fails when the node factory omits the layer.",
+   "where": "packages/kernel3d/src/insert.ts:120 (nodeMinter)",
+   "severity": "medium",
+   "scenario": "Return a valid parent ID on the second layer from a node factory and omit its optional layer. The dep assigns the first layer, and core rejects the insert because a child cannot render below its parent. The parent's own layer is a valid default for the requested insertion.",
+   "size": "line",
+   "cause": "layer default ignores the requested parent",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The shaft protrudes through the sides of narrow arrowheads.",
+   "where": "packages/kernel3d/src/lines/head.ts:54 (headFor)",
+   "severity": "low",
+   "scenario": "On a straight constant-depth line use shaft half-width 8 and head shape { lenRatio: 1, maxShare: 0.5, aspect: 0.25 }. The uncapped head has half-width 2 at the base and 1.8 where the shaft ends after 10% overdraw. The shaft keeps half-width 2, leaving a squared protrusion on each side where it should be covered by the triangle.",
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ],
+   "size": "line",
+   "cause": "shaft width is clamped at the head base instead of at the overlap endpoint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Ray picking stops one world unit from the near plane.",
+   "where": "packages/kernel3d/src/deps.ts:81 (pickOnRay)",
+   "severity": "high",
+   "scenario": "With the default camera at distance 10 looking at a unit cube centered on its target, a center click returns null through both createPickNearest and createNodeAtPoint3dDep. rayThroughScreenPoint normalizes the direction, so the hard-coded t limit of 1 rejects the cube even though it is well inside the camera's far plane.",
+   "size": "function",
+   "cause": "normalized ray mistaken for a near-to-far segment",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Ray picking can select hidden or locked solids.",
+   "where": "packages/kernel3d/src/deps.ts:81 (pickOnRay)",
+   "severity": "medium",
+   "scenario": "Put a cube on a painted layer within one unit of the near plane and hide it via its node flag or its parent's flag. The ray can still return the hidden cube, and a marquee still selects it. A locked cube is also included in the marquee, unlike the core marquee. The ray must reject an ineligible candidate before choosing its nearest hit so a hidden solid cannot swallow a hit on one behind it.",
+   "fix": [
+    "packages/kernel3d/src/pickIndex.ts"
+   ],
+   "size": "design",
+   "cause": "index queries receive a layer gate but skip scene node gates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Marquee selection can include locked solids.",
+   "where": "packages/kernel3d/src/deps.ts:126 (createAreaSelect3dDep)",
+   "severity": "medium",
+   "scenario": "Put a cube on a painted layer within one unit of the near plane and hide it via its node flag or its parent's flag. The ray can still return the hidden cube, and a marquee still selects it. A locked cube is also included in the marquee, unlike the core marquee. The ray must reject an ineligible candidate before choosing its nearest hit so a hidden solid cannot swallow a hit on one behind it.",
+   "fix": [
+    "packages/kernel3d/src/pickIndex.ts"
+   ],
+   "size": "design",
+   "cause": "index queries receive a layer gate but skip scene node gates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "kernel3d",
+ "carried": {
+  "area": "kernel3d",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1638684,
+    "minutes": 0.14903333333333332,
+    "at": "2026-11-26T05:08:07.816Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 824
+}
