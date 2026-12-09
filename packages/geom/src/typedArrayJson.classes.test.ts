@@ -68,4 +68,10 @@ describe('tagTypedArrays on class instances', () => {
     expect(viaCopy({ b })).toEqual({ b: { bytes: [1, 2] } });
     expect(viaReplacer({ b })).toEqual({ b: { bytes: [1, 2] } });
   });
+
+  it('wraps an object whose only key JSON writes is __raw, as the replacer does', () => {
+    const v = { __raw: 1, note: undefined, f: () => 0, gone: { toJSON: () => undefined } };
+    expect(viaCopy({ v })).toEqual({ v: { __raw: 1 } });
+    expect(viaReplacer({ v })).toEqual({ v: { __raw: 1 } });
+  });
 });
