@@ -12,11 +12,11 @@ export interface NearestBump {
 
 /**
  * The nearest of `count` bumps spaced evenly round an outline `totalCss` long, centered at
- * `(index + phase) * totalCss / count`.
+ * `(index + phase) * totalCss / count`. `phase` counts bump steps and may run past `count` either way.
  */
 export function nearestBump(s: number, totalCss: number, count: number, phase: number): NearestBump {
   const step = totalCss / count;
-  const phaseOffset = phase * step;
+  const phaseOffset = wrapPositive(phase, count) * step;
   const sm = wrapPositive(s, totalCss);
   const k = Math.round((sm - phaseOffset) / step);
   const index = wrapPositive(k, count);
