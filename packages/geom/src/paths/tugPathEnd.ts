@@ -135,25 +135,32 @@ function reverseInPlace(sub: PenAnchor[]): void {
   }
 }
 
-/** The last segment's four control points, its own handles where it has them. */
-function tailCubic(sub: readonly PenAnchor[]): [PenAnchor, Point, Point, PenAnchor] {
-  const a = sub[sub.length - 2];
-  const b = sub[sub.length - 1];
+/** The four control points of the segment ending at anchor `i`, its own handles where it has them. */
+function cubicEndingAt(sub: readonly PenAnchor[], i: number): [PenAnchor, Point, Point, PenAnchor] {
+  const a = sub[i - 1];
+  const b = sub[i];
   return [a, a.outHandle ?? a, b.inHandle ?? b, b];
 }
 
-function tailFrame(sub: readonly PenAnchor[]): PathEndFrame | null {
-  const frame = segmentFrame(sub);
-  if (frame || sub.length < 3) return frame;
-  // A last segment with no extent at all (a doubled end anchor) leaves its heading to the one before it.
-  const [p0, p1, p2, p3] = tailCubic(sub);
-  const still = [p0, p1, p2].every((q) => q.x === p3.x && q.y === p3.y);
-  return still ? tailFrame(sub.slice(0, -1)) : null;
+/** The last segment's four control points, its own handles where it has them. */
+function tailCubic(sub: readonly PenAnchor[]): [PenAnchor, Point, Point, PenAnchor] {
+  return cubicEndingAt(sub, sub.length - 1);
 }
 
-/** The frame the last segment alone gives its end, or null when it has no direction there. */
-function segmentFrame(sub: readonly PenAnchor[]): PathEndFrame | null {
-  const [p0, p1, p2, p3] = tailCubic(sub);
+function tailFrame(sub: readonly PenAnchor[]): PathEndFrame | null {
+  for (let i = sub.length - 1; i >= 1; i--) {
+    const frame = segmentFrame(sub, i);
+    if (frame || i < 2) return frame;
+    // A segment with no extent at all (a doubled end anchor) leaves its heading to the one before it.
+    const [p0, p1, p2, p3] = cubicEndingAt(sub, i);
+    if (![p0, p1, p2].every((q) => q.x === p3.x && q.y === p3.y)) return null;
+  }
+  return null;
+}
+
+/** The frame the segment ending at anchor `i` alone gives its end, or null when it has no direction there. */
+function segmentFrame(sub: readonly PenAnchor[], i: number): PathEndFrame | null {
+  const [p0, p1, p2, p3] = cubicEndingAt(sub, i);
   const point = { x: p3.x, y: p3.y };
   if (isStraightSegment(p0, p3)) return frameHeading(point, p3.x - p0.x, p3.y - p0.y, 0);
   const d1 = cubicDerivativeAt(p0, p1, p2, p3, 1);
