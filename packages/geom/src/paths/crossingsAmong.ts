@@ -30,36 +30,80 @@ interface Piece {
 }
 
 /**
- * Every crossing between two of `segs`, a segment with itself left out. A
- * meeting at an end of both is a shared corner, not a crossing, and is left
- * out too. Each pair is split where its control boxes meet, which hold the
+ * Every crossing between two of `segs`, and of a curved segment with itself.
+ * A meeting at an end of both is a shared corner, not a crossing, and is left
+ * out. Each pair is split where its control boxes meet, which hold the
  * curves, until the pieces there are flat; a crossing of their chords is then
  * refined on the curves and kept only where the curves themselves meet.
  */
 export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
   const boxes = segs.map((s) => boxOf(s.c));
   const out: CubicCrossing[] = [];
-  for (const [a, b] of boxPairs(boxes)) {
-    const sa = segs[a]!, sb = segs[b]!;
-    const tol = FLAT * Math.max(extentOf(boxes[a]!), extentOf(boxes[b]!));
-    // The curves' rounding at their distance from the origin, which a small pair far out cannot meet more nearly than.
-    const ulps = 1e-12 * Math.max(...boxes[a]!.map(Math.abs), ...boxes[b]!.map(Math.abs));
-    const found: Pt[] = sa.line !== sb.line
-      ? sa.line ? lineCurveCrossings(sa.c, sb.c) : lineCurveCrossings(sb.c, sa.c).map(([t, s]) => [s, t])
-      : [];
-    if (sa.line === sb.line) {
-      split(sa, sb, { c: sa.c, t0: 0, t1: 1 }, { c: sb.c, t0: 0, t1: 1 }, { tol, reach: 4 * tol + ulps }, 0, found);
+  const pairs = boxPairs(boxes);
+  let next = 0;
+  segs.forEach((seg, a) => {
+    selfCrossings(seg, a, out);
+    for (; next < pairs.length && pairs[next]![0] === a; next++) {
+      const b = pairs[next]![1];
+      const sb = segs[b]!;
+      const within = withinFor(boxes[a]!, boxes[b]!);
+      const found: Pt[] = seg.line !== sb.line
+        ? seg.line ? lineCurveCrossings(seg.c, sb.c) : lineCurveCrossings(sb.c, seg.c).map(([t, s]) => [s, t])
+        : [];
+      if (seg.line === sb.line) split(seg, sb, { c: seg.c, t0: 0, t1: 1 }, { c: sb.c, t0: 0, t1: 1 }, within, 0, found);
+      keep(found, seg.c, sb.c, a, b, out);
     }
-    found.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-    const pair: Pt[] = [];
-    for (const [s, t] of found) {
-      if (sharedEnd(sa.c, sb.c, s, t)) continue;
-      if (pair.some(([u, v]) => Math.abs(u - s) < 1e-6 && Math.abs(v - t) < 1e-6)) continue;
-      pair.push([s, t]);
-      out.push({ a, b, s, t });
-    }
-  }
+  });
   return out;
+}
+
+/** How flat pieces of two segments with boxes `p` and `q` must be, and how near they must come at a crossing kept. */
+function withinFor(p: Box, q: Box): Within {
+  const tol = FLAT * Math.max(extentOf(p), extentOf(q));
+  // The curves' rounding at their distance from the origin, which a small pair far out cannot meet more nearly than.
+  const ulps = 1e-12 * Math.max(...p.map(Math.abs), ...q.map(Math.abs));
+  return { tol, reach: 4 * tol + ulps };
+}
+
+/** `found`, the crossings of segments `a` and `b`, onto `out` in order, less shared corners and repeats. */
+function keep(found: Pt[], ca: C, cb: C, a: number, b: number, out: CubicCrossing[]): void {
+  found.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const pair: Pt[] = [];
+  for (const [s, t] of found) {
+    if (sharedEnd(ca, cb, s, t)) continue;
+    if (pair.some(([u, v]) => Math.abs(u - s) < 1e-6 && Math.abs(v - t) < 1e-6)) continue;
+    pair.push([s, t]);
+    out.push({ a, b, s, t });
+  }
+}
+
+/**
+ * Where curved segment `seg`, numbered `i`, crosses itself, as crossings of
+ * `i` with `i`, `s` before `t`. Split where it turns in x or y, its pieces
+ * are each monotone in both, so no piece crosses itself or the pieces beside
+ * it: only pieces further apart are tried.
+ */
+function selfCrossings(seg: CubicSegment, i: number, out: CubicCrossing[]): void {
+  if (seg.line) return;
+  const c = seg.c;
+  const ts = [...new Set([0, ...cubicAxisExtremaTs(c[0], c[2], c[4], c[6]), ...cubicAxisExtremaTs(c[1], c[3], c[5], c[7]), 1])]
+    .sort((p, q) => p - q);
+  if (ts.length < 4) return;
+  const pieces: Piece[] = ts.slice(1).map((t1, k) => ({ c: subCubic(c, ts[k]!, t1), t0: ts[k]!, t1 }));
+  const box = boxOf(c);
+  const within = withinFor(box, box);
+  const found: Pt[] = [];
+  for (let p = 0; p < pieces.length; p++) {
+    for (let q = p + 2; q < pieces.length; q++) split(seg, seg, pieces[p]!, pieces[q]!, within, 0, found);
+  }
+  // Newton on one curve can fall onto the trivial meeting of a point with itself.
+  keep(found.filter(([s, t]) => t - s > 1e-6), c, c, i, i, out);
+}
+
+/** The part of cubic `c` from `t0` to `t1`. */
+function subCubic(c: C, t0: number, t1: number): C {
+  const [head] = splitCubicAt(...c, t1);
+  return (t0 === 0 ? head : splitCubicAt(...head, t0 / t1)[1]) as C;
 }
 
 function sharedEnd(a: C, b: C, s: number, t: number): boolean {

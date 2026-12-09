@@ -3,6 +3,7 @@ import { PATH_C, PATH_M } from '../commands';
 import type { Path, PolygonPath } from '../path';
 import { pathContainsPoint } from '../pathHitTest';
 import { boundsOfPath } from './bounds';
+import { PathBuilder } from './builder';
 import { pathToCubicContours } from './cubicContours';
 import { growRegion } from './growRegion';
 import { mergeRegion } from './mergeRegion';
@@ -171,5 +172,30 @@ describe('mergeRegion where outlines touch at a point', () => {
     const m = mergeRegion(src);
     expect(contourCount(m)).toBe(3);
     expectSameRegion(src, m, 0.7);
+  });
+});
+
+describe('mergeRegion on a long edge', () => {
+  it('cuts the edge where another crosses it near its end, however small a share of its length that is', () => {
+    const src = new PathBuilder().moveTo(0, 0).lineTo(1e7, 0).lineTo(1e7, 20).lineTo(0, 20).close()
+      .moveTo(0.5, -10).lineTo(1, -10).lineTo(1, 10).lineTo(0.5, 10).close().build();
+    expect(pathToD(mergeRegion(src))).toBe('M0 0L0.5 0L0.5 -10L1 -10L1 0L10000000 0L10000000 20L0 20Z');
+  });
+});
+
+describe('mergeRegion on a curve that crosses itself', () => {
+  it('cuts the curve where it crosses itself, tracing each lobe as an outline of its own', () => {
+    const src = pathFromD('M36 0 C-28 12 -28 -40 36 36 Z');
+    const m = mergeRegion(src);
+    expect(contourCount(m)).toBe(2);
+    expect(edgesInsideFill(m, 0.01)).toBe(0);
+    expectSameRegion(src, m, 0.7);
+  });
+});
+
+describe('mergeRegion on one edge written two ways', () => {
+  it('keeps an edge drawn once as a line and once as a straight cubic once', () => {
+    const m = mergeRegion(pathFromD('M0 0 H10 V10 H0 Z M0 0 C1 0 2 0 10 0 V10 H0 Z'));
+    expect(pathToD(m)).toBe('M0 0L10 0L10 10L0 10Z');
   });
 });

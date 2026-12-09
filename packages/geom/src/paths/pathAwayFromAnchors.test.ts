@@ -24,4 +24,12 @@ describe('pathAwayFromAnchors', () => {
     const r = pathAwayFromAnchors(pathFromD('M0 0 H10 M0 20 H10'), [0]);
     expect(coords(r.path)).toEqual([0, 20, 10, 20]);
   });
+
+  it('ends a kept run where the corner at its end cut the edge, not at the raw corner', () => {
+    const round = { shape: 'round', radius: 10 } as const;
+    const square = { ...pathFromD('M0 0 H100 V100 H0 Z'), corners: [round, round, round, round] };
+    const r = pathAwayFromAnchors(square, [0]);
+    expect(coords(r.path)).toEqual([100, 10, 100, 100, 10, 100]);
+    expect(r.path.corners).toEqual([null, round]);
+  });
 });

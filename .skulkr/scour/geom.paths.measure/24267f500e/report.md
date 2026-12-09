@@ -1,11 +1,11 @@
-# geom.paths.part2_1: saturation
+# geom.paths.measure: saturation
 
-Repeated blind reviews of the area `geom.paths.part2_1` (11 files, 1706 lines) at the frozen commit
+Repeated blind reviews of the area `geom.paths.measure` (11 files, 1706 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.10, or 40 occasions have run.
-Stopped: D9 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr scour report geom.paths.part2_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
+Stopped: D9 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr scour report geom.paths.measure` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,7 +16,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.22 |    $0.22 |     0.2 |
-|   2 | codex  |       15 |  14 |       15 |  14 |   1 |       37.8 |   22.8 |    76.6% | $0.55 |    $0.05 |     2.8 |
+|   2 | codex  |       15 |  13 |       15 |  14 |   1 |       37.8 |   22.8 |    76.6% | $0.55 |    $0.05 |     2.8 |
 |   3 | codex  |       12 |   3 |       18 |   9 |   8 |       21.4 |    3.4 |    17.0% | $0.54 |    $0.07 |     2.1 |
 |   4 | codex  |       15 |   2 |       20 |   6 |   6 |       22.3 |    2.3 |     8.4% | $0.55 |    $0.09 |     2.3 |
 |   5 | codex  |       14 |   2 |       22 |   5 |   6 |       23.7 |    1.7 |     5.5% | $0.63 |    $0.11 |     2.8 |
@@ -29,8 +29,8 @@ the same things every time. Chapman between two sources is better while they fin
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
 | codex       | Chao2     |         6 |       22 |       23.7 |    1.7 |     5.9% |       – |
-| claude      | Chao2     |        19 |        8 |       15.1 |    7.1 |    53.6% |       – |
-| all sources | Chao2     |        25 |       29 |        5.0 |    6.9 |    13.9% |       – |
+| claude      | Chao2     |        19 |        9 |       16.1 |    7.1 |    36.8% |       – |
+| all sources | Chao2     |        25 |       30 |        5.0 |    6.9 |    12.9% |       – |
 
 ## Defects
 
@@ -67,3 +67,4 @@ Each source's column counts the occasions that found the defect.
 | D27 | Sampling at a pen lift gives a point that disagrees with the length table                                                                                     | packages/geom/src/paths/pathMeasure.ts:238 (segmentAt)                               |     4 |     1 | medium   |
 | D28 | An eased reach extension can end away from the boundary it found                                                                                              | packages/geom/src/paths/pathEndExtension.ts:153 (easedPieces)                        |     5 |     1 | medium   |
 | D29 | Region merging misses intersections that fall between curve samples near an extremum                                                                          | packages/geom/src/paths/mergeRegion.ts:57 (mergeRegion)                              |     5 |     1 | medium   |
+| D30 | roundRectPath writes duplicate consecutive points when the radius is half a side (pill shapes)                                                                | packages/geom/src/paths/markers.ts:79 (roundRectPath)                                |     – |     0 | low      |
