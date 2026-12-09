@@ -216,6 +216,19 @@ describe('EffectEditor', () => {
     expect(next.places[id]!.x).toBeGreaterThan(Math.max(...others));
   });
 
+  it('places a stage added without a point clear of a group\'s box, not in its empty room', () => {
+    const grouped: EffectDoc = {
+      ...doc,
+      pipeline: { ...doc.pipeline, clusters: [{ id: 'g', members: ['src'] }] },
+      places: { src: { x: 0, y: 0 }, blur: { x: 0, y: 200 }, mix: { x: 0, y: 400 } },
+      clusterBoxes: { g: { x: -20, y: -20, width: 3000, height: 160 } },
+    };
+    const { onChange, api } = mount(grouped);
+    const id = api.current!.addStage(blurType);
+    const next = onChange.mock.calls[0]![0] as EffectDoc;
+    expect(next.places[id]!.x).toBeGreaterThan(2980);
+  });
+
   it('reports a pick of a stage, and of a wire as none', () => {
     const onSelect = vi.fn();
     render(<EffectEditor doc={doc} onChange={() => {}} onSelect={onSelect} width={600} height={400} />);

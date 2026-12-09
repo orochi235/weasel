@@ -44,11 +44,19 @@ export function pinShown(doc: EffectDoc, specs: Shown): EffectDoc {
   return { ...doc, places: { ...shown, ...doc.places } };
 }
 
-/** Each stage's box as drawn, by stage id. */
-export function stageBoxes(doc: EffectDoc, specs: Shown): Map<string, Box> {
-  const ids = new Set(doc.pipeline.stages.map((s) => s.id));
+function boxesIn(specs: Shown, ids: ReadonlySet<string>): Map<string, Box> {
   const world = worldPosesOf(specs as readonly PlacedSpec<RectPose>[], RIGID_POSE_COMPOSITION);
   return new Map(specs.filter((s) => ids.has(s.id as string)).map((s) => [s.id as string, world.get(s.id as string) as Box]));
+}
+
+/** Each stage's box as drawn, by stage id. */
+export function stageBoxes(doc: EffectDoc, specs: Shown): Map<string, Box> {
+  return boxesIn(specs, new Set(doc.pipeline.stages.map((s) => s.id)));
+}
+
+/** Each stage's and each group's box as drawn, by id. */
+export function drawnBoxes(doc: EffectDoc, specs: Shown): Map<string, Box> {
+  return boxesIn(specs, new Set([...doc.pipeline.stages, ...doc.pipeline.clusters ?? []].map((s) => s.id)));
 }
 
 /** What the handlers read, as of each report. */

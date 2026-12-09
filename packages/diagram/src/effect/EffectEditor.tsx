@@ -6,7 +6,7 @@ import { diagramScene } from '../fromData';
 import { LOOK_THEME } from './draw';
 import { EFFECT_MIN_SCALE } from './EffectChart';
 import { addStage, ensureWireIds, nextStageId } from './edit';
-import { editHandlers, pinShown, stageBoxes } from './editorHandlers';
+import { drawnBoxes, editHandlers, pinShown, stageBoxes } from './editorHandlers';
 import { isPart, useEditorPicks } from './editorPicks';
 import { clusterStages, nextClusterId, dissolveCluster } from './clusterEdit';
 import { useClusterTitle } from './clusterTitle';
@@ -155,7 +155,7 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
       if (dropped) {
         report(addStage(pinned, stage, dropped), 'Add stage');
       } else {
-        const boxes = stageBoxes(d, shown);
+        const boxes = drawnBoxes(d, shown);
         const alone: EffectDoc = { pipeline: { ...d.pipeline, stages: [stage], wires: [], clusters: [] }, places: {} };
         const size = stageBoxes(alone, drawnSpecs(alone, opts as NodeGraphOptions | undefined)).get(stage.id) ?? { width: 0, height: 0 };
         const at = freeSpot([...boxes.values()], size, view.current?.visible() ?? null);
