@@ -76,6 +76,9 @@ it('marks a hung quantity, and one whose unit attaches as hanging its unit too',
   expect(hung(0.25)).toBe('');
   expect(hung(tag(90, unit('deg')))).toBe('unit');
   expect(hung(tag(2, unit('ft')))).toBe('');
+  const hungVector = (v: Parameters<typeof present>[0][]) => render(<QuantityText vector={v} hang />).container.firstElementChild?.getAttribute('data-hang');
+  expect(hungVector([tag(90, unit('deg')), tag(2, unit('ft'))])).toBe('');
+  expect(hungVector([tag(2, unit('ft')), tag(90, unit('deg'))])).toBe('unit');
   expect(render(<QuantityText value={0.25} />).container.firstElementChild?.hasAttribute('data-hang')).toBe(false);
 });
 

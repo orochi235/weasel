@@ -10,8 +10,9 @@ export type QuantityTextProps = {
   locale?: string;
   /** Hide it from screen readers: set where the control around this speaks the value itself. */
   mute?: boolean;
-  /** Hang a sign that attaches to the number (`%`, `°`, `″`) past the end of the box, out of flow, so the box is the
-   *  number alone and nothing laid out around it moves for the sign. */
+  /** Hang a sign that attaches to the number (`%`, `°`, `″`) and ends the box past its end, out of flow, so the box
+   *  ends at the number and nothing laid out around it moves for the sign. A range's or a vector's earlier signs stay
+   *  beside their numbers. */
   hang?: boolean;
   className?: string;
 } & (
@@ -58,6 +59,9 @@ function presented(props: Exclude<QuantityTextProps, { unit: string }>, locale: 
   if (props.vector !== undefined) return presentVector(props.vector, display, { locale, separator: props.separator, labels: props.labels });
   return present(props.value, display, { locale });
 }
+
+/** The unit that ends a value's or a composite's HTML, the one a hung box would hang. */
+const TRAILING_UNIT = /<span data-part="unit">([^<]*)<\/span><\/data>(?:<\/span>)?$/;
 
 /** One value's HTML with its MathML drawn in place of its parts, inside the same `<data>` and so with its tone, and
  *  the parts kept beside it, hidden, so a copy reads the text form. */
@@ -106,8 +110,8 @@ export function QuantityText(props: QuantityTextProps) {
     ? withStackedMembers(html, props.vector.map((q) => present(q, props.display, { locale })))
     : stacked && mathml !== undefined && props.value !== undefined ? stackedHtml(html, mathml) : html;
   const drawsMath = drawn !== html;
-  // Whether a unit attaches is the catalog's to say, by the form the display wrote.
-  const unitText = props.hang ? /data-part="unit">([^<]*)</.exec(html)?.[1] : undefined;
+  // Only the box's last sign hangs. Whether a unit attaches is the catalog's to say, by the form the display wrote.
+  const unitText = props.hang ? TRAILING_UNIT.exec(html)?.[1] : undefined;
   return (
     <span
       className={[s.quantity, !drawsMath && s.figures, props.className].filter(Boolean).join(' ')}
