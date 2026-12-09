@@ -198,6 +198,8 @@ export function mayBeStory(node: t.Node | undefined, scope: Scope, depth = 0): b
     case 'ConditionalExpression':
       return mayBeStory(node.consequent, scope, depth + 1) || mayBeStory(node.alternate, scope, depth + 1);
     case 'LogicalExpression':
+      // `&&` hands back its left side only when it is falsy, which a story never is.
+      if (node.operator === '&&') return mayBeStory(node.right, scope, depth + 1);
       return mayBeStory(node.left, scope, depth + 1) || mayBeStory(node.right, scope, depth + 1);
     case 'ObjectExpression':
       // A spread carries a story's brand into the copy.

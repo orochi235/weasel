@@ -89,4 +89,14 @@ export const Basic = story({ render: () => null });
 `;
     expect(names(code)).toEqual(['Basic']);
   });
+
+  it('reads `&&` by its right side, which is what it hands back whenever its left is a story', () => {
+    const code = `
+const basic = story({ render: () => null });
+export const flag = basic && true;
+export const Picked = basic && story({ render: () => null });
+export const Fallback = basic || null;
+`;
+    expect(names(code)).toEqual(['Picked', 'Fallback']);
+  });
 });
