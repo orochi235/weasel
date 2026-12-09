@@ -86,8 +86,9 @@ export function same(a: unknown, b: unknown): boolean {
   if (tag === '[object Set]') return same([...(a as Set<unknown>)], [...(b as Set<unknown>)]);
   const protoA = Object.getPrototypeOf(a);
   const protoB = Object.getPrototypeOf(b);
-  // Some realm's `Object.prototype`: under jsdom `structuredClone` builds its copies in Node's.
-  const plain = (p: unknown): boolean => p === null || (Object.getPrototypeOf(p) === null && Object.prototype.toString.call(p) === '[object Object]');
+  // Some realm's `Object.prototype`: under jsdom `structuredClone` builds its copies in Node's. A null prototype is
+  // none of them, and matches only itself.
+  const plain = (p: unknown): boolean => p !== null && Object.getPrototypeOf(p) === null && Object.prototype.toString.call(p) === '[object Object]';
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   if (!Array.isArray(a) && !(protoA === protoB || (plain(protoA) && plain(protoB)))) return false;
   if (Array.isArray(a) && (a as unknown[]).length !== (b as unknown[]).length) return false;
