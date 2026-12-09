@@ -2,6 +2,8 @@
 '@weasel-js/geom': patch
 ---
 
-A tween between an open contour and a closed one keeps the contour open at every step between the two shapes, so the closed shape's own closing segment grows its seam shut rather than a closing stroke appearing halfway.
+A tween from an open contour to a closed one grows its seam shut smoothly.
+
+Every step between the two shapes is open, so the closed shape's own closing segment closes the seam rather than a stroke appearing halfway.
 
 <!-- entry: fix visual -->
