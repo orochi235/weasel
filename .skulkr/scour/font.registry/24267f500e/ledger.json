@@ -1041,6 +1041,15 @@
    "changed": false
   }
  ],
- "reviewAt": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
- "firstArea": "font_3"
+ "reviewAt": "272c0ce41f6cd4c600105fd20b503d0c60a65e91",
+ "firstArea": "font_3",
+ "fixMoves": [
+  {
+   "run": 409,
+   "after": 12,
+   "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "to": "272c0ce41f6cd4c600105fd20b503d0c60a65e91",
+   "changed": true
+  }
+ ]
 }
