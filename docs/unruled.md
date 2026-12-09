@@ -5305,3 +5305,9 @@ Calls the lanes made without a ruling:
 - `core.core.scene.history` D18 (`packages/core/src/core/scene/inheritedPaint.ts`): `ResolvedPaintFields<T>` is
   published. Should it widen `fill` and `stroke` to admit `PaintedFill | null` and `DrawnStroke | null` where `T` admits
   `'inherit'`, a change to a public type, or stay as it is? Left unfixed (round 408's open question too).
+## Audit scour fix 473 (2026-12-09): animator's engine
+
+- 2026-12-09 (the fixer's call): an empty array has no axes, as an empty object already had none, so `createTarget`,
+  `spring`, `decay`, and a numeric `tween` refuse `[]` as they refuse `{}`, and a sampled track of `[]` keys needs an
+  `interpolate` between keys, as one of `{}` keys does. Moving a value of no axes on a voice of none was the
+  alternative.

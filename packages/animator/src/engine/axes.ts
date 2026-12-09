@@ -57,7 +57,7 @@ export function allFinite(a: ArrayLike<number>): boolean {
 }
 
 /** The axes of `sample`'s shape: a number, a plain array of numbers, or a plain object whose
- *  fields are all numbers. Null for any other shape, which blits cannot move. */
+ *  fields are all numbers, with at least one axis. Null for any other shape, which blits cannot move. */
 export function axesOf<T>(sample: T): Axes<T> | null {
   if (typeof sample === 'number') {
     return {
@@ -70,7 +70,7 @@ export function axesOf<T>(sample: T): Axes<T> | null {
     };
   }
   if (Array.isArray(sample)) {
-    if (!sample.every((x) => typeof x === 'number')) return null;
+    if (sample.length === 0 || !sample.every((x) => typeof x === 'number')) return null;
     return {
       count: sample.length,
       shape: `array:${sample.length}`,

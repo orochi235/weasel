@@ -51,6 +51,11 @@ describe('axesOf', () => {
     expect(axesOf(null)).toBeNull();
   });
 
+  it('returns null for an array or an object with no axes, as for any shape it cannot move', () => {
+    expect(axesOf([])).toBeNull();
+    expect(axesOf({})).toBeNull();
+  });
+
   it('returns null for a typed array, which is not a plain array or object', () => {
     expect(axesOf(new Float32Array([1, 2]))).toBeNull();
   });

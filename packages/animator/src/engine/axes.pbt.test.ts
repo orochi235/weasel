@@ -10,7 +10,7 @@ const key = fc.oneof(fc.constantFrom('x', 'y', 'z', 'w', 'rotation', 'constructo
 /** A number, an array of numbers, or a plain object of numbers, as JSON or code would build it. */
 const sample = fc.oneof(
   n,
-  fc.array(n, { maxLength: 6 }),
+  fc.array(n, { minLength: 1, maxLength: 6 }),
   fc.uniqueArray(fc.tuple(key, n), { minLength: 1, maxLength: 7, selector: ([k]) => k })
     .map((es) => JSON.parse(JSON.stringify(Object.fromEntries(es.map(([k, v]) => [k, v === 0 ? 0 : v])))) as Record<string, number>),
 );
