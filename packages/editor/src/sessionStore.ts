@@ -115,7 +115,10 @@ const keptAside = (aside: SessionSlot, value: unknown): boolean =>
 
 function keepUnreadable(slot: SessionSlot, value: unknown, err: unknown): void {
   const aside = asideOf(slot, value);
-  if (keptAside(aside, value)) return release(slot, value);
+  if (keptAside(aside, value)) {
+    release(slot, value);
+    return;
+  }
   hold(slot, value);
   if (!aside.records.writable) {
     console.error(`weasel: the entry under "${keyOf(slot)}" could not be read, and could not be kept aside`, err);
