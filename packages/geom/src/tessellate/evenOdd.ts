@@ -59,6 +59,19 @@ function segmentsOf(flat: FlattenedContours): Segments {
   return { ends, contour, pos, count, n };
 }
 
+/**
+ * How near two points of outlines spanning the box (`minX`, `minY`)–(`maxX`,
+ * `maxY`) are to count as touching: a billionth of its extent, or a trillionth
+ * of its coordinates' magnitude where that is larger, which covers the
+ * rounding of points computed at those coordinates without merging features
+ * of a small shape far from the origin.
+ */
+export function contactToleranceFor(minX: number, minY: number, maxX: number, maxY: number): number {
+  const extent = Math.max(maxX - minX, maxY - minY);
+  const magnitude = Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY));
+  return Math.max(extent * 1e-9, magnitude * 1e-12);
+}
+
 /** Whether any two segments meet other than at the end two neighbors share. */
 export function anyContact(flat: FlattenedContours): boolean {
   const s = segmentsOf(flat);
@@ -68,7 +81,7 @@ export function anyContact(flat: FlattenedContours): boolean {
     minX = Math.min(minX, ends[i]); maxX = Math.max(maxX, ends[i]);
     minY = Math.min(minY, ends[i + 1]); maxY = Math.max(maxY, ends[i + 1]);
   }
-  const eps = Math.max(maxX - minX, maxY - minY, Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY)) * 1e-9;
+  const eps = contactToleranceFor(minX, minY, maxX, maxY);
   const order = Array.from({ length: n }, (_, i) => i);
   const lo = (e: number): number => Math.min(ends[e * 4], ends[e * 4 + 2]);
   order.sort((a, b) => lo(a) - lo(b));

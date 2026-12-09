@@ -3,7 +3,7 @@
 import { forEachCrossing } from './sweep';
 import { lerp } from '../scalar';
 import { anchorParamsBetween } from './anchorParams';
-import { anyContact } from './evenOdd';
+import { anyContact, contactToleranceFor } from './evenOdd';
 import { nestRings, type Ring } from './nesting';
 
 /** Flattened contours with each vertex's anchor parameterization. */
@@ -168,7 +168,7 @@ function contactTolerance(edges: Edge[]): number {
     minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
     minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
   }
-  return Math.max(maxX - minX, maxY - minY, Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY)) * 1e-9;
+  return contactToleranceFor(minX, minY, maxX, maxY);
 }
 
 /** Move every node within `eps` of one before it onto that one, so loops

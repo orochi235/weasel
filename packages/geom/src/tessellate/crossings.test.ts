@@ -119,3 +119,15 @@ describe('the anchors of a cut', () => {
     }
   });
 });
+
+describe('the contact tolerance', () => {
+  it('keeps a thin rectangle far from the origin that touches nothing', () => {
+    const rect = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y0, x1, y1, x0, y1];
+    const dx = 1e6;
+    const flat = contours(rect(dx, 0, dx + 100, 100), rect(dx + 100, 0, dx + 200, 100), rect(dx + 300, 0, dx + 310, 0.0005));
+    const thin = (c: FlattenedContours) => signedArea({ ...c, coords: c.coords.map((v, i) => (i % 2 === 0 && v - dx < 250 ? 0 : v)) });
+    for (const resolved of [nonzeroContours(flat).contours, resolveEvenOdd(flat)!]) {
+      expect(Math.abs(thin(resolved))).toBeCloseTo(0.005, 6);
+    }
+  });
+});
