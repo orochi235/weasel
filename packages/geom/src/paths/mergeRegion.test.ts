@@ -3,6 +3,7 @@ import { PATH_C, PATH_M } from '../commands';
 import type { Path, PolygonPath } from '../path';
 import { pathContainsPoint } from '../pathHitTest';
 import { boundsOfPath } from './bounds';
+import { PathBuilder } from './builder';
 import { pathToCubicContours } from './cubicContours';
 import { growRegion } from './growRegion';
 import { mergeRegion } from './mergeRegion';
@@ -171,5 +172,13 @@ describe('mergeRegion where outlines touch at a point', () => {
     const m = mergeRegion(src);
     expect(contourCount(m)).toBe(3);
     expectSameRegion(src, m, 0.7);
+  });
+});
+
+describe('mergeRegion on a long edge', () => {
+  it('cuts the edge where another crosses it near its end, however small a share of its length that is', () => {
+    const src = new PathBuilder().moveTo(0, 0).lineTo(1e7, 0).lineTo(1e7, 20).lineTo(0, 20).close()
+      .moveTo(0.5, -10).lineTo(1, -10).lineTo(1, 10).lineTo(0.5, 10).close().build();
+    expect(pathToD(mergeRegion(src))).toBe('M0 0L0.5 0L0.5 -10L1 -10L1 0L10000000 0L10000000 20L0 20Z');
   });
 });
