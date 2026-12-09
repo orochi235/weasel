@@ -16,7 +16,11 @@ export function useRecountWatch(count: number) {
     if (w && w.count !== count) w.lost = true;
   }, [count]);
   return useMemo(() => ({
-    watch: (): RecountWatch => (live.current = { count, lost: false }),
+    watch: (): RecountWatch => {
+      const w = { count, lost: false };
+      live.current = w;
+      return w;
+    },
     unwatch: () => { live.current = null; },
   }), [count]);
 }
