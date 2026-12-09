@@ -114,10 +114,11 @@ export function Callout(props: CalloutProps) {
   const titleId = useId();
   const titled = shows(title);
   const nudge = useAnchorNudge(anchorRect);
+  // The consumer's label first, the heading only when none is given.
+  const labelledby = ariaLabelledby ?? (ariaLabel === undefined && titled ? titleId : undefined);
   // RAC's popover role-heuristic misses alertdialog; label the outer role
   // it stamps. Upstream: react-spectrum Popover.mjs querySelector('[role=dialog]').
-  const popoverAriaLabelledby =
-    modal && titled ? titleId : ariaLabelledby;
+  const popoverAriaLabelledby = modal ? labelledby : ariaLabelledby;
   return (
     <>
       {portalAnchor}
@@ -152,8 +153,7 @@ export function Callout(props: CalloutProps) {
             <CalloutDialog
               modal={modal}
               aria-label={ariaLabel}
-              aria-labelledby={ariaLabelledby}
-              titleId={titled ? titleId : undefined}
+              aria-labelledby={labelledby}
               dialogRef={dialogRef}
             >
               {({ close }) => (
@@ -182,8 +182,6 @@ type CalloutDialogProps = {
   modal: boolean;
   'aria-label'?: string;
   'aria-labelledby'?: string;
-  /** The heading's id, when there is a heading. */
-  titleId?: string;
   dialogRef: (node: HTMLElement | null) => void;
   children: (renderProps: { close: () => void }) => ReactNode;
 };
@@ -194,7 +192,7 @@ type CalloutDialogProps = {
  * one. A non-modal one is a plain `role="dialog"` that, like React Aria's own non-modal popovers, leaves focus where it
  * was when it opens: a callout that opens because of typing elsewhere must not take the next keystroke.
  */
-function CalloutDialog({ modal, titleId, dialogRef, children, ...labels }: CalloutDialogProps) {
+function CalloutDialog({ modal, dialogRef, children, ...labels }: CalloutDialogProps) {
   const trigger = useContext(OverlayTriggerStateContext);
   if (modal) {
     return (
@@ -203,14 +201,12 @@ function CalloutDialog({ modal, titleId, dialogRef, children, ...labels }: Callo
       </RACDialog>
     );
   }
-  const labelledby = labels['aria-labelledby'] ?? (labels['aria-label'] === undefined ? titleId : undefined);
   return (
     <section
       role="dialog"
       tabIndex={-1}
       className={s.dialog}
-      aria-label={labels['aria-label']}
-      aria-labelledby={labelledby}
+      {...labels}
       ref={dialogRef}
     >
       {children({ close: () => trigger?.close() })}

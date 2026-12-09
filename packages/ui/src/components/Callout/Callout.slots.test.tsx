@@ -17,4 +17,20 @@ describe('Callout slots', () => {
     expect(dialog.querySelector('footer')).toBeNull();
     expect(dialog).not.toHaveAttribute('aria-labelledby');
   });
+
+  it('names a modal callout\'s popover as its alertdialog: the consumer\'s label first, then the title', () => {
+    const { unmount } = renderWithIcons(
+      <Callout open anchorRect={RECT} modal title="Delete?" aria-label="Confirm deletion">Body</Callout>,
+    );
+    const named = screen.getByRole('alertdialog');
+    expect(named).toHaveAccessibleName('Confirm deletion');
+    const popover = named.closest('[data-weasel-overlay]')!;
+    expect(popover).toHaveAttribute('aria-label', 'Confirm deletion');
+    expect(popover).not.toHaveAttribute('aria-labelledby');
+    unmount();
+    renderWithIcons(<Callout open anchorRect={RECT} modal title="Delete?">Body</Callout>);
+    const titled = screen.getByRole('alertdialog');
+    expect(titled).toHaveAccessibleName('Delete?');
+    expect(titled.closest('[data-weasel-overlay]')).toHaveAttribute('aria-labelledby', titled.getAttribute('aria-labelledby'));
+  });
 });
