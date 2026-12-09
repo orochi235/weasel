@@ -198,7 +198,8 @@ export interface TrialChromeContext extends ToolSlotContext, SidebarSlotContext 
   setTitle: (title: string | null) => void;
   isLastTrial: boolean;
 
-  /** Null when the trial holds a view that is not the 2D one. */
+  /** The camera's magnification: a 2D view's zoom, or an orbit's opening distance over its distance now. Null
+   *  when the trial has no camera zoom, which is not the same as being 3D. */
   zoom: number | null;
   setZoom: (z: number) => void;
 
