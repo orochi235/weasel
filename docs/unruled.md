@@ -3610,6 +3610,10 @@ Calls the lanes made without a ruling:
   after the rest. In the viewport, sidebar, and palette, which draw no spacer, "the far end" means last. The built-in
   FPS meter is ungrouped, so the scale bar it used to share `view` with stays at the status bar's near end. Keeping
   arrival order and the first member's `end` was the alternative, and contradicted `ContributionBase.end`.
+- 2026-12-09 (ruled): `groupsOf` treats `start` as it treats `end`: a group is `start` when any member sets it, and
+  start runs go first, then the rest, then `end` runs. A group with both a `start` and an `end` member counts as
+  `start`. Before, a grouped unmarked member could land ahead of a `start` entry, contradicting
+  `ContributionBase.start`.
 - 2026-11-20 (the fixer's call): a toolbar or header group is announced by its `group` name (`history`, `view`), and
   an ungrouped contribution's bar group carries no name. A label of its own on a group is not offered.
 ## Audit round fifty (2026-11-20): labkit's trial clock

@@ -8,14 +8,16 @@ export interface ContributionGroup<T extends ContributionBase> {
   id: string;
   /** Whether a `group` named the run, rather than it standing for one ungrouped contribution. */
   named: boolean;
-  /** Whether any of its entries asked for the far end. */
+  /** Whether any of its entries asked to lead. A run that asks for both leads, and `end` is false. */
+  start: boolean;
+  /** Whether any of its entries asked for the far end, and none to lead. */
   end: boolean;
   entries: T[];
 }
 
-/** Bucket by group, preserving first-appearance order, then move every run marked `end` after the rest, keeping
- *  their order. Ungrouped contributions each become their own bucket so they stay in place. A group is `end` when
- *  any member says so. */
+/** Bucket by group, preserving first-appearance order, then move every run marked `start` ahead of the rest and
+ *  every run marked `end` after it, keeping their order. Ungrouped contributions each become their own bucket so they
+ *  stay in place. A group is `start` when any member says so, else `end` when any member says so. */
 export function groupsOf<T extends ContributionBase>(
   contributions: readonly T[],
 ): ContributionGroup<T>[] {
@@ -27,6 +29,7 @@ export function groupsOf<T extends ContributionBase>(
         key: c.id,
         id: `entry:${c.id}`,
         named: false,
+        start: c.start ?? false,
         end: c.end ?? false,
         entries: [c],
       });
@@ -34,17 +37,31 @@ export function groupsOf<T extends ContributionBase>(
     }
     let g = byKey.get(c.group);
     if (!g) {
-      g = { key: c.group, id: `group:${c.group}`, named: true, end: false, entries: [] };
+      g = {
+        key: c.group,
+        id: `group:${c.group}`,
+        named: true,
+        start: false,
+        end: false,
+        entries: [],
+      };
       byKey.set(c.group, g);
       groups.push(g);
     }
+    if (c.start) g.start = true;
     if (c.end) g.end = true;
     g.entries.push(c);
   }
-  return [...groups.filter((g) => !g.end), ...groups.filter((g) => g.end)];
+  for (const g of groups) if (g.start) g.end = false;
+  return [
+    ...groups.filter((g) => g.start),
+    ...groups.filter((g) => !g.start && !g.end),
+    ...groups.filter((g) => g.end),
+  ];
 }
 
-/** A region's contributions in the order its groups lay them out: each group's members together, end runs last. */
+/** A region's contributions in the order its groups lay them out: each group's members together, start runs first
+ *  and end runs last. */
 export function inLayoutOrder<T extends ContributionBase>(contributions: readonly T[]): T[] {
   return groupsOf(contributions).flatMap((g) => g.entries);
 }
