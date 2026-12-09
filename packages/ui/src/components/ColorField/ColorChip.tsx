@@ -65,7 +65,10 @@ export function ColorChip(
   const commit = (): void => {
     const draft = held.current;
     if (draft === null) return;
-    if (refuses) return abandon();
+    if (refuses) {
+      abandon();
+      return;
+    }
     setDraft(null);
     if (draft.placeholder || draft.rgb.toLowerCase() !== draft.from.toLowerCase())
       recordApplied(onChange(draft.rgb, draft.placeholder), draft.rgb);
