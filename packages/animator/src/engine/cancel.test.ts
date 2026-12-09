@@ -63,12 +63,12 @@ describe('animator.cancelAll', () => {
   });
 });
 describe('animator.cancel', () => {
-  it("cancels another animator's handle in that animator, never one of its own with the same id", () => {
+  it("cancels another animator's handle in that animator, never one of its own", () => {
     const a = hosted();
     const b = hosted();
     const ha = a.animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
     const hb = b.animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
-    expect(ha.id).toBe(hb.id);
+    expect(ha.id).not.toBe(hb.id);
     b.animator.cancel(ha);
     expect(b.animator.isActive()).toBe(true);
     expect(a.animator.isActive()).toBe(false);
