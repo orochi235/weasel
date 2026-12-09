@@ -17,8 +17,10 @@ export const OnAnArc = story({
       center: f.number(D.arc.center).range(0, 359).step(1).suffix('°').label('Centered on'),
       sweep: f.number(D.arc.sweep).range(20, 359).step(1).suffix('°').label('Sweep'),
       direction: f.enum(D.arc.direction, ['cw', 'ccw']).radio().label('Direction'),
-      inset: f.number(D.arc.inset).range(0, 80).step(1).suffix('px').label('Inset'),
-      size: f.number(D.arc.size).range(200, 800).step(10).suffix('px').label('Box'),
+      // The arc's radius, half the box less the inset, stays above 110 px: room for the recent ring and the palette's
+      // inside it, each its own ring, rather than both folded onto one ring too short to keep them apart.
+      inset: f.number(D.arc.inset).range(0, 40).step(1).suffix('px').label('Inset'),
+      size: f.number(D.arc.size).range(300, 800).step(10).suffix('px').label('Box'),
     }).label('Arc'),
   }),
   render: ({ config }) => <SwatchArcView config={config as SwatchArcConfig} />,
