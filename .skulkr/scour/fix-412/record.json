@@ -1,0 +1,269 @@
+{
+ "run": 412,
+ "area": "path-tools.fillet",
+ "commit": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T22:41:46.243Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/cornerRadii.ts",
+      "packages/path-tools/src/fillet/editFillet.ts",
+      "packages/path-tools/src/fillet/filletCommands.ts",
+      "packages/path-tools/src/fillet/filletControls.ts",
+      "packages/path-tools/src/fillet/filletWidgets.ts",
+      "packages/geom/src/paths/corners.ts",
+      "packages/geom/src/paths/cornerSegments.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/cornerRadii.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/cornerRadii.ts",
+      "packages/geom/src/paths/corners.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/editFillet.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/editFillet.ts",
+      "packages/path-tools/src/fillet/cornerRadii.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/editFillet.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/filletCommands.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/cornerRadii.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/filletControls.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/filletControls.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/filletControls.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/filletControls.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/filletWidgets.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/filletWidgets.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/filletWidgets.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/fillet/filletWidgets.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/featurePresets.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 78da1db91d (guided)",
+     "sha": "78da1db91d"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 78da1db91d (guided)",
+     "sha": "78da1db91d"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed abbfdcd60d (guided)",
+     "sha": "abbfdcd60d"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed abbfdcd60d (guided)",
+     "sha": "abbfdcd60d"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed abbfdcd60d (guided)",
+     "sha": "abbfdcd60d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed abbfdcd60d (guided)",
+     "sha": "abbfdcd60d"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed abbfdcd60d (guided)",
+     "sha": "abbfdcd60d"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 49f0438b39 (guided)",
+     "sha": "49f0438b39"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 49f0438b39 (guided)",
+     "sha": "49f0438b39"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 49f0438b39 (guided)",
+     "sha": "49f0438b39"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 49f0438b39 (guided)",
+     "sha": "49f0438b39"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed f54d558e13 (guided)",
+     "sha": "f54d558e13"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed f54d558e13 (guided)",
+     "sha": "f54d558e13"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f54d558e13 (guided)",
+     "sha": "f54d558e13"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed f54d558e13 (guided)",
+     "sha": "f54d558e13"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2c007ac3f6 (guided)",
+     "sha": "2c007ac3f6"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour412-path-tools.fillet-b1",
+   "verify": {
+    "ok": true,
+    "files": 30,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5248,
+     "total": 5248
+    },
+    "gui": true,
+    "tip": "e97e4521d7285a02f17e1e58383d8142b320e085"
+   },
+   "repairs": 0,
+   "costUsd": 5.959352600000001,
+   "minutes": 22.3627,
+   "guided": true
+  }
+ ]
+}

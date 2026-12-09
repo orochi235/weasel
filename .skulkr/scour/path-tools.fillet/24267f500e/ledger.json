@@ -1,0 +1,509 @@
+{
+ "area": "path-tools.fillet",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/path-tools/src/fairing/fairing.tsx",
+  "packages/path-tools/src/featurePresets.ts",
+  "packages/path-tools/src/fillet/cornerRadii.ts",
+  "packages/path-tools/src/fillet/editFillet.ts",
+  "packages/path-tools/src/fillet/filletCommands.ts",
+  "packages/path-tools/src/fillet/filletControls.ts",
+  "packages/path-tools/src/fillet/filletWidgets.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.010366799999999999,
+   "minutes": 0.18811666666666665,
+   "at": "2026-12-05T22:52:35.307Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.38429840000000004,
+   "minutes": 2.6344,
+   "at": "2026-12-05T22:55:14.428Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.30004080000000005,
+   "minutes": 2.0523166666666666,
+   "at": "2026-12-05T22:57:17.872Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.30012120000000003,
+   "minutes": 2.0277833333333333,
+   "at": "2026-12-05T22:59:19.865Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.34929160000000004,
+   "minutes": 2.1302833333333333,
+   "at": "2026-12-05T23:01:27.981Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The fillet radius readout can overstate the cut shown on the canvas.",
+   "where": "packages/path-tools/src/fillet/filletControls.ts:82",
+   "severity": "medium",
+   "scenario": "When a path's edges shorten after a radius is saved, the panel can still show the saved radius while the corner uses a smaller cut.",
+   "cause": "The readout uses the stored radius instead of the effective trim supplied by cornerFrames.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/fillet/filletControls.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Pressing a visible corner of the fillet widget can miss the control.",
+   "where": "packages/path-tools/src/fillet/filletWidgets.ts:46,58",
+   "severity": "low",
+   "scenario": "A press on a drawn corner about 6.36 pixels from the widget center falls outside the six-pixel hit radius.",
+   "cause": "The circular hit area excludes the tips of the drawn square.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A shape-only command can resize both the selected fillet and its untouched neighbor.",
+   "where": "packages/path-tools/src/fillet/filletCommands.ts:69 (changeCorners)",
+   "severity": "medium",
+   "scenario": "On a 100-unit square with stored radii 80 on two adjacent corners, the renderer draws 50 on each. Select only one and change its shape from round to bevel. The command clamps the selected radius to 20 and the neighbor now draws at 80. The shape command should preserve both radii.",
+   "fix": [
+    "packages/path-tools/src/fillet/filletCommands.ts"
+   ],
+   "size": "design",
+   "cause": "shape-only edits reallocate existing radii",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A neighbor's unused requested radius prevents an adjacent fillet from growing.",
+   "where": "packages/path-tools/src/fillet/cornerRadii.ts:20 (withCornerRadii)",
+   "severity": "medium",
+   "scenario": "A path has consecutive right-angle corners A and B on a 100-unit edge, with a 100-unit edge on A's other side and a 20-unit edge on B's other side. B stores radius 100 and draws 20. Setting A's radius to 40 yields zero, even though 40 fits without changing B's drawn 20. The room lookup subtracts B's full request on the shared edge.",
+   "fix": [
+    "packages/path-tools/src/fillet/cornerRadii.ts",
+    "packages/geom/src/paths/corners.ts"
+   ],
+   "size": "design",
+   "cause": "reserves the neighbor's requested trim instead of its drawn trim",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A fillet drag ignores the release position.",
+   "where": "packages/path-tools/src/fillet/editFillet.ts:136 (editFilletAction)",
+   "severity": "medium",
+   "scenario": "Drag a square's widget inward, receive the last move 10 units along the bisector, then release at 20 units without another move sample. The dispatcher delivers the release point to onEnd, but the fillet commits the radius for 10 units and replays that same smaller radius. It should use the committed release point.",
+   "fix": [
+    "packages/path-tools/src/fillet/editFillet.ts"
+   ],
+   "size": "function",
+   "cause": "end callback commits only the previous move sample",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The fillet panel shows a round curvature for a sharp corner.",
+   "where": "packages/path-tools/src/fillet/filletControls.ts:45 (FILLET_CONTROLS)",
+   "severity": "medium",
+   "scenario": "Select a bare corner in WeaselDraw. filletControlsState omits k and marks it as unmixed, so PrefsForm substitutes the schema default of 1 and shows a round curvature. The sharp corner should show no curvature value, as the state helper documents.",
+   "fix": [
+    "packages/path-tools/src/fillet/filletControls.ts"
+   ],
+   "size": "line",
+   "cause": "absent curvature falls back to a numeric default",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Different curvature parameters can appear as a uniform selection.",
+   "where": "packages/path-tools/src/fillet/filletControls.ts:80 (filletControlsState)",
+   "severity": "low",
+   "scenario": "Select two cut corners with numeric shapes 5 and 6. Neither has a keyword and both slider values clamp to 4, so the controls report agreement in shape and curvature. The mixed selection should remain mixed even though both slider positions are past the same endpoint.",
+   "fix": [
+    "packages/path-tools/src/fillet/filletControls.ts"
+   ],
+   "size": "function",
+   "cause": "compares display-normalized values instead of actual parameters",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Fillet widgets can stack at the same point and hide other corners' drag targets.",
+   "where": "packages/path-tools/src/fillet/filletWidgets.ts:40 (filletWidgetAt)",
+   "severity": "low",
+   "scenario": "Edit a sharp square whose sides project to 14 times the square root of 2 pixels. The four inward bisectors take the fixed 14-pixel standoff to the same center. All four parts then have the same hit area, so a drag can only reach the winning corner. At nearby sizes the targets still heavily overlap.",
+   "fix": [
+    "packages/path-tools/src/fillet/filletWidgets.ts"
+   ],
+   "size": "design",
+   "cause": "independent fixed standoffs converge",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Handle snapping's preset documentation overstates which options are live.",
+   "where": "packages/path-tools/src/featurePresets.ts:73 (createHandleSnapPreset)",
+   "severity": "low",
+   "scenario": "Supply a thunk and increase reachRad from 2 to 8 degrees during a handle drag. A handle 5 degrees away still does not snap, even though the preset says the thunk's settings are read every move. The extension copies reachRad into the snap session at drag start, as HandleSnapOptions documents. The preset needs to communicate that exception.",
+   "fix": [
+    "packages/path-tools/src/featurePresets.ts"
+   ],
+   "size": "line",
+   "cause": "preset documentation omits the session-fixed reach",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A fillet on the explicit closing vertex cannot be dragged back to zero.",
+   "where": "packages/path-tools/src/fillet/cornerRadii.ts:18 (withCornerRadii)",
+   "severity": "medium",
+   "scenario": "Take a closed square encoded with a final line to its starting point followed by Z, with a positive radius stored at that final line's anchor index. The geometry draws it at the start corner by falling back to the final index, but the widget edits only the start index. Dragging to zero writes a zero radius there and leaves the positive closing-index spec in place, so the old cut still draws. Both indices refer to the same rendered corner and the drag should clear its radius.",
+   "fix": [
+    "packages/path-tools/src/fillet/cornerRadii.ts",
+    "packages/path-tools/src/fillet/editFillet.ts",
+    "packages/path-tools/src/fillet/filletCommands.ts",
+    "packages/path-tools/src/fillet/filletControls.ts",
+    "packages/path-tools/src/fillet/filletWidgets.ts",
+    "packages/geom/src/paths/corners.ts",
+    "packages/geom/src/paths/cornerSegments.ts"
+   ],
+   "size": "design",
+   "cause": "fillet edits and geometry use different corner identities at coincident closing vertices",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Widgets on curved edges use the midpoint of a hypothetical straight cut.",
+   "where": "packages/path-tools/src/fillet/filletWidgets.ts:34 (cornerCutMiddle)",
+   "severity": "low",
+   "scenario": "Bring a cubic from (0,80) through controls (30,80) and (60,0) into (100,0), then continue vertically to (100,100). Give the junction a 40-unit bevel. The cubic's cut point is less than 40 units to the left of the anchor because that distance is measured along the curve. The bevel's midpoint is therefore to the right of the computed x of 80. The widget's anchor point drifts away from the actual midpoint as the cut grows or the view zooms in.",
+   "fix": [
+    "packages/path-tools/src/fillet/filletWidgets.ts"
+   ],
+   "size": "function",
+   "cause": "extrapolates endpoint tangents instead of using the actual cut endpoints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Dragging a fillet farther past its cap commits an unchanged edit.",
+   "where": "packages/path-tools/src/fillet/editFillet.ts:138 (editFilletAction)",
+   "severity": "low",
+   "scenario": "Start with a single radius-100 corner on a 100-unit square. Drag its widget farther inward and release. The helper constructs a new path whose corner is still radius 100, so current === origin is false and the action invokes applyEdit for an unchanged result. It should skip the commit when the capped specs match the original.",
+   "fix": [
+    "packages/path-tools/src/fillet/editFillet.ts",
+    "packages/path-tools/src/fillet/cornerRadii.ts"
+   ],
+   "size": "function",
+   "cause": "object identity used to detect a no-op after rebuilding corner specs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Dragging many selected fillets repeatedly copies the full corner array.",
+   "where": "packages/path-tools/src/fillet/cornerRadii.ts:18 (withCornerRadii)",
+   "severity": "medium",
+   "scenario": "Select all corners on a traced outline with 10,000 angular vertices and drag one widget. Every pointer move runs three passes that each call withCorner once per target. Each call copies and compacts the current corner array. Even starting from an outline with no specs, the three passes together copy or fill roughly 300 million slots per move, delaying the live preview and release. Each pass should construct its corner array in one batch.",
+   "fix": [
+    "packages/path-tools/src/fillet/cornerRadii.ts"
+   ],
+   "size": "function",
+   "cause": "one full corner-array copy per target per pass",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Different radii can appear as a uniform selection in the radius control.",
+   "where": "packages/path-tools/src/fillet/filletControls.ts:81 (filletControlsState)",
+   "severity": "low",
+   "scenario": "Select two rounded corners with finite curvature parameters 5 and 6, or two corners with radii 10.001 and 10.004. The controls report shared curvature 4 or shared radius 10 because they compare after clamping or rounding. They should flag the field as mixed while retaining the slider bounds and display precision.",
+   "size": "function",
+   "cause": "comparison after display-value normalization",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Dragging an already sharp corner farther toward zero assigns it a fillet shape and commits an edit.",
+   "where": "packages/path-tools/src/fillet/editFillet.ts:138 (editFilletAction.start)",
+   "severity": "medium",
+   "scenario": "Drag a bare corner's widget toward the anchor, where its radius stays clamped at zero. withRadius builds a fresh path with a zero-radius round spec, so the identity check allows an undoable edit. On the next drag, the existing round spec also defeats a different Shape for sharp corners parameter, even though the first gesture never made a cut.",
+   "size": "function",
+   "cause": "reference comparison after materializing a zero-radius spec",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The fillet glyph points off-center under nonuniform zoom.",
+   "where": "packages/path-tools/src/fillet/filletWidgets.ts:97 (filletWidgetCommands)",
+   "severity": "low",
+   "scenario": "View a sharp 90-degree corner with a diagonal bisector at x scale 4 and y scale 1. The standoff puts the widget along a screen vector proportional to (1, 4), but the glyph faces back along a vector proportional to (-4, -1). Its cut points about 62 degrees away from the anchor instead of facing it.",
+   "size": "line",
+   "cause": "orientation uses the transformed bisector instead of the screen direction to the anchor",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A sharp corner can remain sharp when its shape is cycled with a neighboring corner also selected.",
+   "where": "packages/path-tools/src/fillet/filletCommands.ts:74 (changeCorners)",
+   "severity": "medium",
+   "scenario": "On a 100×100 square, give one corner radius 100 and leave its neighbor sharp. Select both and run Next fillet shape. The sharp corner requests zero because its original maxTrim is zero. It stays sharp even though both corners are being edited and could share the edge under the proportional allocation used for selected targets.",
+   "fix": [
+    "packages/path-tools/src/fillet/cornerRadii.ts"
+   ],
+   "size": "function",
+   "cause": "default radius is computed before clearing the selected targets for joint allocation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "path-tools.part1",
+ "carried": {
+  "area": "path-tools.part1",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1870434,
+    "minutes": 0.22328333333333333,
+    "at": "2026-11-26T05:15:55.863Z",
+    "findings": 4
+   }
+  ]
+ },
+ "lines": 845,
+ "firstArea": "path-tools.part1_3"
+}
