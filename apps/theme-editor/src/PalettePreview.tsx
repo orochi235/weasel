@@ -89,7 +89,8 @@ function Marks({ palette, background }: { palette: Palette; background: string }
 
 export function PalettePreview({ palette, constraints }: { palette: Palette; constraints: Constraints }) {
   const { surface } = constraints;
-  const [copied, flashCopied] = useFlash(false, 1400);
+  // The text copied, so a palette that changes under the confirmation stops claiming the clipboard holds it.
+  const [copied, flashCopied] = useFlash<string | null>(null, 1400);
   const { stats, swatches } = palette;
   const hexes = swatches.map((s) => s.hex).join(' ');
 
@@ -163,10 +164,10 @@ export function PalettePreview({ palette, constraints }: { palette: Palette; con
         <Button
           size="sm"
           onClick={() => {
-            void copyText(tokenJson).then((took) => took && flashCopied(true));
+            void copyText(tokenJson).then((took) => took && flashCopied(tokenJson));
           }}
         >
-          {copied ? 'Copied' : 'Copy as tokens'}
+          {copied === tokenJson ? 'Copied' : 'Copy as tokens'}
         </Button>
       </div>
     </div>
