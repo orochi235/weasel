@@ -1,0 +1,459 @@
+{
+ "area": "ui.components.Properties.list",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Properties/PropertyList.css",
+  "packages/ui/src/components/Properties/PropertyList.stories.module.css",
+  "packages/ui/src/components/Properties/PropertyList.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyList.tsx",
+  "packages/ui/src/components/Properties/PropertyNote.stories.tsx",
+  "packages/ui/src/components/Properties/PropertyPanel.css",
+  "packages/ui/src/components/Properties/PropertyPanel.stance.css",
+  "packages/ui/src/components/Properties/PropertyPanel.stories.module.css",
+  "packages/ui/src/components/Properties/PropertyPanel.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0085648,
+   "minutes": 0.15408333333333332,
+   "at": "2026-12-06T03:13:44.601Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2817008,
+   "minutes": 2.0275166666666666,
+   "at": "2026-12-06T03:15:48.958Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2554264,
+   "minutes": 1.5024166666666665,
+   "at": "2026-12-06T03:17:19.710Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3125912,
+   "minutes": 2.01,
+   "at": "2026-12-06T03:19:20.794Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.25608800000000004,
+   "minutes": 1.7990333333333333,
+   "at": "2026-12-06T03:21:10.963Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Block children inside a property note produce invalid server-rendered markup that can cause hydration to fail.",
+   "where": "packages/ui/src/components/Properties/PropertyList.tsx:59,69",
+   "severity": "low",
+   "scenario": "Passing a list or another paragraph as note content produces a browser-parsed tree that differs from the React tree, which can cause hydration to fail at the note.",
+   "cause": "Arbitrary React note content is rendered inside a paragraph.",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The color pairing interruption story never renders its advertised slider.",
+   "where": "packages/ui/src/components/Properties/PropertyList.stories.tsx:72 (ColorPairingBrokenBySlider)",
+   "severity": "low",
+   "scenario": "Open Color Pairing Broken By Slider → the divider is a text box, so the example never shows how a slider interrupts color pairing.",
+   "size": "line",
+   "cause": "story name and rendered control diverged",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Inner spacing presets leave field height and padding at the outer list's preset.",
+   "where": "packages/ui/src/components/Properties/PropertyList.css:11 (.list)",
+   "severity": "medium",
+   "scenario": "Put a loose PropertyGroup inside a tight PropertyList and render a number or text field directly in the group → the group gets its loose row gaps, but its controls still inherit the list's 18px field height and 5px horizontal field padding. The nearest explicit preset is supposed to set all of those metrics.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyGroup.css",
+    "packages/ui/src/components/Properties/Subpanel.css",
+    "packages/ui/src/components/Properties/PropertyRow.css"
+   ],
+   "size": "function",
+   "cause": "field tokens resolve at the enclosing list before inner presets apply",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Heading levels other than h3 occupy only one cell in paired lists.",
+   "where": "packages/ui/src/components/Properties/PropertyList.css:36 (.listPairs heading selector)",
+   "severity": "low",
+   "scenario": "Add an h4 heading to a paired PropertyList within an h3 sidebar section, followed by two fields → the first field sits beside the heading and the second goes on the next row. PropertyList documents headers as spanning the grid.",
+   "size": "line",
+   "cause": "full-width selector hard-codes one heading level",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A quiet twisty can appear outside a titlebar panel on keyboard focus.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.css:35 (.foldTwistyTrailing.foldTwistyQuiet)",
+   "severity": "medium",
+   "scenario": "Render an open collapsible PropertyPanel with the titlebar motif and twisty=\"folded\" inside a positioned sidebar, then Tab to its disclosure → the button appears at the sidebar's end and vertical midpoint. The titlebar strip establishes no containing block for this absolutely positioned button, which should appear at the end of the panel's own heading.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/well.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/divider.module.css"
+   ],
+   "size": "design",
+   "cause": "quiet twisty assumes every motif positions its heading wrapper",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A graded sheet keeps its grade-colored edge and title when given an explicit tint.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stance.css:324 (graded panel slots)",
+   "severity": "medium",
+   "scenario": "Render the default sheet with grade=\"danger\" and a blue tint → the fill mixes blue and the controls use blue, while the border and title still use the danger color. The documented appearance precedence gives the explicitly named tint priority over grade.",
+   "fix": [
+    "packages/ui/scripts/stanceCss.ts"
+   ],
+   "size": "function",
+   "cause": "grade's border and title bypass the tint fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "NoTitle exposes a packing control that has no effect.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stories.tsx:92 (NoTitle)",
+   "severity": "low",
+   "scenario": "Set Pack to pairs in Forge's No Title story → the slider still occupies the full grid instead of one cell. Forge inherits the common pack arg and the renderer omits it from PropertyList.",
+   "size": "line",
+   "cause": "inherited story argument dropped by render",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The TintList editor shows Bubbles parameters for Classic and Wavy cards.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stories.tsx:587 (TintList)",
+   "severity": "low",
+   "scenario": "Load Tint List with the Classic card open, or open Wavy → each opens with Shape set to bubbles and shows the Bubbles subpanel. Each card should open with the parameters for the kind shown in its own header. Changing Shape also leaves the header and tint tied to the original kind.",
+   "size": "function",
+   "cause": "renderBody discards the item and edits an independent shape",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "TintList forgets a card's settings when its editor closes.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stories.tsx:340 (TailBody)",
+   "severity": "low",
+   "scenario": "Change the open tail's Angle, open another tail, and reopen the first → Angle returns to 115°. EffectList removes a closed card's renderBody subtree, so the edited values need to be held with the item to survive closing.",
+   "size": "design",
+   "cause": "item settings live in an editor that unmounts on close",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The Bubbles Gap slider starts at a value its track cannot select.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stories.tsx:348 (TailBody)",
+   "severity": "low",
+   "scenario": "Open the Bubbles parameters → the Gap readout starts at 0.15, between the track's 0.14 and 0.16 stops. A drag away and back cannot restore the displayed starting value with the configured 0.02 step from -1.",
+   "size": "line",
+   "cause": "initial state is off the slider's step grid",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Explicit normal spacing fails to reset the field height and title gap to their defaults.",
+   "where": "packages/ui/src/components/Properties/PropertyList.css:62 (.spacingNormal)",
+   "severity": "low",
+   "scenario": "Compare an unconfigured panel and list with a panel set to normal inside a tight panel. Under the base theme the unconfigured list's fields use the 24px control token, while the reset list uses 20px. The sheet title gap also changes from 8px to 12px. Resetting to normal should restore the same metrics as the unconfigured panel under the same theme.",
+   "size": "line",
+   "cause": "hard-coded preset disagrees with the default metric fallbacks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A color field requesting a full-width row occupies only one cell in the default list.",
+   "where": "packages/ui/src/components/Properties/PropertyList.css:34 (.listPairs > .span)",
+   "severity": "medium",
+   "scenario": "Put `<PropertyField kind=\"color\" span ... />` beside another color field in a default PropertyList. Both fields share a row because auto-color excludes color fields from the full-width rule and only the pairs selector honors the span class. The explicit span should take both columns.",
+   "size": "line",
+   "cause": "span selector restricted to pairs packing",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyRow.tsx"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "An untitled open panel with a folded-only twisty cannot be folded by pointer.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.css:43 (hidden trailing twisty)",
+   "severity": "medium",
+   "scenario": "Render a PropertyPanel with collapsible and twisty=\"folded\" and omit its optional title. While open, the only disclosure control is transparent and has pointer events disabled. There is no clickable title to take its place, so a pointer user cannot fold the panel.",
+   "fix": [
+    "packages/ui/src/components/Properties/PropertyPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "quiet mode assumes a clickable title",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A tint that references the accent invalidates the panel fill and scoped accent.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stance.css:345 (tinted panel accent)",
+   "severity": "medium",
+   "scenario": "Set tint={{ ref: 'accent' }} on a panel, or select a theme tint-list entry that references accent. The inline tint is var(--wzl-accent), while the same element resolves --wzl-accent through --_s-accent back to --wzl-tint. The cycle invalidates the tint and scoped accent, so the default sheet loses its computed fill and controls lose their accent. The panel should use the surrounding accent as its tint.",
+   "fix": [
+    "packages/ui/scripts/stanceCss.ts",
+    "packages/ui/src/components/Properties/PropertyPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "tint and scoped accent depend on each other",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The NoTitle story's slider discards input.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stories.tsx:96 (NoTitle)",
+   "severity": "low",
+   "scenario": "Drag Just a slider in NoTitle or Bare in ListWithoutChrome, or change either with the keyboard. Both are enabled controlled sliders with a fixed value of 50 and a no-op change handler, so neither retains the new value. The examples should keep the edits in state or render the sample as read-only.",
+   "size": "function",
+   "cause": "fixed controlled values paired with no-op handlers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The ListWithoutChrome story's slider discards input.",
+   "where": "packages/ui/src/components/Properties/PropertyPanel.stories.tsx:96 (ListWithoutChrome)",
+   "severity": "low",
+   "scenario": "Drag Just a slider in NoTitle or Bare in ListWithoutChrome, or change either with the keyboard. Both are enabled controlled sliders with a fixed value of 50 and a no-op change handler, so neither retains the new value. The examples should keep the edits in state or render the sample as read-only.",
+   "size": "function",
+   "cause": "fixed controlled values paired with no-op handlers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.Properties.part1",
+ "carried": {
+  "area": "ui.components.Properties.part1",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.21479959999999998,
+    "minutes": 0.3731333333333333,
+    "at": "2026-11-27T00:33:15.600Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1357,
+ "firstArea": "ui.components.Properties.part1_3"
+}

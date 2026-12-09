@@ -1,0 +1,253 @@
+{
+ "run": 422,
+ "area": "ui.components.Properties.list",
+ "commit": "c81ce5f49329c991d61380beab6b27132f0ee93f",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T04:19:10.192Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c81ce5f49329c991d61380beab6b27132f0ee93f",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyPanel.stories.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyPanel.stories.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyPanel.stories.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyPanel.stories.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyPanel.stories.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyPanel.stories.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyPanel.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/scripts/stanceCss.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/scripts/stanceCss.ts",
+      "packages/ui/src/components/Properties/PropertyPanel.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyList.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyList.css"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyGroup.css",
+      "packages/ui/src/components/Properties/Subpanel.css",
+      "packages/ui/src/components/Properties/PropertyRow.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyRow.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyList.stories.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Properties/PropertyList.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css",
+      "packages/ui/src/components/MotifFrame/motifs/well.module.css",
+      "packages/ui/src/components/MotifFrame/motifs/divider.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 9d5b99093e (guided)",
+     "sha": "9d5b99093e"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed c8e29cd19d (guided)",
+     "sha": "c8e29cd19d"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed c8e29cd19d (guided)",
+     "sha": "c8e29cd19d"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed db95ce26fd (guided)",
+     "sha": "db95ce26fd"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 2ca002970b (guided)",
+     "sha": "2ca002970b"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed db95ce26fd (guided)",
+     "sha": "db95ce26fd"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8f7d728d53 (guided)",
+     "sha": "8f7d728d53"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 812ec1aa97 (guided)",
+     "sha": "812ec1aa97"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f2a646dbfd (guided)",
+     "sha": "f2a646dbfd"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 0687a141fd (guided)",
+     "sha": "0687a141fd"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed bd237744f2 (guided)",
+     "sha": "bd237744f2"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 10,
+   "branch": "scour422-ui.components.Properties.list-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1669,
+     "total": 1669
+    },
+    "gui": true,
+    "tip": "7383211af789cd9d20ac68f940e5bab8892ee0df"
+   },
+   "repairs": 0,
+   "costUsd": 5.796227800000001,
+   "minutes": 13.352033333333333,
+   "guided": true
+  }
+ ]
+}
