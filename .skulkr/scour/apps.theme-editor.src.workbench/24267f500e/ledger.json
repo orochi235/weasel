@@ -1,0 +1,309 @@
+{
+ "area": "apps.theme-editor.src.workbench",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/theme-editor/src/ThemePreview.tsx",
+  "apps/theme-editor/src/ThemeWorkbench.tsx",
+  "apps/theme-editor/src/TokenLayer.tsx",
+  "apps/theme-editor/src/TokenReference.tsx",
+  "apps/theme-editor/src/app.css",
+  "apps/theme-editor/src/historyStorage.ts",
+  "apps/theme-editor/src/icons.gen.ts",
+  "apps/theme-editor/src/labTestSetup.ts",
+  "apps/theme-editor/src/layers/RampsLayer.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-04T04:38:00.159Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.137919,
+   "minutes": 0.11213333333333333,
+   "at": "2026-12-05T00:16:25.492Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A categorical ramp's plain `surface` gate is neither editable nor shown in the gates editor",
+   "where": "apps/theme-editor/src/layers/RampsLayer.tsx:118 (GatesEditor)",
+   "severity": "low",
+   "scenario": "a theme's own categorical ramp has `gates: { surface: '#ffffff' }`. `plain('surface', '#ffffff')` is true (string, same typeof as the default, not a `{ref}`), so the gate goes into `c`, not `held`. `ConstraintsPanel` has no surface row, so in \"Edit gates\" the gate is invisible. The editor never shows the surface the ramp is gated against, and nothing can change it. The read-only branch does list it (`values` from `entry.gates`). An editable gate the panel has no control for should show as written, like `held`, or get a control.",
+   "fix": [
+    "apps/theme-editor/src/layers/RampsLayer.tsx",
+    "apps/theme-editor/src/palette/ConstraintsPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "plain/held split ignores which keys the panel renders",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Jump-to-token builds an unescaped attribute selector that throws on a token name containing `\"` or `\\`",
+   "where": "apps/theme-editor/src/TokenLayer.tsx:35 (TokenLayer effect)",
+   "severity": "low",
+   "scenario": "a definition pins a token whose key contains a double quote or backslash (pins are user-keyed); inspecting or jumping to it sets `highlight`, and `querySelector('[aria-label=\"a\"b\"]')` throws a SyntaxError inside the effect, taking the editor down. Should escape with `CSS.escape` (or compare `aria-label` values without a selector).",
+   "fix": [
+    "apps/theme-editor/src/TokenLayer.tsx"
+   ],
+   "size": "line",
+   "cause": "unescaped user string in selector",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D9",
+    "sightings": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A reference field being edited closes mid-typing when the store normalizes the value that was set",
+   "where": "apps/theme-editor/src/TokenReference.tsx:32 (TokenReference)",
+   "severity": "low",
+   "scenario": "the field stays open only while `Object.is(editing.value, ctx.value)`. `onChange` records the raw typed value, then `ctx.setValue(value)`; a store whose validator coerces or trims (or rejects) the value hands back a different `ctx.value`, so `open` turns false, the text field is swapped for the reference chip, and focus is lost on the keystroke. Should hold open on the value the leaf reports after the write, or until blur.",
+   "size": "function",
+   "cause": "open-state keyed on pre-write value",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D11",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The app root never sets overflow: hidden, so the narrow workbench makes the whole document grow and scroll",
+   "where": "apps/theme-editor/src/app.css:1 (html, body, #root)",
+   "severity": "low",
+   "scenario": "`html, body, #root` get `height: 100%` and `margin: 0` but no `overflow: hidden`, and no labkit stylesheet sets it either (no `overflow` rule anywhere under `packages/labkit` matching `*.css`). At a viewport ≤ 900px, `ThemeEditor.module.css` switches `.workbench` to `height: auto`, so the rail, the editor and the preview stack at their full heights and the document itself scrolls instead of each pane scrolling inside its own box. The repo rule is that the root fills the viewport exactly and `scrollY` stays 0.",
+   "fix": [
+    "apps/theme-editor/src/app.css",
+    "apps/theme-editor/src/ThemeEditor.module.css"
+   ],
+   "size": "line",
+   "cause": "root overflow not pinned",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D14",
+    "sightings": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Invalid drafts skip persistence with no warning, so edits made while derivation fails are lost on reopen",
+   "where": "apps/theme-editor/src/ThemeWorkbench.tsx:163",
+   "severity": "low",
+   "scenario": "After a successful storage write, the user makes an edit that fails derivation; the draft isn't persisted, no persistence warning shows, and the derivation message at line 333 gives no hint that reopening restores an earlier draft",
+   "fix": [
+    "apps/theme-editor/src/ThemeWorkbench.tsx"
+   ],
+   "size": "line",
+   "cause": "persistence warning keyed only to storage-write failure",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.theme-editor.src",
+ "carried": {
+  "area": "apps.theme-editor.src",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1628134,
+    "minutes": 0.10606666666666667,
+    "at": "2026-11-25T21:13:20.455Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4362082,
+    "minutes": 2.929583333333333,
+    "at": "2026-11-26T11:06:16.011Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2501398000000001,
+    "minutes": 4.38665,
+    "at": "2026-11-26T11:10:39.371Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.000173,
+    "minutes": 3.70135,
+    "at": "2026-11-26T11:14:21.602Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1210278,
+    "minutes": 3.8447,
+    "at": "2026-11-26T11:18:12.416Z",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8108328,
+    "minutes": 2.7255833333333332,
+    "at": "2026-11-26T11:20:56.082Z",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1402574,
+    "minutes": 4.040266666666667,
+    "at": "2026-11-26T11:24:58.639Z",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1549117999999998,
+    "minutes": 4.450033333333333,
+    "at": "2026-11-26T11:29:25.770Z",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.2239922,
+    "minutes": 3.4819833333333334,
+    "at": "2026-11-26T11:32:54.845Z",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.1697946,
+    "minutes": 4.242649999999999,
+    "at": "2026-11-26T11:37:09.538Z",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.5546927999999998,
+    "minutes": 5.07265,
+    "at": "2026-11-26T11:42:14.056Z",
+    "findings": 4
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.5718432,
+    "minutes": 5.9671,
+    "at": "2026-11-26T11:48:12.203Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 2.1322006,
+    "minutes": 6.9596,
+    "at": "2026-11-26T11:55:09.899Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 2.636008800000001,
+    "minutes": 4.3360666666666665,
+    "at": "2026-11-28T00:31:56.325Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1156,
+ "firstArea": "apps.theme-editor.src_3"
+}
