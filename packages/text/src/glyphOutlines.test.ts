@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import type { BmFont, BmFontChar, ResolveResult } from '@weasel-js/font';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { loadFontOutlines, registerFontOutlines, type BmFont, type BmFontChar, type ResolveResult } from '@weasel-js/font';
 import { _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
 import type { PlacedGlyph } from './layout/layoutRuns';
 import { placedGlyphOutline, TextOutlinesError } from './glyphOutlines';
@@ -27,5 +27,15 @@ describe('placedGlyphOutline', () => {
     expect(() => placedGlyphOutline(fallbackDash(-1), 0, 0, 'textToPath')).toThrow(TextOutlinesError);
     expect(() => placedGlyphOutline(fallbackDash(0), 0, 0, 'textToPath')).toThrow(TextOutlinesError);
     expect(placedGlyphOutline(fallbackDash(-1), 0, 0, 'textClusters', true)).toBeNull();
+  });
+
+  it('names the state of a fallback face whose registered outlines are loading or failed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    registerFontOutlines('system-fallback', {}, new ArrayBuffer(4));
+    expect(() => placedGlyphOutline(fallbackDash(0), 0, 0, 'textToPath'))
+      .toThrow(expect.objectContaining({ reason: 'outlines-loading' }));
+    await loadFontOutlines('system-fallback');
+    expect(() => placedGlyphOutline(fallbackDash(0), 0, 0, 'textToPath'))
+      .toThrow(expect.objectContaining({ reason: 'outlines-failed' }));
   });
 });

@@ -126,6 +126,10 @@ describe('caretIndexAt', () => {
     expect(caretIndexAt(0, 5, p)).toBe(0);
   });
 
+  it('returns the end of text ending in a line break for a click below the last line', () => {
+    expect(caretIndexAt(0, 999, textPose({ text: 'AB\n' }))).toBe(3);
+  });
+
   it('maps clicks on a forced line break', () => {
     const p = textPose({ text: 'AB\nAB' });
     expect(caretIndexAt(0, LINE + 5, p)).toBe(3);
@@ -140,6 +144,20 @@ describe('caretIndexAt', () => {
     expect(caretIndexAt(15, 5, p)).toBe(1);
     expect(caretIndexAt(38, 5, p)).toBe(1);
     expect(caretIndexAt(41, 5, p)).toBe(2);
+  });
+
+  it('reads a cell that tracking carries back past its pen from its left edge', () => {
+    // 'A' advances 23 - 27 = -4, so its cell runs from its pen at 0 back to -4.
+    const p = textPose({ text: 'A', style: { ...STYLE, letterSpacing: -27 } });
+    expect(caretIndexAt(-1, 5, p)).toBe(0);
+    expect(caretIndexAt(-3, 5, p)).toBe(1);
+  });
+
+  it('returns the offset of the cell reaching farthest right for a click past the line', () => {
+    // At -12 the cells are 'A' 0..11, the space 11 back to 7, and 'A' 7..18: the space starts
+    // rightmost, but the last 'A' reaches farther.
+    const p = textPose({ text: 'A A', style: { ...STYLE, letterSpacing: -12 } });
+    expect(caretIndexAt(30, 5, p)).toBe(3);
   });
 
   it('honors right alignment when computing the line anchor', () => {
