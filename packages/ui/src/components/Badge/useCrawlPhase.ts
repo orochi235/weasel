@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useVisibleRaf } from '@weasel-js/react';
-import { wrapPositive } from '@weasel-js/geom';
 
-/** `phase` moved on by `speed` cycles a second over `dtMs`, kept in 0..1 whichever way it runs. */
+/**
+ * `phase` moved on by `speed` bump steps a second over `dtMs`. It is never wrapped: a pattern reduces it by its
+ * own repeat count, so each bump keeps its identity as the crawl carries it past the outline's start.
+ */
 export function advancePhase(phase: number, speed: number, dtMs: number): number {
-  return wrapPositive(phase + (speed * dtMs) / 1000, 1);
+  return phase + (speed * dtMs) / 1000;
 }
 
-/** A 0..1 phase that advances `crawl` cycles a second (0.2 for `true`), and rests at 0 when `crawl` is off. */
+/** A phase, in bump steps, that advances `crawl` steps a second (0.2 for `true`), and rests at 0 when `crawl` is off. */
 export function useCrawlPhase(crawl: boolean | number | undefined): number {
   const [phase, setPhase] = useState(0);
   const lastRef = useRef<number | null>(null);

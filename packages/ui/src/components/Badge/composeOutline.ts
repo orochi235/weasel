@@ -3,7 +3,9 @@ import type { BaseSampler } from './bases/types';
 import { EFFECTS, effectParams, type BadgeEffectSpec } from './effects';
 import { registryEntry } from './registryEntry';
 
-const SAMPLES = 600;
+/** How many points a composed outline is drawn with, evenly spaced along its length. */
+export const OUTLINE_SAMPLES = 600;
+const SAMPLES = OUTLINE_SAMPLES;
 
 interface Box { width: number; height: number }
 

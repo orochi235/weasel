@@ -68,12 +68,11 @@ const Sunbeams: EffectModule<BadgeSunbeamsEffectParams> = {
     const opacityMult = (i: number) => 1 + irr * 0.5 * Math.sin(i * 2.31 + 1.3);
     const angleJitter = (i: number) => irr * 8 * Math.sin(i * 3.07 + 0.4); // degrees
 
-    // Total horizontal span (centered on x=50). We compute using nominal widths so the
-    // pattern's centering is stable as irregularity moves individual beam widths.
-    const nominalWidthVb = cfg.width * sx;
+    // Each beam's own width spaces the next, so jitter keeps the configured gap; the span is centered on x=50.
+    const widthsVb = Array.from({ length: count }, (_, i) => cfg.width * sx * widthMult(i));
     const gapVb = cfg.gap * sx;
     const offsetVb = cfg.offset * sx;
-    const totalWidth = count * nominalWidthVb + (count - 1) * gapVb;
+    const totalWidth = widthsVb.reduce((sum, w) => sum + w, 0) + (count - 1) * gapVb;
     let cursorX = 50 - totalWidth / 2 + offsetVb;
     const region = outlineRegion(sampler, 0);
     // Beams stay centered on y = 50 and run past the outline's farther edge from it.
@@ -83,7 +82,7 @@ const Sunbeams: EffectModule<BadgeSunbeamsEffectParams> = {
 
     const beams: { points: string; opacity: number }[] = [];
     for (let i = 0; i < count; i++) {
-      const beamWidthVb = nominalWidthVb * widthMult(i);
+      const beamWidthVb = widthsVb[i];
       const x1 = cursorX;
       const x2 = cursorX + beamWidthVb;
       const beamAngle = Math.max(-MAX_ANGLE, Math.min(cfg.angle + angleJitter(i), MAX_ANGLE));
@@ -100,7 +99,7 @@ const Sunbeams: EffectModule<BadgeSunbeamsEffectParams> = {
         points: pts.map(([px, py]) => `${trimNumber(px, 3)},${trimNumber(py, 3)}`).join(' '),
         opacity: Math.max(0, Math.min(cfg.opacity * opacityMult(i), 1)),
       });
-      cursorX += nominalWidthVb + gapVb;
+      cursorX += beamWidthVb + gapVb;
     }
 
     // The fade runs along `gradientAngle` on screen, with 0 and 1 on the outline region's farthest

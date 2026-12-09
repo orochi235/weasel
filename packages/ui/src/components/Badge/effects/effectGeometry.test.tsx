@@ -162,6 +162,17 @@ describe('sunbeams', () => {
     const grad = draw(Sunbeams, { gradientAngle: 45 }).querySelector('linearGradient')!;
     expect(fadeAt(grad, 50 + 5, 50 - 100 / 3)).toBeCloseTo(fadeAt(grad, 50, 50));
   });
+
+  it('keeps the configured gap between beams whose widths jitter', () => {
+    const beams = [...draw(Sunbeams, { count: 2, width: 18, gap: 2, angle: 0, irregularity: 1 }).querySelectorAll('polygon')];
+    // At the centerline each beam runs from the midpoint of its left edge to that of its right.
+    const span = (b: Element) => {
+      const [p0, p1, p2, p3] = b.getAttribute('points')!.split(' ').map((p) => Number(p.split(',')[0]));
+      return [(p0 + p3) / 2, (p1 + p2) / 2];
+    };
+    // 2 CSS px is 1 viewBox unit across a 200 px badge.
+    expect(span(beams[1])[0] - span(beams[0])[1]).toBeCloseTo(1, 2);
+  });
 });
 
 describe('a decoration on an outline that reaches past the viewBox', () => {

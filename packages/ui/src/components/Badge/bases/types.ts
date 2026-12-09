@@ -39,6 +39,7 @@ export interface EffectRenderProps<P = Record<string, never>> {
   boxH: number;
   variant: BadgeVariant;
   params: P;
+  /** How far perimeter patterns have crawled, in bump steps; never wrapped, so reduce it by the pattern's repeat count. */
   phase: number;
 }
 
@@ -46,6 +47,7 @@ export interface EffectOffsetCtx<P = Record<string, never>> {
   totalCss: number;
   perimeterAt: (s: number) => PerimeterPoint;
   params: P;
+  /** How far perimeter patterns have crawled, in bump steps; never wrapped, so reduce it by the pattern's repeat count. */
   phase: number;
 }
 

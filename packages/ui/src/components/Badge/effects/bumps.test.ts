@@ -4,6 +4,7 @@ import Bites from './Bites';
 import Puffs from './Puffs';
 import Scallops from './Scallops';
 import Spikes from './Spikes';
+import { nearestBump } from './bumps';
 
 const totalCss = 203;
 const perimeterAt = (s: number): PerimeterPoint => ({ x: s, y: 0, nx: 0, ny: -1 });
@@ -31,4 +32,14 @@ describe('a bump effect with irregularity', () => {
       });
     }
   }
+});
+
+describe('a crawling bump', () => {
+  it('keeps its index as the phase runs past a whole step', () => {
+    const step = totalCss / 44;
+    const before = nearestBump(step, totalCss, 44, 0.999);
+    const after = nearestBump(step, totalCss, 44, 1.001);
+    expect(after.index).toBe(before.index);
+    expect(after.center).toBeCloseTo(before.center, 1);
+  });
 });

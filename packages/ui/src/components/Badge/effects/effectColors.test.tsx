@@ -4,6 +4,7 @@ import type { BaseSampler, EffectModule } from '../bases/types';
 import Aqua from './Aqua';
 import Metal from './Metal';
 import Outline from './Outline';
+import Sheen from './Sheen';
 import Sunbeams from './Sunbeams';
 
 const sampler: BaseSampler = {
@@ -38,5 +39,14 @@ describe('a Badge effect color', () => {
     // jsdom writes a hex inside a style as rgb().
     expect(markup(Metal, {})).toContain('color-mix(in srgb, rgb(170, 179, 189)');
     expect(markup(Aqua, {})).toContain('stop-color: var(--badge-edge)');
+  });
+});
+
+describe('a sheen', () => {
+  it('stays under its intensity across the face', () => {
+    const svg = document.createElement('svg');
+    svg.innerHTML = markup(Sheen, { intensity: 0 });
+    const opacities = [...svg.querySelectorAll('stop')].map((stop) => Number(stop.getAttribute('stop-opacity')));
+    expect(opacities).toEqual([0, 0, 0, 0]);
   });
 });
