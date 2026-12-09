@@ -19,12 +19,14 @@ export interface SliderGeometryArgs {
   railFrame: () => SVGGraphicsElement | null;
   /** On a curve, the band's face: what pointers are measured through. */
   band: () => SVGGraphicsElement | null;
+  /** Whether stop ticks are drawn across the track. */
+  ticked: boolean;
 }
 
-/** The slider's geometry, one identity per shape, fit and thumb length, and along a shape the value span it runs over:
+/** The slider's geometry, one identity per shape, fit, thumb length and whether ticks are drawn, and along a shape the value span it runs over:
  *  from the shape's own start, as a row along it reads, or from its end under `'rtl'`. */
 export function useSliderGeometry(args: SliderGeometryArgs): { geometry: SliderGeometry; run: TrackRun | null } {
-  const { shape, thumbFit, thumbLength, direction } = args;
+  const { shape, thumbFit, thumbLength, direction, ticked } = args;
   const [els] = useState(() => ({ rail: args.rail, railFrame: args.railFrame, band: args.band }));
   const line = useMemo(() => lineGeometry(els.rail, els.railFrame, direction), [els, direction]);
   const run = useMemo(() => {
@@ -34,7 +36,7 @@ export function useSliderGeometry(args: SliderGeometryArgs): { geometry: SliderG
     const i = Math.min(0.5, thumbLength / 2 / shape.length);
     return rowRun(shape, direction, { from: i, to: 1 - i });
   }, [shape, thumbFit, thumbLength, direction]);
-  const geometry = useMemo(() => (run ? curvedGeometry(run, els.band) : line), [run, els, line]);
+  const geometry = useMemo(() => (run ? curvedGeometry(run, els.band, ticked) : line), [run, els, line, ticked]);
   return { geometry, run };
 }
 

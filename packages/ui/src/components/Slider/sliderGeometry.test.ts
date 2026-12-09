@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { stubRect } from './testing/stubRect';
-import { lineGeometry } from './sliderGeometry';
+import { lineShape, trackRun } from '@weasel-js/geom';
+import { curvedGeometry, lineGeometry } from './sliderGeometry';
 
 test('a line measures a client point against its rail', () => {
   const rail = document.createElement('div');
@@ -14,3 +15,11 @@ test('a line measures a client point against its rail', () => {
 });
 
 test('an unmounted rail measures nothing', () => expect(lineGeometry(() => null, () => null).measure(0, 0)).toBeNull());
+
+test('a curved slider with no stop ticks drawn drops a thumb past its band, not past a tick length', () => {
+  const face = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const run = trackRun(lineShape({ x: 0, y: 0 }, { x: 200, y: 0 }));
+  const { thickness, reach } = curvedGeometry(run, () => face, false).measure(50, 0)!;
+  expect(reach).toBe(thickness);
+  expect(curvedGeometry(run, () => face).measure(50, 0)!.reach).toBeGreaterThan(thickness);
+});

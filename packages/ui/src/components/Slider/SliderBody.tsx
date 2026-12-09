@@ -58,8 +58,9 @@ export function SliderBody<T extends Thumb = Thumb>(
   const thumbLength = useBoxes(() => [thumbEls.current[0] ?? null], { untransformed: true })[0]?.width || 14;
   const shape = useRun().shape;
   const direction = useInlineDirection(trackRef);
+  const ticked = (props.showStops ?? true) && stops.length > 0;
   const { geometry, run } = useSliderGeometry({
-    shape, thumbFit: props.thumbFit ?? 'inside', thumbLength, direction,
+    shape, thumbFit: props.thumbFit ?? 'inside', thumbLength, direction, ticked,
     rail: () => railRef.current, railFrame: () => railFrameRef.current, band: () => bandRef.current,
   });
   const scale = useScale(span, strict, step, { scale: props.scale, stopSnapPx: props.stopSnapPx, range: props.range });
@@ -83,7 +84,7 @@ export function SliderBody<T extends Thumb = Thumb>(
 
   const marks = (
     <>
-      {(props.showStops ?? true) && stops.length > 0 && <SliderTicks stops={stops} valueToFraction={valueToFraction} geometry={geometry} />}
+      {ticked && <SliderTicks stops={stops} valueToFraction={valueToFraction} geometry={geometry} />}
       {labeled.length > 0 && (
         <SliderStopLabels labeled={labeled} selected={thumbs.map(t => t.value)} valueToFraction={valueToFraction} geometry={geometry} reserve={reserveStopLabels} />
       )}
