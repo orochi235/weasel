@@ -32,3 +32,17 @@ describe('assertSnapshotShape on layers', () => {
     for (const layer of accepted) expect(() => assertSnapshotShape(withLayer(layer))).not.toThrow();
   });
 });
+
+describe('assertSnapshotShape on nodes', () => {
+  const node = { id: 'n', kind: 'mark', layer: 'a', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} };
+  const withNode = (n: Record<string, unknown>) => ({ version: 3, systemLayers: [{ id: 'a' }], nodes: [n] });
+
+  it('refuses a hole in the layer or node list, naming its place', () => {
+    const layers: unknown[] = [{ id: 'a' }, { id: 'b' }];
+    delete layers[0];
+    expect(() => assertSnapshotShape({ version: 3, systemLayers: layers, nodes: [] })).toThrow(/layer 0 has no string `id`/);
+    const nodes: unknown[] = [node, { ...node, id: 'm' }];
+    delete nodes[1];
+    expect(() => assertSnapshotShape({ version: 3, systemLayers: [{ id: 'a' }], nodes })).toThrow(/node 1 is not an object/);
+  });
+});
