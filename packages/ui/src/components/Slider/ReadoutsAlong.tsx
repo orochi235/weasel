@@ -43,10 +43,13 @@ export function ReadoutsAlong({ readouts, place }: {
   const restack = useLatest(() => {
     const items = [...(ref.current?.children ?? [])] as HTMLElement[];
     for (const el of items) el.style.setProperty('--drop', '0px');
-    const boxes = items.map(boxOf);
-    if (boxes.some((b) => b === null)) return;
-    stackAlong(boxes as AlongBox[], GAP).forEach((drop, i) => {
-      items[i]!.style.setProperty('--drop', `${drop}px`);
+    // A readout with nothing to measure (empty, or no layout at all) has nothing to avoid; the rest stack without it.
+    const placed = items.flatMap((el) => {
+      const box = boxOf(el);
+      return box ? [{ el, box }] : [];
+    });
+    stackAlong(placed.map((p) => p.box), GAP).forEach((drop, i) => {
+      placed[i]!.el.style.setProperty('--drop', `${drop}px`);
     });
   });
   useLayoutEffect(() => restack.current());
