@@ -1565,3 +1565,4 @@
 {"area":"svg.smil","commit":"5b3525567b6e4139329653e2fd28697547e90a88","id":"D115","ruling":"fixed","why":"already fixed on the branch's base: text and sibling elements keep their order","in":"4fde1b47d7","date":"2026-12-09T05:04:25.063Z"}
 {"area":"svg.smil","commit":"5b3525567b6e4139329653e2fd28697547e90a88","id":"D116","ruling":"fixed","why":"already fixed: mixed text kept through the ordered content list","in":"4fde1b47d7","date":"2026-12-09T05:04:30.612Z"}
 {"area":"svg.smil","commit":"5b3525567b6e4139329653e2fd28697547e90a88","id":"D125","ruling":"fixed","why":"already fixed: collectNamespacedElement stops at NESTING_LIMIT (512) with a warning","in":"3025bdaedc","date":"2026-12-09T05:04:36.004Z"}
+{"area":"svg.smil","commit":"5b3525567b6e4139329653e2fd28697547e90a88","id":"D54","ruling":"fixed","why":"already fixed: withSeatedHeads keeps a box-relative stroke paint as authored","in":"d509d20219","date":"2026-12-09T05:04:40.783Z"}
