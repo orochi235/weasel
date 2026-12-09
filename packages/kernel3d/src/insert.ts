@@ -4,7 +4,7 @@ import type { InsertDep, InsertEnds, InsertExtras, CommitSelection } from '@weas
 import { createCommitSelectionOps, defaultCommitAdapter } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/routing';
 import { scale as scaleBy, sub, type Vec3 } from '@weasel-js/geom/3d';
-import { groundAxes, groundHit } from './ground';
+import { fromAimPoint, groundAxes, groundHit, toAimPoint } from './ground';
 import type { Pose3 } from './pose3';
 import { landing3dOf } from './snap/landing';
 import { DEFAULT_UP, type Scene3d, type World3d } from './world';
@@ -13,9 +13,10 @@ import * as coreOps from '@weasel-js/core/ops';
 
 /** The ground-plane rectangle a drag swept out, in world units. */
 export interface Footprint {
-  /** Centre of the swept rectangle, on the ground plane. */
+  /** Center of the swept rectangle, on the ground plane. */
   center: Vec3;
-  /** Extent along the two axes the up axis is not. */
+  /** Extent along the ground's two directions (`groundAxes(up).dirs`): the two axes `up` is not, turned onto the
+   *  ground when `up` leans off its axis. */
   width: number;
   depth: number;
 }
@@ -156,20 +157,20 @@ export function createInsert3dDep<TData = unknown, TLayer extends string = strin
   ): Footprint | null => {
     // Read per call, as the camera reads it: a host may turn the world's up between gestures.
     const up = opts.world.up ?? DEFAULT_UP;
-    const { u, v } = groundAxes(up);
+    const axes = groundAxes(up);
     const vp = opts.world.viewport(opts.viewId);
     const { points: hits, center: given } = footprintPoints(bounds, ends, (p) => groundHit(vp, p, up));
     if (hits.length === 0) return null;
 
     let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
     for (const h of hits) {
-      minU = Math.min(minU, h[u]); maxU = Math.max(maxU, h[u]);
-      minV = Math.min(minV, h[v]); maxV = Math.max(maxV, h[v]);
+      const { x, y } = toAimPoint(h, axes);
+      minU = Math.min(minU, x); maxU = Math.max(maxU, x);
+      minV = Math.min(minV, y); maxV = Math.max(maxV, y);
     }
 
-    const center = { x: 0, y: 0, z: 0 };
-    center[u] = given ? given[u] : (minU + maxU) / 2;
-    center[v] = given ? given[v] : (minV + maxV) / 2;
+    const mid = given ? toAimPoint(given, axes) : { x: (minU + maxU) / 2, y: (minV + maxV) / 2 };
+    const center = fromAimPoint({ x: mid.x, y: mid.y }, axes);
     return { center, width: Math.max(minExtent, maxU - minU), depth: Math.max(minExtent, maxV - minV) };
   };
 

@@ -68,6 +68,14 @@ describe('createInsert3dDep', () => {
     expect(noisy.depth).toBeCloseTo(4.1421, 3);
   });
 
+  it('centers its footprint on a tilted ground, and measures it along that ground', () => {
+    const tilted = { x: 0, y: 1, z: 1 };
+    const down: Viewport3d = { ...VP, camera: createCamera({ pitch: 1, target: { x: 0.5, y: -1, z: 1 } }) };
+    const f = footprintOf(down, tilted)!;
+    expect(f.center.y + f.center.z).toBeCloseTo(0, 9);
+    expect(f.center.y).not.toBeCloseTo(0, 3);
+  });
+
   it('lands on the ground aimSpace3d unprojects onto, x and z carrying the 2D x and y', () => {
     const down: Viewport3d = { ...VP, camera: createCamera({ pitch: MAX_PITCH, target: { x: 1, y: 0, z: 2 } }) };
     const f = footprintOf(down, undefined)!;
