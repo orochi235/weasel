@@ -72,7 +72,8 @@ function Row({ instruction, score }: { instruction: string; score: ExerciseScore
   );
 }
 
-type Copied = 'copied' | 'failed' | null;
+/** How the last copy went, and which run it copied: the marks' version and the condition. */
+type Copied = { status: 'copied' | 'failed'; run: string } | null;
 
 /** One row per exercise — its status and error in screen px — and a button copying the whole run as JSON. */
 export function CalibrationResults({
@@ -88,6 +89,9 @@ export function CalibrationResults({
   const scores = scoreAll(EXERCISES, freshMarks(api, config), CONTENT, pxPerUnit(config));
   const [copied, setCopied] = useState<Copied>(null);
   const passed = scores.filter((s) => s.status === 'pass').length;
+  const run = `${api.version()} ${JSON.stringify(config)}`;
+  // A copy of an earlier run says nothing about this one, even one that finishes after the run changed.
+  const status = copied?.run === run ? copied.status : null;
 
   const copy = () => {
     const report = calibrationReport(api, config, scores, {
@@ -95,7 +99,7 @@ export function CalibrationResults({
       frame: frame.current,
     });
     void copyText(JSON.stringify(report, null, 2)).then((took) =>
-      setCopied(took ? 'copied' : 'failed'),
+      setCopied({ status: took ? 'copied' : 'failed', run }),
     );
   };
 
@@ -124,7 +128,7 @@ export function CalibrationResults({
         <Button onClick={copy}>Copy report</Button>
         <span className="lk-cal__summary">
           {passed} of {EXERCISES.length} pass
-          {copied === 'copied' ? ' · copied' : copied === 'failed' ? ' · copy failed' : ''}
+          {status === 'copied' ? ' · copied' : status === 'failed' ? ' · copy failed' : ''}
         </span>
       </div>
     </section>
