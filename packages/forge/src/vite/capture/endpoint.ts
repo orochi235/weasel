@@ -19,9 +19,10 @@ const MAX_BODY = 16 * 1024 * 1024;
 type Launched = CaptureBrowser | { unavailable: string };
 
 /** Every render input of a capture, as the cache keys it: a payload's key order is the order its config and state
- *  render in, so it is kept, and the origins a capture may load decide what it shows. */
-const keyOf = (payload: CapturePayload, allowed: readonly string[]) =>
-  createHash('sha1').update(JSON.stringify([payload, [...allowed].sort()])).digest('hex');
+ *  render in, so it is kept; the origins a capture may load decide what it shows; and the page it renders on is what
+ *  the story reads as its location. */
+const keyOf = (payload: CapturePayload, allowed: readonly string[], page: string) =>
+  createHash('sha1').update(JSON.stringify([payload, [...allowed].sort(), page])).digest('hex');
 
 /**
  * A socket address as a URL's host: IPv6 bracketed, IPv4-mapped unwrapped. An address with a zone id, which no WHATWG
@@ -212,12 +213,12 @@ export function serveCapture(
     if ('error' in payload) return json(res, 400, payload);
 
     const allowed = allowOrigins();
-    const key = keyOf(payload, allowed);
+    const page = `${socketOrigin(req, protocol)}${base}${payload.isolate ? CAPTURE_PAGES.frame : CAPTURE_PAGES.shell}`;
+    const key = keyOf(payload, allowed, page);
     let png = cache.get(key);
     if (!png) {
       const result = await browser();
       if ('unavailable' in result) return json(res, 503, { available: false, reason: result.unavailable });
-      const page = `${socketOrigin(req, protocol)}${base}${payload.isolate ? CAPTURE_PAGES.frame : CAPTURE_PAGES.shell}`;
       const at = revision;
       try {
         png = await result.capture(page, payload, allowed, hmrSocketOf(new URL(page), server.config.server));

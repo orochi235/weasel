@@ -301,16 +301,17 @@ describe('capture cache', () => {
   let http: Server | null = null;
   afterEach(() => void http?.close());
 
-  /** Serves the endpoint alone, with `allowed` as its origins, and answers a POST of a payload by the PNG's last byte. */
-  const serve = async (allowed: () => readonly string[]) => {
+  /** Serves the endpoint alone, with `allowed` as its origins, on `listen`, and answers a POST of a payload, sent to
+   *  `host`, by the PNG's last byte. */
+  const serve = async (allowed: () => readonly string[], listen = '127.0.0.1') => {
     let handler: ((req: IncomingMessage, res: unknown, next: () => void) => void) | null = null;
     const vite = { middlewares: { use: (fn: typeof handler) => (handler = fn) }, config: { server: {} }, resolvedUrls: null };
     serveCapture(vite as never, '/', allowed);
     http = createHttpServer((req, res) => handler!(req, res, () => ((res.statusCode = 404), res.end())));
-    await new Promise<void>((done) => http!.listen(0, '127.0.0.1', done));
+    await new Promise<void>((done) => http!.listen(0, listen, done));
     const { port } = http.address() as AddressInfo;
-    return async (body: unknown) => {
-      const res = await fetch(`http://127.0.0.1:${port}/__forge/capture`, {
+    return async (body: unknown, host = '127.0.0.1') => {
+      const res = await fetch(`http://${host}:${port}/__forge/capture`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -339,6 +340,13 @@ describe('capture cache', () => {
     expect(await post(payload)).toBe(1);
     allowed = [];
     expect(await post(payload)).toBe(2);
+  });
+
+  it("captures a payload again for a request on another of the server's addresses, which the page renders at", async () => {
+    const post = await serve(() => [], '::');
+    expect(await post(payload, '127.0.0.1')).toBe(1);
+    expect(await post(payload, '[::1]')).toBe(2);
+    expect(await post(payload, '127.0.0.1')).toBe(1);
   });
 });
 
