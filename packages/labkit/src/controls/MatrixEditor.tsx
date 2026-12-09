@@ -2,7 +2,6 @@ import { isBuiltinPref, type PrefGroup, type PrefSection } from '@weasel-js/pref
 import { enumControlAt, prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 import type { ResolvedConfig } from '../config/types';
-import { isRowEnabled } from '../config/visible';
 import type { ControlMatrixColumn } from './ControlMatrix';
 import { ControlRow } from './ControlRow';
 import { useFieldChoices } from './fieldChoices';
@@ -33,6 +32,7 @@ export function MatrixEditor({
   config,
   setConfig,
   close,
+  disabled,
 }: {
   open: OpenCell;
   schema: ResolvedConfig;
@@ -40,10 +40,11 @@ export function MatrixEditor({
   config: Record<string, unknown>;
   setConfig: (path: string, value: unknown) => void;
   close: () => void;
+  /** The cell's conditions do not hold. */
+  disabled: boolean;
 }) {
   const { path } = open;
   const choices = useFieldChoices();
-  const disabled = !isRowEnabled(schema, path, config, over);
   // The field is the leaf the cell draws, at its path: an alias's target, where the cell is an alias.
   const { leaf: shown, at } = open.cell;
   const field = isBuiltinPref(shown)
