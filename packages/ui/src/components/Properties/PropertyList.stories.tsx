@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState } from 'react';
 import { decimal } from '@weasel-js/quantity';
-import { PropertyField, PropertyList, PropertyRow } from '@weasel-js/ui/components/Properties';
-import { LiveColor } from './liveFields.story';
+import { PropertyField, PropertyList } from '@weasel-js/ui/components/Properties';
+import { LiveColor, LiveSlider } from './liveFields.story';
 import st from './PropertyList.stories.module.css';
 
 const meta: Meta<typeof PropertyList> = {
@@ -75,9 +75,7 @@ export const ColorPairingBrokenBySlider: Story = {
     <div className={st.column}>
       <PropertyList {...args}>
         <LiveColor label="A" initial="#b08adb" />
-        <PropertyRow label="Divider">
-          <input type="text" defaultValue="full width row" />
-        </PropertyRow>
+        <LiveSlider label="Divider" initial={50} min={0} max={100} />
         <LiveColor label="B" initial="#7fb069" />
         <LiveColor label="C" initial="#e07a5f" />
       </PropertyList>
