@@ -60,12 +60,14 @@ export function fitPathToRect(path: Path, target: RectPath): Path {
   if (path.kind === 'rect') {
     return { kind: 'rect', x: target.x, y: target.y, width: target.width, height: target.height };
   }
-  const src = boundsOfPath(path);
-  return scalePolygon(path, src, target);
+  return scalePolygon(path, target);
 }
 
-function scalePolygon(path: PolygonPath, src: RectPath, dst: RectPath): PolygonPath {
+function scalePolygon(path: PolygonPath, dst: RectPath): PolygonPath {
+  const { origin, ...local } = path;
+  // Mapped from the coords' own frame onto `dst`, so a far origin's translation is never cancelled in world space.
+  const src = boundsOfPath(local);
   const m = rectToRect(src.x, src.y, src.width, src.height, dst.x, dst.y, dst.width, dst.height);
   // src/dst are axis-aligned, so the polygon stays a polygon after this pure scale+translate.
-  return transformPath(path, m) as PolygonPath;
+  return transformPath(origin ? { ...local, origin: { x: 0, y: 0 } } : path, m) as PolygonPath;
 }
