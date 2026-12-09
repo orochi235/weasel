@@ -5,9 +5,13 @@ export interface ShownElement {
   offsetHeight?: number;
 }
 
-// An unscaled box can measure a hair off its layout size, which would otherwise read as a scale a hair off 1.
-function axisScale(client: number, layout: number): number {
-  return layout > 0 && Math.abs(client - layout) > 0.5 ? client / layout : 1;
+/** A layout size along one axis, and whether it is exact or only `offsetWidth`'s whole px. */
+interface AxisSize { px: number; exact: boolean }
+
+// A whole-px offset size hides up to half a px; an exact one is off by at most a layout unit (1/64 px) or two.
+function axisScale(client: number | undefined, layout: AxisSize): number {
+  if (client === undefined || !(layout.px > 0)) return 1;
+  return Math.abs(client - layout.px) > (layout.exact ? 1 / 32 : 0.5) ? client / layout.px : 1;
 }
 
 type Axis = { size: 'width' | 'height'; sides: readonly ['left', 'right'] | readonly ['top', 'bottom'] };
@@ -15,9 +19,9 @@ const X: Axis = { size: 'width', sides: ['left', 'right'] };
 const Y: Axis = { size: 'height', sides: ['top', 'bottom'] };
 
 /** `offset`, the whole px layout rounded `el`'s border box to on `axis`, refined to the fraction its computed style
- *  keeps; `offset` alone where that style gives no length near it. */
-function exactAxis(style: CSSStyleDeclaration | undefined, axis: Axis, offset: number): number {
-  if (!style || offset <= 0) return offset;
+ *  keeps; `offset` alone, not exact, where that style gives no length near it. */
+function exactAxis(style: CSSStyleDeclaration | undefined, axis: Axis, offset: number): AxisSize {
+  if (!style || offset <= 0) return { px: offset, exact: false };
   let px = parseFloat(style.getPropertyValue(axis.size));
   if (style.getPropertyValue('box-sizing') !== 'border-box') {
     for (const side of axis.sides) {
@@ -25,7 +29,7 @@ function exactAxis(style: CSSStyleDeclaration | undefined, axis: Axis, offset: n
         + (parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0);
     }
   }
-  return Number.isFinite(px) && Math.abs(px - offset) < 1 ? px : offset;
+  return Number.isFinite(px) && Math.abs(px - offset) < 1 ? { px, exact: true } : { px: offset, exact: false };
 }
 
 function styleOf(el: ShownElement): CSSStyleDeclaration | undefined {
@@ -36,9 +40,9 @@ function styleOf(el: ShownElement): CSSStyleDeclaration | undefined {
 /**
  * How much ancestor transforms (a `scale()`, a zoomed stage) enlarge `el` on
  * screen, per axis: its client rect over its own layout box. 1 on an axis
- * whose layout size is unknown, as for an element that is not an
- * `HTMLElement`, and 0 on one a transform flattens. A rotated ancestor reads
- * as the scale of its bounding box.
+ * whose layout or client size is unknown, as for an element that is not an
+ * `HTMLElement` or a `rect` that leaves it out, and 0 on one a transform
+ * flattens. A rotated ancestor reads as the scale of its bounding box.
  */
 export function clientScaleOf(
   el: ShownElement,
@@ -46,9 +50,10 @@ export function clientScaleOf(
 ): { x: number; y: number } {
   const w = el.offsetWidth ?? 0;
   const h = el.offsetHeight ?? 0;
-  const client = { x: rect.width ?? 0, y: rect.height ?? 0 };
-  // Only a box a transform shows at another size needs its exact layout size.
-  const scaled = Math.abs(client.x - w) > 0.5 || Math.abs(client.y - h) > 0.5;
+  const client = { x: rect.width, y: rect.height };
+  // A box shown at its whole offset size is unscaled. Any other needs its exact layout size: on a small box, a scale
+  // can move the client size by less than the offset size's rounding hides.
+  const scaled = (client.x !== undefined && client.x !== w) || (client.y !== undefined && client.y !== h);
   const style = scaled && (w > 0 || h > 0) ? styleOf(el) : undefined;
   return { x: axisScale(client.x, exactAxis(style, X, w)), y: axisScale(client.y, exactAxis(style, Y, h)) };
 }

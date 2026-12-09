@@ -9,7 +9,24 @@ export function isElement(target: EventTarget | null | undefined): target is Ele
   return typeof target === 'object' && target !== null && (target as Partial<Node>).nodeType === 1;
 }
 
+const HTML_NS = 'http://www.w3.org/1999/xhtml';
+
+/** Whether `target` is the HTML element named `localName` (lowercase), in an HTML or an XHTML document, from any window. */
+export function isHtmlElementNamed(target: EventTarget | null | undefined, localName: string): target is HTMLElement {
+  return isElement(target) && target.localName === localName && target.namespaceURI === HTML_NS;
+}
+
 /** Whether `target` is an `<input>`, from this window's document or any other. */
 export function isInputElement(target: EventTarget | null | undefined): target is HTMLInputElement {
-  return isElement(target) && target.tagName === 'INPUT';
+  return isHtmlElementNamed(target, 'input');
+}
+
+/** The element above `el` as it is drawn: the slot it is assigned to, or its parent, stepping out of a shadow root to
+ *  its host. A closed root's slot is hidden, so an element slotted there steps to its light-DOM parent. */
+export function composedParentOf(el: Element): Element | null {
+  const slot = el.assignedSlot;
+  if (slot) return slot;
+  const parent = el.parentNode;
+  if (parent?.nodeType === 11) return (parent as ShadowRoot).host ?? null;
+  return isElement(parent) ? parent : null;
 }

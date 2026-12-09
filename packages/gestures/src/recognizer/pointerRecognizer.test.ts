@@ -574,6 +574,17 @@ describe('a multitouch tap', () => {
     expect(h.events.filter((e) => e.kind === 'multitouchtap')).toEqual([{ kind: 'multitouchtap', fingers: 4, ...MODS }]);
   });
 
+  it('measures a finger landing again under a lifted one\'s id from where it lands', () => {
+    const h = harness();
+    twoDown(h);
+    h.down(3, 80, touch);
+    h.recognizer.release(h.at(3, 80));
+    h.down(3, 200, touch);
+    h.recognizer.release(h.at(3, 200));
+    h.recognizer.release(h.at(2, 40));
+    expect(h.events.filter((e) => e.kind === 'multitouchtap')).toEqual([{ kind: 'multitouchtap', fingers: 3, ...MODS }]);
+  });
+
   it('does not fire once a finger has moved past the tap threshold, even about a still center', () => {
     const h = harness();
     twoDown(h);

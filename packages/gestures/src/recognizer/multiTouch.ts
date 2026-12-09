@@ -59,6 +59,8 @@ export interface MultiTouchEpisode {
   /** A finger landed with at least two now down. `hand` is every held finger. */
   join(hand: ReadonlyMap<number, EpisodeFinger>): void;
   moved(pointerId: number, to: Point): void;
+  /** A finger lifted at `at`, its last move; a finger landing later under its id is a new one. */
+  lifted(pointerId: number, at: Point): void;
   /**
    * The hand dropped below two fingers. The peak finger count when the
    * episode was a tap: brief, and no finger moved.
@@ -71,6 +73,10 @@ export interface MultiTouchEpisode {
 /** `tapPx` is how far a finger or the centroid may travel and still tap, read as each is measured. */
 export function createMultiTouchEpisode(tapPx: () => number = () => TAP_THRESHOLD_PX): MultiTouchEpisode {
   let episode: Episode | null = null;
+  const moved = (pointerId: number, to: Point): void => {
+    const from = episode?.joinedAt.get(pointerId);
+    if (episode && from && Math.hypot(to.x - from.x, to.y - from.y) > tapPx()) episode.moved = true;
+  };
   return {
     join(hand) {
       episode ??= { fingers: 0, spent: false, joinedAt: new Map(), moved: false, startedAt: Infinity };
@@ -82,9 +88,10 @@ export function createMultiTouchEpisode(tapPx: () => number = () => TAP_THRESHOL
         if (!f.fresh) episode.spent = true;
       }
     },
-    moved(pointerId, to) {
-      const from = episode?.joinedAt.get(pointerId);
-      if (episode && from && Math.hypot(to.x - from.x, to.y - from.y) > tapPx()) episode.moved = true;
+    moved,
+    lifted(pointerId, at) {
+      moved(pointerId, at);
+      episode?.joinedAt.delete(pointerId);
     },
     finish(now, maxHoldMs) {
       const e = episode;

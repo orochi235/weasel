@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useDragHandle } from './pointerDrag';
 
@@ -8,7 +8,19 @@ beforeAll(() => {
   }
 });
 
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
+
+/** Draws every `position: fixed` box at client `origin` plus its `left`/`top` times `scale`, as a containing block with
+ *  that corner and scale would; jsdom lays nothing out. */
+function drawFixed(origin: { x: number; y: number }, scale: number): void {
+  const real = Element.prototype.getBoundingClientRect;
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const style = (this as HTMLElement).style;
+    if (style?.position !== 'fixed') return real.call(this);
+    return DOMRect.fromRect({ x: origin.x + parseFloat(style.left) * scale, y: origin.y + parseFloat(style.top) * scale });
+  });
+}
+
 
 function firePointer(type: string, clientX: number, clientY: number) {
   const ev = new Event(type) as PointerEvent;
@@ -37,9 +49,9 @@ describe('the default drag ghost', () => {
   });
 
   it("mounts in the source's themed host, placed from the host's corner when the host contains fixed boxes", () => {
-    document.body.innerHTML = '<div id="host" data-wzl-theme="x" style="transform: translate(1px, 0)"><div id="src">row</div></div>';
+    document.body.innerHTML = '<div id="host" data-wzl-theme="x"><div id="src">row</div></div>';
     const host = document.getElementById('host')!;
-    host.getBoundingClientRect = () => ({ left: 40, top: 25, right: 0, bottom: 0, width: 0, height: 0, x: 40, y: 25, toJSON: () => ({}) });
+    drawFixed({ x: 40, y: 25 }, 1);
     dragFrom(document.getElementById('src')!);
     const ghost = host.lastElementChild as HTMLElement;
     expect(ghost).not.toBe(document.getElementById('src'));
@@ -50,11 +62,9 @@ describe('the default drag ghost', () => {
   });
 
   it("places the ghost in the host's own px when the host draws its fixed boxes at twice their size", () => {
-    document.body.innerHTML = '<div id="host" data-wzl-theme="x" style="transform: scale(2)"><div id="src">row</div></div>';
+    document.body.innerHTML = '<div id="host" data-wzl-theme="x"><div id="src">row</div></div>';
     const host = document.getElementById('host')!;
-    Object.defineProperty(host, 'offsetWidth', { value: 100 });
-    Object.defineProperty(host, 'offsetHeight', { value: 50 });
-    host.getBoundingClientRect = () => DOMRect.fromRect({ x: 40, y: 20, width: 200, height: 100 });
+    drawFixed({ x: 40, y: 20 }, 2);
     dragFrom(document.getElementById('src')!);
     expect((host.lastElementChild as HTMLElement).style.transform).toContain('translate(30px, 20px)');
     firePointer('pointerup', 100, 60);

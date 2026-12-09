@@ -61,12 +61,16 @@ export function usePreviewDrag({ stage, schema, place, onMove, onCopy, onAlias, 
     const button = !entry && el?.closest('[data-pref-bar]') && firesAction(schema(), el) ? target.closest?.('button') : null;
     // A rail entry, or a button in a bar, whose press is also the pick-up.
     const pressed = entry ?? (button && el!.contains(button) ? button : null);
-    if (!box || !el || drag.current || !isPrimaryPress(e) || (!pressed && isInControlWithin(pressedElementOf(e.nativeEvent), el))) return;
-    // With Cmd (Ctrl off Apple platforms) alone the press adds the row to the selection or takes it out, and picks nothing up.
-    if (modHeld(e) && !e.altKey) return;
+    if (!box || !el || drag.current || !isPrimaryPress(e)) return;
     // A leaf's row is its label and then its control; only the label picks the row up.
     const row = el.firstElementChild;
-    if (!pressed && el.hasAttribute('data-pref-leaf') && row && row.children.length > 1 && !row.firstElementChild!.contains(target)) return;
+    const label = !pressed && el.hasAttribute('data-pref-leaf') && row && row.children.length > 1 ? row.firstElementChild! : null;
+    if (label && !label.contains(target)) return;
+    // The row itself may be the `<label>` naming its control: the drag owns that press, so look for a control only
+    // inside the label's text.
+    if (!pressed && isInControlWithin(pressedElementOf(e.nativeEvent), label ?? el)) return;
+    // With Cmd (Ctrl off Apple platforms) alone the press adds the row to the selection or takes it out, and picks nothing up.
+    if (modHeld(e) && !e.altKey) return;
     // Under a group root every key is one step of the value path.
     const path = pathOf((el.getAttribute('data-pref-rail') ?? el.getAttribute('data-pref-path')!).split('.'))!;
     const node = nodeAt(schema(), path);

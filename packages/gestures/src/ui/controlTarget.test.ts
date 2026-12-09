@@ -18,6 +18,8 @@ describe('isInControlWithin', () => {
     '<button><i id="t"></i></button>',
     '<div contenteditable="true"><i id="t"></i></div>',
     '<div contenteditable="plaintext-only"><i id="t"></i></div>',
+    '<div contenteditable="True"><i id="t"></i></div>',
+    '<div contenteditable="PLAINTEXT-ONLY"><i id="t"></i></div>',
     '<details><summary><i id="t"></i></summary></details>',
     ...KEY_ACTIVATED_ROLES.map((r) => `<div role="${r}"><i id="t"></i></div>`),
     ...['combobox', 'scrollbar', 'searchbox', 'slider', 'spinbutton', 'textbox'].map(
@@ -26,6 +28,18 @@ describe('isInControlWithin', () => {
   ])('is true for a press inside %s', (inner) => {
     const { target, host } = pressIn(inner);
     expect(isInControlWithin(target, host)).toBe(true);
+  });
+
+  it('is true for a press on a label that activates a control, wrapped or named by `for`', () => {
+    const wrapped = pressIn('<label><input type="checkbox"> <i id="t">Visible</i></label>');
+    expect(isInControlWithin(wrapped.target, wrapped.host)).toBe(true);
+    const named = pressIn('<label for="c"><i id="t">Visible</i></label><input id="c" type="checkbox">');
+    expect(isInControlWithin(named.target, named.host)).toBe(true);
+  });
+
+  it('is false for a press on a label that names no control', () => {
+    const { target, host } = pressIn('<label><i id="t">Visible</i></label>');
+    expect(isInControlWithin(target, host)).toBe(false);
   });
 
   it('is false for a press on plain content, or on the host itself', () => {
@@ -79,6 +93,13 @@ describe('isInControlWithin, for a press inside an open shadow root', () => {
 
   it('leaves a press in the root to a control around its host', () => {
     expect(pressFromHost('<span id="t"></span>', (c) => `<button>${c}</button>`).owned).toBe(true);
+  });
+
+  it('leaves a press on slotted content to a button in the root around its slot', () => {
+    document.body.innerHTML = '<div id="host"><x-shadow-press><span id="t">label</span></x-shadow-press></div>';
+    const host = document.getElementById('host')!;
+    host.querySelector('x-shadow-press')!.shadowRoot!.innerHTML = '<button><slot></slot></button>';
+    expect(isInControlWithin(document.getElementById('t'), host)).toBe(true);
   });
 
   it('takes a press on plain content in the root', () => {

@@ -112,11 +112,15 @@ describe('the default drag ghost', () => {
   });
 
   it("is sized in its seat's own px, so a seat drawn at twice its size shows it at the source's size", () => {
-    document.body.innerHTML = '<div id="host" data-wzl-theme="x" style="transform: scale(2)"><div id="src">row</div></div>';
+    document.body.innerHTML = '<div id="host" data-wzl-theme="x"><div id="src">row</div></div>';
     const host = document.getElementById('host')!;
-    Object.defineProperty(host, 'offsetWidth', { value: 100 });
-    Object.defineProperty(host, 'offsetHeight', { value: 50 });
-    host.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
+    // jsdom lays nothing out: draw the seat's fixed boxes as a containing block at twice their size would.
+    const real = Element.prototype.getBoundingClientRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const style = (this as HTMLElement).style;
+      if (style?.position !== 'fixed') return real.call(this);
+      return DOMRect.fromRect({ x: parseFloat(style.left) * 2, y: parseFloat(style.top) * 2 });
+    });
     const src = document.getElementById('src')!;
     src.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 80, height: 20 });
     const { result } = renderHook(() => useDragHandle(() => ({ kind: 'row', ids: ['a'] })));
