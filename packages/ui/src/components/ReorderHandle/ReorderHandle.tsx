@@ -38,12 +38,15 @@ export const ReorderHandle = forwardRef(function ReorderHandle(
   const button = useRef<HTMLButtonElement | null>(null);
   const refocus = useRef(false);
 
-  // A browser drops focus from a node the reorder moves in the DOM.
-  useLayoutEffect(() => {
+  // A browser drops focus from a node the reorder moves in the DOM; focus the owner put elsewhere stays there.
+  const restoreFocus = () => {
     if (!refocus.current) return;
     refocus.current = false;
-    button.current?.focus();
-  });
+    const el = button.current;
+    const active = el?.ownerDocument.activeElement;
+    if (el?.isConnected && (!active || active === el.ownerDocument.body)) el.focus();
+  };
+  useLayoutEffect(restoreFocus);
 
   const onKeyDown = onNudge && !disabled
     ? (e: KeyboardEvent) => {
@@ -53,13 +56,7 @@ export const ReorderHandle = forwardRef(function ReorderHandle(
         if (onNudge(delta) !== true) return;
         refocus.current = true;
         // A memoized row moves without rendering its handle, so the flag is settled once the move has committed.
-        setTimeout(() => {
-          if (!refocus.current) return;
-          refocus.current = false;
-          const el = button.current;
-          const active = el?.ownerDocument.activeElement;
-          if (el?.isConnected && (!active || active === el.ownerDocument.body)) el.focus();
-        });
+        setTimeout(restoreFocus);
       }
     : undefined;
 

@@ -40,3 +40,20 @@ it('keeps focus on the handle when the move re-renders it', () => {
   rerender(<Host n={1} />);
   expect(document.activeElement).toBe(handle);
 });
+
+it('leaves focus on an input the owner focused in its nudge, through the render that follows', () => {
+  function Host({ n }: { n: number }) {
+    return (
+      <>
+        <ReorderHandle label={`Row ${n}`} onNudge={() => { screen.getByLabelText<HTMLInputElement>('Editor').focus(); return true; }} />
+        <input aria-label="Editor" />
+      </>
+    );
+  }
+  const { rerender } = render(<Host n={0} />);
+  const handle = screen.getByRole('button');
+  handle.focus();
+  fireEvent.keyDown(handle, { key: 'ArrowDown', altKey: true });
+  rerender(<Host n={1} />);
+  expect(document.activeElement).toBe(screen.getByLabelText('Editor'));
+});
