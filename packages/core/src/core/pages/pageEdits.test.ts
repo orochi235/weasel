@@ -131,17 +131,26 @@ describe('page edits', () => {
     expect(pagesOf(scene)).toEqual(TWO);
   });
 
+  it('throws on a size that is not finite, recording nothing', () => {
+    const { scene } = setup();
+    const depth = scene.history.undoDepth();
+    expect(() => resizePage(scene, 'a', { width: Number.NaN, height: 50 }))
+      .toThrow(/setPages: the page list has page "a" without a finite size/);
+    expect(scene.history.undoDepth()).toBe(depth);
+    expect(pagesOf(scene)).toEqual(TWO);
+  });
+
   it('throws on a page id given twice, or already in use, recording nothing', () => {
     const { scene } = setup();
     const depth = scene.history.undoDepth();
     expect(() => addPage(scene, { id: 'a', width: 300, height: 300 }, { index: 2 }))
       .toThrow(/addPage: page id "a" is already in use/);
     expect(() => setPages(scene, { pages: [...TWO.pages, { id: 'b', width: 5, height: 5 }], layout: TWO.layout }))
-      .toThrow(/setPages: page id "b" appears twice/);
+      .toThrow(/setPages: the page list has page id "b" twice/);
     expect(scene.history.undoDepth()).toBe(depth);
     expect(pagesOf(scene)).toEqual(TWO);
     const bare = createScene<{ n: string }, 'l', Pose>({ systemLayers: [{ id: 'l' }] });
-    expect(() => createPageRun(bare, [TWO.pages[0]!, TWO.pages[0]!])).toThrow(/createPageRun: page id "a" appears twice/);
+    expect(() => createPageRun(bare, [TWO.pages[0]!, TWO.pages[0]!])).toThrow(/createPageRun: the page list has page id "a" twice/);
     expect(pagesOf(bare)).toBeNull();
   });
 

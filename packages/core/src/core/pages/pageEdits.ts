@@ -13,7 +13,7 @@ import type { Page, PlacedPage } from './pages';
 import { placeOnPages } from './placeOnPages';
 import {
   addPageNode, createPageRun, pageIdsOf, pageInfo, pageNodeOf, pageIdOf, pagePoses, pageRunOf, pagesOf, placedPagesOf,
-  requireDistinctPageIds, runInfo, runPose, type PagesDoc,
+  requireValidPages, runInfo, runPose, type PagesDoc,
 } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -74,14 +74,15 @@ function writePage(scene: AnyScene, id: NodeId, page: Page, pose: RectPose): voi
  * drops are deleted with everything on them and whatever follows that. A
  * scene with no page run gets one, and what it held goes onto the pages
  * (`placeOnPages`, measured with `options.descriptor`). Content keeps its
- * place on its page. Throws when two of `next.pages` share an id.
+ * place on its page. Throws, writing nothing, on a page list `pagesDocFault` would refuse: two pages sharing an
+ * id, or a size that is not finite.
  */
 export function setPages<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   next: PagesDoc,
   options: PageEditOptions = {},
 ): void {
-  requireDistinctPageIds(next.pages, 'setPages');
+  requireValidPages(next.pages, 'setPages');
   const s = asAny(scene);
   const { label = 'Set pages', descriptor } = options;
   const place = descriptor ? { descriptor } : {};
