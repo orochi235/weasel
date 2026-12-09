@@ -1,0 +1,457 @@
+{
+ "area": "apps.draw.src.document",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "apps/draw/src/documentUnits.ts",
+  "apps/draw/src/drawDocument.ts",
+  "apps/draw/src/drawFeatures.ts",
+  "apps/draw/src/drawPrefsDialog.tsx",
+  "apps/draw/src/exportPage.ts",
+  "apps/draw/src/fileCommands.ts",
+  "apps/draw/src/fileNotices.ts",
+  "apps/draw/src/firstRunNotice.ts",
+  "apps/draw/src/fonts.ts",
+  "apps/draw/src/icons.gen.ts",
+  "apps/draw/src/icons.table.ts",
+  "apps/draw/src/loupePrefs.ts",
+  "apps/draw/src/main.tsx",
+  "apps/draw/src/menuBar.ts",
+  "apps/draw/src/menus.ts",
+  "apps/draw/src/newShapePaint.ts",
+  "apps/draw/src/nodeKinds.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.7751126,
+   "minutes": 1.43845,
+   "at": "2026-11-29T16:04:36.827Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.44951,
+   "minutes": 0.9728333333333333,
+   "at": "2026-11-29T16:05:35.394Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.42350259999999995,
+   "minutes": 1.3752833333333334,
+   "at": "2026-11-29T16:06:58.107Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.26749080000000003,
+   "minutes": 0.9734,
+   "at": "2026-11-29T16:07:56.700Z",
+   "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.4772494,
+   "minutes": 1.19795,
+   "at": "2026-11-29T16:09:08.792Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.3030154,
+   "minutes": 1.0417,
+   "at": "2026-11-29T16:10:11.465Z",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.7560857999999999,
+   "minutes": 1.7555333333333332,
+   "at": "2026-11-29T16:11:56.970Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.5099072,
+   "minutes": 1.2326166666666665,
+   "at": "2026-11-29T16:13:11.122Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.5861012,
+   "minutes": 0.8537,
+   "at": "2026-11-29T16:14:02.492Z",
+   "findings": 0
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 0.69981,
+   "minutes": 1.5585333333333333,
+   "at": "2026-11-29T16:15:36.151Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2180918,
+   "minutes": 0.11093333333333333,
+   "at": "2026-12-04T04:25:40.179Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.218946,
+   "minutes": 0.11948333333333333,
+   "at": "2026-12-04T13:57:00.927Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "draw decides which options a format reads with its own rule, the opposite of the export package's on a format that lists none",
+   "where": "apps/draw/src/exportPage.ts:26 (reads)",
+   "severity": "low",
+   "scenario": "`reads` says a format with no `options` list reads every key, so `writeExport` hands it `scale` and `title`. `@weasel-js/export`'s `pickExportOptions` (packages/export/src/exportFormats.ts:102) answers the same question the other way: a format with no list reads only the shared options. Register a third-party format with no `options` list, export a page in it, and draw passes `scale: 2` and `title` into its `export(opts)`. A format that spreads its options into a writer then gets a 2× scale it never asked for, while any caller using `pickExportOptions` drops both. The question gets two answers in two places.",
+   "fix": [
+    "apps/draw/src/exportPage.ts",
+    "packages/export/src/exportFormats.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate of pickExportOptions with an inverted default",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A family the browser swaps for another counts as installed, so the menu lists a face it can't draw",
+   "where": "apps/draw/src/fonts.ts:74 (isInstalled)",
+   "severity": "low",
+   "scenario": "on Windows, Chromium maps `Helvetica` to Arial. `72px \"Helvetica\", serif` measures as Arial, which differs from the `serif` baseline, so `isInstalled` returns true. `registerAvailableFonts` then enrolls \"Helvetica\" and the font menu shows it next to Arial. Picking it draws Arial, and a saved document names a face the machine does not have. The probe can only tell \"some face other than the generic\", not \"this family\".",
+   "fix": [
+    "apps/draw/src/fonts.ts"
+   ],
+   "size": "function",
+   "cause": "width probe can't tell an alias from the family itself",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Draw hand-maintains its own list of path-effect kinds, so a kind added in core gets no routing kind and no name in draw",
+   "where": "apps/draw/src/nodeKinds.ts:10 (EFFECT_KINDS)",
+   "severity": "low",
+   "scenario": "core's `PathEffect` union (packages/core/src/core/scene/pathEffects/effects.ts:45) is the source of truth for effect kinds. Draw restates it as a literal array typed `readonly EffectKind[]`. That type accepts a subset, so adding an effect to core still compiles. A node with the new kind then matches no effect routing entry. It falls through to `inferredNodeRouting` (it has no `path` or `text`, so it lands as a generic kind or none), and `effectNodeName` returns `undefined` for it. It should route and be named like every other effect. The same question is answered in two places: core's union and `PATH_EFFECT_SETTINGS_SCHEMA.children` on one side, this array on the other.",
+   "fix": [
+    "apps/draw/src/nodeKinds.ts",
+    "packages/path-tools",
+    "PATH_EFFECT_SETTINGS_SCHEMA.children",
+    "packages/path-tools/src/pathEffects/settingsForm.ts"
+   ],
+   "size": "line",
+   "cause": "duplicated enumeration of a union",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    8,
+    10
+   ],
+   "sources": {
+    "claude": [
+     2,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Every hot reload of main.tsx adds another vite:preloadError listener that is never removed",
+   "where": "apps/draw/src/main.tsx:22 (module body, reloadOnStaleChunks())",
+   "severity": "low",
+   "scenario": "in dev, each HMR re-evaluation of `main.tsx` calls `reloadOnStaleChunks()` again, which adds a fresh `window` listener (apps/shared/chunkReload.ts:54) that nothing removes. The module's `import.meta.hot.dispose` releases the fonts and exports but not this listener, so after N reloads N listeners fire on one preload error. It should either be released in the dispose hook or registered only once.",
+   "fix": [
+    "apps/draw/src/main.tsx",
+    "apps/shared/chunkReload.ts"
+   ],
+   "size": "line",
+   "cause": "setup with no disposer outside the HMR dispose",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Enabling machine-font outlines also fetches local outlines for families a document auto-enrolled, not just the families in the menu",
+   "where": "apps/draw/src/fonts.ts:124 (enableMachineFontOutlines)",
+   "severity": "low",
+   "scenario": "Under the `'canvas'` fallback policy, a document that names a family which is not a candidate (say \"Avenir Next\") gets that family auto-enrolled. `listCanvasFonts()` then returns it with `enrollment: 'auto'` (`dynamicAtlas.ts:165`). `enableMachineFontOutlines` passes every family from `listCanvasFonts()`, so it also upgrades that one, although its doc says it is \"scoped to the families already in the menu\". `disableMachineFontOutlines` reads the same list, so an auto-enrollment that has lapsed by then leaves that family's outline registrations behind. Both functions should read the families `registerAvailableFonts` enrolled (its `families`), or filter for `enrollment === 'explicit'`.",
+   "fix": [
+    "apps/draw/src/fonts.ts"
+   ],
+   "size": "function",
+   "cause": "listCanvasFonts includes auto-enrolled families",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Export name builder checks for an empty name before stripping `.svg`, so a file named `.svg` exports as `.pdf` with no base filename",
+   "where": "apps/draw/src/exportPage.ts:24 (export name builder)",
+   "severity": "low",
+   "scenario": "Open a file named `.svg`, export all pages as PDF; the requested filename is `.pdf`, hidden on dotfile-hiding systems",
+   "fix": [
+    "apps/draw/src/exportPage.ts"
+   ],
+   "size": "line",
+   "cause": "empty-name check runs before suffix strip",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Export Selection is enabled when the selection has no exportable area, then returns silently with no file and no notice",
+   "where": "apps/draw/src/exportPage.ts:53 (export selection), apps/draw/src/fileCommands.ts:105",
+   "severity": "",
+   "scenario": "Select only nodes that are hidden or filtered from export; Export Selection is enabled, the region helper returns no bounds, and the export silently does nothing",
+   "fix": [
+    "apps/draw/src/fileCommands.ts",
+    "apps/draw/src/exportPage.ts"
+   ],
+   "size": "line",
+   "cause": "enablement check ignores exportable bounds",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Discard leaves mode edits applied once bounded history evicts them, undoing only those still on the undo stack with no indication of partial discard",
+   "where": "apps/draw/src/modality/machine.ts:119 (discardSinceEntry)",
+   "severity": "low",
+   "scenario": "Machine given bounded history; soft mode writes to document history past the retention limit; evicted mode edits survive discard",
+   "fix": [
+    "apps/draw/src/modality/machine.ts"
+   ],
+   "cause": "discard relies on undo stack that history retention can truncate",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.modality",
+    "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+    "id": "D5",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Discard in a history-recording soft mode can leave the mode's own discarded edit on the redo stack",
+   "where": "apps/draw/src/modality/machine.ts:122 (discardSinceEntry)",
+   "severity": "medium",
+   "scenario": "`modes.undo` set so soft modes record to `history` (no journal). Enter a soft mode with entries A…B on the undo stack (B on top). Make edit C in the mode (id ≥ firstEntryId), Cmd+Z (undoes C, redo=[C]), Cmd+Z again (undoes B, redo=[C, B]). Discard: the undo loop does nothing (top < firstEntryId); `next = topId(redo)` is B, which is `< firstEntryId`, so `dropRedo()` is skipped; the replay loop then `history.redo()`s B and ends. The redo stack is left holding C, so Cmd+Shift+Z after Discard re-applies the edit Discard just took back. The doc comment promises \"leaving none of them to redo\". The check only looks at the redo top, but mode entries can sit under pre-entry entries in the redo stack.",
+   "size": "function",
+   "cause": "only the redo stack's top entry is checked for mode-made entries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.modality",
+    "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+    "id": "D1",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Discard keeps edits the mode coalesced into the entry on top at entry once that entry has been undone",
+   "where": "apps/draw/src/modality/machine.ts:148 (restoreTopAtEntry), machine.ts:80 (observer recording undone entries)",
+   "severity": "medium",
+   "scenario": "history-recording soft mode. The mode's first edit coalesces into the entry on top at entry, as a text edit joining its insert does. The user then presses Cmd+Z, which undoes that merged entry. `restoreTopAtEntry` returns early because that entry is no longer the top of the undo stack. The replay loop then either `history.redo()`s the entry (redo top is it) or re-applies `undoneBeforeEntry`'s ops for it (if a later edit dropped the redo). Both carry the merged `forwardOps`, the mode's coalesced additions included (coalesceStep reports `top.forwardOps`, packages/history/src/recording.ts:26). So after Discard the inserted text comes back with the typing the user discarded. Discard should restore the entry as it was before the mode.",
+   "size": "function",
+   "cause": "coalesced additions are backed out only when the coalesced entry is still on top at Discard",
+   "confidence": "likely",
+   "fix": [
+    "apps/draw/src/modality/machine.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.modality",
+    "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Discard in a history-recording soft mode does not revert a pre-entry history entry that the mode redid, so it stays applied after discard",
+   "where": "apps/draw/src/modality/machine.ts:79 (enterMode's observer), :114 (discardSinceEntry)",
+   "severity": "low",
+   "scenario": "prefs `modes.undo` = history; undo edit E, enter path-edit (redo stack holds E), press Redo (E reapplied, id < firstEntryId), then Discard. The observer ignores `redo` steps, so nothing records E. In discardSinceEntry the undo loop stops at once (top E < firstEntryId), `entryIds.indexOf(E)` is -1, so start is 0 with a top, and it returns. E stays applied where Discard should return history to where it stood at entry (E undone, on redo). The same goes for a forward `goto` past entry state.",
+   "fix": [
+    "apps/draw/src/modality/machine.ts"
+   ],
+   "size": "function",
+   "cause": "forward steps on pre-entry entries not tracked",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.modality",
+    "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+    "id": "D3",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Discard's reapply of pre-entry entries that were lost can merge them into one history entry",
+   "where": "apps/draw/src/modality/machine.ts:139 (discardSinceEntry)",
+   "severity": "low",
+   "scenario": "With `modes.undo` set to history, the mode undoes two pre-entry entries whose ops carry the same op-level `coalesceKey` (for example, two nudges recorded as separate entries because the coalesce window had closed between them). It then makes a new edit, which drops them from the redo stack. On Discard, `history.applyOps(lost.ops, lost.label)` runs back to back for each one. The second lands within the coalesce window of the first (recording.ts:37–38), so it merges into it. History then holds one entry where it had two, and a single undo takes back both. Discard should restore the stack at entry, one entry per original.",
+   "fix": [
+    "apps/draw/src/modality/machine.ts"
+   ],
+   "size": "line",
+   "cause": "reapply goes through the coalescing push path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.modality",
+    "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+    "id": "D4",
+    "sightings": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.draw.src.part1",
+ "carried": {
+  "area": "apps.draw.src.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1594334,
+    "minutes": 0.09495,
+    "at": "2026-11-25T21:12:22.906Z",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 945,
+ "firstArea": "apps.draw.src.part1_3"
+}
