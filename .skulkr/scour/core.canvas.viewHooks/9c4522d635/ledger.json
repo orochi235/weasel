@@ -142,6 +142,18 @@
    "minutes": 4.2578499999999995,
    "at": "2026-11-25T11:54:45.544Z",
    "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2290438,
+   "minutes": 0.1421,
+   "at": "2026-12-04T04:46:56.081Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
   }
  ],
  "defects": [
@@ -194,6 +206,10 @@
      4,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.reach",
+    "id": "D2"
    }
   },
   {
@@ -223,6 +239,10 @@
      8,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.reach",
+    "id": "D3"
    }
   },
   {
@@ -254,6 +274,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.reach",
+    "id": "D4"
    }
   },
   {
@@ -269,6 +293,10 @@
     "claude": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.reach",
+    "id": "D5"
    }
   },
   {
@@ -288,6 +316,10 @@
      7,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.reach",
+    "id": "D6"
    }
   },
   {
@@ -315,6 +347,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.reach",
+    "id": "D7"
    }
   },
   {
@@ -330,6 +366,10 @@
     "claude": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.readback",
+    "id": "D4"
    }
   },
   {
@@ -345,6 +385,10 @@
     "claude": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.readback",
+    "id": "D5"
    }
   },
   {
@@ -360,6 +404,10 @@
     "claude": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.reach",
+    "id": "D8"
    }
   },
   {
@@ -379,6 +427,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.readback",
+    "id": "D6"
    }
   },
   {
@@ -415,6 +467,10 @@
      5,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.readback",
+    "id": "D7"
    }
   },
   {
@@ -432,6 +488,10 @@
      7,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.reach",
+    "id": "D9"
    }
   },
   {
@@ -451,6 +511,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.readback",
+    "id": "D8"
    }
   },
   {
@@ -468,6 +532,486 @@
      8,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.readback",
+    "id": "D9"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A single handoff record shared across view IDs is overwritten by a second ID's promotion, so the first holder's rebuilt registration queues behind its waiter instead of reclaiming its ID",
+   "where": "packages/core/src/canvas/viewIdClaims.ts:17 (createViewIdClaims)",
+   "severity": "low",
+   "scenario": "Two view IDs each have a live holder and a waiting view. Both holders rebuild their registrations in the same commit, removing the old registration before the new one registers. Each removal promotes a waiter, and the second promotion overwrites the handoff record for the first ID, so the first holder's replacement queues behind its waiter.",
+   "fix": [
+    "packages/core/src/canvas/viewIdClaims.ts"
+   ],
+   "cause": "one handoff variable shared across all IDs",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Cyclic view parents make drawnLayers()/layerIsPainted recurse unguarded and overflow the stack",
+   "where": "packages/core/src/canvas/useViewNesting.ts:85",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1,
+     3,
+     10,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Explicit width 0 is treated as unresolved, so neither the collapse nor the restore fires onResize",
+   "where": "packages/core/src/canvas/useSurfaceSize.ts:37",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A view's hit-test of the layers it paints is gated by the surface's layerVisibility, but the view's paint ignores it, so hits and paint disagree",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:63 (hitTestExtrasIn), via packages/core/src/canvas/useViewPicking.ts:56 (affordanceAt)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     2,
+     4,
+     6,
+     7,
+     9,
+     13,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Root view markers are memoized on the registry version while a marker's target is read live, so a marker retargeted to or from the root paints in the wrong frame",
+   "where": "packages/core/src/canvas/useLayerStack.ts:78 (useComposedLayers), packages/core/src/canvas/viewMarkers.ts:61 (markerLayers)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "useHostAnchor never recomputes when resolveHost starts naming a different element while a host is already resolved",
+   "where": "packages/core/src/canvas/useHostAnchor.ts:41 (resolve / recompute), :80 (watch effect)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A nested view with a missing parent derives its camera against the surface but its rect collapses to nothing, so camera and rect disagree",
+   "where": "packages/core/src/canvas/useViewNesting.ts:47 (derivedAt) vs :37 (rectAt)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A static cursor spec that resolveCursor rejects throws out of the canvas render, while the thunk form's throw is caught",
+   "where": "packages/core/src/canvas/useToolCursor.ts:10 (resolveToolsCursor)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     3,
+     15,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A resize commit whose in-place paint fails schedules no retry and also suppresses the commit path's retry, so the frame stays unpainted",
+   "where": "packages/core/src/canvas/useCanvasSurface.ts:70 (usePaintOnResize)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     4,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A marker skipped for a duplicate id is never registered later, so it does not take over when the holder leaves the way a duplicate view does",
+   "where": "packages/core/src/canvas/viewMarkers.ts:52 (registerMarker)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D9",
+    "sightings": [
+     5,
+     7,
+     10,
+     11,
+     12,
+     14,
+     16,
+     17,
+     19,
+     20,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The shader-source watcher splits program ids on '|', so a program id that contains '|' never triggers a repaint",
+   "where": "packages/core/src/canvas/useCanvasRenderer.ts:55 (useRedrawOnShaderSource)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D10",
+    "sightings": [
+     5,
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A resize with viewBounds paints one frame in place with the old, unclamped view before the reclamp runs",
+   "where": "packages/core/src/canvas/useCanvasSurface.ts:68 (usePaintOnResize), packages/core/src/canvas/useCanvasView.ts:178 (useReclampOnResize)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A view's hit test of registered/slot layers is given the surface's chrome-caps predicate while its paint uses the view's, so hits and paint disagree on chrome layers",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:63 (hitTestExtrasIn)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D12",
+    "sightings": [
+     6,
+     7,
+     9,
+     13,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Re-registering a layer object already held by another owner moves it to the top of draw and hit order, and it stays there after that owner releases it",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:37 (registerLayer)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D13",
+    "sightings": [
+     6,
+     12,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "With onCommit: 'paint', the first commit is painted through the raw paint function, bypassing the frame loop",
+   "where": "packages/core/src/canvas/useCanvasSurface.ts:61 (useCanvasSurface → useRedrawOnCommit)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D14",
+    "sightings": [
+     6,
+     8,
+     14,
+     15,
+     17,
+     19,
+     20,
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The duplicate-marker check reads the id only at registration, so a props thunk whose id later changes to one already held bypasses it",
+   "where": "packages/core/src/canvas/viewMarkers.ts:62 (registerMarker)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D15",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "While its host is unresolved, useHostAnchor recomputes on every attribute change anywhere in the document",
+   "where": "packages/core/src/canvas/useHostAnchor.ts:96 (useHostAnchor, second effect)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D16",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "useHostAnchor's first paint shows no position, contrary to its doc",
+   "where": "packages/core/src/canvas/useHostAnchor.ts:77 (useHostAnchor, first effect)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D17",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A view that both follows another view and is nested in a parent skips the parent's layer gate",
+   "where": "packages/core/src/canvas/useViewNesting.ts:96 (layerIsPainted), :86 (drawnLayers)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D18",
+    "sightings": [
+     8,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Client-to-world conversion returns the client point unchanged when there is no element",
+   "where": "packages/core/src/canvas/useClientToWorld.ts:20 (useClientToWorld)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D19",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Hit-testing of registered and slot layers ignores the order set by layerOrder, so the topmost painted layer is not tested first",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:61 (hitTestExtrasIn)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D20",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A CanvasView's view dep drops contentBounds, animate, decay and recenter, so Fit Content, coasting pans and animated zoom do nothing inside a view",
+   "where": "packages/core/src/canvas/useViewOwnDeps.ts:16-21 (viewApi)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D21",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A frame with no renderer still opens a debug frame and records its layers",
+   "where": "packages/core/src/canvas/useCanvasPaint.ts:107-118 (paint)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D22",
+    "sightings": [
+     13,
+     19,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "When a view's registration rebuilds, its id passes to a duplicate view waiting behind it",
+   "where": "packages/core/src/canvas/viewRegistry.tsx:186-196 (register / unregister)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D23",
+    "sightings": [
+     13,
+     14,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "After a frame throws and the next frame does not land, no retry is scheduled, so a later throw leaves the frame unpainted",
+   "where": "packages/core/src/canvas/useFrameLoop.ts:79 (runPaint)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D24",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "wireSceneSlotToScene builds a fresh scene-wide reach tree for tiles on every call",
+   "where": "packages/core/src/canvas/sceneSlotWiring.ts:85 (wireSceneSlotToScene)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.readback",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D9",
+     "sightings": [
+      3
+     ]
+    }
    }
   }
  ],
@@ -487,9 +1031,17 @@
    "after": 10,
    "from": "6b18770bb012b24a3ad23f29e0843dc7e6b33622",
    "to": "1bff5b21e79b1b327459fd83f5c8866293dfb7b4"
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1bff5b21e79b1b327459fd83f5c8866293dfb7b4",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
   }
  ],
- "reviewAt": "1bff5b21e79b1b327459fd83f5c8866293dfb7b4",
+ "reviewAt": "884994ed93b6599345a342c882095dec1ea60d70",
  "lines": 4086,
  "spotTried": [
   "D8"
