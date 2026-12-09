@@ -41,6 +41,29 @@ const scene = () => createScene<{ kind: 'rect' }, 'main', { x: number; y: number
   { systemLayers: [{ id: 'main' }] },
 );
 
+let prefsStore: ReturnType<typeof useEditorPrefs> = null;
+function PrefsProbe() {
+  prefsStore = useEditorPrefs();
+  return null;
+}
+
+/** Publishes `tools` under a new tool sets array on every render; `tick` only makes it render. */
+const InlineSetsWorkspace = memo(function InlineSetsWorkspace({ label, tools }: { label: string; tools: ToolsApi | null; tick?: number }) {
+  usePublishEditorTools(tools, [{ ...SHAPE_TOOLS, label }]);
+  return null;
+});
+
+function InlineSetsShell({ tick }: { tick: number }) {
+  const [tools, setTools] = useState<ToolsApi | null>(null);
+  return (
+    <EditorShell>
+      <SceneCanvas features={[presets.draw]} scene={scene()} layers={{}} width={64} height={64} defaultTools={[SHAPE_TOOLS]} onToolsCreated={setTools} />
+      <InlineSetsWorkspace label="A" tools={tools} tick={tick} />
+      <InlineSetsWorkspace label="B" tools={tools} />
+    </EditorShell>
+  );
+}
+
 describe('EditorShell', () => {
   it('opens the preferences dialog from its command', () => {
     render(<EditorShell prefs={prefs()}><Probe /></EditorShell>);
@@ -70,29 +93,19 @@ describe('EditorShell', () => {
   });
 
   it('closes the store its prefs options open when it unmounts, under StrictMode too', async () => {
-    let store: ReturnType<typeof useEditorPrefs> = null;
-    function Holder() {
-      store = useEditorPrefs();
-      return null;
-    }
-    const { unmount } = render(<StrictMode><EditorShell prefs={prefs()}><Holder /></EditorShell></StrictMode>);
-    expect(store?.closed).toBe(false);
+    const { unmount } = render(<StrictMode><EditorShell prefs={prefs()}><PrefsProbe /></EditorShell></StrictMode>);
+    expect(prefsStore?.closed).toBe(false);
     unmount();
     await new Promise((r) => setTimeout(r, 0));
-    expect(store?.closed).toBe(true);
+    expect(prefsStore?.closed).toBe(true);
   });
 
   it('drops the store and its command once its prefs options are taken away', () => {
-    let store: ReturnType<typeof useEditorPrefs> = null;
-    function Holder() {
-      store = useEditorPrefs();
-      return null;
-    }
     const options = prefs();
-    const { rerender } = render(<EditorShell prefs={options}><Probe /><Holder /></EditorShell>);
-    expect(store).not.toBeNull();
-    rerender(<EditorShell><Probe /><Holder /></EditorShell>);
-    expect(store).toBeNull();
+    const { rerender } = render(<EditorShell prefs={options}><Probe /><PrefsProbe /></EditorShell>);
+    expect(prefsStore).not.toBeNull();
+    rerender(<EditorShell><Probe /><PrefsProbe /></EditorShell>);
+    expect(prefsStore).toBeNull();
     expect(registry?.list().some((a) => a.id === EDITOR_ACTIONS.preferences)).toBe(false);
     modComma();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -148,20 +161,6 @@ describe('EditorShell', () => {
   });
 
   it('keeps the newest publisher shown while an older one passes a new toolSets array each render', () => {
-    const Workspace = memo(function Workspace({ label, tools }: { label: string; tools: ToolsApi | null; tick?: number }) {
-      usePublishEditorTools(tools, [{ ...SHAPE_TOOLS, label }]);
-      return null;
-    });
-    function Shell({ tick }: { tick: number }) {
-      const [tools, setTools] = useState<ToolsApi | null>(null);
-      return (
-        <EditorShell>
-          <SceneCanvas features={[presets.draw]} scene={scene()} layers={{}} width={64} height={64} defaultTools={[SHAPE_TOOLS]} onToolsCreated={setTools} />
-          <Workspace label="A" tools={tools} tick={tick} />
-          <Workspace label="B" tools={tools} />
-        </EditorShell>
-      );
-    }
     const shown = () => {
       key({ key: '?', code: 'Slash', shiftKey: true });
       const sheet = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
@@ -169,9 +168,9 @@ describe('EditorShell', () => {
       fireEvent.keyDown(sheet, { key: 'Escape' });
       return names;
     };
-    const { rerender } = render(<Shell tick={0} />);
+    const { rerender } = render(<InlineSetsShell tick={0} />);
     expect(shown()).toEqual(['B']);
-    rerender(<Shell tick={1} />);
+    rerender(<InlineSetsShell tick={1} />);
     expect(shown()).toEqual(['B']);
   });
 
