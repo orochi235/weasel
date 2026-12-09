@@ -225,7 +225,7 @@ export function polylineFromPoints(
 ): PolygonPath | RectPath {
   const b = new PathBuilder().autoOrigin();
   const first = points[0];
-  if (!first) return rectPath(0, 0, 0, 0);
+  if (!first) return b.build();
   b.moveTo(first.x, first.y);
   for (let i = 1; i < points.length; i++) {
     const p = points[i];
