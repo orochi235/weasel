@@ -81,6 +81,20 @@ describe('open spans', () => {
     expect(Object.fromEntries(placed.map((p) => [p.span.id, p.open]))).toEqual({ a: false, b: false, c: false, d: true });
     expect(placeSpans([{ id: 'a', label: 'a', ms: 1 }], { from: 0, to: 1 })[0]!.open).toBe(true);
   });
+
+  it('closes the first of one span object given twice, which the second follows', () => {
+    const step: SpanStripSpan = { id: 'step', label: 'a long label on a short step', ms: 1 };
+    expect(placeSpans([step, step], { from: 0, to: 10 }).map((p) => p.open)).toEqual([false, true]);
+  });
+
+  it('lays out a trace of 200 000 spans', () => {
+    const spans = Array.from({ length: 200_000 }, (_, i): SpanStripSpan => ({ id: String(i), label: '', ms: 1, track: i % 3 }));
+    const win = stripWindow(spans);
+    expect(win.to).toBe(66_667);
+    const placed = placeSpans(spans, win);
+    expect(placed[0]!.tracks).toBe(3);
+    expect(placed.filter((p) => p.open)).toHaveLength(3);
+  });
 });
 
 describe('SpanStrip', () => {
