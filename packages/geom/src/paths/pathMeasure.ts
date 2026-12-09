@@ -227,17 +227,17 @@ function nearestOnArc(
   };
   let a = seg.start;
   let b = seg.start + seg.arc;
-  let c = b - GOLDEN * (b - a);
-  let d = a + GOLDEN * (b - a);
+  let c = lerp(b, a, GOLDEN);
+  let d = lerp(a, b, GOLDEN);
   let fc = dist(c);
   let fd = dist(d);
   for (let i = 0; i < 40; i++) {
     if (fc <= fd) {
       b = d; d = c; fd = fc;
-      c = b - GOLDEN * (b - a); fc = dist(c);
+      c = lerp(b, a, GOLDEN); fc = dist(c);
     } else {
       a = c; c = d; fc = fd;
-      d = a + GOLDEN * (b - a); fd = dist(d);
+      d = lerp(a, b, GOLDEN); fd = dist(d);
     }
   }
   const s = (a + b) / 2;

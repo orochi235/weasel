@@ -125,7 +125,7 @@ describe('a pose with a transform', () => {
     expect(stored.pose.rotation).toBe(pose.rotation);
     const back = pathInWorld(stored.path, stored.pose);
     if (back.kind !== 'polygon') throw new Error('expected a polygon');
-    Array.from(world.coords).forEach((v, i) => expect(back.coords[i]).toBeCloseTo(v, 3));
+    Array.from(world.coords).forEach((v, i) => { expect(back.coords[i]).toBeCloseTo(v, 3); });
   });
 
   it('stores a world edit under a pose squashing one axis so that it draws back where it was edited', () => {
@@ -136,7 +136,7 @@ describe('a pose with a transform', () => {
     expect(stored.pose.rotation).toBe(0);
     const back = pathInWorld(stored.path, stored.pose);
     if (back.kind !== 'polygon') throw new Error('expected a polygon');
-    Array.from(world.coords).forEach((v, i) => expect(back.coords[i]).toBeCloseTo(v, 3));
+    Array.from(world.coords).forEach((v, i) => { expect(back.coords[i]).toBeCloseTo(v, 3); });
   });
 });
 
@@ -150,6 +150,6 @@ describe('pathInWorld on rounded corners under a stretch', () => {
     const drawn = transformPath(resolveCorners(box), poseFrameOf(pose)!) as PolygonPath;
     expect(world.corners).toBeUndefined();
     expect(Array.from(world.commands)).toEqual(Array.from(drawn.commands));
-    Array.from(drawn.coords).forEach((v, i) => expect(world.coords[i]).toBeCloseTo(v, 4));
+    Array.from(drawn.coords).forEach((v, i) => { expect(world.coords[i]).toBeCloseTo(v, 4); });
   });
 });
