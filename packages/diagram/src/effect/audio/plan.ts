@@ -82,6 +82,11 @@ export function livePlan(pipeline: EffectPipeline, nodes: AudioStageNodes, sourc
     const into = played.filter((w) => w.to.stage === id && origins.has(w.from.stage));
     const through = bypassed ? throughPort(stage, (port) => into.some((w) => w.to.port === port)) : undefined;
     const wires = bypassed ? into.filter((w) => w.to.port === through) : into;
+    const crowded = (stage.inputs ?? []).find((p) => p.many !== true && wires.filter((w) => w.to.port === p.id).length > 1);
+    if (crowded !== undefined) {
+      setOwn(errors, id, `input "${crowded.id}" takes one wire, and more play into it`);
+      continue;
+    }
     const fed = wires.flatMap((w) => origins.get(w.from.stage)!.map((from) => ({ from, port: w.to.port })));
     if ((stage.inputs?.length ?? 0) > 0 && fed.length === 0) continue;
 

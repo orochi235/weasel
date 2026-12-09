@@ -83,6 +83,20 @@ describe('livePlan', () => {
     ]);
   });
 
+  it('fails a stage with more than one wire into an input that takes one', () => {
+    const nodes = { ...audioStageNodes, one: audioStageNodes['audio.gain']! };
+    const p = livePlan({
+      stages: [
+        stage('a', 'audio.oscillator'), stage('b', 'audio.oscillator'),
+        { id: 'fx', title: 'fx', type: 'one', inputs: [{ id: 'in', type: 'audio' }], outputs: [{ id: 'out', type: 'audio' }] },
+      ],
+      wires: [wire('a', 'fx'), wire('b', 'fx')],
+    }, nodes, {});
+    expect(p.errors).toEqual({ fx: 'input "in" takes one wire, and more play into it' });
+    expect(p.nodes.fx).toBeUndefined();
+    expect(p.edges).toEqual([]);
+  });
+
   it('leaves out a file with no audio, and what only it feeds', () => {
     const p = plan([stage('file', 'audio.file'), stage('gain', 'audio.gain')], [wire('file', 'gain')]);
     expect(p.errors).toEqual({ file: 'no source audio' });

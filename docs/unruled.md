@@ -1522,6 +1522,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-09 (my call, scour fix 491): a live audio stage with more than one sounding wire into an input not marked
+  `many` is left out of the plan with an error naming the input, rather than summing them. Why: `EffectPort` makes
+  one wire the default capacity, and the shipped audio stage types mark every input `many`.
 - 2026-12-08 (my call, scour fix 394): an action drawn by labkit's `sectionTree` called with no `setConfig` throws
   when its `run` writes, naming the path, rather than the write going nowhere. Its `run` still gets the config and its
   config path, so an action that only reads works without one.
