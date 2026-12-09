@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bidi } from '@weasel-js/bidi';
 import { layoutCanvasRuns } from './markdownText';
-import { registerBidi } from './layout/bidiRegistry';
+import { registerBidi, _resetBidiWarningForTests } from './layout/bidiRegistry';
 
 const tenEach = (text: string) => text.length * 10;
 
@@ -83,5 +83,19 @@ describe('layoutCanvasRuns bidi', () => {
   it('keeps logical order and states no direction without a bidi engine', () => {
     const result = layoutCanvasRuns([{ text: 'שלום', bold: true }, { text: ' עולם' }], Infinity, 10, tenEach);
     expect(result.lines[0].runs.map((r) => [r.text, r.x, r.direction])).toEqual([['שלום', 0, undefined], [' עולם', 40, undefined]]);
+  });
+});
+
+describe('layoutCanvasRuns with no bidi engine', () => {
+  it('warns that right-to-left text keeps logical order', () => {
+    _resetBidiWarningForTests();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      layoutCanvasRuns([{ text: 'שלום' }, { text: ' עולם', bold: true }], Infinity, 10, tenEach);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^weasel layoutCanvasRuns: .*right-to-left/));
+    } finally {
+      warn.mockRestore();
+      _resetBidiWarningForTests();
+    }
   });
 });
