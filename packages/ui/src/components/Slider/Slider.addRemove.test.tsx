@@ -99,6 +99,25 @@ describe('Slider remove (drag-off and right-click)', () => {
     expect(onRemoveThumb).toHaveBeenCalledWith(0);
   });
 
+  it('loses a drag when the caller deletes a thumb under it: the deletion stands, and the release only cancels', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const ui = (thumbs: { value: number }[]) => <Slider min={0} max={1} thumbs={thumbs} onInput={onInput} onChange={onChange} onCancel={onCancel} />;
+    const { container, rerender } = render(ui([{ value: 0.3 }, { value: 0.7 }]));
+    const thumbs = container.querySelectorAll<HTMLElement>('[role="slider"]');
+    stubRect(thumbs[0].parentElement!, { left: 0, width: 200, top: 0, bottom: 24, height: 24 });
+    fireEvent.pointerDown(thumbs[1], { clientX: 140, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 160, clientY: 12, pointerId: 1 });
+    rerender(ui([{ value: 0.7 }]));
+    onInput.mockClear();
+    fireEvent.pointerMove(document, { clientX: 180, clientY: 12, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 180, clientY: 12, pointerId: 1 });
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it('right-click on thumb removes via onRemoveThumb', () => {
     const onInput = vi.fn();
     const { container } = render(

@@ -7,6 +7,7 @@ import type { SliderProps, Thumb } from './types';
 import type { useScale, useSpan } from './useSpan';
 import { useLatestHandlers } from './useLatestHandlers';
 import { sameThumbValues } from './tagged';
+import { useRecountWatch, type RecountWatch } from './useRecountWatch';
 
 /** A custom `ThumbShape.render` may put interactive content inside the thumb,
  *  and capture would retarget pointerup and kill the click on it. */
@@ -29,9 +30,11 @@ export function dragSpanFor(
 }
 
 /** End a drag that began at `start`: commit what it moved, or put the preview back and say so. A drag released
- *  where it began after a preview (`previewed`) ends as a cancel too, and one that never sent one ends silently. */
-function finish<T extends Thumb>(buffer: T[] | null, start: readonly T[], commit: boolean, previewed: boolean, h: Handlers<T>): void {
+ *  where it began after a preview (`previewed`) ends as a cancel too, and one that never sent one ends silently. A
+ *  drag the thumb list changed length under (`live.lost`) only says it was canceled: its start would undo the change. */
+function finish<T extends Thumb>(buffer: T[] | null, start: readonly T[], commit: boolean, previewed: boolean, live: RecountWatch, h: Handlers<T>): void {
   if (!buffer) return;
+  if (live.lost) { if (previewed) h.onCancel(); return; }
   const same = sameThumbValues(buffer, start);
   if (same && !previewed) return;
   if (commit && !same) { h.onChange(copy(buffer)); return; }
@@ -60,15 +63,19 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
   // Which thumb a drag holds, for a thumb that draws itself differently while held.
   const [dragged, setDragged] = useState<number | null>(null);
 
+  const recount = useRecountWatch(thumbs.length);
+  const { unwatch } = recount;
+
   useEffect(() => () => { sessionRef.current?.cancel(); }, []);
 
   /** End the session, and hand back the buffer the drag left. */
   const release = useCallback((): T[] | null => {
     sessionRef.current = null;
+    unwatch();
     const buffer = dragBufferRef.current;
     dragBufferRef.current = null;
     return buffer;
-  }, []);
+  }, [unwatch]);
 
   // `seed` replaces the thumb list the drag starts from. A track press moves a
   // thumb before the drag begins, and without seeding, a release with no
@@ -78,6 +85,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       const start = copy(thumbs);
       dragBufferRef.current = copy(seed ?? thumbs);
       setDragged(index);
+      const live = recount.watch();
       // A track press that moved a thumb previews the move as the drag begins; one that landed on its value sends nothing.
       let previewed = seed !== undefined && !sameThumbValues(seed, start);
       if (previewed) onInput(copy(seed!));
@@ -89,7 +97,8 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       const onMove = (ev: PointerEvent) => {
         const m = geometry.measure(ev.clientX, ev.clientY);
         const buffer = dragBufferRef.current;
-        if (!m || !buffer) return;
+        if (live.lost) setDragged(null);
+        if (!m || !buffer || live.lost) return;
         const v = draggedValue(buffer, index, valueAt(clamp(m.g + offset, 0, 1), m.length, ev.altKey), bounds);
         buffer[index] = { ...buffer[index], value: v };
         previewed = true;
@@ -99,7 +108,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       const onCancel = () => {
         const buffer = release();
         setDragged(null);
-        finish(buffer, start, false, previewed, handlers);
+        finish(buffer, start, false, previewed, live, handlers);
       };
 
       // Where the pointer is released decides a drop, and the handler the latest render passed whether it is taken.
@@ -108,18 +117,18 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
         setDragged(null);
         if (!buffer) return;
         const m = geometry.measure(ev.clientX, ev.clientY);
-        if (m && m.across > DROP_OFF * m.reach && handlers.onRemoveThumb(index)) {
+        if (!live.lost && m && m.across > DROP_OFF * m.reach && handlers.onRemoveThumb(index)) {
           const next = copy(buffer.filter((_, i) => i !== index));
           onInput(next);
           onChange(next);
           return;
         }
-        finish(buffer, start, true, previewed, handlers);
+        finish(buffer, start, true, previewed, live, handlers);
       };
 
       sessionRef.current = openPointerSession(origin, down, { onMove, onEnd, onCancel }, NO_CAPTURE);
     },
-    [thumbs, onInput, onChange, handlers, valueAt, valueToFraction, dragSpan, geometry, release],
+    [thumbs, onInput, onChange, handlers, valueAt, valueToFraction, dragSpan, geometry, release, recount],
   );
 
   const beginShiftAllDrag = useCallback(
@@ -128,25 +137,26 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       const start = copy(thumbs);
       const startValues = start.map(t => t.value);
       dragBufferRef.current = copy(thumbs);
+      const live = recount.watch();
       let previewed = false;
       const shift = { valueToFraction, fractionToValue, min, max, ordered: constraint === 'ordered', snap };
 
       const onMove = (ev: PointerEvent) => {
         const m = geometry.measure(ev.clientX, ev.clientY);
         const buffer = dragBufferRef.current;
-        if (!m || !buffer) return;
+        if (!m || !buffer || live.lost) return;
         const values = shiftedValues(startValues, anchorG, m.gRaw, shift);
         for (let i = 0; i < buffer.length; i++) buffer[i] = { ...buffer[i], value: values[i] };
         previewed = true;
         onInput(copy(buffer));
       };
 
-      const onCancel = () => finish(release(), start, false, previewed, handlers);
-      const onEnd = () => finish(release(), start, true, previewed, handlers);
+      const onCancel = () => finish(release(), start, false, previewed, live, handlers);
+      const onEnd = () => finish(release(), start, true, previewed, live, handlers);
 
       sessionRef.current = openPointerSession(origin, down, { onMove, onEnd, onCancel }, NO_CAPTURE);
     },
-    [thumbs, onInput, handlers, min, max, snap, constraint, valueToFraction, fractionToValue, geometry, release],
+    [thumbs, onInput, handlers, min, max, snap, constraint, valueToFraction, fractionToValue, geometry, release, recount],
   );
 
   // `held`: a drag belongs to the finger that started it, so a second finger's press is not a new drag.
