@@ -16,6 +16,7 @@ import { AUTO } from '../config/auto';
 import { useFieldChoices } from './fieldChoices';
 import { fieldValue } from './fields';
 import { numberText, summarizeLeaf } from './inDialog';
+import { isReadoutCell } from './matrixTarget';
 
 /** A color leaf whose default is empty: unset is a value of its own, not black. */
 export const clearable = (leaf: PrefLeaf): boolean => leaf.kind === 'color' && leaf.default === '';
@@ -81,20 +82,20 @@ export function MatrixCell({
       )
     : null;
   const label = hint ? `${name}, ${hint}` : name;
+  const readOnly = isReadoutCell(leaf);
 
   // Option/Alt-click hands a pinned cell back to the fallback, and does nothing
   // else on any cell — it must not also flip or open what it lands on.
   const unpinned = (e: MouseEvent): boolean => {
     if (!e.altKey) return false;
     e.preventDefault();
-    if (canUnpin) setConfig(path, AUTO);
+    if (canUnpin && !readOnly) setConfig(path, AUTO);
     return true;
   };
 
   // A switch or swatch edits in place only where nothing else asks to: no editor of the setting's own and no
   // summary to show; a read-only switch shows its state, and a read-only swatch opens the popover's readout.
   const inline = !custom && !summary;
-  const readOnly = field?.readOnly === true;
 
   // The shape `Focusable` asks of the element it makes a tooltip trigger.
   let control: ReactElement<DOMAttributes<HTMLElement>, string>;

@@ -15,6 +15,10 @@ export interface MatrixTarget {
   own: boolean;
 }
 
+/** Whether a cell draws `leaf` as a readout: showing its value, writing none, inheritance included. */
+export const isReadoutCell = (leaf: PrefLeaf): boolean =>
+  (leaf as { readout?: boolean }).readout === true;
+
 /**
  * The cell at `path`, or `undefined` where the schema holds no leaf there. An
  * alias shows the leaf of `targets` it points at, at that leaf's path; an

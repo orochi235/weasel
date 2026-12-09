@@ -10,6 +10,7 @@ import type { ResolvedConfig } from '../config/types';
 import { isRowEnabled } from '../config/visible';
 import { clearable } from './MatrixCell';
 import { MatrixEditor, type OpenCell } from './MatrixEditor';
+import { isReadoutCell } from './matrixTarget';
 
 /** What {@link MatrixPopover} draws from. */
 interface MatrixPopoverProps {
@@ -92,7 +93,7 @@ function MatrixDialog({
           <Button
             size="sm"
             variant="ghost"
-            disabled={disabled || auto.has(open.path)}
+            disabled={disabled || isReadoutCell(open.cell.leaf) || auto.has(open.path)}
             tooltip={`Inherit ${inheritHint(open)}`}
             onClick={() => setConfig(open.path, AUTO)}
           >

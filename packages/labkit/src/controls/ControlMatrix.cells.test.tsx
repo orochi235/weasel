@@ -95,6 +95,28 @@ describe('<ControlMatrix> cells', () => {
     expect(setConfig).not.toHaveBeenCalled();
   });
 
+  it('hands no read-only cell back to inheritance, by Alt-click or Inherit', () => {
+    const number = { kind: 'number', name: 'N', description: '', default: 0, readout: true };
+    const schema = rawSchema({
+      on: {
+        kind: 'boolean',
+        name: 'On',
+        description: '',
+        default: false,
+        readout: true,
+      } as PrefLeaf,
+      n: number as PrefLeaf,
+    });
+    const { setConfig } = matrix(schema, [{ key: 'on' }, { key: 'n' }], {
+      a: { on: true, n: 1 },
+      b: { on: false, n: 2 },
+    });
+    fireEvent.click(screen.getByRole('switch', { name: 'Beta On' }), { altKey: true });
+    expect(setConfig).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Beta N' }));
+    expect(screen.getByRole('button', { name: 'Inherit' })).toBeDisabled();
+  });
+
   it('shows a boolean or color row through its summary, opening the popover', () => {
     const schema = resolveConfigSchema(
       f.schema({
