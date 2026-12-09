@@ -263,6 +263,8 @@ function logDomainOf(min: number, max: number): { min: number; max: number } {
 /** Regions between ordered thumbs on a log track: drag the middle one to carry both of its thumbs. */
 export const RegionsOnALogScale: Story = {
   args: { min: 1, max: 1000, step: 0, constraint: 'ordered', trackHeight: 28, regionDrag: true, readoutPlacement: 'below-thumb' } as never,
+  // Regions run between neighbors in list order, so thumbs free to cross would turn the middle one inside out.
+  argTypes: { constraint: { table: { disable: true } } } as never,
   render: (args) => (
     <Wrapper
       {...args}
