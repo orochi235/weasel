@@ -9,7 +9,7 @@ import {
 import { Popover, type PopoverProps } from '../Popover';
 import { useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
 import { type AppearanceProps, useAppearance } from '../appearance';
-import { useEscapeDismissal } from './useEscapeDismissal';
+import { useEscapeDismissal, useTriggerOpenChange } from './useEscapeDismissal';
 import { RectAnchor, useAnchorNudge } from '../../overlays/rectAnchor';
 import { CalloutBody } from './CalloutBody';
 import { shows } from '../Field/fieldSemantics';
@@ -115,6 +115,7 @@ export function Callout(props: CalloutProps) {
   const outer = useContext(OverlayTriggerStateContext);
   const composed = rest.open === undefined && rest.defaultOpen === undefined;
   const { watched, closedByEscape, dialogRef } = useEscapeDismissal(onDismiss, composed ? outer : null);
+  useTriggerOpenChange(watched?.isOpen, onOpenChange);
   const titleId = useId();
   const titled = shows(title);
   const nudge = useAnchorNudge(anchorRect);
@@ -164,10 +165,10 @@ export function Callout(props: CalloutProps) {
                 <CalloutBody
                   modal={modal} title={title} titleId={titleId} showClose={showClose} footer={footer}
                   onClose={() => {
-                    // `close()` reaches the trigger state only in composed mode; with open state of its own it is a
-                    // no-op, and the controlled-open fallback does the work.
+                    // `close()` reaches the trigger state only in composed mode, which reports `onOpenChange` itself;
+                    // with open state of its own it is a no-op, and the controlled-open fallback does the work.
                     close();
-                    onOpenChange?.(false);
+                    if (!composed) onOpenChange?.(false);
                     onDismiss?.();
                   }}
                 >
