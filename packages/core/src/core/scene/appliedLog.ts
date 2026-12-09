@@ -12,8 +12,8 @@ export interface AppliedLogEnv {
   registered: Pick<Reflection<RegisteredOp<unknown>>, 'get'>;
   /** Run with the lock guard lifted: a revert restores a state that was legal. */
   lifted<T>(fn: () => T): T;
-  getSelection(): readonly NodeId[];
-  setSelection(ids: readonly NodeId[]): void;
+  /** Call `fn` with every open session's selection: a removal narrows them all, so a revert restores them all. */
+  eachSelection(fn: (selection: { get(): readonly NodeId[]; replace(ids: readonly NodeId[]): void }) => void): void;
   notify(): void;
   /** Called after an op is taken back, with its kind and payload. */
   touched(kind: string, payload: unknown): void;
@@ -24,7 +24,7 @@ export interface AppliedLogEnv {
 export interface AppliedLog {
   /**
    * Run `fn` as all-or-nothing: if it throws, every kit op it applied is
-   * reverted, newest first, and the selection goes back to where it was. A
+   * reverted, newest first, and every session's selection goes back to where it was. A
    * revert that throws is logged and skipped; `fn`'s throw is the one rethrown.
    * The log is at kit-op grain rather than per external op, because one
    * external op can issue several scene mutations (a container move cascading
@@ -47,7 +47,11 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
     atomically(fn, ownsEntry) {
       const outer = applied;
       const log: NonNullable<typeof applied> = [];
-      const selectionBefore = env.getSelection();
+      const selectionsBefore: (() => void)[] = [];
+      env.eachSelection((selection) => {
+        const ids = selection.get();
+        selectionsBefore.push(() => selection.replace(ids));
+      });
       applied = log;
       try {
         const result = fn();
@@ -70,7 +74,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
             }
           }
         });
-        env.setSelection(selectionBefore);
+        for (const restore of selectionsBefore) restore();
         if (log.length > 0) env.notify();
         throw err;
       } finally {
