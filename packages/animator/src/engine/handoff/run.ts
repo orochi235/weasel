@@ -117,12 +117,16 @@ export function launch(
   const letGo = (value: readonly number[] | null): void => {
     if (gone) return;
     gone = true;
-    if (value) binding.write(s.axes.from(value));
-    placed.animation.cancel();
-    hs.remove(placed);
-    if (s.handoff === handoff) s.handoff = null;
-    const a = entry();
-    if (a) a.compositor = false;
+    try {
+      if (value) binding.write(s.axes.from(value));
+    } finally {
+      // Gone from here, so no later teardown comes back for the rest: a style that throws skips none of it.
+      placed.animation.cancel();
+      hs.remove(placed);
+      if (s.handoff === handoff) s.handoff = null;
+      const a = entry();
+      if (a) a.compositor = false;
+    }
   };
   /** Commits `value`, then lets go showing `shown()`, even past a setter that throws. */
   const commitAndLetGo = (value: readonly number[] | null, shown: () => readonly number[]): void => {

@@ -95,6 +95,24 @@ describe('a run whose target setter throws as it is canceled', () => {
   });
 });
 
+describe('a run whose style throws as it is canceled', () => {
+  it('still cancels its browser animation and lets go of the target', () => {
+    const { animator, step, timeline } = setup();
+    let bad = false;
+    const e = element(timeline, 0, { get opacity() { if (bad) throw new Error('style'); return 1; } });
+    let h: ReturnType<typeof tween>;
+    act(() => { h = tween(animator, e.target, 100); });
+    step(0);
+    step(500);
+    bad = true;
+    expect(() => act(() => { h.cancel(); })).toThrow('style');
+    expect(e.last().canceled).toBe(true);
+    bad = false;
+    act(() => { tween(animator, e.target, 0); });
+    expect(e.made).toHaveLength(2);
+  });
+});
+
 describe('a run whose continuation throws as it is taken back', () => {
   it('leaves the table and never reports an end', () => {
     const { animator, step, timeline } = setup();
