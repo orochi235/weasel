@@ -331,7 +331,8 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
           )}
           {error && (
             <p role="status" className={styles.status}>
-              This draft does not derive: {error}. The preview shows the last version that did.
+              This draft does not derive: {error}. The preview shows the last version that did, and the browser keeps that one
+              until this derives again: a reload opens it, not these edits.
             </p>
           )}
           {liveIssues.length > 0 && <IssueList title="Issues" issues={liveIssues} />}
