@@ -11,7 +11,6 @@ import {
   prefDecodedValue,
   prefLeafAt,
   prefNodeAt,
-  prefResets,
   prefValueOrDefault,
   sourceResetPlan,
 } from '@weasel-js/prefs';
@@ -91,6 +90,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     (options?.draft === true && draftConfig ? draftConfig : setConfig)(path, value);
   const source: PrefsSource = {
     schema: resolved.group,
+    ...(over ? { over } : {}),
     valueAt,
     write,
     update: (path, fn, options) =>
@@ -116,13 +116,12 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
         const under = plan.filter((w) => w.path === path || w.path.startsWith(`${path}.`));
         if (under.length === 0) continue;
         const planned = new Set(under.map((w) => w.path));
-        const node = prefNodeAt(root, path);
         // A group's value is written whole, and the write pins every leaf in it holding no sentinel: one the reset
-        // leaves unpinned keeps it.
-        const kept = (node ? prefResets(node, path) : []).filter(
-          (r) => !planned.has(r.path) && autoAt(r.path) === true,
+        // leaves unpinned keeps it, a readout no reset reaches included.
+        const kept = [...(auto ?? [])].filter(
+          (p) => (p === path || p.startsWith(`${path}.`)) && !planned.has(p) && autoAt(p) === true,
         );
-        const next = [...under, ...kept.map((r) => ({ path: r.path, value: AUTO }))].reduce(
+        const next = [...under, ...kept.map((p) => ({ path: p, value: AUTO }))].reduce(
           (at, w) => withConfigValueAt(at, w.path, w.value),
           config,
         );
@@ -191,6 +190,7 @@ export function labRowContext(
   const cancel = input.cancelDraft && (() => input.cancelDraft?.(path));
   // Two updates in one event fold: the second reads what the first wrote, not this render's value.
   let latest = value;
+  const siblings = siblingsAt(input.config, path);
   const write = (next: unknown): void => {
     latest = next;
     input.setConfig(path, next);
@@ -208,8 +208,10 @@ export function labRowContext(
     values: input.config,
     changed: row.changed,
     setValue: write,
-    update: (fn) => write(fn(latest)),
-    ...(send ? { drafts: { setValue: send, update: (fn) => send(fn(latest)), cancel } } : {}),
+    update: (fn) => write(fn(latest, siblings)),
+    ...(send
+      ? { drafts: { setValue: send, update: (fn) => send(fn(latest, siblings)), cancel } }
+      : {}),
     auto: (input.auto?.has(path) ?? false) && prefCanAuto(pref),
     setAuto: setAuto ?? (() => {}),
     fields: row.fields,
