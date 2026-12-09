@@ -60,5 +60,5 @@ function useSeed(scene: Scene<unknown, string, unknown> | Scene<never, never, ne
     seeded.add(scene);
     const ids = latest.current;
     if (ids && ids.length > 0 && scene.getSelection().length === 0) scene.setSelection(ids.map(asNodeId));
-  }, [scene, latest]);
+  }, [scene, latest, seeded]);
 }
