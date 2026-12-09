@@ -246,7 +246,7 @@ describe('scene.history journals', () => {
     journal.applyOps([addNodeOp(scene, 'n1' as NodeId, 'a')], 'insert');
     expect(scene.nodes.size).toBe(1);
     // The journal's entry belongs to the journal, not the parent stack.
-    expect(scene.history.undoDepth()).toBe(0);
+    expect(scene.historyIndex()).toBe(0);
     expect(listener).toHaveBeenCalledTimes(1);
 
     journal.undo();

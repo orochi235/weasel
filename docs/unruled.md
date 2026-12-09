@@ -351,6 +351,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Scene, move, and history
 
+- 2026-12-09 (my call, scour fix 465): while a journal is open, `scene.history`'s `undoDepth`, `redoDepth` and `entries`
+  read the journal, as `canUndo`, `canRedo`, `undo` and `redo` already did; `scene.historyIndex` and `historyEntries`,
+  which serve `jumpToHistoryIndex` and its refusal while a journal is open, still read the scene's own stack.
 - 2026-11-25 (my call, audit round 89, history lane): `History.restore` refuses a snapshot naming a negative id, floor,
   fork point or `nextEntryId` as malformed, since a history counting up from one could reach the floor's id 0. Lifting
   the counter above 0 on restore and keeping the negative ids was the alternative.

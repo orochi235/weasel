@@ -62,7 +62,7 @@ describe('Scene — which stack an edit lands on while a journal is open', () =>
     scene.batch('Both', () => { scene.setPose(A, at(7)); scene.setPose(B, at(145)); });
     const bound: Op = { apply: () => { scene.setPose(B, at(150)); }, invert: () => bound };
     scene.history.apply(bound, 'Facade');
-    expect(scene.history.undoDepth()).toBe(0);
+    expect(scene.historyIndex()).toBe(0);
     expect(journal.entries().undo.map((e) => e.label)).toEqual(['Move', 'setPose', 'Both', 'Facade']);
 
     // Undo inside the session takes back the last of them, whichever way it was made.
