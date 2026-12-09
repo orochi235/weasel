@@ -1,0 +1,211 @@
+{
+ "area": "apps.theme-editor.src.palette",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/theme-editor/src/palette/copicColors.ts",
+  "apps/theme-editor/src/palette/crayons.ts",
+  "apps/theme-editor/src/palette/legoColors.ts",
+  "apps/theme-editor/src/palette/unmetGates.ts",
+  "apps/theme-editor/src/presets.ts",
+  "apps/theme-editor/src/theme/api.ts",
+  "apps/theme-editor/src/theme/draft.ts",
+  "apps/theme-editor/src/theme/draftStorage.ts",
+  "apps/theme-editor/src/theme/entries.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-04T04:38:19.793Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.13498900000000003,
+   "minutes": 0.09216666666666666,
+   "at": "2026-12-05T00:17:02.454Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Palette history migration deletes the legacy key before writing the new one and ignores the write's result, so a refused write loses the undo history for good",
+   "where": "apps/theme-editor/src/presets.ts:143",
+   "severity": "low",
+   "scenario": "Removing the legacy key succeeds and the write under the new key is refused: the load returns with no undo history, and the old key is gone, so the migration can't be retried",
+   "size": "line",
+   "cause": "delete before write, write result ignored",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.theme-editor.src",
+ "carried": {
+  "area": "apps.theme-editor.src",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1628134,
+    "minutes": 0.10606666666666667,
+    "at": "2026-11-25T21:13:20.455Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4362082,
+    "minutes": 2.929583333333333,
+    "at": "2026-11-26T11:06:16.011Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2501398000000001,
+    "minutes": 4.38665,
+    "at": "2026-11-26T11:10:39.371Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.000173,
+    "minutes": 3.70135,
+    "at": "2026-11-26T11:14:21.602Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1210278,
+    "minutes": 3.8447,
+    "at": "2026-11-26T11:18:12.416Z",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8108328,
+    "minutes": 2.7255833333333332,
+    "at": "2026-11-26T11:20:56.082Z",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1402574,
+    "minutes": 4.040266666666667,
+    "at": "2026-11-26T11:24:58.639Z",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1549117999999998,
+    "minutes": 4.450033333333333,
+    "at": "2026-11-26T11:29:25.770Z",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.2239922,
+    "minutes": 3.4819833333333334,
+    "at": "2026-11-26T11:32:54.845Z",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.1697946,
+    "minutes": 4.242649999999999,
+    "at": "2026-11-26T11:37:09.538Z",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.5546927999999998,
+    "minutes": 5.07265,
+    "at": "2026-11-26T11:42:14.056Z",
+    "findings": 4
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.5718432,
+    "minutes": 5.9671,
+    "at": "2026-11-26T11:48:12.203Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 2.1322006,
+    "minutes": 6.9596,
+    "at": "2026-11-26T11:55:09.899Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 2.636008800000001,
+    "minutes": 4.3360666666666665,
+    "at": "2026-11-28T00:31:56.325Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 1017,
+ "firstArea": "apps.theme-editor.src_5"
+}

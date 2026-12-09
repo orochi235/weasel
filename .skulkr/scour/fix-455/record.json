@@ -1,0 +1,79 @@
+{
+ "run": 455,
+ "area": "apps.theme-editor.src.palette",
+ "commit": "5c99abb4121af7275da91fc6e0ed03103866acca",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:17:25.247Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5c99abb4121af7275da91fc6e0ed03103866acca",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/presets.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed a4380a2c80 (guided)",
+     "sha": "a4380a2c80"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour452-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 26,
+     "total": 26
+    },
+    "gui": true,
+    "tip": "24ba59df6a0ad7cb79532145a3e421f23e0baa33"
+   },
+   "repairs": 0,
+   "costUsd": 0.46455261249999996,
+   "minutes": 21.73325,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 452,
+   "area": "apps.theme-editor.src.editor"
+  },
+  {
+   "run": 453,
+   "area": "apps.theme-editor.src.layers"
+  },
+  {
+   "run": 454,
+   "area": "apps.theme-editor.src.model"
+  },
+  {
+   "run": 455,
+   "area": "apps.theme-editor.src.palette"
+  },
+  {
+   "run": 456,
+   "area": "apps.theme-editor.src.paletteLab"
+  },
+  {
+   "run": 457,
+   "area": "apps.theme-editor.src.workbench"
+  }
+ ]
+}
