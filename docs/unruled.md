@@ -5300,3 +5300,8 @@ Calls the lanes made without a ruling:
 
 - 2026-12-09 (the fixer's call): the palette lab's preset Save reads Replace, with a note saying it overwrites, once
   the typed name matches a saved custom preset. A confirm dialog, or undo for the preset list, was the alternative.
+## Audit scour fix 465 (2026-12-09): scene history and serialization, open questions
+
+- `core.core.scene.history` D18 (`packages/core/src/core/scene/inheritedPaint.ts`): `ResolvedPaintFields<T>` is
+  published. Should it widen `fill` and `stroke` to admit `PaintedFill | null` and `DrawnStroke | null` where `T` admits
+  `'inherit'`, a change to a public type, or stay as it is? Left unfixed (round 408's open question too).
