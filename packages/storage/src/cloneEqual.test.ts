@@ -55,4 +55,11 @@ describe('cloneEqual', () => {
     expect(await cloneEqual({ a: { n: 1 }, b: { n: 1 } }, held)).toBe(false);
     expect(await cloneEqual(held, { a: shared, b: { n: 1 } })).toBe(false);
   });
+
+  it('compares the named properties of an array, which a clone keeps beside its elements', async () => {
+    const labeled = (label: string): unknown[] => Object.assign([1, 2], { label });
+    expect(await cloneEqual(labeled('a'), structuredClone(labeled('a')))).toBe(true);
+    expect(await cloneEqual(labeled('a'), labeled('b'))).toBe(false);
+    expect(await cloneEqual(labeled('a'), [1, 2])).toBe(false);
+  });
 });
