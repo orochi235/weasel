@@ -19,6 +19,14 @@ describe('scenePointQuery in a copy', () => {
     expect(inCopy!.hits(node, pose as never, undefined, undefined, undefined as never)).toBe(false);
   });
 
+  it('measures the band on screen across a sheared copy\'s slanted edge', () => {
+    // Drawn sheared, x' = x + y: the right edge runs from (10, 0) to (20, 10). Points 3 and 5 px off its middle.
+    const unshear = [1, 0, -1, 1, 0, 0] as const;
+    const off = (px: number) => queryAt(15 + px / Math.SQRT2, 5 - px / Math.SQRT2).inCopy!(unshear);
+    expect(off(3)!.hits(node, pose as never, undefined, undefined, undefined as never)).toBe(true);
+    expect(off(5)!.hits(node, pose as never, undefined, undefined, undefined as never)).toBe(false);
+  });
+
   it('skips a copy collapsed to a line', () => {
     expect(queryAt(5, 5).inCopy!([0, 0, 0, 1, 0, 0])).toBeUndefined();
   });
