@@ -167,3 +167,16 @@ describe('an alias that is a field of an object leaf', () => {
     expect(prefStatusAt(nested, 'stroke.link', over('gridOn', nested)).shown).toBe(false);
   });
 });
+
+describe('an alias of an action', () => {
+  it("is active while the action's activeIf holds, as the action is", () => {
+    const actions: PrefSection = { name: '', members: {
+      armed: flag('Armed'),
+      clear: { kind: 'action', name: 'Clear', description: '', default: undefined, action: 'doc.clear', activeIf: { path: 'armed' } } as PrefLeaf,
+      again: alias('clear'),
+    } };
+    const at = (armed: boolean) => [...applyPrefConditions(actions, prefJudge(actions, (path) => prefValueAt({ armed }, path))).active];
+    expect(at(true)).toEqual(['clear', 'again']);
+    expect(at(false)).toEqual([]);
+  });
+});
