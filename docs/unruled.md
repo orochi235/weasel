@@ -5329,3 +5329,11 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): deleting a paged scene's last page keeps the page run, so the scene stays paged with
   no page; what is added meanwhile sits at the top of the tree, and the next page edit that gives the run a page puts it
   on the pages, as a new run does (`setPages`). Unpaging the scene with its last page was the alternative.
+## Audit scour fix 505 (2026-12-09): labkit's control panel
+
+- 2026-12-09 (the fixer's call): a `ControlPanel` folds the whole panel when `collapsed` holds the root key `''`,
+  without `collapsible`, but not for `onCollapse` or section keys alone, so a lab remembering only its sections gets
+  no panel twisty. Letting any controlled fold prop imply it, as `useCollapse` does, was the alternative.
+- 2026-12-09 (the fixer's call): a leaf lifted into a heading by `.heading()` shows its `changed` mark as an accent
+  dot before its control and its error as an alert beside it. Keeping such a leaf a row while it has an error was
+  the alternative.
