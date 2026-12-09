@@ -343,7 +343,7 @@ describe('capture cache', () => {
 });
 
 describe('ownOrigin', () => {
-  const server = { resolvedUrls: null } as unknown as ViteDevServer;
+  const server = { resolvedUrls: null, config: { server: {}, preview: {} } } as unknown as ViteDevServer;
   const reqOn = (localPort: number, localAddress = '127.0.0.1') => ({ socket: { localAddress, localPort } }) as unknown as IncomingMessage;
 
   it("takes a page served on its protocol's default port, whose Origin names no port", () => {
@@ -351,6 +351,20 @@ describe('ownOrigin', () => {
     expect(ownOrigin('http://localhost', reqOn(80), 'http', server)).toBe(true);
     expect(ownOrigin('https://localhost', reqOn(443), 'https', server)).toBe(true);
     expect(ownOrigin('http://localhost', reqOn(8080), 'http', server)).toBe(false);
+  });
+
+  it('takes a page at any name the host check accepts for this server, on its port, and no other', () => {
+    const named = {
+      resolvedUrls: null,
+      config: { server: { allowedHosts: ['dev.test'], origin: 'https://proxy.example' }, preview: {} },
+    } as unknown as ViteDevServer;
+    expect(ownOrigin('http://app.localhost:5173', reqOn(5173), 'http', named)).toBe(true);
+    expect(ownOrigin('http://dev.test:5173', reqOn(5173), 'http', named)).toBe(true);
+    expect(ownOrigin('http://proxy.example:5173', reqOn(5173), 'http', named)).toBe(true);
+    expect(ownOrigin('https://proxy.example', reqOn(5173), 'http', named)).toBe(true);
+    expect(ownOrigin('http://dev.test:8080', reqOn(5173), 'http', named)).toBe(false);
+    expect(ownOrigin('http://evil.test:5173', reqOn(5173), 'http', named)).toBe(false);
+    expect(ownOrigin('http://203.0.113.5:5173', reqOn(5173), 'http', named)).toBe(false);
   });
 });
 
