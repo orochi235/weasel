@@ -1,0 +1,68 @@
+{
+ "run": 501,
+ "area": "labkit.chrome.panes",
+ "commit": "76c5f58feef714f3380a821263a7f6b0b3641ed5",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T22:45:26.376Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "76c5f58feef714f3380a821263a7f6b0b3641ed5",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/chrome/regions/SidebarRegion.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 58561d0a41 (guided)",
+     "sha": "58561d0a41"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour500-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 47,
+    "testFiles": {
+     "failed": 0,
+     "passed": 631,
+     "total": 631
+    },
+    "gui": true,
+    "tip": "3dc1f195ed0831b57c48b782f8f2e681d4853f3f"
+   },
+   "repairs": 0,
+   "costUsd": 0.6678958400000001,
+   "minutes": 33.2188,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 500,
+   "area": "labkit.chrome.bars"
+  },
+  {
+   "run": 501,
+   "area": "labkit.chrome.panes"
+  },
+  {
+   "run": 502,
+   "area": "labkit.chrome.shell"
+  }
+ ],
+ "verifyRefused": "2026-12-09T23:16:57.374Z"
+}
