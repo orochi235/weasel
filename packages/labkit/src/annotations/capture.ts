@@ -228,6 +228,11 @@ export async function captureTarget(
 ): Promise<CaptureResult> {
   const format = opts.format ?? 'png';
   const scale = opts.scale ?? 2;
+  if (!(Number.isFinite(scale) && scale > 0)) {
+    throw new RangeError(
+      `[labkit] a capture's scale must be a positive finite number, not ${scale}`,
+    );
+  }
   // Sized after the base, which may have measured the content anew.
   const base = await args.base?.();
   const draw = base?.content ? { ...args.draw, content: base.content } : args.draw;
