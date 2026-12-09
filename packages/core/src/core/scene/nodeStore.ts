@@ -244,21 +244,28 @@ function createNodeFunctions<TData, TLayer extends string, TPose>(
     if (payload && attached.size > 0) addedFns.set(payload, attached);
   }
 
-  /** Re-attach those fields to a node restored from a `kit:remove` snapshot, from the
-   *  registry keys it carries: from JSON, its layout is a strategy with its methods gone. */
+  /** The `kit:remove` payloads this session recorded, whose snapshot nodes still hold the live functions. One
+   *  replayed from a persisted history holds none, and any object field it kept, such as a layout, lost its methods. */
+  const liveRemoves = new WeakSet<object>();
+
+  /** Re-attach those fields to a node restored from the `kit:remove` snapshot `payload`, from the registry keys it
+   *  carries. A field with no key keeps its function only when `payload` is live, and is dropped with a warning
+   *  otherwise. */
   function restoreNodeFunctions(
     node: Node<TData, TLayer, TPose>,
     keys: Record<string, string | undefined> | undefined,
+    payload: object,
   ): void {
-    if (!keys) return;
+    const live = liveRemoves.has(payload);
     const target = node as unknown as FnBearingNode;
     for (const field of fnFields) {
-      const key = keys[field.spec.opKey];
-      if (key === undefined) continue;
+      const key = keys?.[field.spec.opKey];
+      if (key === undefined && (live || target[field.spec.field] === undefined)) continue;
       delete target[field.spec.field];
-      restoreFn(field, target, key, 'kit:remove', dwarn);
+      if (key !== undefined) restoreFn(field, target, key, 'kit:remove', dwarn);
+      else dwarn('scene', `kit:remove: node "${node.id}" restored without its ${field.spec.lost}, which was not in the registry when it was removed.`);
     }
   }
 
-  return { addedFns, patchNodeFunctions, restoreNodeFunctions };
+  return { addedFns, patchNodeFunctions, restoreNodeFunctions, noteLiveRemove: (payload: object): void => { liveRemoves.add(payload); } };
 }
