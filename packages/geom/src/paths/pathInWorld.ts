@@ -72,7 +72,9 @@ export function pathInWorld(path: Path, pose: PathInWorldPose): Path {
  * `rotation` and `transform` are preserved, and its AABB fields are fit to
  * the result. The new box's center is placed where the old frame carries it,
  * since the pivot moves with the box: `pathInWorld(result.path, result.pose)`
- * reproduces `worldPath` whether or not its bounds changed.
+ * reproduces `worldPath` whether or not its bounds changed. Under a singular
+ * `transform`, which has no way back, the path is stored as drawn and the
+ * pose loses its `transform` and `rotation`, so the round trip still holds.
  */
 export function worldEditToStorage<P extends PathInWorldPose>(
   pose: P,
@@ -83,14 +85,18 @@ export function worldEditToStorage<P extends PathInWorldPose>(
   pose: P,
   worldPath: Path,
 ): { pose: P; path: Path } {
-  // A singular `transform` has no way back, and the path is stored as drawn.
-  const back = poseFrameInverseOf(pose);
-  const frame = back && poseFrameOf(pose);
+  const frame = poseFrameOf(pose);
+  const back = frame && poseFrameInverseOf(pose);
   const unrotated = back ? transformPath(worldPath, back) : worldPath;
   const b = boundsOfPath(unrotated);
   const aligned = translatePath(unrotated, -b.x, -b.y);
+  if (frame && !back) {
+    // A singular `transform` has no way back: the path is stored as drawn, under a pose that draws it as stored.
+    const { transform: _singular, ...rest } = pose;
+    return { pose: { ...rest, x: b.x, y: b.y, width: b.width, height: b.height, rotation: 0 } as P, path: aligned };
+  }
   let x = b.x, y = b.y;
-  if (frame) {
+  if (back) {
     const [cx, cy] = transformPoint(frame, b.x + b.width / 2, b.y + b.height / 2);
     x = cx - b.width / 2;
     y = cy - b.height / 2;
