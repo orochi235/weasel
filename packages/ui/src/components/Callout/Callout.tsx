@@ -9,9 +9,10 @@ import {
 import { Popover, type PopoverProps } from '../Popover';
 import { useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
 import { type AppearanceProps, useAppearance } from '../appearance';
-import { useEscapeDismissal } from './useEscapeDismissal';
+import { useEscapeDismissal, useTriggerOpenChange } from './useEscapeDismissal';
 import { RectAnchor, useAnchorNudge } from '../../overlays/rectAnchor';
 import { CalloutBody } from './CalloutBody';
+import { shows } from '../Field/fieldSemantics';
 import s from './Callout.module.css';
 import type { Rect } from '@weasel-js/geom';
 
@@ -109,13 +110,20 @@ export function Callout(props: CalloutProps) {
   const appearance = useAppearance({ stance, grade, emphasis, tint });
   const { anchor: portalAnchor, provide, ready } = useOverlayPortal(portalContainer);
   const showClose = showCloseButton ?? !modal;
-  const { watched, closedByEscape, dialogRef } = useEscapeDismissal(onDismiss);
+  // The popover runs on an enclosing trigger's state only when given no open state of its own, as React Aria's does;
+  // otherwise that state may be another overlay's (a kit Dialog's), which the callout's close must not reach.
+  const outer = useContext(OverlayTriggerStateContext);
+  const composed = rest.open === undefined && rest.defaultOpen === undefined;
+  const { watched, closedByEscape, dialogRef } = useEscapeDismissal(onDismiss, composed ? outer : null);
+  useTriggerOpenChange(watched?.isOpen, onOpenChange);
   const titleId = useId();
+  const titled = shows(title);
   const nudge = useAnchorNudge(anchorRect);
+  // The consumer's label first, the heading only when none is given.
+  const labelledby = ariaLabelledby ?? (ariaLabel === undefined && titled ? titleId : undefined);
   // RAC's popover role-heuristic misses alertdialog; label the outer role
   // it stamps. Upstream: react-spectrum Popover.mjs querySelector('[role=dialog]').
-  const popoverAriaLabelledby =
-    modal && title !== undefined ? titleId : ariaLabelledby;
+  const popoverAriaLabelledby = modal ? labelledby : ariaLabelledby;
   return (
     <>
       {portalAnchor}
@@ -150,18 +158,17 @@ export function Callout(props: CalloutProps) {
             <CalloutDialog
               modal={modal}
               aria-label={ariaLabel}
-              aria-labelledby={ariaLabelledby}
-              titleId={title !== undefined ? titleId : undefined}
+              aria-labelledby={labelledby}
               dialogRef={dialogRef}
             >
               {({ close }) => (
                 <CalloutBody
                   modal={modal} title={title} titleId={titleId} showClose={showClose} footer={footer}
                   onClose={() => {
-                    // `close()` resolves OverlayTriggerStateContext, only provided by DialogTrigger (composed mode).
-                    // In triggerRef/anchorRect modes it is a no-op, and the controlled-open fallback does the work.
+                    // `close()` reaches the trigger state only in composed mode, which reports `onOpenChange` itself;
+                    // with open state of its own it is a no-op, and the controlled-open fallback does the work.
                     close();
-                    onOpenChange?.(false);
+                    if (!composed) onOpenChange?.(false);
                     onDismiss?.();
                   }}
                 >
@@ -180,8 +187,6 @@ type CalloutDialogProps = {
   modal: boolean;
   'aria-label'?: string;
   'aria-labelledby'?: string;
-  /** The heading's id, when there is a heading. */
-  titleId?: string;
   dialogRef: (node: HTMLElement | null) => void;
   children: (renderProps: { close: () => void }) => ReactNode;
 };
@@ -192,7 +197,7 @@ type CalloutDialogProps = {
  * one. A non-modal one is a plain `role="dialog"` that, like React Aria's own non-modal popovers, leaves focus where it
  * was when it opens: a callout that opens because of typing elsewhere must not take the next keystroke.
  */
-function CalloutDialog({ modal, titleId, dialogRef, children, ...labels }: CalloutDialogProps) {
+function CalloutDialog({ modal, dialogRef, children, ...labels }: CalloutDialogProps) {
   const trigger = useContext(OverlayTriggerStateContext);
   if (modal) {
     return (
@@ -201,14 +206,12 @@ function CalloutDialog({ modal, titleId, dialogRef, children, ...labels }: Callo
       </RACDialog>
     );
   }
-  const labelledby = labels['aria-labelledby'] ?? (labels['aria-label'] === undefined ? titleId : undefined);
   return (
     <section
       role="dialog"
       tabIndex={-1}
       className={s.dialog}
-      aria-label={labels['aria-label']}
-      aria-labelledby={labelledby}
+      {...labels}
       ref={dialogRef}
     >
       {children({ close: () => trigger?.close() })}

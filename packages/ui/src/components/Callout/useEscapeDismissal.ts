@@ -1,6 +1,6 @@
-import { type ContextType, useCallback, useContext, useMemo, useRef } from 'react';
+import { type ContextType, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { OverlayTriggerStateContext } from 'react-aria-components';
+import type { OverlayTriggerStateContext } from 'react-aria-components';
 
 /** What `Callout` wires in: the trigger state to hand its popover, the close report, and the dialog's ref. */
 export interface EscapeDismissal {
@@ -9,8 +9,12 @@ export interface EscapeDismissal {
   dialogRef: (node: HTMLElement | null) => void;
 }
 
-/** Reports a callout closed by Escape through `onDismiss`. */
-export function useEscapeDismissal(onDismiss: (() => void) | undefined): EscapeDismissal {
+/** Reports a callout closed by Escape through `onDismiss`. `trigger` is the `CalloutTrigger` state its popover runs
+ *  on, or null when the popover holds its own. */
+export function useEscapeDismissal(
+  onDismiss: (() => void) | undefined,
+  trigger: ContextType<typeof OverlayTriggerStateContext>,
+): EscapeDismissal {
   // An Escape that closes the callout is a dismissal like the close button is.
   // The key alone is not the signal: RAC's overlay stack leaves the callout up
   // when a menu inside it is open. So the listener marks the event, and the
@@ -33,7 +37,6 @@ export function useEscapeDismissal(onDismiss: (() => void) | undefined): EscapeD
   }, [onDismissRef]);
   // Under `CalloutTrigger` the popover closes through the trigger's state and
   // never calls its own `onOpenChange`, so the report rides on that state.
-  const trigger = useContext(OverlayTriggerStateContext);
   const watched = useMemo(
     () =>
       trigger && {
@@ -52,4 +55,17 @@ export function useEscapeDismissal(onDismiss: (() => void) | undefined): EscapeD
     node?.addEventListener('keydown', escapeListener.current);
   }, []);
   return { watched, closedByEscape, dialogRef };
+}
+
+/** Reports a `CalloutTrigger`'s state opening or closing through `onOpenChange`, which React Aria's popover never
+ *  calls while it runs on that state: so Escape, an outside click, and the trigger itself report as the close button
+ *  does. `isOpen` is that state's, or undefined when the popover holds its own. */
+export function useTriggerOpenChange(isOpen: boolean | undefined, onOpenChange: ((open: boolean) => void) | undefined): void {
+  const latest = useLatest(onOpenChange);
+  const reported = useRef(isOpen);
+  useEffect(() => {
+    if (isOpen === undefined || isOpen === reported.current) return;
+    reported.current = isOpen;
+    latest.current?.(isOpen);
+  }, [isOpen, latest]);
 }

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { CheckboxGroup, type CheckboxGroupProps } from './CheckboxGroup';
+import { Field } from '../Field/Field';
 
 const ITEMS = [
   { value: 'a', label: 'A' },
@@ -131,5 +132,22 @@ describe('CheckboxGroup', () => {
       expect(seen.at(-1)).toEqual(['a', 'b']);
       expect(checked()).toEqual([true, true, false, false]);
     });
+  });
+
+  it('takes a Field\'s name, description and error on the group, leaving its boxes to their own labels', () => {
+    render(
+      <Field label="Overlays" description="Shown on canvas" error="Pick one">
+        <CheckboxGroup items={ITEMS} value={[]} onChange={() => {}} />
+      </Field>,
+    );
+    const group = screen.getByRole('group');
+    expect(group).toHaveAccessibleName('Overlays');
+    expect(group).toHaveAccessibleDescription(expect.stringContaining('Shown on canvas'));
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    for (const box of boxes()) {
+      expect(box).not.toHaveAttribute('aria-describedby');
+      expect(box).not.toHaveAttribute('aria-invalid');
+    }
+    expect(boxes()[0]).toHaveAccessibleName('A');
   });
 });

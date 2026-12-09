@@ -11,7 +11,7 @@ import shared from './box.module.css';
 import s from './Checkbox.module.css';
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
-import { useFieldControl } from '../Field/fieldSemantics';
+import { shows, useFieldControl } from '../Field/fieldSemantics';
 import { modifiersOf, type ToggleModifiers } from '../toggleModifiers';
 
 /** Props for {@link Checkbox}. The label is passed as children. */
@@ -74,7 +74,8 @@ export const Checkbox = forwardRef(function Checkbox(
     rootRef,
     ...own
   } = props;
-  const field = useFieldControl({ ...own, labeled: children !== undefined });
+  const labeled = shows(children);
+  const field = useFieldControl({ ...own, labeled });
   const rest = { ...own, ...field };
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': rest['aria-describedby'] });
   const [uncontrolled, setUncontrolled] = useState(defaultSelected);
@@ -107,7 +108,7 @@ export const Checkbox = forwardRef(function Checkbox(
           onChange?.(e.target.checked, modifiersOf(e.nativeEvent as MouseEvent));
         }}
       />
-      {children !== undefined && <span className={s.label}>{children}</span>}
+      {labeled && <span className={s.label}>{children}</span>}
     </label>,
   );
 });

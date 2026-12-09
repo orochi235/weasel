@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { Checkbox } from './Checkbox';
+import { Field } from '../Field/Field';
 
 describe('Checkbox', () => {
   it('toggles selected state on click', () => {
@@ -61,5 +62,9 @@ describe('Checkbox', () => {
     fireEvent.click(cb);
     expect(cb.indeterminate).toBe(true);
   });
-});
 
+  it('takes its name from a Field around it when its label renders nothing', () => {
+    render(<Field label="Snap to grid"><Checkbox>{null}</Checkbox></Field>);
+    expect(screen.getByRole('checkbox')).toHaveAccessibleName('Snap to grid');
+  });
+});

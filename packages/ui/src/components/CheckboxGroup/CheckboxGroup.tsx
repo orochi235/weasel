@@ -7,7 +7,7 @@ import { Switch } from '../Switch/Switch';
 import type { ToggleModifiers } from '../toggleModifiers';
 import { useButtonAccess } from '../Tooltip/buttonTooltip';
 import { holdScope, type DisableableProps, type ReadOnlyProps } from '../Disabled';
-import { useFieldControl } from '../Field/fieldSemantics';
+import { FieldScope, useFieldControl } from '../Field/fieldSemantics';
 import { elementKeyFor } from '../../optionKey';
 import type { Orientation } from '../Run';
 import s from './CheckboxGroup.module.css';
@@ -60,7 +60,8 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
 
   const set = (
     <div ref={root} role="group" {...naming} className={[s.root, className].filter(Boolean).join(' ')} data-orientation={orientation}>
-      {items.map((item, i) => {
+      {/* The group takes the field's name, description and error; its boxes take none of them. */}
+      <FieldScope value={null}>{items.map((item, i) => {
         const state = model.stateOf(i);
         return (
           <div key={elementKeyFor(item.value)} className={s.item} {...(props.sweep ? { [SWEEP_INDEX_ATTR]: i } : {})}>
@@ -76,7 +77,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
             </Box>
           </div>
         );
-      })}
+      })}</FieldScope>
     </div>
   );
   if (!props.sweep) return holdScope(props, set);
