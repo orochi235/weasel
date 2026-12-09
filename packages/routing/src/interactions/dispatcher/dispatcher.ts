@@ -32,7 +32,7 @@ import { endAllGestures, invokeAction, isHeldAgain, pumpGesture, type GestureRun
 import { handOff } from './handOff';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
-import { bindsInKeymap, explain, keymapSettledRecord, resolveAll, resolveOnly, unwalkedRecord } from './predict';
+import { bindsInKeymap, explain, firesInKeymap, keymapSettledRecord, resolveAll, resolveOnly, unwalkedRecord } from './predict';
 import { createWalkMemo, rank, walk, type Attempt } from './walk';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
@@ -113,7 +113,7 @@ export function createDispatcher(opts?: {
     endings: 0,
   };
   const invoking = (event: InputEvent, routed?: KeymapRouted): Attempt =>
-    (match, action, deps) => invokeAction(run, event, match, action, deps, routed);
+    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, routed);
 
   /** Route `event` under `ctx`'s view, platform and mapping, and restore the outer input's after, so a dispatch an
    *  action makes from inside another leaves the outer walk's later candidates their own. */
@@ -139,8 +139,8 @@ export function createDispatcher(opts?: {
     return route(event, ctx);
   }
 
-  /** Rank and walk an input no gesture in flight took, through any open keymap's passes, and record it once, from the
-   *  last pass walked and the outcome the routing settled on. */
+  /** Rank and walk an input no gesture in flight took, through any open keymap's passes, and record it once, from
+   *  every pass walked and the outcome the routing settled on. */
   function route(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
     const trace = ctx.trace?.recording() ? ctx.trace : null;
     const passes: Pass[] = [];
@@ -155,11 +155,11 @@ export function createDispatcher(opts?: {
     const outcome = routeThroughKeymap(event, ctx, {
       run: (pass) => walkPass({ ...ctx, keymapPass: pass }),
       binds: (ev) => bindsInKeymap(ev, ctx, inFlight.engagedOwners()),
+      fires: (ev) => firesInKeymap(ev, ctx, inFlight.engagedOwners()),
       engaged: () => inFlight.handles.size > 0,
     }) ?? walkPass(ctx);
-    const last = passes.at(-1);
-    trace?.push(last
-      ? buildDispatchRecord(last.r, last.walked, event, last.ctx, false, outcome)
+    trace?.push(passes.length > 0
+      ? buildDispatchRecord(passes, event, ctx, false, outcome)
       : keymapSettledRecord(event, ctx, inFlight.engagedOwners(), false, outcome));
     if (outcome === 'unhandled') tellUnhandled(passes, event);
     return outcome;
@@ -170,8 +170,8 @@ export function createDispatcher(opts?: {
   function hover(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
     let fired = false;
     const invoke = invoking(event);
-    walk(rank(event, ctx, inFlight.engagedOwners(), false), event, ctx, (match, action, deps) => {
-      if (invoke(match, action, deps) === 'fired') fired = true;
+    walk(rank(event, ctx, inFlight.engagedOwners(), false), event, ctx, (match, action, deps, params) => {
+      if (invoke(match, action, deps, params) === 'fired') fired = true;
       return 'empty-handle';
     }, false);
     return fired ? 'handled' : 'unhandled';

@@ -227,7 +227,8 @@ describe('useGestureDispatcher — which drags a canvas accepts', () => {
   /** A dragover as a browser sends it: each item's kind and type, no contents. */
   function dragOver(canvas: Element, items: { kind: string; type: string }[], types: string[] = []): Event {
     const ev = makeDropEvent({
-      dataTransfer: { items, files: [], types, dropEffect: 'none' },
+      // Unreadable, as a browser keeps a dragged file until the drop.
+      dataTransfer: { items: items.map((i) => ({ ...i, getAsFile: () => null })), files: [], types, dropEffect: 'none' },
       clientX: 5, clientY: 5,
       altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
     }, 'dragover');

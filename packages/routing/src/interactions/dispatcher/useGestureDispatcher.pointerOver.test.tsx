@@ -208,3 +208,70 @@ describe('a keyboard-only surface with an inset view', () => {
     expect(inset).toHaveBeenCalledOnce();
   });
 });
+
+/** A keyboard-only surface whose right half, from x 100, is an inset view, with `actions` registered. */
+function insetSurface(actions: Action[]) {
+  const viewAt = (_id: number | null, x: number): { id: string | null } => ({ id: x >= 100 ? 'inset' : null });
+  const target: DispatcherViewTarget = {
+    id: 'inset', dispatcher: createDispatcher(), affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
+  };
+  function KeysOnly(): ReactNode {
+    const ref = useRef<HTMLCanvasElement | null>(null);
+    const registry = useActionsRegistry()!;
+    useEffect(() => {
+      const offs = actions.map((a) => registry.register(a));
+      return () => { for (const off of offs) off?.(); };
+    }, [registry]);
+    useGestureDispatcher({
+      canvasRef: ref, actions: registry, entriesById: NO_ENTRIES, channels: { pointer: false, hover: false },
+      views: { targets: () => [target], resolver: { at: viewAt, begin: viewAt, end: () => {} } },
+    });
+    return <canvas ref={ref} />;
+  }
+  render(<Root><KeysOnly /></Root>);
+  const canvas = document.querySelector('canvas')!;
+  return {
+    move: (x: number, pointerId = 1): void => {
+      act(() => { canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId, bubbles: true, clientX: x, clientY: 5 })); });
+    },
+    leave: (pointerId: number): void => {
+      act(() => { canvas.dispatchEvent(new PointerEvent('pointerleave', { pointerId, clientX: 500, clientY: 5 })); });
+    },
+  };
+}
+
+describe('a key bound over an inset view, with two pointers over the surface', () => {
+  it('resolves where the pointer still over the surface is once the other leaves', () => {
+    const inset = vi.fn();
+    const { move, leave } = insetSurface([{
+      id: 'test.insetKey', label: 'Inset key',
+      defaultBinding: [{ spec: { kind: 'key', key: 'i' }, opts: { over: true, views: ['inset'] } }],
+      invoker: { timing: 'immediate', run: () => inset() },
+    }]);
+    move(150, 1);
+    move(5, 2);
+    leave(2);
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i', code: 'KeyI', cancelable: true })); });
+    expect(inset).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a key held over one view as the pointer moves into another', () => {
+  it('follows the pointer: released in the view it left, pressed in the one it entered', () => {
+    const seen: string[] = [];
+    const heldIn = (view: string | null): Action => ({
+      id: `test.held.${view ?? 'main'}`, label: 'Held',
+      defaultBinding: [{ spec: heldKeySpec(' '), opts: { over: true, views: [view] } }],
+      invoker: {
+        timing: 'ongoing',
+        start: () => { seen.push(`down ${view ?? 'main'}`); return { onEnd: () => { seen.push(`up ${view ?? 'main'}`); } }; },
+      },
+    });
+    const { move } = insetSurface([heldIn(null), heldIn('inset')]);
+    move(5);
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', cancelable: true })); });
+    move(150);
+    expect(seen).toEqual(['down main', 'up main', 'down inset']);
+  });
+});
+

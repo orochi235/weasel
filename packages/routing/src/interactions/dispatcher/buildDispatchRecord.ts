@@ -5,10 +5,15 @@ import { modifierStateOf, worldPointOf } from './inputFacts';
 import { specificity, type InputEvent, type MatchResult } from './matcher';
 import { describeEligible, namesView, placedBy, type Ranking, type Walked } from './ranking';
 
-/** Project a ranking and its walk into a plain {@link DispatchRecord}. */
+/** One walk an input took: a keymap pass's, or the whole input's. */
+export interface RecordPass {
+  r: Ranking;
+  walked: Walked;
+}
+
+/** Project the walks one input took, pass by pass, into a plain {@link DispatchRecord}: a keymap's own pass first. */
 export function buildDispatchRecord(
-  r: Ranking,
-  walked: Walked,
+  passes: readonly RecordPass[],
   event: InputEvent,
   ctx: DispatcherContext,
   predicted: boolean,
@@ -16,7 +21,7 @@ export function buildDispatchRecord(
 ): DispatchRecord {
   const view = ctx.viewId ?? null;
   const candidates = new Map<MatchResult, RecordCandidate>();
-  const candidateOf = (m: MatchResult): RecordCandidate => {
+  const candidateOf = (r: Ranking, m: MatchResult): RecordCandidate => {
     let c = candidates.get(m);
     if (!c) {
       const eligible = r.actionMap.get(m.binding.actionId)?.eligible;
@@ -33,28 +38,7 @@ export function buildDispatchRecord(
     }
     return c;
   };
-  const dropped: DroppedCandidate[] = [
-    ...r.barred.map((m): DroppedCandidate => ({
-      candidate: candidateOf(m),
-      filter: 'claim',
-      ...(r.claimOwner !== undefined ? { owner: r.claimOwner } : {}),
-    })),
-  ];
-  for (const m of r.ordered) {
-    if (r.eligible(m)) continue;
-    const c = candidateOf(m);
-    dropped.push({ candidate: c, filter: 'ineligible', rule: c.eligible ?? '' });
-  }
-  const gated = (m: MatchResult): boolean =>
-    r.actionMap.get(m.binding.actionId)?.eligible !== undefined;
-  const ranked: RankedCandidate[] = walked.steps.map(({ match, step }, i) => {
-    const prev = walked.steps[i - 1]?.match;
-    return {
-      candidate: candidateOf(match),
-      placedBy: prev ? placedBy(prev, match, view, r.ruleCtx !== undefined && gated(prev) && !gated(match), r.apple) : { step: 'first' },
-      walk: step,
-    };
-  });
+  const first = passes[0]?.r;
   const eventKey = event.kind === 'key' || event.kind === 'keyHeld' ? event.key : undefined;
   const world = worldPointOf(event);
   return {
@@ -66,13 +50,43 @@ export function buildDispatchRecord(
       modifiers: modifierStateOf(event),
       viewId: view,
       ...(world !== undefined ? { world } : {}),
-      ...(r.ruleCtx !== undefined ? { mode: r.ruleCtx.mode } : {}),
+      ...(first?.ruleCtx !== undefined ? { mode: first.ruleCtx.mode } : {}),
     },
-    matched: r.matched.map(candidateOf),
-    dropped,
-    ranked,
+    matched: passes.flatMap(({ r }) => r.matched.map((m) => candidateOf(r, m))),
+    dropped: passes.flatMap(({ r }) => droppedOf(r, (m) => candidateOf(r, m))),
+    ranked: passes.flatMap(({ r, walked }) => rankedOf(r, walked, view, (m) => candidateOf(r, m))),
     predicted,
-    fired: walked.winner?.action.id ?? null,
+    fired: passes.find(({ walked }) => walked.winner)?.walked.winner?.action.id ?? null,
     outcome,
   };
+}
+
+/** What a pass's claim and eligibility filters removed. */
+function droppedOf(r: Ranking, candidateOf: (m: MatchResult) => RecordCandidate): DroppedCandidate[] {
+  const dropped: DroppedCandidate[] = r.barred.map((m): DroppedCandidate => ({
+    candidate: candidateOf(m),
+    filter: 'claim',
+    ...(r.claimOwner !== undefined ? { owner: r.claimOwner } : {}),
+  }));
+  for (const m of r.ordered) {
+    if (r.eligible(m)) continue;
+    const c = candidateOf(m);
+    dropped.push({ candidate: c, filter: 'ineligible', rule: c.eligible ?? '' });
+  }
+  return dropped;
+}
+
+/** A pass's survivors, best first, each with why it sits below the one before and what the walk did. */
+function rankedOf(
+  r: Ranking, walked: Walked, view: string | null, candidateOf: (m: MatchResult) => RecordCandidate,
+): RankedCandidate[] {
+  const gated = (m: MatchResult): boolean => r.actionMap.get(m.binding.actionId)?.eligible !== undefined;
+  return walked.steps.map(({ match, step }, i) => {
+    const prev = walked.steps[i - 1]?.match;
+    return {
+      candidate: candidateOf(match),
+      placedBy: prev ? placedBy(prev, match, view, r.ruleCtx !== undefined && gated(prev) && !gated(match), r.apple) : { step: 'first' },
+      walk: step,
+    };
+  });
 }

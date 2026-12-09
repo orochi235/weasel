@@ -19,6 +19,8 @@ export interface KeymapPasses {
   run(pass: 'only' | 'none', event: InputEvent): Outcome;
   /** Whether any binding of the innermost keymap matches `event`, without running one. */
   binds(event: InputEvent): boolean;
+  /** Whether a binding of the innermost keymap would fire on `event` now, its gates asked, without running one. */
+  fires(event: InputEvent): boolean;
   /** Whether a gesture is in flight. */
   engaged(): boolean;
   /** Route without closing a keymap or noting what it saw: a prediction of what a dispatch would do. */
@@ -135,8 +137,8 @@ export function routeThroughKeymap(
   }
 
   if (isKey) {
-    // A keymap that binds only the held form takes the keystroke on its twin.
-    if (event.kind === 'key' && passes.binds({ ...event, kind: 'keyHeld', phase: 'down' })) return 'unhandled';
+    // A keymap whose held form of the key would fire takes the keystroke on its twin.
+    if (event.kind === 'key' && passes.fires({ ...event, kind: 'keyHeld', phase: 'down' })) return 'unhandled';
     // A bare modifier, a Ctrl or Cmd chord, and Tab go on as usual and close nothing:
     // a keymap is no reason to lose copy, paste or focus.
     if (MODIFIER_KEYS.has(event.key) || event.ctrlKey || event.metaKey || event.key === 'Tab') {

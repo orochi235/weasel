@@ -38,19 +38,21 @@ function WheelOn({ surface, run, kind, spec, wheelFirst }: {
   return null;
 }
 
-function Nested({ outer, inner, kind = 'wheel', innerSpec, outerFirst }: {
+function Nested({ outer, inner, kind = 'wheel', innerSpec, outerFirst, noInner }: {
   outer: () => void; inner?: () => void; kind?: Kind; innerSpec?: Action['defaultBinding'];
-  outerFirst?: () => boolean;
+  outerFirst?: () => boolean; noInner?: boolean;
 }): ReactNode {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLCanvasElement | null>(null);
   return (
     <div ref={outerRef}>
       <WheelOn surface={outerRef} run={outer} kind={kind} wheelFirst={outerFirst} />
-      <Root>
-        <WheelOn surface={innerRef} kind={kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
-        <canvas ref={innerRef} />
-      </Root>
+      {noInner ? null : (
+        <Root>
+          <WheelOn surface={innerRef} kind={kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
+          <canvas ref={innerRef} />
+        </Root>
+      )}
     </div>
   );
 }
@@ -137,6 +139,25 @@ function Shared({ first, second }: { first: () => void; second: () => void }): R
     </>
   );
 }
+
+describe('a WebKit pinch whose inner surface unmounts mid-gesture', () => {
+  it('goes on to the outer surface for the rest of the gesture', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { rerender } = render(<Root><Nested outer={outer} inner={inner} kind="pinch" /></Root>);
+    const gesture = (type: string, scale: number): Event =>
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, rotation: 0, clientX: 0, clientY: 0 });
+    const c = document.querySelector('canvas')!;
+    const host = c.parentElement!;
+    act(() => {
+      c.dispatchEvent(gesture('gesturestart', 1));
+      c.dispatchEvent(gesture('gesturechange', 1.2));
+    });
+    rerender(<Root><Nested outer={outer} inner={inner} kind="pinch" noInner /></Root>);
+    act(() => { host.dispatchEvent(gesture('gesturechange', 1.4)); });
+    expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([1, 1]);
+  });
+});
 
 describe('a click on an element two dispatchers share', () => {
   it('runs one of their click bindings, not both', () => {

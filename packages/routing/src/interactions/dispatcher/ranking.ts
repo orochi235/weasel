@@ -195,5 +195,5 @@ export interface Walked {
    *  every candidate was exhausted. */
   stop: 'fired' | 'misbound' | 'exhausted';
   /** The candidate that fired, or would; null when the walk stopped on a misbound one. */
-  winner: { match: MatchResult; action: Action } | null;
+  winner: { match: MatchResult; action: Action; params: Record<string, unknown> | undefined } | null;
 }

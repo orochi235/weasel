@@ -407,7 +407,7 @@ describe('SceneCanvas paste and drop events, by preset', () => {
   function dragOver(canvas: Element, type = 'image/png'): Event {
     const ev = new Event('dragover', { bubbles: true, cancelable: true });
     Object.assign(ev, {
-      dataTransfer: { items: [{ kind: 'file', type }], files: [], types: ['Files'], dropEffect: 'none' },
+      dataTransfer: { items: [{ kind: 'file', type, getAsFile: () => null }], files: [], types: ['Files'], dropEffect: 'none' },
       clientX: 50, clientY: 60,
       altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
     });

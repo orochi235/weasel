@@ -39,6 +39,21 @@ describe('a source with string items and files only in its file list', () => {
   });
 });
 
+describe('a file item with a blank type', () => {
+  const item = (file: File | null) => ({ kind: 'file' as const, type: '', getAsFile: () => file, getAsString: () => {} });
+
+  it('is a file of unknown type while the drag withholds it', () => {
+    const dragging = { items: [item(null)], files: [] } as unknown as DataTransfer;
+    expect(itemTypesFromDataTransfer(dragging)).toEqual([{ pending: 'file', mime: UNKNOWN_MIME }]);
+  });
+
+  it("is its file's own type once the drop makes the file readable", () => {
+    const pdf = new File(['x'], 'a.pdf', { type: 'application/pdf' });
+    const dropped = { items: [item(pdf)], files: [pdf] } as unknown as DataTransfer;
+    expect(itemTypesFromDataTransfer(dropped)).toEqual([{ pending: 'file', mime: 'application/pdf' }]);
+  });
+});
+
 describe('a paste', () => {
   const clipboard = (data: Record<string, string>) => ({
     files: [], types: Object.keys(data), getData: (t: string) => new Map(Object.entries(data)).get(t) ?? '',

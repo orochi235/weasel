@@ -212,6 +212,23 @@ describe('createDispatcher', () => {
       expect(run).toHaveBeenCalledOnce();
       expect(run.mock.calls[0][1]).toEqual({ mods: NO_MODS });
     });
+
+    it('runs with the params its gate passed, reading a params thunk once', () => {
+      let tick = 0;
+      const run = vi.fn();
+      const gated: unknown[] = [];
+      const action: Action = {
+        id: 'clocked',
+        label: 'clocked',
+        defaultBinding: [{ spec: { kind: 'key', key: 'a' }, opts: { params: () => ({ at: ++tick }) } }],
+        enabled: (_deps, _point, _carried, params) => { gated.push(params); return true; },
+        invoker: { timing: 'immediate', run },
+      };
+      const ctx = makeCtx({ actions: makeRegistry([action]) });
+      expect(createDispatcher().resolveOnly(keyAEvent, ctx)?.params).toEqual(gated.at(-1));
+      createDispatcher().handleInput(keyAEvent, ctx);
+      expect(run.mock.calls[0][1]).toEqual({ ...(gated.at(-1) as object), mods: NO_MODS });
+    });
   });
 });
 

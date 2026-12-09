@@ -322,7 +322,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     onHoverMove(e) {
       if (sessions.has(e.pointerId)) return;
       // A hover over a surface nested in this one is that surface's, and leaves this one.
-      if (landedNestedIn(canvas, e)) opts.hover.onLeave();
+      if (landedNestedIn(canvas, e)) opts.hover.onLeave(e);
       else onMove(e);
     },
     onHoverUp: (e) => { if (claims.releasesTaken(e.pointerId)) opts.hover.released(e); },

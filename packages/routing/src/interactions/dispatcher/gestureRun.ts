@@ -93,9 +93,10 @@ function endCtxFor(run: GestureRun, event: InputEvent, gestureId: string): Invoc
 function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
   if (!run.inFlight.handles.has(gestureId)) return false;
   const endCtx = endCtxFor(run, event, gestureId);
-  const handle = run.inFlight.take(gestureId)!;
+  // Ahead of `take`, whose unsubscribe may open a fresh drag in this slot with facts of its own.
   run.facts.drop(gestureId);
   run.opened.delete(gestureId);
+  const handle = run.inFlight.take(gestureId)!;
   runOnEnd(gestureId, handle, endCtx, reason);
   return true;
 }
@@ -141,10 +142,14 @@ function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, excep
 /** End every gesture in flight, with a context that carries no event. */
 export function endAllGestures(run: GestureRun, reason: Reason, keep?: (gestureId: string) => boolean): void {
   const stubCtx = uiInvocationCtx({});
+  // Only the ending gestures' facts, and before `takeAll` runs their unsubscribes, which may open fresh ones.
+  for (const gestureId of run.inFlight.handles.keys()) {
+    if (keep?.(gestureId)) continue;
+    run.facts.drop(gestureId);
+    run.opened.delete(gestureId);
+  }
   const ending = run.inFlight.takeAll(keep);
   run.endings++;
-  run.facts.clear();
-  run.opened.clear();
   for (const [gestureId, handle] of ending) runOnEnd(gestureId, handle, stubCtx, reason);
 }
 
@@ -253,13 +258,14 @@ function reportMisbound(actionId: string, hover: boolean): void {
   );
 }
 
-/** Run the candidate the walk chose, for `event` routed under `routed`. */
+/** Run the candidate the walk chose, for `event` routed under `routed`, an immediate one with the `params` its gate passed. */
 export function invokeAction(
   run: GestureRun,
   event: InputEvent,
   match: MatchResult,
   action: Action,
   deps: ActionDeps,
+  params: Record<string, unknown> | undefined,
   routed: KeymapRouted = { keymapPass: undefined, keymap: null },
 ): AttemptResult {
   const fit = invokerFit(event, action);
@@ -267,10 +273,10 @@ export function invokeAction(
 
   if (action.invoker?.timing === 'immediate') {
     try {
-      const params = immediateRunParams(event, resolveParams(bindingOptionsOf(match.binding)?.params), {
+      const runParams = immediateRunParams(event, params, {
         action, binding: match.binding, viewId: run.viewId(), apple: run.apple(),
       });
-      if (action.invoker.run(deps, params) === 'pass') return 'empty-handle';
+      if (action.invoker.run(deps, runParams) === 'pass') return 'empty-handle';
     } catch (err) {
       console.error(`weasel dispatcher: action "${action.id}" invoker threw`, err);
     }

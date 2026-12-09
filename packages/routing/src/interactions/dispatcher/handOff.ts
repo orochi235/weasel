@@ -26,11 +26,11 @@ export function handOff(
     const pressCtx = routedAgain(ctx, routed);
     const trace = ctx.trace?.recording() ? ctx.trace : null;
     const r = rank(press, pressCtx, engaged(), trace !== null);
-    const walked = walk(r, press, pressCtx, (match, action, deps) => (
-      skip.has(action.id) ? 'empty-handle' : invoke(match, action, deps)
+    const walked = walk(r, press, pressCtx, (match, action, deps, params) => (
+      skip.has(action.id) ? 'empty-handle' : invoke(match, action, deps, params)
     ), false);
     // The press ranked again, as a record of its own: which action took the drag, and over which.
-    trace?.push(buildDispatchRecord(r, walked, press, pressCtx, false, walked.stop === 'fired' ? 'handled' : 'unhandled'));
+    trace?.push(buildDispatchRecord([{ r, walked }], press, pressCtx, false, walked.stop === 'fired' ? 'handled' : 'unhandled'));
     notePassed(run, event, passed);
     if (pumpGesture(run, event) !== 'pass') break;
   }

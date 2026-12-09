@@ -12,6 +12,9 @@ import { underPointer, type UnderPointer } from '../underPointer';
 import { anyBinding } from '../walk';
 import { hoverReports, type Hover } from './hoverFacts';
 
+type Mods = Pick<Hover, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>;
+const NO_MODS: Mods = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+
 const hoverOf = (e: Hover): Hover => ({
   clientX: e.clientX, clientY: e.clientY,
   altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
@@ -22,9 +25,13 @@ export interface HoverCursorInput {
   moved(e: PointerEvent): void;
   /** A pointer was released: re-resolve where it let go. */
   released(e: PointerEvent): void;
-  onLeave(): void;
+  /** The pointer left, or `e`'s did: a pointer other than the one hovering leaves the hover as it is. */
+  onLeave(e?: PointerEvent): void;
   /** A modifier or hotkey changed, which re-routes the predicted drag with no pointer movement. */
   onKey(e: KeyboardEvent): void;
+  /** The window lost focus, which hears no keyup or release from then on: the hover reads every modifier and button as
+   *  let go. */
+  blurred(): void;
   /** A dispatcher changed: a gesture in flight may show another cursor with no input to carry it, as a
    *  dwell elapsing under a held pointer does. */
   changed(): void;
@@ -125,6 +132,8 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   const { canvas, dispatcherNow, ctxNow } = core;
   const override = cursorOverride(canvas, paintedCursor, src.cursorSink ?? (() => undefined));
   let last: Hover | null = null;
+  /** The pointer `last` was read from. */
+  let lastPointer: number | null = null;
   /** Whether a gesture was in flight at the last notify. */
   let flying = false;
   /** Whether the pointer left the canvas: what a held one does outside shows nothing until it is back. */
@@ -175,10 +184,24 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     }
     reports.forget();
     last = null;
+    lastPointer = null;
     override.clear();
   };
 
-  const leave = (): void => {
+  /** The resting pointer's modifiers are now `m`. */
+  const remod = (m: Mods): void => {
+    if (!last) return;
+    const prev = last;
+    last = { ...last, altKey: m.altKey, ctrlKey: m.ctrlKey, metaKey: m.metaKey, shiftKey: m.shiftKey };
+    const changed = prev.altKey !== last.altKey || prev.ctrlKey !== last.ctrlKey
+      || prev.metaKey !== last.metaKey || prev.shiftKey !== last.shiftKey;
+    // A modifier changing over a resting pointer is a hover with new modifiers.
+    if (changed && heard()) reports.hover(routeIdle(core, pointersHeld, last));
+    refreshSoon();
+  };
+
+  const leave = (e?: PointerEvent): void => {
+    if (e && lastPointer !== null && e.pointerId !== lastPointer) return;
     reports.leave(last);
     clear();
     left = true;
@@ -189,7 +212,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   const away = (e: PointerEvent): boolean => {
     const captured = capturedMoveOf(canvas, e);
     if (captured === 'outside') {
-      if (!left) leave();
+      if (!left) leave(e);
       return true;
     }
     if (left && canvas && captured === null && !core.pointerOver()) return true;
@@ -201,6 +224,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     moved(e) {
       if (away(e)) return;
       last = hoverOf(e);
+      lastPointer = e.pointerId;
       if (heard()) reports.hover(last);
       else reports.unheard();
       refresh();
@@ -208,20 +232,13 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     released(e) {
       if (away(e)) return;
       last = hoverOf(e);
+      lastPointer = e.pointerId;
       reports.released(last);
       refreshSoon();
     },
     onLeave: leave,
-    onKey(e) {
-      if (!last) return;
-      const prev = last;
-      last = { ...last, altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey };
-      const changed = prev.altKey !== last.altKey || prev.ctrlKey !== last.ctrlKey
-        || prev.metaKey !== last.metaKey || prev.shiftKey !== last.shiftKey;
-      // A modifier changing over a resting pointer is a hover with new modifiers.
-      if (changed && heard()) reports.hover(routeIdle(core, pointersHeld, last));
-      refreshSoon();
-    },
+    onKey: remod,
+    blurred: () => { remod(NO_MODS); },
     changed() {
       const was = flying;
       const on = flyingOn(core, src.dispatchers);

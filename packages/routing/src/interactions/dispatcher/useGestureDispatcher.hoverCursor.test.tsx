@@ -9,8 +9,9 @@ import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { useGestureDispatcher } from './useGestureDispatcher';
 import { createDispatchTrace, type DispatchTrace } from './dispatchTrace';
 
-function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarget, trace }: {
+function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarget, trace, hoverOnly }: {
   actionDef: Action;
+  hoverOnly?: boolean;
   trace?: DispatchTrace;
   enabled?: boolean;
   keyboard?: boolean;
@@ -30,6 +31,7 @@ function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarg
     affordanceAt,
     classifyTarget,
     ...(trace ? { trace } : {}),
+    ...(hoverOnly ? { pointer: false, hover: true } : {}),
   });
   return <canvas ref={canvasRef} />;
 }
@@ -252,5 +254,52 @@ describe('hover-cursor pump', () => {
     const canvas = container.querySelector('canvas')!;
     act(() => { fire(canvas, 'pointermove', { clientX: 40, clientY: 10, altKey: true }); });
     expect(canvas.style.cursor).toBe('');
+  });
+
+  it('drops a modifier held as the window lost focus, with the pointer still', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<Harness><Probe actionDef={altClickAction} /></Harness>);
+      const canvas = container.querySelector('canvas')!;
+      act(() => { fire(canvas, 'pointermove', { clientX: 10, clientY: 10, altKey: true }); });
+      expect(canvas.style.cursor).toBe('copy');
+      act(() => { window.dispatchEvent(new Event('blur')); vi.runAllTimers(); });
+      expect(canvas.style.cursor).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the cursor of the pointer still over the canvas when another pointer leaves', () => {
+    const { container } = render(
+      <Harness><Probe actionDef={panAction} classifyTarget={() => ({ bodyTarget: 'empty' })} /></Harness>,
+    );
+    const canvas = container.querySelector('canvas')!;
+    act(() => { fire(canvas, 'pointermove', { pointerId: 1, clientX: 40, clientY: 40 }); });
+    act(() => { fire(canvas, 'pointerleave', { pointerId: 2 }); });
+    expect(canvas.style.cursor).toBe('grab');
+    act(() => { fire(canvas, 'pointerleave', { pointerId: 1 }); });
+    expect(canvas.style.cursor).toBe('');
+  });
+
+  it('shows the idle cursor again on a hover-only surface once a window blur lets go of a held button', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <Harness><Probe actionDef={panAction} classifyTarget={() => ({ bodyTarget: 'empty' })} hoverOnly /></Harness>,
+      );
+      const canvas = container.querySelector('canvas')!;
+      act(() => { fire(canvas, 'pointermove', { clientX: 40, clientY: 40 }); });
+      expect(canvas.style.cursor).toBe('grab');
+      act(() => {
+        fire(canvas, 'pointerdown', { clientX: 40, clientY: 40, buttons: 1 });
+        fire(canvas, 'pointermove', { clientX: 41, clientY: 40, buttons: 1 });
+      });
+      expect(canvas.style.cursor).toBe('');
+      act(() => { window.dispatchEvent(new Event('blur')); vi.runAllTimers(); });
+      expect(canvas.style.cursor).toBe('grab');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

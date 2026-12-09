@@ -127,6 +127,17 @@ describe('the dispatcher with a keymap open', () => {
     expect(outside.run).not.toHaveBeenCalled();
   });
 
+  it('lets a key cascade when the held form it binds is disabled', () => {
+    stack.push('loupe', 'Loupe');
+    const d = createDispatcher();
+    const ctx = ctxFor({ leaderUnbound: 'cascade' });
+    outside.defaultBinding = key('H');
+    const disabledHeld: Action = { ...insideHeld, enabled: () => 'off' };
+    keystroke(d, makeCtx({ ...ctx, actions: makeRegistry([disabledHeld, outside]) }), 'H');
+    expect(insideHeld.run).not.toHaveBeenCalled();
+    expect(outside.run).toHaveBeenCalledOnce();
+  });
+
   it('closes on Escape without reaching an Escape binding outside', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();

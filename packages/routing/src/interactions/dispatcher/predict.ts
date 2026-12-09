@@ -3,8 +3,6 @@
  * ranking, keymap routing and walk a real dispatch takes. `engaged` is the ids
  * of the entries that own a gesture in flight, and `busy` whether any gesture is.
  */
-import { bindingOptionsOf, type GestureBinding } from '../actions/binding';
-import { resolveParams } from '../actions/invoker';
 import { buildDispatchRecord } from './buildDispatchRecord';
 import type { DispatcherContext, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate } from './dispatcherApi';
 import type { DispatchRecord } from './dispatchRecord';
@@ -20,6 +18,12 @@ export function bindsInKeymap(event: InputEvent, ctx: DispatcherContext, engaged
   return r.ordered.some((m) => r.actionMap.has(m.binding.actionId) && r.eligible(m));
 }
 
+/** Whether a binding of the innermost open keymap would fire on `event`: its walk, gates asked, finds a winner. */
+export function firesInKeymap(event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>): boolean {
+  const only: DispatcherContext = { ...ctx, keymapPass: 'only' };
+  return walk(rank(event, only, engaged, false), event, only, null, false).winner !== null;
+}
+
 /** One walk of a keymap pass, or of the whole input when no keymap is open. */
 interface Pass {
   ctx: DispatcherContext;
@@ -28,12 +32,10 @@ interface Pass {
 }
 
 /** How a dispatch of `event` would route: the pass whose candidates it reaches, `null` when the keymap settled it
- *  without walking any or withheld it from those walked; every pass walked, in order; the last; and the outcome it
- *  would report. */
+ *  without walking any or withheld it from those walked; every pass walked, in order; and the outcome it would report. */
 interface Route {
   pass: Pass | null;
   walked: readonly Pass[];
-  last: Pass | null;
   outcome: 'handled' | 'unhandled';
 }
 
@@ -57,19 +59,20 @@ function routed(
   const outcome = routeThroughKeymap(event, ctx, {
     run: (pass) => (walkPass({ ...ctx, keymapPass: pass }).walked.winner ? 'handled' : 'unhandled'),
     binds: (ev) => bindsInKeymap(ev, ctx, engaged),
+    fires: (ev) => firesInKeymap(ev, ctx, engaged),
     engaged: () => busy,
     quiet: true,
   });
   if (outcome === undefined) {
     const pass = walkPass(ctx);
-    return { pass, walked, last: pass, outcome: pass.walked.winner ? 'handled' : 'unhandled' };
+    return { pass, walked, outcome: pass.walked.winner ? 'handled' : 'unhandled' };
   }
   const pass = walked.at(-1) ?? null;
   // The input reaches the candidates of the pass it ended on only when that pass's verdict is the outcome: a
   // keymap that swallows a key, keeps a press for a click, or closes on Escape withholds it.
   const reached = pass !== null && outcome === (pass.walked.winner ? 'handled' : 'unhandled')
     && (outcome === 'handled' || pass.ctx.keymapPass === 'none');
-  return { pass: reached ? pass : null, walked, last: pass, outcome };
+  return { pass: reached ? pass : null, walked, outcome };
 }
 
 export function resolveAll(
@@ -98,13 +101,8 @@ export function resolveOnly(
     binding: winner.match.binding,
     scope: winner.match.scope,
     ownerId: winner.match.ownerId,
-    ...paramsOf(winner.match.binding),
+    ...(winner.params ? { params: winner.params } : {}),
   };
-}
-
-function paramsOf(binding: GestureBinding): { params?: Record<string, unknown> } {
-  const params = resolveParams(bindingOptionsOf(binding)?.params);
-  return params ? { params } : {};
 }
 
 export function explain(
@@ -114,8 +112,8 @@ export function explain(
   busy: boolean,
   opts?: ResolveAllOptions,
 ): DispatchRecord {
-  const { last, outcome } = routed(event, ctx, engaged, busy, true, opts?.evaluateShadowed ?? false);
-  if (last) return buildDispatchRecord(last.r, last.walked, event, last.ctx, true, outcome);
+  const { walked, outcome } = routed(event, ctx, engaged, busy, true, opts?.evaluateShadowed ?? false);
+  if (walked.length > 0) return buildDispatchRecord(walked, event, ctx, true, outcome);
   return keymapSettledRecord(event, ctx, engaged, true, outcome);
 }
 
@@ -134,5 +132,5 @@ export function unwalkedRecord(
   outcome: 'handled' | 'unhandled',
 ): DispatchRecord {
   const none: Walked = { steps: [], stop: 'exhausted', winner: null };
-  return buildDispatchRecord(rank(event, ctx, engaged, true), none, event, ctx, predicted, outcome);
+  return buildDispatchRecord([{ r: rank(event, ctx, engaged, true), walked: none }], event, ctx, predicted, outcome);
 }

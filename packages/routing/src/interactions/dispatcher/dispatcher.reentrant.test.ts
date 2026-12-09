@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { OngoingHandle, OngoingInvoker } from '../actions/invoker';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '../actions/invoker';
 import { createDispatcher } from './dispatcher';
 import type { InputEvent } from './matcher';
 import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
@@ -107,5 +107,33 @@ describe('a dispatcher reentered from a handle', () => {
     });
     dispatcher.handleInput(hoverAt(0), { ...ctx, viewId: 'A' });
     expect(seen).toEqual(['B', 'A']);
+  });
+
+  describe("keeps the facts of a drag an ending handle's unsubscribe opens in its slot", () => {
+    const setup = () => {
+      const replacement = plain();
+      const start = vi.fn();
+      const dispatcher = createDispatcher();
+      const ctx = makeCtx({ actions: makeRegistry([ongoingAction('drag', { kind: 'drag' }, start)]) });
+      const old: OngoingHandle = { onEnd: vi.fn(), subscribe: () => () => { dispatcher.handleInput(down(50), ctx); } };
+      start.mockReturnValueOnce(old).mockReturnValueOnce(replacement);
+      dispatcher.handleInput(down(0), ctx);
+      return { dispatcher, ctx, replacement };
+    };
+    const startOf = (h: ReturnType<typeof plain>) => (h.onMove.mock.calls.at(-1)?.[0] as InvocationCtx | undefined)?.drag?.start;
+
+    it('when a release ends the drag', () => {
+      const { dispatcher, ctx, replacement } = setup();
+      dispatcher.handleInput({ ...move(30), kind: 'pointerup' } as InputEvent, ctx);
+      dispatcher.handleInput(move(70), ctx);
+      expect(startOf(replacement)).toEqual({ x: 50, y: 0 });
+    });
+
+    it('when a cancel-all ends it', () => {
+      const { dispatcher, ctx, replacement } = setup();
+      dispatcher.cancelAll('cancel');
+      dispatcher.handleInput(move(70), ctx);
+      expect(startOf(replacement)).toEqual({ x: 50, y: 0 });
+    });
   });
 });
