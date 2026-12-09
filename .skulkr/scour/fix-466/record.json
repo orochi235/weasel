@@ -1,0 +1,216 @@
+{
+ "run": 466,
+ "area": "core.core.scene.serialization",
+ "commit": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:50:42.212Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sceneTouches.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sceneTouches.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sceneTouches.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/scrollOffsets.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/composeFrame.ts",
+      "packages/core/src/core/scene/scrollOffsets.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/scrollOffsets.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/snapshotShape.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/snapshotShape.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/snapshotShape.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sessionHost.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sceneRecording.ts",
+      "packages/core/src/core/scene/appliedLog.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/kitOps.ts",
+      "packages/core/src/core/scene/treeEdits.ts",
+      "packages/core/src/core/scene/staleReplay.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 1d250da5e0 (guided)",
+     "sha": "1d250da5e0"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 9f4df09bdc (guided)",
+     "sha": "9f4df09bdc"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 9f4df09bdc (guided)",
+     "sha": "9f4df09bdc"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed b39769d61c (guided)",
+     "sha": "b39769d61c"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed b39769d61c (guided)",
+     "sha": "b39769d61c"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed b39769d61c (guided)",
+     "sha": "b39769d61c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 3d12306a4c (guided)",
+     "sha": "3d12306a4c"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed b97115d709 (guided)",
+     "sha": "b97115d709"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 8d37c7e5dd (guided)",
+     "sha": "8d37c7e5dd"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 6315c8ed37 (guided)",
+     "sha": "6315c8ed37"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 5b1150db0b (guided)",
+     "sha": "5b1150db0b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 7db275f5ec (guided)",
+     "sha": "7db275f5ec"
+    }
+   ],
+   "commits": 14,
+   "branch": "scour465-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 1,
+     "passed": 2950,
+     "total": 2951
+    },
+    "gui": true,
+    "baseline": [
+     "packages/ui/src/components/TokenPanel/TokenPanel.stories.tsx"
+    ],
+    "tip": "9d951bb3f7b6d9390382a0b84be9e79db52f9bc2",
+    "round": 2
+   },
+   "repairs": 0,
+   "costUsd": 8.83245445714286,
+   "minutes": 68.98558333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 465,
+   "area": "core.core.scene.history"
+  },
+  {
+   "run": 466,
+   "area": "core.core.scene.serialization"
+  }
+ ],
+ "verifyRefused": "2026-12-09T21:59:09.680Z",
+ "relanded": "2026-12-09T21:42:27.686Z"
+}
