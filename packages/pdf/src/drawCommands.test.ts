@@ -132,6 +132,23 @@ describe('writeCommands', () => {
     expect(skipped.map((k) => k.detail)).toEqual(['fill vertexColors approximated by the solid fill']);
   });
 
+  it('reports a vertex-colored gradient or texture fill as drawn in its paint', async () => {
+    const vertexColors = [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1];
+    const stops = [{ offset: 0, color: '#00f' }, { offset: 1, color: '#00f' }];
+    const { skipped } = await render([
+      {
+        kind: 'path', path: rect, vertexColors,
+        fill: { paint: { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, units: 'local', stops } },
+      },
+      { kind: 'path', path: rect, fill: { paint: { kind: 'texture', texture: { id: 'tex_none' } } }, vertexColors },
+    ]);
+    expect(skipped.map((k) => k.detail)).toEqual([
+      'fill vertexColors approximated by the gradient',
+      'fill vertexColors approximated by the texture',
+      'texture tex_none cannot be drawn',
+    ]);
+  });
+
   it('rasterizes a fill in a registered paint kind, and skips it with no hook', async () => {
     const dispose = registerPaintDrawKind({ id: 'pdf-test-kind' });
     try {
@@ -143,6 +160,9 @@ describe('writeCommands', () => {
       const [cmds, box] = rasterize.mock.calls[0] as unknown as [DrawCommand[], { width: number; height: number }];
       expect(cmds).toHaveLength(1);
       expect(cmds[0]).toMatchObject({ kind: 'group', children: [{ kind: 'path', path: rect, fill }] });
+      const colored = { ...cmd, vertexColors: [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1] };
+      expect((await render([colored], { rasterize })).skipped).toEqual([]);
+      expect(rasterize.mock.calls[1]![0]).toMatchObject([{ children: [{ vertexColors: colored.vertexColors }] }]);
       expect((cmds[0] as { children: { stroke?: unknown }[] }).children[0].stroke).toBeUndefined();
       expect(box.width).toBeGreaterThan(0);
       expect(drawn.content).toMatch(/\/Im1 Do\n/);

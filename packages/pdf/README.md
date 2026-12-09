@@ -98,5 +98,6 @@ Each entry is `{ kind: 'glyph' | 'command' | 'font', detail }`. It reports:
 ## Known approximations
 
 - A `{ px }` stroke width under an anisotropic view uses the mean scale.
-- A `vertexColors` stroke uses a single paint, and a `vertexColors` fill its solid fill.
+- A `vertexColors` stroke uses a single paint, and a `vertexColors` fill its solid fill, gradient, or texture; a
+  fill in a registered paint kind is rasterized with its vertex colors.
 - An isolated group's color matrix alpha offset is not drawn.

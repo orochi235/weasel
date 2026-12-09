@@ -107,11 +107,20 @@ function writeTextureFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, 
 async function writeFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): Promise<void> {
   const paint = cmd.fill?.paint;
   if (!paint || !fillsAnything(cmd.path)) return;
-  if (isGradientPaint(paint)) return writeShadedFill(ctx, cmd, state, paint);
-  if (paint.kind === 'texture') return writeTextureFill(ctx, cmd, state, paint);
-  // A registered paint kind, which the paint union does not name.
+  const approximated = (by: string) => {
+    if (cmd.vertexColors?.length) skip(ctx, `fill vertexColors approximated by ${by}`);
+  };
+  if (isGradientPaint(paint)) {
+    approximated('the gradient');
+    return writeShadedFill(ctx, cmd, state, paint);
+  }
+  if (paint.kind === 'texture') {
+    approximated('the texture');
+    return writeTextureFill(ctx, cmd, state, paint);
+  }
+  // A registered paint kind, which the paint union does not name, is rasterized vertex colors and all.
   if (!isSolidPaint(paint)) return rasterFill(ctx, cmd, state, (paint as { kind: string }).kind);
-  if (cmd.vertexColors?.length) skip(ctx, 'fill vertexColors approximated by the solid fill');
+  approximated('the solid fill');
   const { rgb, alpha } = solidColor(paint, state);
   const { out } = ctx;
   out.op('q');

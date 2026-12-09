@@ -85,7 +85,7 @@ export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState,
   const wrapper: GroupDrawCommand = {
     kind: 'group',
     transform: state.transform,
-    children: [{ kind: 'path', path: cmd.path, fill: cmd.fill }],
+    children: [{ kind: 'path', path: cmd.path, fill: cmd.fill, vertexColors: cmd.vertexColors }],
   };
   const box = commandsBounds([wrapper], mat3.identity(), ctx);
   return drawRaster(ctx, [wrapper], box, state, `paint kind ${kind}`, `paint kind ${kind} needs a raster`);
