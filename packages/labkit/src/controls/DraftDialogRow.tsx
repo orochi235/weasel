@@ -37,13 +37,13 @@ export function DraftDialogRow({ value, setValue, commit, children, ...row }: Dr
     setDraft(null);
   };
   // A body may write after an await: it reads the row as it is then, not as the render that drew it.
-  const now = useLatest({ disabled: row.disabled });
+  const now = useLatest({ value, disabled: row.disabled });
   const writer =
     (opening: number) =>
     (fn: (prev: unknown) => unknown): void => {
       if (opening !== 0 && live.current === opening) {
         if (!now.current.disabled)
-          setDraft((prev) => ({ value: fn(prev === null ? value : prev.value) }));
+          setDraft((prev) => ({ value: fn(prev === null ? now.current.value : prev.value) }));
       } else if (isDev()) console.warn(lateWrite(row.label));
     };
   return (

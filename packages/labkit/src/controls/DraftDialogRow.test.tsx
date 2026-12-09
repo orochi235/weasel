@@ -71,4 +71,18 @@ describe('<DraftDialogRow>', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(setValue).not.toHaveBeenCalled();
   });
+
+  it('folds a late update into the value the row holds now, not the one it opened with', () => {
+    const kept: ((v: unknown) => void)[] = [];
+    const updates: ((fn: (v: unknown) => unknown) => void)[] = [];
+    const setValue = vi.fn();
+    const at = (value: unknown) => row({ setValue, kept, updates, value });
+    const view = renderWithIcons(at({ a: 1, b: 1 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+    const pending = updates.at(-1)!;
+    view.rerender(at({ a: 1, b: 2 }));
+    act(() => pending((v) => ({ ...(v as object), a: 5 })));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(setValue).toHaveBeenCalledWith({ a: 5, b: 2 });
+  });
 });
