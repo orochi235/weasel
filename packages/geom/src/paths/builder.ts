@@ -281,7 +281,7 @@ export function ellipsePath(
 
 /** Closed regular n-gon centered at `center`, circumscribed by `radius`.
  *  `rotation` is in radians; default 0 puts the first vertex on the +x axis.
- *  Throws a `RangeError` unless `sides` is a whole number of at least 3. */
+ *  Throws a `RangeError` unless `sides` is a whole number from 3 to 1,000,000. */
 export function regularPolygonPath(
   center: { x: number; y: number },
   radius: number,
@@ -302,7 +302,7 @@ export function regularPolygonPath(
 
 /** Closed n-pointed star centered at `center`, alternating `outerRadius` and
  *  `innerRadius` (default `outerRadius / 2`). `rotation` is in radians.
- *  Throws a `RangeError` unless `points` is a whole number of at least 2. */
+ *  Throws a `RangeError` unless `points` is a whole number from 2 to 1,000,000. */
 export function starPath(
   center: { x: number; y: number },
   outerRadius: number,
@@ -324,8 +324,13 @@ export function starPath(
   return b.build();
 }
 
+/** The most sides or points `regularPolygonPath` and `starPath` build. */
+const MAX_SHAPE_COUNT = 1_000_000;
+
 function requireCount(fn: string, name: string, n: number, min: number): void {
-  if (!Number.isInteger(n) || n < min) throw new RangeError(`${fn}: ${name} must be a whole number of at least ${min}, got ${n}`);
+  if (!Number.isInteger(n) || n < min || n > MAX_SHAPE_COUNT) {
+    throw new RangeError(`${fn}: ${name} must be a whole number from ${min} to ${MAX_SHAPE_COUNT}, got ${n}`);
+  }
 }
 
 /** Open 2-vertex polyline from `a` to `b` — strokeable, not fillable. */

@@ -950,6 +950,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-09 (the fixer's call, scour fix 427): `regularPolygonPath` and `starPath` throw a `RangeError` for a count
+  past 1,000,000 sides or points, as for one below their least shape, rather than pushing vertices until memory runs
+  out; core's shape nodes already hold their counts in `SHAPE_COUNT_RANGE`.
 - 2026-12-06 (the fixer's call, scour fix 306): `bendAlongPath` bridges a shape segment across a pen lift in its
   spine with a straight line from where the first subpath ends to where the next starts, each side fit on its own,
   rather than lifting the pen: a closed shape contour stays one closed contour.
