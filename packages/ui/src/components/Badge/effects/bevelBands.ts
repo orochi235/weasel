@@ -123,6 +123,6 @@ export function bevelBands<K>(
     const at = (p: Pt) => `${trimNumber(p.x * sx, 3)} ${trimNumber(p.y * sy, 3)}`;
     let d = `M ${at(pts[0])}`;
     for (let i = 1; i < pts.length; i++) d += ` L ${at(pts[i])}`;
-    return { key, d: d + ' Z' };
+    return { key, d: `${d} Z` };
   });
 }
