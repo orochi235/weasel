@@ -84,6 +84,11 @@ describe('zigzagPath', () => {
     expect(out.slice(0, 2).map((p) => Math.abs(p.y))).toEqual([1, 1]);
   });
 
+  it('alternates over a repeated anchor as over any other', () => {
+    const out = points(zigzagPath(pathFromD('M0 0 L10 0 L10 0 L20 0'), { size: 2, ridges: 0 }));
+    expect(out).toEqual([{ x: 0, y: 2 }, { x: 10, y: -2 }, { x: 10, y: 2 }, { x: 20, y: -2 }]);
+  });
+
   it('keeps a lone M where it was, as roughen and pucker do', () => {
     const d = pathFromD('M0 0 L100 0 M200 200');
     for (const out of [zigzagPath(d, { size: 5, ridges: 1 }), roughenPath(d, { size: 5 }), puckerBloatPath(d, { amount: 0.5 })]) {

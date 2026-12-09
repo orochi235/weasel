@@ -48,7 +48,14 @@ export interface CubicContoursOptions {
  * expanded first.
  */
 export function pathToCubicContours(path: Path, opts: CubicContoursOptions = {}): CubicContour[] {
+  return readCubicContours(path, opts);
+}
+
+/** {@link pathToCubicContours}, keeping with `keepEmpty` each drawn segment of no length, as one straight
+ *  segment of no length at its point, for a reader that counts every anchor. */
+export function readCubicContours(path: Path, opts: CubicContoursOptions & { keepEmpty?: boolean }): CubicContour[] {
   if (path.kind === 'rect') return rectContours(path, opts);
+  const keepEmpty = opts.keepEmpty === true;
   const out: CubicContour[] = [];
   let current: CubicContour | null = null;
   let sx = 0;
@@ -85,13 +92,16 @@ export function pathToCubicContours(path: Path, opts: CubicContoursOptions = {})
       case PATH_L: {
         const x = coords[ci]!;
         const y = coords[ci + 1]!;
-        if (x !== px || y !== py) current!.segs.push(lineSegment(px, py, x, y));
+        if (x !== px || y !== py || keepEmpty) current!.segs.push(lineSegment(px, py, x, y));
         drew = true;
         break;
       }
       case PATH_Q: {
         drew = true;
-        if (coords[ci] === px && coords[ci + 1] === py && coords[ci + 2] === px && coords[ci + 3] === py) break;
+        if (coords[ci] === px && coords[ci + 1] === py && coords[ci + 2] === px && coords[ci + 3] === py) {
+          if (keepEmpty) current!.segs.push(lineSegment(px, py, px, py));
+          break;
+        }
         const [c1x, c1y, c2x, c2y] = elevateQuadraticToCubic(
           px, py, coords[ci]!, coords[ci + 1]!, coords[ci + 2]!, coords[ci + 3]!,
         );
@@ -101,7 +111,10 @@ export function pathToCubicContours(path: Path, opts: CubicContoursOptions = {})
       case PATH_C:
         drew = true;
         if (coords[ci] === px && coords[ci + 1] === py && coords[ci + 2] === px && coords[ci + 3] === py
-          && coords[ci + 4] === px && coords[ci + 5] === py) break;
+          && coords[ci + 4] === px && coords[ci + 5] === py) {
+          if (keepEmpty) current!.segs.push(lineSegment(px, py, px, py));
+          break;
+        }
         current!.segs.push({
           c: [px, py, coords[ci]!, coords[ci + 1]!, coords[ci + 2]!, coords[ci + 3]!, coords[ci + 4]!, coords[ci + 5]!],
           line: false,

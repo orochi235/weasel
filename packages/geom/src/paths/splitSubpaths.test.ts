@@ -15,6 +15,13 @@ describe('placeSubpaths', () => {
     expect(Array.from(placed[1].sub.commands)).toEqual([PATH_M, PATH_L, PATH_Z]);
   });
 
+  it('finds no subpath where no command opens one', () => {
+    expect(placeSubpaths(polygon([], []))).toEqual([]);
+    const placed = placeSubpaths(polygon([PATH_Z, PATH_M, PATH_L], [0, 0, 10, 0]));
+    expect(placed.map((p) => Array.from(p.sub.commands))).toEqual([[PATH_M, PATH_L]]);
+    expect(Array.from(placed[0].sources)).toEqual([0, 1]);
+  });
+
   it('adds the implied M to an implicit subpath of any length', () => {
     const n = 1_000_000; // past the engine's argument limit when spread into a call
     const commands = [PATH_M, PATH_L, PATH_Z, ...new Array<number>(n).fill(PATH_L)];

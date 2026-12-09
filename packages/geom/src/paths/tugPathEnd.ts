@@ -78,8 +78,9 @@ export function tugPathEnd(
  * point projected onto the end tangent, for a curvature lengthening measured
  * around the circle of curvature, and for an eased one along the eased curve
  * where the point is ahead of the end. A measurement around the circle can name
- * the same spot a turn apart; it answers the one nearest `near`, so a drag
- * passing half a turn keeps going instead of jumping back.
+ * the same spot a turn apart; it answers the one nearest `near` that the arc's
+ * one full turn reaches, so a drag passing half a turn keeps going instead of
+ * jumping back.
  */
 export function lengthToward(
   set: AnchorSet,
@@ -103,7 +104,8 @@ export function lengthToward(
   const ax = p.x - c.x, ay = p.y - c.y;
   const bx = point.x - c.x, by = point.y - c.y;
   const angle = s * Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
-  const turns = Math.round((near / r - angle) / FULL);
+  // The arc stops at one full turn, so no unwrapping may reach past it.
+  const turns = Math.min(Math.round((near / r - angle) / FULL), Math.floor((FULL - angle) / FULL));
   return (angle + turns * FULL) * r;
 }
 
@@ -133,25 +135,32 @@ function reverseInPlace(sub: PenAnchor[]): void {
   }
 }
 
-/** The last segment's four control points, its own handles where it has them. */
-function tailCubic(sub: readonly PenAnchor[]): [PenAnchor, Point, Point, PenAnchor] {
-  const a = sub[sub.length - 2];
-  const b = sub[sub.length - 1];
+/** The four control points of the segment ending at anchor `i`, its own handles where it has them. */
+function cubicEndingAt(sub: readonly PenAnchor[], i: number): [PenAnchor, Point, Point, PenAnchor] {
+  const a = sub[i - 1];
+  const b = sub[i];
   return [a, a.outHandle ?? a, b.inHandle ?? b, b];
 }
 
-function tailFrame(sub: readonly PenAnchor[]): PathEndFrame | null {
-  const frame = segmentFrame(sub);
-  if (frame || sub.length < 3) return frame;
-  // A last segment with no extent at all (a doubled end anchor) leaves its heading to the one before it.
-  const [p0, p1, p2, p3] = tailCubic(sub);
-  const still = [p0, p1, p2].every((q) => q.x === p3.x && q.y === p3.y);
-  return still ? tailFrame(sub.slice(0, -1)) : null;
+/** The last segment's four control points, its own handles where it has them. */
+function tailCubic(sub: readonly PenAnchor[]): [PenAnchor, Point, Point, PenAnchor] {
+  return cubicEndingAt(sub, sub.length - 1);
 }
 
-/** The frame the last segment alone gives its end, or null when it has no direction there. */
-function segmentFrame(sub: readonly PenAnchor[]): PathEndFrame | null {
-  const [p0, p1, p2, p3] = tailCubic(sub);
+function tailFrame(sub: readonly PenAnchor[]): PathEndFrame | null {
+  for (let i = sub.length - 1; i >= 1; i--) {
+    const frame = segmentFrame(sub, i);
+    if (frame || i < 2) return frame;
+    // A segment with no extent at all (a doubled end anchor) leaves its heading to the one before it.
+    const [p0, p1, p2, p3] = cubicEndingAt(sub, i);
+    if (![p0, p1, p2].every((q) => q.x === p3.x && q.y === p3.y)) return null;
+  }
+  return null;
+}
+
+/** The frame the segment ending at anchor `i` alone gives its end, or null when it has no direction there. */
+function segmentFrame(sub: readonly PenAnchor[], i: number): PathEndFrame | null {
+  const [p0, p1, p2, p3] = cubicEndingAt(sub, i);
   const point = { x: p3.x, y: p3.y };
   if (isStraightSegment(p0, p3)) return frameHeading(point, p3.x - p0.x, p3.y - p0.y, 0);
   const d1 = cubicDerivativeAt(p0, p1, p2, p3, 1);
@@ -208,13 +217,23 @@ export function extendPathEnd(set: AnchorSet, end: OpenPathEnd, pieces: readonly
 function placeTail(sub: PenAnchor[], pieces: readonly ExtensionPiece[]): boolean {
   const end = sub[sub.length - 1];
   const first = pieces[0];
-  if (pieces.length === 1 && first.pts.length === 2 && isStraightSegment(sub[sub.length - 2], end)) {
+  if (pieces.length === 1 && first.pts.length === 2 && runsOn(sub[sub.length - 2], end, first.pts[0], first.pts[1])) {
     end.x = first.pts[1].x;
     end.y = first.pts[1].y;
     return true;
   }
   appendPieces(sub, pieces);
   return pieces.length > 0;
+}
+
+/** Whether the straight piece `from`→`to` carries on the straight segment `a`→`b` in its own direction,
+ *  so `b` can move to `to` in place of a new anchor. */
+function runsOn(a: PenAnchor, b: PenAnchor, from: Point, to: Point): boolean {
+  if (!isStraightSegment(a, b)) return false;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const ex = to.x - from.x, ey = to.y - from.y;
+  const cross = dx * ey - dy * ex;
+  return Math.abs(cross) <= 1e-9 * Math.hypot(dx, dy) * Math.hypot(ex, ey) && dx * ex + dy * ey >= 0;
 }
 
 /** Append `pieces` to the subpath, each starting where it ends. */

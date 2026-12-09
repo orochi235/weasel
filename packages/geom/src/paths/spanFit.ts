@@ -22,9 +22,25 @@ export function fitCubicThroughDeletion(
   const first = segmentControls(prev, removed);
   const second = segmentControls(removed, next);
   const samples = [...sampleCubic(first), ...sampleCubic(second).slice(1)];
-  const tStart = startTangent(first);
-  const tEnd = startTangent(reversed(second));
+  // A handle on its anchor names no length to fit: the cubic split from one holding it there keeps
+  // it there, so such an end is tried both held on its anchor and fitted along its fallback direction.
+  const starts = leavingDirections(first);
+  const ends = leavingDirections(reversed(second));
+  let best: { c1: Point; c2: Point; error: number } | null = null;
+  for (const tStart of starts) {
+    for (const tEnd of ends) {
+      const fit = fitSpan(samples, prev, removed, next, tStart, tEnd);
+      if (!best || fit.error < best.error) best = fit;
+    }
+  }
+  return { c1: best!.c1, c2: best!.c2 };
+}
 
+/** The cubic from `prev` to `next` leaving along `tStart` and arriving along `tEnd`, a zero vector
+ *  holding that handle on its anchor, that best fits `samples`, with its squared error. */
+function fitSpan(
+  samples: readonly Point[], prev: PenAnchor, removed: PenAnchor, next: PenAnchor, tStart: Point, tEnd: Point,
+): { c1: Point; c2: Point; error: number } {
   // Each half is sampled evenly in its own parameter, so on the merged curve
   // the samples sit at a piecewise-linear parameter that breaks at the
   // removed anchor's `s`. Search for the `s` the samples fit best.
@@ -54,8 +70,9 @@ export function fitCubicThroughDeletion(
   let s = (lo + hi) / 2;
   const implied = impliedSplit(removed);
   if (implied !== null && fitAt(implied).error < fitAt(s).error) s = implied;
-  const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, tEnd, { params: splitParams(s) });
-  return { c1: cp1, c2: cp2 };
+  const params = splitParams(s);
+  const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, tEnd, { params });
+  return { c1: cp1, c2: cp2, error: squaredError(samples, params, prev, cp1, cp2, next) };
 }
 
 /** The split parameter `anchor`'s handles imply, `|in| / (|in| + |out|)`, or null
@@ -113,14 +130,17 @@ function reversed([p0, p1, p2, p3]: Cubic): Cubic {
   return [p3, p2, p1, p0];
 }
 
-/** Unit direction the cubic leaves `p0` in: toward the first control that is
- *  not on top of it, the way a cubic's derivative degenerates. */
-function startTangent([p0, ...rest]: Cubic): Point {
+/** The directions to try fitting the handle the cubic leaves `p0` with: toward the
+ *  first control that is not on top of it, the way a cubic's derivative degenerates,
+ *  and a zero vector, holding the handle on `p0`, too when its own control is there. */
+function leavingDirections([p0, ...rest]: Cubic): Point[] {
+  const out: Point[] = [];
+  if (Math.hypot(rest[0].x - p0.x, rest[0].y - p0.y) <= 1e-9) out.push({ x: 0, y: 0 });
   for (const p of rest) {
     const dx = p.x - p0.x;
     const dy = p.y - p0.y;
     const len = Math.hypot(dx, dy);
-    if (len > 1e-9) return { x: dx / len, y: dy / len };
+    if (len > 1e-9) return [...out, { x: dx / len, y: dy / len }];
   }
-  return { x: 0, y: 0 };
+  return out.length > 0 ? out : [{ x: 0, y: 0 }];
 }

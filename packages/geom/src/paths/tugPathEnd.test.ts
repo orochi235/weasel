@@ -6,6 +6,7 @@ import { cubicPointAt } from './cubicMath';
 import { cubicDerivativeAt } from './curvature';
 import { flatPoints, segmentLength } from './segmentLength';
 import {
+  extendPathEnd,
   tugPathEnd,
   lengthToward,
   openEndAt,
@@ -110,6 +111,15 @@ describe('an end on a doubled anchor', () => {
     expect(pathEndFrame(set, { sub: 0, end: 'last' })).toMatchObject({ point: { x: 10, y: 0 }, tangent: { x: 1, y: 0 } });
     expect(tugPathEnd(set, { sub: 0, end: 'last' }, 5, 'tangent')).toBe(true);
     expect(set.anchors[0].at(-1)).toMatchObject({ x: 15, y: 0 });
+  });
+});
+
+describe('extendPathEnd with a straight piece', () => {
+  it('turns a corner off a straight end rather than moving it', () => {
+    const set = decode((b) => { b.moveTo(0, 0); b.lineTo(10, 0); });
+    const piece = { pts: [{ x: 10, y: 0 }, { x: 10, y: 10 }], length: 10 };
+    expect(extendPathEnd(set, { sub: 0, end: 'last' }, [piece])).toBe(true);
+    expect(set.anchors[0].map(({ x, y }) => ({ x, y }))).toEqual([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }]);
   });
 });
 
@@ -304,6 +314,8 @@ describe('lengthToward', () => {
     const far = around(1.5 * Math.PI);
     expect(lengthToward(set, end, 'curvature', far)).toBeLessThan(0);
     expect(lengthToward(set, end, 'curvature', far, 1.2 * Math.PI * r)).toBeCloseTo(1.5 * Math.PI * r, 3);
+    // Past the full turn the arc stops at, the drag comes back to the spot within it.
+    expect(lengthToward(set, end, 'curvature', around(Math.PI / 2), 2 * Math.PI * r)).toBeCloseTo((Math.PI / 2) * r, 3);
   });
 
   it('matches the end tangent the curve actually has', () => {

@@ -21,7 +21,8 @@ export interface SpiroContour {
 export interface SpiroPath {
   path: PolygonPath;
   /** The flat anchor index of each point, in contour order. A closed contour's last
-   *  point that lands on its first, reached by a curve, names its first anchor. */
+   *  point that lands on its first as the path stores it, reached by a curve, names its
+   *  first anchor. */
   at: number[];
 }
 
@@ -94,15 +95,6 @@ function contourAnchors(c: SpiroContour, tol: number): { anchors: PenAnchor[]; a
     });
   });
   if (arriving) anchors[0].inHandle = arriving;
-  // A closing point on the first one, reached by a curve, is read back folded into the
-  // first anchor (`pathToAnchors`): fold it here, and name the first anchor for it.
-  const last = anchors[anchors.length - 1];
-  if (c.closed && at.length > 1 && at[at.length - 1] === anchors.length - 1 && last.inHandle
-    && last.x === anchors[0].x && last.y === anchors[0].y) {
-    anchors.pop();
-    anchors[0].inHandle = last.inHandle;
-    at[at.length - 1] = 0;
-  }
   return { anchors, at };
 }
 
@@ -115,17 +107,26 @@ export function spiroToPath(contours: readonly SpiroContour[], options: SpiroToP
   if (!(tol > 0 && tol < Infinity)) throw new RangeError(`spiroToPath: tolerance must be positive and finite, got ${tol}`);
   const subs: PenAnchor[][] = [];
   const closed: boolean[] = [];
-  const at: number[] = [];
-  let base = 0;
+  const ats: number[][] = [];
   for (const c of contours) {
     if (c.points.length === 0) continue;
     const written = contourAnchors(c, tol);
     subs.push(written.anchors);
     closed.push(c.closed);
-    at.push(...written.at.map((i) => i + base));
-    base += written.anchors.length;
+    ats.push(written.at);
   }
-  return { path: anchorsToPath(subs, closed, options.like), at };
+  const path = anchorsToPath(subs, closed, options.like);
+  // A closing point on the first one as the path stores it, reached by a curve, reads back
+  // folded into the first anchor (`pathToAnchors`): name the first anchor for it.
+  const read = pathToAnchors(path).anchors;
+  const at: number[] = [];
+  let base = 0;
+  ats.forEach((written, s) => {
+    const folded = read[s].length < subs[s].length;
+    for (const i of written) at.push(base + (folded && i === subs[s].length - 1 ? 0 : i));
+    base += read[s].length;
+  });
+  return { path, at };
 }
 
 /**
@@ -139,7 +140,7 @@ export function spiroContoursOf(
   kinds: readonly SpiroKind[],
   at: readonly number[],
 ): SpiroContour[] | null {
-  if (kinds.length !== at.length || at.length === 0) return null;
+  if (kinds.length !== at.length) return null;
   const { anchors, closed } = pathToAnchors(path);
   const contours: SpiroContour[] = [];
   let flat = 0;

@@ -7,7 +7,7 @@ import { cubicEvalAt } from '../curve';
 import { tangentAt } from './cornerSegments';
 import type { Path, PolygonPath } from '../path';
 import {
-  cubicContoursToPath, lineSegment, pathToCubicContours, type CubicContour, type CubicSegment,
+  cubicContoursToPath, lineSegment, readCubicContours, type CubicContour, type CubicSegment,
 } from './cubicContours';
 import { joinPaths } from './pathOrigin';
 import { placeSubpaths } from './splitSubpaths';
@@ -49,11 +49,14 @@ export function sampleContour(contour: CubicContour, pieces: number): ContourSam
  * `path` with each contour `pathToCubicContours` reads (dots kept) replaced by
  * `map(contour, i)`, `i` counting contours, written back with `path`'s fill
  * settings. A subpath with no segment, a lone `M`, has nothing to map and
- * keeps its place as it is.
+ * keeps its place as it is. `keepEmpty` keeps segments of no length, so a
+ * repeated anchor is one more point of its contour.
  */
-export function mapContours(path: Path, map: (contour: CubicContour, i: number) => CubicContour): PolygonPath {
+export function mapContours(
+  path: Path, map: (contour: CubicContour, i: number) => CubicContour, keepEmpty = false,
+): PolygonPath {
   const slices = path.kind === 'polygon' ? placeSubpaths(path).map((p) => p.sub) : [path];
-  const contours = slices.map((slice) => pathToCubicContours(slice, { keepDots: true }));
+  const contours = slices.map((slice) => readCubicContours(slice, { keepDots: true, keepEmpty }));
   let i = 0;
   const mapped = contours.map((cs) => cs.map((c) => map(c, i++)));
   if (contours.every((cs) => cs.length > 0)) return cubicContoursToPath(mapped.flat(), path);

@@ -72,14 +72,16 @@ export function prepareTween(a: Path, b: Path, opts: TweenPathsOptions = {}): Pa
   return {
     segmentCounts: pairs.map(([x]) => x.segs.length),
     at(t) {
-      const out = pairs.map(([x, y]) => lerpContour(x, y, t));
+      // A contour one shape lacks is absent at that shape's end, not a point there.
+      const held = t <= 0 ? ca.length : t >= 1 ? cb.length : n;
+      const out = pairs.slice(0, held).map(([x, y]) => lerpContour(x, y, t));
       return cubicContoursToPath(out, t < 0.5 ? a : b);
     },
   };
 }
 
 /** A contour with nothing to tween against grows from, or shrinks to, a
- *  point at its own middle. */
+ *  point at its own middle, and is left out at the end that lacks it. */
 function collapsed(contour: CubicContour): CubicContour {
   const [cx, cy] = centroid(contour);
   return {
@@ -227,9 +229,11 @@ function correspondence(a: CubicContour, b: CubicContour): number {
   return sum;
 }
 
+/** `a` and `b` lerped `t` of the way. Where only one is closed, every step between is open, so the
+ *  closed one's own closing segment grows or shrinks the seam rather than a closing stroke appearing at once. */
 function lerpContour(a: CubicContour, b: CubicContour, t: number): CubicContour {
   return {
-    closed: t < 0.5 ? a.closed : b.closed,
+    closed: t <= 0 ? a.closed : t >= 1 ? b.closed : a.closed && b.closed,
     segs: a.segs.map((sa, i) => {
       const sb = b.segs[i]!;
       const c = sa.c.map((v, j) => lerp(v, sb.c[j]!, t)) as CubicSegment['c'];

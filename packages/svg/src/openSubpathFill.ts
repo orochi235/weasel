@@ -62,17 +62,17 @@ interface Part { path: PolygonPath; anchors: readonly number[]; subs: readonly n
 function anchorsBySubpath(path: PolygonPath): number[][] {
   const out: number[][] = [];
   let cur: number[] = [];
-  let anchor = 0, start = -1, cmdStart = 0;
-  forEachSegment(path.commands, path.coords, (cmd, _ci, _px, _py, i, opens) => {
+  let anchor = 0, start = -1;
+  forEachSegment(path.commands, path.coords, (cmd, _ci, _px, _py, _i, opens) => {
     if (cmd === PATH_M || opens) {
-      if (i > cmdStart) out.push(cur);
-      cmdStart = i;
+      if (cur.length > 0) out.push(cur);
       cur = opens ? [start] : [];
     }
     if (cmd === PATH_M) start = anchor;
     if (cmd !== PATH_Z) cur.push(anchor++);
   });
-  out.push(cur);
+  // A slice with no anchor holds no subpath, as `splitSubpaths` reads it.
+  if (cur.length > 0) out.push(cur);
   return out;
 }
 

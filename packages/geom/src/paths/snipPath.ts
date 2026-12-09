@@ -9,7 +9,7 @@ import { evalSeg, nearestOnSeg, subSeg, type Seg } from '../booleans/contourSegm
 import { parseSubpaths } from '../booleans/contours';
 import { crossingStops } from '../intersect/pathCrossings';
 import { writeSubpaths, type SegmentRun } from '../intersect/writeSubpaths';
-import { joinPaths } from './pathOrigin';
+import { joinPathsFrom } from './pathOrigin';
 import { placeSubpaths } from './splitSubpaths';
 import { keepCorners } from './cornerRestore';
 import { wrapPositive } from '../angle';
@@ -65,10 +65,12 @@ export function snipPathAt(
 ): SnipResult | null {
   const subs = parseSubpaths(path, false);
   let hit: { sub: number; at: number; distance: number } | null = null;
-  subs.forEach(({ segs }, sub) => segs.forEach((s, k) => {
-    const n = nearestOnSeg(s, probe);
-    if (!hit || n.distance < hit.distance) hit = { sub, at: k + n.t, distance: n.distance };
-  }));
+  subs.forEach(({ segs }, sub) => {
+    segs.forEach((s, k) => {
+      const n = nearestOnSeg(s, probe);
+      if (!hit || n.distance < hit.distance) hit = { sub, at: k + n.t, distance: n.distance };
+    });
+  });
   const found = hit as { sub: number; at: number; distance: number } | null;
   if (!found || found.distance > (opts.radius ?? Infinity)) return null;
 
@@ -110,7 +112,7 @@ export function snipPathAt(
 
 /** `path` with its stroked subpath `sub` (as `parseSubpaths` counts them) replaced
  *  by `snipped`, every other subpath as `path` holds it, one that strokes nothing
- *  (a lone `M`) included. */
+ *  (a lone `M`) included, and `path`'s fill settings. */
 function withOthersAsHeld(path: PolygonPath, sub: number, snipped: PolygonPath): PolygonPath {
   const parts: PolygonPath[] = [];
   let stroked = 0;
@@ -119,5 +121,7 @@ function withOthersAsHeld(path: PolygonPath, sub: number, snipped: PolygonPath):
     else if (stroked++ !== sub) parts.push(slice);
     else if (snipped.commands.length > 0) parts.push(snipped);
   }
-  return { ...joinPaths(parts), fillRule: path.fillRule };
+  // Rejoined in `path`'s own frame, so an untouched subpath keeps the coordinates it had.
+  const joined = joinPathsFrom(parts, path.origin);
+  return { ...joined, fillRule: path.fillRule, ...(path.openFill !== undefined ? { openFill: path.openFill } : {}) };
 }

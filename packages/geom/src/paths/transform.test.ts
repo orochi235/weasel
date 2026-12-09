@@ -72,6 +72,12 @@ describe('fitPathToRect', () => {
     expect(b).toEqual({ kind: 'rect', x: 100, y: 200, width: 10, height: 10 });
   });
 
+  it('lands a path with a far origin on the target, whatever the origin\'s distance', () => {
+    const p: PolygonPath = { ...polygonFromPoints([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }]), origin: { x: 2 ** 54, y: 0 } };
+    const t = fitPathToRect(p, { kind: 'rect', x: 1, y: 0, width: 1, height: 1 });
+    expect(boundsOfPath(t)).toEqual({ kind: 'rect', x: 1, y: 0, width: 1, height: 1 });
+  });
+
   it('collapses degenerate axes without dividing by zero', () => {
     // A vertical line (width 0) scaled into a non-degenerate rect collapses
     // every x coord to the new x origin.
