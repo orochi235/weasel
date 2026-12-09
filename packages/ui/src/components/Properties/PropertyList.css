@@ -42,7 +42,7 @@
 /* An explicit span holds in every packing, a color row's included. */
 .list > .span,
 .listPairs > .subpanel,
-.listPairs > h3 {
+.listPairs > :is(h1, h2, h3, h4, h5, h6) {
   grid-column: 1 / -1;
 }
 
