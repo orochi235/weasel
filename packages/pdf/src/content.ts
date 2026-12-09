@@ -7,17 +7,20 @@ interface Precision {
   readonly saved: readonly number[];
 }
 
+/** Decimals below `1`'s that keep `x`'s leading digit, for `0 < x < 1`; 0 for anything else. */
+const below = (x: number) => (x > 0 && x < 1 ? -Math.floor(Math.log10(x)) : 0);
+
 /**
  * The decimals for each entry of an affine `[a, b, c, d, e, f]` written where coordinates take
- * `decimals`: each axis keeps four decimals of its own stretch, and the offset takes `decimals`.
+ * `decimals`: each axis keeps four decimals of its own stretch, both as many more as the sine of the
+ * angle between them needs, so nearly parallel axes stay apart, and the offset takes `decimals`.
  */
 export function affinePlaces(m: readonly number[], decimals = 4): number[] {
-  const axis = (x: number, y: number) => {
-    const n = Math.hypot(x, y);
-    return n > 0 && Number.isFinite(n) ? decimals + Math.max(0, -Math.floor(Math.log10(n))) : decimals;
-  };
-  const [ab, cd] = [axis(m[0]!, m[1]!), axis(m[2]!, m[3]!)];
-  return [ab, ab, cd, cd, decimals, decimals];
+  const [a, b, c, d] = [m[0]!, m[1]!, m[2]!, m[3]!];
+  const [ab, cd] = [Math.hypot(a, b), Math.hypot(c, d)];
+  const angle = below(Math.abs(a * d - b * c) / (ab * cd));
+  const [pa, pc] = [decimals + angle + below(ab), decimals + angle + below(cd)];
+  return [pa, pa, pc, pc, decimals, decimals];
 }
 
 /** How far an affine `[a, b, c, d, e, f]` stretches its longer axis. */
