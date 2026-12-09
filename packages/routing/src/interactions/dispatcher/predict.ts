@@ -18,6 +18,12 @@ export function bindsInKeymap(event: InputEvent, ctx: DispatcherContext, engaged
   return r.ordered.some((m) => r.actionMap.has(m.binding.actionId) && r.eligible(m));
 }
 
+/** Whether a binding of the innermost open keymap would fire on `event`: its walk, gates asked, finds a winner. */
+export function firesInKeymap(event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>): boolean {
+  const only: DispatcherContext = { ...ctx, keymapPass: 'only' };
+  return walk(rank(event, only, engaged, false), event, only, null, false).winner !== null;
+}
+
 /** One walk of a keymap pass, or of the whole input when no keymap is open. */
 interface Pass {
   ctx: DispatcherContext;
@@ -53,6 +59,7 @@ function routed(
   const outcome = routeThroughKeymap(event, ctx, {
     run: (pass) => (walkPass({ ...ctx, keymapPass: pass }).walked.winner ? 'handled' : 'unhandled'),
     binds: (ev) => bindsInKeymap(ev, ctx, engaged),
+    fires: (ev) => firesInKeymap(ev, ctx, engaged),
     engaged: () => busy,
     quiet: true,
   });
