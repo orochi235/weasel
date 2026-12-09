@@ -43,10 +43,14 @@ function schema(start: CalibrationConfig) {
 }
 
 /** The picture's markup over its whole content box at 1×, whatever window a zoom has it showing: an export draws
- *  marks over the content box. */
+ *  marks over the content box. Its text keeps the font it inherits on screen, which a standalone file has no page to
+ *  inherit from. */
 function wholePicture(el: HTMLElement | null): string {
-  const svg = el?.querySelector('svg')?.cloneNode(true);
-  if (!(svg instanceof SVGSVGElement)) return '';
+  const live = el?.querySelector('svg');
+  const svg = live?.cloneNode(true);
+  if (!live || !(svg instanceof SVGSVGElement)) return '';
+  const font = getComputedStyle(live).fontFamily;
+  if (font) svg.setAttribute('font-family', font);
   svg.setAttribute('viewBox', `0 0 ${CONTENT.width} ${CONTENT.height}`);
   svg.setAttribute('width', String(CONTENT.width));
   svg.setAttribute('height', String(CONTENT.height));
