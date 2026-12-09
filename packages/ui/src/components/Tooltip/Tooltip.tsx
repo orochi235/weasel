@@ -25,7 +25,10 @@ import { RectAnchor, useAnchorNudge } from '../../overlays/rectAnchor';
 import { useEscapePassesThrough } from './escapePassesThrough';
 import { InlineMarkdown } from '../InlineMarkdown';
 import type { Rect } from '@weasel-js/geom';
+import { createWarnOnce } from '@weasel-js/registry';
 import s from './Tooltip.module.css';
+
+const warnOnce = createWarnOnce();
 
 /** How long the pointer rests on a trigger before its tooltip opens, in ms. */
 export const TOOLTIP_DELAY_MS = 600;
@@ -87,7 +90,9 @@ function CloseWhenDisabled({ disabled }: { disabled: boolean }) {
 /** Props for {@link Tooltip}, on top of React Aria's `Tooltip` props. */
 export type TooltipProps = Omit<WithoutPortalTarget<RACTooltipProps>, 'children' | 'className' | 'isOpen'> &
   OverlayPortalProps & {
-    /** Whether the tooltip is open, controlled; unset, its trigger's state holds it. */
+    /** Whether the tooltip is open, controlled, for one used alone; unset, its trigger's state holds it. Inside a
+     *  `TooltipTrigger`, control it with the trigger's `open`: given here, the bubble shows while the trigger, which
+     *  describes itself by it and lets Escape close it, still reads it as closed. */
     open?: boolean;
     /** Text is read as inline markdown ({@link InlineMarkdown}), adjacent strings and numbers as one
      *  piece and links drawn as their labels; an element is drawn as given. */
@@ -167,6 +172,9 @@ function useTooltipState(props: OverlayProps): TooltipTriggerState {
     [onOpenChange],
   );
   if (fromTrigger && props.isOpen == null && props.defaultOpen == null) return fromTrigger;
+  if (fromTrigger) {
+    warnOnce("weasel: a Tooltip inside a TooltipTrigger was given open or defaultOpen, which its trigger never sees, so it neither describes itself by the tooltip nor closes it on Escape. Give them to the TooltipTrigger instead.");
+  }
   return { isOpen, shouldSkipAnimation: false, open: () => set(true), close: () => set(false) };
 }
 

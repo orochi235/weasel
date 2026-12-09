@@ -59,6 +59,18 @@ describe('Tooltip', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('warns that an open given to a Tooltip inside a trigger bypasses the trigger', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <TooltipTrigger>
+        <Focusable><button type="button">Save</button></Focusable>
+        <Tooltip open>Save the document</Tooltip>
+      </TooltipTrigger>,
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Give them to the TooltipTrigger'));
+    warn.mockRestore();
+  });
+
   it('hides on blur', () => {
     render(<Subject />);
     const btn = screen.getByRole('button');
