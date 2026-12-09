@@ -105,15 +105,20 @@ export function registerAvailableFonts(
  * Resolves the families that gained outlines; rejects where the API is absent or the user refuses.
  */
 export async function enableMachineFontOutlines(): Promise<readonly string[]> {
-  const families = listCanvasFonts().map((f) => f.family);
-  const { families: enabled } = await enableLocalFontOutlines({ families });
+  const { families: enabled } = await enableLocalFontOutlines({ families: explicitFamilies() });
   return enabled;
+}
+
+/** The families a `registerCanvasFont` call enrolled, leaving out those the `'canvas'` fallback policy enrolled on a
+ *  miss, whose enrollment can lapse. */
+function explicitFamilies(): string[] {
+  return listCanvasFonts().flatMap((f) => (f.enrollment === 'explicit' ? [f.family] : []));
 }
 
 /** Return the families enrolled with `registerCanvasFont` to distance fields: every outline face registered for
  *  one, at whatever weight the local-font indexer filed it (a Semilight face at 350, say). */
 export function disableMachineFontOutlines(): void {
-  const enrolled = new Set(listCanvasFonts().map((f) => f.family));
+  const enrolled = new Set(explicitFamilies());
   for (const { family, weight, style } of listFontOutlines()) {
     if (enrolled.has(family)) unregisterFontOutlines(family, { weight, style });
   }

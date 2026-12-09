@@ -151,6 +151,15 @@ describe('machine-font outlines', () => {
     expect(enableLocalFontOutlines).toHaveBeenCalledWith({ families: ['Georgia', 'Impact'] });
   });
 
+  it('leaves out a family the canvas fallback policy enrolled on a miss', async () => {
+    listCanvasFonts.mockReturnValue([
+      { family: 'Georgia', enrollment: 'explicit' },
+      { family: 'Avenir Next', enrollment: 'auto' },
+    ]);
+    await enableMachineFontOutlines();
+    expect(enableLocalFontOutlines).toHaveBeenCalledWith({ families: ['Georgia'] });
+  });
+
   it('propagates a refusal rather than swallowing it', async () => {
     enableLocalFontOutlines.mockRejectedValue(
       new DOMException('denied', 'NotAllowedError'));
