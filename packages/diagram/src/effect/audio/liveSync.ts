@@ -2,7 +2,7 @@
 import type { AudioGraph, GraphNodeDef, GraphPatch } from '@weasel-js/audio';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { diffPlans } from './patches';
-import { edgeKey, type LivePlan, type PlanEdge, type PlanNode } from './plan';
+import { edgeKey, type LivePlan, type PlanNode } from './plan';
 import { drainStarts, messageOf, withStartSink, type StartSink } from './startSink';
 
 const idsOf = (p: GraphPatch): string[] =>
