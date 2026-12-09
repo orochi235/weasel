@@ -184,9 +184,8 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
   const title = useClusterTitle(doc, look, renaming, setRenaming, onChange);
   const fill = (look === 'nodeGraph' ? options?.theme ?? LOOK_THEME : LOOK_THEME).page;
   // Keyed on the pages themselves: a drag rebuilds `built.data`, and a new array would rebuild the pages layer.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the pages, not the data holding them
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const placed = useMemo(() => diagramPages(built.data), [built.data.pages, built.data.pageLayout]);
+  const { pages: pageList, pageLayout } = built.data;
+  const placed = useMemo(() => diagramPages({ pages: pageList, pageLayout }), [pageList, pageLayout]);
   const pages = useMemo(() => (placed.length > 0 ? { placed, fill } : undefined), [placed, fill]);
   // Keyed by look so each look opens fitted: DiagramView keeps its view across new specs.
   return (

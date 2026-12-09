@@ -7,7 +7,7 @@ import { offPageTagSpecs, type OffPageTagLook } from './offPage/tag';
 import type { OffPageSplit } from './offPage/trait';
 
 /** `data`'s pages, placed in world space. */
-export function diagramPages(data: DiagramData): PlacedPage[] {
+export function diagramPages(data: Pick<DiagramData, 'pages' | 'pageLayout'>): PlacedPage[] {
   return layoutPages(data.pages ?? [], data.pageLayout);
 }
 
