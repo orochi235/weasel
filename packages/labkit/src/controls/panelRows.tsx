@@ -24,7 +24,7 @@ import { isRowActive, isRowEnabled, isRowVisible } from '../config/visible';
 import { type Rows, sectionRows } from './controlPack';
 import { liftedControl, sectionFrame, sectionKey } from './panelHeadings';
 import { nodeRow, type PanelDraw, type PanelScope, pairedRow } from './panelNode';
-import { drawsAnyAt, loosePathsIn, pairableAt } from './panelPaths';
+import { drawsAnyAt, loosePathsIn, pairableAt, tabRunKey } from './panelPaths';
 
 /** What a heading's fold takes: the grid its rows pack into, and how it opens. */
 export interface FoldProps {
@@ -93,6 +93,10 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
 
   const drawsAny = (path: string): boolean => drawsAnyAt(resolved, visible, path);
   const pairable = (path: string) => pairableAt(resolved, renderers, visible, path);
+  const isTabAt = (path: string): boolean => {
+    const found = schemaNodeAt(resolved.group, path);
+    return found !== undefined && !isPrefLeaf(found) && found.as === 'tab';
+  };
 
   const draw: PanelDraw = {
     list: (rows, children) => (
@@ -111,10 +115,8 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
   const rowsFor = (paths: readonly string[], rows: Rows): ReactNode[] => {
     const runs = pairRuns(paths, pairable);
     // A run of groups drawn as tabs shares one strip. A group is never paired, so each is a run of its own.
-    const tabGroup = ({ items: [only], pair }: (typeof runs)[number]): boolean => {
-      const found = pair || only === undefined ? undefined : schemaNodeAt(resolved.group, only);
-      return found !== undefined && !isPrefLeaf(found) && found.as === 'tab';
-    };
+    const tabGroup = ({ items: [only], pair }: (typeof runs)[number]): boolean =>
+      !pair && only !== undefined && isTabAt(only);
     const out: ReactNode[] = [];
     for (const step of prefTabRuns(runs, tabGroup, ({ items }) => items.some(drawsAny))) {
       if (step.tabs) {
@@ -122,7 +124,8 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
         const group = (path: string) => schemaNodeAt(resolved.group, path) as PrefGroup;
         const content = (found: PrefGroup, path: string) =>
           draw.list(rows, body(found, path, rows));
-        out.push(controlTabs(step.tabs[0]?.items[0], tabs, { group, enabled, content }));
+        const key = tabs[0] === undefined ? undefined : tabRunKey(paths, tabs[0], isTabAt);
+        out.push(controlTabs(key, tabs, { group, enabled, content }));
         continue;
       }
       const { items, pair } = step.item;
