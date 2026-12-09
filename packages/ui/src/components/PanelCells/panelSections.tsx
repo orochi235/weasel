@@ -101,7 +101,9 @@ const selectedOnly = (marks: PanelMarks): PanelMarks => ({ selected: marks.selec
 
 function labeledRow(row: PanelRow, controls: readonly RenderedCell[], marks: PanelMarks, marked: boolean, scope: PanelCellScope): ReactNode {
   const [first] = row.leaves;
-  const due = panelResets(row.leaves, scope);
+  // A leaf whose renderer drew nothing has no control in the row, so the row's reset leaves it alone.
+  const drawn = new Set(controls.flatMap((cell) => cell.drawn));
+  const due = panelResets(row.leaves.filter((leaf) => drawn.has(panelLeafKey(leaf))), scope);
   // A row several leaves share is drawn for its first, and is hidden only when they all are.
   const shared = row.leaves.length > 1;
   return (
