@@ -24,7 +24,7 @@ export interface PolylinePlace {
 export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: LengthRun): PolylinePlace {
   const p = pl.points;
   const n = p.length / 2;
-  const ends = anchorIndices(pl, n);
+  const ends = anchorIndices(pl, n, run);
   if (ends.length < 2) return { length: 0, x: p[0] ?? 0, y: p[1] ?? 0 };
   const k = Math.min(Math.max(Math.floor(segment), 0), ends.length - 2);
   const f = Math.min(Math.max(t, 0), 1);
@@ -44,9 +44,10 @@ export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: 
   return { length: length + u * chordLength(p, n, chord), x, y };
 }
 
-/** The indices of `pl`'s anchor-aligned points, then `n` for a closed one's return to its first. A
- *  corner split into two coincident points, as a nib splits it, counts once, at its first. */
-function anchorIndices(pl: Polyline, n: number): number[] {
+/** The indices of `pl`'s anchor-aligned points, then `n` for a closed one's return to its first,
+ *  which a lone point takes only where `run` curves its closing edge. A corner split into two
+ *  coincident points, as a nib splits it, counts once, at its first. */
+function anchorIndices(pl: Polyline, n: number, run: LengthRun | undefined): number[] {
   const { anchorA: A, anchorB: B, points: p } = pl;
   const out: number[] = [];
   const same = (i: number, j: number) => A?.[i] === A?.[j] && p[i * 2] === p[j * 2] && p[i * 2 + 1] === p[j * 2 + 1];
@@ -56,7 +57,8 @@ function anchorIndices(pl: Polyline, n: number): number[] {
     out.push(i);
   }
   const last = out[out.length - 1];
-  if (pl.closed && n >= 2 && !(A && last > 0 && same(last, 0))) out.push(n);
+  const closes = n >= 2 || (n === 1 && (run?.controls?.[0]?.length ?? 0) > 0);
+  if (pl.closed && closes && !(A && last > 0 && same(last, 0))) out.push(n);
   return out;
 }
 
