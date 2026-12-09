@@ -1,7 +1,12 @@
+import { prefCanAuto, prefValueOrDefault } from '@weasel-js/prefs';
 import { copyText } from '@weasel-js/react';
 import { resolveAutoConfig } from '../config/autoConfig';
 import { withAutoReports } from '../config/autoReports';
+import { configLeaves } from '../config/leaves';
 import { withOverValues } from '../config/over';
+import { configValueAt, withConfigValueAt } from '../config/path';
+import { isEncodedLeaf } from '../config/storedDefault';
+import type { ResolvedConfig } from '../config/types';
 import { icon } from '../icons.gen';
 import type { TrialChromeContext, TrialContribution } from './types';
 
@@ -22,11 +27,28 @@ const settingsReplacer = (_key: string, value: unknown): unknown => {
   return typeof value === 'number' && !Number.isFinite(value) ? String(value) : value;
 };
 
+/** `config` with each auto path nothing resolved or reported at its default, as the Settings panel reads it. An
+ *  encoded leaf holds nothing at its default, so it stays absent. */
+function withAutoDefaults(
+  schema: ResolvedConfig,
+  config: unknown,
+  auto: ReadonlySet<string>,
+): unknown {
+  let out = config;
+  for (const [path, leaf] of configLeaves(schema.group)) {
+    if (!auto.has(path) || !prefCanAuto(leaf) || isEncodedLeaf(leaf)) continue;
+    if (configValueAt(out, path) !== undefined) continue;
+    out = withConfigValueAt(out, path, prefValueOrDefault(leaf, undefined));
+  }
+  return out;
+}
+
 /** The trial's settings as JSON, at the values it runs with: each auto path at the value its instrument reported,
- *  else its resolved one, as the Settings panel shows it. */
+ *  else its resolved one, else its default, as the Settings panel shows it. */
 export function settingsJson(ctx: TrialChromeContext): string {
   const resolved = resolveAutoConfig(ctx.configSchema, ctx.config, ctx.auto);
-  const config = withAutoReports(resolved, ctx.reported, ctx.auto);
+  const reported = withAutoReports(resolved, ctx.reported, ctx.auto);
+  const config = withAutoDefaults(ctx.configSchema, reported, ctx.auto);
   return JSON.stringify(settingsConfig({ ...ctx, config }), settingsReplacer, 2);
 }
 

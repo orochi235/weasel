@@ -24,4 +24,13 @@ describe('settingsJson', () => {
     } as unknown as TrialChromeContext;
     expect(JSON.parse(settingsJson(ctx))).toEqual({ bins: 42, gap: 7 });
   });
+
+  it('copies an auto path nothing has resolved or reported at the default the Settings panel shows', () => {
+    const ctx = {
+      configSchema: resolveConfigSchema(f.schema({ size: f.number(12).auto() }), []),
+      config: { size: AUTO },
+      auto: new Set(['size']),
+    } as unknown as TrialChromeContext;
+    expect(JSON.parse(settingsJson(ctx))).toEqual({ size: 12 });
+  });
 });
