@@ -52,7 +52,8 @@ function ScaleSection({
     }
   }, [draft, derived, lookup, name]);
   const own = Object.hasOwn(draft.scales ?? {}, name);
-  const widest = Math.max(1, maxOf(table.columns.flatMap((c) => Object.values(c.values).flatMap((v) => pxOf(v) ?? []))));
+  // A bar draws a length's magnitude: a negative step (tracking, an offset) is as long as its positive twin.
+  const widest = Math.max(1, maxOf(table.columns.flatMap((c) => Object.values(c.values).flatMap((v) => Math.abs(pxOf(v) ?? 0)))));
   return (
     <section className={styles.ramp} aria-label={`${name} scale`}>
       <header className={styles.rampHeader}>
@@ -108,7 +109,7 @@ function ScaleSection({
                     return (
                       <td key={c.label} className={styles.ladderCell}>
                         <span className={styles.num}>{value}</span>
-                        {px !== undefined && <span className={styles.ladderBar} style={{ width: `${(px / widest) * 100}%` }} />}
+                        {px !== undefined && <span className={styles.ladderBar} style={{ width: `${(Math.abs(px) / widest) * 100}%` }} />}
                       </td>
                     );
                   })}

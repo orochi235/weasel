@@ -60,6 +60,17 @@ describe('<ScalesLayer>', () => {
     expect(bars('md')).toEqual([]);
   });
 
+  it('draws a negative length as long as its magnitude', () => {
+    const tracked: ThemeDefinition = { name: 'tracked', scales: { tracking: { steps: ['xs', 'sm'], base: -1, step: -1 } } };
+    const lookup = lookupOf(tracked);
+    render(<ScalesLayer draft={tracked} derived={deriveDraft(tracked, lookup, {})} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
+    const scale = screen.getByRole('region', { name: 'tracking scale' });
+    const bars = (step: string) =>
+      [...within(scale).getByText(`tracking-${step}`).closest('tr')!.querySelectorAll<HTMLElement>('[class*="ladderBar"]')].map((b) => b.style.width);
+    expect(bars('xs')).toEqual(['50%']);
+    expect(bars('sm')).toEqual(['100%']);
+  });
+
   it("lists a scale's issues in its section", () => {
     const moded: ThemeDefinition = {
       name: 'moded',
