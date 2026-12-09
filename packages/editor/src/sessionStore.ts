@@ -103,23 +103,33 @@ function hold(slot: SessionSlot, value: unknown): void {
   if (!localCaches.has(slot.records)) recordsHeld.set(slot.records, held);
 }
 
+/** Let go of `value`, held for `slot`, unless something else is held there since. */
+function release(slot: SessionSlot, value: unknown): void {
+  const { held, at } = heldOf(slot);
+  if (held.has(at) && slot.records.sameStored(held.get(at), value)) held.delete(at);
+}
+
 const keptAside = (aside: SessionSlot, value: unknown): boolean =>
   !aside.records.pending(aside.name) && aside.records.sameStored(aside.records.get(aside.name), value);
 
 function keepUnreadable(slot: SessionSlot, value: unknown, err: unknown): void {
   const aside = asideOf(slot, value);
-  if (keptAside(aside, value)) return;
+  if (keptAside(aside, value)) return release(slot, value);
   hold(slot, value);
   if (!aside.records.writable) {
     console.error(`weasel: the entry under "${keyOf(slot)}" could not be read, and could not be kept aside`, err);
     return;
   }
-  if (aside.records.sameStored(aside.records.get(aside.name), value)) return;
-  aside.records.set(aside.name, value);
-  console.error(
-    `weasel: the entry under "${keyOf(slot)}" could not be read; it is being kept under "${keyOf(aside)}", and nothing is saved over it until it is`,
-    err,
-  );
+  if (!aside.records.sameStored(aside.records.get(aside.name), value)) {
+    aside.records.set(aside.name, value);
+    console.error(
+      `weasel: the entry under "${keyOf(slot)}" could not be read; it is being kept under "${keyOf(aside)}", and nothing is saved over it until it is`,
+      err,
+    );
+  }
+  void aside.records.flush().then(() => {
+    if (keptAside(aside, value)) release(slot, value);
+  });
 }
 
 /** Whether `doc` may be written: true unless it holds an entry {@link readStored} could not read whose copy aside has
@@ -130,17 +140,17 @@ function secureUnreadable(doc: SessionSlot): Promise<boolean> | true {
   if (!held.has(at)) return true;
   const value = held.get(at);
   const aside = asideOf(doc, value);
-  const release = (): true => {
-    if (held.get(at) === value) held.delete(at);
+  const done = (): true => {
+    release(doc, value);
     return true;
   };
   // Written over by someone else since: there is nothing left here to keep.
-  if (!doc.records.sameStored(doc.records.has(doc.name) ? doc.records.get(doc.name) : undefined, value)) return release();
-  if (keptAside(aside, value)) return release();
+  if (!doc.records.sameStored(doc.records.has(doc.name) ? doc.records.get(doc.name) : undefined, value)) return done();
+  if (keptAside(aside, value)) return done();
   return (async () => {
     if (aside.records.writable && !aside.records.sameStored(aside.records.get(aside.name), value)) aside.records.set(aside.name, value);
     if (aside.records.pending(aside.name)) await aside.records.flush();
-    if (aside.records.writable && keptAside(aside, value)) return release();
+    if (aside.records.writable && keptAside(aside, value)) return done();
     console.error(`weasel: the unreadable entry under "${keyOf(doc)}" could not be kept under "${keyOf(aside)}"; it is not saved over`);
     return false;
   })();
