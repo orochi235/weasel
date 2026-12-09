@@ -112,7 +112,11 @@ export function useHeldPick<S extends { collection: Walkable }>(context: Context
   const lastKey = useRef('');
   useEffect(() => {
     const el = trigger.current;
-    const note = (e: KeyboardEvent): void => { lastKey.current = e.key; };
+    // Forgotten once the event is handled, so a later change from elsewhere, as autofill makes, is not read as a step.
+    const note = (e: KeyboardEvent): void => {
+      lastKey.current = e.key;
+      queueMicrotask(() => { lastKey.current = ''; });
+    };
     // Capturing, so the key is noted before React Aria changes the value from it.
     el?.addEventListener('keydown', note, true);
     return () => el?.removeEventListener('keydown', note, true);
