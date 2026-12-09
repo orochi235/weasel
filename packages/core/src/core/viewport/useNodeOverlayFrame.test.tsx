@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { createScene } from '../scene';
 import { asNodeId, type NodeId, type RectPose } from '../scene/types';
+import { unionOfChildren } from '../scene/kitRegistry';
 import type { View } from './view';
 import { useNodeOverlayFrame, type NodeOverlayFrame } from './useNodeOverlayFrame';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
@@ -147,6 +148,16 @@ describe('useNodeOverlayFrame', () => {
     const frame = frameFor(scene, 'a');
     expect(frame!.box).toEqual({ x: 110, y: 220, width: 30, height: 40 });
     near(frame!.toScreen({ x: 110, y: 220 }), 110, 220);
+  });
+
+  it('passes over a container that derives its pose from its children', () => {
+    const scene = createScene<Data, Layer>({ systemLayers: [{ id: 'main' }] });
+    const g = scene.add({
+      kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: { label: 'g' },
+      dependsOn: 'children', derivePose: unionOfChildren,
+    });
+    const a = scene.add({ kind: 'mark', parent: g, layer: 'main', pose: { x: 50, y: 60, width: 10, height: 10 }, data: { label: 'a' } });
+    expect(frameFor(scene, a)!.box).toEqual({ x: 50, y: 60, width: 10, height: 10 });
   });
 
   it('keeps the last invertible mapping when a live view collapses an axis', () => {

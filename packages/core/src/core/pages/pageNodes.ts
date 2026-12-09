@@ -41,19 +41,34 @@ export interface PagesDoc {
 }
 
 /** What is wrong with `value` as a {@link PagesDoc}, as a phrase after its name ("has no list of pages"), or
- *  `null` when it is one: a list of pages, each with a string id and a finite size, and a layout `layoutPages`
- *  can read. A saved `core:pages` value is checked with it before it is read. */
+ *  `null` when it is one: a list of pages as {@link pagesFault} reads it, and a layout `layoutPages` can read. A
+ *  saved `core:pages` value is checked with it before it is read. */
 export function pagesDocFault(value: unknown): string | null {
   if (!isPlainObject(value)) return 'is not an object';
   const { pages, layout } = value;
   if (!Array.isArray(pages)) return 'has no list of pages';
-  for (const [i, p] of (pages as unknown[]).entries()) {
+  const fault = pagesFault(pages as unknown[]);
+  if (fault !== null) return fault;
+  const layoutFault = layout === undefined ? null : pageLayoutFault(layout);
+  return layoutFault === null ? null : `has a layout that ${layoutFault}`;
+}
+
+/** What is wrong with `pages` as a page list, as a phrase after its name, or `null`: each page an object with a
+ *  string id, a finite size of no less than 0, a string name or none, and an object meta or none, and no id twice. */
+function pagesFault(pages: readonly unknown[]): string | null {
+  const seen = new Set<string>();
+  for (const [i, p] of pages.entries()) {
     if (!isPlainObject(p)) return `has page ${i} that is not an object`;
     if (typeof p.id !== 'string') return `has page ${i} without a string id`;
     if (![p.width, p.height].every((n) => isFiniteNumber(n) && n >= 0)) return `has page "${p.id}" without a finite size`;
+    if (p.name !== undefined && typeof p.name !== 'string') return `has page "${p.id}" with a name that is not a string`;
+    if (p.meta !== undefined && (typeof p.meta !== 'object' || p.meta === null)) {
+      return `has page "${p.id}" with a meta that is not an object`;
+    }
+    if (seen.has(p.id)) return `has page id "${p.id}" twice`;
+    seen.add(p.id);
   }
-  const fault = layout === undefined ? null : pageLayoutFault(layout);
-  return fault === null ? null : `has a layout that ${fault}`;
+  return null;
 }
 
 /** What finding a node's page reads of a scene. A `Scene` satisfies it. */
@@ -179,13 +194,11 @@ export function pageInfo(page: Page, node: NodeId | string = page.id): PageInfo 
   };
 }
 
-/** Throw when two of `pages` share an id: a page id names one page, and the edits key pages by it. */
-export function requireDistinctPageIds(pages: readonly Page[], caller: string): void {
-  const seen = new Set<string>();
-  for (const { id } of pages) {
-    if (seen.has(id)) throw new Error(`${caller}: page id "${id}" appears twice`);
-    seen.add(id);
-  }
+/** Throw, naming `caller`, when `pages` is no page list {@link pagesFault} accepts: a size that is not finite
+ *  would put NaN into every later page's place, and the edits key pages by their ids. */
+export function requireValidPages(pages: readonly Page[], caller: string): void {
+  const fault = pagesFault(pages);
+  if (fault !== null) throw new Error(`${caller}: the page list ${fault}`);
 }
 
 /** Options for {@link createPageRun}. */
@@ -199,8 +212,8 @@ export type CreatePageRunOptions<TLayer extends string> = PageLayoutOptions & {
 /**
  * Make the scene paged: add the page run, a root group laid out by
  * `pageRunLayout`, and a group under it for each of `pages`, whose id is the
- * page's unless a node already holds it (`pageNodeOf`). One undo entry. Returns the run's id. Throws when two
- * of `pages` share an id. The run and its pages hold
+ * page's unless a node already holds it (`pageNodeOf`). One undo entry. Returns the run's id. Throws on a page
+ * list `setPages` refuses. The run and its pages hold
  * `data: undefined` whatever the scene's `TData`: a reader of every node's
  * `data` meets them too. Neither is pickable, and each page clips what is on
  * it to its rect (`pageClip`). Throws on a scene that already has a page run:
@@ -211,7 +224,7 @@ export function createPageRun<TData, TLayer extends string, TPose>(
   pages: readonly Page[],
   options: CreatePageRunOptions<TLayer> = {},
 ): NodeId {
-  requireDistinctPageIds(pages, 'createPageRun');
+  requireValidPages(pages, 'createPageRun');
   if (pageRunOf(scene) !== null) throw new Error('createPageRun: the scene already has a page run; change its pages with setPages');
   const { pasteboard, layer = scene.layers[0]!.id, ...layout } = options;
   const s = asAny(scene);

@@ -91,7 +91,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
     }
   };
 
-  // Each tiled layer may hold an equal part of the canvas's bytes, so together they hold no more.
+  // Each tiled layer may hold an equal part of the canvas's bytes, past which it keeps only floor and on-screen tiles.
   const maxBytes = () => share.bytes / Math.max(1, layers.size);
 
   const pyramidFor = (id: string, opts: TileOptions): LayerTiles => {

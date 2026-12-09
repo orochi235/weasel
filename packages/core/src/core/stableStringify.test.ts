@@ -19,6 +19,7 @@ describe('stableStringify', () => {
 
   it('tells an undefined, a function or a symbol in an array from null', () => {
     expect(stableStringify([undefined])).not.toBe(stableStringify([null]));
+    expect(stableStringify(new Array(1))).toBe(stableStringify([undefined]));
     expect(stableStringify([() => 1, Symbol('s'), undefined])).toBe('[{"$type":"undefined"},{"$type":"undefined"},{"$type":"undefined"}]');
   });
 

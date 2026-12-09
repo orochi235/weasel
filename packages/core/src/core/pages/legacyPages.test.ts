@@ -74,6 +74,9 @@ describe('adoptLegacyPages', () => {
       [{}, /has no list of pages/],
       [{ pages: 'x' }, /has no list of pages/],
       [{ pages: [{ id: 'a', width: 1 }] }, /page "a" without a finite size/],
+      [{ pages: [{ id: 'a', width: 1, height: 1, name: 7 }] }, /page "a" with a name that is not a string/],
+      [{ pages: [{ id: 'a', width: 1, height: 1, meta: 'x' }] }, /page "a" with a meta that is not an object/],
+      [{ pages: [{ id: 'a', width: 1, height: 1 }, { id: 'a', width: 1, height: 1 }] }, /core:pages value has page id "a" twice/],
       [{ pages: [], layout: { align: 'middle' } }, /has a layout that has an `align`/],
       [{ pages: [], layout: { gap: '40' } }, /has a layout that has a `gap`/],
     ] as const) {
