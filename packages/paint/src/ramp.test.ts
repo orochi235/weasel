@@ -70,6 +70,7 @@ describe('colorRampCss', () => {
 
   it('fills with a lone color, and has no form for none', () => {
     expect(colorRampCss({ colors: ['red'] })).toBe('linear-gradient(in oklch to right, red, red)');
+    expect(colorRampCss({ colors: ['red'], space: 'hsl', hue: 'longer' })).toBe('linear-gradient(in hsl to right, red, red)');
     expect(colorRampCss({ colors: [] })).toBeUndefined();
   });
 });

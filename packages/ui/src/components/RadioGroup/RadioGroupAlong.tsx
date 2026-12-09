@@ -9,6 +9,7 @@ import { createRunSlots, RUN_HOST, slotClass, slotOf, useRunSlotHost, type RunSl
 import { useRunGap } from '../Along/useItemLengths';
 import { RunBand, RunEnds } from '../Along/useRunRow';
 import { FieldFoot } from '../Field/fieldSlots';
+import { shows } from '../Field/fieldSemantics';
 import type { HoldProps } from '../Disabled';
 import type { RacHoldProps } from '../Disabled/racHold';
 import type { FieldStateProps } from '../Field/fieldSlots';
@@ -19,8 +20,11 @@ import s from './RadioGroup.module.css';
 /** The channel a radio group laid along a run hands its radios their places on. */
 export const RadioSlotsContext = createContext<RunSlots | null>(null);
 
-/** The group label's key on the run: one no radio's value can be. */
-const LEAD = '\u0000lead';
+/** The group label's key on the run. A radio's is {@link radioSlotKey}'s, so no value can take the label's place. */
+const LEAD = 'lead';
+
+/** A radio's key on the run, for the value it stands for. */
+export const radioSlotKey = (value: string): string => `radio:${value}`;
 
 /** Props for {@link RadioGroupAlong}: a radio group's, with the shape it lies along settled. */
 export type RadioGroupAlongProps = Omit<RadioGroupProps, keyof HoldProps | keyof FieldStateProps> & RacHoldProps & RacFieldProps & { shape: TrackShape; align: RunAlign };
@@ -44,7 +48,7 @@ export function RadioGroupAlong({ label, description, errorMessage, children, cl
       <RACRadioGroup {...rest} className={[s.group, s.alongGroup, className].filter(Boolean).join(' ')}>
         <RadioSlotsContext.Provider value={slots}>
           <RunScope fresh>
-            {label !== undefined && <Label {...leadAt} className={slotClass(lead, `${s.legend} ${s.lead}`)}>{label}</Label>}
+            {shows(label) && <Label {...leadAt} className={slotClass(lead, `${s.legend} ${s.lead}`)}>{label}</Label>}
             {children}
           </RunScope>
         </RadioSlotsContext.Provider>

@@ -47,9 +47,21 @@
   text-align: center;
 }
 
-/* Hugs its cells rather than stretching across the column, so each heading sits over the cell below it. */
-.grid {
+/* Hugs its grid rather than stretching across the column, so each heading sits over the cell below it, and scrolls a
+ * grid wider than the column. */
+.gridScroll {
   align-self: start;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.gridScroll:focus-visible {
+  outline: 2px solid var(--wzl-focus-ring);
+  outline-offset: 2px;
+}
+
+.grid {
   border-collapse: separate;
   border-spacing: var(--wzl-space-4);
 }

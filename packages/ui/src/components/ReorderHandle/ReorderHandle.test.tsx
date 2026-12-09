@@ -40,3 +40,31 @@ it('keeps focus on the handle when the move re-renders it', () => {
   rerender(<Host n={1} />);
   expect(document.activeElement).toBe(handle);
 });
+
+function EditingHost({ n }: { n: number }) {
+  return (
+    <>
+      <ReorderHandle label={`Row ${n}`} onNudge={() => { screen.getByLabelText<HTMLInputElement>('Editor').focus(); return true; }} />
+      <input aria-label="Editor" />
+    </>
+  );
+}
+
+it('leaves focus on an input the owner focused in its nudge, through the render that follows', () => {
+  const { rerender } = render(<EditingHost n={0} />);
+  const handle = screen.getByRole('button');
+  handle.focus();
+  fireEvent.keyDown(handle, { key: 'ArrowDown', altKey: true });
+  rerender(<EditingHost n={1} />);
+  expect(document.activeElement).toBe(screen.getByLabelText('Editor'));
+});
+
+it('hands onClick a press from the keyboard and not one from a pointer, which reaches its owner through the drag', () => {
+  const onClick = vi.fn();
+  render(<ReorderHandle label="Row" onClick={onClick} />);
+  const handle = screen.getByRole('button');
+  fireEvent.click(handle, { detail: 1 });
+  expect(onClick).not.toHaveBeenCalled();
+  fireEvent.click(handle, { detail: 0 });
+  expect(onClick).toHaveBeenCalledTimes(1);
+});

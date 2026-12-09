@@ -14,9 +14,10 @@
   color: var(--wzl-fg-muted);
 }
 
-/* A hung sign leaves the box to the number: `data-hang` hangs a percent sign, `data-hang='unit'` an attached unit too. */
-.quantity[data-hang] [data-part='percentSign'],
-.quantity[data-hang='unit'] [data-part='unit'] {
+/* A hung sign leaves the box to the number: `data-hang` hangs a percent sign, `data-hang='unit'` an attached unit too.
+ * Only the sign ending the last value hangs; an earlier member's would land on the same spot. */
+.quantity[data-hang] data:last-of-type > [data-part='percentSign']:last-child,
+.quantity[data-hang='unit'] data:last-of-type > [data-part='unit']:last-child {
   position: absolute;
   inset-inline-start: 100%;
 }

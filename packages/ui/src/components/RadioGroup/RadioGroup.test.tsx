@@ -83,6 +83,19 @@ describe('RadioGroup', () => {
     expect(onChange).toHaveBeenCalledWith('r');
   });
 
+  it('takes a Disabled scope around one choice inside a read-only group', () => {
+    render(
+      <RadioGroup label="Color" readOnly defaultValue="r">
+        <Radio value="r">Red</Radio>
+        <Disabled reason="Out of stock"><Radio value="g">Green</Radio></Disabled>
+      </RadioGroup>,
+    );
+    const green = screen.getByRole('radio', { name: 'Green' }) as HTMLInputElement;
+    expect(green.disabled).toBe(true);
+    expect(green).toHaveAccessibleDescription('Out of stock');
+    expect((screen.getByRole('radio', { name: 'Red' }) as HTMLInputElement).disabled).toBe(false);
+  });
+
   it('takes a Disabled scope around the group, through the group', () => {
     const onChange = vi.fn();
     const { rerender } = render(<Disabled><Sample onChange={onChange} /></Disabled>);

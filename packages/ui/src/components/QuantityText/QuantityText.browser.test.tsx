@@ -62,3 +62,11 @@ it('draws a stacked fraction in its container\'s face with proportional digits, 
   const [top, bottom] = Array.from(math.querySelector('mfrac')!.children).map((el) => el.getBoundingClientRect());
   expect(bottom!.top - top!.bottom).toBeGreaterThan(1);
 });
+
+it('hangs only the sign that ends a hung vector, leaving each earlier one beside its number', () => {
+  const positions = (root: Element, type: string) => [...root.querySelectorAll(`[data-part="${type}"]`)].map((el) => getComputedStyle(el).position);
+  const percents = render(<QuantityText vector={[tag(0.25, percent()), tag(0.5, percent())]} hang />).container.firstElementChild!;
+  expect(positions(percents, 'percentSign')).toEqual(['static', 'absolute']);
+  const mixed = render(<QuantityText vector={[tag(90, unit('deg')), tag(2, unit('ft'))]} hang />).container.firstElementChild!;
+  expect(positions(mixed, 'unit')).toEqual(['static', 'static']);
+});
