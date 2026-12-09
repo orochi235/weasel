@@ -96,6 +96,7 @@ export function attachInput(
     pinch.end();
     pointer.cancelHeld();
     keys.releaseAll();
+    hover.blurred();
     src.context().keymaps?.closeAll();
   };
 
