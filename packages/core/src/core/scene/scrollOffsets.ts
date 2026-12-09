@@ -125,8 +125,13 @@ export function scrolledFrames<TPose>(
 export function viewPoseAdapter<TPose, A extends PoseAdapter<TPose>>(scene: ScrollSource<TPose>, adapter: A): A {
   const childFrame = scrolledFrames(scene);
   if (childFrame === undefined) return adapter;
-  // Over the adapter rather than a spread of it, which would drop the methods a class instance holds on its prototype.
-  const view = Object.create(adapter) as A;
-  Object.defineProperty(view, 'childFrame', { value: childFrame, enumerable: true });
-  return view;
+  // A spread alone drops the methods a class instance holds on its prototype, so the adapter's own are bound in.
+  const { definesFrame } = adapter;
+  return {
+    ...adapter,
+    getPose: (id: string) => adapter.getPose(id),
+    getParent: (id: string) => adapter.getParent(id),
+    ...(definesFrame === undefined ? {} : { definesFrame: (id: string) => definesFrame.call(adapter, id) }),
+    childFrame,
+  };
 }
