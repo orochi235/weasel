@@ -1,4 +1,4 @@
-import { localStorageAdapter, openRecordsSync, sameStored, type OwnedRecordCache, type RecordCache } from '@weasel-js/storage';
+import { localStorageAdapter, openRecordsSync, type OwnedRecordCache, type RecordCache } from '@weasel-js/storage';
 
 /** One stored entry: its key and the value it holds. A value JSON reads back as itself, so that every storage
  *  adapter keeps it exactly; core's `encodeSnapshot` makes one of a snapshot holding typed arrays. */
@@ -97,7 +97,7 @@ function hold(slot: SessionSlot, value: unknown): void {
 }
 
 const keptAside = (aside: SessionSlot, value: unknown): boolean =>
-  !aside.records.pending(aside.name) && sameStored(aside.records.get(aside.name), value);
+  !aside.records.pending(aside.name) && aside.records.sameStored(aside.records.get(aside.name), value);
 
 function keepUnreadable(slot: SessionSlot, value: unknown, err: unknown): void {
   const aside = asideOf(slot);
@@ -107,7 +107,7 @@ function keepUnreadable(slot: SessionSlot, value: unknown, err: unknown): void {
     console.error(`weasel: the entry under "${keyOf(slot)}" could not be read, and could not be kept aside`, err);
     return;
   }
-  if (sameStored(aside.records.get(aside.name), value)) return;
+  if (aside.records.sameStored(aside.records.get(aside.name), value)) return;
   aside.records.set(aside.name, value);
   console.error(
     `weasel: the entry under "${keyOf(slot)}" could not be read; it is being kept under "${keyOf(aside)}", and nothing is saved over it until it is`,
@@ -128,10 +128,10 @@ function secureUnreadable(doc: SessionSlot): Promise<boolean> | true {
     return true;
   };
   // Written over by someone else since: there is nothing left here to keep.
-  if (!sameStored(doc.records.has(doc.name) ? doc.records.get(doc.name) : undefined, value)) return release();
+  if (!doc.records.sameStored(doc.records.has(doc.name) ? doc.records.get(doc.name) : undefined, value)) return release();
   if (keptAside(aside, value)) return release();
   return (async () => {
-    if (aside.records.writable && !sameStored(aside.records.get(aside.name), value)) aside.records.set(aside.name, value);
+    if (aside.records.writable && !aside.records.sameStored(aside.records.get(aside.name), value)) aside.records.set(aside.name, value);
     if (aside.records.pending(aside.name)) await aside.records.flush();
     if (aside.records.writable && keptAside(aside, value)) return release();
     console.error(`weasel: the unreadable entry under "${keyOf(doc)}" could not be kept under "${keyOf(aside)}"; it is not saved over`);

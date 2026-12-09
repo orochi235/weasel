@@ -121,3 +121,16 @@ describe('an unreadable document', () => {
     expect(localStorage.getItem('k')).toBe('3');
   });
 });
+
+describe('keeping an unreadable entry aside', () => {
+  it('compares with the equality of the store it is kept in, not JSON', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const original = { metadata: new Map([['font', 'A']]) };
+    const data = new Map<string, unknown>([['doc', original], ['doc:unreadable', { metadata: new Map([['font', 'B']]) }]]);
+    const records = createRecordCache({ storage: store(data, new Set()), prefix: '', initial: data, retryMs: false });
+    readStored('doc', read, () => 0, records);
+    expect(await writeSession(['doc', 1], [], records)).toBe(true);
+    expect([...data.values()]).toContainEqual(original);
+    await records.close();
+  });
+});

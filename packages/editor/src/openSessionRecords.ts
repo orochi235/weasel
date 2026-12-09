@@ -1,4 +1,4 @@
-import { localStorageAdapter, openRecords, sameStored, type OwnedRecordCache, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
+import { localStorageAdapter, openRecords, type OwnedRecordCache, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
 import { writeSession } from './sessionStore';
 import { savedAtOf } from './useSessionPersistence';
 
@@ -62,7 +62,7 @@ async function moveFromFallback(records: RecordCache, options: OpenSessionOption
     const kept = records.get(primaryKey);
     if (!fallbackIsNewer(kept, primary[1])) {
       const setAsideKey = options.setAsideKey ?? `${primaryKey}:set-aside`;
-      if (savedAtOf(primary[1]) === undefined && !sameStored(kept, primary[1]) && !(await setAside(records, setAsideKey, primary[1]))) return;
+      if (savedAtOf(primary[1]) === undefined && !records.sameStored(kept, primary[1]) && !(await setAside(records, setAsideKey, primary[1]))) return;
       return clearFallback(fallback, found);
     }
   }
@@ -97,7 +97,7 @@ async function clearFallback(fallback: StorageAdapter, found: readonly [string, 
 async function setAside(records: RecordCache, base: string, scene: unknown): Promise<boolean> {
   let key = base;
   for (let n = 2; records.has(key); n++) {
-    if (sameStored(records.get(key), scene)) return true;
+    if (records.sameStored(records.get(key), scene)) return true;
     key = `${base}:${n}`;
   }
   records.set(key, scene);

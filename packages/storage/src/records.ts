@@ -41,6 +41,9 @@ export interface RecordCache {
   /** `undefined` is no value a record can hold: setting it deletes. */
   set(name: string, value: unknown): void;
   delete(name: string): void;
+  /** Whether `a` and `b` are the same as storage keeps them: the adapter's own `sameStored`, else `cloneEqualNow`'s
+   *  structured-clone equality. Compare a stored value with this, not with JSON. */
+  sameStored(a: unknown, b: unknown): boolean;
   subscribe(listener: (changes: RecordChange[]) => void): () => void;
   /** Send queued writes now. Resolves true when every queued write landed or
    *  none was queued; false when a write threw (it stays queued), writing
@@ -148,6 +151,7 @@ function buildCache(
     settled: (name) => remote.settled(name),
   });
 
+  const sameNow = storage.sameStored?.bind(storage) ?? cloneEqualNow;
   const remote = createRemote({
     prefix,
     values,
@@ -156,7 +160,7 @@ function buildCache(
     live: () => !closed && !stopped,
     read: (key) => storage.get(key),
     same: storage.sameStored?.bind(storage) ?? cloneEqual,
-    sameNow: storage.sameStored?.bind(storage) ?? cloneEqualNow,
+    sameNow,
     retryMs,
     retryMaxMs,
     applied: changed.emit,
@@ -195,6 +199,7 @@ function buildCache(
     entries: (namePrefix = '') => [...values].filter(([name]) => name.startsWith(namePrefix)),
     set: local.set,
     delete: local.remove,
+    sameStored: sameNow,
     subscribe: changed.subscribe,
     flush,
     pending: (name) => queue.owns(name),
