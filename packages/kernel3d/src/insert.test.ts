@@ -42,6 +42,15 @@ describe('createInsert3dDep', () => {
     expect(seen).toEqual(footprintOf(TOP, up));
   });
 
+  it('lays its footprint on the ground of the world\'s current up, after a host turns it', () => {
+    const world: { viewport: () => Viewport3d; up: Vec3 } = { viewport: () => TOP, up: { x: 0, y: 1, z: 0 } };
+    let seen: Footprint | null = null;
+    const dep = createInsert3dDep({ world, mint: (f) => ((seen = f), 'n' as NodeId) });
+    world.up = { x: 0, y: 0, z: 1 };
+    dep.commit(DRAG, { kind: 'rect' } as never);
+    expect(seen).toEqual(footprintOf(TOP, world.up));
+  });
+
   it('lays a footprint on the plane at right angles to `up`, across the two axes it is not', () => {
     const f = footprintOf(TOP, { x: 0, y: 0, z: 1 })!;
     expect(f.center.x).toBeCloseTo(0, 6);

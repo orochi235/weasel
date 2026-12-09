@@ -216,8 +216,6 @@ export function createSnap3dDep<TData, TLayer extends string>(
 export function createPoseDescriptor<TData, TLayer extends string>(
   world: World3d<TData, TLayer>, viewId?: string | null,
 ): PoseDescriptor<Pose3, Node3d<TData, TLayer>> {
-  const up = world.up ?? DEFAULT_UP;
-  const upAxis = groundAxes(up).up;
   const specialized = new WeakMap<object, PoseDescriptor<Pose3, Node3d<TData, TLayer>>>();
 
   const castableViewport = createCastableViewportReader(world, viewId);
@@ -268,7 +266,9 @@ export function createPoseDescriptor<TData, TLayer extends string>(
         if (lead) return { ...pose, position: shiftedBy(pose.position, lead.from.position, lead.to.position) };
         const vp = castableViewport();
         const box = vp && boundsIn(vp, pose);
-        return vp && box ? draggedOnLevel(vp, box, pose, { x: dx, y: dy }, up, upAxis) : pose;
+        // Read per call, as the camera reads it: a host may turn the world's up between gestures.
+        const up = world.up ?? DEFAULT_UP;
+        return vp && box ? draggedOnLevel(vp, box, pose, { x: dx, y: dy }, up, groundAxes(up).up) : pose;
       },
 
       supportsRotation() {

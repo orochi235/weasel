@@ -145,15 +145,17 @@ function nodeMinter<TData, TLayer extends string>(
  * comes from the plane, not from the caller.
  */
 export function createInsert3dDep<TData = unknown, TLayer extends string = string>(opts: InsertOptions<TData, TLayer>): InsertDep {
-  const { viewport, up = DEFAULT_UP } = opts.world;
+  const { viewport } = opts.world;
   const minExtent = opts.minExtent ?? 0.25;
-  const { u, v } = groundAxes(up);
   const made = opts.node ? nodeMinter(opts.world?.scene, opts.node, opts.selection) : null;
   const mint = made ? made.mint : opts.mint!;
 
   const footprintOf = (
     bounds: Rect, ends: InsertEnds | undefined,
   ): Footprint | null => {
+    // Read per call, as the camera reads it: a host may turn the world's up between gestures.
+    const up = opts.world.up ?? DEFAULT_UP;
+    const { u, v } = groundAxes(up);
     const vp = viewport(opts.viewId);
     const { points: hits, center: given } = footprintPoints(bounds, ends, (p) => groundHit(vp, p, up));
     if (hits.length === 0) return null;
