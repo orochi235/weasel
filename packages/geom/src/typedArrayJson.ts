@@ -123,12 +123,18 @@ export function tagTypedArrays(value: unknown): unknown {
   return tagAt(value, '');
 }
 
-function tagAt(value: unknown, key: string): unknown {
+/** What `JSON.stringify` hands a replacer for `value` under `key`: its `toJSON`'s answer, called once, else itself. */
+function jsonOf(value: unknown, key: string): unknown {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function' && typeof value !== 'bigint')) return value;
+  const toJSON = (value as { toJSON?: unknown }).toJSON;
+  return typeof toJSON === 'function' ? toJSON.call(value, key) : value;
+}
+
+function tagAt(raw: unknown, key: string): unknown {
+  const value = jsonOf(raw, key);
   const tagged = tagTypedArray(value);
   if (tagged) return tagged;
   if (value === null || typeof value !== 'object') return value;
-  const toJSON = (value as { toJSON?: unknown }).toJSON;
-  if (typeof toJSON === 'function') return tagAt(toJSON.call(value, key), key);
   if (Array.isArray(value)) return within(value, tagAt);
   const copy = ownCopy(value, tagAt);
   return misreadAsWritten(value) ? { [RAW]: copy } : copy;
