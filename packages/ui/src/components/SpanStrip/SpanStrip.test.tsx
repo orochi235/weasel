@@ -138,6 +138,12 @@ describe('SpanStrip', () => {
     expect([fix.style.getPropertyValue('--span-from'), fix.style.getPropertyValue('--span-share')]).toEqual(['0.30000', '0.60000']);
   });
 
+  it('gives a fractional window its own values, unrounded', () => {
+    render(<SpanStrip spans={[{ id: 'a', label: 'a', ms: 0.3, start: 0.1 }]} window={{ from: 0.1, to: 0.4 }} at={0.25} aria-label="lane" />);
+    const meter = screen.getByRole('meter');
+    expect(['aria-valuemin', 'aria-valuenow', 'aria-valuemax'].map((a) => meter.getAttribute(a))).toEqual(['0.1', '0.25', '0.4']);
+  });
+
   it('draws on a window it is given, its value in that time', () => {
     render(<SpanStrip spans={[{ id: 'a', label: 'a', ms: 100, start: 1200 }]} window={{ from: 1000, to: 2000 }} at={1500} aria-label="lane" />);
     const meter = screen.getByRole('meter');
