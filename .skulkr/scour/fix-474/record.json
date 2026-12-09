@@ -1,0 +1,143 @@
+{
+ "run": 474,
+ "area": "animator.engine.handoff",
+ "commit": "d552e87f0f51e46d3212d4bf84a01e67c47c1a81",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:33:09.140Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d552e87f0f51e46d3212d4bf84a01e67c47c1a81",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/frame.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/frame.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/core.ts",
+      "packages/animator/src/engine/handoff/handoffs.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/core.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/handoff/run.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/handoff/run.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/animator/src/engine/handoff/motion.ts",
+      "packages/animator/src/engine/handoff/start.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1dc354da38 (guided)",
+     "sha": "1dc354da38"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 6de1f32f9c (guided)",
+     "sha": "6de1f32f9c"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 87acc49396 (guided)",
+     "sha": "87acc49396"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d8d1e38e23 (guided)",
+     "sha": "d8d1e38e23"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f9261dfcc9 (guided)",
+     "sha": "f9261dfcc9"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 20ff5cd124 (guided)",
+     "sha": "20ff5cd124"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour473-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 35,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2948,
+     "total": 2948
+    },
+    "gui": true,
+    "tip": "525f69e92ecdb136939b2bdd0367389aa52103f3"
+   },
+   "repairs": 0,
+   "costUsd": 4.0568058125,
+   "minutes": 24.7878,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 473,
+   "area": "animator.engine.codec"
+  },
+  {
+   "run": 474,
+   "area": "animator.engine.handoff"
+  }
+ ]
+}
