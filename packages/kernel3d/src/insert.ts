@@ -149,8 +149,8 @@ function nodeMinter<TData, TLayer extends string>(
 export function createInsert3dDep<TData = unknown, TLayer extends string = string>(opts: InsertOptions<TData, TLayer>): InsertDep {
   const minExtent = opts.minExtent ?? 0.25;
   // Each option is called as a method of the object it came on, so one that reads `this` keeps it.
-  const made = opts.node ? nodeMinter(opts.world?.scene, (f, e) => opts.node!(f, e), opts.selection) : null;
-  const mint: MintFn = made ? made.mint : (f, e, select) => opts.mint!(f, e, select);
+  const made = opts.node ? nodeMinter(opts.world?.scene, opts.node.bind(opts), opts.selection) : null;
+  const mint: MintFn = made ? made.mint : opts.mint!.bind(opts);
 
   const footprintOf = (
     bounds: Rect, ends: InsertEnds | undefined,
