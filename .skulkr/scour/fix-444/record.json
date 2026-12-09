@@ -1,0 +1,180 @@
+{
+ "run": 444,
+ "area": "core.core.scene.recording",
+ "commit": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:51:05.537Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/rigidFoldable.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/rigidFoldable.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/scene.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/scene.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sceneJournals.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sceneJournals.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/sessionHost.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/scenePoseAdapter.ts",
+      "packages/core/src/core/scene/sceneMutators.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e963b0c482 (guided)",
+     "sha": "e963b0c482"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e963b0c482 (guided)",
+     "sha": "e963b0c482"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed ba1cf995dd (guided)",
+     "sha": "ba1cf995dd"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 446e7e6f85 (guided)",
+     "sha": "446e7e6f85"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed ab9eae6136 (guided)",
+     "sha": "ab9eae6136"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 55a7833360 (guided)",
+     "sha": "55a7833360"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour444-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 36,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2942,
+     "total": 2942
+    },
+    "gui": true,
+    "tip": "463f543009a3b880034fcbc7dd03999d2ae21ccd"
+   },
+   "repairs": 0,
+   "costUsd": 3.808850311111111,
+   "minutes": 19.174183333333332,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 444,
+   "area": "core.core.scene.recording"
+  },
+  {
+   "run": 445,
+   "area": "core.core.scene.nodes"
+  },
+  {
+   "run": 446,
+   "area": "core.core.scene.poses"
+  },
+  {
+   "run": 447,
+   "area": "core.core.scene.history"
+  }
+ ],
+ "groupFiles": [
+  "packages/core/src/core/scene/rigidFoldable.ts",
+  "packages/core/src/core/scene/scene.ts",
+  "packages/core/src/core/scene/sceneJournals.ts",
+  "packages/core/src/core/scene/sessionHost.ts",
+  "packages/core/src/core/scene/scenePoseAdapter.ts",
+  "packages/core/src/core/scene/sceneMutators.ts",
+  "packages/core/src/core/scene/nestedHit.ts",
+  "packages/core/src/core/scene/nodeStore.ts",
+  "packages/core/src/core/scene/kitOps.ts",
+  "packages/core/src/core/scene/treeEdits.ts",
+  "packages/core/src/core/scene/plyStacks.ts",
+  "packages/core/src/core/scene/poseFeed.ts",
+  "packages/core/src/core/scene/reconcileSpecs.ts",
+  "packages/core/src/core/scene/historyFacade.ts",
+  "packages/core/src/core/scene/inheritedPaint.ts"
+ ]
+}
