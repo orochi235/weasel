@@ -27,13 +27,14 @@ export interface LiveAudioRunner {
   setPreviewSize(size: PreviewSize): void;
   /** Publishes a run with each tapped stage's preview drawn from its tap's current window. */
   frame(): void;
-  /** Call after the render that shows `run`: the bitmaps of earlier runs are closed. */
+  /** Call after the render that shows `run`: the bitmaps of earlier runs are closed. Call with undefined once no
+   *  render shows the runner, as when its consumer detaches. */
   drawn(run: EffectRun | undefined): void;
   /** A fresh graph holding the current plan, not playing: files start again from 0. */
   reset(): void;
   subscribe(listener: () => void): () => void;
-  /** Disposes the graph; the runner does nothing after but `drawn`, which closes the bitmaps of the run it
-   *  last published once a render no longer shows it. The engine is the caller's. */
+  /** Disposes the graph; the runner does nothing after but `drawn`, which closes the bitmaps a render may still
+   *  show once none does. The engine is the caller's. */
   dispose(): void;
 }
 

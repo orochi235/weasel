@@ -202,6 +202,18 @@ describe('useFollowAudioRunner', () => {
     expect(result.current).toEqual({ run: { stages: { file: { error: 'no source audio' } } }, playing: false });
   });
 
+  it('tells a runner it owns no render shows it once it detaches', () => {
+    const runner = {
+      state: { run: undefined, playing: false },
+      update: vi.fn(), setPreviews: vi.fn(), setPreviewSize: vi.fn(), frame: vi.fn(), drawn: vi.fn(),
+      subscribe: () => () => {},
+    } as never as LiveAudioRunner;
+    const { unmount } = renderHook(() => useFollowAudioRunner(runner, { pipeline: PIPELINE, previews: 'off' }));
+    expect(runner.drawn).not.toHaveBeenCalledWith(undefined);
+    unmount();
+    expect(vi.mocked(runner.drawn).mock.calls.at(-1)).toEqual([undefined]);
+  });
+
   it('hands the runner no sources once they go back to undefined', () => {
     const runner = {
       state: { run: undefined, playing: false },

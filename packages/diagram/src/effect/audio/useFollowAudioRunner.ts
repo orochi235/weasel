@@ -54,5 +54,6 @@ export function useFollowAudioRunner(runner: LiveAudioRunner | null, opts: Follo
   }, [playing, previews, loop]);
 
   useEffect(() => { runner?.drawn(live?.run); }, [runner, live?.run]);
+  useEffect(() => () => runner?.drawn(undefined), [runner]);
   return live ?? { run: planned, playing: false };
 }
