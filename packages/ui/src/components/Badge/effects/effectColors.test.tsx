@@ -44,12 +44,9 @@ describe('a Badge effect color', () => {
 
 describe('a sheen', () => {
   it('stays under its intensity across the face', () => {
-    const { container } = render(
-      <svg>
-        <Sheen.Component sampler={sampler} boxW={100} boxH={100} variant="solid" params={{ intensity: 0 }} phase={0} />
-      </svg>,
-    );
-    const opacities = [...container.querySelectorAll('stop')].map((stop) => Number(stop.getAttribute('stop-opacity')));
+    const svg = document.createElement('svg');
+    svg.innerHTML = markup(Sheen, { intensity: 0 });
+    const opacities = [...svg.querySelectorAll('stop')].map((stop) => Number(stop.getAttribute('stop-opacity')));
     expect(opacities).toEqual([0, 0, 0, 0]);
   });
 });
