@@ -17,7 +17,7 @@ export interface LiveQuantityProps extends ReadingOptions {
   unit?: Unit;
   /** BCP 47 locale. Default the number fields' locale. */
   locale?: string;
-  /** Hide it from screen readers, as {@link QuantityText}'s `mute` does. */
+  /** Draw no copy for a screen reader, as {@link QuantityText}'s `mute`. */
   mute?: boolean;
   className?: string;
 }
