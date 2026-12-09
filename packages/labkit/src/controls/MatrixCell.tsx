@@ -3,6 +3,7 @@ import { isBuiltinPref, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs'
 import { qty } from '@weasel-js/quantity';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { defaultDisplay, type PropertyControlProps } from '@weasel-js/ui/components/Properties';
+import { useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import {
   type CSSProperties,
@@ -82,14 +83,18 @@ export function MatrixCell({
       )
     : null;
   const label = hint ? `${name}, ${hint}` : name;
-  const readOnly = isReadoutCell(leaf);
+  // A `Disabled` or `ReadOnly` scope around the matrix holds its cells as it holds any kit control.
+  const access = useControlAccess({ disabled, readOnly: isReadoutCell(leaf) });
+  const readOnly = access.state === 'readOnly';
+  const off = access.state === 'disabled';
+  const writable = access.state === 'enabled';
 
   // Option/Alt-click hands a pinned cell back to the fallback, and does nothing
   // else on any cell — it must not also flip or open what it lands on.
   const unpinned = (e: MouseEvent): boolean => {
     if (!e.altKey) return false;
     e.preventDefault();
-    if (canUnpin && !readOnly) setConfig(path, AUTO);
+    if (canUnpin && writable) setConfig(path, AUTO);
     return true;
   };
 
@@ -109,9 +114,9 @@ export function MatrixCell({
         aria-label={label}
         aria-readonly={readOnly || undefined}
         className="lk-control-matrix__switch"
-        disabled={disabled}
+        disabled={off}
         onClick={(e) => {
-          if (!unpinned(e) && !readOnly) field.onChange(!on);
+          if (!unpinned(e) && writable) field.onChange(!on);
         }}
       >
         <span className="lk-control-matrix__track" aria-hidden="true">
@@ -124,9 +129,9 @@ export function MatrixCell({
     control = colorCell({
       value: field.value,
       // The native picker writes neither alpha nor nothing, so either of those, or no writing at all, opens the popover.
-      inPlace: !field.alpha && !clearable(leaf) && !readOnly,
+      inPlace: !field.alpha && !clearable(leaf) && writable,
       label,
-      disabled,
+      disabled: off,
       unpinned,
       onChange: field.onChange,
       onOpen,
@@ -141,7 +146,7 @@ export function MatrixCell({
         aria-describedby={valueId}
         aria-haspopup="dialog"
         className={valueClass}
-        disabled={disabled}
+        disabled={off}
         onClick={(e) => {
           if (!unpinned(e)) onOpen(e.currentTarget);
         }}

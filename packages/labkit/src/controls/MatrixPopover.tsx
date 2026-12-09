@@ -1,5 +1,6 @@
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import { Button } from '@weasel-js/ui/components/Button';
+import { useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { Popover } from '@weasel-js/ui/components/Popover';
 import { PropertyList } from '@weasel-js/ui/components/Properties';
 import type { ReactNode, RefObject } from 'react';
@@ -60,6 +61,9 @@ function MatrixDialog({
   inheritHint,
 }: Omit<MatrixPopoverProps, 'open' | 'triggerRef' | 'provide'> & { open: OpenCell }) {
   const disabled = !isRowEnabled(schema, open.path, config, over);
+  // Clear and Inherit write the cell, so a read-only cell, or a scope holding the matrix, refuses them too.
+  const locked =
+    useControlAccess({ disabled, readOnly: isReadoutCell(open.cell.leaf) }).state !== 'enabled';
   return (
     <RACDialog
       className="lk-control-matrix__editor"
@@ -81,7 +85,7 @@ function MatrixDialog({
           <Button
             size="sm"
             variant="ghost"
-            disabled={disabled || !configValueAt(config, open.cell.at) || auto.has(open.cell.at)}
+            disabled={locked || !configValueAt(config, open.cell.at) || auto.has(open.cell.at)}
             onClick={() => setConfig(open.cell.at, null)}
           >
             Clear
@@ -93,7 +97,7 @@ function MatrixDialog({
           <Button
             size="sm"
             variant="ghost"
-            disabled={disabled || isReadoutCell(open.cell.leaf) || auto.has(open.path)}
+            disabled={locked || auto.has(open.path)}
             tooltip={`Inherit ${inheritHint(open)}`}
             onClick={() => setConfig(open.path, AUTO)}
           >
