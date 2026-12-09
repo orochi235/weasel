@@ -113,6 +113,8 @@ test('rows past where the arc bends too tight share the last ring that fits, whi
   // Radius 134: ring k needs 134 - 24k above the 60 at which two swatches' inner corners meet.
   expect(spec.radius).toBe(134);
   expect(read.map((r) => r.ring)).toEqual([0, 1, 2, 3]);
+  // No recents to measure, so no radius for their ring.
+  expect(read[0]!.radius).toBeNaN();
   // The recent ring, then three of the palette's: the third holds its rows from the third on.
   const last = screen.getByRole('group', { name: 'Standard' }).querySelector('[data-ring="2"]')!;
   expect(last.hasAttribute('data-scrolls')).toBe(true);

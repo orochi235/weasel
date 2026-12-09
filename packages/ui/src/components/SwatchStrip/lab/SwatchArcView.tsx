@@ -12,7 +12,7 @@ function ringRows(rings: readonly RingReading[]): Readout[] {
   return rings.map((r) => ({
     id: `ring-${r.ring}`,
     label: `${r.ring} ${r.group}`,
-    value: `${String(r.swatches).padStart(3, ' ')}  r ${num(r.radius, 6, 1)} ±${num(r.radiusSpread, 4, 2)}  step ${num(r.spacing, 5, 1)} ±${num(r.spacingSpread, 4, 2)}`,
+    value: `${String(r.swatches).padStart(3, ' ')}  r ${num(r.radius, 6, 1)} spread ${num(r.radiusSpread, 4, 2)}  step ${num(r.spacing, 5, 1)} spread ${num(r.spacingSpread, 4, 2)}`,
     bad: r.radiusSpread > 1 || r.spacingSpread > 1,
   }));
 }
@@ -62,7 +62,7 @@ export function SwatchArcView({ config }: { config: SwatchArcConfig }): ReactEle
       </div>
       <div className={`${lab.stack} ${lab.side}`}>
         <Readouts title="Strip" rows={summary} />
-        <Readouts title="Rings: swatches, radius, step along" rows={ringRows(rings)} />
+        <Readouts title="Rings: swatches, radius, step along, each with its spread" rows={ringRows(rings)} />
       </div>
     </div>
   );
