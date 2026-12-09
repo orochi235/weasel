@@ -3614,6 +3614,9 @@ Calls the lanes made without a ruling:
   start runs go first, then the rest, then `end` runs. A group with both a `start` and an `end` member counts as
   `start`. Before, a grouped unmarked member could land ahead of a `start` entry, contradicting
   `ContributionBase.start`.
+- 2026-12-09 (ruled): `mergeContributions` refuses a contribution id holding `/`, which joins a contribution's id to
+  the label of a section inside it (`settings/<group>`) in the keys folds are stored under, so no contribution can
+  share a Settings group's fold.
 - 2026-11-20 (the fixer's call): a toolbar or header group is announced by its `group` name (`history`, `view`), and
   an ungrouped contribution's bar group carries no name. A label of its own on a group is not offered.
 ## Audit round fifty (2026-11-20): labkit's trial clock

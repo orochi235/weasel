@@ -15,6 +15,7 @@ import type { Instrument } from '../instrument/types';
 import { undoCapability } from '../instrument/undo';
 import type { TrialTool } from '../tools/types';
 import { REDO_SHORTCUT, UNDO_SHORTCUT } from '../undo/useUndoKeys';
+import { foldKeyFor } from './merge';
 import { settingsConfig, trialActions } from './trialActions';
 import type { TrialChromeContext, TrialContribution } from './types';
 
@@ -102,7 +103,7 @@ function groupFolds(
   collapsedSections: Readonly<Record<string, boolean>>,
   id: string,
 ): Record<string, boolean> {
-  const prefix = `${id}/`;
+  const prefix = foldKeyFor(id, '');
   const out: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(collapsedSections)) {
     if (key.startsWith(prefix)) setOwn(out, key.slice(prefix.length), value);
@@ -350,7 +351,7 @@ export function builtinContributions(
             {...settingsWrites(ctx)}
             renderers={renderers}
             collapsed={groupFolds(ctx.collapsedSections, 'settings')}
-            onCollapse={(label, next) => ctx.setSectionCollapsed(`settings/${label}`, next)}
+            onCollapse={(label, next) => ctx.setSectionCollapsed(foldKeyFor('settings', label), next)}
           />
         ),
       },
