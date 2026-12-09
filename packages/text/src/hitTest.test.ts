@@ -126,6 +126,10 @@ describe('caretIndexAt', () => {
     expect(caretIndexAt(0, 5, p)).toBe(0);
   });
 
+  it('returns the end of text ending in a line break for a click below the last line', () => {
+    expect(caretIndexAt(0, 999, textPose({ text: 'AB\n' }))).toBe(3);
+  });
+
   it('maps clicks on a forced line break', () => {
     const p = textPose({ text: 'AB\nAB' });
     expect(caretIndexAt(0, LINE + 5, p)).toBe(3);
