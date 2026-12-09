@@ -82,7 +82,11 @@ function fakePlaywright({ hold = false, hang = 0 } = {}) {
   const routes: ((route: FakeRoute) => unknown)[] = [];
   const sockets: ((url: URL) => boolean)[] = [];
   const contextOptions: unknown[] = [];
+  const closeListeners: (() => void)[] = [];
   const page = {
+    on: (event: string, listener: () => void) => {
+      if (event === 'close') closeListeners.push(listener);
+    },
     route: async (_pattern: string, handler: (route: FakeRoute) => unknown) => {
       routes.push(handler);
     },
@@ -151,6 +155,7 @@ function fakePlaywright({ hold = false, hang = 0 } = {}) {
     pagesClosed,
     routes,
     sockets,
+    closePage: () => closeListeners.forEach((l) => l()),
   };
 }
 
@@ -431,6 +436,24 @@ describe('launchCaptureBrowser', () => {
     expect(await decide(handler!, 'https://a.example/x')).toBe('fulfill');
     expect(await decide(handler!, 'https://a.example/out')).toBe('abort');
     expect(canceled).toEqual(['https://a.example/x', 'https://a.example/out']);
+    await browser.close();
+  });
+
+  it('ends an allowlisted fetch whose response never finishes once its page closes, and aborts its request', async () => {
+    const fake = fakePlaywright();
+    let signal: AbortSignal | undefined;
+    const fetchImpl = ((_input: string, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Promise<Response>((_, reject) => signal?.addEventListener('abort', () => reject(signal!.reason)));
+    }) as typeof fetch;
+    const browser = await launched(fake.load, fetchImpl);
+    await browser.capture('https://127.0.0.1:5173/__forge/capture.html', payload, ['https://img.example']);
+    const [handler] = fake.routes;
+    const decided = route(handler!, 'https://img.example/slow.png');
+    expect(signal?.aborted).toBe(false);
+    fake.closePage();
+    expect(signal?.aborted).toBe(true);
+    expect((await decided).decision).toBe('abort');
     await browser.close();
   });
 

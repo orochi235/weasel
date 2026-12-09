@@ -66,15 +66,16 @@ function fulfilledHeaders(headers: Headers): Record<string, string> {
  * A request to an allowlisted origin, fetched from Node so its certificate is checked even when the page's context
  * ignores certificate errors. Only GET and HEAD pass. A redirect goes back to the browser as it came, its cookies
  * included, once its target's origin passes `reach`: the browser follows it through the route again, so each URL is
- * requested once and the browser keeps its own redirect limit and credential rules.
+ * requested once and the browser keeps its own redirect limit and credential rules. `signal` ends the fetch once the
+ * page closes, so a response that never finishes does not outlive its capture.
  */
-async function passThrough(route: Route, reach: (origin: string) => boolean, fetchImpl: typeof fetch): Promise<void> {
+async function passThrough(route: Route, reach: (origin: string) => boolean, fetchImpl: typeof fetch, signal: AbortSignal): Promise<void> {
   const request = route.request();
   const method = request.method();
   if (method !== 'GET' && method !== 'HEAD') return route.abort();
   try {
     const url = request.url();
-    const response = await fetchImpl(url, { method, headers: request.headers(), redirect: 'manual' });
+    const response = await fetchImpl(url, { method, headers: request.headers(), redirect: 'manual', signal });
     const location = response.headers.get('location');
     if (response.status >= 300 && response.status < 400 && location !== null) {
       await response.body?.cancel().catch(() => {});
@@ -88,7 +89,8 @@ async function passThrough(route: Route, reach: (origin: string) => boolean, fet
       body: Buffer.from(await response.arrayBuffer()),
     });
   } catch {
-    await route.abort();
+    // The page may be closed already, and its route with it.
+    await route.abort().catch(() => {});
   }
 }
 
@@ -101,11 +103,13 @@ async function guard(page: Page, url: string, allow: readonly string[], hmr: str
   const own = new URL(url);
   const secure = own.protocol === 'https:';
   const reach = new Set([...allow, own.origin]);
+  const closed = new AbortController();
+  page.on('close', () => closed.abort());
   await page.route('**/*', (route) => {
     const origin = new URL(route.request().url()).origin;
     if (origin === own.origin) return route.continue();
     if (!reach.has(origin)) return route.abort();
-    return passThrough(route, (o) => reach.has(o), fetchImpl);
+    return passThrough(route, (o) => reach.has(o), fetchImpl, closed.signal);
   });
   // Only vite's own client socket connects: closing it would have the client reload the page mid-capture.
   const sockets = new Set([`${secure ? 'wss:' : 'ws:'}//${own.host}`, ...(hmr ? [hmr] : [])]);
