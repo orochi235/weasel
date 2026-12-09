@@ -56,8 +56,11 @@ export interface SwatchStripProps extends HoldProps {
 export function describeColor(color: string): string {
   const c = normalizeRecentColor(color) ?? color;
   if (!c.startsWith('#') || c.length !== 9) return c;
-  const alpha = Math.round(hexAlpha(c) * 100);
-  return alpha === 100 ? c.slice(0, 7) : `${c.slice(0, 7)}, ${alpha}% opacity`;
+  const alpha = hexAlpha(c);
+  if (alpha === 1) return c.slice(0, 7);
+  // Rounded short of 100% and past 0%, so a nearly opaque or nearly clear color is not heard as wholly so.
+  const percent = alpha === 0 ? 0 : Math.min(99, Math.max(1, Math.round(alpha * 100)));
+  return `${c.slice(0, 7)}, ${percent}% opacity`;
 }
 
 /** One spelling per color: whatever paint can read as `#rrggbbaa`, anything else as the recent colors spell it. */

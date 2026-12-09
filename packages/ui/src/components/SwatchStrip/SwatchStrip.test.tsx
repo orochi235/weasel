@@ -31,6 +31,12 @@ describe('describeColor', () => {
     expect(describeColor('#ff000080')).toBe('#ff0000, 50% opacity');
     expect(describeColor('rebeccapurple')).toBe('rebeccapurple');
   });
+
+  it('rounds a nearly opaque color short of 100% and a nearly clear one past 0%', () => {
+    expect(describeColor('#ee6c4dfe')).toBe('#ee6c4d, 99% opacity');
+    expect(describeColor('#ee6c4d01')).toBe('#ee6c4d, 1% opacity');
+    expect(describeColor('#ee6c4d00')).toBe('#ee6c4d, 0% opacity');
+  });
 });
 
 describe('SwatchStrip', () => {
