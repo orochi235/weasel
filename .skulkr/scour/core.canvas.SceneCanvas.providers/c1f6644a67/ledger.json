@@ -1,0 +1,672 @@
+{
+ "area": "core.canvas.SceneCanvas.providers",
+ "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "files": [
+  "packages/core/src/canvas/SceneCanvas/ActionsProviderIfRoot.tsx",
+  "packages/core/src/canvas/SceneCanvas/CanvasKitProviders.tsx",
+  "packages/core/src/canvas/SceneCanvas/DepRegistryProviderIfRoot.tsx",
+  "packages/core/src/canvas/SceneCanvas/DevHuds.tsx",
+  "packages/core/src/canvas/SceneCanvas/PointerProviderIfRoot.tsx",
+  "packages/core/src/canvas/SceneCanvas/PresetComponents.tsx",
+  "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+  "packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx",
+  "packages/core/src/canvas/SceneCanvas/actionProps.ts",
+  "packages/core/src/canvas/SceneCanvas/brushOverlay.ts",
+  "packages/core/src/canvas/SceneCanvas/builtinToolSets.ts",
+  "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts",
+  "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts",
+  "packages/core/src/canvas/SceneCanvas/coordTrace.ts",
+  "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts",
+  "packages/core/src/canvas/SceneCanvas/defaultNodeRouting.ts",
+  "packages/core/src/canvas/SceneCanvas/describePresets.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.0299232,
+   "minutes": 1.9340333333333333,
+   "at": "2026-11-29T16:41:32.359Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.7387201999999999,
+   "minutes": 1.66665,
+   "at": "2026-11-29T16:43:12.517Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.8555398,
+   "minutes": 1.7999999999999998,
+   "at": "2026-11-29T16:45:00.677Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7178196,
+   "minutes": 1.6256499999999998,
+   "at": "2026-11-29T16:46:38.380Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.1944332,
+   "minutes": 2.613716666666667,
+   "at": "2026-11-29T16:49:15.373Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.6694234000000001,
+   "minutes": 1.5130166666666667,
+   "at": "2026-11-29T16:50:46.314Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.8064274,
+   "minutes": 1.9481000000000002,
+   "at": "2026-11-29T16:52:43.371Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.8715114,
+   "minutes": 2.3125166666666668,
+   "at": "2026-11-29T16:55:02.279Z",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.5801172000000001,
+   "minutes": 1.0289166666666667,
+   "at": "2026-11-29T16:56:04.180Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/10-claude.md",
+   "costUsd": 1.2218005999999997,
+   "minutes": 1.5218833333333335,
+   "at": "2026-12-01T16:54:35.190Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2226478,
+   "minutes": 0.12666666666666668,
+   "at": "2026-12-04T04:48:05.508Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.14392400000000002,
+   "minutes": 0.22148333333333334,
+   "at": "2026-12-05T00:22:35.291Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Changing a dashed stroke's width turns its Style to \"Custom\" and leaves the dashes at the old width's lengths",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:41 (strokeDashEncoding), :172 (STROKE_LEAF `width` / `dash` leaves)",
+   "severity": "medium",
+   "scenario": "in the properties panel, set Style to Dashed on a stroke of width 1 (`dash` is written as `dashForStrokeStyle('dashed', 1)`), then drag Width to 4. Only `data.stroke.width` is written; `dash` keeps the width-1 lengths. On the next read `strokeDashStyleOf(dash, 4)` matches no preset (tolerance is `w * 1e-3`), so Style reads `custom` (a disabled option) and the line draws dashes a quarter the size the preset calls for. The `dash` leaf's own description promises the opposite: \"Dash lengths are multiples of the stroke width, so a style holds as the width changes.\" Nothing else in the tree rescales `dash` on a width change (`dashForStrokeStyle` has no other caller in core).",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts",
+    "packages/paint/src/paint.ts"
+   ],
+   "size": "function",
+   "cause": "dash stored as absolute lengths computed once from the width at write time",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    10
+   ],
+   "sources": {
+    "claude": [
+     1,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Picking a different marker drops the marker's `size`",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:62 (markerEncoding.write)",
+   "severity": "low",
+   "scenario": "a stroke holds `markerEnd: { key: 'arrow', size: { px: 12 } }` (a `MarkerRef` per packages/paint/src/paint.ts:110, as authored or imported). Choosing \"diamond\" in the End select writes the bare string `'diamond'`, so the size is lost and the marker reverts to its default size. The change should keep `size` and swap only `key` (`{ key: 'diamond', size: … }`). `read` already unwraps the object form, so the panel never shows that a size was there.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts"
+   ],
+   "size": "function",
+   "cause": "encoding shared by three fields, so write cannot see the field's held value",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "inferredNodeProperties gives a plain group the shape schema, so its Fill and Stroke editors paint nothing",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:296 (inferredNodeProperties / shapeEntry)",
+   "severity": "medium",
+   "scenario": "a canvas with `routing` unset routes a `kind: 'group'` node as `'group'` (`groupNodeRouting`). `SelectionPanel` defaults to `inferredNodeProperties`, so the group gets `shapeEntry('group')`: the standard schema with Appearance's `data.fill` / `data.stroke` leaves. Selecting a Cmd+G group shows Fill and Stroke controls, and editing them writes `data.fill` / `data.stroke` onto the group node, which has no shape painter (`defaultNodeRouting`'s own doc: \"'group' has no shape painter\"). The edit is undoable and persists, but nothing on screen changes. The group's properties should be Layout only (plus whatever a group really owns), not the painted-shape schema. Only `boolean` groups, which consume their children, paint a fill.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts"
+   ],
+   "size": "function",
+   "cause": "one schema for every inferred kind",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A view id that already ends in #<n> collides with the key generated for a repeated id",
+   "where": "packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx:7 (keysFor)",
+   "severity": "low",
+   "scenario": "`views={[{ id: 'a' }, { id: 'a' }, { id: 'a#1' }]}` gives keys `prop:a`, `prop:a#1`, `prop:a#1`. React warns about the duplicate key and may drop or mix up one of the two `<CanvasView>`s, so the registry never sees every declaration (the point of `keysFor`). The suffix needs a separator an id cannot produce, or the key needs escaping.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx"
+   ],
+   "size": "function",
+   "cause": "unescaped suffix in key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4,
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A throwing frame hook is reported again each time its contribution rebuilds the hook, not once per contribution and phase",
+   "where": "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:34 (runContributionFrameHooks)",
+   "severity": "low",
+   "scenario": "a contribution whose `afterPaint` is an inline arrow rebuilt on each render (an entry made in a component body without memoizing) and that throws on every frame. The doc promises one `console.error` per contribution and phase. Because `reported` is keyed by the hook's identity, every new closure starts with an empty set, so the error is logged again after every rebuild. A canvas that re-renders while the error happens logs it over and over. The `${phase}:${entry.id}` string already names the contribution and phase, so the key should be that string (a `Set<string>`), not the hook.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts"
+   ],
+   "size": "function",
+   "cause": "dedupe keyed on hook identity instead of contribution id",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "defaultNodeRouting and defaultNodeProperties are keyed by shape-tool ids rather than node kinds, so they have an entry for `lasso` and none for `image`, `pen` or `pencil`",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeRouting.ts:31 (defaultNodeRouting), packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:285 (defaultNodeProperties)",
+   "severity": "low",
+   "scenario": "a consumer follows the doc (\"Spread it into `<SceneCanvas routing>` when scene data carries a `kind` tag … each entry matches `data.kind === '<name>'`\") and tags image nodes `kind: 'image'` and pencil strokes `kind: 'pencil'`. Both route as `'unknown'` and get no properties entry, because `KIT_SHAPE_KINDS` is `shapeKindsWhere(SHAPE_KINDS, 'tool')` (rect, ellipse, line, polygon, star, lasso). Meanwhile a `'lasso'` routing kind and a Fill/Stroke properties schema exist for a selection tool that never makes a node. Expected: the tables cover the kinds nodes are made of (`ShapeKind`), not the tool ids.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/defaultNodeRouting.ts",
+    "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts",
+    "packages/core/src/core/shapeKinds.ts"
+   ],
+   "size": "function",
+   "cause": "tool-id list used as node-kind list",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A callback reused in a new phase on an idle canvas requests no initial frame, so the new phase waits for an unrelated redraw",
+   "where": "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:74 (useContributionFrameHooks)",
+   "severity": "low",
+   "scenario": "After the canvas goes idle, a contribution adds to afterPaint the same function already registered for beforePaint; the redraw check finds it in the previous function set and requests no frame",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts"
+   ],
+   "size": "line",
+   "cause": "redraw check compares function identity across phases",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "describePresets attributes an included preset to the including package instead of the package that ships it",
+   "where": "packages/core/src/canvas/SceneCanvas/describePresets.ts:37 (visit)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "DevHuds.toWorld keeps the previous view id when the canvas api is missing",
+   "where": "packages/core/src/canvas/SceneCanvas/DevHuds.tsx:47 (toWorld)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D6",
+    "sightings": [
+     2,
+     3,
+     7,
+     10,
+     16,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "describePresets silently drops a second, different preset sharing an id, where the canvas throws",
+   "where": "packages/core/src/canvas/SceneCanvas/describePresets.ts:31 (describePresets)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A frame hook shared by two contributions has its second failure swallowed silently",
+   "where": "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:31 (runContributionFrameHooks)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D9",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "isAtom reports a preset whose selectionChrome is a class instance as a bundle",
+   "where": "packages/core/src/canvas/SceneCanvas/describePresets.ts:20 (filled / isAtom)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D12",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Two contributions declaring a view or marker with the same id collide on one React key",
+   "where": "packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx:16 (SurfaceDeclarations)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D16",
+    "sightings": [
+     16
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.canvas.SceneCanvas.part1",
+ "carried": {
+  "area": "core.canvas.SceneCanvas.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.144903,
+    "minutes": 0.21481666666666666,
+    "at": "2026-11-25T09:54:43.238Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3468078000000003,
+    "minutes": 2.9062666666666663,
+    "at": "2026-11-25T09:57:41.806Z",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.2058129999999998,
+    "minutes": 2.410216666666667,
+    "at": "2026-11-25T10:00:06.481Z",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.5607684000000002,
+    "minutes": 4.938133333333333,
+    "at": "2026-11-25T10:05:02.832Z",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8136998,
+    "minutes": 2.44735,
+    "at": "2026-11-25T10:07:29.739Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7672104,
+    "minutes": 2.0442666666666667,
+    "at": "2026-11-25T10:09:32.449Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.9804314000000001,
+    "minutes": 2.331366666666667,
+    "at": "2026-11-25T10:11:52.387Z",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.7712334000000001,
+    "minutes": 2.1566666666666667,
+    "at": "2026-11-25T10:14:01.856Z",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.096426,
+    "minutes": 3.1562,
+    "at": "2026-11-25T10:17:11.286Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.9198862000000001,
+    "minutes": 3.037916666666667,
+    "at": "2026-11-25T10:20:13.622Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.6561804,
+    "minutes": 1.7507666666666668,
+    "at": "2026-11-25T10:21:58.725Z",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.6071544,
+    "minutes": 2.0205,
+    "at": "2026-11-25T10:24:00.023Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.6756688,
+    "minutes": 2.14345,
+    "at": "2026-11-25T10:26:08.688Z",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.9579498,
+    "minutes": 2.835316666666667,
+    "at": "2026-11-25T10:28:58.865Z",
+    "findings": 1
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.7563228,
+    "minutes": 2.4448999999999996,
+    "at": "2026-11-25T10:31:25.619Z",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.7696798,
+    "minutes": 2.5876,
+    "at": "2026-11-25T10:34:00.935Z",
+    "findings": 5
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.9478228000000002,
+    "minutes": 2.9311333333333334,
+    "at": "2026-11-25T10:36:56.861Z",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.5151403999999999,
+    "minutes": 1.95685,
+    "at": "2026-11-25T10:38:54.331Z",
+    "findings": 1
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 1.2377948000000003,
+    "minutes": 4.123033333333334,
+    "at": "2026-11-25T10:43:01.770Z",
+    "findings": 2
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.7962100000000001,
+    "minutes": 2.4691166666666664,
+    "at": "2026-11-25T10:45:29.971Z",
+    "findings": 4
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.6866618,
+    "minutes": 2.287680428059896,
+    "at": "2026-11-25T10:49:10.523Z",
+    "findings": 3
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.7457472,
+    "minutes": 2.61505,
+    "at": "2026-11-25T10:51:47.482Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1105,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "faa90cf1a8e4e13cd6c36344cb47b8c03fbede5d"
+  }
+ ],
+ "reviewAt": "faa90cf1a8e4e13cd6c36344cb47b8c03fbede5d",
+ "firstArea": "core.canvas.SceneCanvas.part1_1"
+}
