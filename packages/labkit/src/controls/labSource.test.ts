@@ -64,7 +64,8 @@ describe('labRowContext', () => {
       { value: 1, changed: true, draft, error: undefined, disabled: false, fields: {} as never },
       undefined,
     );
-    const copyHeight = (prev: unknown, siblings?: Record<string, unknown>) => siblings?.height ?? prev;
+    const copyHeight = (prev: unknown, siblings?: Record<string, unknown>) =>
+      siblings?.height ?? prev;
     ctx.update(copyHeight);
     ctx.drafts?.update(copyHeight);
     expect(setConfig).toHaveBeenCalledWith('group.width', 7);

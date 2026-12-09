@@ -40,7 +40,8 @@ export function summarizeValue(value: unknown): string {
 /** `value` as `leaf`'s field writes it — through its `display` or its unit, and infinity as the word its
  *  `endless` end gives it — or `undefined` where the leaf says nothing of how it shows. */
 export function numberText(leaf: PrefNumber, value: number): string | undefined {
-  const plain = leaf.display === undefined && leaf.infinity === undefined && leaf.unit === undefined;
+  const plain =
+    leaf.display === undefined && leaf.infinity === undefined && leaf.unit === undefined;
   if (plain && Number.isFinite(value)) return undefined;
   const field = prefFieldProps(leaf, { value, setValue: () => {} });
   if (field?.kind !== 'number' || typeof field.value !== 'number') return undefined;

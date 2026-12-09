@@ -9,8 +9,8 @@ import { AUTO } from '../config/auto';
 import { configValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import { isRowEnabled } from '../config/visible';
-import { clearable } from './MatrixCell';
 import { isReadoutLeaf } from './fields';
+import { clearable } from './MatrixCell';
 import { MatrixEditor, type OpenCell } from './MatrixEditor';
 
 /** What {@link MatrixPopover} draws from. */

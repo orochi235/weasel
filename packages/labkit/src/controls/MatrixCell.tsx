@@ -1,9 +1,9 @@
 import { toHex8 } from '@weasel-js/paint';
 import { isBuiltinPref, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs';
 import { qty } from '@weasel-js/quantity';
+import { type ControlAccess, useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { defaultDisplay, type PropertyControlProps } from '@weasel-js/ui/components/Properties';
-import { type ControlAccess, useControlAccess } from '@weasel-js/ui/components/Disabled';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import {
   type CSSProperties,
