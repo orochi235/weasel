@@ -22,7 +22,7 @@ function useArg<T>(arg: T): [T, (next: T) => void] {
 
 function Harness({ args, initial }: { args: TimelineProps; initial: Track[] }): ReactElement {
   const [tracks, setTracks] = useState(initial);
-  const [playhead, setPlayhead] = useState(args.playhead);
+  const [playhead, setPlayhead] = useArg(args.playhead);
   const [mode, setMode] = useArg(args.mode);
   return (
     // A fixed-height flex column is load-bearing: <Timeline> shrinks into it
