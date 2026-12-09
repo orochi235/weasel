@@ -25,11 +25,11 @@ export interface AudioStageNode {
 /** The graph node of each stage type, by `type`. */
 export type AudioStageNodes = Readonly<Record<string, AudioStageNode>>;
 
-/** A number given as one, or as text that is one; anything else given throws, failing the stage. */
+/** A finite number given as one, or as text that is one; anything else given throws, failing the stage. */
 export function givenNumber(id: string, given: unknown): number | undefined {
-  if (given === undefined || typeof given === 'number') return given;
-  const n = typeof given === 'string' && given.trim() !== '' ? Number(given) : NaN;
-  if (!Number.isFinite(n)) throw new Error(`${id} is not a number: ${JSON.stringify(given)}`);
+  if (given === undefined) return undefined;
+  const n = typeof given === 'number' ? given : typeof given === 'string' && given.trim() !== '' ? Number(given) : NaN;
+  if (!Number.isFinite(n)) throw new Error(`${id} is not a number: ${typeof given === 'number' ? given : JSON.stringify(given)}`);
   return n;
 }
 
