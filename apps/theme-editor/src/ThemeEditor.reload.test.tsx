@@ -100,4 +100,26 @@ describe('<ThemeEditor> reload', () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(loadDraft('harbor')).toBeNull();
   });
+
+  it('leaves the theme open now alone when a reload of another one finishes after the switch', async () => {
+    stubStorage();
+    await persistDraft({ definition: { ...weasel, description: 'edited' }, baseHash: 'h1' });
+    const stored: StoredTheme = { name: 'weasel', hash: 'h1', emits: true, definition: weasel };
+    const other: StoredTheme = { name: 'harbor', hash: 'h2', emits: true, definition: starterDefinition('harbor') };
+    let read = (_: StoredTheme) => {};
+    const api: ThemeApi = {
+      list: async () => [stored, other],
+      get: () => new Promise<StoredTheme>((done) => (read = done)),
+      put: vi.fn(async () => ({ status: 'conflict', hash: 'h9' }) as PutResult),
+    };
+    renderWithIcons(<ThemeEditor api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Save, with unsaved changes' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reload from disk' }));
+    await userEvent.click(screen.getByRole('button', { name: /^weasel/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'harbor' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Scales,/ }));
+    read({ ...stored, hash: 'h9' });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.getByRole('region', { name: 'Scales layer' })).toBeInTheDocument();
+  });
 });

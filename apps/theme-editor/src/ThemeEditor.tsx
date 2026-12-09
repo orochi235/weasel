@@ -49,7 +49,8 @@ function NoThemes({ onNew }: { readonly onNew: (name: string) => string | null }
 export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [name, setName] = useState<string | null>(loadLastTheme);
-  const [generation, setGeneration] = useState(0);
+  // Per theme, so a reload that finishes after a switch remounts only the theme it reloaded.
+  const [generations, setGenerations] = useState<ReadonlyMap<string, number>>(() => new Map());
 
   useEffect(() => {
     let live = true;
@@ -106,7 +107,7 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
     if (!(await clearDraft(current.name))) throw new Error(KEPT_DRAFT);
     clearDraftHistory(current.name);
     replace(fresh);
-    setGeneration((g) => g + 1);
+    setGenerations((g) => new Map(g).set(current.name, (g.get(current.name) ?? 0) + 1));
   };
   const discard = async () => {
     if (!(await clearDraft(current.name))) throw new Error(KEPT_DRAFT);
@@ -116,7 +117,7 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
 
   return (
     <ThemeWorkbench
-      key={`${current.name}:${generation}`}
+      key={`${current.name}:${generations.get(current.name) ?? 0}`}
       api={loaded.api}
       themes={loaded.themes}
       stored={current}
