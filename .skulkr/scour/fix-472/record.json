@@ -1,0 +1,117 @@
+{
+ "run": 472,
+ "area": "ui.components.Timeline.view",
+ "commit": "d552e87f0f51e46d3212d4bf84a01e67c47c1a81",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:32:48.082Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d552e87f0f51e46d3212d4bf84a01e67c47c1a81",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Timeline.stories.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Timeline.stories.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Lane.tsx",
+      "packages/ui/src/components/Timeline/LaneMarks.tsx",
+      "packages/ui/src/components/Timeline/LaneGraph.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/timelineState.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Timeline/Timeline.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed b952b163fd (guided)",
+     "sha": "b952b163fd"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 9e9449ef05 (guided)",
+     "sha": "9e9449ef05"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed a71dbadda7 (guided)",
+     "sha": "a71dbadda7"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour471-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3431,
+     "total": 3431
+    },
+    "gui": true,
+    "tip": "b952b163fd112b6b9a4faf66e0b8278bdcf892c7"
+   },
+   "repairs": 0,
+   "costUsd": 1.5519387333333328,
+   "minutes": 13.181466666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 471,
+   "area": "ui.components.Timeline.state"
+  },
+  {
+   "run": 472,
+   "area": "ui.components.Timeline.view"
+  }
+ ]
+}
