@@ -23,7 +23,14 @@ import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { isRowActive, isRowEnabled, isRowVisible } from '../config/visible';
 import { type Rows, sectionRows } from './controlPack';
 import { liftedControl, sectionFrame, sectionKey } from './panelHeadings';
-import { nodeRow, type PanelDraw, type PanelScope, pairedRow } from './panelNode';
+import {
+  mergedResets,
+  nodeRow,
+  type PanelDraw,
+  type PanelScope,
+  pairedRow,
+  underOwnHeading,
+} from './panelNode';
 import { drawsAnyAt, loosePathsIn, pairableAt, tabRunKey } from './panelPaths';
 
 /** What a heading's fold takes: the grid its rows pack into, and how it opens. */
@@ -123,7 +130,7 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
         const tabs = step.tabs.flatMap((run) => run.items);
         const group = (path: string) => schemaNodeAt(resolved.group, path) as PrefGroup;
         const content = (found: PrefGroup, path: string) =>
-          draw.list(rows, body(found, path, rows));
+          draw.list(rows, body(found, path, underOwnHeading(rows)));
         const key = tabs[0] === undefined ? undefined : tabRunKey(paths, tabs[0], isTabAt);
         out.push(controlTabs(key, tabs, { group, enabled, content }));
         continue;
