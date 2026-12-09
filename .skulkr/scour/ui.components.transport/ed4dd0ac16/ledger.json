@@ -81,6 +81,39 @@
    "at": "2026-12-05T18:29:25.009Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.7204638,
+   "minutes": 3.22835,
+   "at": "2026-12-08T00:32:18.763Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.656269,
+   "minutes": 3.8528000000000002,
+   "at": "2026-12-08T00:36:12.293Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5626482,
+   "minutes": 3.2379,
+   "at": "2026-12-08T00:39:37.284Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -248,20 +281,29 @@
    "id": "D7",
    "claim": "A custom time format can make the transport resize as it plays.",
    "where": "packages/ui/src/components/Transport/Transport.tsx:96 (PlayheadReadout)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Use formatTime to show “Start”, “End”, and a longer string such as “Playing 5.00 of 12.00 seconds” between the endpoints. In a content-sized transport the hidden sizer only reserves room for the short endpoint strings, so the row changes width on leaving the start and on reaching the end.",
    "size": "design",
    "cause": "endpoint samples cannot bound a custom formatter's width",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     6,
+     7,
+     8
     ]
-   }
+   },
+   "fix": [
+    "packages/ui/src/components/Transport/readoutBounds.ts"
+   ]
   },
   {
    "id": "D8",
@@ -322,12 +364,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    7
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     7
     ]
    }
   },
@@ -512,16 +556,18 @@
    ],
    "size": "line",
    "cause": "only the slider clamps the displayed value",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     7
     ]
    }
   },
@@ -596,11 +642,336 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A tooltip can open on its own while its trigger still treats it as closed",
+   "where": "packages/ui/src/components/Tooltip/Tooltip.tsx:155 (useTooltipState)",
+   "severity": "medium",
+   "scenario": "Render a focusable trigger inside `TooltipTrigger` with a child `<Tooltip open>Help</Tooltip>`, then focus the button without hovering. The bubble is already visible, but its trigger's state is still closed until the trigger opens it. The trigger's description and Escape handling follow its own state, so the visible tooltip can be undescribed and Escape can fail to request its dismissal.",
+   "size": "design",
+   "cause": "independent visibility and trigger state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Held buttons still run their touch press handlers because PRESSES leaves out touch events",
+   "where": "packages/ui/src/components/Tooltip/buttonTooltip.tsx:40 (PRESSES)",
+   "severity": "medium",
+   "scenario": "A native kit Button binds an action to `onTouchEnd` and becomes disabled with a reason. On a touchscreen it remains natively enabled for the tooltip. A tap still runs the touch action before the later click is refused. The same applies to touch-start and capture handlers. Held buttons should ignore these presses.",
+   "size": "line",
+   "cause": "touch handlers omitted from held-button suppression",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An endless timeline renders a scrub bar that cannot seek to any finite position",
+   "where": "packages/ui/src/components/Transport/Transport.tsx:174 (Transport)",
+   "severity": "medium",
+   "scenario": "Bind an AnimatedTransport with its default scrub bar to a valid timeline with duration Infinity. The slider's linear domain is [0, Infinity]. Every finite playhead maps to the left edge, and an interior pointer location maps back to Infinity. The seek callback can then pass Infinity to TimelineHandle.seek, which rejects nonfinite input. An endless timeline needs a finite scrub window or an omitted scrub bar.",
+   "fix": [
+    "packages/ui/src/components/Transport/AnimatedTransport.tsx",
+    "packages/ui/src/components/Transport/useTimelinePlayback.ts",
+    "packages/ui/src/components/Transport/Transport.tsx"
+   ],
+   "size": "function",
+   "cause": "nonfinite duration used as a slider endpoint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Pressing Play at the start cannot restart a timeline whose animator runs backward",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:9 (rewind)",
+   "severity": "medium",
+   "scenario": "Set the animator's time scale to -1, leave the timeline's own scale at +1, and let the timeline run down to 0. The handle determines its effective direction from both signs and stops. The transport displays Reverse as off and clicking Play tests only the forward endpoint, so it never seeks to the duration and playback stays stopped. The displayed direction and restart endpoint should follow the effective direction.",
+   "fix": [
+    "packages/animator/src/timeline/types.ts",
+    "packages/animator/src/timeline/createTimeline.ts"
+   ],
+   "size": "design",
+   "cause": "local rate sign substituted for effective playback direction",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Changing direction at zero speed loses the requested reverse setting",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:71 (useTimelinePlayback)",
+   "severity": "medium",
+   "scenario": "A caller holds a handle at rate 0 and the user clicks Reverse, then chooses 1x. Reverse writes -0, but both the switch and the rate handler test whether the rate is less than zero. Reverse stays off and choosing 1x starts forward. Direction should be retained until a nonzero rate is chosen, or the switch should be unavailable while it cannot change direction.",
+   "size": "function",
+   "cause": "signed zero cannot represent direction through a less-than comparison",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The timeline test fixture reports an ended handle as advancing once looping is enabled",
+   "where": "packages/ui/src/components/Transport/timelineHandle.fixtures.ts:40 (fakeHandle)",
+   "severity": "low",
+   "scenario": "Start an unpaused test handle at its duration on its last pass, then call setLoop(true). The fake reports advancing immediately even though a real handle retired at its end stays stopped until rewound. In the reverse direction the fake also always stops at zero, including at the start of a later lap where the real handle can resume into the previous lap.",
+   "size": "design",
+   "cause": "endpoint checks omit retirement and prior laps",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "ZoomControl silently drops typed edits when the caller passes only onZoomInput",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:86 (ZoomControl)",
+   "severity": "medium",
+   "scenario": "A caller passes only onZoomInput and writes each received value back to zoom. The slider can change the zoom, but typing 150% and pressing Enter only calls the absent onZoomChange handler, so the controlled zoom stays at its old value. The input-only configuration should work for the percentage field too.",
+   "size": "function",
+   "cause": "typed edits only forward to the commit callback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "ZoomControl has no way to tell the caller that a zoom drag was canceled",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:11 (ZoomControlProps)",
+   "severity": "medium",
+   "scenario": "A consumer opens a transaction on the first onZoomInput and closes it on onZoomChange. If the user presses Escape after changing the slider, the slider can restore the preview, but ZoomControl exposes no cancellation callback. The consumer receives no signal to close the transaction. The repository's edit protocol gives the caller a cancellation callback for this case.",
+   "size": "function",
+   "cause": "slider cancellation omitted from the wrapper API",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A palette entry named tint overrides a component's numeric tint",
+   "where": "packages/ui/src/components/appearance.ts:46 (useAppearance)",
+   "severity": "low",
+   "scenario": "Give a theme provider a palette containing a color named tint, with a different first entry in the theme tint list, then render a button with tint={0}. The numeric prop becomes a generic color ref named tint, which resolves against the palette first. The button gets the palette color where the prop promises the first color from the theme tint list.",
+   "fix": [
+    "packages/theme/src/colorSource.ts",
+    "packages/theme/src/react.tsx"
+   ],
+   "size": "function",
+   "cause": "numeric tint and ordinary palette references share a lookup name",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An arrow press on a closed select can redirect a later autofill to the wrong option",
+   "where": "packages/ui/src/components/heldItem.ts:116 (useHeldPick)",
+   "severity": "low",
+   "scenario": "In a named Select with Red, disabled Green, and Blue, press ArrowLeft while Red is selected, then let browser autofill select Green through React Aria's hidden native select. The hidden select includes Green as an enabled option. The old arrow key is still recorded, so the attempt to pick Green is redirected to Blue instead of being rejected.",
+   "size": "function",
+   "cause": "stale keyboard origin survives the event",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Pressing Play at the endpoint resets a zero-rate timeline without starting it",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:66 (useTimelinePlayback)",
+   "severity": "medium",
+   "scenario": "Seek a one-shot timeline to its end and hold its time scale at 0. Click Play. Resume leaves the scale at 0, so advancing stays false, but the fallback seeks to 0 and shows Play again. An attempt to play should not reset the playhead while the timeline still cannot advance.",
+   "size": "function",
+   "cause": "non-advancing state treated as a replayable endpoint",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Disabling a tooltip trigger can leave a tooltip opened from the keyboard visible",
+   "where": "packages/ui/src/components/Tooltip/Tooltip.tsx:68 (TooltipTrigger)",
+   "severity": "low",
+   "scenario": "Tab to a tooltip trigger with the pointer elsewhere, then toggle isDisabled while the button retains focus. The wrapper forwards isDisabled, which disables React Aria's focus and hover handling, but leaves its open state alone. The focus-opened tooltip remains visible even though the trigger has been disabled.",
+   "size": "function",
+   "cause": "disable flag gates input without closing state",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Negative time is announced with an English minus sign in other locales",
+   "where": "packages/ui/src/components/Transport/timeText.ts:15 (secondsText)",
+   "severity": "low",
+   "scenario": "Use locale fr-FR, absolute time, and a playhead at -1500 ms in a pre-roll span. The scrubber gets aria-valuetext=\"minus 1,50 seconde\" because spokenSign substitutes the English word after the localized unit has been formatted. The sign should be spoken in French along with the number and unit.",
+   "size": "line",
+   "cause": "hard-coded English spoken sign",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A NaN anchor coordinate prevents the tooltip from rendering",
+   "where": "packages/ui/src/components/Tooltip/Tooltip.tsx:101 (Tooltip)",
+   "severity": "low",
+   "scenario": "A tooltip tracks a rect calculated from a canvas whose measured width is temporarily zero, resulting in a NaN x coordinate. useAnchorNudge sees NaN as changed even after storing it, schedules another render every time, and React throws a too-many-re-renders error. Invalid anchor geometry should leave the tooltip unpositioned or hidden until a usable rect returns.",
+   "fix": [
+    "packages/ui/src/overlays/rectAnchor.tsx"
+   ],
+   "size": "line",
+   "cause": "render-phase update compares NaN with strict inequality",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The timeline test handle accepts seeks that the live handle would wrap, so tests miss wrapping behavior",
+   "where": "packages/ui/src/components/Transport/timelineHandle.fixtures.ts:29 (fakeHandle)",
+   "severity": "low",
+   "scenario": "Set a two-pass loop on a 1000 ms timeline and seek to 2000 ms. The live handle lands at 1000 ms on its final pass and reports a depleted loop. The fixture reports 2000 ms and two passes left, so a control test using it observes the wrong playhead, loop state and advancing status after this seek.",
+   "size": "function",
+   "cause": "fixture assigns raw seek time without computing a landing",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }
@@ -608,5 +979,26 @@
  "target": 1600,
  "parent": "ui.components.part10",
  "lines": 1249,
- "firstArea": "ui.components.part10_2"
+ "firstArea": "ui.components.part10_2",
+ "reviewAt": "74c267747c182e4080eb8fbfbee024b945811c2a",
+ "fixMoves": [
+  {
+   "run": 332,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "to": "74c267747c182e4080eb8fbfbee024b945811c2a",
+   "changed": false
+  }
+ ]
 }
