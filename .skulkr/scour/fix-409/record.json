@@ -1,0 +1,268 @@
+{
+ "run": 409,
+ "area": "font.registry",
+ "commit": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T22:41:22.743Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b0a9ee65ac7c5d10988a9e8c6222b41f8c519869",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/registerFont.ts",
+      "packages/renderer/src/cache/GLTextureCache.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/resolveFontVariant.ts",
+      "packages/font/src/warmFonts.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/warmFonts.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/warmFonts.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/warmFonts.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/glyphWarnings.ts",
+      "packages/font/src/fallback.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/glyphWarnings.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/glyphWarnings.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/pbt.fixture.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/pbt.fixture.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/resolveResult.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/resolveResult.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/renderer/src/draw/text.ts",
+      "packages/renderer/src/draw/textLayer.ts",
+      "packages/renderer/src/shaders/glyphLayer.ts",
+      "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/font/src/textSdfWgsl.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed aca6464247 (guided)",
+     "sha": "aca6464247"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 6b0fa8abee (guided)",
+     "sha": "6b0fa8abee"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed b606900e52 (guided)",
+     "sha": "b606900e52"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 4852863d90 (guided)",
+     "sha": "4852863d90"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 1596deb435 (guided)",
+     "sha": "1596deb435"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 19af6851c6 (guided)",
+     "sha": "19af6851c6"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 36e9728f6d (guided)",
+     "sha": "36e9728f6d"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed ca5003ac0f (guided)",
+     "sha": "ca5003ac0f"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 904c681f26 (guided)",
+     "sha": "904c681f26"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 1711772d5b (guided)",
+     "sha": "1711772d5b"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 5f185cfe50 (guided)",
+     "sha": "5f185cfe50"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed b84c8bae64 (guided)",
+     "sha": "b84c8bae64"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed b84c8bae64 (guided)",
+     "sha": "b84c8bae64"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 3ec70c173c (guided)",
+     "sha": "3ec70c173c"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 3ec70c173c (guided)",
+     "sha": "3ec70c173c"
+    },
+    {
+     "id": "D22",
+     "verdict": "not fixed",
+     "line": "[D22] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 2e22b60a36 (guided)",
+     "sha": "2e22b60a36"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour409-font.registry-b1",
+   "verify": {
+    "ok": true,
+    "files": 39,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3898,
+     "total": 3898
+    },
+    "gui": true,
+    "tip": "9696e99c8377758b45fdc1f8fda40d9d2f3c6a87"
+   },
+   "repairs": 0,
+   "costUsd": 6.810874000000002,
+   "minutes": 124.12721666666667,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-09T00:45:31.727Z"
+}

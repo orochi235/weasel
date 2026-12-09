@@ -109,6 +109,50 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.24350839999999999,
+   "minutes": 2.0974500000000003,
+   "at": "2026-12-05T17:44:21.860Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2628544,
+   "minutes": 1.9229333333333334,
+   "at": "2026-12-05T17:46:17.672Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.25868559999999996,
+   "minutes": 2.242283333333333,
+   "at": "2026-12-05T17:48:32.570Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2340836,
+   "minutes": 2.5286666666666666,
+   "at": "2026-12-05T17:51:04.632Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
   }
  ],
  "defects": [
@@ -117,8 +161,20 @@
    "claim": "URL-equality-only gating lets a stale atlas fetch for the same URLs (after A→B→A) land over the newer bitmap or clear the newer request's claim on failure",
    "where": "packages/font/src/registerFont.ts:205 (landFontUrls / releaseFontUrls)",
    "severity": "medium",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
    "carried": {
     "area": "font",
     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
@@ -126,7 +182,15 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 9,
+   "scenario": "Start loading A, replace it with B, and replace B with A again while the first A request is still running. If the first A fails before the second A lands, releaseFontUrls relinquishes the second A's claim. The latest registration can then resolve successfully while closing its freshly decoded bitmap and installing no face. A late success from the first A can likewise overwrite a newer success from the same URL.",
+   "cause": "URL equality used as fetch identity",
+   "fix": [
+    "packages/font/src/heldFontUrls.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
   },
   {
    "id": "D2",
@@ -201,7 +265,11 @@
     2,
     3,
     6,
-    7
+    7,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "claude": [
@@ -210,6 +278,12 @@
      3,
      6,
      7
+    ],
+    "codex": [
+     9,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -281,13 +355,19 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    10,
+    12
    ],
    "sources": {
     "claude": [
      3,
      4,
      5
+    ],
+    "codex": [
+     10,
+     12
     ]
    }
   },
@@ -314,7 +394,7 @@
    "id": "D9",
    "claim": "registerFont resolves immediately for already-held URLs while their replacement fetch is still in flight",
    "where": "packages/font/src/registerFont.ts:136 (registerFont)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`registerFont('F', v, a.json, a.png)` lands; `registerFont('F', v, b.json, b.png, { replace: true })` starts fetching b; a second caller then runs `registerFont('F', v, b.json, b.png)` (same URLs, which the doc calls a no-op). `claimFontUrls` returns false, `registry.get('F').has(key)` is true (the old a face), so it returns `Promise.resolve()` before b has landed. The caller renders believing b is in place and draws with a's atlas; if b's fetch fails the caller never hears of it. It should join the running load (`loads.get(family)?.get(key)`) before short-circuiting on a landed face, as the lazy path already does.",
    "fix": [
     "packages/font/src/registerFont.ts"
@@ -324,11 +404,21 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "claude": [
      4
+    ],
+    "codex": [
+     9,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -336,7 +426,7 @@
    "id": "D10",
    "claim": "A failed replace fetch makes warmFonts(family) reject even though the family still renders from its already-landed face",
    "where": "packages/font/src/registerFont.ts:178 (loadVariant failure handler)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "'Inter' 400 is landed from A. `registerFont('Inter', 400, B…, { replace: true })` fails (a 404). `releaseFontUrls` gives the variant back A's URLs and the A face is still served, but `failures` records B's error under the key. From then on `familyFailure('Inter')` returns it and `warmFonts()` / `warmFonts(['Inter'])` reject at once, every time, until someone calls `registerFont` for that variant again. The family is fully usable. The failure should not be recorded, or should be cleared, when the variant still has a landed face.",
    "fix": [
     "packages/font/src/registerFont.ts"
@@ -346,11 +436,15 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    12
    ],
    "sources": {
     "claude": [
      5
+    ],
+    "codex": [
+     12
     ]
    }
   },
@@ -392,11 +486,17 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    10,
+    11
    ],
    "sources": {
     "claude": [
      5
+    ],
+    "codex": [
+     10,
+     11
     ]
    }
   },
@@ -411,14 +511,24 @@
    ],
    "size": "function",
    "cause": "notify fires before loads/failures bookkeeping settles",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "claude": [
      6
+    ],
+    "codex": [
+     9,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -455,11 +565,412 @@
    "confidence": "sure",
    "firstOccasion": 8,
    "sightings": [
-    8
+    8,
+    9,
+    11
    ],
    "sources": {
     "codex": [
-     8
+     8,
+     9,
+     11
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D16",
+   "claim": "Eager registration leaves cached fallback metrics valid while the new face loads.",
+   "where": "packages/font/src/registerFont.ts:134 (registerFont)",
+   "severity": "medium",
+   "scenario": "Lay out text in an unregistered family under the substitute policy, then register that family eagerly. Starting the load leaves faceGeneration unchanged, so an existing layout can keep using the substitute while a fresh resolution of the same text reports a pending miss. Lazy registration invalidates the cached layout as soon as it starts counting as pending.",
+   "size": "function",
+   "cause": "eager registration skips pending-state notification",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Warmup can wait for an outline load even though the renderer selects a drawable variant.",
+   "where": "packages/font/src/warmFonts.ts:61 (variantLoads)",
+   "severity": "medium",
+   "scenario": "Register an atlas and an outline URL for the same face, then warm that variant for an export. The atlas already serves it, yet warming starts and waits for the outline download. A stalled outline request blocks the export even though rendering can already draw the requested text. The same extra wait occurs for a near atlas pick or a usable explicit canvas face.",
+   "size": "function",
+   "cause": "outline loading starts before higher-priority tiers are checked",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An early warmFonts error can leave a previously started variant load's rejection unhandled.",
+   "where": "packages/font/src/warmFonts.ts:48 (warmFonts)",
+   "severity": "medium",
+   "scenario": "Warm a variant with a lazy outline that later fails over to a failing lazy atlas, followed by an unknown family name. warmFonts rejects for the unknown family before attaching Promise.all to the pending work. The outline-to-atlas promise then rejects independently, even when the caller handles both the returned warmFonts rejection and the original lazy registration rejection.",
+   "size": "function",
+   "cause": "started promise chains abandoned on early validation failure",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Reusing a missing family after changing defaults can suppress a new failure diagnostic.",
+   "where": "packages/font/src/registerFontWarnings.ts:56 (warnUnusableDefaultOnce)",
+   "severity": "low",
+   "scenario": "Request missing family X with an unavailable default A, then change the default to B, which has a failed outline load. Resolving X again suppresses the warning for B, even though the previous message named A and gave a different remedy.",
+   "size": "function",
+   "cause": "warning key omits the default family and failure reason",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/font/src/glyphWarnings.ts",
+    "packages/font/src/fallback.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Resetting the atlas registry leaves previously cached layouts valid.",
+   "where": "packages/font/src/registerFont.ts:63 (_resetFontRegistryForTests)",
+   "severity": "low",
+   "scenario": "Measure text with a registered atlas, reset the atlas registry, then measure the same text with the existing layout cache. The reset removes the face without changing faceGeneration. The cached measurement can still use the removed face, whereas a fresh layout resolves the text again.",
+   "size": "line",
+   "cause": "registry teardown omits face-cache invalidation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Resetting the atlas registry drops decoded bitmaps without closing them.",
+   "where": "packages/font/src/registerFont.ts:64 (_resetFontRegistryForTests)",
+   "severity": "low",
+   "scenario": "In a browser test, load a real atlas and retain its FontEntry for an assertion, then reset the registry. The bitmap still owns its decoded image even though the registration is gone. The replacement path explicitly closes discarded bitmaps, and reset leaves those resources open until their owners release them or they are collected.",
+   "size": "function",
+   "cause": "registry teardown omits bitmap disposal",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Shearing can select the point shader where the area shader would take extra samples.",
+   "where": "packages/font/src/textSdf.ts:52 (glyphNeedsArea)",
+   "severity": "medium",
+   "scenario": "Draw small text with equally long transformed texture axes meeting at 45 degrees, with each forward-axis ratio at 0.17 field units per pixel and the first axis horizontal. The CPU check returns false at 0.17, but the inverse UV derivatives used in the shader give about 0.232, inside the area coverage band. A batch that selects its point shader from this check loses the small-text coverage correction under shear.",
+   "fix": [
+    "packages/renderer/src/draw/text.ts",
+    "packages/renderer/src/draw/textLayer.ts",
+    "packages/renderer/src/shaders/glyphLayer.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts"
+   ],
+   "size": "function",
+   "cause": "forward axis lengths omit shear from the inverse UV derivatives",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Resolved canvas and outline results direct consumers to a baked atlas that can be absent.",
+   "where": "packages/font/src/resolveResult.ts:15 (ResolveResult.resolved)",
+   "severity": "low",
+   "scenario": "Resolve a missing family with an outline-only default. The result has entry null and resolved.family set to the default. Following the documented guarantee that getAtlasFont hits for the triple returns null, and the documented claim that a null entry preserves the request also fails. Consumers must distinguish outline, canvas, atlas and miss results.",
+   "size": "line",
+   "cause": "atlas-only documentation predates the extra tiers and substitution",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "resolveGlyph can throw while reporting an invalid code point.",
+   "where": "packages/font/src/resolveGlyph.ts:77 (resolveGlyph)",
+   "severity": "low",
+   "scenario": "With fallback policy none and no explicitly enrolled canvas font, pass a code point of -1 to resolveGlyph against an ordinary atlas. The atlas lookup and fallback miss, but the default warning path calls String.fromCodePoint(-1) and throws RangeError. The documented miss return is null, and the same input returns null with warnings disabled.",
+   "fix": [
+    "packages/font/src/glyphWarnings.ts"
+   ],
+   "size": "line",
+   "cause": "warning formats an unchecked numeric code point",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A stalled superseded atlas fetch can suppress fallback indefinitely.",
+   "where": "packages/font/src/registerFont.ts:158 (replaceVariant)",
+   "severity": "medium",
+   "scenario": "Start a fetch for the only atlas of a family, replace it with a different URL, and let the replacement fail while the original stalls. The original fetch can never install its atlas after the replacement fails, but its token keeps atlasPending true. Resolution keeps returning a pending miss instead of using an available default, and diagnostics stay suppressed until the obsolete network request settles.",
+   "size": "function",
+   "cause": "superseded fetches remain eligible in the family's pending state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/font/src/resolveFontVariant.ts",
+    "packages/font/src/warmFonts.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Table-targeted property tests can overwrite bytes outside the selected table.",
+   "where": "packages/font/src/pbt.fixture.ts:82 (mutate)",
+   "severity": "low",
+   "scenario": "Run a table-specific property with a zero mutation at the last byte of the selected table and length 64. mutate clips the write to the end of the file, so it can zero the next table as well. A two- or four-byte word overwrite has the same problem at the boundary. The test can then attribute a failure to the selected table even though the mutation corrupted a separate table.",
+   "size": "function",
+   "cause": "overwrite limits use the file end instead of the region end",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Depending on the requested weight, warmup can wait for a replacement even though the selected atlas face is already usable.",
+   "where": "packages/font/src/warmFonts.ts:84 (pickedLoad)",
+   "severity": "medium",
+   "scenario": "With Inter 400 landed and its replacement stalled, warming Inter 400 resolves immediately, but warming Inter 450 waits for the 400 replacement. Both requests already draw from the same landed atlas, and the API says a registered variant counts as loaded.",
+   "size": "line",
+   "cause": "chain picks do not check for a landed entry before waiting",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Font atlas cache keys can collide with and overwrite registered image textures.",
+   "where": "packages/font/src/textureCacheKey.ts:10 (textureCacheKey)",
+   "severity": "medium",
+   "scenario": "Draw an image with the registered ID Inter|400|normal and glyphs from Inter regular on the same renderer. Both use the same GLTextureCache entry, whose uploads rewrite the same GPU texture in place. The cache warns but a queued draw can sample the other asset's pixels.",
+   "fix": [
+    "packages/font/src/registerFont.ts",
+    "packages/renderer/src/cache/GLTextureCache.ts"
+   ],
+   "size": "design",
+   "cause": "shared unnamespaced texture identity",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "ResolveResult documents the requested identity for substituted outline and canvas faces instead of the resolved face identity.",
+   "where": "packages/font/src/resolveResult.ts:21 (ResolveResult)",
+   "severity": "low",
+   "scenario": "Resolve Missing with an outline-only or explicitly enrolled canvas default. The result has a null entry and resolved.family names the default. A consumer relying on the documented null-entry rule to identify which family is displayed receives a different answer.",
+   "size": "line",
+   "cause": "result documentation conflates atlas absence and resolution miss",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "At extreme minification, the area shader counts zero field values as ink.",
+   "where": "packages/font/src/textSdf.ts:63 (glyphCoverageGlsl area taps)",
+   "severity": "low",
+   "scenario": "Zoom out until fieldPerPx is 8 for a normal glyph. The area ramp has band 2 and lo -0.5, so a tap entirely in a saturated exterior texel with value zero contributes 0.25 coverage if it is inside the cell. Small text can consequently pick up faint rectangular ink in the empty portions of its atlas cells.",
+   "fix": [
+    "packages/font/src/textSdfWgsl.ts"
+   ],
+   "size": "function",
+   "cause": "coverage ramp crosses the saturated exterior value",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Missing-glyph advice can name a canvas family that fallback escalation never tries.",
+   "where": "packages/font/src/resolveGlyph.ts:77 (resolveGlyph)",
+   "severity": "low",
+   "scenario": "Resolve text in an unavailable family to a default atlas that lacks an em dash, with a rasterizer that returns no glyph for the requested family. Escalation tries canvas only under the requested name, but the diagnostic recommends registering the default family with registerCanvasFont. Another resolve still tries canvas under the requested name, even after the caller follows that advice.",
+   "fix": [
+    "packages/font/src/glyphWarnings.ts"
+   ],
+   "size": "function",
+   "cause": "diagnostic conflates the atlas family with the canvas request",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Font fuzzing silently truncates a four-byte overwrite when fewer than four bytes remain in the input.",
+   "where": "packages/font/src/pbt.fixture.ts:85 (mutate)",
+   "severity": "low",
+   "scenario": "Apply the generated word value 0x10000 with two or three bytes remaining in the file. There is no room for the documented four-byte edit, but the fallback branch writes two zero bytes instead. This exercises a different mutation from the one the property generated and gives a misleading shrunk case.",
+   "size": "line",
+   "cause": "the space check selects the word width along with the value",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
     ]
    }
   }
@@ -501,8 +1012,35 @@
    "from": "426db13537b37cf232c9c80c6c02af4db6bb3723",
    "to": "426db13537b37cf232c9c80c6c02af4db6bb3723",
    "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "426db13537b37cf232c9c80c6c02af4db6bb3723",
+   "to": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "changed": true
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "to": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "to": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "changed": false
   }
  ],
- "reviewAt": "426db13537b37cf232c9c80c6c02af4db6bb3723",
+ "reviewAt": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
  "firstArea": "font_3"
 }
