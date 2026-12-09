@@ -13,7 +13,8 @@ import { flatPoints, segmentLength, segmentTAtLength } from '../paths/segmentLen
 export function segmentMidT(s: Seg): number {
   if (s.length === 2) return 0.5;
   const c = flatPoints(s);
-  return segmentTAtLength(c, 2, segmentLength(c, 2) / 2);
+  const total = segmentLength(c, 2);
+  return total > 0 ? segmentTAtLength(c, 2, total / 2, total) : 0.5;
 }
 
 /** Roots of a quadratic a t² + b t + c in [0, 1]. */
