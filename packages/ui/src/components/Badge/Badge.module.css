@@ -24,6 +24,19 @@
 }
 .badge * { text-decoration: none; }
 
+/* The size and padding properties belong to the badge that sets them: a badge nested in another's label
+   starts from its own size, not the outer one's. Unweighted, so a consumer's class still sets them. */
+:where(.badge) {
+  --badge-gap: 4px;
+  --badge-pad-x: 6px;
+  --badge-pad-y: 1px;
+  --badge-font-size: var(--wzl-font-size-xs);
+  --badge-pad-top: initial;
+  --badge-pad-right: initial;
+  --badge-pad-bottom: initial;
+  --badge-pad-left: initial;
+}
+
 .badge[data-size='xs'] {
   --badge-gap: 3px;
   --badge-pad-x: 4px;
