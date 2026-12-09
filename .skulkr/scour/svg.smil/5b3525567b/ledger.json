@@ -282,6 +282,10 @@
      4,
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D47"
    }
   },
   {
@@ -309,7 +313,11 @@
    "fix": [
     "packages/svg/src/smilValues.ts",
     "packages/svg/src/underlyingValue.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D48"
+   }
   },
   {
    "id": "D9",
@@ -336,6 +344,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D32"
    }
   },
   {
@@ -363,6 +375,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D33"
    }
   },
   {
@@ -386,6 +402,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D34"
    }
   },
   {
@@ -407,6 +427,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D35"
    }
   },
   {
@@ -430,6 +454,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_2",
+    "id": "D42"
    }
   },
   {
@@ -449,6 +477,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_2",
+    "id": "D43"
    }
   },
   {
@@ -611,6 +643,10 @@
      2,
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D36"
    }
   },
   {
@@ -636,6 +672,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D37"
    }
   },
   {
@@ -655,6 +695,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D38"
    }
   },
   {
@@ -713,6 +757,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_4",
+    "id": "D42"
    }
   },
   {
@@ -785,6 +833,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D21"
    }
   },
   {
@@ -884,6 +936,10 @@
      2,
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D22"
    }
   },
   {
@@ -907,6 +963,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D23"
    }
   },
   {
@@ -960,6 +1020,10 @@
      2,
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D39"
    }
   },
   {
@@ -1024,6 +1088,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D40"
    }
   },
   {
@@ -1049,6 +1117,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D24"
    }
   },
   {
@@ -1192,6 +1264,10 @@
      3,
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D41"
    }
   },
   {
@@ -1234,6 +1310,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_2",
+    "id": "D44"
    }
   },
   {
@@ -1319,6 +1399,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D25"
    }
   },
   {
@@ -1364,6 +1448,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_5",
+    "id": "D26"
    }
   },
   {
@@ -1425,6 +1513,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D42"
    }
   },
   {
@@ -1472,6 +1564,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_2",
+    "id": "D45"
    }
   },
   {
@@ -1539,6 +1635,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_4",
+    "id": "D43"
    }
   },
   {
@@ -1604,6 +1704,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_3",
+    "id": "D49"
    }
   },
   {
@@ -1623,6 +1727,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D43"
    }
   },
   {
@@ -1665,6 +1773,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_2",
+    "id": "D46"
    }
   },
   {
@@ -1754,6 +1866,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D44"
    }
   },
   {
@@ -1802,6 +1918,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_2",
+    "id": "D47"
    }
   },
   {
@@ -1824,6 +1944,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D45"
    }
   },
   {
@@ -1865,6 +1989,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_1",
+    "id": "D46"
    }
   },
   {
@@ -1888,6 +2016,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_2",
+    "id": "D48"
    }
   },
   {
@@ -1907,6 +2039,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_2",
+    "id": "D49"
    }
   },
   {
@@ -1975,6 +2111,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "svg.part4_4",
+    "id": "D44"
    }
   },
   {
@@ -3055,6 +3195,1889 @@
      5
     ]
    }
+  },
+  {
+   "id": "D126",
+   "claim": "A small skew can collapse a wide image to zero height",
+   "where": "packages/svg/src/placeBox.ts:37 (placeBox)",
+   "severity": "medium",
+   "scenario": "A 1000 × 1 image at the origin under matrix(10 -0.001 0 1 0 0) takes the axis-aligned shortcut because the skew falls below the relative epsilon. Its opposite corners both have y=0, so the shortcut returns height zero even though the transformed quadrilateral has area 10000.",
+   "size": "function",
+   "cause": "diagonal shortcut uses a relative coefficient tolerance and measures only opposite corners",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "Valid CSS math declarations for opacity and miter limit lose their cascade position",
+   "where": "packages/svg/src/properties.ts:303 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "With a presentation attribute fill-opacity=\"0.2\" and a winning stylesheet declaration fill-opacity: calc(0.5), the 'unread' policy removes the stylesheet declaration and lets 0.2 win. The same validator policy affects opacity, stroke-opacity, stop-opacity, stroke-miterlimit and font-weight. The declaration is valid CSS and should keep its cascade position even if the reader cannot evaluate it.",
+   "size": "function",
+   "cause": "partial numeric readers are marked as complete grammars",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "A malformed dash list overrides a valid lower-ranked dash list",
+   "where": "packages/svg/src/properties.ts:133 (readDashArray)",
+   "severity": "medium",
+   "scenario": "With stroke-dasharray=\"4 2\" and an inline stroke-dasharray: 8,,3, splitting on runs of commas and whitespace returns [8, 3]. CSS rejects the repeated separator and leaves the original pattern. Leading or trailing commas also disappear, and @supports accepts the malformed values.",
+   "size": "function",
+   "cause": "list tokenization discards empty comma-separated entries",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/propertyLengths.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "An invalid font-style value masks lower-ranked valid styles",
+   "where": "packages/svg/src/properties.ts:320 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "A text element with font-style=\"italic\" and style=\"font-style:itallic\" loses the italic declaration when the inline value wins and then returns undefined from the reader. CSS discards the invalid keyword and retains italic.",
+   "size": "function",
+   "cause": "no invalid-value predicate for the font-style entry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "An invalid paint-server fallback is reported as honored",
+   "where": "packages/svg/src/properties.ts:87 (readPaint)",
+   "severity": "medium",
+   "scenario": "@supports (fill: url(#missing) bogus) passes because parsePaintAttr returns a reference and silently drops the unrecognized fallback. The declaration's invalid tail should prevent it from being honored, and an invalid inline value of this form should not override a valid fill.",
+   "fix": [
+    "packages/svg/src/color.ts"
+   ],
+   "size": "function",
+   "cause": "paint-server parsing accepts the reference even when the fallback fails grammar validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "A clip definition with one unsupported child silently clips with a partial outline",
+   "where": "packages/svg/src/readClips.ts:33 (collectClipPaths)",
+   "severity": "medium",
+   "scenario": "A clip containing a rect and a separate <use href=\"#other\"> produces just the rect outline with no warning. SVG clips to the union of the two silhouettes. Under this function's documented single-shape policy, a union it cannot lower should warn and leave the referencing element unclipped.",
+   "size": "function",
+   "cause": "the single-shape check counts only supported child tags",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "An inherited interpolation space overrides the derived gradient's own aliased attribute",
+   "where": "packages/svg/src/readGradients.ts:20 (readInterpolate)",
+   "severity": "low",
+   "scenario": "A linear gradient sets kit:interpolate=\"oklch\" with kit bound to urn:weasel-js:svg and references a template with wzl:interpolate=\"oklab\". The lookup walks the template chain for the literal wzl name before checking the derived element's namespace-aware attribute, so it blends in oklab instead of oklch. A template attribute written under an alias is also missed when the derived gradient has no override.",
+   "size": "function",
+   "cause": "namespace-aware lookup happens outside the inheritance walk",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "A transform can turn an invalid negative image dimension into a painted image",
+   "where": "packages/svg/src/readImage.ts:54 (imageNodeAt)",
+   "severity": "medium",
+   "scenario": "An image with width=\"-20\", height=\"10\" and transform=\"translate(5 0)\" reaches placeNode with width -20. The axis-aligned placement path takes the absolute span and returns a drawable image of width 20. A negative SVG image width is invalid and should never become a positive display box because of translation.",
+   "size": "function",
+   "cause": "image dimensions reach affine placement without range validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "The invalid text-decoration value 'none underline' applies an underline",
+   "where": "packages/svg/src/properties.ts:212 (readDecoration)",
+   "severity": "low",
+   "scenario": "Inline text-decoration: none underline supersedes a valid text-decoration=\"line-through\", yielding an underlined run and making @supports return true. CSS requires none to stand alone, so the inline declaration should be discarded and the line-through retained.",
+   "size": "function",
+   "cause": "decoration tokens are accepted independently without validating the line combination",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "Cropped-image recognition discards sibling artwork in an edited export",
+   "where": "packages/svg/src/readImage.ts:78 (parseCroppedImage)",
+   "severity": "medium",
+   "scenario": "Add a visible rect beside the nested svg inside a serialized data-weasel-image group. The recognizer finds the original viewport and image anywhere among the children, returns a single SvgImageNode, and discards the added rect. The documented ordinary-group fallback should apply once the marked group no longer matches the cropped-image shape.",
+   "size": "function",
+   "cause": "structural detection only checks for the existence of two descendants",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "Pretty printing inserts whitespace text into empty metadata elements",
+   "where": "packages/svg/src/prettyXml.ts:38 (prettyXml)",
+   "severity": "low",
+   "scenario": "Serialize document metadata containing an empty `<m:value></m:value>` with pretty enabled. The closing tag counts as a tag, so the formatter puts it on a separate indented line. An XML consumer reading the element's textContent gets whitespace instead of the empty string it gets from compact output.",
+   "size": "line",
+   "cause": "empty elements enter the multiline branch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "An invalid display value overrides a valid hidden display, making hidden elements visible",
+   "where": "packages/svg/src/properties.ts:338 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "A rectangle has display=\"none\" and style=\"display:bogus\". The inline value wins because display has no invalid-value check. ownValue then reads undefined and the rectangle is drawn. CSS discards bogus and the rectangle stays hidden.",
+   "size": "function",
+   "cause": "partial display reader has no companion syntax validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "An invalid text-transform declaration overrides a valid lower-ranked capitalization",
+   "where": "packages/svg/src/properties.ts:329 (PROPERTIES)",
+   "severity": "low",
+   "scenario": "A text element has text-transform=\"uppercase\" and style=\"text-transform:upper-case\". The winning typo reads as undefined and the text stays lowercase. CSS ignores the typo and applies uppercase.",
+   "size": "function",
+   "cause": "missing validation for a partially modeled property",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "A degenerate linear gradient (zero-length vector) paints the first stop instead of the last",
+   "where": "packages/svg/src/readGradients.ts:180 (readLinearGradient)",
+   "severity": "medium",
+   "scenario": "A linear gradient with x1=\"0\" x2=\"0\" y1=\"0\" y2=\"0\" and red then blue stops imports as an ordinary zero-length ramp. The renderer's linear projection has zero direction and samples the start everywhere, producing red. SVG paints blue, the last stop's color.",
+   "size": "function",
+   "cause": "the importer preserves coincident endpoints without applying SVG's degenerate-gradient rule",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "Setting clip-path to its initial value (none) emits an unsupported-clip warning",
+   "where": "packages/svg/src/readClips.ts:70 (clipFor)",
+   "severity": "low",
+   "scenario": "A group with `clip-path=\"url(#c)\"` and inline `clip-path: initial` draws unclipped as requested, but emits a warning that `initial` is not a URL reference. The property's initial value is `none`; `unset` on this non-inherited property has the same effect and should also clear the clip silently.",
+   "size": "function",
+   "cause": "explicit CSS-wide resets are conflated with unreadable clip values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "A length with an unknown unit suffix is accepted and overrides a valid lower-ranked length",
+   "where": "packages/svg/src/properties.ts:63 (length)",
+   "severity": "medium",
+   "scenario": "A stroked path with `stroke-width=\"4\"` and inline `stroke-width: 20xp` gets a 20-unit stroke after a unit warning. CSS rejects the typo and uses 4. This also affects the font and dash length readers that treat unknown suffixes as unconverted units.",
+   "size": "function",
+   "cause": "the unconverted-unit fallback accepts typos as if they were genuine CSS units",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D142",
+   "claim": "Pretty printing reformats mixed content whose first child is an element, changing its text",
+   "where": "packages/svg/src/prettyXml.ts:38 (prettyXml)",
+   "severity": "medium",
+   "scenario": "`decorate.childrenOf` returns `<desc><tspan>First</tspan>second</desc>`. Pretty export adds newlines and spaces before and after the child and before the closing description tag. Its text content changes from `Firstsecond`, despite the pretty option promising to preserve content-bearing elements.",
+   "size": "function",
+   "cause": "only the first token is checked for character data",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D143",
+   "claim": "A clip path with no geometry leaves the whole target visible instead of clipping all of it",
+   "where": "packages/svg/src/readClips.ts:50 (collectClipPaths)",
+   "severity": "medium",
+   "scenario": "An editor clears the only path in a clip definition, leaving `<clipPath id=\"c\"><path d=\"\"/></clipPath>`. The clip has no geometry and should hide its target. Lowering returns null, so the definition disappears from the lookup table and the target shows in full.",
+   "size": "function",
+   "cause": "empty geometry and a missing clip definition share the same representation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D26",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D144",
+   "claim": "SVG text import ignores individual spans’ xml:space overrides.",
+   "where": "packages/svg/src/readRuns.ts:96",
+   "severity": "medium",
+   "scenario": "A span with xml:space=\"preserve\" inside text that normally collapses whitespace can lose deliberate spaces. A span with xml:space=\"default\" inside preserved text can retain spaces that should collapse.",
+   "cause": "Whitespace handling for all runs uses only the outer text element’s xml:space state.",
+   "fix": [
+    "packages/svg/src/textWhitespace.ts"
+   ],
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D145",
+   "claim": "Standalone CDATA text disappears when there is no x or dx attribute.",
+   "where": "packages/svg/src/readRuns.ts:66 (readRuns)",
+   "severity": "medium",
+   "scenario": "`<text><![CDATA[Revenue & costs]]></text>` produces empty text because CDATA is a different DOM node type. Adding `x=\"0\"` preserves the same content via the textContent fast path.",
+   "size": "function",
+   "cause": "child walk accepts text nodes and skips CDATA",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/nestedTspans.ts",
+    "packages/svg/src/tspanLines.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D146",
+   "claim": "Display-none tspans contribute visible text and advance.",
+   "where": "packages/svg/src/readRuns.ts:58 (readRuns)",
+   "severity": "medium",
+   "scenario": "`<text>A<tspan display=\"none\">secret</tspan>B</text>` imports as painted `AsecretB` instead of `AB`. The walk also assigns glyph positioning entries to the skipped-in-SVG text.",
+   "fix": [
+    "packages/svg/src/nestedTspans.ts",
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "tspan collection checks visibility but omits display suppression",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D147",
+   "claim": "A nested relative font size resolves against the text root.",
+   "where": "packages/svg/src/readRuns.ts:181 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "A 20-unit text with an outer tspan at 40 units and an inner tspan at 50% imports the inner text at 10 units instead of 20. The inner run's scale replaces the outer run's size and applies against the text node.",
+   "size": "function",
+   "cause": "flat runs store a relative size computed against the wrong parent",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D148",
+   "claim": "Normal letter spacing on a tspan inherits the surrounding tracking.",
+   "where": "packages/svg/src/readRuns.ts:185 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In `<text letter-spacing=\"3\">A<tspan letter-spacing=\"normal\">BC</tspan></text>`, BC retains 3 units of tracking instead of resetting to the default.",
+   "size": "line",
+   "cause": "null reset is treated as an unspecified override",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D149",
+   "claim": "A tspan cannot reset an outer tspan's baseline shift to zero.",
+   "where": "packages/svg/src/readRuns.ts:186 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "`<text><tspan baseline-shift=\"super\">A<tspan baseline-shift=\"baseline\">B</tspan></tspan></text>` imports B as superscript. The reset parses to an empty object and the overlay preserves the outer script.",
+   "size": "function",
+   "cause": "baseline reset has no run field to replace the outer shift",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D150",
+   "claim": "Absolute baseline shifts inside nested tspans use the wrong em denominator.",
+   "where": "packages/svg/src/readRuns.ts:187 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In 20-unit text, a 40-unit outer tspan containing a tspan with `baseline-shift=\"10px\"` moves the inner glyphs 5 units. The importer divides by 40 and the run resolver multiplies by the text node's 20.",
+   "size": "function",
+   "cause": "absolute lengths are normalized to the immediate parent but rendered against the text root",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D151",
+   "claim": "Tspan color overrides leave inherited currentColor paints unchanged.",
+   "where": "packages/svg/src/readRuns.ts:201 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In `<text fill=\"currentColor\" color=\"red\">A<tspan color=\"blue\">B</tspan></text>`, B inherits the red kit fill. The computed SVG fill on B resolves currentColor to blue. The same path affects a stroke using currentColor.",
+   "size": "function",
+   "cause": "paint override detection only checks the fill and stroke declarations",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/readPaint.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D152",
+   "claim": "Tspan non-scaling stroke is ignored on its own.",
+   "where": "packages/svg/src/readRuns.ts:205 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In `<text stroke=\"red\"><tspan vector-effect=\"non-scaling-stroke\">AB</tspan></text>`, the run continues to use the node's world-unit stroke. Its stroke should retain the red paint with a pixel width.",
+   "size": "function",
+   "cause": "run stroke overrides are gated on stroke declarations alone",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/readPaint.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D153",
+   "claim": "Region SVG export omits pose-driven clips.",
+   "where": "packages/svg/src/regionSvgNodes.ts:126 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A group with `clipFromPose` returning a 10×10 rectangle contains a 30×30 child. Exporting a region that covers the whole child includes its ink outside the clip because the adapter omits the clip callback.",
+   "size": "function",
+   "cause": "the region tree adapter forwards static clips only",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D154",
+   "claim": "Region export draws the operands of boolean groups.",
+   "where": "packages/svg/src/regionSvgNodes.ts:121 (regionSvgNodes)",
+   "severity": "high",
+   "scenario": "Export an intersection of two overlapping shapes. The region adapter omits `consumesChildren` and the derived result, so the SVG emits the operands as regular children instead of drawing their intersection.",
+   "size": "function",
+   "cause": "the SVG tree adapter erases boolean group semantics",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts",
+    "packages/svg/src/fromKit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D18",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D155",
+   "claim": "Region export loses inherited paint on derived paths.",
+   "where": "packages/svg/src/regionSvgNodes.ts:81 (derivedNodes)",
+   "severity": "medium",
+   "scenario": "A connector with `stroke: INHERIT` under a group with a red stroke paints red on canvas. The region leaf passes only the node's own data to resolvePartPaint, leaving no stroke to emit. The same loss applies to inherited fill on a derived part.",
+   "size": "function",
+   "cause": "inherited paint is omitted from derived part paint resolution",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D156",
+   "claim": "Region export ignores a derived node's own rotation and transform.",
+   "where": "packages/svg/src/regionSvgNodes.ts:148 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A root connector with a straight horizontal derived route and a 90-degree node rotation renders a vertical stroke on the canvas. SVG culling uses the rotated drawn bounds, but the emitted path still follows the horizontal route.",
+   "size": "function",
+   "cause": "derived path lowering substitutes the part bounds for the painted frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D20",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D157",
+   "claim": "Region culling ignores bounds from an explicitly supplied painter.",
+   "where": "packages/svg/src/regionSvgNodes.ts:143 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A painter passed through `painters` supplies drawnBounds and draws a path that reaches the region from a pose wholly outside it. Culling asks the scene's registered painter for bounds and drops the node before the supplied painter is called.",
+   "size": "function",
+   "cause": "painter selection for culling differs from painter selection for output",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D21",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D158",
+   "claim": "Region culling discards children that reach the region through copies.",
+   "where": "packages/svg/src/regionSvgNodes.ts:143 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A group and child sit around x=0, with a copy translated to x=100. Exporting a region around x=100 drops the group or its child before the SVG walk can emit the translated copy.",
+   "size": "design",
+   "cause": "inclusion uses only the original node's drawn bounds",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts",
+    "packages/svg/src/fromKit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D159",
+   "claim": "Dash density is decided before marker insets shorten the shaft.",
+   "where": "packages/svg/src/resolvedDashes.ts:34 (pathDashes)",
+   "severity": "low",
+   "scenario": "A 100-unit line with a 50-unit marker inset and dash array `[0.0008, 0.0008]` falls below the run limit along its 50-unit shaft. SVG tests against 100 units and emits a solid line while the canvas keeps the pattern.",
+   "size": "function",
+   "cause": "SVG measures the original path while canvas subtracts marker insets",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/resolvedDashes.ts",
+    "packages/svg/src/seatedHeads.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D160",
+   "claim": "A seated head that consumes the whole shaft leaves the full stroke visible.",
+   "where": "packages/svg/src/seatedHeads.ts:44 (cutShaft)",
+   "severity": "medium",
+   "scenario": "A short line with an end arrow whose inset exceeds its length should draw the arrow and no shaft. trimPathEnds returns null and withSeatedHeads emits the original stroked line with the marker.",
+   "size": "function",
+   "cause": "a fully consumed shaft is treated as an uncut shaft",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/seatedHeads.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D24",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D161",
+   "claim": "Seating markers moves a bounds-relative stroke gradient.",
+   "where": "packages/svg/src/seatedHeads.ts:58 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "An open diagonal path uses a bounds-relative gradient from its original start to end. Seating its end marker shortens the SVG geometry while leaving the gradient in object bounding box units, so the gradient's final color arrives at the cut point. The original path bounds should still place the gradient.",
+   "size": "function",
+   "cause": "bounds-relative paint is carried to the cut shaft without resolving its bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D162",
+   "claim": "Explicit inheritance of vector-effect loses non-scaling strokes.",
+   "where": "packages/svg/src/readPaint.ts:118 (isNonScalingStroke)",
+   "severity": "low",
+   "scenario": "A path with `vector-effect=\"inherit\"` in a scaled group with `vector-effect=\"non-scaling-stroke\"` imports with a scaled world stroke. The path explicitly requests the parent's computed value even though vector-effect is non-inherited by default.",
+   "size": "function",
+   "cause": "explicit CSS inherit is handled like an absent declaration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D29",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D163",
+   "claim": "Fixed-angle seated markers shift along the head angle instead of the shaft tangent.",
+   "where": "packages/svg/src/seatedHeads.ts:57 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "On a horizontal shaft with a fixed 90-degree end marker and a positive inset, the canvas seats the anchor along the shaft and rotates the head about that anchor. SVG moves the reference point in the marker's rotated coordinates, offsetting the head vertically from the shortened endpoint.",
+   "fix": [
+    "packages/svg/src/markerDefs.ts",
+    "packages/svg/src/seatedHeads.ts"
+   ],
+   "size": "design",
+   "cause": "a seated marker's reference-point displacement assumes its angle follows the shaft",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D30",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D164",
+   "claim": "Cutting a shaft for an end marker removes mid markers on the cut segment.",
+   "where": "packages/svg/src/seatedHeads.ts:58 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "A polyline goes from x=0 to a corner at x=90 and then to an endpoint 10 units away. An end head with an inset of 15 consumes the last segment and the corner. The kit still draws the mid marker at the authored corner, while SVG drops it because the shortened shaft no longer has that vertex.",
+   "size": "design",
+   "cause": "the same shortened geometry is used for shaft ink and mid-marker sites",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/seatedHeads.ts",
+    "packages/svg/src/serialize.ts",
+    "packages/svg/src/markerDefs.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D32",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D165",
+   "claim": "Region export bypasses a supplied painter for a node with a derived path.",
+   "where": "packages/svg/src/regionSvgNodes.ts:148 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A caller supplies a painter that claims its connector and draws a distinct route decoration. As soon as the connector has a derived path, export takes the built-in derived lowering before consulting the painter, despite the documented precedence of supplied painters.",
+   "size": "function",
+   "cause": "the derived-path shortcut runs before custom painter selection",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D34",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D166",
+   "claim": "A declared line count can make SVG text import exhaust memory.",
+   "where": "packages/svg/src/readRuns.ts:84 (readRuns)",
+   "severity": "low",
+   "scenario": "Read <text>A<tspan x=\"0\" dy=\"20\" data-weasel-lines=\"1000000000\">B</tspan></text>. The line tracker accepts the integer and the loop tries to allocate one empty array per declared line, hanging or exhausting memory instead of rejecting an unrepresentable line count.",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/tspanLines.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded line-count allocation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D35",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D167",
+   "claim": "Initial typography declarations on a tspan fail to reset the parent's settings.",
+   "where": "packages/svg/src/readRuns.ts:171 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In <text font-weight=\"bold\" font-style=\"italic\"> with a <tspan style=\"font-weight:initial;font-style:initial\">, deriveStyle removes both inherited properties but the reader only assigns a run override when the raw value parses as a weight or style. That tspan stays bold and italic instead of going to normal.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "run overrides use raw property values without handling CSS initial",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D36",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D168",
+   "claim": "SVG import drops tspan opacity.",
+   "where": "packages/svg/src/readRuns.ts:198 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In <text>A<tspan opacity=\"0\">B</tspan>C</text>, the transparent B should still consume advance but should paint no ink. Only the text element has its opacity read, and B imports as fully visible.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "design",
+   "cause": "the tspan style reader never reads element opacity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D37",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D169",
+   "claim": "Explicit baseline-shift inheritance drops the enclosing text's shift.",
+   "where": "packages/svg/src/readRuns.ts:61 (readRuns)",
+   "severity": "low",
+   "scenario": "Import `<text baseline-shift=\"super\">A<tspan baseline-shift=\"inherit\">B</tspan></text>`. B loses the superscript applied to A. The presence of inherit suppresses the enclosing text's shift and the property reader supplies no replacement.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "line",
+   "cause": "declaration presence mistaken for an override",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D41",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D170",
+   "claim": "SVG region export passes a reduced node to the copy callback.",
+   "where": "packages/svg/src/regionSvgNodes.ts:127 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A copiesFromPose callback branches on its node's id or layer to choose a translation. Canvas supplies the scene node. SVG passes the temporary tree node, which has neither id nor layer, so the callback takes another branch or throws if it dereferences one of those fields.",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "size": "line",
+   "cause": "scene callback invoked with projected node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D44",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D171",
+   "claim": "Reused text can compute its vertical position from the wrong font size.",
+   "where": "packages/svg/src/readText.ts:136 (parseTextElement)",
+   "severity": "medium",
+   "scenario": "A defs text with `y=\"2em\"` has no font-size of its own and is referenced by a use with font-size 30. parseTextElement reads ay as 60 under the use cascade, but LineTracker rereads the y against the source ancestry, typically as 32. The first glyph lands there and tracker.firstBaseline wins over the correct ay.",
+   "fix": [
+    "packages/svg/src/tspanLines.ts",
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "positioning readers disagree about the active cascade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D45",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D172",
+   "claim": "A derived mark with no current path exports its authored fallback.",
+   "where": "packages/svg/src/regionSvgNodes.ts:148 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A derived mark has authored geometry and a derivePath callback that currently returns null, such as a connector with a missing endpoint. If the authored pose meets the region, SVG falls back to the authored path while the canvas's derived painter returns no commands.",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "size": "function",
+   "cause": "absent derivation result and ordinary node share the fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D47",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D173",
+   "claim": "Strict SVG export silently drops vertex colors on derived geometry.",
+   "where": "packages/svg/src/regionSvgNodes.ts:148 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "Export a derived path with per-anchor vertex colors under strict true. The canvas's derived painter forwards the colors, but the exporter writes only fill and stroke and reports no unsupported-feature diagnostic. Strict export therefore succeeds with the wrong paint.",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "size": "function",
+   "cause": "derived lowering bypasses vertex color diagnostics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.readers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D48",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D174",
+   "claim": "Import can show artwork hidden by the outer SVG element.",
+   "where": "packages/svg/src/parse.ts:109",
+   "severity": "medium",
+   "scenario": "An outer SVG with display: none can still import visible descendants.",
+   "cause": "Traversal starts at the root's children, bypassing the root visibility check.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D175",
+   "claim": "Baking a rotation leaves the stroke nib at its original orientation.",
+   "where": "packages/svg/src/paintThroughMatrix.ts:101 (strokeThroughMatrix)",
+   "severity": "medium",
+   "scenario": "Import a horizontal path with a horizontal broad nib and a 90° rotation on its parent group. The path geometry becomes vertical but the nib remains horizontal, so a formerly thin horizontal mark becomes a wide vertical mark. The nib's axis should follow the baked rotation.",
+   "fix": [
+    "packages/svg/src/paintThroughMatrix.ts"
+   ],
+   "size": "function",
+   "cause": "nib direction omitted when baking stroke transforms",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D176",
+   "claim": "Baking a mirror puts asymmetric stroke widths on the wrong side.",
+   "where": "packages/svg/src/paintThroughMatrix.ts:102 (strokeThroughMatrix)",
+   "severity": "medium",
+   "scenario": "Import a rightward line with left/right widths of 2 and 8 on both anchors under `scale(1,-1)`. The line itself stays put, but the broad side should move above it. Both width entries keep their original side, so the broad side remains below.",
+   "fix": [
+    "packages/svg/src/paintThroughMatrix.ts"
+   ],
+   "size": "function",
+   "cause": "negative determinant does not swap directional widths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D177",
+   "claim": "SVG export isolates the alpha of painter groups that draw with inherited alpha.",
+   "where": "packages/svg/src/painterLeaf.ts:97 (lowerGroup)",
+   "severity": "medium",
+   "scenario": "A registered painter returns two overlapping opaque paths in a group with `alpha: 0.5` and no isolation or effects. The renderer applies 0.5 to each draw, making the overlap 0.75 opaque. SVG group opacity composites the paths first, making the overlap 0.5 opaque.",
+   "fix": [
+    "packages/svg/src/painterLeaf.ts"
+   ],
+   "size": "design",
+   "cause": "accumulating command alpha exported as isolated opacity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D178",
+   "claim": "SVG import ignores the outermost SVG element's transform.",
+   "where": "packages/svg/src/parse.ts:107 (readDocument)",
+   "severity": "medium",
+   "scenario": "Parse an SVG with `transform=\"translate(15 20)\"` on its root. Children are lowered under an identity matrix, so a rectangle at the origin stays there. The same transform on a nested SVG is applied.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "root walk starts with an unconditional identity matrix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D179",
+   "claim": "A valid metadata element named parsererror causes SVG import to abort.",
+   "where": "packages/svg/src/parse.ts:82 (readDocument)",
+   "severity": "low",
+   "scenario": "Parse `<svg xmlns=\"http://www.w3.org/2000/svg\"><parsererror xmlns=\"urn:app\">Saved diagnostic</parsererror><rect width=\"1\" height=\"1\"/></svg>` with that metadata namespace declared. The descendant's name is mistaken for the DOM parser's error document, losing the rectangle and metadata.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "line",
+   "cause": "parser error detection matches any descendant by name",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D180",
+   "claim": "SVG import rejects or drops prefixed SVG elements.",
+   "where": "packages/svg/src/parse.ts:85 (readDocument)",
+   "severity": "medium",
+   "scenario": "Parse `<s:svg xmlns:s=\"http://www.w3.org/2000/svg\"><s:rect width=\"20\" height=\"20\"/></s:svg>`. Reading tagName compares s:svg to svg and rejects the document. A prefixed rectangle under an unprefixed root likewise misses the leaf dispatch, despite belonging to the SVG namespace.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/hiddenElement.ts",
+    "packages/svg/src/use.ts",
+    "packages/svg/src/lengths.ts",
+    "packages/svg/src/elements.ts",
+    "packages/svg/src/lowerLeaf.ts"
+   ],
+   "size": "design",
+   "cause": "dispatch uses qualified names instead of local names",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D181",
+   "claim": "Baked scaling fails to scale a stroke inherited by a leaf from its group.",
+   "where": "packages/svg/src/parse.ts:366 (parseLeaf)",
+   "severity": "medium",
+   "scenario": "Parse and reserialize `<g stroke=\"black\" stroke-width=\"2\"><path transform=\"scale(3)\" d=\"M0 0L10 0\"/></g>`. The leaf has baked geometry and width 6, but receives an inherits.stroke flag. Export removes its computed width and the original group width 2 applies to the already scaled geometry.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/groupPaint.ts",
+    "packages/svg/src/draftTakes.ts",
+    "packages/svg/src/groupPaintXml.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "inherited stroke decision ignores the baked coordinate frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D182",
+   "claim": "SVG import drops declared namespace metadata on use and nested viewport elements.",
+   "where": "packages/svg/src/parse.ts:254 (parseElement)",
+   "severity": "medium",
+   "scenario": "Import a `<use href=\"#shape\" m:label=\"Instance\"/>` or a nested `<svg m:label=\"Panel\">` with the metadata namespace declared. The branches return drawn children or a wrapper without collecting the element's metadata, so the labels disappear on re-export. Other rendered elements retain them.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "viewport and use branches bypass metadata collection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D183",
+   "claim": "A clip wrapper prevents its leaf's geometry animation from binding.",
+   "where": "packages/svg/src/parse.ts:267 (parseElement)",
+   "severity": "medium",
+   "scenario": "Import a clipped rectangle with an ID and an animation of its width. The wrapper gets the ID, while noteShape records the rectangle's geometry against that same ID. The binder looks up the wrapper and declines to bind because the wrapper has no path to resize.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "clip wrapper takes the leaf identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D184",
+   "claim": "Image pattern import treats dimensions as unitless numbers.",
+   "where": "packages/svg/src/patterns.ts:136 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Import a user-space pattern with `width=\"1in\" height=\"1in\"` and a tile image that fills it at `width=\"96px\" height=\"96px\"`. The importer rejects this supported shape because parseFloat gives 1 and 96. With both dimensions spelled 1in it accepts the pattern, but imports a one-unit tile instead of a 96-unit tile.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "function",
+   "cause": "tile and image dimensions bypass SVG length resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D16",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D185",
+   "claim": "Image pattern import stretches images that use default aspect-ratio fitting.",
+   "where": "packages/svg/src/patterns.ts:145 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Import a user-space 100×100 pattern containing a 2:1 bitmap in a 100×100 image element with no preserveAspectRatio attribute. SVG defaults to centered meet and leaves 25 units above and below the picture. The pattern importer stretches to the square and issues no warning, although it warns for the equivalent explicit `xMidYMid meet`.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "line",
+   "cause": "omitted preserveAspectRatio bypasses the approximation warning",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D186",
+   "claim": "Image pattern import ignores the image's opacity.",
+   "where": "packages/svg/src/patterns.ts:148 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Lower a user-space pattern with a single tile-filling image that has `opacity=\"0.25\"` or `display=\"none\"`. The image passes the structure check and the imported paint retains neither property, so dim or empty tiles become fully visible.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "function",
+   "cause": "image pattern matching checks geometry alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D18",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D187",
+   "claim": "Image pattern import ignores the image's display setting.",
+   "where": "packages/svg/src/patterns.ts:148 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Lower a user-space pattern with a single tile-filling image that has `opacity=\"0.25\"` or `display=\"none\"`. The image passes the structure check and the imported paint retains neither property, so dim or empty tiles become fully visible.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "function",
+   "cause": "image pattern matching checks geometry alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D188",
+   "claim": "A nested viewport can overwrite its only child's ID or lose its own ID.",
+   "where": "packages/svg/src/parse.ts:282 (parseElement)",
+   "severity": "medium",
+   "scenario": "Parse `<svg id=\"outer\"><svg id=\"panel\"><rect id=\"shape\" width=\"5\" height=\"5\"/></svg></svg>`. The nested SVG returns a flat array and readChild overwrites shape with panel on its single result. Add a second rectangle and panel disappears instead. An identified viewport should preserve its identity separately from its descendants.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "viewport identity is assigned after flattening",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D21",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D189",
+   "claim": "Nested viewport transform animations lack a transform record.",
+   "where": "packages/svg/src/parse.ts:279 (parseElement)",
+   "severity": "medium",
+   "scenario": "Import a nested SVG with an ID, one rectangle and an animateTransform child that translates the viewport. The clip has a transform track, but the nested viewport branch never calls noteTransform, so the binder cannot bind the track.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "viewport transform bypasses animation bookkeeping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D190",
+   "claim": "Malformed tile attributes can pass import and then cause export to throw.",
+   "where": "packages/svg/src/patterns.ts:114 (readPattern)",
+   "severity": "medium",
+   "scenario": "Import a chunks tile with a valid string color and a numeric JSON bg value in data-weasel-tile. The check accepts it as a TilePatternSpec. Export makes a background shape with that number as its color and passes the value into the XML string escaper, which expects a string and throws.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "function",
+   "cause": "tile payload validation ignores optional fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D191",
+   "claim": "SVG import ignores the root element's clip-path.",
+   "where": "packages/svg/src/parse.ts:116 (readDocument)",
+   "severity": "medium",
+   "scenario": "The root references a user-space clip path defined by a single rectangle, with drawing content extending beyond it. The imported document draws all the content instead of clipping it, although the same definition works on a child group.",
+   "size": "function",
+   "cause": "root group wrapping handles opacity only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D24",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D192",
+   "claim": "A leaf loses its non-scaling stroke flag when it inherits its stroke from a group.",
+   "where": "packages/svg/src/parse.ts:366 (parseLeaf)",
+   "severity": "medium",
+   "scenario": "Put `vector-effect=\"non-scaling-stroke\"` on a path under a group that supplies its solid stroke. The parsed path has a pixel width, but its inherits flag makes scene drafting use the group's world-unit width, so zooming changes the displayed thickness.",
+   "fix": [
+    "packages/svg/src/groupPaint.ts"
+   ],
+   "size": "design",
+   "cause": "whole-stroke inheritance ignores the leaf's vector-effect",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D193",
+   "claim": "Drawing a use copy overwrites the animated source shape's transform data.",
+   "where": "packages/svg/src/parse.ts:361 (parseLeaf)",
+   "severity": "medium",
+   "scenario": "A visible rectangle with an ID animates its width and is followed by a use of that ID translated 100 units. The use copy receives no source ID, but noteShape writes its translated matrix into the same ID slot as the original. The animation binder receives the copy's coordinate frame for the original rectangle.",
+   "size": "function",
+   "cause": "animation bookkeeping runs for anonymous reference copies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D26",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D194",
+   "claim": "Baking a reflection leaves the object-bounding-box gradient pointing in its original direction.",
+   "where": "packages/svg/src/paintThroughMatrix.ts:31 (fillThroughMatrix)",
+   "severity": "medium",
+   "scenario": "An SVG rectangle uses the default left-to-right objectBoundingBox linear gradient inside a group with `translate(100 0) scale(-1 1)`. The original SVG shows its first color on the right. The importer bakes the reflection into the rectangle but leaves the paint bounds-relative, so the first color remains on the left.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/groupPaint.ts"
+   ],
+   "size": "design",
+   "cause": "bounds paints re-anchor to the transformed axis-aligned box",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D27",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D195",
+   "claim": "Nested SVGs with many siblings can be rejected as too deeply nested.",
+   "where": "packages/svg/src/parse.ts:193 (readChildren)",
+   "severity": "low",
+   "scenario": "A generated drawing puts hundreds of thousands of rects inside one nested svg with no opacity. The nested viewport returns its child array, and spreading the array as push arguments exceeds the JavaScript engine's argument limit. The catch reports excessive nesting although the tree is only three levels deep.",
+   "size": "line",
+   "cause": "an unbounded child array is spread into a function call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D33",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D196",
+   "claim": "A clipped leaf loses its own ID inside the synthesized group.",
+   "where": "packages/svg/src/parse.ts:267 (parseElement)",
+   "severity": "medium",
+   "scenario": "Import `<rect id=\"box\" clip-path=\"url(#c)\">` with a SMIL width animation. The clip wrapper receives box from readChild, while the rectangle is anonymous. The animation still targets box.width and the shape bookkeeping describes a rectangle, but the identified node is a group. The leaf geometry therefore cannot receive the update as the unclipped rectangle can.",
+   "size": "design",
+   "cause": "wrapper substitutes for a leaf-specific animation target",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D34",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D197",
+   "claim": "Deep declared metadata bypasses the parser's nesting limit and error return.",
+   "where": "packages/svg/src/parse.ts:93 (readDocument)",
+   "severity": "low",
+   "scenario": "Parse a valid document with a declared application namespace and many thousands of nested metadata elements. Metadata collection recurses without the drawing walk's depth limit, and it runs before the try that handles a RangeError. A JavaScript stack overflow can therefore escape parseSvg as an exception.",
+   "fix": [
+    "packages/svg/src/readMeta.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded metadata recursion runs before the error boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D35",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D198",
+   "claim": "Leaf transforms are discarded for inherited user-space paints.",
+   "where": "packages/svg/src/parse.ts:366 (parseLeaf)",
+   "severity": "medium",
+   "scenario": "A group sets a user-space gradient spanning x=0 to x=10, and a child rectangle translates by 100. The parser maps the child's gradient to x=100 through x=110, then marks the child as inheriting it. Scene import and re-export use the group's original gradient instead, painting the translated rectangle with the gradient's end color.",
+   "fix": [
+    "packages/svg/src/groupPaint.ts"
+   ],
+   "size": "design",
+   "cause": "inheritance flag discards leaf-local paint coordinates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D37",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D199",
+   "claim": "Splitting a path assigns vertex widths to the wrong anchors.",
+   "where": "packages/svg/src/openSubpathFill.ts:94 (pathAsSvgDraws)",
+   "severity": "medium",
+   "scenario": "Export a path with two open two-anchor subpaths, an end marker, and vertex widths `[1, 2, 10, 20]`. The marker forces separate paths, each retaining the full width list. The second outline indexes its first anchor at zero and takes the first subpath's width instead of 10.",
+   "fix": [
+    "packages/svg/src/openSubpathFill.ts"
+   ],
+   "size": "function",
+   "cause": "per-anchor stroke data copied without remapping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D200",
+   "claim": "Splitting a path changes the bounds used to position its object-bounding-box gradient.",
+   "where": "packages/svg/src/openSubpathFill.ts:78 (pathAsSvgDraws)",
+   "severity": "medium",
+   "scenario": "Serialize a path with a closed triangle at x=0–20 and an unfilled open subpath at x=80–100, with a horizontal bounds gradient. The fill moves to a path containing only the triangle, so SVG spreads the entire gradient across x=0–20 instead of using the original path's x=0–100 bounds.",
+   "fix": [
+    "packages/svg/src/openSubpathFill.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "geometry split changes the paint frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D201",
+   "claim": "Generated paint and clip IDs can collide with node IDs.",
+   "where": "packages/svg/src/paintServers.ts:36 (PaintServerRegistry.register)",
+   "severity": "medium",
+   "scenario": "Serialize a path whose explicit ID is `grad0` and whose fill is the first linear gradient registered. The gradient and path are both emitted with `id=\"grad0\"`, so the exported document has duplicate IDs and an ID lookup or later round trip cannot reliably refer to the original path. The same collision occurs with `clip0` when a node has that ID and uses a clip.",
+   "fix": [
+    "packages/svg/src/paintServers.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "generated definition IDs ignore authored IDs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D202",
+   "claim": "A trimmed path loses its ID when SVG export wraps it in a group.",
+   "where": "packages/svg/src/openSubpathFill.ts:101 (drawsAsGroup)",
+   "severity": "medium",
+   "scenario": "Serialize a named filled path with a partially trimmed stroke. The trim prepass splits its fill and stroke into a group before serialization reads the node ID. The group omits that ID, leaving the entire exported result unnamed.",
+   "size": "line",
+   "cause": "replacement group copies presentation but omits ID",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D28",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D203",
+   "claim": "Splitting a stroke can change which subpath paints on top.",
+   "where": "packages/svg/src/openSubpathFill.ts:113 (withFill)",
+   "severity": "low",
+   "scenario": "The first subpath is an open line crossing a later closed subpath, and only the closed subpath fills. With markers and a translucent stroke, the code moves the closed stroke ahead of the open one to put its fill underneath. The closed stroke now paints before the open stroke, reversing the overlap of the strokes and their markers. A separate fill under both would preserve stroke order.",
+   "size": "function",
+   "cause": "moving the fill host also moves its stroke",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D31",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D204",
+   "claim": "An inherited fill can paint a path whose open geometry should remain unfilled.",
+   "where": "packages/svg/src/openSubpathFill.ts:89 (pathAsSvgDraws)",
+   "severity": "medium",
+   "scenario": "Export an open triangular path with open-subpath fill disabled and a fill inherited from its group. This function replaces the leaf paint with `none` but retains the fill-inheritance flag. The serializer removes the explicit `fill=\"none\"` because of the flag, so SVG implicitly closes the path and fills the triangle with the group's paint.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "rewritten fill keeps stale inheritance flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D36",
+    "sightings": [
+     5
+    ]
+   }
   }
  ],
  "target": null,
@@ -3105,7 +5128,34 @@
    "from": "af437a7294de1737c3340d348a26b85cc23d8303",
    "to": "af437a7294de1737c3340d348a26b85cc23d8303",
    "changed": false
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "4abc175bc99f4511de45f2da695159095cd95b79",
+   "to": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
+   "changed": true
+  },
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
+   "to": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
+   "changed": false
   }
  ],
- "reviewAt": "af437a7294de1737c3340d348a26b85cc23d8303"
+ "reviewAt": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
+ "fixMoves": [
+  {
+   "run": 325,
+   "after": 6,
+   "from": "af437a7294de1737c3340d348a26b85cc23d8303",
+   "to": "4abc175bc99f4511de45f2da695159095cd95b79",
+   "changed": true
+  }
+ ]
 }
