@@ -15,10 +15,14 @@ function stagger(row: HTMLElement): void {
   const items = [...row.children] as HTMLElement[];
   for (const item of items) item.style.top = '0px';
   row.style.height = '';
+  delete row.dataset.empty;
   // In the row's own px, so a rotated ancestor leaves them side by side. Each is centered on its left by a translate.
   const boxes = items.map((item) => ({ start: item.offsetLeft - item.offsetWidth / 2, width: item.offsetWidth, height: item.offsetHeight }));
-  // With no layout to measure (jsdom, a hidden panel) there is nothing to avoid.
-  if (boxes.every((b) => b.width === 0)) return;
+  if (boxes.every((b) => b.width === 0)) {
+    // A laid-out row with nothing in it takes no room; with no layout to measure (jsdom, a hidden panel) it keeps its own.
+    if (row.offsetWidth > 0) row.dataset.empty = '';
+    return;
+  }
   const rowHeight = maxOf(boxes, (b) => b.height);
   const rows = staggerRows(boxes.map((b) => ({ start: b.start, end: b.start + b.width })), GAP);
   rows.forEach((at, i) => { items[i]!.style.top = `${at * rowHeight}px`; });

@@ -40,3 +40,15 @@ test('a readout that would overlap its neighbor steps down a row instead', async
   // The far thumb has room on the first row.
   expect(rects[3]!.top).toBe(rects[0]!.top);
 });
+
+test('a row of empty readouts takes no room below the track', async () => {
+  const { container } = render(
+    <div style={{ width: 300 }}>
+      <Slider min={0} max={100} thumbs={[{ value: 50 }]} readoutPlacement="below-thumb" renderReadout={() => null} onInput={() => {}} />
+    </div>,
+  );
+  await new Promise((r) => requestAnimationFrame(r));
+  const row = container.querySelector('[data-readout="below"]')!.parentElement!;
+  expect(row.offsetHeight).toBe(0);
+  expect(getComputedStyle(row).marginTop).toBe('0px');
+});

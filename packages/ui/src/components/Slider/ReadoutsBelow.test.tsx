@@ -31,3 +31,9 @@ it('restacks when a readout alone changes size, as a font load or a custom reado
   act(() => notify());
   expect(items.map((el) => el.style.top)).toEqual(['0px', '12px']);
 });
+
+it('takes no room when every readout is empty', () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.readout ? 0 : 200; });
+  const { container } = render(<ReadoutsBelow readouts={[{ fraction: 0.4, content: null }]} place={(f) => ({ left: `${f * 100}px` })} />);
+  expect((container.firstElementChild as HTMLElement).dataset.empty).toBe('');
+});
