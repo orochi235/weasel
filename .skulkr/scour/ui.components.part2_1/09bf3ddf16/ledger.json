@@ -182,6 +182,73 @@
    "at": "2026-12-04T05:04:53.256Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.0100228,
+   "minutes": 0.14188333333333333,
+   "at": "2026-12-05T18:00:53.351Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.251156,
+   "minutes": 1.9083999999999999,
+   "at": "2026-12-05T18:02:50.025Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.2934464,
+   "minutes": 1.8980666666666668,
+   "at": "2026-12-05T18:04:44.295Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.3169476,
+   "minutes": 2.1201,
+   "at": "2026-12-05T18:06:51.917Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4111068,
+   "minutes": 3.0223333333333335,
+   "at": "2026-12-05T18:09:53.668Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.22196079999999999,
+   "minutes": 1.7880500000000001,
+   "at": "2026-12-05T18:11:41.362Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
   }
  ],
  "defects": [
@@ -497,9 +564,540 @@
      15
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "ComboBox drops an empty custom text commit on Enter when no option is focused.",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:254 (ComboBoxFrame onKeyDownCapture)",
+   "severity": "low",
+   "scenario": "The user clears the input and presses Enter with no option focused. The commit callback does not fire, so the caller cannot distinguish an intentional clear from an abandoned edit.",
+   "cause": "The Enter handler drops an empty string.",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A pending color pick can commit after the field becomes read-only",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:113 (ColorField)",
+   "severity": "medium",
+   "scenario": "Start a pick and move from red to green, then let an asynchronous update set readOnly before closing the picker. The chip refuses further input, but its native change or blur still flushes the held green draft through the field's onChange. A held field should drop the pending write.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker commit bypasses the input hold guard",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     21
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D11"
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The color conversion comment incorrectly lists OKLCH as falling back to black",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:49 (hex8Of)",
+   "severity": "low",
+   "scenario": "Pass oklch(70% 0.15 30) as the field value. The comment says OKLCH cannot be read and falls back to black, but parseColor converts OKLCH to sRGB and the field displays that converted color.",
+   "size": "line",
+   "cause": "stale parser example",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D12"
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The wrapper discards React Aria's defaultFilter prop",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:145 (ComboBox)",
+   "severity": "medium",
+   "scenario": "Pass defaultFilter={(label, query) => label.startsWith(query)} with the options Red and Green. The public type accepts the React Aria prop, but typing \"e\" still shows both options because the wrapper overwrites the supplied predicate with undefined and uses the built-in substring filter.",
+   "size": "line",
+   "cause": "explicit prop overwrites the inherited filter",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The fit-width loading spinner overlaps the input text in right-to-left layouts",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.module.css:115 (.fit .frame input[aria-busy='true'])",
+   "severity": "medium",
+   "scenario": "Put a fit-width loading ComboBox with an Arabic option label in a dir=\"rtl\" container. The grid aligns the spinner at the left edge of the input cell, but the input reserves spinner space on its right. A label filling the cell can run under the spinner.",
+   "size": "line",
+   "cause": "logical spinner alignment paired with physical padding",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An explicit empty-collection setting hides asynchronous errors",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:146 (ComboBox)",
+   "severity": "medium",
+   "scenario": "Use allowsEmptyCollection={false} to suppress empty suggestions and then render with loadError set and no options after a failed request. The false override prevents the empty popup from opening, so its alert cannot show, although the loadError contract says the popup stays open on an empty collection.",
+   "size": "line",
+   "cause": "empty-collection override takes precedence over error visibility",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Number and string option keys can collide during reconciliation",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:181 (ComboBox)",
+   "severity": "low",
+   "scenario": "Use options with values 1 and \"1\" from a mixed numeric/string catalog, then replace or reorder the results. Both siblings get the React key \"1\" even though their collection ids are distinct. React warns about duplicate keys and can omit or duplicate rows during updates.",
+   "size": "line",
+   "cause": "string conversion erases the key's type",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The Open command palette story starts with no commands",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.stories.tsx:34 (Demo)",
+   "severity": "medium",
+   "scenario": "Load the Open story directly. CommandPalette snapshots the registry during its first render, before the sibling RegisterActions effects register the four actions. The open palette keeps the empty snapshot and shows \"No matching actions.\" Closing and reopening it finally shows the sample commands.",
+   "size": "function",
+   "cause": "initial open precedes effect-based action registration",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Long disabled reasons can consume the entire command row",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.module.css:81 (.reason)",
+   "severity": "medium",
+   "scenario": "On a phone-width palette, show a disabled action with the reason \"Select at least two unlocked shapes on the same layer\" and a shortcut. The reason keeps its intrinsic width and the shortcut also refuses to shrink. The command label collapses and content extends outside the row, making the command hard to identify.",
+   "size": "function",
+   "cause": "unbounded nonshrinking reason alongside a shrinking label",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The FitWidth comparison overflows narrow story previews",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.stories.module.css:5 (.rows)",
+   "severity": "low",
+   "scenario": "Open the FitWidth story in a 375px-wide viewport or narrow preview pane. The comparison remains 480px wide and the fill control sizes to that fixed parent. The row ends can require horizontal scrolling instead of showing how the two controls share the available space.",
+   "size": "line",
+   "cause": "fixed comparison width without a container cap",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Resolving a mixed color during live preview changes the picker commit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField)",
+   "severity": "medium",
+   "scenario": "A mixed selection contains two fills with different opacities. The first blue picker tick sends six-digit RGB, and the consumer previews that RGB while preserving each fill's opacity and clears mixed because their RGB now agrees. Closing the same pick now sends eight-digit RGBA using the displayed alpha, so a consumer that preserves opacity only for six-digit edits overwrites both opacities. The gesture should retain its original RGB-only intent.",
+   "size": "function",
+   "cause": "live props determine the scope of an in-progress edit",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D13"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A picker preview can cancel a real mixed-to-black edit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:105 (ColorField)",
+   "severity": "medium",
+   "scenario": "An initially mixed field draws the black placeholder. The user previews red and then black, and the consumer clears mixed when previewing a common color. Closing the picker invokes onCancel because ColorChip sees placeholder=false and an RGB equal to its starting placeholder. The edit should commit black to the mixed selection.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "placeholder status is read at close instead of captured at gesture start",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Removing a color field during a picker preview leaves the preview active.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:109 (ColorField)",
+   "severity": "medium",
+   "scenario": "A fill editor sends live writes through onInput. After a picker tick, the containing inspector unmounts the field while the native picker is still active. The picker listener is removed, with neither a commit nor a restore or cancellation, so the caller can retain a live write or open preview transaction. An interrupted edit should settle the preview as the opacity slider does on unmount.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker lifecycle has no unmount cancellation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The dropdown divider appears at the outside edge in right-to-left fields.",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.module.css:49 (.openButton)",
+   "severity": "low",
+   "scenario": "In a right-to-left form, the open button comes before the input visually. Its left border then sits at the outside edge of the frame and the button has no divider against the input. The border should separate the button from the input in either writing direction.",
+   "size": "line",
+   "cause": "physical border on a direction-sensitive control",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A read-only color swatch still exposes an enabled native input.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:92 (ColorField)",
+   "severity": "medium",
+   "scenario": "A screen reader user tabs to a color field with readOnly set and no reason. The native input is still focusable and has no disabled or read-only state exposed, but activating it does nothing because ColorChip prevents the click. The accessibility state should communicate that the control cannot be edited.",
+   "size": "line",
+   "cause": "read-only state is dropped for the native swatch role",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The fit-width ComboBox input extends into the trigger's grid cell.",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.module.css:93 (.fit input)",
+   "severity": "medium",
+   "scenario": "Render a fit-width combo box in a host without a global border-box reset. Its text input takes 100% of its track as content width and adds horizontal padding outside that width. The input intrudes into the trigger's cell, so scrolled text or the caret can paint beneath the trigger instead of stopping at its border.",
+   "size": "line",
+   "cause": "percentage minimum width with content-box padding",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Resetting a form reports its default ComboBox option as a user pick.",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:152 (ComboBox)",
+   "severity": "medium",
+   "scenario": "Put a ComboBox with `defaultSelectedKey=\"r\"` and an `onCommit` that adds the chosen item to a list in a form. Pick Green, then use the form's Reset button. React Aria's reset handler calls `state.setValue` with Red, which invokes `onSelectionChange` outside the revert guard. The wrapper adds Red to the list even though the user only reset the form.",
+   "size": "design",
+   "cause": "every unguarded selection notification is treated as a user pick",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Safari's composition-ending Enter can select a highlighted ComboBox option.",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:232 (ComboBoxFrame)",
+   "severity": "medium",
+   "scenario": "Leave an option highlighted while an IME composition ends with Safari's Enter event carrying `keyCode === 229` and `isComposing === false`. The capture handler recognizes the IME event but lets it reach React Aria. Its Enter handler checks `isComposing` only and commits the highlighted option, firing the wrapper's option callback while the user is accepting composed text.",
+   "size": "function",
+   "cause": "the IME guard skips the wrapper's handler but leaves the delegated commit active",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Modified or repeated Enter can emit a ComboBox commit that React Aria skipped.",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:238 (ComboBoxFrame)",
+   "severity": "medium",
+   "scenario": "Type custom text with no highlighted option and press Ctrl+Enter, such as for a surrounding form's send shortcut, or hold Enter after the menu closes. The capture handler calls `onCommitText` on modified or repeated events. React Aria's unmodified Enter shortcut ignores those events, so the wrapper can run an application action or submit the same text repeatedly even though the control did not commit it.",
+   "size": "function",
+   "cause": "capture handler matches the key without the delegate's modifier and repeat checks",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The ComboBox repick fallback reports an option commit for an action row.",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:248 (ComboBoxFrame)",
+   "severity": "low",
+   "scenario": "Supply an explicit ComboBoxItem with `onAction`, make its key the default selection, then open the popup and press Enter on that row. React Aria runs the row's action and closes without selecting it. The wrapper still runs its repick fallback because the key was already selected and React Aria emitted no selection notification.",
+   "size": "function",
+   "cause": "repick fallback assumes every highlighted selected row is a selection target",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Fit-width ComboBox renders section items outside their collection and throws.",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:168 (ComboBox)",
+   "severity": "medium",
+   "scenario": "Use `width=\"fit\"` with explicit `ListBoxSection` children containing `ComboBoxItem` rows. The same section works at the default width. The fit sizer reads the section's children as its label and renders those item elements in the frame, outside the list collection. React Aria throws that ListBoxItem cannot be rendered outside a collection.",
+   "fix": [
+    "packages/ui/src/components/Select/optionLabels.tsx"
+   ],
+   "size": "function",
+   "cause": "the fit measurement treats section children as label content",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The picker close listener stays attached to the old input when the hook's ref target changes.",
+   "where": "packages/ui/src/components/ColorField/usePickerClose.ts:15 (usePickerClose)",
+   "severity": "low",
+   "scenario": "A caller renders a keyed replacement color input with the same hook instance and attaches the returned ref → native change on the replacement never calls onClose and the old element retains the listener until hook teardown. The listener should follow the attached input.",
+   "size": "function",
+   "cause": "effect keyed on stable latest-callback ref instead of input identity",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "ui.components.part2",
- "lines": 1063
+ "lines": 1063,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "to": "59a5d7f9aa9d0db550f617744a50d05a16ba029b",
+   "changed": true
+  }
+ ],
+ "reviewAt": "59a5d7f9aa9d0db550f617744a50d05a16ba029b"
 }
