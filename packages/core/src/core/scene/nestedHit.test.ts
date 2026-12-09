@@ -126,4 +126,47 @@ describe('createNestedHitTester', () => {
     expect(t.pickBest({ x: 5, y: 5 }, true, [])).toBe('a');
     expect(t.pickOutermost({ x: 5, y: 5 })).toBe('b');
   });
+  describe('gates', () => {
+    type Flagged = Node & { hidden?: boolean; locked?: boolean; page?: object; pageRun?: object; layer: string };
+    const box = (x: number, y: number, w = 100, h = 100) => ({ x, y, width: w, height: h });
+    const testerOver = (nodes: Flagged[]) => createNestedHitTester(
+      {
+        getNode: (id) => nodes.find((n) => n.id === id),
+        getNodes: () => nodes,
+        getPose: (id) => nodes.find((n) => n.id === id)!.pose,
+        getParent: (id) => nodes.find((n) => n.id === id)?.parent ?? null,
+      },
+      { composePose: composeRectPose, isGroup: (_id, obj) => obj?.isGroup === true },
+    );
+
+    it('passes over a hidden or locked node, or one under a hidden or locked group, to the one behind it', () => {
+      for (const flag of [{ hidden: true }, { locked: true }]) {
+        const own = testerOver([
+          { id: 'under', parent: null, layer: 'a', pose: box(0, 0) },
+          { id: 'over', parent: null, layer: 'a', pose: box(0, 0), ...flag },
+        ]);
+        expect(own.pickOutermost({ x: 5, y: 5 })).toBe('under');
+        const held = testerOver([
+          { id: 'under', parent: null, layer: 'a', pose: box(0, 0) },
+          { id: 'g', parent: null, layer: 'a', pose: box(0, 0), isGroup: true, ...flag },
+          { id: 'over', parent: 'g', layer: 'a', pose: box(0, 0) },
+        ]);
+        expect(held.pickOutermost({ x: 5, y: 5 })).toBe('under');
+        expect(held.pickBest({ x: 5, y: 5 }, true, [])).toBe('under');
+      }
+    });
+
+    it('answers the outermost content on a page, never the page or the page run', () => {
+      const t = testerOver([
+        { id: 'run', parent: null, layer: 'a', pose: box(0, 0, 500, 500), pageRun: {} },
+        { id: 'page', parent: 'run', layer: 'a', pose: box(0, 0, 200, 200), page: {} },
+        { id: 'g', parent: 'page', layer: 'a', pose: box(0, 0), isGroup: true },
+        { id: 'leaf', parent: 'g', layer: 'a', pose: box(0, 0, 10, 10) },
+      ]);
+      expect(t.pickOutermost({ x: 5, y: 5 })).toBe('g');
+      expect(t.pickBest({ x: 5, y: 5 }, false, [])).toBe('g');
+      expect(t.pickBest({ x: 5, y: 5 }, true, ['g'])).toBe('leaf');
+      expect(t.pickOutermost({ x: 150, y: 150 })).toBeNull();
+    });
+  });
 });
