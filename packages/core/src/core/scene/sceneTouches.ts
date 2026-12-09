@@ -47,7 +47,7 @@ interface ShownSource {
 export interface SceneTouchesEnv {
   journal: TouchJournal;
   nodes: ReadonlyMap<NodeId, { parent: NodeId | null; children?: readonly NodeId[] }>;
-  dependents: Pick<DependentsIndex, 'transitiveDependentsOf' | 'isEmpty'>;
+  dependents: Pick<DependentsIndex, 'dependentsOf' | 'isEmpty'>;
   childDerived: ReadonlySet<NodeId>;
   /** Call `fn` with each session's previews and scroll. */
   eachShown(fn: (source: ShownSource) => void): void;
@@ -162,10 +162,13 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
     };
     if (env.childDerived.size > 0) for (const p of parents) hugging(p);
     const deriving = !env.dependents.isEmpty();
+    // A node deriving from a container can read its child list.
+    if (deriving) for (const p of parents) if (p !== null) for (const d of env.dependents.dependentsOf(p)) add(d);
     while (queue.length > 0) {
       const id = queue.pop()!;
-      // What derives from an id outlives its removal, so it is reached either way.
-      if (deriving) for (const d of env.dependents.transitiveDependentsOf(id)) add(d);
+      // What derives from an id outlives its removal, so it is reached either way. Direct edges only: the queue
+      // carries each dependent on to its own.
+      if (deriving) for (const d of env.dependents.dependentsOf(id)) add(d);
       const node = nodes.get(id);
       if (node === undefined) continue;
       for (const c of node.children ?? []) add(c);

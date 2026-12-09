@@ -108,6 +108,16 @@ describe('scene.changesSince', () => {
     expect(touchedBy(s, () => s.setPose(a, { ...POSE, x: 9 }))).toEqual([a, edge].sort());
   });
 
+  it('reaches the nodes that derive from a group whose child list changed, and down a chain of them', () => {
+    const s = makeScene();
+    const g = group(s);
+    const d = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'd' }, dependsOn: [g] });
+    const e = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'e' }, dependsOn: [d] });
+    const touched = touchedBy(s, () => { mark(s, g); });
+    expect(touched).not.toBe('unknown');
+    expect(touched).toEqual(expect.arrayContaining([d, e]));
+  });
+
   it('reaches the nodes that derive from one that left the scene', () => {
     const s = makeScene();
     const x = 'x' as NodeId;
