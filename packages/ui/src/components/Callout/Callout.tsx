@@ -12,6 +12,7 @@ import { type AppearanceProps, useAppearance } from '../appearance';
 import { useEscapeDismissal } from './useEscapeDismissal';
 import { RectAnchor, useAnchorNudge } from '../../overlays/rectAnchor';
 import { CalloutBody } from './CalloutBody';
+import { shows } from '../Field/fieldSemantics';
 import s from './Callout.module.css';
 import type { Rect } from '@weasel-js/geom';
 
@@ -111,11 +112,12 @@ export function Callout(props: CalloutProps) {
   const showClose = showCloseButton ?? !modal;
   const { watched, closedByEscape, dialogRef } = useEscapeDismissal(onDismiss);
   const titleId = useId();
+  const titled = shows(title);
   const nudge = useAnchorNudge(anchorRect);
   // RAC's popover role-heuristic misses alertdialog; label the outer role
   // it stamps. Upstream: react-spectrum Popover.mjs querySelector('[role=dialog]').
   const popoverAriaLabelledby =
-    modal && title !== undefined ? titleId : ariaLabelledby;
+    modal && titled ? titleId : ariaLabelledby;
   return (
     <>
       {portalAnchor}
@@ -151,7 +153,7 @@ export function Callout(props: CalloutProps) {
               modal={modal}
               aria-label={ariaLabel}
               aria-labelledby={ariaLabelledby}
-              titleId={title !== undefined ? titleId : undefined}
+              titleId={titled ? titleId : undefined}
               dialogRef={dialogRef}
             >
               {({ close }) => (
