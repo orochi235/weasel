@@ -202,3 +202,19 @@ describe('Scene — loadState with a journal open', () => {
     expect(() => scene.loadState(json)).toThrow(/journal/);
   });
 });
+
+describe('Scene — a journal opened inside one the accessor installs', () => {
+  it('closes with that journal, so loadState is accepted after it', () => {
+    const { scene } = makeScene();
+    const json = scene.toJSON();
+    for (const suspend of [false, true]) {
+      const mode = createHistory(undefined).beginJournal({ label: 'mode' });
+      scene.setActiveJournalAccessor(() => (mode.isActive() ? mode : null));
+      const stroke = scene.history.beginJournal({ label: 'stroke' });
+      if (suspend) stroke.suspend();
+      mode.cancel();
+      scene.setActiveJournalAccessor(() => null);
+      expect(() => scene.loadState(json), `suspended: ${suspend}`).not.toThrow();
+    }
+  });
+});
