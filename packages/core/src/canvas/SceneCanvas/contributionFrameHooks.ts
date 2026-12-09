@@ -69,11 +69,16 @@ export function useContributionFrameHooks(
   // A hook arriving after the last paint would otherwise wait for an unrelated
   // redraw to run for the first time, whether or not its phase was already
   // subscribed. A new api has run none of them.
-  const ran = useRef<{ api: CanvasExtensionApi | null; hooks: ReadonlySet<unknown> }>({ api: null, hooks: new Set() });
+  // Each phase's hooks apart: a function already run in one phase has not run in the other.
+  const ran = useRef<{ api: CanvasExtensionApi | null; hooks: Readonly<Record<Phase, ReadonlySet<unknown>>> }>(
+    { api: null, hooks: { beforePaint: new Set(), afterPaint: new Set() } },
+  );
   useEffect(() => {
-    const hooks = new Set<unknown>(entries.flatMap((e) => [e.beforePaint, e.afterPaint]).filter(Boolean));
-    const seen = ran.current.api === api ? ran.current.hooks : new Set<unknown>();
+    const hooksIn = (phase: Phase) => new Set<unknown>(entries.map((e) => e[phase]).filter(Boolean));
+    const hooks = { beforePaint: hooksIn('beforePaint'), afterPaint: hooksIn('afterPaint') };
+    const seen = ran.current.api === api ? ran.current.hooks : null;
     ran.current = { api, hooks };
-    if (api && [...hooks].some((h) => !seen.has(h))) api.requestRedraw();
+    const fresh = (phase: Phase) => [...hooks[phase]].some((h) => !seen?.[phase].has(h));
+    if (api && (fresh('beforePaint') || fresh('afterPaint'))) api.requestRedraw();
   }, [api, entries]);
 }
