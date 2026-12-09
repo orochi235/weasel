@@ -17,7 +17,7 @@
   flex: none;
   width: var(--_spinner-size);
   height: var(--_spinner-size);
-  margin-right: var(--wzl-space-2);
+  margin-inline-end: var(--wzl-space-2);
   border: 1.5px solid var(--wzl-fg-subtle);
   border-top-color: transparent;
   border-radius: 50%;
@@ -45,7 +45,7 @@
   width: var(--wzl-icon-button-size);
   background: transparent;
   border: none;
-  border-left: 1px solid var(--wzl-border);
+  border-inline-start: 1px solid var(--wzl-border);
   color: var(--wzl-fg-muted);
   cursor: pointer;
   padding: 0;
@@ -89,9 +89,10 @@
 
 /* `width: 0` keeps the input's 20-character intrinsic width out of the track
    sizing — the sizer is what the column measures — and `min-width` then
-   stretches it back across whatever that came to. */
+   stretches it back across whatever that came to, padding included. */
 .fit .frame input {
   grid-area: 1 / 1;
+  box-sizing: border-box;
   width: 0;
   min-width: 100%;
 }
@@ -113,7 +114,7 @@
 }
 
 .fit .frame input[aria-busy='true'] {
-  padding-right: calc(var(--wzl-field-pad-x) + var(--_spinner-size) + var(--wzl-space-2));
+  padding-inline-end: calc(var(--wzl-field-pad-x) + var(--_spinner-size) + var(--wzl-space-2));
 }
 
 .sizer {

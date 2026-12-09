@@ -1,4 +1,5 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
+import { Header, ListBoxSection } from 'react-aria-components';
 import listbox from './listbox.module.css';
 import type { ListOption } from '../listOption';
 import type { OptionKey } from '../../optionKey';
@@ -13,13 +14,14 @@ type OptionGroup = { options: ReadonlyArray<LabeledOption> };
 type PickPart = (o: LabeledOption) => ReactNode;
 
 /** Each option's `pick`, groups flattened. In the children form the parts sit one element deep, inside an item;
- *  a fragment is read through. */
+ *  a fragment or a section is read through, and a section's header left out. */
 function eachOption(options: ReadonlyArray<LabeledOption | OptionGroup> | undefined, children: ReactNode, pick: PickPart): ReactNode[] {
   if (options !== undefined)
     return options.flatMap((o) => ('options' in o ? o.options.map(pick) : [pick(o)]));
   return Children.toArray(children).flatMap((c) => {
     if (!isValidElement<{ children?: ReactNode; icon?: ReactNode; textValue?: string }>(c)) return [c];
-    return c.type === Fragment
+    if (c.type === Header) return [];
+    return c.type === Fragment || c.type === ListBoxSection
       ? eachOption(undefined, c.props.children, pick)
       : [pick({ label: c.props.children, icon: c.props.icon, textValue: c.props.textValue })];
   });

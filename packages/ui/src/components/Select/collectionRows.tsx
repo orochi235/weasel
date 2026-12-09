@@ -1,6 +1,7 @@
 import { useContext, type ContextType, type ReactNode } from 'react';
 import { SelectStateContext, TextContext } from 'react-aria-components';
 import { InTrigger } from './selectItem';
+import { elementKeyFor } from '../../optionKey';
 
 /** A row's render props at rest, for a row whose children are a function of them. */
 const RESTING = {
@@ -27,7 +28,7 @@ export function CollectionRows() {
   const rows: ReactNode[] = [];
   for (const node of itemsIn(state.collection, state.collection)) {
     const drawn: unknown = node.props?.children;
-    rows.push(<span key={String(node.key)}>{(typeof drawn === 'function' ? drawn(RESTING) : drawn) as ReactNode}</span>);
+    rows.push(<span key={elementKeyFor(node.key)}>{(typeof drawn === 'function' ? drawn(RESTING) : drawn) as ReactNode}</span>);
   }
   return (
     <InTrigger.Provider value>

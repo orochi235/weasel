@@ -1,4 +1,4 @@
-import { useContext, useRef, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { useContext, useMemo, useRef, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   ComboBox as RACComboBox,
   ComboBoxStateContext,
@@ -21,7 +21,7 @@ import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
 import type { ListOption } from '../listOption';
-import type { OptionKey } from '../../optionKey';
+import { assertDistinctValues, elementKeyFor, type OptionKey } from '../../optionKey';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import f from '../Field/Field.module.css';
@@ -53,6 +53,7 @@ const admitEverything = () => true;
  */
 export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<object>, 'children' | 'className' | 'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired'> & FieldSlotProps & FieldStateProps & HoldProps & {
   placeholder?: string;
+  /** The rows. Two whose values read the same as text, as `1` and `'1'` do, throw a `RangeError`. */
   options?: ReadonlyArray<ListOption<T>>;
   children?: ReactNode;
   selectedKey?: T | null;
@@ -62,7 +63,8 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
   /** Shown in place of `emptyLabel` while `loadError` is set. */
   errorLabel?: ReactNode;
   /**
-   * How typed text narrows `options`. Defaults to `'contains'`. `'none'` also
+   * How typed text narrows `options`. Defaults to `'contains'`, or to React Aria's `defaultFilter` when that is
+   * given and this is not. `'none'` also
    * keeps the popover open on an empty collection: a list the kit does not
    * filter can arrive empty from a server mid-query, and without that the
    * popover closes and `emptyLabel` is never seen.
@@ -72,14 +74,15 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
   loading?: boolean;
   /**
    * A failed load, shown as `errorLabel` above whatever options are left, and in place of `emptyLabel`. While it is
-   * set the popover stays open on an empty collection, whatever the `filter`.
+   * set the popover stays open on an empty collection, whatever the `filter` or `allowsEmptyCollection`.
    */
   loadError?: unknown | null;
   /**
-   * Fires when the user commits — Enter on the highlighted option, a click on
-   * one, or, when `allowsCustomValue` is set, Enter with no option highlighted.
-   * That last one is a text commit even when the text is an option's own label.
-   * Empty text commits nothing.
+   * Fires when the user commits — Enter or Tab on the highlighted option, a
+   * click on one, or, when `allowsCustomValue` is set, Enter with no option
+   * highlighted, or Tab with none highlighted while the list is open. Those last
+   * two are text commits even when the text is an option's own label. Empty text
+   * commits nothing.
    */
   onCommit?: (commit: ComboBoxCommit<T>) => void;
   /** Receives the text `<input>`, to move focus to it. */
@@ -117,7 +120,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     onSelectionChange,
     emptyLabel = 'No matches',
     errorLabel = "Couldn't load options",
-    filter = 'contains',
+    filter,
     loading,
     loadError = null,
     onCommit,
@@ -130,10 +133,31 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     ...rest
   } = hold.rest;
 
+  const rows = useMemo(() => {
+    if (options === undefined) return undefined;
+    assertDistinctValues('ComboBox', options.map((o) => o.value));
+    return options.map((o) => (
+      <ComboBoxItem
+        key={elementKeyFor(o.value)} id={o.value} textValue={o.textValue} disabled={o.disabled} icon={o.icon}
+        description={o.description} disabledReason={o.disabledReason}
+      >
+        {o.label}
+      </ComboBoxItem>
+    ));
+  }, [options]);
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
-  const revertingRef = useRef(false);
+  // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports
+  // a revert and a form reset as selection changes, which nobody picked.
+  const pickRef = useRef(false);
   const repickRef = useRef<Key | null>(null);
+  // A press selects on its release or its click, within that event's dispatch.
+  const pressing = () => {
+    pickRef.current = true;
+    setTimeout(() => {
+      pickRef.current = false;
+    }, 0);
+  };
 
   return hold.wrap(
     <RACComboBox
@@ -142,14 +166,16 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
       {...field}
       // 'contains' leaves this unset so React Aria uses its own locale-aware
       // match rather than a reimplementation of it.
-      defaultFilter={filter === 'none' ? admitEverything : filter === 'contains' ? undefined : filter}
-      allowsEmptyCollection={rest.allowsEmptyCollection ?? (filter === 'none' || loadError !== null)}
+      defaultFilter={filter === undefined ? rest.defaultFilter : filter === 'none' ? admitEverything : filter === 'contains' ? undefined : filter}
+      allowsEmptyCollection={loadError !== null || (rest.allowsEmptyCollection ?? filter === 'none')}
       selectedKey={selectedKey}
       defaultSelectedKey={defaultSelectedKey}
       onSelectionChange={(k) => {
+        const picked = pickRef.current;
+        pickRef.current = false;
         repickRef.current = null;
         onSelectionChange?.(k as T | null);
-        if (k !== null && !revertingRef.current) onCommit?.({ source: 'option', key: k as T });
+        if (k !== null && picked) onCommit?.({ source: 'option', key: k as T });
       }}
       className={fieldRootClass({ orientation, width, fit: s.fit, className })}
     >
@@ -159,7 +185,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         inputRef={ref}
         placeholder={placeholder}
         loading={loading}
-        revertingRef={revertingRef}
+        pickRef={pickRef}
         repickRef={repickRef}
         held={hold.access.state !== 'enabled'}
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
@@ -173,18 +199,12 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
           {loadError !== null && <div className={s.error} role="alert">{errorLabel}</div>}
           <RACListBox
             className={listbox.list}
+            onPointerUpCapture={pressing}
+            onMouseUpCapture={pressing}
+            onClickCapture={pressing}
             renderEmptyState={() => (loadError !== null || loading ? null : <div className={s.empty}>{emptyLabel}</div>)}
           >
-            {options !== undefined
-              ? options.map((o) => (
-                  <ComboBoxItem
-                    key={String(o.value)} id={o.value} textValue={o.textValue} disabled={o.disabled} icon={o.icon}
-                    description={o.description} disabledReason={o.disabledReason}
-                  >
-                    {o.label}
-                  </ComboBoxItem>
-                ))
-              : children}
+            {rows ?? children}
           </RACListBox>
         </Popover>
       )}
@@ -200,7 +220,7 @@ function ComboBoxFrame({
   inputRef,
   placeholder,
   loading,
-  revertingRef,
+  pickRef,
   repickRef,
   held,
   onCommitOption,
@@ -210,10 +230,8 @@ function ComboBoxFrame({
   inputRef?: Ref<HTMLInputElement>;
   placeholder?: string;
   loading?: boolean;
-  /** Set while React Aria puts the selection back on a blur, an Escape, or an Enter or Tab with no option
-   *  highlighted: with both `selectedKey` and `inputValue` controlled it reports that as a selection, which nobody
-   *  picked. */
-  revertingRef: RefObject<boolean>;
+  /** Set from an Enter or Tab on a highlighted option until React Aria's handler has run. */
+  pickRef: RefObject<boolean>;
   /** The selected option an Enter or Tab chose again. React Aria reports that only when both `selectedKey` and `inputValue`
    *  are controlled, and clears this when it does; still set after its handler, the commit is ours to make. */
   repickRef: RefObject<Key | null>;
@@ -229,32 +247,38 @@ function ComboBoxFrame({
   // clears the focused key, so by then there is no way to tell an option
   // commit from a text one.
   const onKeyDownCapture = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (imeKey(e.nativeEvent)) return;
-    if (e.key === 'Escape') {
-      revertingRef.current = true;
+    pickRef.current = false;
+    if (imeKey(e.nativeEvent)) {
+      // Safari ends a composition with an Enter whose isComposing is false, which React Aria would take as a commit.
+      if (e.key === 'Enter') e.stopPropagation();
       return;
     }
-    // React Aria commits on Tab as it does on Enter.
-    if (e.key !== 'Enter' && e.key !== 'Tab') return;
+    // React Aria commits on Tab as it does on Enter, and only on a plain press of either, never a repeat.
+    if ((e.key !== 'Enter' && e.key !== 'Tab') || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (held) return;
-    const focused = state?.isOpen ? state.selectionManager.focusedKey : null;
-    // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
-    if (focused != null && isHeldKey(state!.collection, focused)) {
-      if (e.key === 'Enter') e.preventDefault();
-      e.stopPropagation();
+    const open = state?.isOpen ? state : null;
+    const focused = open?.selectionManager.focusedKey ?? null;
+    if (open && focused != null) {
+      // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
+      if (isHeldKey(open.collection, focused)) {
+        if (e.key === 'Enter') e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      const row = open.collection.getItem(focused)?.props;
+      // React Aria runs the row's action, or follows its link, and selects nothing.
+      if (row?.onAction || row?.href) return;
+      pickRef.current = true;
+      if (open.selectionManager.isSelected(focused)) repickRef.current = focused;
       return;
     }
-    if (focused != null) {
-      if (state!.selectionManager.isSelected(focused)) repickRef.current = focused;
-      return;
-    }
-    revertingRef.current = true;
-    if (e.key !== 'Enter') return;
+    // React Aria commits on a Tab only while the list is open.
+    if (e.key === 'Tab' && !open) return;
     const text = e.currentTarget.value;
     if (text !== '') onCommitText?.(text);
   };
-  const reverted = () => {
-    revertingRef.current = false;
+  const settled = () => {
+    pickRef.current = false;
     const repick = repickRef.current;
     repickRef.current = null;
     if (repick != null) onCommitOption?.(repick);
@@ -267,11 +291,7 @@ function ComboBoxFrame({
         placeholder={placeholder}
         aria-busy={loading || undefined}
         onKeyDownCapture={onKeyDownCapture}
-        onKeyDown={reverted}
-        onBlurCapture={() => {
-          revertingRef.current = true;
-        }}
-        onBlur={reverted}
+        onKeyDown={settled}
       />
       {children}
       <RACButton className={s.openButton} aria-label="Show options">
