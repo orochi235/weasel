@@ -89,4 +89,15 @@ describe('<ThemeEditor> reload', () => {
     expect(await screen.findByText(/Couldn't discard harbor: the browser refused to remove the stored draft/)).toBeInTheDocument();
     expect(loadDraft('harbor')).not.toBeNull();
   });
+
+  it('offers to discard a theme whose file was deleted after its draft was saved against it', async () => {
+    stubStorage();
+    await persistDraft({ definition: { ...starterDefinition('harbor'), pins: { fg: '{nope}' } }, baseHash: 'h1' });
+    persistLastTheme('harbor');
+    const stored: StoredTheme = { name: 'weasel', hash: 'h1', emits: true, definition: weasel };
+    renderWithIcons(<ThemeEditor api={{ list: async () => [stored], get: vi.fn(), put: vi.fn() }} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard this unsaved theme' }));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(loadDraft('harbor')).toBeNull();
+  });
 });

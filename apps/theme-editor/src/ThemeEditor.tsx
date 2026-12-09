@@ -97,7 +97,10 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
   };
   const current = loaded.themes.find((t) => t.name === name) ?? loaded.themes[0];
   if (!current) return <NoThemes onNew={create} />;
-  const draft = loadDraft(current.name);
+  const onDisk = current.hash !== '' || loaded.listed.has(current.name);
+  const stored = loadDraft(current.name);
+  // A draft outlives its file: once the file is gone, its base hash names nothing to reload or save over.
+  const draft = stored && !onDisk ? { ...stored, baseHash: null } : stored;
   const reload = async () => {
     const fresh = await loaded.api.get(current.name);
     if (!(await clearDraft(current.name))) throw new Error(KEPT_DRAFT);
@@ -105,7 +108,6 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
     replace(fresh);
     setGeneration((g) => g + 1);
   };
-  const onDisk = current.hash !== '' || loaded.listed.has(current.name);
   const discard = async () => {
     if (!(await clearDraft(current.name))) throw new Error(KEPT_DRAFT);
     clearDraftHistory(current.name);
