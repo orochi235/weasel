@@ -6,15 +6,19 @@ const UNSAVABLE = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
  * the same name.
  */
 export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
   a.download = filename.replace(UNSAVABLE, '-');
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  // Defer revoke so the click has time to start the download.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const url = URL.createObjectURL(blob);
+  try {
+    a.href = url;
+    // Before the parser has made `body`, the root element holds the link.
+    (document.body ?? document.documentElement).appendChild(a);
+    a.click();
+  } finally {
+    a.remove();
+    // Defer revoke so the click has time to start the download.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }
 
 /** How long after the window regains focus a pick may still report its file. */
