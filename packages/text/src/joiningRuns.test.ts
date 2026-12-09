@@ -39,3 +39,8 @@ test('a format character the Unicode data lists as non-joining breaks the letter
   expect(joiningRuns(['ب', '؀١', 'ب'])).toEqual(['ب', '؀١', 'ب']);
   expect(joiningRuns(['ب', '⁧', 'ب'])).toEqual(['ب', '⁧', 'ب']);
 });
+
+test('a zero-width joiner joins its letter to the next, whatever the letter', () => {
+  // alef + ZWJ, then beh: alef joins nothing ahead, but the joiner it carries does.
+  expect(joiningRuns(['ا‍', 'ب'])).toEqual(['ا‍ب']);
+});
