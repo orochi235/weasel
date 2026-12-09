@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { type ActionsRegistry, createScene, type MenuHost, SceneCanvas, type ToolsApi, useActionsRegistry, useCommand, useMenuHost } from '@weasel-js/core';
-import { StrictMode, useState } from 'react';
+import { memo, StrictMode, useState } from 'react';
 import { pref } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { renderWithIcons as render } from '@weasel-js/ui/testing/withIcons';
@@ -145,6 +145,34 @@ describe('EditorShell', () => {
     rerender(shell('A', 'C'));
     rerender(shell('C'));
     expect(shown()).toEqual(['C']);
+  });
+
+  it('keeps the newest publisher shown while an older one passes a new toolSets array each render', () => {
+    const Workspace = memo(function Workspace({ label, tools }: { label: string; tools: ToolsApi | null; tick?: number }) {
+      usePublishEditorTools(tools, [{ ...SHAPE_TOOLS, label }]);
+      return null;
+    });
+    function Shell({ tick }: { tick: number }) {
+      const [tools, setTools] = useState<ToolsApi | null>(null);
+      return (
+        <EditorShell>
+          <SceneCanvas features={[presets.draw]} scene={scene()} layers={{}} width={64} height={64} defaultTools={[SHAPE_TOOLS]} onToolsCreated={setTools} />
+          <Workspace label="A" tools={tools} tick={tick} />
+          <Workspace label="B" tools={tools} />
+        </EditorShell>
+      );
+    }
+    const shown = () => {
+      key({ key: '?', code: 'Slash', shiftKey: true });
+      const sheet = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+      const names = ['A', 'B'].filter((n) => within(sheet).queryByRole('region', { name: n }) !== null);
+      fireEvent.keyDown(sheet, { key: 'Escape' });
+      return names;
+    };
+    const { rerender } = render(<Shell tick={0} />);
+    expect(shown()).toEqual(['B']);
+    rerender(<Shell tick={1} />);
+    expect(shown()).toEqual(['B']);
   });
 
   it('registers no shortcut sheet for `shortcuts={null}`', () => {
