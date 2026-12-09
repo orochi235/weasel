@@ -29,10 +29,13 @@ describe('a badge inside another badge\'s label', () => {
 
   test('keeps its own content layout inside a plain badge', () => {
     const { getByTestId } = render(
-      <Badge shape="plain">a <Badge data-testid="inner" shape="square" onRemove={() => {}}>b</Badge></Badge>,
+      <p>
+        <Badge data-testid="alone" shape="square" onRemove={() => {}}>b</Badge>
+        <Badge shape="plain">a <Badge data-testid="inner" shape="square" onRemove={() => {}}>b</Badge></Badge>
+      </p>,
     );
-    const content = getByTestId('inner').lastElementChild!;
-    expect(getComputedStyle(content).display).toBe('inline-flex');
+    const display = (id: string) => getComputedStyle(getByTestId(id).lastElementChild!).display;
+    expect(display('inner')).toBe(display('alone'));
   });
 
   test('keeps a removable pill\'s label in flow inside a square badge', () => {
