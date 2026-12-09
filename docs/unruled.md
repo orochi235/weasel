@@ -5277,3 +5277,8 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): a preset whose `build` offers a tool id and whose own `tools` lists a different tool
   of that id throws, naming the preset and telling it to give the id once. Letting the `build`'s tool win was the
   alternative.
+- 2026-12-09 (the fixer's call): where a preset's `includes` and `refines` ask for opposite orders, as for a preset
+  that includes one it refines, `refines` wins and the include is placed after its includer. A refinement that the
+  placement still cannot honor, reached through an include its preset does not refine, throws. Throwing for every
+  contradiction was the alternative; the shipped `resize` and `rotate` presets refine `selection`, which their
+  included `selectionChrome` includes.
