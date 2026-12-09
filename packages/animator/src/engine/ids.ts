@@ -10,6 +10,7 @@ export interface Ids {
   issued(id: number): boolean;
 }
 
+/** A fresh animator's ids, its first block taken when it issues its first. */
 export function createIds(): Ids {
   const mine: number[] = [];
   let next = 0;
