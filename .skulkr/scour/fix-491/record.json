@@ -1,0 +1,205 @@
+{
+ "run": 491,
+ "area": "diagram.effect.audio",
+ "commit": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+ "on": "main",
+ "ledgerCommit": "8ae91537ceade8d22f17bf42201d4db12559feae",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:59:11.243Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+   "defects": [
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/plan.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/plan.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/plan.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/plan.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/useLiveAudioRunner.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/useLiveAudioRunner.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/nodes.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/nodes.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/scope.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/diagram/src/effect/audio/useFollowAudioRunner.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed d64e73a64c (guided)",
+     "sha": "d64e73a64c"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 2a45b5135b (guided)",
+     "sha": "2a45b5135b"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed ae25cf16b5 (guided)",
+     "sha": "ae25cf16b5"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed b2917eb216 (guided)",
+     "sha": "b2917eb216"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 2fbe6e11e8 (guided)",
+     "sha": "2fbe6e11e8"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 2fbe6e11e8 (guided)",
+     "sha": "2fbe6e11e8"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 9071cd0a78 (guided)",
+     "sha": "9071cd0a78"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 58824eee9a (guided)",
+     "sha": "58824eee9a"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 6273c684b6 (guided)",
+     "sha": "6273c684b6"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 34832e44be (guided)",
+     "sha": "34832e44be"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour491-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 46,
+    "testFiles": {
+     "failed": 0,
+     "passed": 336,
+     "total": 336
+    },
+    "gui": true,
+    "tip": "ea43cca123ccf5d45ffdd97b58dd409b000cfdaa"
+   },
+   "repairs": 0,
+   "costUsd": 4.840615499999999,
+   "minutes": 23.731333333333332,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 491,
+   "area": "diagram.effect.audio"
+  },
+  {
+   "run": 492,
+   "area": "diagram.effect.chart"
+  },
+  {
+   "run": 493,
+   "area": "diagram.effect.clusters"
+  },
+  {
+   "run": 494,
+   "area": "diagram.effect.editor"
+  },
+  {
+   "run": 495,
+   "area": "diagram.effect.image"
+  }
+ ],
+ "groupFiles": [
+  "packages/diagram/src/effect/audio/plan.ts",
+  "packages/diagram/src/effect/audio/useLiveAudioRunner.ts",
+  "packages/diagram/src/effect/audio/nodes.ts",
+  "packages/diagram/src/effect/audio/scope.ts",
+  "packages/diagram/src/effect/audio/useFollowAudioRunner.ts",
+  "packages/diagram/src/effect/check.ts",
+  "packages/diagram/src/effect/EffectEditor.tsx",
+  "packages/diagram/src/effect/docShape.ts",
+  "packages/diagram/src/effect/editorHandlers.ts",
+  "packages/diagram/src/effect/image/stageTypes.ts",
+  "packages/diagram/src/effect/image/valueKinds.ts"
+ ]
+}
