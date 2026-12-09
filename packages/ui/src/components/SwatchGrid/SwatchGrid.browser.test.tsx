@@ -35,7 +35,7 @@ test('a glyph sits centered over its swatch in its ink, without growing it', asy
 test('a glyph sits on its own swatch on a swatch button standing alone', () => {
   render(
     <div style={{ position: 'relative', width: 300, height: 200 }}>
-      <SwatchButton option={{ id: 'inked', value: '#2a7ab0ff', label: 'Inked', glyph: 'A' }} tabStop current={false} apply={{ onSelect: () => {} }} />
+      <SwatchButton option={{ id: 'inked', value: '#2a7ab0ff', label: 'Inked', glyph: 'A' }} tabStop current={false} apply={{ onSelect: () => {}, onAltSelect: undefined }} />
     </div>,
   );
   const button = screen.getByRole('button', { name: 'Inked' });
