@@ -138,3 +138,13 @@ describe('Badge break style', () => {
     expect(b.dataset.break).toBe('slice');
   });
 });
+
+describe('Badge focus across a change of element', () => {
+  it('drops its focus ring when the focused element is replaced', () => {
+    const { container, rerender } = render(<Badge onClick={() => {}}>tag</Badge>);
+    fireEvent.focus(container.firstElementChild!);
+    expect((container.firstElementChild as HTMLElement).dataset.focused).toBe('true');
+    rerender(<Badge onClick={() => {}} onRemove={() => {}}>tag</Badge>);
+    expect((container.firstElementChild as HTMLElement).dataset.focused).toBeUndefined();
+  });
+});

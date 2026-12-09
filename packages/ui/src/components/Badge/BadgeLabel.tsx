@@ -28,7 +28,8 @@ interface BadgeTargetProps {
   onClick?: () => void;
   'aria-label'?: string;
   tooltip?: ReactNode;
-  onFocusChange: (focused: boolean) => void;
+  /** Called with the label as it takes focus, and with `null` as it loses it. */
+  onFocusChange: (owner: Element | null) => void;
   /** Attributes the badge's caller puts on the label; its own handlers run after these. */
   extra?: HTMLAttributes<HTMLElement>;
   children: ReactNode;
@@ -44,8 +45,8 @@ export function BadgeTarget(props: BadgeTargetProps) {
     ...extra,
     className: [s.target, extra?.className].filter(Boolean).join(' '),
     'aria-label': props['aria-label'] ?? extra?.['aria-label'],
-    onFocus: (e: FocusEvent<HTMLElement>) => { extra?.onFocus?.(e); onFocusChange(true); },
-    onBlur: (e: FocusEvent<HTMLElement>) => { extra?.onBlur?.(e); onFocusChange(false); },
+    onFocus: (e: FocusEvent<HTMLElement>) => { extra?.onFocus?.(e); onFocusChange(e.currentTarget); },
+    onBlur: (e: FocusEvent<HTMLElement>) => { extra?.onBlur?.(e); onFocusChange(null); },
     onClick: (e: MouseEvent<HTMLElement>) => {
       extra?.onClick?.(e);
       if (!e.defaultPrevented) onClick?.();

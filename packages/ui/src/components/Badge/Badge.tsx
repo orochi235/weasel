@@ -1,5 +1,5 @@
 import {
-  forwardRef, useRef, useState,
+  forwardRef, useRef,
   type CSSProperties, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref,
 } from 'react';
 import s from './Badge.module.css';
@@ -14,6 +14,7 @@ import { liftPadding } from './paddingSides';
 import { useInsets } from './useInsets';
 import type { BadgeShape, BadgeVariant, BadgeSize } from './types';
 import { useSvgBox } from './useSvgBox';
+import { useFocusOwner } from './useFocusOwner';
 import { BadgeRemove, BadgeTarget } from './BadgeLabel';
 import { BadgeRoot } from './BadgeRoot';
 import { badgeRoles, useUnnamedImageWarning } from './badgeRoles';
@@ -155,7 +156,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   const { element, tooltipOnPlainBadge, split, ariaLabel } = badgeRoles(props);
   const named = ariaLabel ?? labelProps?.['aria-label'] ?? labelProps?.['aria-labelledby'] ?? domProps['aria-labelledby'];
   useUnnamedImageWarning(tooltipOnPlainBadge && named === undefined && (split || domProps.role === undefined));
-  const [focused, setFocused] = useState(false);
+  const [focused, setFocusOwner] = useFocusOwner();
   const known = registryEntry(SHAPES, shape);
   const shapeModule = known ?? SHAPES.pill;
   const resolvedShape = known ? shape : 'pill';
@@ -200,8 +201,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     // What the style resolves to, so the label's hit area follows a break set through `style` too.
     'data-break': styleOverride?.boxDecorationBreak ?? styleOverride?.WebkitBoxDecorationBreak ?? breakStyle,
     'data-focused': focused ? 'true' : undefined,
-    onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(true); own?.onFocus?.(e); onFocus?.(e); },
-    onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(false); own?.onBlur?.(e); onBlur?.(e); },
+    onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(e.currentTarget); own?.onFocus?.(e); onFocus?.(e); },
+    onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(null); own?.onBlur?.(e); onBlur?.(e); },
     'aria-label': split ? undefined : ariaLabel ?? own?.['aria-label'],
   };
 
@@ -225,7 +226,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
       <PowerlineSlotContext.Provider value={null}>
         <span ref={contentRef} className={s.content}>
           {split ? (
-            <BadgeTarget element={element} href={href} onClick={onClick} aria-label={ariaLabel} tooltip={tooltip} onFocusChange={setFocused} extra={labelProps}>
+            <BadgeTarget element={element} href={href} onClick={onClick} aria-label={ariaLabel} tooltip={tooltip} onFocusChange={setFocusOwner} extra={labelProps}>
               {children}
             </BadgeTarget>
           ) : <span>{children}</span>}
