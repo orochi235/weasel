@@ -180,6 +180,27 @@ describe('<ControlMatrix> cells', () => {
     expect(setConfig).not.toHaveBeenCalled();
   });
 
+  it("gives an enum's popover the setting's description", () => {
+    const shade = () =>
+      f
+        .enum('flat', [
+          { value: 'flat', label: 'Flat' },
+          { value: 'soft', label: 'Soft' },
+        ])
+        .label('Shading')
+        .describe('How the shape is lit.');
+    const schema = resolveConfigSchema(
+      f.schema({ a: f.group({ shade: shade() }), b: f.group({ shade: shade() }) }),
+      [],
+    );
+    matrix(schema, [{ key: 'shade' }], { a: { shade: 'flat' }, b: { shade: 'soft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Beta Shading' }));
+    const dialog = screen.getByRole('dialog', { name: 'Beta Shading' });
+    expect(within(dialog).getByRole('radiogroup')).toHaveAccessibleDescription(
+      'How the shape is lit.',
+    );
+  });
+
   it('shows a boolean or color row through its summary, opening the popover', () => {
     const schema = resolveConfigSchema(
       f.schema({

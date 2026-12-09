@@ -65,6 +65,7 @@ export function MatrixEditor({
       <PropertyField
         {...field}
         label={shown.name}
+        description={shown.description}
         control={enumControlAt(field.control, 'popover')}
         onChange={(next: Parameters<typeof field.onChange>[0]) => {
           field.onChange(next);
