@@ -217,13 +217,23 @@ export function extendPathEnd(set: AnchorSet, end: OpenPathEnd, pieces: readonly
 function placeTail(sub: PenAnchor[], pieces: readonly ExtensionPiece[]): boolean {
   const end = sub[sub.length - 1];
   const first = pieces[0];
-  if (pieces.length === 1 && first.pts.length === 2 && isStraightSegment(sub[sub.length - 2], end)) {
+  if (pieces.length === 1 && first.pts.length === 2 && runsOn(sub[sub.length - 2], end, first.pts[0], first.pts[1])) {
     end.x = first.pts[1].x;
     end.y = first.pts[1].y;
     return true;
   }
   appendPieces(sub, pieces);
   return pieces.length > 0;
+}
+
+/** Whether the straight piece `from`→`to` carries on the straight segment `a`→`b` in its own direction,
+ *  so `b` can move to `to` in place of a new anchor. */
+function runsOn(a: PenAnchor, b: PenAnchor, from: Point, to: Point): boolean {
+  if (!isStraightSegment(a, b)) return false;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const ex = to.x - from.x, ey = to.y - from.y;
+  const cross = dx * ey - dy * ex;
+  return Math.abs(cross) <= 1e-9 * Math.hypot(dx, dy) * Math.hypot(ex, ey) && dx * ex + dy * ey >= 0;
 }
 
 /** Append `pieces` to the subpath, each starting where it ends. */
