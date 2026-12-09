@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { Field } from '../Field';
 import { Switch } from './Switch';
 
 describe('Switch', () => {
@@ -68,5 +69,10 @@ describe('Switch', () => {
     render(<Wrap />);
     fireEvent.click(screen.getByRole('checkbox'));
     expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('takes its name from the Field around it when its children render nothing', () => {
+    render(<Field label="Wi-Fi"><Switch>{false}</Switch></Field>);
+    expect(screen.getByRole('switch', { name: 'Wi-Fi' })).toBeInTheDocument();
   });
 });

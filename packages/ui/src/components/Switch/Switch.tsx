@@ -6,7 +6,7 @@ import {
 } from 'react-aria-components';
 import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
-import { useFieldControl } from '../Field/fieldSemantics';
+import { shows, useFieldControl } from '../Field/fieldSemantics';
 import { modifiersOf, type ToggleModifiers } from '../toggleModifiers';
 import s from './Switch.module.css';
 
@@ -64,7 +64,7 @@ export const Switch = forwardRef(function Switch(
   // React Aria reports the new state alone; the click that changes it passes the label first, carrying its keys.
   const mods = useRef<ToggleModifiers>(modifiersOf(undefined));
   // A switch has no invalid state to show, so the field's error only describes it.
-  const { 'aria-invalid': _invalid, ...field } = useFieldControl({ ...rest, 'aria-describedby': rac['aria-describedby'], labeled: children !== undefined });
+  const { 'aria-invalid': _invalid, ...field } = useFieldControl({ ...rest, 'aria-describedby': rac['aria-describedby'], labeled: shows(children) });
   return wrap(
     <RACSwitch
       {...rest}
@@ -89,7 +89,7 @@ export const Switch = forwardRef(function Switch(
       <span className={s.track}>
         <span className={s.thumb} />
       </span>
-      {children !== undefined && <span className={s.label}>{children}</span>}
+      {shows(children) && <span className={s.label}>{children}</span>}
     </RACSwitch>,
   );
 });
