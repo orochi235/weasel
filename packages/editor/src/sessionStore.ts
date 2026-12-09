@@ -181,11 +181,36 @@ function replace(slot: SessionSlot, left: unknown, next: unknown): void {
   else slot.records.set(slot.name, next);
 }
 
+// The last save to each document, by the cache holding it and its name there, or, for `sessionSlots`' own
+// `localStorage` caches, by its key: each save waits for the one before it, start to finish.
+const savesInRecords = new WeakMap<RecordCache, Map<string, Promise<void>>>();
+const localSaves = new Map<string, Promise<void>>();
+function savesOf(doc: SessionSlot): { saves: Map<string, Promise<void>>; at: string } {
+  if (localCaches.has(doc.records)) return { saves: localSaves, at: keyOf(doc) };
+  let saves = savesInRecords.get(doc.records);
+  if (!saves) savesInRecords.set(doc.records, (saves = new Map()));
+  return { saves, at: doc.name };
+}
+
+/** Run `save` once the saves started before it under `at` have finished: at once when none is on its way, so a save
+ *  on `pagehide` starts its write in the same tick. */
+function inTurn<T>(saves: Map<string, Promise<void>>, at: string, save: () => Promise<T>): Promise<T> {
+  const before = saves.get(at);
+  const run = before ? before.then(save) : save();
+  const done = run.then(() => {}, () => {});
+  saves.set(at, done);
+  void done.then(() => {
+    if (saves.get(at) === done) saves.delete(at);
+  });
+  return run;
+}
+
 /**
  * {@link writeSession} into the records `slotOf` names for each key. The dependents are removed before the document
  * is written and written once it has landed, so storage that writes each record on its own, as IndexedDB does, never
  * holds a dependent beside a document it was not saved with, even when the page goes away partway. When a dependent
- * cannot be removed, nothing is written over the document and the answer is false.
+ * cannot be removed, nothing is written over the document and the answer is false. Saves to one document run one at
+ * a time, in the order they were called.
  */
 export async function writeSlots(
   slotOf: (key: string) => SessionSlot,
@@ -193,6 +218,16 @@ export async function writeSlots(
   dependents: readonly SessionEntry[] = [],
 ): Promise<boolean> {
   const doc = slotOf(primary[0]);
+  const { saves, at } = savesOf(doc);
+  return inTurn(saves, at, () => writeNow(doc, slotOf, primary, dependents));
+}
+
+async function writeNow(
+  doc: SessionSlot,
+  slotOf: (key: string) => SessionSlot,
+  primary: SessionEntry,
+  dependents: readonly SessionEntry[],
+): Promise<boolean> {
   if (!doc.records.writable) return false;
   const deps = dependents.map(([key, value]) => [slotOf(key), value] as const);
   const depSlots = deps.map(([slot]) => slot);
@@ -226,9 +261,9 @@ export async function writeSlots(
 /**
  * Write a document and the entries that depend on it, such as its undo stacks, best-effort. A document value of
  * `undefined` removes the document and its dependents, writing none of them, and a dependent's removes that
- * dependent. One {@link readStored} could not read is
- * neither written over nor removed until its copy aside has landed. A dependent that fails to
- * save after its document did is removed along with the other dependents, because an older undo stack would replay
+ * dependent. One {@link readStored} could not read is neither written over nor removed until its copy aside has
+ * landed. Saves of one document run one at a time, in the order they were called. A dependent that fails to save
+ * after its document did is removed along with the other dependents, because an older undo stack would replay
  * against the wrong document. When the document itself fails, the previous document and its dependents are put back
  * as they were. Resolves whether the document was saved. `records` is where the entries are kept; without it,
  * `localStorage`, under the keys themselves.
@@ -238,10 +273,14 @@ export async function writeSession(
   dependents: readonly SessionEntry[] = [],
   records?: RecordCache,
 ): Promise<boolean> {
-  const slots = sessionSlots(records);
-  try {
-    return await writeSlots(slots.slot, primary, dependents);
-  } finally {
-    await slots.close();
-  }
+  if (records) return writeSlots(sessionSlots(records).slot, primary, dependents);
+  // Its caches open once the saves before it are done, so each reads what they left.
+  return inTurn(localSaves, primary[0], async () => {
+    const slots = sessionSlots();
+    try {
+      return await writeNow(slots.slot(primary[0]), slots.slot, primary, dependents);
+    } finally {
+      await slots.close();
+    }
+  });
 }
