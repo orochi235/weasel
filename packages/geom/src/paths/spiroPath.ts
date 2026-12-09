@@ -140,7 +140,7 @@ export function spiroContoursOf(
   kinds: readonly SpiroKind[],
   at: readonly number[],
 ): SpiroContour[] | null {
-  if (kinds.length !== at.length || at.length === 0) return null;
+  if (kinds.length !== at.length) return null;
   const { anchors, closed } = pathToAnchors(path);
   const contours: SpiroContour[] = [];
   let flat = 0;
