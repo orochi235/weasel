@@ -57,3 +57,13 @@ it('leaves focus on an input the owner focused in its nudge, through the render 
   rerender(<Host n={1} />);
   expect(document.activeElement).toBe(screen.getByLabelText('Editor'));
 });
+
+it('hands onClick a press from the keyboard and not one from a pointer, which reaches its owner through the drag', () => {
+  const onClick = vi.fn();
+  render(<ReorderHandle label="Row" onClick={onClick} />);
+  const handle = screen.getByRole('button');
+  fireEvent.click(handle, { detail: 1 });
+  expect(onClick).not.toHaveBeenCalled();
+  fireEvent.click(handle, { detail: 0 });
+  expect(onClick).toHaveBeenCalledTimes(1);
+});

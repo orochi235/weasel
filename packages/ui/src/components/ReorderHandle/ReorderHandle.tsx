@@ -78,7 +78,8 @@ export const ReorderHandle = forwardRef(function ReorderHandle(
       aria-describedby={describedBy(props['aria-describedby'], why.describedBy)}
       onPointerDown={disabled ? undefined : onPointerDown}
       onKeyDown={onKeyDown}
-      onClick={disabled ? undefined : onClick}
+      // A click a pointer made has a count; one from Enter, Space, or assistive technology has none.
+      onClick={disabled || !onClick ? undefined : (e) => { if (e.detail === 0) onClick(); }}
     >
       {badge ?? <DragGrip size={size} />}
     </button>,
