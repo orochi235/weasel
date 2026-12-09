@@ -1,0 +1,251 @@
+{
+ "run": 415,
+ "area": "path-tools.outlines",
+ "commit": "044a36b836c9417ab22affb73896c51e44380494",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T22:56:12.763Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "044a36b836c9417ab22affb73896c51e44380494",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathCommands/joinAnchorData.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathCommands/joinAnchorData.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathEffects/params.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathEffects/params.ts",
+      "packages/path-tools/src/pathEffects/effectForms.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/knead/kneadTargets.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/knead/knead.test.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/outlines/createOutlinesAction.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/outlines/createOutlines.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/outlines/outlineStroke.ts",
+      "packages/path-tools/src/outlines/outlineStrokeAction.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/outlines/useCreateOutlinesAdapter.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/overlays/showOverlay.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathCommands/cutJoin.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathCommands/pieceOrigins.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathCommands/simplifyOffset.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathEffects/actions.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/path-tools/src/pathEffects/retarget.ts",
+      "packages/path-tools/src/pathEffects/spine.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e41bac6958 (guided)",
+     "sha": "e41bac6958"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 60a8dd89ea (guided)",
+     "sha": "60a8dd89ea"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 13235bbd2a (guided)",
+     "sha": "13235bbd2a"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed f93ec0952e (guided)",
+     "sha": "f93ec0952e"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 715e5400d4 (guided)",
+     "sha": "715e5400d4"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 64794036c9 (guided)",
+     "sha": "64794036c9"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 0642a2a810 (guided)",
+     "sha": "0642a2a810"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 8861100792 (guided)",
+     "sha": "8861100792"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 917e654c8f (guided)",
+     "sha": "917e654c8f"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 77edd8b4bc (guided)",
+     "sha": "77edd8b4bc"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 16dde16c79 (guided)",
+     "sha": "16dde16c79"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 0e764d8fe6 (guided)",
+     "sha": "0e764d8fe6"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 848ce096a1 (guided)",
+     "sha": "848ce096a1"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 0441b7bf4c (guided)",
+     "sha": "0441b7bf4c"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 17,
+   "branch": "scour415-path-tools.outlines-b1",
+   "verify": {
+    "ok": true,
+    "files": 44,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4772,
+     "total": 4772
+    },
+    "gui": true,
+    "tip": "e833f62dfcf9ca1c247e7ba78024824e4dafc4bb"
+   },
+   "repairs": 0,
+   "costUsd": 9.319765400000001,
+   "minutes": 36.9033,
+   "guided": true
+  }
+ ]
+}

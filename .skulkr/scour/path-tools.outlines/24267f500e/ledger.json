@@ -1,0 +1,504 @@
+{
+ "area": "path-tools.outlines",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/path-tools/src/knead/useKneadTool.ts",
+  "packages/path-tools/src/outlines/createOutlines.ts",
+  "packages/path-tools/src/outlines/createOutlinesAction.tsx",
+  "packages/path-tools/src/outlines/outlineStroke.ts",
+  "packages/path-tools/src/outlines/outlineStrokeAction.tsx",
+  "packages/path-tools/src/outlines/replaceWithPaths.ts",
+  "packages/path-tools/src/outlines/useCreateOutlinesAdapter.ts",
+  "packages/path-tools/src/overlays/showOverlay.ts",
+  "packages/path-tools/src/pathCommands/cutJoin.ts",
+  "packages/path-tools/src/pathCommands/joinAnchorData.ts",
+  "packages/path-tools/src/pathCommands/livePathEdit.ts",
+  "packages/path-tools/src/pathCommands/pieceOrigins.ts",
+  "packages/path-tools/src/pathCommands/simplifyOffset.ts",
+  "packages/path-tools/src/pathEffects/actions.ts",
+  "packages/path-tools/src/pathEffects/effectForms.ts",
+  "packages/path-tools/src/pathEffects/hiding.ts",
+  "packages/path-tools/src/pathEffects/params.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2377166,
+   "minutes": 0.31725,
+   "at": "2026-12-05T14:29:12.811Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.209342,
+   "minutes": 1.9195833333333334,
+   "at": "2026-12-05T14:31:13.388Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.030278,
+   "minutes": 2.31295,
+   "at": "2026-12-05T14:33:32.579Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.5935367999999999,
+   "minutes": 3.8087,
+   "at": "2026-12-05T14:37:22.836Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.197443,
+   "minutes": 1.6782833333333333,
+   "at": "2026-12-05T14:39:07.839Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 1.0052848,
+   "minutes": 2.6604666666666663,
+   "at": "2026-12-05T14:41:48.490Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Cut pieces borrow per-anchor data from another contour at a crossing because the new endpoint is projected onto the whole original path and ties keep the first command",
+   "where": "packages/path-tools/src/pathCommands/pieceOrigins.ts:39",
+   "severity": "medium",
+   "scenario": "Two crossing line subpaths with distinct constant per-anchor widths; cut the second at the crossing; the new endpoint records the first line's anchors and the piece tapers toward the first line's width",
+   "fix": [
+    "packages/path-tools/src/pathCommands/pieceOrigins.ts"
+   ],
+   "size": "function",
+   "cause": "projection onto entire path instead of the piece's own subpath",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.part2",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Joining a default-width (omitted) stroke path to a retained path with base width 8 makes its NaN anchor widths resolve to 8 instead of 1",
+   "where": "packages/path-tools/src/pathCommands/joinAnchorData.ts:72",
+   "severity": "medium",
+   "scenario": "Retained path base width 8 with per-anchor widths joined to a painted path with no width; its anchors enter as NaN and resolve via the retained base width of 8 instead of 1",
+   "fix": [
+    "packages/path-tools/src/pathCommands/joinAnchorData.ts"
+   ],
+   "size": "line",
+   "cause": "omitted width not resolved to default before join",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "path-tools.part2",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Joining a vertex-colored path to a solid-filled path loses vertex colors because the Fill wrapper, not fill.paint, is passed to the solid-color reader",
+   "where": "packages/path-tools/src/pathCommands/joinAnchorData.ts:77",
+   "severity": "medium",
+   "scenario": "join a vertex-colored path with a regular solid-filled path; no fallback channels are supplied, so no color array is produced for the combined anchors",
+   "size": "line",
+   "cause": "Fill wrapper passed instead of fill.paint",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Join's enabled check plans with default options while run plans with the given params, so enabled can disagree with what run does",
+   "where": "packages/path-tools/src/pathCommands/cutJoin.ts:164 (createJoinPathsAction.enabled)",
+   "severity": "low",
+   "scenario": "a join built by `createJoinPathsAction` whose `options(params)` changes whether a join is possible (e.g. a max gap or span mode read from params) → `enabled` calls `plan(deps)` with no params, so `options(undefined)` decides availability; the action can show enabled and then do nothing in `run`, or show disabled for params that would join. The two answer one question two ways.",
+   "fix": [
+    "packages/path-tools/src/pathCommands/cutJoin.ts"
+   ],
+   "size": "line",
+   "cause": "enabled ignores the params it receives (`(deps, _at, _carried, params)`)",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Create Outlines is enabled for a node whose outline has no parts",
+   "where": "packages/path-tools/src/outlines/createOutlinesAction.tsx:75 (createOutlinesAction.enabled)",
+   "severity": "low",
+   "scenario": "select an empty text node (its outline exists but `parts()` is empty) → the command shows enabled; running it hits `noop: no-outlines` in `applyCreateOutlines` (createOutlines.ts:108) and nothing happens. The two places decide \"has an outline to convert\" differently.",
+   "fix": [
+    "packages/path-tools/src/outlines/createOutlines.ts"
+   ],
+   "size": "function",
+   "cause": "enabled tests outline presence, apply tests parts().length",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Outline Stroke is enabled when only getPaint exists, but applying it also needs getWorldPath",
+   "where": "packages/path-tools/src/outlines/outlineStrokeAction.tsx:39 (outlineStrokeAction.enabled)",
+   "severity": "low",
+   "scenario": "an adapter that implements `getPaint` but returns `undefined` from `getWorldPath` for a stroked node (or omits `getWorldPath`) → `enabled` says true via `hasStroke(getPaint(id).stroke)`; `paintedPaths` (outlineStroke.ts:29) finds no path, falls through to `getOutline`, which a plain path lacks, and the run is a silent `noop`. Also `hasStroke` and `resolveStroke(...).paint` can disagree on a stroke without a paint.",
+   "fix": [
+    "packages/path-tools/src/outlines/outlineStroke.ts",
+    "packages/path-tools/src/outlines/outlineStrokeAction.tsx"
+   ],
+   "size": "function",
+   "cause": "enabled and apply read different adapter methods",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A non-outline error thrown during an outline conversion becomes an unhandled promise rejection",
+   "where": "packages/path-tools/src/outlines/createOutlinesAction.tsx:65 (createOutlinesAction.invoker.run); also outlineStrokeAction.tsx:31",
+   "severity": "low",
+   "scenario": "`applyCreateOutlines`/`applyOutlineStroke` rethrow anything that is not a `NodeOutlineError` (an adapter's `createPathNode` throwing, `dispatchApplyBatch` failing) → `withOutlines` is async, so the throw rejects its promise, and `void …then(...)` has no catch: the error surfaces only as an unhandled rejection, with no notice to the user, where the synchronous invoker would have thrown to the dispatcher.",
+   "size": "line",
+   "cause": "`void` promise with no rejection handler",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Path-effect count params are clamped at the bottom but not the top, so one large value hangs the derivation",
+   "where": "packages/path-tools/src/pathEffects/params.ts:30 (effectSettings)",
+   "severity": "low",
+   "scenario": "`runAction('tween', { steps: 1e7 })` or `editPathEffectAction` with `{ count: 1e7 }` → the value passes `num`, is rounded and floored at 0, and is written into the document; every frame's derivation then builds millions of shapes/points. The forms (effectForms.ts) cap these at 200/500/100/100, but the reader that says it keeps \"a stray value … rather than written into a document\" never applies those maxima.",
+   "fix": [
+    "packages/path-tools/src/pathEffects/params.ts",
+    "packages/path-tools/src/pathEffects/effectForms.ts"
+   ],
+   "size": "function",
+   "cause": "form min/max not applied when reading params",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Expand to Paths throws when one selected effect is a source of another selected effect above it",
+   "where": "packages/path-tools/src/pathEffects/actions.ts:270 (expandPathEffectAction.run)",
+   "severity": "medium",
+   "scenario": "roughen two shapes (R1 below, R2 above), then tween R1 → R2; the tween T goes just under the upper source, so the stack is R1 < T < R2. Select all three and Expand to Paths. Effects are sorted by slot only, so R2's `deleteNode` op comes first; applying a delete removes the node's dependents too (`removeNode` cascades, per `buildDeleteOps`'s doc in packages/editing/src/actions/delete/delete.ts), so T is already gone when T's own delete op runs, which throws `unknown node id` mid-batch. Expected: every selected effect expanded, or a dependent already taken skipped, as `buildDeleteOps` does.",
+   "fix": [
+    "packages/path-tools/src/pathEffects/actions.ts"
+   ],
+   "size": "function",
+   "cause": "delete ops ordered by slot, not by dependency; no skip for nodes a prior delete cascades away",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Outline Stroke drops a stroke's per-anchor colors",
+   "where": "packages/path-tools/src/outlines/outlineStroke.ts:68 (applyOutlineStroke)",
+   "severity": "low",
+   "scenario": "a path whose stroke carries `vertexColors` (a per-anchor color ramp) is outlined. The region is filled with `{ paint: painted.paint }` alone, so the gradient along the stroke turns into the one solid stroke paint. Expected: the result looks as the stroke did, or the loss is refused or stated; nothing carries the colors over to the filled region.",
+   "fix": [
+    "packages/path-tools/src/outlines/outlineStroke.ts"
+   ],
+   "size": "design",
+   "cause": "only `paint` copied from the stroke into the outline's fill",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Switching a tween to \"Space by: Distance\" shows Distance 10 but the effect keeps spacing by count",
+   "where": "packages/path-tools/src/pathEffects/effectForms.ts:22 (PATH_EFFECT_PARAMS.tween.distance)",
+   "severity": "medium",
+   "scenario": "Select two shapes, Alt+Shift+B (Tween): the effect is made from `EFFECT_DEFAULTS.tween` = `{ kind: 'tween', steps: 4 }`, so `distance` is unset. In the Edit Path Effect form, flip \"Space by\" to Distance. `pathEffectSettingsParams` sends only `{ spaceBy: 'distance', kind }`, so the effect becomes `{ steps: 4, spaceBy: 'distance' }`. The form (`readPathEffectSettings`, falling back to `effectSettingDefaults`) shows Distance = 10, but `tweenStations` (packages/core/src/core/scene/pathEffects/tween.ts:61) only spaces by distance when `effect.distance !== undefined`, so it falls through to the 4 count-spaced steps. The form shows a default the effect does not paint with, which settingsForm.ts:25 says must never happen and effectForms.ts's header says is ruled out. Expected: 10-unit spacing. The same happens when the tween is made with `spaceBy: 'distance'` in its params and no `distance`.",
+   "fix": [
+    "packages/path-tools/src/pathEffects/params.ts",
+    "packages/core/src/core/scene/pathEffects/tween.ts)"
+   ],
+   "size": "line",
+   "cause": "unset `distance` is read as 10 by the form and as \"count\" by the painter",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Set Path/Set Spine onto an already-hidden source loses the old source's foundHidden record on undo",
+   "where": "packages/path-tools/src/pathEffects/hiding.ts:52 (takenOps)",
+   "severity": "low",
+   "scenario": "An effect that hides its sources has old source S1 in `foundHidden`, because S1 was hidden before the effect was made. Retarget it (setEffectPathAction or Set Spine) to S2, which is also already hidden on its own. Ops: `setDependsOn` first, which runs `foundHiddenRetargeted` and drops S1's entry, then `takenOps`' `setData` with `from: effect.data`, a snapshot taken before the retarget that still holds S1's entry. Forward, the result is right. On undo, setData restores that snapshot (`foundHidden` = [S1's slot]), then setDependsOn's undo retargets from [.., S2] to [.., S1]: the slot reads as S2, which is not in the old list, so the entry is dropped. After undo the effect has no `foundHidden`, so releasing or expanding it later shows S1, which the user had hidden.",
+   "fix": [
+    "packages/path-tools/src/pathEffects/retarget.ts",
+    "packages/path-tools/src/pathEffects/spine.ts"
+   ],
+   "size": "function",
+   "cause": "setData's `from` snapshot is stale once the preceding setDependsOn rewrites `data`",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "useCreateOutlinesAdapter's doc promises a silent no-op outside a DepRegistryProvider, but it throws",
+   "where": "packages/path-tools/src/outlines/useCreateOutlinesAdapter.ts:5 (useCreateOutlinesAdapter)",
+   "severity": "low",
+   "scenario": "a consumer mounts a component calling `useCreateOutlinesAdapter(adapter)` outside any `<DepRegistryProvider>`, relying on the docstring's \"Silently does nothing outside a `<DepRegistryProvider>`\". `useDepSource` calls `useDepRegistry()` (packages/routing/src/interactions/actions/depRegistry.tsx:24), which throws `useDepRegistry: no DepRegistryProvider in scope`, so the render crashes instead of doing nothing.",
+   "fix": [
+    "packages/path-tools/src/outlines/useCreateOutlinesAdapter.ts"
+   ],
+   "size": "line",
+   "cause": "stale docstring (or should use the optional registry)",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Overlay toggles treat a hidden overlay as shown when its rule is a plain NEVER rule rather than the never Condition object",
+   "where": "packages/path-tools/src/overlays/showOverlay.ts:18 (overlayShown)",
+   "severity": "medium",
+   "scenario": "`ChromeRulesDep.get` returns a `VisibilityRule`, which is `Condition | Rule` (`packages/core/src/domains/chrome-caps/types.ts:64`). A host that sources `chromeRules` from preferences (the dep's doc invites this), or passes `chromeVisibility={{ [PATH_COMB_CHROME_ID]: NEVER }}` / `{ any: [] }`, or any rule that evaluates false (`never.and(x)`, a deserialized copy), holds a rule that is not `===` the `never` singleton. `overlayShown` then answers `true`: the toggle shows as active while the overlay is hidden, and the first press sets `never` again, so it does nothing visible; only the second press shows it. Should compare by the rule's meaning (e.g. its `.rule` / the plain `NEVER` shape, or evaluate it), not by identity.",
+   "fix": [
+    "packages/path-tools/src/overlays/showOverlay.ts"
+   ],
+   "size": "function",
+   "cause": "identity comparison against one Condition instance",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Simplify drops a path's per-anchor widths and colors instead of carrying them through as Join and Cut at Crossings do",
+   "where": "packages/path-tools/src/pathCommands/simplifyOffset.ts:68 (simplifyPathAction commit)",
+   "severity": "medium",
+   "scenario": "a variable-width stroke (a brush stroke with `stroke.vertexWidths`, or a path with `vertexColors`) is simplified. `reshapeOps(node, path, 'Simplify')` passes no anchor data; `withPath` → `withAnchorDataFitting` drops every per-anchor array whose length no longer matches the reduced anchor count, so the stroke falls back to its uniform width and colors are lost — in both the live preview and the commit. Join (`joinedAnchorData`) and Cut at Crossings (`pathCopy(..., pieceOrigins(node.path, p))`) carry the same channels through their edits; simplify's anchors lie on the original (corners and run ends are kept), so `pieceOrigins(node.path, path)` + `anchorDataPatch` would remap them the same way.",
+   "fix": [
+    "packages/path-tools/src/pathCommands/simplifyOffset.ts"
+   ],
+   "size": "function",
+   "cause": "anchor data not remapped through the refit",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "claude": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Knead applies the same brush movement twice when a group and its editable path descendant are both operands.",
+   "where": "packages/path-tools/src/knead/kneadTargets.ts:29; packages/path-tools/src/knead/knead.ts:92",
+   "severity": "medium",
+   "scenario": "When the operands include both a group and one of its editable path descendants, Knead visits the descendant twice and applies the same pointer movement to its already-updated geometry.",
+   "cause": "Group expansion does not deduplicate path targets.",
+   "fix": [
+    "packages/path-tools/src/knead/kneadTargets.ts"
+   ],
+   "size": "line",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Knead deforms unrelated artwork when the selection has no editable outlines",
+   "where": "packages/path-tools/src/knead/kneadTargets.ts:31 (kneadTargets)",
+   "severity": "medium",
+   "scenario": "Select a raster image beside an unlocked vector path and drag Knead over the vector path → the image produces no picked paths or text, so Knead falls back to all eligible artwork and deforms the unselected path. The selection should constrain the stroke even when it contains no eligible nodes, as ruled in docs/TODO.md.",
+   "size": "function",
+   "cause": "fallback keyed to eligible leaves instead of selection presence",
+   "confidence": "sure",
+   "fix": [
+    "packages/path-tools/src/knead/knead.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "path-tools.part2",
+ "carried": {
+  "area": "path-tools.part2",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1809834,
+    "minutes": 0.27926666666666666,
+    "at": "2026-11-26T05:16:18.535Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1617,
+ "firstArea": "path-tools.part2_1"
+}
