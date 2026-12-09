@@ -2,11 +2,10 @@ import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } 
 import type { IconRef } from '@weasel-js/icons';
 import type { ColorSource } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
-import { useColorCss } from '@weasel-js/theme/react';
 import { dropSide, moveItems, nudgeOf, soloChanges } from '@weasel-js/ui-input';
 import { useReorderDragList } from '../../useReorderDragList';
 import { useRemovedRowFocus } from '../../useRemovedRowFocus';
-import { tintSource } from '../appearance';
+import { useTintColorCss } from '../appearance';
 import { holdScope, type HoldProps, useControlAccess } from '../Disabled';
 import { EffectCard } from './EffectCard';
 import s from './EffectList.module.css';
@@ -79,7 +78,7 @@ export function EffectList<T extends EffectListItem>({
 }: EffectListProps<T>) {
   const access = useControlAccess(hold);
   const held = access.state !== 'enabled';
-  const css = useColorCss();
+  const tintCss = useTintColorCss();
   const reorderItems = useMemo(() => items.map((it) => ({ id: it.id, label: it.name })), [items]);
   const kindList = useMemo(() => Object.values(kinds), [kinds]);
   const drag = useReorderDragList({
@@ -164,7 +163,7 @@ export function EffectList<T extends EffectListItem>({
             index={i}
             kind={kind}
             kinds={kindList}
-            color={kind ? css(tintSource(kind.color)) : undefined}
+            color={kind ? tintCss(kind.color) : undefined}
             open={selected === item.id}
             dragging={draggedIds?.includes(item.id) ?? false}
             drop={side}

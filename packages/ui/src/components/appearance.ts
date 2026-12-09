@@ -1,6 +1,6 @@
 import type { ColorSource } from '@weasel-js/paint';
 import { EMPHASIS_FG, type Emphasis, GRADE_TOKENS, type Grade, type Stance, TINT_REF } from '@weasel-js/theme';
-import { useColorCss } from '@weasel-js/theme/react';
+import { useColorCss, useTintCss } from '@weasel-js/theme/react';
 import type { CSSProperties } from 'react';
 import { readsAccent } from './accentFamily';
 
@@ -42,11 +42,19 @@ export function tintSource(tint: number | ColorSource | undefined): ColorSource 
   return typeof tint === 'number' ? { ref: TINT_REF, index: tint } : tint;
 }
 
+/** Turns a tint into a CSS color under the theme in force: a number is read from the theme's tint list itself, which
+ *  a palette entry named `tint` does not stand in for, and a color source resolves as `useColorCss` resolves it. */
+export function useTintColorCss(): (tint: number | ColorSource | undefined) => string | undefined {
+  const css = useColorCss();
+  const tintCss = useTintCss();
+  return (tint) => (typeof tint === 'number' ? tintCss(tint) : css(tint));
+}
+
 /** Turns appearance props into the `data-*` attributes and inline custom properties the stance rules read. */
 export function useAppearance({ stance, grade, emphasis, tint }: AppearanceProps): AppearanceAttrs {
-  const css = useColorCss();
+  const tintCss = useTintColorCss();
   if (stance === undefined && grade === undefined && emphasis === undefined && tint === undefined) return {};
-  const color = css(tintSource(tint));
+  const color = tintCss(tint);
   const style: Record<string, string> = {};
   if (color !== undefined) style['--wzl-tint'] = color;
   if (grade !== undefined) style['--wzl-grade'] = `var(${GRADE_TOKENS[grade]})`;
