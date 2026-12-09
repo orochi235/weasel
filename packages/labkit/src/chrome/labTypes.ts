@@ -35,7 +35,8 @@ export const labItemCommandId = (contributionId: string): string => `lab.item.${
 /** A header button that is also a lab command, which `keys` can bind. With `keys`, its tooltip shows the key its
  *  command answers to now, a rebound one included, and `shortcut` is for a key bound elsewhere. */
 export interface LabHeaderItem<TCtx = LabChromeContext> extends ToolbarItem<TCtx> {
-  /** The keys that run it, wherever focus is in the lab. */
+  /** The keys that run it, wherever focus is in the lab but in an editable field, which keeps the keys typed into
+   *  it, a Ctrl or Cmd chord included, unless the binding declares `inFields`. */
   keys?: CommandOptions['keys'];
 }
 
