@@ -24,9 +24,7 @@ import s from './ToolkitBuilder.module.css';
 
 const TOOL_PRESETS = FEATURE_NAMES.filter((f) => f.startsWith('tools:'));
 const BASES = FEATURE_NAMES.filter((f) => !f.startsWith('tools:'));
-const isIn = (names: readonly FeatureName[]) => (f: string): f is FeatureName => (names as readonly string[]).includes(f);
-const isBase = isIn(BASES);
-const isToolPreset = isIn(TOOL_PRESETS);
+const isBase = (f: string): f is FeatureName => (BASES as readonly string[]).includes(f);
 /** Every switch in the header: each tool preset, then path-tools' and text-tools' presets. */
 const SWITCHES = [...TOOL_PRESETS, 'path-tools', 'text-tools'] as const;
 type SwitchName = (typeof SWITCHES)[number];
@@ -43,7 +41,7 @@ function parseSetup(hash: string): Setup {
   const tools = params.get('tools');
   return {
     base: isBase(base) ? base : 'draw',
-    tools: tools === null ? ['tools:shape'] : tools.split(',').filter(isToolPreset),
+    tools: tools === null ? ['tools:shape'] : TOOL_PRESETS.filter((t) => tools.split(',').includes(t)),
     paths: params.get('paths') !== '0',
     text: params.get('text') !== '0',
   };
