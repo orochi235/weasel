@@ -1,5 +1,5 @@
 import {
-  forwardRef, useRef, useState,
+  forwardRef, useRef,
   type CSSProperties, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref,
 } from 'react';
 import s from './Badge.module.css';
@@ -14,9 +14,12 @@ import { liftPadding } from './paddingSides';
 import { useInsets } from './useInsets';
 import type { BadgeShape, BadgeVariant, BadgeSize } from './types';
 import { useSvgBox } from './useSvgBox';
+import { useFocusOwner } from './useFocusOwner';
+import { useResolvedPadding } from './useResolvedPadding';
+import { useObjectRef } from 'react-aria';
 import { BadgeRemove, BadgeTarget } from './BadgeLabel';
 import { BadgeRoot } from './BadgeRoot';
-import { badgeRoles } from './badgeRoles';
+import { badgeRoles, useUnnamedImageWarning } from './badgeRoles';
 import { registryEntry } from './registryEntry';
 import { type AppearanceProps, useAppearance } from '../appearance';
 import type { EdgeCap } from './bases/edgeProfiles';
@@ -65,7 +68,7 @@ export interface BadgeOwnProps extends AppearanceProps {
    * Tooltip content. Wraps the badge in a kit tooltip trigger. A tooltip
    * trigger must be focusable and carry a role that announces its
    * description, so a badge that is neither a button nor a link joins the tab
-   * order as `role="img"`, named by `aria-label` or else by string content.
+   * order as `role="img"`, named by `aria-label` or else by its label's text.
    * On a badge with `onRemove`, the label is the trigger rather than the root.
    */
   tooltip?: ReactNode;
@@ -102,6 +105,14 @@ function badgeStyle(
     ...(breakStyle !== undefined && { boxDecorationBreak: breakStyle, WebkitBoxDecorationBreak: breakStyle }),
     ...liftPadding(override, padding),
   };
+}
+
+/** The module that draws `shape`, or pill's for a shape the registry does not hold, and its params with defaults. */
+function resolveShape(shape: BadgeShape, shapeParams: unknown) {
+  const known = registryEntry(SHAPES, shape);
+  const shapeModule = known ?? SHAPES.pill;
+  const params = withDefaults<Record<string, unknown>>(shapeModule.defaults ?? {}, shapeParams as Record<string, unknown> | undefined);
+  return { shapeModule, resolvedShape: known ? shape : 'pill', params };
 }
 
 /**
@@ -153,11 +164,9 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     ...domProps
   } = usePowerlineProps(props);
   const { element, tooltipOnPlainBadge, split, ariaLabel } = badgeRoles(props);
-  const [focused, setFocused] = useState(false);
-  const known = registryEntry(SHAPES, shape);
-  const shapeModule = known ?? SHAPES.pill;
-  const resolvedShape = known ? shape : 'pill';
-  const params = withDefaults<Record<string, unknown>>(shapeModule.defaults ?? {}, shapeParams as Record<string, unknown> | undefined);
+  useUnnamedImageWarning({ tooltipOnPlainBadge, split, ariaLabel }, labelProps, domProps);
+  const [focused, setFocusOwner] = useFocusOwner();
+  const { shapeModule, resolvedShape, params } = resolveShape(shape, shapeParams);
 
   const phase = useCrawlPhase(crawl);
   // Unsplit, the root is the element that takes the action, so it carries what the label would.
@@ -183,7 +192,9 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     contentRef,
     composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
   );
-  const style = badgeStyle(appearance.style, insets, padding, breakStyle, styleOverride);
+  const rootRef = useObjectRef(ref);
+  const resolved = useResolvedPadding(rootRef, padding, styleOverride);
+  const style = badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style);
 
   const commonProps = {
     ...domProps,
@@ -192,13 +203,14 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     ...(tooltipOnPlainBadge && !split && domProps.role === undefined && { role: 'img' }),
     className: cls,
     style,
-    'data-shape': composeBase ? 'compose' : resolvedShape,
+    'data-shape': compose.fromProp ? 'compose' : resolvedShape,
     'data-variant': variant,
     'data-size': size,
-    'data-break': breakStyle,
+    // What the style resolves to, so the label's hit area follows a break set through `style` too.
+    'data-break': styleOverride?.boxDecorationBreak ?? styleOverride?.WebkitBoxDecorationBreak ?? breakStyle,
     'data-focused': focused ? 'true' : undefined,
-    onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(true); own?.onFocus?.(e); onFocus?.(e); },
-    onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocused(false); own?.onBlur?.(e); onBlur?.(e); },
+    onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(e.currentTarget); own?.onFocus?.(e); onFocus?.(e); },
+    onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(null); own?.onBlur?.(e); onBlur?.(e); },
     'aria-label': split ? undefined : ariaLabel ?? own?.['aria-label'],
   };
 
@@ -222,7 +234,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
       <PowerlineSlotContext.Provider value={null}>
         <span ref={contentRef} className={s.content}>
           {split ? (
-            <BadgeTarget element={element} href={href} onClick={onClick} aria-label={ariaLabel} tooltip={tooltip} onFocusChange={setFocused} extra={labelProps}>
+            <BadgeTarget element={element} href={href} onClick={onClick} aria-label={ariaLabel} tooltip={tooltip} onFocusChange={setFocusOwner} extra={labelProps}>
               {children}
             </BadgeTarget>
           ) : <span>{children}</span>}
@@ -233,7 +245,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   );
 
   return (
-    <BadgeRoot element={element} split={split} rootProps={commonProps} rootRef={ref} href={href} onClick={rootClick} tooltip={tooltip}>
+    <BadgeRoot element={element} split={split} rootProps={commonProps} rootRef={rootRef} href={href} onClick={rootClick} tooltip={tooltip}>
       {inner}
     </BadgeRoot>
   );

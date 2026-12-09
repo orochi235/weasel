@@ -3784,7 +3784,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): A badge rendered `as="span"` never runs `onClick`, including on a removable one whose
   tooltip splits the label off, where the label had run it. A span badge has no role or key handling to make a click
-  reachable; running `onClick` on every span badge was the alternative.
+  reachable; running `onClick` on every span badge was the alternative. Reversed the same day: a span badge runs
+  `onClick`, with or without `onRemove` (d5ea1cd109).
 
 ## Audit round sixty (2026-11-20): the component kit, part eight
 
@@ -5228,3 +5229,9 @@ Calls the lanes made without a ruling:
 - 2026-12-08 (the fixer's call): `STANDARD_PALETTE`'s Green is the RGB primary `#00ff00` and its Orange `#ff8800`,
   not CSS's `green` and `orange`, which `BASIC_PALETTE` offers. A label names the color for a listener, not a CSS
   keyword. Left as is.
+## Audit scour fix 418 (2026-12-08): Badge
+
+- 2026-12-08 (the fixer's call): a solid `Badge` flips its label from white to near-black ink at OKLab L 0.58, where
+  the two inks tie in contrast on a neutral fill, so a fill of L 0.64 takes near-black (5.6:1) rather than white
+  (3.4:1). Some mid fills that kept white for its look, such as a danger fill in that range, turn dark. Keeping the
+  flip at 0.65 for that look was the alternative.

@@ -38,7 +38,17 @@ export function paddingStyle(padding: number | string | undefined): CSSPropertie
 
 type Length = number | string;
 
-const parse = (value: Length): string[] => (typeof value === 'number' ? [`${value}px`] : tokens(value));
+/** A side's value as the stylesheet's `calc()` can add to: a bare `0`, valid padding but no length, as `0px`. */
+const withUnit = (part: string) => (/^[+-]?0*\.?0+$/.test(part) ? '0px' : part);
+
+const parse = (value: Length): string[] => (typeof value === 'number' ? [`${value}px`] : tokens(value).map(withUnit));
+
+/** The custom property and fallback of a padding that is one `var()`, or `null` for any other padding. */
+export function varReference(value: Length | undefined): { name: string; fallback: string } | null {
+  if (typeof value !== 'string') return null;
+  const m = /^\s*var\(\s*(--[^\s,)]+)\s*(?:,([\s\S]*))?\)\s*$/i.exec(value);
+  return m && tokens(value).length === 1 ? { name: m[1], fallback: (m[2] ?? '').trim() } : null;
+}
 
 /** Whether `parts` is one `var()`, whose value may be any number of parts. */
 const loneVar = (parts: string[]) => parts.length === 1 && /^var\(/i.test(parts[0]);
