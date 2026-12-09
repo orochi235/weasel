@@ -20,8 +20,9 @@ export interface BendAlongPathOptions {
   /**
    * `'stretch'`, the default, spreads the shape's width over the spine's
    * whole length. `'natural'` keeps its width: one unit across the shape is
-   * one unit along the spine, starting at the spine's start, and a shape
-   * longer than the spine runs on straight past its end.
+   * one unit along the spine, starting at the spine's start. A shape longer
+   * than an open spine runs on straight past its end; round a closed spine it
+   * wraps, carrying on from the start again.
    */
   fit?: 'stretch' | 'natural';
   /** Where across the shape's height the spine runs, 0 at its top and 1 at
