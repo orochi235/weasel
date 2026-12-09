@@ -1,0 +1,127 @@
+{
+ "run": 441,
+ "area": "core.canvas.SceneCanvas.props",
+ "commit": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:50:54.561Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/features.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/features.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/dispatcherGestureBounds.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/geometryProps.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 0f21cb0525 (guided)",
+     "sha": "0f21cb0525"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 0f21cb0525 (guided)",
+     "sha": "0f21cb0525"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed dfe356f3ac (guided)",
+     "sha": "dfe356f3ac"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 04a7d0436c (guided)",
+     "sha": "04a7d0436c"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 44f995d8a7 (guided)",
+     "sha": "44f995d8a7"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour439-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2668,
+     "total": 2668
+    },
+    "gui": true,
+    "tip": "760ef4ca8135a65a7a68a2b96a9ef13cd9406a1b"
+   },
+   "repairs": 0,
+   "costUsd": 2.5374546999999996,
+   "minutes": 25.35696666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 439,
+   "area": "core.canvas.SceneCanvas.hooks"
+  },
+  {
+   "run": 440,
+   "area": "core.canvas.SceneCanvas.presets"
+  },
+  {
+   "run": 441,
+   "area": "core.canvas.SceneCanvas.props"
+  },
+  {
+   "run": 442,
+   "area": "core.canvas.SceneCanvas.providers"
+  },
+  {
+   "run": 443,
+   "area": "core.canvas.SceneCanvas.sceneHooks"
+  }
+ ]
+}
