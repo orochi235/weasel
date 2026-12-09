@@ -64,7 +64,9 @@ function StatItem({ stat }: { stat: Stat }): ReactElement {
 export function StatRow({ stats, 'aria-label': label, justify = 'start', className }: StatRowProps): ReactElement {
   const keys = repeatKeys(stats, (st) => st.key ?? st.label);
   return (
-    <dl className={className ? `${s.row} ${className}` : s.row} aria-label={label} data-justify={justify}
+    // A <dl> has no role that takes a name, so the row is a group to carry its aria-label; a <fieldset> holds no <dt>.
+    // biome-ignore lint/a11y/useSemanticElements lint/a11y/noInteractiveElementToNoninteractiveRole: see above.
+    <dl className={className ? `${s.row} ${className}` : s.row} role="group" aria-label={label} data-justify={justify}
       data-accented={stats.some((st) => st.accent) ? '' : undefined}>
       {stats.map((stat, i) => <StatItem key={keys[i]} stat={stat} />)}
     </dl>

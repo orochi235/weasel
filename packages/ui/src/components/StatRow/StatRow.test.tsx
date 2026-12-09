@@ -20,6 +20,7 @@ describe('StatRow', () => {
     draw();
     const list = screen.getByLabelText('Glance');
     expect(list.tagName).toBe('DL');
+    expect(screen.getByRole('group', { name: 'Glance' })).toBe(list);
     const first = list.children[0]!;
     expect([...first.children].map((c) => [c.tagName, c.textContent])).toEqual([['DT', 'found'], ['DD', '42']]);
     expect(within(list).getAllByRole('term')).toHaveLength(4);
