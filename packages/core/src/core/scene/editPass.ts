@@ -8,6 +8,7 @@
  * none re-triggers itself or another. Undo, redo, and history replays never
  * run passes: they restore an edit whose passes already ran.
  */
+import { appendAll } from '@weasel-js/registry';
 import type { Op } from 'core/ops/types';
 import { unwind } from './boundOps';
 import type { NodeId } from './types';
@@ -87,6 +88,8 @@ export interface EditPasses {
 export type EditPassMark = Readonly<Collecting>;
 
 interface Collecting {
+  /** Ids this edit added that did not exist before it: removing one again leaves no trace in the summary. */
+  born: Set<NodeId>;
   added: Set<NodeId>;
   removed: Set<NodeId>;
   posed: Set<NodeId>;
@@ -96,10 +99,21 @@ interface Collecting {
 }
 
 const emptyCollecting = (): Collecting => ({
-  added: new Set(), removed: new Set(), posed: new Set(), reparented: new Set(), dataChanged: new Set(), docChanged: new Set(),
+  born: new Set(), added: new Set(), removed: new Set(), posed: new Set(), reparented: new Set(), dataChanged: new Set(), docChanged: new Set(),
+});
+
+/** What a pass hears: `c` as of now, apart from the bookkeeping it is kept by. */
+const summaryOf = (c: Collecting): SceneEditSummary => ({
+  added: new Set(c.added),
+  removed: new Set(c.removed),
+  posed: new Set(c.posed),
+  reparented: new Set(c.reparented),
+  dataChanged: new Set(c.dataChanged),
+  docChanged: new Set(c.docChanged),
 });
 
 const copyOf = (c: Collecting): Collecting => ({
+  born: new Set(c.born),
   added: new Set(c.added),
   removed: new Set(c.removed),
   posed: new Set(c.posed),
@@ -114,14 +128,28 @@ const NOOP: Op = { name: 'editPass', args: {}, elideNoop: true, apply: () => 'no
 function noteInto(into: Collecting, kind: string, payload: unknown): void {
   const p = payload as { id?: NodeId; key?: string; nodes?: readonly { id: NodeId }[]; fromParent?: NodeId | null; toParent?: NodeId | null };
   switch (kind) {
-    case 'kit:add': into.added.add(p.id!); break;
-    case 'kit:remove': for (const n of p.nodes ?? []) into.removed.add(n.id); break;
+    case 'kit:add': noteAdded(into, p.id!); break;
+    case 'kit:remove': for (const n of p.nodes ?? []) noteRemoved(into, n.id); break;
     case 'kit:setPose': into.posed.add(p.id!); break;
     case 'kit:setData': into.dataChanged.add(p.id!); break;
     case 'kit:setDoc': into.docChanged.add(p.key!); break;
     case 'kit:move': if (p.fromParent !== p.toParent) into.reparented.add(p.id!); break;
     default: break;
   }
+}
+
+function noteAdded(into: Collecting, id: NodeId): void {
+  if (!into.removed.delete(id)) into.born.add(id);
+  into.added.add(id);
+}
+
+/** A removed node leaves every list but `removed`, which it joins only if it existed before the edit. */
+function noteRemoved(into: Collecting, id: NodeId): void {
+  into.added.delete(id);
+  into.posed.delete(id);
+  into.reparented.delete(id);
+  into.dataChanged.delete(id);
+  if (!into.born.delete(id)) into.removed.add(id);
 }
 
 export function createEditPasses(env: EditPassEnv): EditPasses {
@@ -136,12 +164,12 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
     const outer: Op[] = [];
     try {
       for (const { pass } of [...passes]) {
-        const ops = pass(copyOf(summary));
+        const ops = pass(summaryOf(summary));
         if (ops === null) continue;
         // An op that reports it changed nothing leaves the edit-pass op elidable.
         const done = env.apply(ops, env.adapter());
         applied += done.applied;
-        outer.push(...done.outer);
+        appendAll(outer, done.outer);
       }
     } catch (err) {
       unwind(outer);

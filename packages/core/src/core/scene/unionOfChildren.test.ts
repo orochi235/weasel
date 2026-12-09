@@ -26,6 +26,25 @@ describe('unionOfChildrenVia', () => {
     expect(effectivePose(scene, scene.get(g)!)).toEqual(circle(20, 0, 10));
   });
 
+  it('reads each child through the descriptor its own node specializes', () => {
+    // A ring's ink reaches 5 past its radius; plain circles have none.
+    const ring = { ...CIRCLE_POSE_DESCRIPTOR, getBounds: (p: CirclePose) => CIRCLE_POSE_DESCRIPTOR.getBounds({ ...p, r: p.r + 5 }) };
+    const union = unionOfChildrenVia<CirclePose>({
+      ...CIRCLE_POSE_DESCRIPTOR,
+      forNode: (n) => ((n as { data: { ring?: boolean } }).data.ring === true ? ring : CIRCLE_POSE_DESCRIPTOR),
+    });
+    const scene = createScene<{ ring?: boolean }, 'main', CirclePose>({ composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'main' as const }],
+      registry: { derivePose: { [UNION_OF_CHILDREN]: union } },
+    });
+    const g = scene.add({
+      kind: 'group', layer: 'main', pose: circle(0, 0, 0), data: {},
+      dependsOn: 'children', derivePose: union,
+    });
+    scene.add({ kind: 'mark', parent: g, layer: 'main', pose: circle(0, 0, 10), data: { ring: true } });
+    expect(effectivePose(scene, scene.get(g)!)).toEqual(circle(0, 0, 15));
+  });
+
   it('returns null for an emptied container', () => {
     const union = unionOfChildrenVia(CIRCLE_POSE_DESCRIPTOR);
     const scene = createScene<object, 'main', CirclePose>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' as const }] });

@@ -14,7 +14,28 @@ export function sceneDependentsOf<TData, TLayer extends string, TPose>(
   id: NodeId,
 ): readonly NodeId[] {
   if (!scene.get(id)) return NONE;
-  return scene.removalClosure([id]).filter((d) => d !== id && !scene.ancestorsOf(d).includes(id));
+  // The removal closure holds every dependent, and also each one's subtree and its descendants' dependents: keep
+  // only the nodes a chain of `dependsOn` lists leads back to `id` from.
+  const deriving = new Map<NodeId, NodeId[]>();
+  for (const c of scene.removalClosure([id])) {
+    for (const s of sourcesOf(scene.get(c))) {
+      const list = deriving.get(s);
+      if (list) list.push(c);
+      else deriving.set(s, [c]);
+    }
+  }
+  const reached = new Set<NodeId>([id]);
+  const out: NodeId[] = [];
+  const stack = [id];
+  while (stack.length > 0) {
+    for (const d of deriving.get(stack.pop()!) ?? NONE) {
+      if (reached.has(d)) continue;
+      reached.add(d);
+      stack.push(d);
+      if (!scene.ancestorsOf(d).includes(id)) out.push(d);
+    }
+  }
+  return out;
 }
 
 /** The ids `node` names in its `dependsOn`, in order: none for a node naming `'children'` or nothing. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  composeChildFrame,
   composeWorldPose,
   composeRectPose,
   decomposeRectPose,
@@ -125,5 +126,18 @@ describe('worldPoseLookup', () => {
     const a = makeAdapter({ root: { pose: { x: 0, y: 0, width: 1, height: 1 }, parent: null } });
     const lookup = worldPoseLookup(a, composeRectPose);
     expect(lookup('missing')).toBeNull();
+  });
+});
+
+describe('composeChildFrame', () => {
+  it('answers an envelope\'s children the frame above it, as composing them does', () => {
+    const scene: Record<string, { pose: Rect; parent: string | null }> = {
+      frame:    { pose: { x: 100, y: 0, width: 0, height: 0 }, parent: null },
+      envelope: { pose: { x: 40, y: 0, width: 0, height: 0 }, parent: 'frame' },
+      leaf:     { pose: { x: 5, y: 0, width: 10, height: 10 }, parent: 'envelope' },
+    };
+    const a: PoseAdapter<Rect> = { ...makeAdapter(scene), definesFrame: (id) => id !== 'envelope' };
+    expect(composeChildFrame(a, 'envelope', composeRectPose).x).toBe(100);
+    expect(composeWorldPose(a, 'leaf', composeRectPose).x).toBe(105);
   });
 });

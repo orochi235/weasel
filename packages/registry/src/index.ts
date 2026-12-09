@@ -9,6 +9,7 @@ export { isPlainObject, isPlainPrototype } from './isPlainObject';
 export { isFiniteNumber } from './isFiniteNumber';
 export { deepEqual, type DeepEqualOptions } from './deepEqual';
 export { sameList } from './sameList';
+export { appendAll } from './appendAll';
 export { setOwn } from './setOwn';
 export { getOwn, hasOwnKey } from './getOwn';
 export { freshId, type FreshIdOptions } from './freshId';

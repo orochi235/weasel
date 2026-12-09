@@ -30,7 +30,7 @@ export function createNodeStore<TData, TLayer extends string, TPose>(
   return {
     ...createDerivationIndex(state, links),
     ...links,
-    ...createNodeFunctions(state, fnFields),
+    ...createNodeFunctions<TData, TLayer, TPose>(fnFields),
   };
 }
 
@@ -214,7 +214,6 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
 
 /** The function fields a node carries beside its data, which no op payload can. */
 function createNodeFunctions<TData, TLayer extends string, TPose>(
-  state: NodeStoreState<TData, TLayer, TPose>,
   fnFields: readonly NodeFnField[],
 ) {
   /** The functions a live `scene.add` attached, by the `kit:add` payload it
@@ -223,26 +222,17 @@ function createNodeFunctions<TData, TLayer extends string, TPose>(
    *  add of it owns its own functions. */
   const addedFns = new WeakMap<object, Map<NodeFnField, NodeFn>>();
 
-  /** Post-patch the registry-keyed function fields onto a node after its
-   *  `kit:add` op runs. A function cannot travel through the serializable op
-   *  payload, so it is attached to the live node here, and kept against
-   *  `payload` for redo when there is one. `dependsOn` is plain data and
-   *  rides the payload instead. */
-  function patchNodeFunctions(
-    spec: AddNodeSpec<TData, TLayer, TPose>,
-    id: NodeId,
-    payload: object | null,
-  ): void {
-    const node = state.nodes.get(id) as FnBearingNode | undefined;
-    if (node === undefined) return;
+  /** Hold `spec`'s function fields against the `kit:add` payload that adds
+   *  it, for that op to attach as it places the node, so nothing reads the
+   *  node without them; redo replays the same payload. A function cannot travel
+   *  through the serializable payload, and `dependsOn`, plain data, rides it. */
+  function stageNodeFunctions(spec: AddNodeSpec<TData, TLayer, TPose>, payload: object): void {
     const attached = new Map<NodeFnField, NodeFn>();
     for (const field of fnFields) {
       const fn = (spec as unknown as Record<string, unknown>)[field.spec.field] as NodeFn | undefined;
-      if (fn === undefined) continue;
-      field.write(node, fn);
-      attached.set(field, fn);
+      if (fn !== undefined) attached.set(field, fn);
     }
-    if (payload && attached.size > 0) addedFns.set(payload, attached);
+    if (attached.size > 0) addedFns.set(payload, attached);
   }
 
   /** The `kit:remove` payloads this session recorded, whose snapshot nodes still hold the live functions. One
@@ -268,5 +258,5 @@ function createNodeFunctions<TData, TLayer extends string, TPose>(
     }
   }
 
-  return { addedFns, patchNodeFunctions, restoreNodeFunctions, noteLiveRemove: (payload: object): void => { liveRemoves.add(payload); } };
+  return { addedFns, stageNodeFunctions, restoreNodeFunctions, noteLiveRemove: (payload: object): void => { liveRemoves.add(payload); } };
 }

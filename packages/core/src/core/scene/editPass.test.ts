@@ -142,6 +142,25 @@ describe('scene edit passes', () => {
     expect(ids(s!.removed)).toEqual([B]);
   });
 
+  it('leaves a node the edit removed out of every list but removed', () => {
+    const { scene } = setup();
+    const summaries: SceneEditSummary[] = [];
+    scene.addEditPass((s) => { summaries.push(s); return null; });
+    const temp = asNodeId('temp');
+    scene.batch('Churn', () => {
+      scene.add({ kind: 'mark', id: temp, layer: 'base', pose: POSE, data: { count: 0 } });
+      scene.setPose(temp, moved(5));
+      scene.remove(temp);
+      scene.setPose(A, moved(5));
+      scene.remove(A);
+    });
+    const [s] = summaries;
+    const ids = (set: ReadonlySet<NodeId>) => [...set];
+    expect(ids(s!.added)).toEqual([]);
+    expect(ids(s!.posed)).toEqual([]);
+    expect(ids(s!.removed)).toEqual([A]);
+  });
+
   it('stops hearing edits once removed, and leaves untracked edits alone', () => {
     const { scene } = setup();
     const { pass } = countMovesOfA(scene);

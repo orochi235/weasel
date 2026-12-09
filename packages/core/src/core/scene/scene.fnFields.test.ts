@@ -72,4 +72,12 @@ describe('Scene — function fields across re-added ids', () => {
       expect(scene.get(X) !== undefined).toBe(depth % 2 === 1);
     }
   });
+
+  it('a subscriber told of an add sees its function fields', () => {
+    const { scene, add, clip } = makeScene();
+    const seen: unknown[] = [];
+    scene.subscribe(() => { seen.push(clip()); });
+    add(clipB);
+    expect(seen).toEqual([clipB]);
+  });
 });

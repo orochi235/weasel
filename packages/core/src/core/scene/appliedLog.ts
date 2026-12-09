@@ -3,7 +3,7 @@
  * `atomically` opened, so an edit that is refused partway can take back what
  * it already did.
  */
-import type { Reflection } from '@weasel-js/registry';
+import { appendAll, type Reflection } from '@weasel-js/registry';
 import type { NodeId, RegisteredOp } from './types';
 
 /** What the log needs from the scene it reverts. */
@@ -51,7 +51,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
       applied = log;
       try {
         const result = fn();
-        if (outer && !ownsEntry()) outer.push(...log);
+        if (outer && !ownsEntry()) appendAll(outer, log);
         return result;
       } catch (err) {
         applied = null;

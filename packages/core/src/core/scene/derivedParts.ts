@@ -10,7 +10,8 @@
  */
 import type { InheritedPaint } from './inheritedPaint';
 import {
-  cubicContoursToPath, joinPaths, pathToCubicContours, type Path, type PolygonPath,
+  PATH_Z, cubicContoursToPath, joinPaths, pathSignedArea, pathToCubicContours, reversePath, splitSubpaths,
+  type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { pathUnion } from '@weasel-js/geom/booleans';
 import {
@@ -62,10 +63,33 @@ export function derivedPartsOf(path: Path | null | undefined): readonly DerivedP
   return path == null ? undefined : PARTS.get(path);
 }
 
-/** The parts' outlines as one. Joined under `nonzero` where every part fills
- *  by it; a part filling `evenodd` cannot keep its holes in that join, so a
- *  set holding one is unioned instead, each part filled by its own rule. */
+/** The parts' outlines as one, each part keeping the area its own fill rule
+ *  gives it. Parts whose contours each wind one way are wound alike and
+ *  joined under `nonzero`; a set holding a part filling `evenodd`, or one
+ *  with a hole, is unioned instead, with every open subpath kept as outline. */
 function concatPaths(paths: readonly Path[]): PolygonPath {
-  if (paths.some((p) => p.kind === 'polygon' && p.fillRule === 'evenodd')) return pathUnion(...paths);
-  return joinPaths(paths.map((p) => (p.kind === 'rect' ? cubicContoursToPath(pathToCubicContours(p)) : p)));
+  const polys = paths.map((p) => (p.kind === 'rect' ? cubicContoursToPath(pathToCubicContours(p)) : p));
+  if (!polys.some((p) => p.fillRule === 'evenodd')) {
+    const windings = polys.map(windingOf);
+    if (!windings.includes(null)) return joinPaths(polys.map((p, i) => (windings[i]! < 0 ? reversePath(p) : p)));
+  }
+  const opens = polys.flatMap((p) => splitSubpaths(p).filter(isOpen));
+  const union = pathUnion(...polys);
+  // A union keeps only area, so an open line would drop out; it rides along filling nothing.
+  return opens.length === 0 ? union : joinPaths([union, ...opens.map((o) => ({ ...o, openFill: 'none' as const }))]);
 }
+
+/** The sign of the way every contour of `path` that encloses area winds, 0
+ *  for none, or `null` where they disagree, as a hole does. */
+function windingOf(path: PolygonPath): number | null {
+  let sign = 0;
+  for (const sub of splitSubpaths(path)) {
+    const s = Math.sign(pathSignedArea(sub));
+    if (s === 0) continue;
+    if (sign === 0) sign = s;
+    else if (s !== sign) return null;
+  }
+  return sign;
+}
+
+const isOpen = (sub: PolygonPath): boolean => sub.commands[sub.commands.length - 1] !== PATH_Z;

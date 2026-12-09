@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { createDependentsIndex } from './dependents';
-import { asNodeId } from './types';
+import { createDependentsIndex, sceneDependentsOf } from './dependents';
+import { createScene } from './scene';
+import { asNodeId, type RectPose } from './types';
 
 const a = asNodeId('a'), b = asNodeId('b'), c = asNodeId('c');
 
@@ -68,5 +69,28 @@ describe('createDependentsIndex', () => {
     idx.remove(b);
     idx.remove(c);
     expect([...idx.dependentsOf(b)]).toEqual([]);
+  });
+});
+
+describe('sceneDependentsOf', () => {
+  const box: RectPose = { x: 0, y: 0, width: 10, height: 10 };
+  const scene = () => createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' as const }] });
+
+  it('answers the chain of dependsOn, not a dependent\'s children', () => {
+    const s = scene();
+    const a = s.add({ kind: 'mark', layer: 'main', pose: box, data: {} });
+    const other = s.add({ kind: 'mark', layer: 'main', pose: box, data: {} });
+    const edge = s.add({ kind: 'group', layer: 'main', pose: box, data: {}, dependsOn: [a, other] });
+    s.add({ kind: 'mark', parent: edge, layer: 'main', pose: box, data: {} });
+    const label = s.add({ kind: 'mark', layer: 'main', pose: box, data: {}, dependsOn: [edge] });
+    expect([...sceneDependentsOf(s, a)].sort()).toEqual([edge, label].sort());
+  });
+
+  it('leaves out what derives from a node inside it', () => {
+    const s = scene();
+    const g = s.add({ kind: 'group', layer: 'main', pose: box, data: {} });
+    const child = s.add({ kind: 'mark', parent: g, layer: 'main', pose: box, data: {} });
+    s.add({ kind: 'mark', layer: 'main', pose: box, data: {}, dependsOn: [child] });
+    expect(sceneDependentsOf(s, g)).toEqual([]);
   });
 });
