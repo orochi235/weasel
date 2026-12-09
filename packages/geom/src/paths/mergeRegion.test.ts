@@ -182,3 +182,13 @@ describe('mergeRegion on a long edge', () => {
     expect(pathToD(mergeRegion(src))).toBe('M0 0L0.5 0L0.5 -10L1 -10L1 0L10000000 0L10000000 20L0 20Z');
   });
 });
+
+describe('mergeRegion on a curve that crosses itself', () => {
+  it('cuts the curve where it crosses itself, tracing each lobe as an outline of its own', () => {
+    const src = pathFromD('M36 0 C-28 12 -28 -40 36 36 Z');
+    const m = mergeRegion(src);
+    expect(contourCount(m)).toBe(2);
+    expect(edgesInsideFill(m, 0.01)).toBe(0);
+    expectSameRegion(src, m, 0.7);
+  });
+});
