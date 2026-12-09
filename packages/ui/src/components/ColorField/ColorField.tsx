@@ -47,7 +47,7 @@ export interface ColorFieldProps extends HoldProps {
 
 /**
  * `value` as `#rrggbbaa`, which is all the native picker shows. A color written any other way CSS has (`rgba()`,
- * `hsl()`, a name) is read as the color it names; one that cannot be read here (`rgb(from …)`, `oklch()`) is black.
+ * `hsl()`, a name) is read as the color it names; one that cannot be read here (`rgb(from …)`, `lab()`) is black.
  */
 function hex8Of(value: string): string {
   try {
