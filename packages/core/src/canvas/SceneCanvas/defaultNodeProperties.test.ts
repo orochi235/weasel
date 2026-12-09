@@ -230,6 +230,15 @@ describe('the stroke leaf\'s markers', () => {
     }
   });
 
+  it('keeps a held marker\'s size when another is chosen, for each end', () => {
+    for (const key of ['markerStart', 'markerMid', 'markerEnd']) {
+      const { write } = (strokeLeaf().children[key] as PrefEnum).encoding!;
+      expect(write('diamond', { [key]: { key: 'arrow', size: { px: 12 } } })).toEqual({ key: 'diamond', size: { px: 12 } });
+      expect(write('diamond', { [key]: 'arrow' })).toBe('diamond');
+      expect(write('', { [key]: { key: 'arrow', size: 3 } })).toBeUndefined();
+    }
+  });
+
   it('draws every built-in marker and None as a glyph, and a registered one as text', () => {
     const dispose = registerMarker({ ...getMarker('arrow')!, id: 'test-glyphless-marker' });
     try {

@@ -71,16 +71,26 @@ function settleStrokeDash<N extends { pose: unknown; data: unknown }>(next: N, p
   return { ...next, data: { ...(next.data as object), stroke: { ...now, dash: dashForStrokeStyle(style, to) } } };
 }
 
+type MarkerField = 'markerStart' | 'markerMid' | 'markerEnd';
+
 /** `Stroke.markerStart` / `markerMid` / `markerEnd` — a `MarkerRef` — read and
- *  written as a bare key, with the empty string standing for no marker. */
-const markerEncoding: PrefEnumEncoding = {
-  read: (ref) => {
-    if (typeof ref === 'string') return ref;
-    if (ref && typeof ref === 'object' && 'key' in ref) return String((ref as { key: string }).key);
-    return '';
-  },
-  write: (value) => (value === '' ? undefined : value),
-};
+ *  written as its key, with the empty string standing for no marker. A marker
+ *  held with a `size` keeps it when another key is chosen. */
+function markerEncoding(field: MarkerField): PrefEnumEncoding {
+  return {
+    read: (ref) => {
+      if (typeof ref === 'string') return ref;
+      if (ref && typeof ref === 'object' && 'key' in ref) return String((ref as { key: string }).key);
+      return '';
+    },
+    write: (value, stroke) => {
+      if (value === '') return undefined;
+      const held = stroke?.[field];
+      const size = held && typeof held === 'object' ? (held as { size?: unknown }).size : undefined;
+      return size === undefined ? value : { key: value, size };
+    },
+  };
+}
 
 const DEFAULT_NIB = { angle: Math.PI / 6, ratio: 0.25 };
 
@@ -140,9 +150,9 @@ function markerOptions(): MarkerOptions {
 
 // An accessor: these schemas are built at module load, before a consumer can
 // have registered a marker, so the list is read from the registry when asked.
-function markerLeaf(leaf: Omit<PrefEnum, 'kind' | 'options' | 'default' | 'control' | 'encoding' | 'clearable'>): PrefEnum {
+function markerLeaf(field: MarkerField, leaf: Omit<PrefEnum, 'kind' | 'options' | 'default' | 'control' | 'encoding' | 'clearable'>): PrefEnum {
   return {
-    kind: 'enum', default: '', control: 'select', encoding: markerEncoding, ...leaf,
+    kind: 'enum', default: '', control: 'select', encoding: markerEncoding(field), ...leaf,
     get options() { return markerOptions(); },
   };
 }
@@ -203,9 +213,9 @@ const STROKE_LEAF: PrefLeaf = {
     nib: { kind: 'boolean', name: 'Nib', description: 'A broad pen: the stroke is its full width moving across the nib, and thinner moving along it.', default: false, control: 'switch', block: true, encoding: nibEncoding },
     'nib.angle': { kind: 'number', name: 'Angle', description: 'The nib\'s edge, counterclockwise from level.', default: DEFAULT_NIB.angle, step: 1, unit: rotationDegreesUnit, block: true, showIf: { path: 'data.stroke.nib' }, pair: { with: 'data.stroke.nib.ratio', label: 'Nib' } },
     'nib.ratio': { kind: 'number', name: 'Thinnest', description: 'The width moving along the nib, as a fraction of the width moving across it.', default: DEFAULT_NIB.ratio, min: 0, max: 1, step: 0.05, control: 'slider', block: true, showIf: { path: 'data.stroke.nib' } },
-    markerStart: markerLeaf({ name: 'Start', description: 'Marker at the first vertex of each open subpath.', block: true, pair: { with: ['data.stroke.markerMid', 'data.stroke.markerEnd'], label: 'Markers' } }),
-    markerMid: markerLeaf({ name: 'Mid', description: 'Marker at every interior authored vertex.', block: true }),
-    markerEnd: markerLeaf({ name: 'End', description: 'Marker at the last vertex of each open subpath.', block: true }),
+    markerStart: markerLeaf('markerStart', { name: 'Start', description: 'Marker at the first vertex of each open subpath.', block: true, pair: { with: ['data.stroke.markerMid', 'data.stroke.markerEnd'], label: 'Markers' } }),
+    markerMid: markerLeaf('markerMid', { name: 'Mid', description: 'Marker at every interior authored vertex.', block: true }),
+    markerEnd: markerLeaf('markerEnd', { name: 'End', description: 'Marker at the last vertex of each open subpath.', block: true }),
     'trim.start': trimEdgeLeaf('start', 'Start', 'Where the drawn part of the stroke begins, as a fraction of the path in pen order.', 0, { with: 'data.stroke.trim.end', label: 'Trim' }),
     'trim.end': trimEdgeLeaf('end', 'End', 'Where the drawn part of the stroke ends, as a fraction of the path in pen order.', 1),
     'trim.pace': { kind: 'enum', name: 'Pace', description: 'What a trim fraction counts: distance along the path, or anchors, each segment an equal share.', absentIsDefault: true, default: 'length', control: 'toggle', showIf: { any: [{ path: 'data.stroke.trim.start', isNot: null }, { path: 'data.stroke.trim.end', isNot: null }] }, options: [{ value: 'length', label: 'Length' }, { value: 'anchor', label: 'Anchor' }] },
