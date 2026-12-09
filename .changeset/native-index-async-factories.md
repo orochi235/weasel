@@ -2,6 +2,6 @@
 '@weasel-js/forge': patch
 ---
 
-A native story file no longer lists an export made by calling an async function or a generator as a story, since the export is a promise or an iterator.
+A native story file no longer lists as a story what an async function or a generator returns.
 
 <!-- entry: fix -->
