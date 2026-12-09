@@ -212,6 +212,15 @@ describe('page edits', () => {
     expect(placedPagesOf(scene).map((p) => [p.x, p.y])).toEqual([[50, 7], [170, 7]]);
     expect(pagesOf(scene)!.layout).toEqual({ gap: 20, origin: { x: 50, y: 7 } });
   });
+
+  it('puts what was added while the run had no page on the page added next', () => {
+    const scene = createScene<{ n: string }, 'l', Pose>({ systemLayers: [{ id: 'l' }] });
+    createPageRun(scene, [{ id: 'a', width: 100, height: 100 }]);
+    removePage(scene, 'a');
+    const rect = scene.add({ kind: 'mark', layer: 'l', pose: { x: 10, y: 10, width: 10, height: 10 }, data: { n: 'r' } });
+    addPage(scene, { id: 'b', width: 100, height: 100 });
+    expect(scene.get(rect)!.parent).toBe('b');
+  });
 });
 
 describe('making a Continuous scene paged', () => {

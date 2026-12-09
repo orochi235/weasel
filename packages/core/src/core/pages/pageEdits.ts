@@ -23,8 +23,8 @@ export { PAGES_DOC_KEY, pagesOf, placedPagesOf, type PagesDoc } from './pageNode
 export interface PageEditOptions {
   /** The undo entry's label. */
   label?: string;
-  /** What measures each root when {@link setPages} makes a scene paged and puts its content on the pages
-   *  (`placeOnPages`). Not read otherwise: membership is the tree, so nothing is measured. */
+  /** What measures each root when {@link setPages} puts content at the top of the tree on the pages
+   *  (`placeOnPages`). Not read otherwise: membership is the tree, so nothing else is measured. */
   descriptor?: PoseDescriptor<unknown>;
 }
 
@@ -73,9 +73,11 @@ function writePage(scene: AnyScene, id: NodeId, page: Page, pose: RectPose): voi
  * keeps are resized, renamed and reordered, new ones are added, and ones it
  * drops are deleted with everything on them and whatever follows that. A
  * scene with no page run gets one, and what it held goes onto the pages
- * (`placeOnPages`, measured with `options.descriptor`). Content keeps its
- * place on its page. Throws, writing nothing, on a page list `pagesDocFault` would refuse: two pages sharing an
- * id, or a size that is not finite.
+ * (`placeOnPages`, measured with `options.descriptor`); so does what sits at
+ * the top of the tree when a run left with no page gets one again. Content
+ * keeps its place on its page. Throws, writing nothing, on a page list
+ * `pagesDocFault` would refuse: two pages sharing an id, or a size that is
+ * not finite.
  */
 export function setPages<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -95,8 +97,9 @@ export function setPages<TData, TLayer extends string, TPose>(
       return;
     }
     const node = s.get(run)!;
+    const had = pageIdsOf(s, run);
     const keep = new Set(next.pages.map((p) => p.id));
-    const dropped = pageIdsOf(s, run).filter((id) => !keep.has(pageIdOf(s, id)!));
+    const dropped = had.filter((id) => !keep.has(pageIdOf(s, id)!));
     if (dropped.length > 0) s.removeMany(dropped);
     const info = runInfo(next.layout, node.pageRun!.pasteboard);
     if (!sameValue(node.pageRun, info)) s.setPageRun(run, info);
@@ -109,6 +112,8 @@ export function setPages<TData, TLayer extends string, TPose>(
     orderPages(s, run, next.pages.map((p) => pageNodeOf(s, p.id)!));
     const pose = runPose(next.pages, next.layout);
     if (!sameValue(s.get(run)!.pose, pose)) s.setPose(run, pose);
+    // A run with no page had nowhere to put what was added meanwhile: it goes on the pages, as a new run's does.
+    if (had.length === 0) placeOnPages(s, s.roots.filter((id) => id !== run), place);
   });
 }
 

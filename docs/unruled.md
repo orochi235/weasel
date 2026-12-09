@@ -5309,3 +5309,9 @@ Calls the lanes made without a ruling:
   `undoDepth`, `redoDepth`, `entries` and `historyIndex` from the scene's own stack. Which side should move? Moving the
   counts breaks the devtools session's `index`/`total`; moving `canUndo` breaks the tests that keep the scene's stack
   untouched. Tried and backed out in the fix (de2c4b9658); round 408's open question too.
+
+## Audit scour fix 485 (2026-12-09): pages
+
+- 2026-12-09 (the fixer's call): deleting a paged scene's last page keeps the page run, so the scene stays paged with
+  no page; what is added meanwhile sits at the top of the tree, and the next page edit that gives the run a page puts it
+  on the pages, as a new run does (`setPages`). Unpaging the scene with its last page was the alternative.
