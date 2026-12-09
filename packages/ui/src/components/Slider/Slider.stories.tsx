@@ -265,18 +265,24 @@ export const RegionsOnALogScale: Story = {
   args: { min: 1, max: 1000, step: 0, constraint: 'ordered', trackHeight: 28, regionDrag: true, readoutPlacement: 'below-thumb' } as never,
   // Regions run between neighbors in list order, so thumbs free to cross would turn the middle one inside out.
   argTypes: { constraint: { table: { disable: true } } } as never,
-  render: (args) => (
-    <Wrapper
-      {...args}
-      {...logDomainOf(args.min, args.max)}
-      scale={logScale}
-      initial={[{ value: 10 }, { value: 100 }]}
-      renderRegion={({ index, from, to }) => (
-        // Only a region between two thumbs drags; the two outer ones are held by the track's ends.
-        <span className={index === 1 ? `${st.region} ${st.draggable}` : st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>
-      )}
-    />
-  ),
+  render: (args) => {
+    const domain = logDomainOf(args.min, args.max);
+    // A third and two thirds of the way along the track (10 and 100 on 1–1000), placed again when the domain changes.
+    const along = (k: number) => Number((domain.min * (domain.max / domain.min) ** k).toPrecision(12));
+    return (
+      <Wrapper
+        key={`${domain.min}–${domain.max}`}
+        {...args}
+        {...domain}
+        scale={logScale}
+        initial={[{ value: along(1 / 3) }, { value: along(2 / 3) }]}
+        renderRegion={({ index, from, to }) => (
+          // Only a region between two thumbs drags; the two outer ones are held by the track's ends.
+          <span className={index === 1 ? `${st.region} ${st.draggable}` : st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>
+        )}
+      />
+    );
+  },
 };
 
 export const NotchedThumbs: Story = {

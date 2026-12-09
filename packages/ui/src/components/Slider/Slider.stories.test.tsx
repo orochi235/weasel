@@ -56,4 +56,16 @@ describe('Slider RegionsOnALogScale story', () => {
     expect(() => render(<>{RegionsOnALogScale.render!(args, {} as never)}</>)).not.toThrow();
     expect(screen.getAllByRole('slider')).toHaveLength(2);
   });
+
+  it('keeps both thumbs inside an edited domain, with a middle region between them', () => {
+    const args = (min: number) => ({ ...meta.args, ...RegionsOnALogScale.args, min }) as never;
+    const { rerender } = render(<>{RegionsOnALogScale.render!(args(1), {} as never)}</>);
+    const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
+    expect(values()).toEqual([10, 100]);
+    rerender(<>{RegionsOnALogScale.render!(args(200), {} as never)}</>);
+    const [a, b] = values();
+    expect(a).toBeGreaterThan(200);
+    expect(b).toBeGreaterThan(a!);
+    expect(b).toBeLessThan(1000);
+  });
 });
