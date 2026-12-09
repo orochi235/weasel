@@ -78,6 +78,9 @@
      Editor.tsx. Clamped here so CSS owns the floor/ceiling; the numbers match
      the min/max on the `ui.rightSidebarWidth` pref that stores the result. */
   width: clamp(200px, var(--wd-right-width, 260px), 600px);
+  /* Gives up width down to its floor before the stage gives up its own, so a narrow window keeps the canvas. */
+  flex-shrink: 1;
+  min-width: 200px;
   align-items: stretch;
   padding: var(--wzl-space-6) 0;
   overflow-y: auto;
@@ -113,7 +116,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-width: 0;
+  min-width: 160px;
   min-height: 0;
 }
 

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { ActionDisabledReason, onePage, placedPagesOf, replacePages, useCommand, type PlacedPage } from '@weasel-js/core';
-import { exportFormatRegistry, exportFormats, type ExportFormat } from '@weasel-js/export';
+import { exportFormatRegistry, exportFormats, selectionRegion, type ExportFormat } from '@weasel-js/export';
 import { DEFAULT_PAPER, isPaperKey, paperSize, useNewCommand, useOpenCommand, useSaveCommand } from '@weasel-js/editor';
 import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { backgroundOf, setBackground } from './docBackground';
@@ -79,6 +79,9 @@ export function useFileCommands(target: FileCommandsTarget): void {
   useExportCommands(target);
 }
 
+/** Why Export Selection is off for a selection an export draws nothing of: hidden, say. */
+const NOTHING_DRAWN = 'Nothing selected is drawn in an export';
+
 const formatOf = (params?: Readonly<Record<string, unknown>>): ExportFormat | undefined =>
   exportFormats().find((f) => f.id === params?.format);
 
@@ -110,7 +113,9 @@ function useExportCommands(target: FileCommandsTarget): void {
     variants: formats.map((f) => ({ key: f.id, label: `Selection as ${f.label}…`, params: { format: f.id } })),
     enabled: (params) => {
       if (formatOf(params) === undefined) return ActionDisabledReason.NotApplicable;
-      return selected().length > 0 || ActionDisabledReason.SelectionRequired;
+      const ids = selected();
+      if (ids.length === 0) return ActionDisabledReason.SelectionRequired;
+      return selectionRegion(scene, ids) !== null || NOTHING_DRAWN;
     },
   });
 }

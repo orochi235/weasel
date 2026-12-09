@@ -48,6 +48,7 @@ const DOC = { filename: 'art.svg', backgroundColor: '#336699' };
 describe('exportPagesFile', () => {
   it('names one page for the document and the page, on the background, at 2×', async () => {
     const format = fake('one', false);
+    Object.assign(format, { options: ['scale', 'title'] });
     const { scene, pages } = twoPages();
     await exportPagesFile(scene, format, [pages[0]!], DOC);
     expect(format.export).toHaveBeenCalledWith(scene, expect.any(Function),
@@ -64,6 +65,23 @@ describe('exportPagesFile', () => {
     const opts = vi.mocked(format.export).mock.calls[0]![2];
     expect(opts).toMatchObject({ title: 'art - Cover' });
     expect(opts).not.toHaveProperty('scale');
+  });
+
+  it('passes a format that lists no options only the shared ones, as pickExportOptions reads it', async () => {
+    const format = fake('bare', false);
+    const { scene, pages } = twoPages();
+    await exportPagesFile(scene, format, [pages[0]!], DOC);
+    const opts = vi.mocked(format.export).mock.calls[0]![2];
+    expect(opts).toMatchObject({ background: '#336699' });
+    expect(opts).not.toHaveProperty('scale');
+    expect(opts).not.toHaveProperty('title');
+  });
+
+  it('names a document called only .svg as an untitled one', async () => {
+    const format = fake('many', true);
+    const { scene, pages } = twoPages();
+    await exportPagesFile(scene, format, pages, { ...DOC, filename: '.svg' });
+    expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'untitled.many');
   });
 
   it('names a file of several pages for the document', async () => {
@@ -96,17 +114,17 @@ describe('exportSelectionFile', () => {
     expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'art - Selection.one');
   });
 
-  it('measures a screen-pixel stroke at the PNG scale unless the format lists options without it', async () => {
+  it('measures a screen-pixel stroke at the PNG scale only for a format that lists scale', async () => {
     const { scene } = twoPages();
     scene.update(asNodeId('m'), { data: { ...(scene.get(asNodeId('m'))!.data as object), stroke: { paint: solidFill('#000'), width: { px: 10 } } } as never });
-    const every = fake('every', false);
-    await exportSelectionFile(scene, every, ['m'], DOC);
+    const scaled = fake('scaled', false);
+    Object.assign(scaled, { options: ['scale'] });
+    await exportSelectionFile(scene, scaled, ['m'], DOC);
     // 10 output px at scale 2 is 5 world units: 2.5 past each edge.
-    expect(asked(every)).toEqual([{ x: 7.5, y: 7.5, width: 25, height: 15, name: 'Selection' }]);
-    const titled = fake('titled', false);
-    Object.assign(titled, { options: ['title'] });
-    await exportSelectionFile(scene, titled, ['m'], DOC);
-    expect(asked(titled)).toEqual([{ x: 5, y: 5, width: 30, height: 20, name: 'Selection' }]);
+    expect(asked(scaled)).toEqual([{ x: 7.5, y: 7.5, width: 25, height: 15, name: 'Selection' }]);
+    const bare = fake('bare', false);
+    await exportSelectionFile(scene, bare, ['m'], DOC);
+    expect(asked(bare)).toEqual([{ x: 5, y: 5, width: 30, height: 20, name: 'Selection' }]);
   });
 
   it('writes nothing when the selection draws nothing', async () => {
