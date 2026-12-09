@@ -223,6 +223,18 @@ describe('a 3D move whose camera stops casting rays mid-drag', () => {
     expect(scene.get(id)!.pose.position.x).toBeCloseTo(expected.position.x, 9);
     expect(scene.get(id)!.pose.position.z).toBeCloseTo(expected.position.z, 9);
   });
+  it('casts a later nudge afresh while a preview holds another node, rather than through the gesture’s camera', () => {
+    const scene = createTestScene();
+    const [id, other] = [...scene.renderOrder()] as NodeId[];
+    let vp = viewport();
+    const poseDescriptor = createPoseDescriptor({ scene, viewport: () => vp, bounds: boundsOfTestNode });
+    drag({ operands: { get: () => [id!], set: () => {} }, scene, poseDescriptor }, { x: 40, y: 10 });
+    const moved = scene.get(id!)!.pose;
+    vp = { ...viewport(), width: 0, height: 0 };
+    scene.overrides.set(other!, { alpha: 0.5 } as never);
+    moveNodes({ scene, poseDescriptor } as never, [id!], { dx: 12, dy: -4 }, 'Nudge');
+    expect(scene.get(id!)!.pose).toEqual(moved);
+  });
 });
 
 describe('a 3D move of several roots, one stored under a container', () => {

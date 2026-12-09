@@ -35,19 +35,25 @@ const OFF_SCREEN = Object.freeze({ x: NaN, y: NaN, width: NaN, height: NaN });
 
 /**
  * The viewport a drag casts through. One whose camera stops casting rays mid-gesture keeps moving through the last
- * that did, rather than snapping the node back. Mid-gesture means a preview is in flight; a call with none, as a
- * gesture's first frame and a nudge are, starts afresh, so no gesture moves through an earlier one's camera.
+ * that did, rather than snapping the node back. Mid-gesture means the nodes under override when that viewport last
+ * cast are under override still; a call with none, as a gesture's first frame and a nudge are, or with a preview on
+ * other nodes only, starts afresh, so no gesture moves through an earlier one's camera.
  */
 function createCastableViewportReader<TData, TLayer extends string>(
   world: World3d<TData, TLayer>, viewId: string | null | undefined,
 ): () => Viewport3d | null {
-  let lastCastable: Viewport3d | null = null;
+  let last: { vp: Viewport3d; held: readonly NodeId[] } | null = null;
   return () => {
     const vp = viewportOf(world, viewId);
     const rect = rectOf(vp);
-    if (rayAt(vp, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })) lastCastable = vp;
-    else if (world.scene.overrides.ids().length === 0) lastCastable = null;
-    return lastCastable;
+    const { overrides } = world.scene;
+    const held = overrides.ids();
+    if (rayAt(vp, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })) {
+      last = { vp, held: [...held] };
+      return vp;
+    }
+    if (held.length === 0) last = null;
+    return last && last.held.length > 0 && last.held.every((id) => overrides.read(id) !== undefined) ? last.vp : null;
   };
 }
 
