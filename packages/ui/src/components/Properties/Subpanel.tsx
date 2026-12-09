@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { type Motif, MotifFrame } from '../MotifFrame';
 import { drawn } from '../MotifFrame/root';
 import type { AppearanceProps } from '../appearance';
-import { type CollapseProps, foldTitle, foldTwisty, useCollapse } from './collapse';
+import { type CollapseProps, foldTitle, foldTwisty, useTitledCollapse } from './collapse';
 import s from './Properties.module.css';
 import { holdScope, useDisabled, type HoldProps } from '../Disabled';
 import { type PropertyMetricProps, propertyMetricClass } from './metrics';
@@ -59,7 +59,7 @@ export function Subpanel(props: SubpanelProps) {
   } = props;
   // Its title dims while what it holds is disabled; what sits beside the title does not.
   const { disabled } = useDisabled(props);
-  const fold = useCollapse({ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty });
+  const fold = useTitledCollapse({ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty }, title);
   return (
     <MotifFrame
       kind="subpanel"

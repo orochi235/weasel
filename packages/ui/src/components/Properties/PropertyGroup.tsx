@@ -2,7 +2,7 @@ import type { MouseEventHandler, ReactNode } from 'react';
 import { type Motif, MotifFrame } from '../MotifFrame';
 import { drawn } from '../MotifFrame/root';
 import type { AppearanceProps } from '../appearance';
-import { type CollapseProps, foldTitle, foldTwisty, useCollapse } from './collapse';
+import { type CollapseProps, foldTitle, foldTwisty, useTitledCollapse } from './collapse';
 import s from './Properties.module.css';
 import { holdScope, useDisabled, type HoldProps } from '../Disabled';
 import { type PropertyListPack, PropertyNote } from './PropertyList';
@@ -72,7 +72,7 @@ export function PropertyGroup(props: PropertyGroupProps) {
   } = props;
   // Its title dims while what it holds is disabled; what sits beside the title does not.
   const { disabled } = useDisabled(props);
-  const fold = useCollapse({ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty });
+  const fold = useTitledCollapse({ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty }, title);
   if (hidden) return null;
 
   // On the body rather than the frame, so the packing rules can name the body's own children and no nested group's.

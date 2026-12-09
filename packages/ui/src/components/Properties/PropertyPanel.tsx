@@ -1,7 +1,8 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type { AppearanceProps } from '../appearance';
 import { type Motif, MotifFrame } from '../MotifFrame';
-import { type CollapseProps, foldTitle, foldTwisty, useCollapse } from './collapse';
+import { drawn } from '../MotifFrame/root';
+import { type CollapseProps, foldTitle, foldTwisty, useTitledCollapse } from './collapse';
 import { type PropertyMetricProps, propertyMetricClass } from './metrics';
 import s from './Properties.module.css';
 import { holdScope, type HoldProps } from '../Disabled';
@@ -58,9 +59,9 @@ export function PropertyPanel(props: PropertyPanelProps) {
     twisty: twistyShown,
   } = props;
   const nested = useContext(PanelNesting);
-  const fold = useCollapse({ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty: twistyShown });
-  // Hidden while open, the twisty trails the header: the title sits where it does with no twisty.
-  const trailing = twistyShown === 'folded';
+  const fold = useTitledCollapse({ collapsible, defaultCollapsed, collapsed, onCollapsedChange, twisty: twistyShown }, title);
+  // Hidden while open, a titled panel's twisty trails the header: the title sits where it does with no twisty.
+  const trailing = twistyShown === 'folded' && drawn(title);
   const body = <PanelNesting.Provider value>{holdScope(props, children)}</PanelNesting.Provider>;
   return (
     <MotifFrame
