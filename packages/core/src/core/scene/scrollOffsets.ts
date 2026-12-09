@@ -9,7 +9,7 @@
  * unscrolled frame.
  */
 import { createEmitter, createPart } from '@weasel-js/registry';
-import type { PoseAdapter, PoseComposition, ScrollOffset } from './composeFrame';
+import { poseEditsOf, type PoseAdapter, type PoseComposition, type ScrollOffset } from './composeFrame';
 import { isDocument } from './documentOf';
 import type { NodeId } from './types';
 
@@ -59,7 +59,8 @@ export function createScrollOffsets(): ScrollOffsets {
         offsets.delete(id);
       } else {
         if (held !== undefined && held.x === offset.x && held.y === offset.y && (held.z ?? 0) === (offset.z ?? 0)) return;
-        offsets.set(id, { ...offset });
+        // Read by name, not spread: a point class keeps its coordinates on getters a spread does not copy.
+        offsets.set(id, offset.z === undefined ? { x: offset.x, y: offset.y } : { x: offset.x, y: offset.y, z: offset.z });
       }
       changed();
     },
@@ -75,19 +76,20 @@ export function createScrollOffsets(): ScrollOffsets {
 }
 
 type Scroll = (frame: never, offset: ScrollOffset) => unknown;
-const memos = createPart((_scroll: Scroll) => new WeakMap<object, { offset: ScrollOffset; out: unknown }>());
+const memos = createPart((_scroll: Scroll) => new WeakMap<object, { offset: ScrollOffset; edits: number; out: unknown }>());
 
 /** `scroll(frame, offset)`, answering the same object while the frame and the
- *  offset objects are the same: a paint memo keys on the pose a child is
- *  composed to, and an unchanged child in an unscrolled-since container must
- *  keep its key from one walk to the next. */
+ *  offset objects are the same and the frame has not been edited in place: a
+ *  paint memo keys on the pose a child is composed to, and an unchanged child
+ *  in an unscrolled-since container must keep its key from one walk to the next. */
 function memoScroll<TPose>(scroll: (frame: TPose, offset: ScrollOffset) => TPose, frame: TPose, offset: ScrollOffset): TPose {
   if (typeof frame !== 'object' || frame === null) return scroll(frame, offset);
   const byFrame = memos(scroll as Scroll);
   const held = byFrame.get(frame);
-  if (held !== undefined && held.offset === offset) return held.out as TPose;
+  const edits = poseEditsOf(frame);
+  if (held !== undefined && held.offset === offset && held.edits === edits) return held.out as TPose;
   const out = scroll(frame, offset);
-  byFrame.set(frame, { offset, out });
+  byFrame.set(frame, { offset, edits, out });
   return out;
 }
 
@@ -122,5 +124,9 @@ export function scrolledFrames<TPose>(
  *  `childFrame`. The same adapter when nothing can scroll. */
 export function viewPoseAdapter<TPose, A extends PoseAdapter<TPose>>(scene: ScrollSource<TPose>, adapter: A): A {
   const childFrame = scrolledFrames(scene);
-  return childFrame === undefined ? adapter : { ...adapter, childFrame };
+  if (childFrame === undefined) return adapter;
+  // Over the adapter rather than a spread of it, which would drop the methods a class instance holds on its prototype.
+  const view = Object.create(adapter) as A;
+  Object.defineProperty(view, 'childFrame', { value: childFrame, enumerable: true });
+  return view;
 }

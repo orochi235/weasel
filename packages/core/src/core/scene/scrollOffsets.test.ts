@@ -16,7 +16,7 @@ import {
 import { expectSamePose } from './frameFixture';
 import { scenePoseAdapter, sceneViewPoseAdapter } from './scenePoseAdapter';
 import type { PoseAdapter } from './composeFrame';
-import { createScrollOffsets, scrolledFrames } from './scrollOffsets';
+import { createScrollOffsets, scrolledFrames, viewPoseAdapter } from './scrollOffsets';
 import { documentOf } from './documentOf';
 import type { NodeId, RectPose } from './types';
 
@@ -107,6 +107,32 @@ describe('the view-side fold', () => {
     scene.scroll.set(c, { x: 5, y: 40 });
     expectSamePose(composeWorldPose(viewOf(scene), s, scene.composition.compose) as RectPose,
       box(105, 120));
+  });
+
+  it('moves the children with a preview pose edited in place once the edit is committed', () => {
+    const { scene, c, s } = sceneWith();
+    scene.scroll.set(c, { x: 0, y: 40 });
+    const preview = box(100, 100, 50, 50);
+    scene.overrides.set(c, { pose: preview });
+    const { compose } = scene.composition;
+    expectSamePose(composeWorldPose(viewOf(scene), s, compose), box(110, 120, 10, 10, 0));
+    (preview as { x: number }).x = 130;
+    scene.overrides.commit();
+    expectSamePose(composeWorldPose(viewOf(scene), s, compose), box(140, 120, 10, 10, 0));
+  });
+
+  it('keeps an adapter\'s prototype methods, and a point class\'s getter coordinates', () => {
+    const { scene, c, s } = sceneWith();
+    class Point { get x() { return 0; } get y() { return 40; } }
+    scene.scroll.set(c, new Point());
+    expect(scene.scroll.get(c)).toEqual({ x: 0, y: 40 });
+    const inner = docOf(scene);
+    class Adapter {
+      getPose(id: string) { return inner.getPose(id); }
+      getParent(id: string) { return inner.getParent(id); }
+    }
+    const view = viewPoseAdapter(scene as never, new Adapter() as PoseAdapter<RectPose>);
+    expectSamePose(composeWorldPose(view, s, scene.composition.compose), box(110, 120, 10, 10, 0));
   });
 
   it('is absent for a documentOf view, which reads as the document holds it', () => {

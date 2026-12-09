@@ -177,7 +177,9 @@ type Compose = (parent: never, child: never) => unknown;
 type Run = (parent: unknown, child: unknown) => unknown;
 /** How often each pose object has been edited in place, by `markPoseEdited`. */
 const edits = new WeakMap<object, number>();
-const editsOf = (pose: object): number => edits.get(pose) ?? 0;
+/** How often `pose` has been edited in place, so a memo keyed on the object can tell an edit from no change. */
+export const poseEditsOf = (pose: object): number => edits.get(pose) ?? 0;
+const editsOf = poseEditsOf;
 interface Composed { pose: unknown; parentEdits: number; childEdits: number }
 const memoized = createPart((compose: Compose): Run => {
   const run = compose as Run;
