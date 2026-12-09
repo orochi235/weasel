@@ -5,7 +5,8 @@ import { withoutCorners } from './cornerSpec';
 
 /** Split a path into one path per subpath, cutting at each `M` and at each
  *  drawing command that opens a subpath without one, which gets the `M` it
- *  implies. A path with a single subpath comes back as a one-element array.
+ *  implies. A path with a single subpath comes back as a one-element array,
+ *  and one with none (no commands, or only `Z`s) as an empty one.
  *  `fillRule` is propagated unchanged, so even-odd compound paths with
  *  interior "holes" lose the hole semantics — each subpath becomes its own
  *  filled region. Each subpath keeps the corner specs of its own anchors. */
@@ -37,6 +38,8 @@ export function placeSubpaths(path: PolygonPath): { sub: PolygonPath; sources: I
       xs = prepend(new Float32Array(xs.length + 2), pen, xs);
       sources = prepend(new Int32Array(sources.length + 1), [-1], sources);
     }
+    // A `Z` before any subpath opens, or an empty stream, holds no subpath.
+    if (sources.length === 0) return;
     const sub = { ...bare, commands: cmds, coords: xs };
     out.push({ sub: path.corners ? carryCorners(path, sub, sources) : sub, sources });
     anchorStart = anchors;

@@ -10,8 +10,7 @@ const endsInZ = (sub: PolygonPath): boolean => sub.commands[sub.commands.length 
 
 /** Whether any subpath of `path` lacks the `Z` that closes it. */
 export function hasOpenSubpath(path: Path): boolean {
-  return path.kind === 'polygon' && path.commands.length > 0
-    && splitSubpaths(path).some((sub) => !endsInZ(sub));
+  return path.kind === 'polygon' && splitSubpaths(path).some((sub) => !endsInZ(sub));
 }
 
 /**
@@ -24,13 +23,7 @@ export function splitByClosure(
 ): { closed: PolygonPath | null; open: PolygonPath | null } {
   const closed: Placed[] = [];
   const open: Placed[] = [];
-  if (path.commands.length > 0) {
-    for (const placed of placeSubpaths(path)) {
-      // A `Z` with no subpath open before it closes nothing.
-      if (placed.sources.length === 0) continue;
-      (endsInZ(placed.sub) ? closed : open).push(placed);
-    }
-  }
+  for (const placed of placeSubpaths(path)) (endsInZ(placed.sub) ? closed : open).push(placed);
   const join = (placed: Placed[]): PolygonPath | null => {
     if (placed.length === 0) return null;
     const subs = placed.map((p) => p.sub);
