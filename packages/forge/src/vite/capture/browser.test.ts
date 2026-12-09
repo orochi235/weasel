@@ -158,9 +158,13 @@ function fakePlaywright({ hold = false, hang = 0, holdClose = false } = {}) {
     pagesClosed,
     routes,
     sockets,
-    closePage: () => closeListeners.forEach((l) => l()),
+    closePage: () => {
+      for (const listener of closeListeners) listener();
+    },
     /** Lets every Chromium close held by `holdClose` finish. */
-    finishClosing: () => closing.splice(0).forEach((resolve) => resolve()),
+    finishClosing: () => {
+      for (const resolve of closing.splice(0)) resolve();
+    },
   };
 }
 

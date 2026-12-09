@@ -1,7 +1,7 @@
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
 import { getOwn } from './ownKeys.ts';
-import { type Bindings, calleeName, calleeOf, isLiteralValue, isTransparent, prop, stringLiteral, uncast, valueOf, type Wrappers } from './ast.ts';
+import { type Bindings, calleeName, calleeOf, isLiteralValue, isTransparent, prop, stringLiteral, uncast, valueOf as boundValue, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
 
 type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration | t.ObjectMethod;
@@ -185,7 +185,7 @@ export function mayReturnStory(fn: Fn, outer: Scope, depth = 0): boolean {
  */
 function methodMayCallStory(callee: t.MemberExpression, scope: Scope, depth: number): boolean {
   const own = uncast(callee.object);
-  const object = own?.type === 'ObjectExpression' ? own : valueOf(own, scope.bindings);
+  const object = own?.type === 'ObjectExpression' ? own : boundValue(own, scope.bindings);
   const name = memberName(callee);
   if (object?.type === 'ObjectExpression' && name !== undefined) {
     // A literal a binding holds is written at the top level.
