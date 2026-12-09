@@ -22,22 +22,28 @@ export const PREVIEW_PATHS_LAYER_ID = 'weasel-action-preview';
  *  attached only while something is shown. */
 export function createPreviewPaths(api: () => CanvasExtensionApi | null): PreviewPathsDep {
   const overlay = createPathOverlay({ id: PREVIEW_PATHS_LAYER_ID, label: 'Action preview' });
-  let detach: (() => void) | null = null;
+  let attached: { canvas: CanvasExtensionApi; detach: () => void } | null = null;
   const shows = createLatest();
+  const takeDown = () => {
+    if (!attached) return;
+    const { canvas, detach } = attached;
+    attached = null;
+    detach();
+    canvas.requestRedraw();
+  };
   return {
     show(paths) {
       const canvas = api();
       if (!canvas) return () => {};
       const mine = shows.take();
+      if (attached && attached.canvas !== canvas) takeDown();
       overlay.set(paths);
-      if (!detach) detach = canvas.registerLayer(overlay.layer);
+      attached ??= { canvas, detach: canvas.registerLayer(overlay.layer) };
       canvas.requestRedraw();
       return () => {
         if (!mine()) return;
         overlay.clear();
-        detach?.();
-        detach = null;
-        canvas.requestRedraw();
+        takeDown();
       };
     },
   };

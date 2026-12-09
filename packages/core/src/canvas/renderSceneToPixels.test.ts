@@ -126,6 +126,12 @@ describe('planPixelRender', () => {
     expect(() => planPixelRender({ scene: fakeScene([]), sourceRect: RECT, scale: { x: NaN, y: 1 } })).toThrow();
   });
 
+  it('rejects a finite size and scale whose output is wider than a canvas can be', () => {
+    const wide = { x: 0, y: 0, width: 1e300, height: 10 };
+    expect(() => planPixelRender({ scene: fakeScene([]), sourceRect: wide, scale: { x: 1e10, y: 1 } })).toThrow(/at most/);
+    expect(() => planPixelRender({ scene: fakeScene([]), sourceRect: RECT, scale: { x: 1e300, y: 1 } })).toThrow(/at most/);
+  });
+
   it('honors pose rotation — a rotated node plans differently from an upright one', () => {
     const box = { x: 10, y: 20, width: 40, height: 20 };
     const upright = planPixelRender({ scene: fakeScene([leaf('r', box, { fill: { paint: { color: '#000' } } })]), sourceRect: RECT, scale: { x: 1, y: 1 } });

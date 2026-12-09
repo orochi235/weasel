@@ -1,8 +1,10 @@
 import { isFiniteNumber } from '@weasel-js/registry';
 /**
  * Throw unless `sourceRect` and `scale` describe a render `renderSceneToPixels` can make: a positive finite
- * width and height, a finite corner, and a nonzero finite scale on each axis. Each error opens with `prefix`
- * and names the field. Imports nothing, so a Node caller reaches it through `@weasel-js/core/math`.
+ * width and height, a finite corner, a nonzero finite scale on each axis, and an output no side of which is
+ * past what a canvas can be sized to. Each error opens with `prefix`
+ * and names the field. Imports only `@weasel-js/registry`, which has no React, so a Node caller reaches it
+ * through `@weasel-js/core/math`.
  */
 export function checkPixelRenderRect(
   sourceRect: { x: unknown; y: unknown; width: unknown; height: unknown },
@@ -21,7 +23,14 @@ export function checkPixelRenderRect(
   for (const [label, v] of [['sourceRect.x', sourceRect.x], ['sourceRect.y', sourceRect.y]] as const) {
     if (!isFiniteNumber(v)) refuse(label, 'a finite number', v);
   }
+  const size = pixelRenderSize(sourceRect as { width: number; height: number }, scale as { x: number; y: number });
+  for (const [label, v] of [['sourceRect.width × scale.x', size.width], ['sourceRect.height × scale.y', size.height]] as const) {
+    if (!(v <= MAX_PIXEL_SIDE)) refuse(label, `at most ${MAX_PIXEL_SIDE} pixels`, v);
+  }
 }
+
+/** The largest side a canvas takes: its `width` and `height` attributes are limited to this. */
+const MAX_PIXEL_SIDE = 2 ** 31 - 1;
 
 /** The output pixels a render of `sourceRect` at `scale` makes, each axis rounded and at least 1, as
  *  `renderSceneToPixels` sizes it. Call {@link checkPixelRenderRect} first. */

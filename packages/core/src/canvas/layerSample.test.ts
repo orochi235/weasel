@@ -50,6 +50,17 @@ describe('planLayerSample', () => {
     expect(group.children).toEqual([near]);
   });
 
+  it('samples the last backing column for a point in the last CSS pixel when the backing size rounds down', () => {
+    const plan = planLayerSample({
+      layers: [screenLayer([])],
+      view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+      dims: { width: 101, height: 10, dpr: 1.25 },
+      point: { x: 100.9, y: 5 },
+    })!;
+    // The backing store is round(101 × 1.25) = 126 columns, so the last one is 125.
+    expect(plan.screen[6]).toBe(-(125 - plan.center.x));
+  });
+
   it('is null off the canvas', () => {
     const layers = [screenLayer([])];
     expect(planLayerSample({ layers, ...at(-1, 5) })).toBeNull();

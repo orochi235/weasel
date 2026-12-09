@@ -5313,3 +5313,11 @@ Calls the lanes made without a ruling:
   `undoDepth`, `redoDepth`, `entries` and `historyIndex` from the scene's own stack. Which side should move? Moving the
   counts breaks the devtools session's `index`/`total`; moving `canUndo` breaks the tests that keep the scene's stack
   untouched. Tried and backed out in the fix (de2c4b9658); round 408's open question too.
+
+## Audit scour fix 475 (2026-12-09): core's canvas
+
+- 2026-12-09 (the fixer's call): `checkPixelRenderRect`, and so `renderSceneToPixels` and a headless render request, refuse
+  an output side past 2^31 - 1 pixels, the most a canvas's `width` and `height` take, and nothing smaller. A browser's
+  own canvas limits are lower and vary, so a render under this cap can still fail there.
+- 2026-12-09 (the fixer's call): `regionAround` cuts a region larger than its target down to the target, so a loupe
+  over a pane narrower than its sample reads fewer pixels and stretches them, rather than reading the next pane's.

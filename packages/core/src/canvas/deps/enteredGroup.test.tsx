@@ -65,6 +65,16 @@ describe('createEnteredGroup', () => {
     expect(e.get()).toBeNull();
   });
 
+  it('lands on the new parent when an entered group is moved and then deleted', () => {
+    const { scene, inner } = build();
+    const other = scene.add({ kind: 'group', layer: 'l', pose: POSE, data: {} });
+    const e = createEnteredGroup(scene);
+    e.enter(inner);
+    scene.move(inner, other);
+    scene.remove(inner);
+    expect(e.get()).toBe(other);
+  });
+
   it('is not moved by undo, and is back on the group when undo restores it', () => {
     const { scene, outer, inner } = build();
     const e = createEnteredGroup(scene);

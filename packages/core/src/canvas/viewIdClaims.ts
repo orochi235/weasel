@@ -14,13 +14,13 @@ export function createViewIdClaims(entries: {
   const { get, add, remove, changed } = entries;
   /** Views skipped for an id another view holds, in the order they arrived. */
   const waiting: ViewRegistration[] = [];
-  /** A waiting view handed an id this task. A view rebuilding its registration releases the old one and
+  /** The waiting views handed an id this task. A view rebuilding its registration releases the old one and
    *  registers the new one in the same commit, so a claim arriving before the task ends takes the id back. */
-  let handedOn: ViewRegistration | null = null;
+  const handedOn = new Set<ViewRegistration>();
   return (reg) => {
     const holder = get(reg.id);
-    if (holder && holder === handedOn) {
-      handedOn = null;
+    if (holder && handedOn.has(holder)) {
+      handedOn.delete(holder);
       remove(holder);
       waiting.unshift(holder);
       add(reg);
@@ -36,8 +36,8 @@ export function createViewIdClaims(entries: {
       if (next < 0) { changed(); return; }
       const promoted = waiting.splice(next, 1)[0]!;
       add(promoted);
-      handedOn = promoted;
-      queueMicrotask(() => { if (handedOn === promoted) handedOn = null; });
+      handedOn.add(promoted);
+      queueMicrotask(() => { handedOn.delete(promoted); });
     };
   };
 }

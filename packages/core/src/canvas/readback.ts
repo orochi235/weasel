@@ -10,16 +10,18 @@ import { readCanvasPixels } from './readCanvasPixels';
 /**
  * The `rw × rh` device-pixel rect centered on `pointer`, top-left origin.
  * `pointer` is in CSS px relative to `target`, the rect of the buffer the
- * canvas paints into (device px), and the rect is clamped inside it.
+ * canvas paints into (device px), and the rect is clamped inside it, cut down
+ * to `target`'s size where it is larger.
  */
 export function regionAround(target: Rect, pointer: { x: number; y: number }, dpr: number, rw: number, rh: number): Rect {
   const cx = target.x + Math.round(pointer.x * dpr);
   const cy = target.y + Math.round(pointer.y * dpr);
+  const width = Math.min(rw, Math.max(1, target.width)), height = Math.min(rh, Math.max(1, target.height));
   return {
-    x: clamp(cx - Math.floor(rw / 2), target.x, target.x + Math.max(0, target.width - rw)),
-    y: clamp(cy - Math.floor(rh / 2), target.y, target.y + Math.max(0, target.height - rh)),
-    width: rw,
-    height: rh,
+    x: clamp(cx - Math.floor(width / 2), target.x, target.x + Math.max(0, target.width - width)),
+    y: clamp(cy - Math.floor(height / 2), target.y, target.y + Math.max(0, target.height - height)),
+    width,
+    height,
   };
 }
 

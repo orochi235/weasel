@@ -17,6 +17,18 @@ describe('createRequests', () => {
     expect(requests.size).toBe(0);
   });
 
+  it('discards an answer that lands after its request timed out', async () => {
+    vi.useFakeTimers();
+    const discard = vi.fn();
+    const requests = createRequests<string>({ missing: () => 'missing', timeout: 10, discard });
+    let sent = 0;
+    const answer = requests.ask((id) => { sent = id; });
+    vi.advanceTimersByTime(10);
+    await expect(answer).resolves.toBe('missing');
+    requests.settle(sent, 'late');
+    expect(discard).toHaveBeenCalledWith('late');
+  });
+
   it('never times out on an infinite timeout', () => {
     vi.useFakeTimers();
     const onTimeout = vi.fn();
