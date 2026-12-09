@@ -4,18 +4,18 @@ import type { Op } from 'core/ops/types';
 /** Rebind an external op to the adapter supplied at the `applyBatch` call
  *  site — the scene's engine was constructed without an adapter, so ops
  *  it stores and later replays must close over the right one. Forwards
- *  the apply return value (no-op detection) and preserves
- *  `coalesceKey`/`name`/`args`/`label` for coalescing and eviction, and
+ *  the apply return value (no-op detection) and reads through
+ *  `coalesceKey`/`name`/`args`/`label` for coalescing, eviction, and saving, and
  *  `caused`, each op it names bound the same way. See
  *  `bindOpToHistoryAdapter` for RESTORED entries (lazy accessor). */
 export function bindOpToAdapter(op: Op, adapter: unknown): Op {
   return {
-    name: op.name,
-    args: op.args,
-    label: op.label,
-    // Read when asked: an arrange op has no key until it has applied.
+    // Read when asked: an op may settle its key, its args, or its label only once it has applied.
+    get name() { return op.name; },
+    get args() { return op.args; },
+    get label() { return op.label; },
     get coalesceKey() { return op.coalesceKey; },
-    elideNoop: op.elideNoop,
+    get elideNoop() { return op.elideNoop; },
     apply: () => op.apply(adapter),
     // What the op says it caused replays against the same adapter.
     ...(op.caused && { caused: () => op.caused!().map((c) => bindOpToAdapter(c, adapter)) }),
@@ -63,11 +63,11 @@ export class RestoredOpError extends Error {
 export function bindOpToHistoryAdapter(op: Op, accessor: () => (() => unknown) | null, context?: RebuildContext): Op {
   const name = op.name ?? '?';
   return {
-    name: op.name,
-    args: op.args,
-    label: op.label,
+    get name() { return op.name; },
+    get args() { return op.args; },
+    get label() { return op.label; },
     get coalesceKey() { return op.coalesceKey; },
-    elideNoop: op.elideNoop,
+    get elideNoop() { return op.elideNoop; },
     apply: () => {
       const get = accessor();
       if (!get) {
