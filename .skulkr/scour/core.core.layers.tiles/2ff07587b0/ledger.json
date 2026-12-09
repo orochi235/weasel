@@ -474,6 +474,173 @@
      8
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Tile host keeps its original pyramid with stale maxLevel/fadeMs/bounds after a layer update with the same id and tile size",
+   "where": "packages/core/src/core/layers/tileHost.ts:88",
+   "severity": "medium",
+   "scenario": "the `TilePyramid` is built once per layer id from the first frame's `TileOptions`; only a `tilePx` change rebuilds it. A consumer that raises `maxLevel` (or passes a new `bounds` thunk closing over new props, or a new `fadeMs`) keeps the old value until the layer is unmounted; `floor` calls the first frame's `opts.bounds` closure forever, so a bounds thunk capturing render-time state reports stale content extents.",
+   "cause": "options captured at pyramid creation",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/layers/tileHost.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A part-baked tile is canceled by the next tile requested in the same frame, so a tile that needs parts can restart forever",
+   "where": "packages/core/src/core/layers/tileSplit.ts:100 (createTileBakes → bake)",
+   "severity": "high",
+   "scenario": "`TileBakes` holds one part-baked tile. `TilePyramid.run` (packages/tiles/src/pyramid.ts:127-135) keeps calling `bake` for further keys after one returns null, while fewer than `budget.tiles` were tried and time is left. A's part loop stops at `did > 0 && est > left` (next part estimated past the time left, but time remains), returns null; run then asks for B, and `if (part && part.id !== id) cancel()` throws A's finished parts away. Next frame the same order asks A first, rebakes the same leading parts, stops the same way, and B cancels it again. A dense layer whose tiles each need several parts, with two or more tiles wanted, never finishes a tile (or finishes far slower than the budget allows); the host keeps `owes` set and the canvas repaints every frame. Should keep A's progress (one in-flight bake per key, or decline B while A is in flight).",
+   "fix": [
+    "packages/core/src/core/layers/tileSplit.ts",
+    "packages/tiles/src/pyramid.ts",
+    "packages/core/src/core/layers/tileHost.ts"
+   ],
+   "size": "function",
+   "cause": "single in-flight part slot canceled by any other key",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Each tiled layer gets the whole byte budget, so the canvas-wide memory bound multiplies by the number of tiled layers",
+   "where": "packages/core/src/core/layers/tileHost.ts:103 (createTileHost → pyramidFor)",
+   "severity": "medium",
+   "scenario": "`TileBudgetOptions.bytes` is documented as \"Bytes every tiled layer of the canvas may hold\" (tiles.ts:42), but every pyramid is built with `maxBytes: share.bytes`. Three tiled layers may hold 3 × 256 MiB of GPU textures by default. Should share one bound across layers (divide it, or one cache).",
+   "size": "design",
+   "cause": "per-pyramid bound fed the canvas-wide budget",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/layers/tileHost.ts",
+    "(packages/tiles/src/cache.ts",
+    "pyramid.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A draw that throws partway through a part-baked tile drops that part, and the tile later finishes with a hole",
+   "where": "packages/core/src/core/layers/tileSplit.ts:113 (createTileBakes → bake)",
+   "severity": "medium",
+   "scenario": "`const box = p.todo.pop()!` runs before `timed(... p.bake.draw(drawn(key, draw, box)))`. If the layer's `draw` throws there, the exception leaves `bake` (caught by `drawTiledLayer`, reported), but `part` stays set with `box` already removed from `todo`. Next frame the same tile continues from the remaining boxes, `finish()`es, and the pyramid caches a tile with that square never drawn; it stays empty until something stales it. Should cancel the part (or push the box back) on throw.",
+   "size": "line",
+   "cause": "work item popped before a throwing call, no cleanup",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/layers/tileSplit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D6",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Damage that touches only a tile's gutter does not cancel that tile's part bake, so the bake can finish with stale content",
+   "where": "packages/core/src/core/layers/tileSplit.ts:135 (damaged)",
+   "severity": "low",
+   "scenario": "a part-baked tile's bake covers `boundsOf(key)` plus `GUTTER` texels on each side. A damage box that ends exactly at, or just short of, the tile's edge but overlaps its gutter fails the strict overlap test against `boundsOf`, so the half-baked tile keeps its stale gutter texels and bilinear sampling at the seam shows the old content. The overlap test should widen the bounds by `GUTTER / texelsPerUnit`. (Whether the pyramid's own `dirty` makes the same cut is outside this area.)",
+   "size": "line",
+   "cause": "overlap tested against bounds without gutter",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Live draw-through during an edit paints over the stale tile instead of replacing it, so moved or deleted content ghosts",
+   "where": "packages/core/src/core/layers/tileHost.ts:148 (createTileHost → layerFrame)",
+   "severity": "medium",
+   "scenario": "tiled layer with `damage`; user drags a shape inside one tile. The damaged tile is marked stale but `pyramid.run`'s `drawsFor` still lists it in `frame.draws` at alpha 1 (pyramid.ts:235-237), so `out` holds its quad with the shape at its old position. The host then pushes `{ clip: editing bounds, children: draw(view) }` on top, which draws the new position but never covers the old pixels. The shape shows twice (or a deleted shape stays visible) until the tile rebakes after the edit holds still. Should: drop the quads of the `editing` keys (or clear under the clip) when drawing through them.",
+   "size": "function",
+   "cause": "stale quads kept under the draw-through clip",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D9",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Per-frame tile time budget is exceeded by one tile plus FLOOR_MS for each extra tiled layer",
+   "where": "packages/core/src/core/layers/tileHost.ts:131 (createTileHost → layerFrame)",
+   "severity": "low",
+   "scenario": "6 tiled layers, default budget 4 tiles / 10 ms. Once the first layers spend it, every later layer still gets `tiles: Math.max(1, …)` and a part bake always takes at least `FLOOR_MS`, so a frame bakes up to 4 + 5 tiles (and the GPU work the `tiles` cap exists to bound). `DEFAULT_TILE_BUDGET` documents 4 tiles \"at most\" for the canvas. Should: skip baking for a layer when the shared budget is spent (still draw from held tiles).",
+   "size": "line",
+   "cause": "per-layer floor of one tile on a shared budget",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.layers",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D10",
+    "sightings": [
+     4,
+     5
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -548,8 +715,17 @@
    "from": "2ff07587b03d229f360c542322d98b715f86d1c1",
    "to": "3e5e93ddd17014b886a5354803ecc0443f6745a9",
    "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "3e5e93ddd17014b886a5354803ecc0443f6745a9",
+   "to": "a52e508275a498c15d3080e0d66d276a4daee4a6",
+   "changed": true
   }
  ],
- "reviewAt": "3e5e93ddd17014b886a5354803ecc0443f6745a9",
+ "reviewAt": "a52e508275a498c15d3080e0d66d276a4daee4a6",
  "firstArea": "core.core.layers_2"
 }

@@ -1,0 +1,95 @@
+{
+ "run": 484,
+ "area": "core.canvas.viewHooks",
+ "commit": "5c9f421c6b71d8e82d3c10dba7a3f8af1e3c42c9",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:46:15.930Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5c9f421c6b71d8e82d3c10dba7a3f8af1e3c42c9",
+   "defects": [
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/viewIdClaims.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 5d467126f6 (guided)",
+     "sha": "5d467126f6"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour475-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 32,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2878,
+     "total": 2878
+    },
+    "gui": true,
+    "tip": "d508797409fd5e5a5f515b1550662e4cdf03db3e"
+   },
+   "repairs": 0,
+   "costUsd": 0.42518029230769244,
+   "minutes": 12.6351,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 475,
+   "area": "core.canvas.deps_1"
+  },
+  {
+   "run": 476,
+   "area": "core.canvas.deps_2"
+  },
+  {
+   "run": 477,
+   "area": "core.canvas.nodeShapes.outlines"
+  },
+  {
+   "run": 478,
+   "area": "core.canvas.nodeShapes.painters"
+  },
+  {
+   "run": 479,
+   "area": "core.canvas.part1_2"
+  },
+  {
+   "run": 480,
+   "area": "core.canvas.part2_1"
+  },
+  {
+   "run": 481,
+   "area": "core.canvas.reach"
+  },
+  {
+   "run": 482,
+   "area": "core.canvas.readback"
+  },
+  {
+   "run": 483,
+   "area": "core.canvas.renderWorker"
+  },
+  {
+   "run": 484,
+   "area": "core.canvas.viewHooks"
+  }
+ ]
+}

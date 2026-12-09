@@ -24,6 +24,74 @@
    "minutes": 0.16143333333333335,
    "at": "2026-11-25T21:14:21.431Z",
    "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.9700306000000001,
+   "minutes": 1.7519333333333333,
+   "at": "2026-11-28T17:36:05.725Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.3475574,
+   "minutes": 2.7047499999999998,
+   "at": "2026-11-28T18:15:24.692Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6226290000000001,
+   "minutes": 1.7094666666666667,
+   "at": "2026-11-28T18:17:07.442Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6284946,
+   "minutes": 2.0501666666666667,
+   "at": "2026-11-28T18:19:10.752Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2166878,
+   "minutes": 0.14036666666666667,
+   "at": "2026-12-04T04:51:47.165Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.216246,
+   "minutes": 0.18163333333333334,
+   "at": "2026-12-04T13:58:09.815Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
   }
  ],
  "defects": [
@@ -49,13 +117,29 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1
+    ],
+    "claude": [
+     3,
+     4,
+     5
     ]
-   }
+   },
+   "scenario": "`resizePage(scene, 'a', { width: NaN, height: 50 })` (a size field cleared to empty and parsed with `Number`/`parseFloat`), or `setPages`/`addPage` with a page of `width: -10`. `pagesDocFault` would reject these, but it runs only in `adoptLegacyPages`; `setPages` checks only distinct ids, and `layoutPages` validates the layout options, not page sizes. The NaN goes into the page node's pose, into `runPose` (`maxOf` → NaN run size), and into every later page's `x` (`along += NaN`), so every page after it loses its place and the run's pose is NaN. Should throw as `pagesDocFault` does (\"without a finite size\"), before any write.",
+   "cause": "size validation lives only on the legacy load path",
+   "fix": [
+    "packages/core/src/core/pages/pageEdits.ts",
+    "packages/core/src/core/pages/pageNodes.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D3",
@@ -71,6 +155,90 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "A box that only touches a page's outside edge counts as on that page, so with the pasteboard on it is placed on the page and clipped out of sight",
+   "where": "packages/core/src/core/pages/pages.ts:107 (overlap / pageOfBounds)",
+   "severity": "medium",
+   "scenario": "Take a paged scene with the pasteboard on, and page `a` at x 0..100. A 20×10 rect sits on the pasteboard at x = 100, flush against the page's right edge, which is what snapping to the page edge produces. `overlap` computes w = min(100, 120) − max(0, 100) = 0. Since `w < 0` is false, it returns `[0, h]` instead of `null`, and `pageOfBounds` returns page `a`. `pageForBounds` (the pasteboard-on branch) then gives page `a`, so `placeOnPages` (`destinations`), `groupingSite` and anything else that routes through `pageForBounds` reparent the rect under page `a` with `shift` STILL. `pageClip` then cuts it at the page's edge, and the object vanishes entirely. It should stay on the pasteboard. Its overlap with the page has zero area along an axis where the box itself has extent, so it is not on the page. The zero-length allowance should apply only on an axis where the box itself has no extent (a point, or a straight line).",
+   "fix": [
+    "packages/core/src/core/pages/pages.ts"
+   ],
+   "size": "line",
+   "cause": "touching treated as overlapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     5
+    ],
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "pagesDocFault accepts a saved page with a non-string name or non-object meta, and accepts duplicate page ids",
+   "where": "packages/core/src/core/pages/pageNodes.ts:52 (pagesDocFault)",
+   "severity": "low",
+   "scenario": "A saved `core:pages` value has `{ id: 'p1', width: 100, height: 100, name: 7 }`. `adoptLegacyPages` passes the check, and `pageInfo` stores `name: 7` on the page node. `pageName` then returns the number `7` where the type promises a string, so a caller that does string work on it (`.trim()`, `.localeCompare`) throws. A `meta` of `\"x\"` is stored as is and read by packages that index it by owner key. With two pages sharing an id, the throw comes from `setPages` (\"setPages: page id … appears twice\") rather than the `adoptLegacyPages: the scene's core:pages value …` fault the function documents. The check should reject a non-string `name`, a non-object `meta` and duplicate ids.",
+   "size": "function",
+   "cause": "validator checks id/size only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/pages/pageNodes.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Removing the last page leaves a paged scene with no pages, so pages added later never collect top-level content",
+   "where": "packages/core/src/core/pages/pageEdits.ts:124 (edit), packages/core/src/core/pages/pageEdits.ts:89 (setPages)",
+   "severity": "low",
+   "scenario": "with the pasteboard off, `removePage` on the only page: `edit` skips only when `doc === null`, so `setPages(scene, { pages: [] })` keeps the page run with no pages. The scene stays paged (`isPaged` true). Anything inserted next has no page: `pageForPoint` → `pageHolding([])` → `null`, so it lands at the top of the tree even though the pasteboard is off. A later `addPage` takes the existing-run branch of `setPages`, which never calls `placeOnPages`, so that content stays off every page with the pasteboard off. The first-run branch does place content. One of two things should happen: the run is removed with its last page (the scene goes back to unpaged), or the existing-run branch places top-level roots when the pasteboard is off.",
+   "size": "function",
+   "cause": "existing-run branch skips placeOnPages",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/pages/pageEdits.ts",
+    "packages/core/src/core/pages/placeOnPages.ts"
+   ]
   }
- ]
+ ],
+ "lines": 1166
 }

@@ -165,7 +165,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const post = (msg: ToWorker, transfer: Transferable[] = []) => worker.postMessage(msg, transfer);
   const overdue = () => health.overdue();
   const frameAcks = createRequests<boolean>({ missing: () => false, timeout, onTimeout: overdue });
-  const snapshots = createRequests<ImageBitmap | null>({ missing: () => null, timeout, onTimeout: overdue });
+  const snapshots = createRequests<ImageBitmap | null>({ missing: () => null, timeout, onTimeout: overdue, discard: (b) => b?.close() });
   const idReads = createRequests<IdBuffer | null>({ missing: () => null, timeout, onTimeout: overdue });
   /** Each image request still waiting on the page's cache hears this to stop. */
   const disposing = createEmitter();
@@ -195,8 +195,10 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   });
 
   worker.addEventListener('message', (event: MessageEvent<FromWorker>) => {
-    if (stopped) return;
     const msg = event.data;
+    // A snapshot settles even after the stop, which drained its request, so its bitmap is closed.
+    if (msg.type === 'snapshot') snapshots.settle(msg.id, msg.bitmap);
+    if (stopped) return;
     if (msg.type === 'drawn') {
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
@@ -204,7 +206,6 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       frameAcks.settle(msg.id, true);
     }
     else if (msg.type === 'dirty') due.emit();
-    else if (msg.type === 'snapshot') snapshots.settle(msg.id, msg.bitmap);
     else if (msg.type === 'ids') idReads.settle(msg.id, msg.ids);
     else if (msg.type === 'image') answerFromPage(msg, post, disposing.subscribe);
   });

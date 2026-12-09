@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
-import { polygonFromPoints, withCorner, type PolygonPath } from '@weasel-js/geom';
+import { polygonFromPoints, withCorner, worldCoords, type PolygonPath } from '@weasel-js/geom';
 
 describe('pathPoseDescriptor.lerp', () => {
   it('interpolates rect paths linearly', () => {
@@ -22,6 +22,15 @@ describe('pathPoseDescriptor.lerp', () => {
     const b = withCorner(withCorner(tri, 0, { shape: 'round', radius: 30 }), 1, { shape: 'scoop', radius: 8 });
     const mid = pathPoseDescriptor.lerp!(a, b, 0.25) as PolygonPath;
     expect(mid.corners).toEqual([{ shape: 'round', radius: 15 }, { shape: 'bevel', radius: 4 }]);
+  });
+
+  it('measures a midpoint far from the near end from an origin of its own', () => {
+    const at = (x: number) => polygonFromPoints([{ x, y: 0.3 }, { x: x + 10.3, y: 0.3 }, { x, y: 10.3 }]);
+    const far = { ...at(0), coords: at(0).coords, origin: { x: 2e6, y: 0 } } as PolygonPath;
+    const mid = pathPoseDescriptor.lerp!(at(0), far, 0.4) as PolygonPath;
+    const world = worldCoords(mid);
+    expect(world[0]).toBeCloseTo(8e5, 6);
+    expect(world[2]).toBeCloseTo(8e5 + 10.3, 4);
   });
 });
 

@@ -110,6 +110,15 @@ describe('imageValueKinds and testCard', () => {
     expect(card.width).toBe(0);
   });
 
+  it('previews an image of another shape than the slot whole, centered, at its own proportions', async () => {
+    const wide = solid('#0f0');
+    const preview = (await imageValueKinds.image!.preview!(wide, { width: 24, height: 24 }))!;
+    const mid = preview.height >> 1;
+    expect(pixel(preview, preview.width >> 1, 1)[3]).toBe(0);
+    expect(pixel(preview, preview.width >> 1, mid)[3]).toBe(255);
+    expect(pixel(preview, 1, mid)[3]).toBe(255);
+  });
+
   it('draws a test card that is not one flat color', () => {
     const card = testCard(32);
     expect(pixel(card, 2, 2)).not.toEqual(pixel(card, 30, 2));

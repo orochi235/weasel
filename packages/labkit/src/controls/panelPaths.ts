@@ -43,3 +43,16 @@ export function pairableAt(
   if (isSliderLeaf(found) || probeField(found) === null) return undefined;
   return [path, found];
 }
+
+/** The key of the strip of tabs whose first drawn tab is `first`, among sibling `paths`: the first of the tabs
+ *  running up to it in schema order, drawn or not, so hiding a tab ahead of the picked one keeps the strip and
+ *  its pick. */
+export function tabRunKey(
+  paths: readonly string[],
+  first: string,
+  isTab: (path: string) => boolean,
+): string {
+  let i = paths.indexOf(first);
+  while (i > 0 && isTab(paths[i - 1] as string)) i--;
+  return paths[i] ?? first;
+}

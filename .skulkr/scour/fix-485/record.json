@@ -1,0 +1,122 @@
+{
+ "run": 485,
+ "area": "core.core",
+ "commit": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:58:10.181Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stream/streamScene.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stream/streamScene.ts",
+      "packages/core/src/core/scene/editPass.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/stableStringify.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed cb8e106d78 (guided)",
+     "sha": "cb8e106d78"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour485-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3028,
+     "total": 3028
+    },
+    "gui": true,
+    "tip": "89baf08fa3a2d92b6bebab87f2c0dbcffb6eb8a1"
+   },
+   "repairs": 0,
+   "costUsd": 1.7405751428571428,
+   "minutes": 44.209783333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 485,
+   "area": "core.core"
+  },
+  {
+   "run": 486,
+   "area": "core.core.geometry"
+  },
+  {
+   "run": 487,
+   "area": "core.core.layers.groups"
+  },
+  {
+   "run": 488,
+   "area": "core.core.layers.tiles"
+  },
+  {
+   "run": 489,
+   "area": "core.core.pages"
+  },
+  {
+   "run": 490,
+   "area": "core.core.viewport"
+  }
+ ],
+ "groupFiles": [
+  "packages/core/src/core/stream/streamScene.ts",
+  "packages/core/src/core/scene/editPass.ts",
+  "packages/core/src/core/stableStringify.ts",
+  "packages/core/src/core/geometry/pathPoseDescriptor.ts",
+  "packages/core/src/core/geometry/poseDescriptor.ts",
+  "packages/core/src/core/layers/gateLayer.ts",
+  "packages/tiles/src/pyramid.ts",
+  "packages/core/src/core/pages/pageEdits.ts",
+  "packages/core/src/core/pages/placeOnPages.ts",
+  "packages/core/src/core/pages/pageNodes.ts",
+  "packages/core/src/core/pages/pages.ts",
+  "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+ ],
+ "verifyRefused": "2026-12-09T22:34:45.633Z",
+ "relanded": "2026-12-09T22:42:26.907Z"
+}

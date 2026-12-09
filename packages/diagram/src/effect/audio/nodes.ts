@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import {
-  checkFilterType, checkNoiseColor, checkWave,
+  checkFilterType, checkNoiseColor, checkOscillatorWave,
   createCompressorNode, createFileSourceNode, createGainNode, createMixNode, createNoiseNode, createOscillatorNode,
   createPanNode, createDelayNode, createFilterNode, createReverbNode, type GraphNodeDef,
 } from '@weasel-js/audio';
@@ -25,11 +25,11 @@ export interface AudioStageNode {
 /** The graph node of each stage type, by `type`. */
 export type AudioStageNodes = Readonly<Record<string, AudioStageNode>>;
 
-/** A number given as one, or as text that is one; anything else given throws, failing the stage. */
+/** A finite number given as one, or as text that is one; anything else given throws, failing the stage. */
 export function givenNumber(id: string, given: unknown): number | undefined {
-  if (given === undefined || typeof given === 'number') return given;
-  const n = typeof given === 'string' && given.trim() !== '' ? Number(given) : NaN;
-  if (!Number.isFinite(n)) throw new Error(`${id} is not a number: ${JSON.stringify(given)}`);
+  if (given === undefined) return undefined;
+  const n = typeof given === 'number' ? given : typeof given === 'string' && given.trim() !== '' ? Number(given) : NaN;
+  if (!Number.isFinite(n)) throw new Error(`${id} is not a number: ${typeof given === 'number' ? given : JSON.stringify(given)}`);
   return n;
 }
 
@@ -92,7 +92,7 @@ export const audioStageNodes: AudioStageNodes = {
     levels: [],
     build: (ctx, settings) => createFileSourceNode(ctx, { buffer: settings.buffer as AudioBuffer, loop: true }),
   },
-  'audio.oscillator': node('audio.oscillator', { wave: checkWave }, ['frequency'], createOscillatorNode),
+  'audio.oscillator': node('audio.oscillator', { wave: checkOscillatorWave }, ['frequency'], createOscillatorNode),
   'audio.noise': node('audio.noise', { color: checkNoiseColor }, [], createNoiseNode),
   'audio.gain': node('audio.gain', {}, ['gain'], createGainNode),
   'audio.pan': node('audio.pan', {}, ['pan'], createPanNode),

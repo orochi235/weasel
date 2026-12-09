@@ -7,7 +7,7 @@ export interface Requests<T> {
    *  the same task, after the promise has its answer. A `send` that throws leaves nothing waiting
    *  and rethrows. */
   ask(send: (id: number) => void, settled?: (value: T) => void): Promise<T>;
-  /** Answer request `id`. An id no longer waiting is ignored: its answer came too late. */
+  /** Answer request `id`. An id no longer waiting gets `discard`: its answer came too late. */
   settle(id: number, value: T): void;
   /** Whether request `id` still waits. */
   waits(id: number): boolean;
@@ -25,6 +25,8 @@ export interface RequestBounds<T> {
   timeout: number;
   /** A request timed out. */
   onTimeout?: () => void;
+  /** Frees an answer nobody waits for any more, such as a bitmap that came after its timeout. */
+  discard?: (value: T) => void;
 }
 
 export function createRequests<T>(bounds: RequestBounds<T>): Requests<T> {
@@ -53,7 +55,10 @@ export function createRequests<T>(bounds: RequestBounds<T>): Requests<T> {
       }
       return promise;
     },
-    settle: finish,
+    settle(id, value) {
+      if (waiting.has(id)) finish(id, value);
+      else bounds.discard?.(value);
+    },
     waits: (id) => waiting.has(id),
     drain() {
       let failed: { error: unknown } | undefined;

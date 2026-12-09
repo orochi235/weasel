@@ -130,3 +130,37 @@ describe("an alias row's reset into another schema", () => {
     expect(setConfig).toHaveBeenCalledWith('view.spacing', 8);
   });
 });
+
+describe("an alias row's field leaf in another schema", () => {
+  const target: PrefGroup = {
+    name: 'Dialog',
+    children: {
+      view: {
+        name: 'View',
+        children: {
+          spacing: { kind: 'number', name: 'Spacing', description: '', default: 8 } as PrefLeaf,
+          follows: {
+            kind: 'field',
+            name: 'Follows',
+            description: '',
+            default: '',
+            kinds: ['number'],
+          } as PrefLeaf,
+        },
+      },
+    },
+  };
+  const aliases = resolveConfigSchema(
+    f.schema({ spacing: f.alias('view.spacing'), follows: f.alias('view.follows') }),
+    [],
+    target,
+  );
+
+  it('offers the settings of that schema, at their paths there', () => {
+    const setConfig = vi.fn();
+    render(<ControlPanel schema={aliases} over={target} config={{}} setConfig={setConfig} />);
+    fireEvent.click(screen.getByRole('button', { name: /Follows/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Spacing (view.spacing)' }));
+    expect(setConfig).toHaveBeenCalledWith('view.follows', 'view.spacing');
+  });
+});

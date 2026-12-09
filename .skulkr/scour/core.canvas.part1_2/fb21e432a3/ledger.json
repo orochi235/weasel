@@ -1,0 +1,286 @@
+{
+ "area": "core.canvas.part1_2",
+ "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "files": [
+  "packages/core/src/canvas/buildSceneTree.ts",
+  "packages/core/src/canvas/canvasBackend.ts",
+  "packages/core/src/canvas/canvasBackendContext.ts",
+  "packages/core/src/canvas/canvasExtension.ts",
+  "packages/core/src/canvas/canvasProps.ts",
+  "packages/core/src/canvas/canvasRefusals.ts",
+  "packages/core/src/canvas/canvasRenderer.ts",
+  "packages/core/src/canvas/canvasViewProps.ts",
+  "packages/core/src/canvas/centersBetween.ts",
+  "packages/core/src/canvas/commandRasterizer.ts",
+  "packages/core/src/canvas/contentBounds.ts",
+  "packages/core/src/canvas/contextAttributes.ts",
+  "packages/core/src/canvas/copiesAbove.ts",
+  "packages/core/src/canvas/defaultDrawOne.ts",
+  "packages/core/src/canvas/derivedPath.ts",
+  "packages/core/src/canvas/devtoolsLabel.tsx",
+  "packages/core/src/canvas/doubleClickTarget.ts",
+  "packages/core/src/canvas/drawEnvelope.ts",
+  "packages/core/src/canvas/drawnBounds.ts",
+  "packages/core/src/canvas/gestureBounds.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9881025999999999,
+   "minutes": 1.6014333333333333,
+   "at": "2026-11-30T08:06:44.767Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.6712522000000001,
+   "minutes": 1.8137666666666665,
+   "at": "2026-11-30T08:08:33.849Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7329894,
+   "minutes": 1.8813499999999999,
+   "at": "2026-11-30T08:10:26.983Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6177358000000001,
+   "minutes": 1.8753666666666668,
+   "at": "2026-11-30T08:12:19.736Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.5909004,
+   "minutes": 1.8534,
+   "at": "2026-11-30T08:14:11.190Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2197398,
+   "minutes": 0.1163,
+   "at": "2026-12-04T04:45:56.681Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.21606199999999998,
+   "minutes": 0.1024,
+   "at": "2026-12-04T13:57:51.883Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A canvas that painted with WebGPU is refused for good when its device is lost during a GPU restart",
+   "where": "packages/core/src/canvas/canvasBackend.ts:96 (chooseBackend)",
+   "severity": "medium",
+   "scenario": "a canvas with `backend: 'auto'` (or `'webgpu'`) took WebGPU, so `CHOSEN` holds `'webgpu'`. The device is lost (driver reset, GPU process restart). `bind` sees `gone`, frees the renderer and rebuilds. `rendererDevice()` asks again, and while the GPU restarts the adapter request answers no device (the module comment says so, and `NONE_RETRY_MS` exists to ask again after it). `want` is the chosen `'webgpu'`, not `'auto'`, so `chooseBackend` returns `refuse`, and `createRenderer` records `refuse(canvas, asked, …)` in `REFUSED`. Every later `bind` stops at `isRefused(canvas, asked)` before reaching `chooseBackend`, so the canvas paints nothing for the rest of its life even once a device is available again a second later. The answer should stand only as long as the no-device answer does: wait or return null without recording a refusal, so the retry after `NONE_RETRY_MS` can rebuild.",
+   "fix": [
+    "packages/core/src/canvas/canvasBackend.ts",
+    "packages/core/src/canvas/canvasRenderer.ts",
+    "packages/core/src/canvas/canvasRefusals.ts"
+   ],
+   "size": "function",
+   "cause": "a temporary no-device answer recorded as a permanent refusal",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "drawnBoundsScene boxes a nested node's pose-override path in its local frame in a composing scene",
+   "where": "packages/core/src/canvas/derivedPath.ts:317 (drawnScenes, derivedPathOf)",
+   "severity": "medium",
+   "scenario": "the scene composes frames, and node `c` sits under a group translated by (500, 0). A pose override carries a path for `c` (for example a path edit in flight). `derivedPathOf(id)` calls `pathOf(node)` with no pose. `sceneOverridePathAt` documents that with no pose the override path stays in the node's local box, so the path comes back near the origin. `drawnBoundsOf` then boxes that path (`derivedBoundsOf` → `boundsOfPath(path)`), and `turnedBy` only turns it about the frame's center and does not move it by the parent's translation. So selection chrome, resize and align for `c` sit 500 units off the drawn shape. A `dependsOn` path from the same function is in world, because it is built from painted poses, so the one hook answers two frames. It should carry the override path to the painted pose, as `withDerivedPaths` and `withOverridePathBounds` do by passing `pose`.",
+   "fix": [
+    "packages/core/src/canvas/derivedPath.ts",
+    "packages/core/src/canvas/drawnBounds.ts"
+   ],
+   "size": "function",
+   "cause": "override path read without the painted pose",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "buildSceneTree computes a container's copies from its world pose, not the pose it is drawn at",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:228 (visitBelow / visit, copiesOf(node, pose))",
+   "severity": "low",
+   "scenario": "a scene with an output grid (`drawnPose` set) holds a symmetry group whose `copiesFromPose` depends on its pose. The walk paints the group, culls it and clips it at `drawn`. Its comment says \"One pose for everything the node draws\", yet it computes the copies (both in `visitBelow` and in the `pushUnderCopies` stand-in) from the unsnapped `pose`. `copiesWithin` and `sceneContentBounds` document that copies are computed from \"the pose it is painted at\". So the copies land off-grid relative to the group's own paint and clip, and zoom-to-fit frames them where they are not painted.",
+   "size": "line",
+   "cause": "`pose` used where `drawn` is meant",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Zoom-to-fit counts the copies of a copying container that sits inside a hidden subtree",
+   "where": "packages/core/src/canvas/contentBounds.ts:36 (sceneContentBounds)",
+   "severity": "medium",
+   "scenario": "a group with `hidden: true` holds a symmetry group (which has `copiesFromPose`) with visible children. `shown` prunes the hidden group's subtree from the roots. But the copies loop walks every `scene.nodes` entry and checks only `flags.hidden(node)` on the copying container itself, plus whether an ancestor consumes children. It never checks for a hidden ancestor. So `own` (the union of the container's unhidden children) is carried through each copy into `parts`, and zoom-to-fit or a minimap frames content `buildSceneTree` never draws, because `hidesSubtree` returns at the hidden ancestor. The loop should skip a container with a hidden ancestor, as it already skips one with a consuming ancestor.",
+   "size": "line",
+   "cause": "hidden-ancestor gate missing from copies loop",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Eyedropper samples one device column past the last backing pixel when the scaled CSS width rounds down",
+   "where": "packages/core/src/canvas/layerSample.ts:55 (planLayerSample)",
+   "severity": "low",
+   "scenario": "CSS width 101, device ratio 1.25, backing 126 px; CSS x 100.9 samples device column 126, past the last column, so a layer extending beyond the canvas yields a different color than the visible edge",
+   "fix": [
+    "packages/core/src/canvas/layerSample.ts"
+   ],
+   "size": "line",
+   "cause": "CSS-bounds check vs floored scaled coordinate against rounded backing size",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A fitted insert extent reports lands' full size on an axis where its geometry has no extent",
+   "where": "packages/core/src/canvas/insertPreviewExtent.ts:64 (fitted)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     5,
+     6,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "core.canvas.part1",
+ "lines": 2703,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "to": "fd1f083c9106b11515c0a9278b2b49f8d59247eb"
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "fd1f083c9106b11515c0a9278b2b49f8d59247eb",
+   "to": "fd1f083c9106b11515c0a9278b2b49f8d59247eb"
+  }
+ ],
+ "reviewAt": "fd1f083c9106b11515c0a9278b2b49f8d59247eb"
+}

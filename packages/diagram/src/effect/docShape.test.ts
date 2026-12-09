@@ -37,3 +37,12 @@ describe('readEffectDoc with a doc saved under the old cluster names', () => {
       .toThrow(expect.objectContaining({ path: 'doc.pipeline.clusters[0].id' }));
   });
 });
+
+describe('readEffectDoc sizes', () => {
+  it('refuses a page or group box with a negative size, naming it', () => {
+    const page = { id: 'p', width: -10, height: 100 };
+    expect(() => readEffectDoc({ ...current, pages: [page] })).toThrow(expect.objectContaining({ path: 'doc.pages[0].width' }));
+    expect(() => readEffectDoc({ ...current, clusterBoxes: { outer: { ...BOXES.outer, height: -1 } } }))
+      .toThrow(expect.objectContaining({ path: 'doc.clusterBoxes.outer.height' }));
+  });
+});

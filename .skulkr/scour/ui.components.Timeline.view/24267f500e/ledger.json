@@ -647,6 +647,250 @@
      6
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "A graph lane's value-axis labels are clipped away by the lane track's overflow: clip",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:47 (.laneTrack)",
+   "severity": "medium",
+   "scenario": "`<Timeline mode=\"graph\">` with a numeric sampled track. `LaneGraph` asks for `yTicks={{ labels: 'outside', gap: 10 }}`, which Plot2D draws past the plot's start edge (its SVG is `overflow: visible`), into the label column that `.lane[data-graph='true'] .laneLabel` reserves 32px for. But `.laneTrack` (the graph host's containing block) has `overflow: clip` with `overflow-clip-margin: calc(var(--wzl-handle-size) * 0.75 + 3px)` = 9.75px at the 9px token. The labels start 10px out from the edge, so every value label falls outside the clip and none is drawn. They should be visible in the reserved column. The clip came from 26c336fa18 (2026-11-22), which was written for dope marks; its browser test covers no graph lane.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ],
+   "size": "line",
+   "cause": "clip margin sized for key marks, not for outside tick labels",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D4",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Pressing Delete while a segment or disclosure has focus deletes the selected key on a different row",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:118 (onRootKeyDown)",
+   "severity": "low",
+   "scenario": "key 1 on row \"x\" is selected; the user Tabs to a segment mark (or the nested-timeline disclosure) on row \"opacity\", which focuses but does not select it, and presses Delete. `markedKey` returns `undefined` (the target is in a lane but on no key mark), so `target` falls back to `selection` and key 1 on \"x\" is deleted while focus and attention are on another row. Delete on a non-key element inside a lane should do nothing; the fallback to `selection` is only meaningful when the target is the root itself.",
+   "size": "line",
+   "cause": "fallback to selection for any in-lane target",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D7",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A dope-sheet drag echoed through onInput commits against the previewed tracks, so crossing a neighbor moves the neighbor",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:216 (bindLaneEdits, onKeyChange / onKeyInput)",
+   "severity": "high",
+   "scenario": "keys `[0 (v0), 500 (v10)]`; the consumer writes `onInput` back into `tracks` (the protocol in `docs/conventions.md` \"Edit callbacks\" expects this). Drag key 0 to 700: the preview re-sorts it, and the echoed tracks read `[500 (v10), 700 (v0)]`. On release `useKeyDrag` calls `onKeyChange(0, 700)` with the index the key had at press. `bindLaneEdits` resolves it against the current, echoed `tracks`, where index 0 is now the neighbor at 500, so `moveKey` moves the v10 key to 700. The result is two keys at 700 and the dragged key's move lost. A second `pointermove` after the crossing does the same during the drag: `moveKey(tracks, {keyIndex: i})` picks the neighbor. It should apply the move to the tracks the drag began from. The test \"keeps the key editor on the dragged key while its preview re-sorts it past a neighbor\" checks only the editor's `700`, which both keys now read, so it passes over this.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx",
+    "packages/ui/src/components/Timeline/useKeyDrag.ts"
+   ],
+   "size": "function",
+   "cause": "press-time index resolved against live, echoed tracks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D9",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An echoed dope-sheet drag never fires onChange",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:219 (bindLaneEdits, onKeyChange)",
+   "severity": "high",
+   "scenario": "the consumer echoes `onInput` into `tracks` and drags key 1 from 500 to 600 without crossing a neighbor. The last preview has already put the key at 600 in `tracks`. On release, `keyTime(tracks, sel) === Math.max(0, toMs)` is true, so it returns without `commit`. `onChange` is never called for a drag that changed the value. A consumer that records an undo step or saves on `onChange` loses the edit. The protocol says `onChange` fires once per edit with its final value. The no-op check should compare against the time the key had at press, which `useKeyDrag` already holds as `times[i]`.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "line",
+   "cause": "no-op check reads echoed tracks, not the drag's start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D10",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Canceling an echoed dope-sheet drag reverts to the last preview instead of the drag's starting position",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:212 (bindLaneEdits, onKeyRevert)",
+   "severity": "high",
+   "scenario": "the consumer echoes `onInput`, drags a key from 500 to 700, then presses Escape. `onKeyRevert` sends `onInput(tracks.slice())`, but `tracks` is now the echoed preview with the key at 700, so the key stays at 700 and `onCancel` fires. The protocol says the control sends `onInput` the value the edit began from before `onCancel`. `LaneGraph` handles this correctly by keeping `previewed.current ??= prev.keys` from the first preview; the dope path holds no such start value.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx",
+    "packages/ui/src/components/Timeline/useKeyDrag.ts"
+   ],
+   "size": "function",
+   "cause": "start-of-drag tracks not captured",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D11",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A graph-mode key drag never sets the preview, so the inspector shows the neighbor key while the dragged key is past it",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:225 (bindLaneEdits, onKeysInput)",
+   "severity": "medium",
+   "scenario": "graph mode, `onInput` wired and echoed back into `tracks` (the kit's edit protocol), `renderKeyEditor` given. Select key 0 of `x` and drag it past key 1. `onKeysInput` sends `setKeys(...)` with the keys re-sorted, but unlike the dope sheet's `onKeyInput` it never calls `report.preview`. `useKeyAndSegment`'s `inspected` therefore stays at index 0, and `TimelineInspector` reads index 0 of the echoed tracks, which is now the other key. Until release, the editor shows the neighbor's value, and a `commit`/`setEasing` from it lands on the neighbor. The dope sheet avoids this by setting the preview, so the two paths answer the question two ways.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "function",
+   "cause": "graph live edits skip the `preview` path the dope path uses",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D14",
+    "sightings": [
+     8,
+     10,
+     12,
+     17,
+     20,
+     24,
+     27,
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Escape pressed anywhere in the timeline, including the inspector and transport, drops the selected segment",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:105 (onRootKeyDown)",
+   "severity": "low",
+   "scenario": "Select a segment, so the inspector shows its `EasingPicker`. Focus a control in the picker or the transport and press Escape, for example to back out of something inside the picker that does not `preventDefault` the key. The keydown bubbles to the root. The Escape branch checks only `segmentSelection && !hold.disabled`. It does not check `onTimeline(e)`, which the Delete branch below it does. So `dropSegment()` runs and the inspector the user was working in unmounts under them. Escape should drop the segment only when the press lands on the root or the lanes, the same scope Delete uses.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "line",
+   "cause": "missing onTimeline scope on Escape branch",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D21",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A dope-sheet key drag commits against the tracks captured at press, so any edit that landed during the drag is undone",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:236 (bindLaneEdits, onKeyChange), packages/ui/src/components/Timeline/useKeyDrag.ts:70 (onKeyPointerDown)",
+   "severity": "medium",
+   "scenario": "`onKeyPointerDown` captures that render's `onKeyChange`, and `bindLaneEdits` closes over that render's `tracks`, so the release runs `moveKey(pressTimeTracks, …)` and `onChange` sends the whole list. Example: finger A drags a key on lane 1 while finger B drags a key on lane 2 (each Lane has its own session, so both drags run). A lets go, and `onChange` carries A's move. Then B lets go, and its `onChange` is built from the tracks as they were before A's move, so A's edit is reverted. The same happens to an edit made outside the timeline during a drag, e.g. `handle.edit` on an `AnimatedTimeline`'s handle. `useKeyEditsHeldByPress` guards only keyboard edits against this, though its own comment names the cause (\"the drag's release commits against the tracks it began from, and would undo them\"). What should happen: the release applies the move to the current tracks, re-finding the dragged key from its press-time identity or time. Graph mode doesn't have this bug, because `setKeys` reads the current `tracks` at commit.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx",
+    "packages/ui/src/components/Timeline/useKeyDrag.ts",
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "function",
+   "cause": "commit closure captures press-time tracks",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D23",
+    "sightings": [
+     16,
+     22,
+     30,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The ruler swallows the page's wheel and does nothing when window is controlled without onWindowChange",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:158 (Timeline → TimeRuler onWindowChange)",
+   "severity": "low",
+   "scenario": "`<Timeline window={{from:0,to:1000}} duration={5000} …>` with no `onWindowChange` (a fixed view). Timeline always hands `setWindow` to the ruler unless disabled, so TimeRuler's wheel handler (TimeRuler.tsx:85–98) computes a pan that differs from `win`, calls `preventDefault()`, and calls `setWindow`, which in useTimeWindow (timelineState.ts:27–30) neither stores it (`given` is set) nor reports it (no callback). The page cannot be scrolled with the wheel over the ruler and the view never moves. TimeRuler's own contract (\"Omitted, the wheel is left to the page\") is meant to cover this case; Timeline should pass `undefined` when the window is controlled and unobserved.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx",
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "line",
+   "cause": "setWindow handed over even when it can do nothing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D32",
+    "sightings": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The ruler keeps its ew-resize scrub cursor while the timeline is read-only or disabled, though nothing scrubs",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:5 (.ruler)",
+   "severity": "low",
+   "scenario": "`readOnly` or `disabled` Timeline. `Timeline.tsx` passes `onSeek={edits ? onSeek : ignore}`, so a press on the ruler does nothing, but `.ruler` still shows `cursor: ew-resize`. The held rule at the bottom of the stylesheet resets the cursor only for `.key, .eventMark` (\"nothing invites a drag\"), not for the ruler.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ],
+   "size": "line",
+   "cause": "held-cursor rule misses the ruler",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Timeline",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D34",
+    "sightings": [
+     27
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1042,5 +1286,26 @@
   ]
  },
  "lines": 625,
- "firstArea": "ui.components.Timeline_2"
+ "firstArea": "ui.components.Timeline_2",
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "89e94f0e616e84357e8cd5ffa3844d838e1d692e",
+   "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "89e94f0e616e84357e8cd5ffa3844d838e1d692e",
+   "to": "89e94f0e616e84357e8cd5ffa3844d838e1d692e",
+   "changed": false
+  }
+ ],
+ "reviewAt": "89e94f0e616e84357e8cd5ffa3844d838e1d692e"
 }

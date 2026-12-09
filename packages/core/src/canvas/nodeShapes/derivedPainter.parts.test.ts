@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { linePath } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { INHERIT, type Fill, type Stroke, solid, solidStroke } from '@weasel-js/paint';
 import { pathFromParts, type DerivedPart } from 'core/scene/derivedParts';
@@ -79,6 +80,15 @@ describe('kit:derived — picking a path in parts under a pose', () => {
     pose.rotation = Math.PI / 2;
     expect(partsCover(node, parts, pose, 90, 5, {})).toBe(false);
     expect(partsCover(node, parts, pose, 50, 40, {})).toBe(true);
+  });
+
+  it('picks a part that draws only its arrowhead at the head, not along its unpainted line', () => {
+    const stroke: Stroke = { width: 4, markerEnd: { key: 'arrow', size: 5 } };
+    const parts: DerivedPart[] = [{ path: linePath({ x: 0, y: 0 }, { x: 100, y: 0 }), fill: null, stroke }];
+    const node = { id: 'n', data: {}, dependsOn: ['a'] };
+    const pose = { x: 0, y: 0, width: 0, height: 0 };
+    expect(partsCover(node, parts, pose, 50, 1, { tolerance: 3 })).toBe(false);
+    expect(partsCover(node, parts, pose, 100, 0, { tolerance: 3 })).toBe(true);
   });
 });
 

@@ -67,6 +67,17 @@
    "at": "2026-12-05T15:30:02.371Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.47595400000000004,
+   "minutes": 3.0406,
+   "at": "2026-12-05T20:57:45.258Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
   }
  ],
  "defects": [
@@ -461,6 +472,186 @@
      5
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Matrix cells remain interactive inside a disabled UI scope.",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:76 (MatrixCell)",
+   "severity": "medium",
+   "scenario": "Wrap a matrix in the kit's `<Disabled>` scope while its schema conditions still pass. Its native switch and color input can still write, and its value buttons can still open editors, because the cell uses only the disabled flag derived from the schema. A `<ReadOnly>` scope likewise leaves the inline value editors writable.",
+   "size": "function",
+   "cause": "native cell controls bypass scoped access",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Alt-click can write to a read-only matrix value.",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:90 (MatrixCell)",
+   "severity": "medium",
+   "scenario": "In an inheriting matrix, Alt-click a pinned `readout: true` switch in the second column. It advertises `aria-readonly`, and a plain click leaves it alone, but Alt-click still sends `AUTO` and replaces its pinned value with inheritance.",
+   "fix": [
+    "packages/labkit/src/controls/MatrixPopover.tsx"
+   ],
+   "size": "function",
+   "cause": "inheritance writes skip the read-only guard",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The matrix enum editor omits the leaf's description.",
+   "where": "packages/labkit/src/controls/MatrixEditor.tsx:66 (MatrixEditor)",
+   "severity": "low",
+   "scenario": "Open an enum whose description explains what the entire setting does. The ordinary row passes the description to its property row, but the enum popover builds its own field with only the label and options, so the help is absent when editing the setting there.",
+   "size": "line",
+   "cause": "enum fast path omits row description",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An asynchronous draft writer can modify the draft after the dialog becomes disabled.",
+   "where": "packages/labkit/src/controls/DraftDialogRow.tsx:43 (DraftDialogRow)",
+   "severity": "medium",
+   "scenario": "Start an asynchronous import in a custom dialog body while enabled. Let the row become disabled before the import calls its saved setter. The opening is still live and the setter still sees the earlier enabled flag, so the draft changes while disabled. If the row is enabled again, Done saves that change.",
+   "size": "function",
+   "cause": "draft writer captures disabled state from its render",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A delayed first draft update can overwrite a newer value.",
+   "where": "packages/labkit/src/controls/DraftDialogRow.tsx:43 (DraftDialogRow)",
+   "severity": "medium",
+   "scenario": "Open an object dialog and start an asynchronous update to one property. Before it finishes, let the host replace another property through external config, while the dialog is still pristine. The dialog shows the replacement, but the pending `update` folds into the old object captured by its callback. Done overwrites the newer property with the old one.",
+   "size": "function",
+   "cause": "delayed updater captures obsolete base value",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The two curve reset controls can restore different curves.",
+   "where": "packages/labkit/src/controls/CurveRow.tsx:46 (CurveRow)",
+   "severity": "low",
+   "scenario": "Set the curve default to `[0, 0.25, 1, 0.75]` with step `0.1`, then edit it. The row reset writes the declared default, while the Reset button inside the curve field snaps the default's y coordinates to the step grid before writing. Both controls present themselves as resets for the same value.",
+   "fix": [
+    "packages/ui/src/components/Properties/CurveField.tsx"
+   ],
+   "size": "line",
+   "cause": "field reset quantizes the declared default",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "ControlPanel ignores the block annotation on a built-in leaf.",
+   "where": "packages/labkit/src/controls/ControlRow.tsx:321 (LeafRow)",
+   "severity": "low",
+   "scenario": "Give a built-in text or number leaf `.block()` to draw its control across the full row without a separate label. The panel takes the ordinary labeled field branch and sizes it from the field and panel pack, so the documented block layout is never applied.",
+   "size": "function",
+   "cause": "built-in row dispatch skips the block flag",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A compound readout opens an editor that allows writes.",
+   "where": "packages/labkit/src/controls/ControlRow.tsx:277 (LeafRow)",
+   "severity": "medium",
+   "scenario": "Use a resolved preference schema with a list of text entries flagged `readout: true`. The row opens an editable list, and Done sends the edited list to `setConfig`. The same annotation on an ordinary scalar is passed to the field as read-only.",
+   "fix": [
+    "packages/labkit/src/controls/CompoundRow.tsx"
+   ],
+   "size": "function",
+   "cause": "compound branch bypasses read-only handling",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A disabled matrix cell omits the reason its condition disabled it.",
+   "where": "packages/labkit/src/controls/MatrixCell.tsx:111 (MatrixCell)",
+   "severity": "low",
+   "scenario": "Give a conditional switch a `disabledReason` in its preference schema and make the condition false. The same leaf in the panel can explain why it is disabled, but the matrix renders a natively disabled button with no reason in its tooltip or accessible description. A keyboard user cannot focus it to learn how to enable it.",
+   "size": "function",
+   "cause": "native cell rendering discards disabledReason",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -482,5 +673,17 @@
   ]
  },
  "lines": 851,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
+   "changed": true
+  }
+ ],
+ "reviewAt": "ddbdb16ed5f56421806b1afa93ec6aa9d46846b8",
  "firstArea": "labkit.controls_3"
 }

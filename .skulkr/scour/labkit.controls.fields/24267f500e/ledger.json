@@ -1,0 +1,304 @@
+{
+ "area": "labkit.controls.fields",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/controls/MatrixPopover.tsx",
+  "packages/labkit/src/controls/MatrixRow.tsx",
+  "packages/labkit/src/controls/MatrixSlot.tsx",
+  "packages/labkit/src/controls/PanelEditing.stories.tsx",
+  "packages/labkit/src/controls/ResetGroup.tsx",
+  "packages/labkit/src/controls/boundAction.ts",
+  "packages/labkit/src/controls/controlPack.ts",
+  "packages/labkit/src/controls/fieldChoices.ts",
+  "packages/labkit/src/controls/fields.tsx",
+  "packages/labkit/src/controls/inDialog.tsx",
+  "packages/labkit/src/controls/index.ts",
+  "packages/labkit/src/controls/labSource.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2365526,
+   "minutes": 0.1809,
+   "at": "2026-12-08T03:52:49.143Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "c1cbb7b3ca6e50574bff36ac5dd65e36e4f22ce3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5740206,
+   "minutes": 3.0044166666666667,
+   "at": "2026-12-08T03:55:52.411Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5972594,
+   "minutes": 2.2609166666666667,
+   "at": "2026-12-08T03:58:08.815Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Matrix popover Clear and Inherit buttons can write null or AUTO after the cell becomes disabled",
+   "where": "packages/labkit/src/controls/MatrixPopover.tsx:72",
+   "severity": "medium",
+   "scenario": "An enableIf condition turns false while the popover is open; main editor rechecks isRowEnabled but Clear/Inherit only check value and auto state",
+   "fix": [
+    "packages/labkit/src/controls/MatrixPopover.tsx"
+   ],
+   "size": "function",
+   "cause": "buttons skip isRowEnabled check",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "labkit.controls",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D2",
+   "claim": "Cancel in a custom dialog leaves auto-state changes in effect because the body gets the live setAuto callback instead of a draft-backed one",
+   "where": "packages/labkit/src/controls/inDialog.tsx:154",
+   "severity": "medium",
+   "scenario": "A custom dialog body calls setAuto, then the user presses Cancel; the draft value is thrown away but the preference's auto state stays changed",
+   "fix": [
+    "packages/labkit/src/controls/inDialog.tsx"
+   ],
+   "cause": "live setAuto passed through from row context rather than drafted",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "A paired slider's typed number input uses the slider's write policy instead of its own",
+   "where": "packages/labkit/src/controls/fields.tsx:161 (BareControl)",
+   "severity": "medium",
+   "scenario": "Pair a number declared as a slider and omit draftConfig. BareControl draws a typed input, but labField has already classified it as a live slider and attached the committed writer as onInput. Typing 120 can write 1 and 12 before the edit settles. A bare typed number should use the number policy and commit on Enter or blur without a draft writer.",
+   "size": "function",
+   "cause": "control changes after commit policy selection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Custom row updates drop the sibling values the callback accepted",
+   "where": "packages/labkit/src/controls/labSource.ts:181 (labRowContext)",
+   "severity": "medium",
+   "scenario": "A custom renderer for group.width calls update((prev, siblings) => siblings?.height ?? prev) to copy the group's configured height. siblings is always undefined on both the committed and draft paths. The corresponding ctx.source.update supplies the sibling record for the same field.",
+   "size": "function",
+   "cause": "local update wrapper drops callback argument",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A unit-bearing number's dialog summary rounds away digits its editor shows",
+   "where": "packages/labkit/src/controls/inDialog.tsx:40 (numberText)",
+   "severity": "low",
+   "scenario": "A typed number with a linear millimeter unit of scale 1, no explicit display or places, and a value of 1.234 shows 1.234 in the field. Its summary shows 1.23mm because it takes the unit formatter's two-place fallback instead of the typed field's full-precision display. A dialog button or matrix cell then hides precision the editor exposes.",
+   "size": "function",
+   "cause": "summary applies a different default precision",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A dialog's default summary throws when the value is an object containing a bigint",
+   "where": "packages/labkit/src/controls/inDialog.tsx:30 (summarizeValue)",
+   "severity": "low",
+   "scenario": "Give an f.custom dialog a value such as { bytes: 9007199254740993n } and omit its optional summary. Rendering the dialog trigger calls JSON.stringify on the object and throws before the user can open the editor. The generic summary should handle a value the custom leaf can hold.",
+   "size": "function",
+   "cause": "unguarded JSON serialization of arbitrary values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The lab config source leaves the overlay schema out of the shared reset policy",
+   "where": "packages/labkit/src/controls/labSource.ts:84 (createLabConfigSource)",
+   "severity": "medium",
+   "scenario": "Create a lab source over a schema with an overlay-only setting whose stored value differs from its default, and ask sourceIsAtReset about that target path. The helper reports true because the source exposes no over schema, yet calling source.reset on the same path writes its default through the private root lookup.",
+   "size": "function",
+   "cause": "overlay schema stays private to source methods",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Resetting the root issues a separate write for every changed leaf",
+   "where": "packages/labkit/src/controls/labSource.ts:102 (createLabConfigSource)",
+   "severity": "low",
+   "scenario": "Edit two root settings and call the exported source's reset(['']). A caller using the panel's normal per-write undo tracking receives two writes and needs two undos, although PrefsSource.reset promises one step and a nested group reset already emits one aggregate write.",
+   "fix": [
+    "packages/labkit/src/config/path.ts",
+    "packages/labkit/src/config/autoConfig.ts"
+   ],
+   "size": "design",
+   "cause": "root reset falls back to per-leaf writes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Resetting a group can pin a read-only auto value as an explicit setting",
+   "where": "packages/labkit/src/controls/labSource.ts:112 (createLabConfigSource)",
+   "severity": "medium",
+   "scenario": "A resettable group contains an unpinned numeric readout and a changed editable field. Resetting the group should only restore the editable field. prefResets excludes the readout, so it never receives a preservation sentinel in the aggregate write. applyConfigWrite drops its auto path and it starts showing its pinned value.",
+   "size": "function",
+   "cause": "reset eligibility also limits auto-state preservation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Matrix cells leave out the sibling values that encoded controls need",
+   "where": "packages/labkit/src/controls/MatrixRow.tsx:79 (MatrixRow)",
+   "severity": "medium",
+   "scenario": "An encoded boolean in a column uses a sibling to decide whether it is on or to preserve part of the stored value when toggled. The matrix passes only the stored field value through MatrixSlot into MatrixCell. The encoder receives undefined for siblings, so the switch can show the wrong state and write the wrong value. An encoded enum can likewise show a different option in its closed cell than in MatrixEditor, which supplies siblings.",
+   "fix": [
+    "packages/labkit/src/controls/MatrixSlot.tsx",
+    "packages/labkit/src/controls/MatrixCell.tsx"
+   ],
+   "size": "function",
+   "cause": "matrix cell input drops the enclosing config object",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.controls",
+ "carried": {
+  "area": "labkit.controls",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17541840000000003,
+    "minutes": 0.20093333333333332,
+    "at": "2026-11-26T05:09:46.372Z",
+    "findings": 3
+   }
+  ]
+ },
+ "firstArea": "labkit.controls_4",
+ "lines": 1010
+}

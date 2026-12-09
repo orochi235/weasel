@@ -1,0 +1,98 @@
+{
+ "run": 505,
+ "area": "labkit.controls.panel",
+ "commit": "791b84386010a5931f510e727d7f54746e5385ca",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T23:07:14.020Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "791b84386010a5931f510e727d7f54746e5385ca",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/ControlMatrix.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/ControlPanel.tsx",
+      "packages/labkit/src/controls/ControlMatrix.tsx",
+      "packages/labkit/src/controls/fieldChoices.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/ControlPanel.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 7b5866406e (guided)",
+     "sha": "7b5866406e"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d37d3f0f06 (guided)",
+     "sha": "d37d3f0f06"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed dd67eeb4f7 (guided)",
+     "sha": "dd67eeb4f7"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour505-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 569,
+     "total": 569
+    },
+    "gui": true,
+    "tip": "ee8a6a1ad5e7c9afd8b43da2101bf93a9e377a79"
+   },
+   "repairs": 0,
+   "costUsd": 1.4628346499999998,
+   "minutes": 12.895033333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 505,
+   "area": "labkit.controls.panel"
+  },
+  {
+   "run": 506,
+   "area": "labkit.controls.panelRows"
+  }
+ ],
+ "groupFiles": [
+  "packages/labkit/src/controls/ControlMatrix.tsx",
+  "packages/labkit/src/controls/ControlPanel.tsx",
+  "packages/labkit/src/controls/fieldChoices.ts",
+  "packages/labkit/src/controls/panelRows.tsx",
+  "packages/labkit/src/controls/panelNode.tsx"
+ ]
+}

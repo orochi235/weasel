@@ -37,7 +37,7 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
   if (!(tol > 0 && Number.isFinite(tol))) throw new RangeError(`tolerance must be a positive number, not ${tol}`);
   const contours = pathToCubicContours(path).filter((c) => c.segs.length > 0);
   const snap = tol * 1e-3;
-  const all = weld(contours.flatMap((c) => closeContour(c.segs, snap)), snap);
+  const all = weld(contours.flatMap((c) => closeContour(c.segs, snap)), snap).map((s) => straightened(s, snap));
   // A positively wound region fills to the right of travel (`growRegion`).
   const fillLeft = closedSignedArea(path) < 0;
   // A segment another contour already runs along carries no edge of its own; its twin decides that.
@@ -56,7 +56,7 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
   const pieces: CubicSegment[] = [];
   let changed = segs.length < all.length;
   segs.forEach((seg, i) => {
-    const parts = cutSegment(seg, cuts[i]!);
+    const parts = cutSegment(seg, cuts[i]!, snap);
     if (parts.length > 1) changed = true;
     for (const part of parts) {
       const side = filledSide(part, lines.get(seg)!, winding, tol);
@@ -153,14 +153,25 @@ function weld(segs: readonly CubicSegment[], snap: number): CubicSegment[] {
   return out;
 }
 
-/** One point for a crossing: an end of either segment when it falls there,
- *  or within `snap` of it, so the cut lands on the corner already joining
- *  it, else the midpoint of the two curves' estimates. */
+/** `seg` as a straight edge when it is a curve whose handles both lie within `snap` of its chord and between its
+ *  ends, so it dedupes, cuts, and overlaps as the line it draws. */
+function straightened(seg: CubicSegment, snap: number): CubicSegment {
+  if (seg.line) return seg;
+  const c = seg.c;
+  const dx = c[6] - c[0], dy = c[7] - c[1];
+  const len = Math.hypot(dx, dy);
+  if (!(len > 0)) return seg;
+  const onChord = (x: number, y: number) => {
+    const along = ((x - c[0]) * dx + (y - c[1]) * dy) / len;
+    return along >= 0 && along <= len && Math.abs((x - c[0]) * dy - (y - c[1]) * dx) / len <= snap;
+  };
+  return onChord(c[2], c[3]) && onChord(c[4], c[5]) ? lineSegment(c[0], c[1], c[6], c[7]) : seg;
+}
+
+/** One point for a crossing: the midpoint of the two curves' estimates, or
+ *  an end of either segment within `snap` of it, so the cut lands on the
+ *  corner already joining it. */
 function crossingPoint(a: CubicSegment, s: number, b: CubicSegment, t: number, snap: number): Pt {
-  const end = (seg: CubicSegment, u: number): Pt | null =>
-    u <= 1e-7 ? [seg.c[0], seg.c[1]] : u >= 1 - 1e-7 ? [seg.c[6], seg.c[7]] : null;
-  const fixed = end(a, s) ?? end(b, t);
-  if (fixed) return fixed;
   const p = cubicEvalAt(...a.c, s),
     q = cubicEvalAt(...b.c, t);
   const m: Pt = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
@@ -170,18 +181,18 @@ function crossingPoint(a: CubicSegment, s: number, b: CubicSegment, t: number, s
   return m;
 }
 
-/** `seg` cut at every interior cut, each cut end moved onto its cut's point,
- *  a curve's adjacent handle moved with it. */
-function cutSegment(seg: CubicSegment, cuts: Cut[]): CubicSegment[] {
-  const inner = cuts.filter((c) => c.t > 1e-7 && c.t < 1 - 1e-7).sort((x, y) => x.t - y.t);
+/** `seg` cut at every cut that leaves a piece longer than `snap` either side,
+ *  each cut end moved onto its cut's point, a curve's adjacent handle moved
+ *  with it. */
+function cutSegment(seg: CubicSegment, cuts: Cut[], snap: number): CubicSegment[] {
+  const inner = cuts.filter((c) => c.t > 0 && c.t < 1).sort((x, y) => x.t - y.t);
   const out: CubicSegment[] = [];
   let rest = seg,
     from = 0;
   let start: Pt = [seg.c[0], seg.c[1]];
   for (const cut of inner) {
-    if (cut.t - from < 1e-9 || (cut.p[0] === start[0] && cut.p[1] === start[1])) continue;
-    if (cut.p[0] === seg.c[6] && cut.p[1] === seg.c[7]) continue;
     const [l, r] = splitSegment(rest, (cut.t - from) / (1 - from));
+    if (spanOf(l.c) <= snap || spanOf(r.c) <= snap) continue;
     out.push(moveEnds(l, start, cut.p));
     rest = r;
     from = cut.t;
@@ -189,6 +200,11 @@ function cutSegment(seg: CubicSegment, cuts: Cut[]): CubicSegment[] {
   }
   out.push(moveEnds(rest, start, [seg.c[6], seg.c[7]]));
   return out;
+}
+
+/** The length of a cubic's control polygon, which is never shorter than the curve. */
+function spanOf(c: CubicSegment['c']): number {
+  return Math.hypot(c[2] - c[0], c[3] - c[1]) + Math.hypot(c[4] - c[2], c[5] - c[3]) + Math.hypot(c[6] - c[4], c[7] - c[5]);
 }
 
 function moveEnds(s: CubicSegment, a: Pt, b: Pt): CubicSegment {

@@ -1,0 +1,169 @@
+{
+ "run": 506,
+ "area": "labkit.controls.panelRows",
+ "commit": "791b84386010a5931f510e727d7f54746e5385ca",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T23:07:14.041Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "791b84386010a5931f510e727d7f54746e5385ca",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/panelRows.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/panelRows.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/panelRows.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/panelNode.tsx",
+      "packages/labkit/src/controls/ControlPanel.tsx",
+      "packages/labkit/src/controls/panelRows.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/panelRows.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/panelRows.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/panelRows.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/panelRows.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/controls/panelRows.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed da91577c99 (guided)",
+     "sha": "da91577c99"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed da91577c99 (guided)",
+     "sha": "da91577c99"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 30686a7da0 (guided)",
+     "sha": "30686a7da0"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 056404b3e4 (guided)",
+     "sha": "056404b3e4"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 38e86af304 (guided)",
+     "sha": "38e86af304"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 20dbab65e3 (guided)",
+     "sha": "20dbab65e3"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 36c414affc (guided)",
+     "sha": "36c414affc"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed c8e1fb8769 (guided)",
+     "sha": "c8e1fb8769"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour505-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 31,
+    "testFiles": {
+     "failed": 0,
+     "passed": 569,
+     "total": 569
+    },
+    "gui": true,
+    "tip": "ee8a6a1ad5e7c9afd8b43da2101bf93a9e377a79"
+   },
+   "repairs": 0,
+   "costUsd": 4.38850395,
+   "minutes": 12.895533333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 505,
+   "area": "labkit.controls.panel"
+  },
+  {
+   "run": 506,
+   "area": "labkit.controls.panelRows"
+  }
+ ]
+}

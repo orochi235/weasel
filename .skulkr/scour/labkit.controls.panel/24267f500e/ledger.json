@@ -1,0 +1,170 @@
+{
+ "area": "labkit.controls.panel",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/labkit/src/controls/ControlMatrix.tsx",
+  "packages/labkit/src/controls/ControlPanel.less",
+  "packages/labkit/src/controls/ControlPanel.stories.tsx",
+  "packages/labkit/src/controls/ControlPanel.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.9459996,
+   "minutes": 1.5836333333333332,
+   "at": "2026-12-03T04:16:04.154Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.8079876,
+   "minutes": 1.8509833333333334,
+   "at": "2026-12-03T04:17:56.441Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.4629378,
+   "minutes": 1.10585,
+   "at": "2026-12-03T04:19:10.029Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.6592576000000001,
+   "minutes": 1.6801166666666667,
+   "at": "2026-12-03T04:20:52.652Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.231589,
+   "minutes": 0.9655333333333334,
+   "at": "2026-12-03T04:21:51.249Z",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Removing an open matrix cell's row or column from props leaves its editor open and able to write the removed cell's setting",
+   "where": "packages/labkit/src/controls/ControlMatrix.tsx:122",
+   "severity": "medium",
+   "scenario": "Row or column removed from props while config schema still has the path; reconciliation only checks schema visibility, so editor stays open against a detached trigger",
+   "fix": [
+    "packages/labkit/src/controls/ControlMatrix.tsx"
+   ],
+   "size": "line",
+   "cause": "reconciliation ignores row/column props",
+   "confidence": "likely",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "labkit.controls",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Matrix field choices are read from the panel's own schema even when rows are aliases into `over`, so aliased rows offer the wrong fields",
+   "where": "packages/labkit/src/controls/ControlPanel.tsx:200 (PanelBody); packages/labkit/src/controls/ControlMatrix.tsx:113 (ControlMatrix)",
+   "severity": "low",
+   "scenario": "a panel or matrix is drawn from a schema of aliases into a preferences schema passed as `over`, and one alias points at a `field` leaf there, a leaf whose value names another setting's config path. Both components fill `FieldChoicesContext` from `useFieldChoicesOf(resolved.group)`, the alias schema. The `field` control then offers the alias schema's keys, such as `grid` and `spacing`, as the paths it may name, not the `over` schema's paths (`view.grid`). Picking one stores a path that does not exist in the schema the value belongs to. The choices should come from the schema the leaf is drawn from: `over` for an alias row.",
+   "fix": [
+    "packages/labkit/src/controls/ControlPanel.tsx",
+    "packages/labkit/src/controls/ControlMatrix.tsx",
+    "packages/labkit/src/controls/fieldChoices.ts"
+   ],
+   "size": "function",
+   "cause": "choices are built from `schema.group` and ignore `over`",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "ControlPanel's whole-panel fold ignores `collapsed['']` and `onCollapse`, unlike every other fold",
+   "where": "packages/labkit/src/controls/ControlPanel.tsx:282 (PanelBody, `panelFolds`)",
+   "severity": "low",
+   "scenario": "a lab that remembers folds passes `collapsed={{ '': true, Advanced: false }}` and `onCollapse`, with `title=\"Wave\"` and no `collapsible`/`defaultCollapsed`. Sections fold (sectionFold treats `collapsed`/`onCollapse` as implying folds), but `panelFolds = collapsible ?? defaultCollapsed !== undefined` is false, so the panel draws open with no twisty and the stored `'': true` is never applied. `useCollapse` (ui Properties/collapse.ts:37) and ControlMatrix's MatrixFrame both let a controlled state imply folding. So \"does this container fold\" gets two different answers: one here, one in useCollapse/sectionFold.",
+   "fix": [
+    "packages/labkit/src/controls/ControlPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "fold-implication rule reimplemented without the controlled key",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     2,
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "labkit.controls",
+ "carried": {
+  "area": "labkit.controls",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17541840000000003,
+    "minutes": 0.20093333333333332,
+    "at": "2026-11-26T05:09:46.372Z",
+    "findings": 3
+   }
+  ]
+ },
+ "lines": 1053,
+ "firstArea": "labkit.controls_2"
+}

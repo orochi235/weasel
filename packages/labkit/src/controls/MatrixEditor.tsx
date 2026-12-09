@@ -2,10 +2,9 @@ import { isBuiltinPref, type PrefGroup, type PrefSection } from '@weasel-js/pref
 import { enumControlAt, prefFieldProps } from '@weasel-js/ui/components/Prefs';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 import type { ResolvedConfig } from '../config/types';
-import { isRowEnabled } from '../config/visible';
 import type { ControlMatrixColumn } from './ControlMatrix';
 import { ControlRow } from './ControlRow';
-import { useFieldChoices } from './fieldChoices';
+import { useFieldChoices, useFieldChoicesOf } from './fieldChoices';
 import { leafValueAt, siblingsAt } from './fields';
 import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
 
@@ -33,6 +32,7 @@ export function MatrixEditor({
   config,
   setConfig,
   close,
+  disabled,
 }: {
   open: OpenCell;
   schema: ResolvedConfig;
@@ -40,10 +40,14 @@ export function MatrixEditor({
   config: Record<string, unknown>;
   setConfig: (path: string, value: unknown) => void;
   close: () => void;
+  /** The cell's conditions do not hold. */
+  disabled: boolean;
 }) {
   const { path } = open;
-  const choices = useFieldChoices();
-  const disabled = !isRowEnabled(schema, path, config, over);
+  const panel = useFieldChoices();
+  const overs = useFieldChoicesOf(over ?? schema.group);
+  // An alias cell's leaf names a setting of the schema it lives in, not of the matrix's.
+  const choices = open.cell.own ? panel : overs;
   // The field is the leaf the cell draws, at its path: an alias's target, where the cell is an alias.
   const { leaf: shown, at } = open.cell;
   const field = isBuiltinPref(shown)
@@ -64,6 +68,7 @@ export function MatrixEditor({
       <PropertyField
         {...field}
         label={shown.name}
+        description={shown.description}
         control={enumControlAt(field.control, 'popover')}
         onChange={(next: Parameters<typeof field.onChange>[0]) => {
           field.onChange(next);

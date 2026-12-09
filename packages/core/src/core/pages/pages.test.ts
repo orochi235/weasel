@@ -65,6 +65,20 @@ describe('finding a page', () => {
     expect(pageOfBounds(placed, { x: 50, y: 50, width: 0, height: 0 })?.id).toBe('a');
   });
 
+  it('takes the earlier of two pages a box overlaps by the same area, whatever the overlaps\' shapes', () => {
+    const stacked = layoutPages([{ id: 'a', width: 5, height: 100 }, { id: 'b', width: 100, height: 100 }], {
+      direction: 'column', gap: 10, align: 'start',
+    });
+    // On `a` 5 × 4, on `b` 10 × 2: equal areas, and `b`'s overlap is the longer.
+    expect(pageOfBounds(stacked, { x: 0, y: 96, width: 10, height: 16 })?.id).toBe('a');
+  });
+
+  it('leaves a box flush against a page edge off the page', () => {
+    const lone = layoutPages([{ id: 'a', width: 100, height: 100 }]);
+    expect(pageOfBounds(lone, { x: 100, y: 10, width: 20, height: 10 })).toBeNull();
+    expect(pageOfBounds(lone, { x: 100, y: 10, width: 0, height: 10 })?.id).toBe('a');
+  });
+
   it('answers the page a zero-thickness box runs along most', () => {
     const pair = layoutPages([{ id: 'a', width: 100, height: 50 }, { id: 'b', width: 100, height: 50 }], { gap: 10 });
     expect(pageOfBounds(pair, { x: 90, y: 10, width: 110, height: 0 })?.id).toBe('b');

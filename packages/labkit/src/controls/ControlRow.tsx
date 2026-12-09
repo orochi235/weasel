@@ -18,11 +18,14 @@ import {
   withRowControl,
 } from '@weasel-js/ui/components/Prefs';
 import {
+  PropertyControl,
+  type PropertyControlProps,
   PropertyField,
   PropertyRow,
   type PropertyRowLayout,
   PropertySpan,
   RowScope,
+  type RowScopeProps,
 } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
 import { boundAction } from '../config/boundAction';
@@ -33,6 +36,7 @@ import { aliasTargetsOf, isRowActive } from '../config/visible';
 import { CompoundRow } from './CompoundRow';
 import { CurveRow } from './CurveRow';
 import { type ControlPack, spansGrid } from './controlPack';
+import { FieldChoicesFrom } from './fieldChoices';
 import { labField, siblingsAt, useLabFieldSetting } from './fields';
 import { inDialog, summarizeLeaf } from './inDialog';
 import { labRowContext } from './labSource';
@@ -82,7 +86,11 @@ export function ControlRow<TC extends Record<string, unknown>>(props: ControlRow
   const alias = leaf as PrefAlias;
   const targets = aliasTargetsOf(resolved, props.shown, props.over);
   const target = targets.shown(alias);
-  if (target) return <TargetRow {...props} {...target} inside={props.over && targets} />;
+  if (target) {
+    const row = <TargetRow {...props} {...target} inside={props.over && targets} />;
+    // A `field` leaf there names a setting of the schema it lives in, not of the panel's.
+    return props.over ? <FieldChoicesFrom schema={props.over}>{row}</FieldChoicesFrom> : row;
+  }
   // An alias of nothing is a wiring fault, shown where it sits and not dropped from the panel.
   return (
     <PropertyRow label={prefAliasName(alias)} description={alias.description} layout={props.layout}>
@@ -254,17 +262,7 @@ function LeafRow<TC extends Record<string, unknown>>({
     return spanned(
       custom(
         labRowContext(
-          {
-            resolved,
-            config,
-            shown,
-            setConfig,
-            draftConfig,
-            cancelDraft,
-            auto,
-            setRowAuto,
-            over,
-          },
+          { ...at, setConfig, draftConfig, cancelDraft, setRowAuto },
           path,
           offered ? bound : withoutAuto(bound),
           { value, changed, draft, error, disabled, fields: setting.fields },
@@ -342,6 +340,35 @@ function LeafRow<TC extends Record<string, unknown>>({
   });
   if (field === null)
     return <UnwiredRow label={label} kind={leaf.kind} description={description} />;
+  return <FieldRow field={field} block={leaf.block === true} pack={pack} row={row} state={state} />;
+}
+
+/** A built-in leaf's row: its field under its label, or for a `block` leaf its control alone across the row, named
+ *  by the leaf. */
+function FieldRow({
+  field,
+  block,
+  pack,
+  row,
+  state,
+}: {
+  field: PropertyControlProps;
+  block: boolean;
+  pack: ControlPack;
+  row: {
+    label: string;
+    description: string | undefined;
+    layout: PropertyRowLayout | undefined;
+    readout: ReactNode;
+  };
+  state: Omit<RowScopeProps, 'children'>;
+}) {
+  if (block)
+    return spanned(
+      <RowScope {...state}>
+        <PropertyControl {...field} name={row.label} />
+      </RowScope>,
+    );
   switch (field.kind) {
     case 'string':
     case 'number':

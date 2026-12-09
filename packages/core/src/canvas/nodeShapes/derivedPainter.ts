@@ -164,7 +164,7 @@ export function partsCover(
     const { fill, stroke } = resolvePartPaint(part, d, opts.inherited);
     const framing = frame ? framedPart(part.path, pose, frame) : null;
     const world = framing?.world ?? part.path;
-    const ink = { filled: fill !== null, ...inkReach(stroke, opts.scale) };
+    const ink = { filled: fill !== null, ...inkReach(stroke, opts.scale), ...inkStroke(stroke) };
     const trim = stroke?.trim;
     let trimmed: TrimmedOutline | undefined;
     if (trim !== undefined) {

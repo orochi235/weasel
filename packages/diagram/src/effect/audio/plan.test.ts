@@ -83,6 +83,20 @@ describe('livePlan', () => {
     ]);
   });
 
+  it('fails a stage with more than one wire into an input that takes one', () => {
+    const nodes = { ...audioStageNodes, one: audioStageNodes['audio.gain']! };
+    const p = livePlan({
+      stages: [
+        stage('a', 'audio.oscillator'), stage('b', 'audio.oscillator'),
+        { id: 'fx', title: 'fx', type: 'one', inputs: [{ id: 'in', type: 'audio' }], outputs: [{ id: 'out', type: 'audio' }] },
+      ],
+      wires: [wire('a', 'fx'), wire('b', 'fx')],
+    }, nodes, {});
+    expect(p.errors).toEqual({ fx: 'input "in" takes one wire, and more play into it' });
+    expect(p.nodes.fx).toBeUndefined();
+    expect(p.edges).toEqual([]);
+  });
+
   it('leaves out a file with no audio, and what only it feeds', () => {
     const p = plan([stage('file', 'audio.file'), stage('gain', 'audio.gain')], [wire('file', 'gain')]);
     expect(p.errors).toEqual({ file: 'no source audio' });
@@ -92,18 +106,44 @@ describe('livePlan', () => {
   });
 
   it('carries an edge across a bypassed stage whose ports are typed other than audio', () => {
-    const sig = [{ id: 'in', type: 'signal' }];
-    const nodes = { ...audioStageNodes, thru: audioStageNodes['audio.gain']! };
+    const sig = (id: string) => [{ id, type: 'signal' }];
+    const nodes = { ...audioStageNodes, src: audioStageNodes['audio.oscillator']!, thru: audioStageNodes['audio.gain']! };
     const p = livePlan({
       stages: [
-        stage('osc', 'audio.oscillator'),
-        { id: 'mid', title: 'mid', type: 'thru', inputs: sig, outputs: [{ id: 'out', type: 'signal' }], bypassed: true },
-        stage('gain', 'audio.gain'),
+        { id: 'osc', title: 'osc', type: 'src', outputs: sig('out') },
+        { id: 'mid', title: 'mid', type: 'thru', inputs: sig('in'), outputs: sig('out'), bypassed: true },
+        { id: 'gain', title: 'gain', type: 'thru', inputs: sig('in'), outputs: [{ id: 'out', type: 'audio' }] },
         stage('out', 'audio.output'),
       ],
       wires: [wire('osc', 'mid'), wire('mid', 'gain'), wire('gain', 'out')],
     }, nodes, {});
     expect(p.edges).toContainEqual({ from: 'osc', to: { node: 'gain', port: 'in' } });
+  });
+
+  it('plays no wire joining ports of different types, nor judges a loop over one', () => {
+    const nodes = { ...audioStageNodes, src: audioStageNodes['audio.oscillator']!, thru: audioStageNodes['audio.gain']! };
+    const p = livePlan({
+      stages: [
+        { id: 'sig', title: 'sig', type: 'src', outputs: [{ id: 'out', type: 'signal' }] },
+        stage('osc', 'audio.oscillator'),
+        { id: 'a', title: 'a', type: 'thru', inputs: [{ id: 'in', type: 'audio' }, { id: 'ctl', type: 'signal' }], outputs: [{ id: 'out', type: 'audio' }] },
+        stage('b', 'audio.gain'),
+      ],
+      wires: [wire('sig', 'b'), wire('osc', 'a'), wire('a', 'b'), wire('b', 'a', 'ctl')],
+    }, nodes, {});
+    expect(p.errors).toEqual({});
+    expect(p.edges).toEqual([
+      { from: 'a', to: { node: 'b', port: 'in' } },
+      { from: 'osc', to: { node: 'a', port: 'in' } },
+    ]);
+  });
+
+  it('carries a bypassed mix on through the input that is fed', () => {
+    const p = plan(
+      [stage('osc', 'audio.oscillator'), stage('mix', 'audio.mix', { bypassed: true }), stage('out', 'audio.output')],
+      [wire('osc', 'mix', 'b'), wire('mix', 'out')],
+    );
+    expect(p.edges).toEqual([{ from: 'osc', to: { output: true } }]);
   });
 
   it('carries an edge across a bypassed stage', () => {

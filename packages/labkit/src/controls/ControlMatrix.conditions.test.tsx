@@ -125,4 +125,32 @@ describe('ControlMatrix conditions', () => {
     rerender(draw(true));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('refuses Clear and Inherit in an open popover once its cell is disabled', () => {
+    const edge = { edge: f.color('').label('Edge').enableIf({ path: 'live' }) };
+    const inks = resolveConfigSchema(
+      f.schema({ live: f.boolean(true), a: f.group(edge), b: f.group(edge) }),
+      [],
+    );
+    const draw = (live: boolean) => (
+      <ControlMatrix
+        schema={inks}
+        columns={[
+          { key: 'a', label: 'A', title: 'Alpha' },
+          { key: 'b', label: 'B', title: 'Beta' },
+        ]}
+        rows={[{ key: 'edge' }]}
+        config={{ live, a: { edge: '#ff0000' }, b: { edge: '#00ff00' } }}
+        auto={new Set()}
+        setConfig={vi.fn()}
+      />
+    );
+    const { rerender } = render(draw(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Beta Edge' }));
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Inherit' })).toBeEnabled();
+    rerender(draw(false));
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Inherit' })).toBeDisabled();
+  });
 });

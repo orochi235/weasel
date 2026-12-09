@@ -736,6 +736,270 @@
      5
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Capture cache key canonicalizes key order but the renderer uses original order, so differently ordered payloads share a cache entry and get the wrong layout",
+   "where": "packages/forge/src/vite/capture/endpoint.ts:28",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "When an allowlisted response carries several Set-Cookie headers, passThrough forwards only the last one to the capture page",
+   "where": "packages/forge/src/vite/capture/browser.ts:97 (passThrough)",
+   "severity": "low",
+   "scenario": "a story loads from an origin in `allowOrigins`, and that server answers with two `Set-Cookie` headers. Node's `Headers` iterator yields each `set-cookie` as its own entry, and `Object.fromEntries` keeps only the last, so the page receives one cookie where the browser would have stored both. A story that depends on the first cookie (a session plus a CSRF token, say) renders differently in the capture than on screen. Should: build the fulfilled headers so repeated `set-cookie` values all go through (for example `response.headers.getSetCookie()` joined the way Playwright's `headers` accepts, or `headersArray`).",
+   "size": "line",
+   "cause": "multi-valued header collapsed by Object.fromEntries",
+   "confidence": "likely",
+   "fix": [
+    "packages/forge/src/vite/capture/browser.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     6,
+     13,
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A component whose props are a union lists only the props shared by every member",
+   "where": "packages/forge/src/vite/apiTable.ts:42 (apiTable)",
+   "severity": "medium",
+   "scenario": "`type Props = { kind: 'link'; href: string } | { kind: 'button'; onPress: () => void }`. `checker.getPropertiesOfType(getApparentType(props))` on a union returns only the common properties, so the table lists `kind` and drops `href` and `onPress`, along with their docs, defaults and type defs. The table should cover each member's props, for example by iterating `props.types` and marking the props that are not shared as conditional.",
+   "size": "function",
+   "cause": "properties read from the union, not from its members",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D7",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A capture's cache key leaves out the origins it was allowed to load, so captures that allow different origins share one cache entry",
+   "where": "packages/forge/src/vite/capture/endpoint.ts:203 (serveCapture capture)",
+   "severity": "low",
+   "scenario": "`allowOrigins` is a thunk \"read at each capture\", so it can change while the server runs. A payload captured while a font or image origin was not allowed renders without it, and its PNG is cached under `keyOf(payload)`. After the allowlist changes, the same payload is served from the cache with the blocked resource still missing until some client module edit calls `revise()`. The key should include `allowOrigins()`, or a change to the allowlist should clear the cache.",
+   "fix": [
+    "packages/forge/src/vite/capture/endpoint.ts"
+   ],
+   "size": "line",
+   "cause": "cache key omits a render input",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D8",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "ownHost refuses hosts that vite's own host check accepts, such as server.origin and hmr.host",
+   "where": "packages/forge/src/vite/capture/endpoint.ts:118 (ownHost)",
+   "severity": "low",
+   "scenario": "a project sets `server.origin: 'http://dev.example.test:5173'` (or `server.hmr.host: 'dev.example.test'`) without `allowedHosts` and opens the workshop at that name → vite's host check passes it (vite adds server.host, hmr.host, the origin's hostname and preview.host to the allowed set), but `ownHost` only knows IPs, localhost, `server.host`, `allowedHosts` and the printed URLs, so `GET __forge/issues` answers 403 on a page vite serves. The docstring says it asks what vite asks; the two answers differ",
+   "fix": [
+    "packages/forge/src/vite/issues/endpoint.ts",
+    "packages/forge/src/vite/capture/endpoint.ts"
+   ],
+   "size": "function",
+   "cause": "partial copy of vite's allowed-host set",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D10",
+    "sightings": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A redirected allowlisted request is fulfilled at its original URL, so relative references in the body resolve against the pre-redirect location",
+   "where": "packages/forge/src/vite/capture/browser.ts:78 (passThrough)",
+   "severity": "medium",
+   "scenario": "a story loads `https://unpkg.com/some-pkg` (allowlisted), which 302s to `https://unpkg.com/some-pkg@1.2.3/dist/index.js`. passThrough follows the hop in Node and calls `route.fulfill` with the final body, but the browser still believes the response came from `https://unpkg.com/some-pkg`. The module's `import './chunk.js'` then resolves to `https://unpkg.com/chunk.js` instead of `…/some-pkg@1.2.3/dist/chunk.js`. A stylesheet's relative `url(font.woff2)` behind a CDN redirect breaks the same way, and the capture renders without that dependency or with a missing font. The screen, which follows the redirect natively, renders correctly, so the capture differs from what the screen shows.",
+   "fix": [
+    "packages/forge/src/vite/capture/browser.ts"
+   ],
+   "size": "function",
+   "cause": "redirect chain collapsed into one response at the original URL",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D16",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "assignedNames misses an assignment whose target is a TS cast or non-null assertion, so a reassigned top-level let is read as its initializer",
+   "where": "packages/forge/src/vite/ast.ts:120 (assignedNames), packages/forge/src/vite/ast.ts:131 (patternNames)",
+   "severity": "low",
+   "scenario": "`let base = meta({ title: 'A' }); (base as any) = meta({ title: 'B' }); export default base;` (or `base! = …`). Babel puts a TSAsExpression or TSNonNullExpression as `left`, and `patternNames` answers `[]` for both. So `base` is never seen as reassigned, `bindingsOf` binds it to its first initializer, and the indexer titles the file 'A'. It should treat the binding as unreadable (the declarator), as it does for any other reassigned `let`. The same gap applies to such targets inside a destructuring (`[x!] = arr`).",
+   "fix": [
+    "packages/forge/src/vite/ast.ts"
+   ],
+   "size": "line",
+   "cause": "patternNames does not unwrap TS expression wrappers on an assignment target",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D18",
+    "sightings": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Capture browser contexts are cached and reused across stories, keeping each story's storage, so a capture's output depends on the captures that ran before it",
+   "where": "packages/forge/src/vite/capture/browser.ts:150 (contextCache / contextFor)",
+   "severity": "medium",
+   "scenario": "every capture with the same dpr and protocol opens its page in one long-lived BrowserContext. Only the page is closed after a capture, so localStorage, sessionStorage, IndexedDB and cookies on the dev server's origin carry over into the next capture. Say story A writes a persisted preference (a theme, a panel size, labkit or forge state kept in localStorage). A later capture of story B in the same context renders with A's state, and a recapture of the same payload can come out differently depending on what ran in between. The endpoint caches by payload alone, so whichever variant came first is what gets kept. What should happen: each capture starts from clean storage (a fresh context per capture, or clear the context's storage and cookies between captures).",
+   "size": "function",
+   "cause": "context reused across captures without clearing storage",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D19",
+    "sightings": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The auto-title port drops an Index/INDEX file name from the title where Storybook keeps it",
+   "where": "packages/forge/src/vite/autoTitle.ts:25 (titleParts)",
+   "severity": "low",
+   "scenario": "given `src/components/Index.stories.tsx`, forge's `/^index$/i` treats `Index` as an index file and titles the story `components`. As I recall it, Storybook's `sanitize` tests `/^index$/` with no `i` flag and titles it `components/Index`. The file says it must agree with Storybook or ids and links diverge, so the story's id and link would differ between the two.",
+   "size": "line",
+   "cause": "case-insensitive flag not in upstream",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D21",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "passThrough never consumes or cancels a redirect hop's response body",
+   "where": "packages/forge/src/vite/capture/browser.ts:80 (passThrough)",
+   "severity": "low",
+   "scenario": "an allowlisted origin answers with a 30x carrying a body (most servers send a short HTML body). The loop reads `location` and `continue`s without `response.body?.cancel()` or reading the body, and it does the same on the `reach` abort path. undici holds the connection and its buffers until the body is consumed or garbage-collected. A story whose assets redirect, captured repeatedly, ties up keep-alive sockets to that origin; the next hop or capture to the same origin can stall behind them until GC runs. Every hop should cancel the body it drops.",
+   "size": "line",
+   "cause": "unconsumed fetch body",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D22",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A failed import resolution is cached as null and never retried until the importer itself changes",
+   "where": "packages/forge/src/vite/bindings.ts:46 (createBindings resolveFrom)",
+   "severity": "low",
+   "scenario": "`resolve(spec, importer)` rejects once (a plugin's resolveId throws while a file is mid-write, or the env isn't ready yet). The `() => null` handler stores a resolved `null` promise in `resolutions`, the map shared across builds. Every later graph build treats that import as unresolvable, so the component loses its `uses` edge, until the importer is edited or a file add/unlink calls `reset()`. A transient error should not be stored like a real \"not a source file\" answer.",
+   "size": "line",
+   "cause": "rejection memoized like a real answer",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D24",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A top-level var redeclared with a value inside a block or a for…of/for…in head is not counted as an assignment, so the name is treated as never reassigned",
+   "where": "packages/forge/src/vite/ast.ts:119 (assignedNames)",
+   "severity": "low",
+   "scenario": "`var meta = { title: 'A' }; if (flag) { var meta = { title: 'B' }; }` or `var s = X; for (var s of list) {}`. Each nested `var` with an initializer, and each `for (var x of …)` head, assigns the same top-level binding. `assignedNames` only counts `=`, `++` and `for` heads that are not a VariableDeclaration, and the top-level declaration of the name hides nothing. So `bindingsOf` keeps the first initializer as the binding's value, and `objectOf`/`stringOf` read a title, component or isolate value the module may not hold at runtime. Expected: the binding is treated as reassigned and bound to its declarator.",
+   "fix": [
+    "packages/forge/src/vite/ast.ts"
+   ],
+   "size": "function",
+   "cause": "var declarators with init below top level not counted as assignments",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D26",
+    "sightings": [
+     18
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1025,5 +1289,17 @@
   ]
  },
  "lines": 1520,
- "firstArea": "forge.vite.part1_1"
+ "firstArea": "forge.vite.part1_1",
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a0892f4c4f098bf102777e5959519a0364b65c8e",
+   "changed": true
+  }
+ ],
+ "reviewAt": "a0892f4c4f098bf102777e5959519a0364b65c8e"
 }

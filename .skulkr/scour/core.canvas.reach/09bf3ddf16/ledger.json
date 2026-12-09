@@ -1,0 +1,207 @@
+{
+ "area": "core.canvas.reach",
+ "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "files": [
+  "packages/core/src/canvas/reach/boxes2d.ts",
+  "packages/core/src/canvas/reach/reachBoxes.ts",
+  "packages/core/src/canvas/reach/reachCopies.ts",
+  "packages/core/src/canvas/reach/reachRec.ts",
+  "packages/core/src/canvas/reach/reachRegion.ts",
+  "packages/core/src/canvas/reach/reachTree.ts",
+  "packages/core/src/canvas/reach/reachTypes.ts",
+  "packages/core/src/canvas/reach/sceneVisibility.ts",
+  "packages/core/src/canvas/reach/tileDamage.ts",
+  "packages/core/src/canvas/reach/wideChildren.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2175118,
+   "minutes": 0.13535,
+   "at": "2026-12-04T04:47:24.298Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Damage boxes use a fixed 1/16 scale, so fixed-pixel strokes on coarser tile levels leave stale ink in adjacent cached tiles after an edit",
+   "where": "packages/core/src/canvas/reach/tileDamage.ts:43 (createSceneTileSources)",
+   "severity": "low",
+   "scenario": "At a tile level below 1/16 pixel per world unit, a screen-width stroke reaches past the damage box into an adjacent tile; changing or deleting the stroke leaves ink in that cached tile",
+   "size": "line",
+   "cause": "damage reach computed at fixed 1/16 scale, not tile level's scale",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Visibility tree keeps each node's layer tag bit from boxing time, so reordering or inserting a scene layer culls on-screen nodes",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:117 (SceneVisibility.tagOf)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Tile damage for a node moved to another layer is reported only to its new layer, so the old layer's tiles keep showing it",
+   "where": "packages/core/src/canvas/reach/tileDamage.ts:40 (damage callback in createSceneTileSources)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Tile damage misses regions where a container paints copies of a changed child",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:83 (Tree.touched / report)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "rec.joined and queue-depth handling can recompute a record twice, at its stale depth before its new children",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:170 (Tree.apply)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "WideChildren.meeting dedups by a per-container epoch stored on the record, so a reparented child can be skipped",
+   "where": "packages/core/src/canvas/reach/wideChildren.ts:68 (meeting / take)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     3,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A tile source's damage queue grows without bound for a layer that stops reading it",
+   "where": "packages/core/src/canvas/reach/tileDamage.ts:44-47 (createSceneTileSources)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Wide-container childrenMeeting ignores the children argument it is given",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:204 (Tree.childrenMeeting)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D11",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Asking a tile source for a layer's damage queue twice creates a second queue and orphans the first, which keeps collecting damage nothing drains",
+   "where": "packages/core/src/canvas/reach/tileDamage.ts:42 (returned per-layer function)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D15",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "lines": 1159
+}

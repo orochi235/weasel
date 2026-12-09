@@ -120,3 +120,29 @@ describe('<ControlPanel> text in a bar', () => {
     }
   });
 });
+
+describe('<ControlPanel> resettable group drawn as a bar', () => {
+  it('ends the line with the group reset', () => {
+    const schema = resolveConfigSchema(
+      f.schema({
+        text: f
+          .group({ bold: f.boolean(false), size: f.number(12) })
+          .label('Text')
+          .resettable()
+          .as('bar'),
+      }),
+      [],
+    );
+    const setConfig = vi.fn();
+    render(
+      <ControlPanel
+        schema={schema}
+        config={{ text: { bold: true, size: 12 } }}
+        setConfig={setConfig}
+      />,
+    );
+    const bar = screen.getByRole('toolbar');
+    fireEvent.click(within(bar).getByRole('button', { name: 'Reset Text' }));
+    expect(setConfig).toHaveBeenCalledWith('text', { bold: false, size: 12 });
+  });
+});

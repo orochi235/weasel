@@ -44,4 +44,11 @@ describe('crossingsAmong', () => {
     const upper = parabola(0.5, 16.5, (x) => x * x + 0.1, (x) => 2 * x);
     expect(crossingsAmong([lower, upper])).toEqual([]);
   });
+
+  it('finds where a cubic crosses itself, as a crossing of the segment with itself', () => {
+    const [x] = crossingsAmong([{ c: [36, 0, -28, 12, -28, -40, 36, 36], line: false }]);
+    expect(x).toMatchObject({ a: 0, b: 0 });
+    expect(x!.s).toBeCloseTo(0.25, 9);
+    expect(x!.t).toBeCloseTo(0.75, 9);
+  });
 });

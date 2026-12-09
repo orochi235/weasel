@@ -1526,6 +1526,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-09 (my call, scour fix 491): a live audio stage with more than one sounding wire into an input not marked
+  `many` is left out of the plan with an error naming the input, rather than summing them. Why: `EffectPort` makes
+  one wire the default capacity, and the shipped audio stage types mark every input `many`.
 - 2026-12-08 (my call, scour fix 394): an action drawn by labkit's `sectionTree` called with no `setConfig` throws
   when its `run` writes, naming the path, rather than the write going nowhere. Its `run` still gets the config and its
   config path, so an action that only reads works without one.
@@ -5313,3 +5316,24 @@ Calls the lanes made without a ruling:
   `undoDepth`, `redoDepth`, `entries` and `historyIndex` from the scene's own stack. Which side should move? Moving the
   counts breaks the devtools session's `index`/`total`; moving `canUndo` breaks the tests that keep the scene's stack
   untouched. Tried and backed out in the fix (de2c4b9658); round 408's open question too.
+
+## Audit scour fix 475 (2026-12-09): core's canvas
+
+- 2026-12-09 (the fixer's call): `checkPixelRenderRect`, and so `renderSceneToPixels` and a headless render request, refuse
+  an output side past 2^31 - 1 pixels, the most a canvas's `width` and `height` take, and nothing smaller. A browser's
+  own canvas limits are lower and vary, so a render under this cap can still fail there.
+- 2026-12-09 (the fixer's call): `regionAround` cuts a region larger than its target down to the target, so a loupe
+  over a pane narrower than its sample reads fewer pixels and stretches them, rather than reading the next pane's.
+## Audit scour fix 485 (2026-12-09): pages
+
+- 2026-12-09 (the fixer's call): deleting a paged scene's last page keeps the page run, so the scene stays paged with
+  no page; what is added meanwhile sits at the top of the tree, and the next page edit that gives the run a page puts it
+  on the pages, as a new run does (`setPages`). Unpaging the scene with its last page was the alternative.
+## Audit scour fix 505 (2026-12-09): labkit's control panel
+
+- 2026-12-09 (the fixer's call): a `ControlPanel` folds the whole panel when `collapsed` holds the root key `''`,
+  without `collapsible`, but not for `onCollapse` or section keys alone, so a lab remembering only its sections gets
+  no panel twisty. Letting any controlled fold prop imply it, as `useCollapse` does, was the alternative.
+- 2026-12-09 (the fixer's call): a leaf lifted into a heading by `.heading()` shows its `changed` mark as an accent
+  dot before its control and its error as an alert beside it. Keeping such a leaf a row while it has an error was
+  the alternative.

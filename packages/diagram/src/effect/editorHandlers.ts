@@ -12,6 +12,7 @@ import {
 import type { EditorLook, EditorScene } from './editorMapping';
 import { untapped } from './rack';
 import { dragEdit, type DragReports } from './clusterHandlers';
+import { clusterContents, removeClusters } from './clusterEdit';
 import { setLookRoute, wireEnds } from './lookRoutes';
 import type { EffectDoc, EffectPipeline, EffectWire } from './types';
 import type { Rect } from '@weasel-js/geom';
@@ -44,11 +45,19 @@ export function pinShown(doc: EffectDoc, specs: Shown): EffectDoc {
   return { ...doc, places: { ...shown, ...doc.places } };
 }
 
-/** Each stage's box as drawn, by stage id. */
-export function stageBoxes(doc: EffectDoc, specs: Shown): Map<string, Box> {
-  const ids = new Set(doc.pipeline.stages.map((s) => s.id));
+function boxesIn(specs: Shown, ids: ReadonlySet<string>): Map<string, Box> {
   const world = worldPosesOf(specs as readonly PlacedSpec<RectPose>[], RIGID_POSE_COMPOSITION);
   return new Map(specs.filter((s) => ids.has(s.id as string)).map((s) => [s.id as string, world.get(s.id as string) as Box]));
+}
+
+/** Each stage's box as drawn, by stage id. */
+export function stageBoxes(doc: EffectDoc, specs: Shown): Map<string, Box> {
+  return boxesIn(specs, new Set(doc.pipeline.stages.map((s) => s.id)));
+}
+
+/** Each stage's and each group's box as drawn, by id. */
+export function drawnBoxes(doc: EffectDoc, specs: Shown): Map<string, Box> {
+  return boxesIn(specs, new Set([...doc.pipeline.stages, ...doc.pipeline.clusters ?? []].map((s) => s.id)));
 }
 
 /** What the handlers read, as of each report. */
@@ -118,9 +127,13 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
     onDelete: (r: DeleteReport) => commit('Delete', (d, b) => {
       // A freed wire id is minted again for the next wire, which would come back picked.
       unpick();
-      const stages = r.nodes.flatMap((n) => b.stageOf(n) ?? []);
+      // A group goes with everything drawn inside it, as a deleted container does.
+      const inside = r.nodes.flatMap((n) => b.clusterOf(n) ?? []).map((g) => clusterContents(d, g));
+      const clusters = inside.flatMap((c) => [...c.clusters]);
+      const stages = [...r.nodes.flatMap((n) => b.stageOf(n) ?? []), ...inside.flatMap((c) => [...c.stages])];
       const wires = r.edges.flatMap((e) => b.wireOf(e) ?? []);
-      return stages.length === 0 && wires.length === 0 ? null : removeWires(removeStages(d, stages), wires);
+      if (stages.length === 0 && wires.length === 0 && clusters.length === 0) return null;
+      return removeWires(removeClusters(removeStages(d, stages), clusters), wires);
     }),
     onEdit: (edit: DiagramEdit) => {
       for (const e of edit.containers) {

@@ -256,6 +256,18 @@
    "minutes": 0.2627833333333333,
    "at": "2026-11-25T21:24:47.210Z",
    "findings": 13
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.2333198,
+   "minutes": 0.14496666666666666,
+   "at": "2026-12-04T04:55:43.916Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
   }
  ],
  "defects": [
@@ -839,6 +851,72 @@
     ]
    },
    "imported": "V27"
+  },
+  {
+   "id": "D28",
+   "claim": "Overlay composes world pose without the scene's frame predicate, so a derived container's frame offsets the child's overlay and its inverse mapping",
+   "where": "packages/core/src/core/viewport/useNodeOverlayFrame.ts:130 (composeWorldPose call)",
+   "severity": "medium",
+   "scenario": "A child node under a container whose pose derives from its children: the renderer draws the child correctly, but its overlay is offset by the container's bounds",
+   "fix": [
+    "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+   ],
+   "size": "line",
+   "cause": "frame predicate not passed to composeWorldPose",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
   }
- ]
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 23,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 23,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 23,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 23,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 23,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  }
+ ],
+ "reviewAt": "884994ed93b6599345a342c882095dec1ea60d70",
+ "lines": 1520
 }

@@ -149,8 +149,8 @@ export function regionPickQuery(
     ...(query.scale !== undefined ? { scale: query.scale } : {}),
     clipAdmits: (clip, node, pose, derived) => {
       const g = poseDescriptorForNode(descriptor, node);
-      return pathIntersectsRect(clip, derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, g))
-        && pathIntersectsRect(clip, r.bounds);
+      const meet = overlapOf(derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, g), r.bounds);
+      return meet !== null && pathIntersectsRect(clip, meet);
     },
     hits: (node, pose, derived, inherited, shapes) => {
       // The descriptor sees the node here, so a pose shape whose extent
@@ -169,6 +169,13 @@ export function regionPickQuery(
     // A copy is tested by every walk, so the query carried into one asks no index.
     inCopy: (m) => ({ ...regionPickQuery(regionInCopy(r, m), mode, descriptor, query), broad: undefined }),
   };
+}
+
+/** Where `a` and `b` meet, edges inclusive, or null where they do not. */
+function overlapOf(a: Rect, b: Rect): Rect | null {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+  const width = Math.min(a.x + a.width, b.x + b.width) - x, height = Math.min(a.y + a.height, b.y + b.height) - y;
+  return width >= 0 && height >= 0 ? { x, y, width, height } : null;
 }
 
 /** `r` carried into a plane's world. The map is axis-aligned, so a rect stays

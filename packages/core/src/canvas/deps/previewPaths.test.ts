@@ -41,6 +41,20 @@ describe('createPreviewPaths', () => {
     expect(c.layers).toEqual([]);
   });
 
+  it('moves to a new canvas when the one it answers changes between shows', () => {
+    const a = fakeCanvas();
+    const b = fakeCanvas();
+    let current = a.api;
+    const dep = createPreviewPaths(() => current);
+    dep.show([{ path: square }]);
+    current = b.api;
+    const hide = dep.show([{ path: square }]);
+    expect(a.layers).toEqual([]);
+    expect(b.drawn()).toHaveLength(1);
+    hide();
+    expect(b.layers).toEqual([]);
+  });
+
   it('shows nothing before the canvas mounts', () => {
     const dep = createPreviewPaths(() => null);
     expect(() => dep.show([{ path: square }])()).not.toThrow();

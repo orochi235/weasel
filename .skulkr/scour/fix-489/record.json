@@ -1,0 +1,147 @@
+{
+ "run": 489,
+ "area": "core.core.pages",
+ "commit": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+ "on": "main",
+ "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:58:10.221Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3fdd601b7a87d1bec011fccf697e1425c30d90ea",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/pages/pageEdits.ts",
+      "packages/core/src/core/pages/placeOnPages.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/pages/pageEdits.ts",
+      "packages/core/src/core/pages/pageNodes.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/pages/pageNodes.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/pages/placeOnPages.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/pages/pages.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/pages/pages.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 12579ce252 (guided)",
+     "sha": "12579ce252"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f1362e2408 (guided)",
+     "sha": "f1362e2408"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f1362e2408 (guided)",
+     "sha": "f1362e2408"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 91ed314884 (guided)",
+     "sha": "91ed314884"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 19c6df690f (guided)",
+     "sha": "19c6df690f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 889ebc8de3 (guided)",
+     "sha": "889ebc8de3"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour485-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 33,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3028,
+     "total": 3028
+    },
+    "gui": true,
+    "tip": "89baf08fa3a2d92b6bebab87f2c0dbcffb6eb8a1"
+   },
+   "repairs": 0,
+   "costUsd": 3.4811502857142855,
+   "minutes": 44.21385,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 485,
+   "area": "core.core"
+  },
+  {
+   "run": 486,
+   "area": "core.core.geometry"
+  },
+  {
+   "run": 487,
+   "area": "core.core.layers.groups"
+  },
+  {
+   "run": 488,
+   "area": "core.core.layers.tiles"
+  },
+  {
+   "run": 489,
+   "area": "core.core.pages"
+  },
+  {
+   "run": 490,
+   "area": "core.core.viewport"
+  }
+ ],
+ "verifyRefused": "2026-12-09T22:34:45.633Z"
+}

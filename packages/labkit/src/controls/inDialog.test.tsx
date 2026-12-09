@@ -156,6 +156,11 @@ describe('summarizeValue', () => {
     expect(summarizeValue(3)).toBe('3');
     expect(summarizeValue({ a: 1 })).toBe('{"a":1}');
   });
+
+  it('writes a bigint inside an object or a list as its digits', () => {
+    expect(summarizeValue({ bytes: 9007199254740993n })).toBe('{"bytes":"9007199254740993"}');
+    expect(summarizeValue([{ bytes: 2n }])).toBe('{"bytes":"2"}');
+  });
 });
 
 describe('summarizeLeaf', () => {
@@ -170,6 +175,10 @@ describe('summarizeLeaf', () => {
 
   it('writes a number with a suffix as its field shows it', () => {
     expect(summarizeLeaf({ ...plain, unit: { scale: 1, suffix: 'px' } }, 12)).toBe('12px');
+  });
+
+  it('writes a typed number with a unit at every place its field shows', () => {
+    expect(summarizeLeaf({ ...plain, unit: { scale: 1, suffix: 'mm' } }, 1.234)).toBe('1.234mm');
   });
 
   it("writes a number through its display, and infinity as its endless end's word", () => {

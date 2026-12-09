@@ -21,7 +21,7 @@ function release(dx: number, pasteboard: boolean, withPlain = false) {
   const { scene } = pagedScene({ pasteboard });
   scene.add({ id: G, kind: 'group', layer: 'ink', parent: PAGE_A, pose: { x: 0, y: 0, width: 40, height: 40 }, data: {} });
   scene.add({ id: N, kind: 'mark', layer: 'ink', parent: G, pose: { x: 5, y: 10, width: 20, height: 10 }, data: {} });
-  scene.add({ id: P, kind: 'mark', layer: 'ink', parent: PAGE_A, pose: { x: 5, y: 50, width: 10, height: 10 }, data: {} });
+  scene.add({ id: P, kind: 'mark', layer: 'ink', parent: PAGE_A, pose: { x: 5, y: 30, width: 10, height: 10 }, data: {} });
   const from = { x: 15, y: 15 };
   const deps = { operands: { get: () => (withPlain ? [N, P] : [N]) }, scene, layout: { getLayout: (id: string) => (id === G ? stack : null) } };
   const base = { world: from, modifiers: MODS, deps };

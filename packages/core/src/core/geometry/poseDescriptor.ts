@@ -237,14 +237,15 @@ export function remapRotatedLeaf<TPose extends RotatedPose>(
   const cyNew = dst.y + (pose.y + pose.height / 2 - src.y) * sy;
 
   const next: RotatedPose = { ...pose, x: cxNew - width / 2, y: cyNew - height / 2, width, height, rotation };
-  // A collapsed axis leaves no frame to solve for; the leaf keeps the transform it had.
-  if (kx === 0 || ky === 0) return next as TPose;
   const [ta, tb, tc, td] = poseLinearOf(pose) ?? [1, 0, 0, 1];
-  // The linear part the leaf must draw with, less what the new box and rotation already hold.
-  const [a, b, c, d] = multiply(
+  // The linear part the leaf must draw with, less what the new box and rotation already hold. A collapsed axis has
+  // no extent left to draw, so its column is left as the identity's.
+  let [a, b, c, d] = multiply(
     multiply(rotate(-rotation), [ux, uy, vx, vy, 0, 0]),
-    [ta / kx, tb / kx, tc / ky, td / ky, 0, 0],
+    [kx === 0 ? 0 : ta / kx, kx === 0 ? 0 : tb / kx, ky === 0 ? 0 : tc / ky, ky === 0 ? 0 : td / ky, 0, 0],
   );
+  if (kx === 0) [a, b] = [1, 0];
+  if (ky === 0) [c, d] = [0, 1];
   if (Math.abs(a - 1) < 1e-12 && Math.abs(b) < 1e-12 && Math.abs(c) < 1e-12 && Math.abs(d - 1) < 1e-12) {
     delete next.transform;
   } else {

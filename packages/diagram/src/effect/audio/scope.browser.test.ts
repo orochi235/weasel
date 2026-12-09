@@ -5,11 +5,11 @@ import { drawScope, drawSpectrum } from '@weasel-js/diagram/effect-audio';
 const SIZE = { width: 48, height: 24 };
 const RATE = 48000;
 
-/** Renders a 1 kHz sine and draws both previews from the analyser at 0.1 s. */
-async function draw() {
+/** Renders a sine at `hz` and draws both previews from the analyser at 0.1 s. */
+async function draw(hz = 1000) {
   const ctx = new OfflineAudioContext(1, RATE * 0.2, RATE);
   const osc = ctx.createOscillator();
-  osc.frequency.value = 1000;
+  osc.frequency.value = hz;
   osc.start();
   osc.connect(ctx.destination);
   const tap = createAnalyserTap(ctx, osc);
@@ -38,6 +38,14 @@ describe('audio previews', () => {
     const x = p.width >> 1;
     const away = Array.from({ length: p.height }, (_, y) => y).filter((y) => p.alpha(x, y) === 255 && Math.abs(y - p.height / 2) > 4);
     expect(away.length).toBeGreaterThan(0);
+  });
+
+  it('draws a tone near a multiple of the column rate at its full swing, not as a flat line', async () => {
+    // At 96 columns over 2048 samples, a column steps about 21.5 samples: one cycle of a sine near 2228 Hz.
+    const { scope } = await draw(2228);
+    const p = pixels(scope);
+    const inked = Array.from({ length: p.height }, (_, y) => y).filter((y) => Array.from({ length: p.width }, (_, x) => x).some((x) => p.alpha(x, y) > 0));
+    expect(Math.max(...inked) - Math.min(...inked)).toBeGreaterThan(p.height * 0.7);
   });
 
   it('draws the tallest spectrum bar in the bucket holding 1 kHz', async () => {

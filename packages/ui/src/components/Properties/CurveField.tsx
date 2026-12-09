@@ -102,8 +102,9 @@ export function CurveField({
   }, [points, min, max, snapped, onChange]);
 
   const handleReset = useCallback(() => {
-    if (defaults) onChange(snapped(toPoints(defaults)));
-  }, [defaults, snapped, onChange]);
+    // The default exactly, on the step grid or not, as any other reset of the setting writes it.
+    if (defaults) onChange([...defaults]);
+  }, [defaults, onChange]);
 
   return (
     <div ref={host} className={s.field} role="group" {...named}>
