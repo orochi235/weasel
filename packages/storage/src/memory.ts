@@ -20,7 +20,14 @@ export function createMemoryAdapter(backing: Map<string, unknown> = new Map()): 
     queueMicrotask(() => {
       for (const sub of [...peers]) {
         if (sub.owner === adapter || !key.startsWith(sub.prefix) || !peers.has(sub)) continue;
-        sub.on([[key, sent === undefined ? undefined : structuredClone(sent)]]);
+        try {
+          sub.on([[key, sent === undefined ? undefined : structuredClone(sent)]]);
+        } catch (error) {
+          // Reported on its own, as a throwing event listener is, so the subscribers after it still hear the write.
+          queueMicrotask(() => {
+            throw error;
+          });
+        }
       }
     });
   };

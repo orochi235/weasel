@@ -262,6 +262,34 @@ describe('urlHashAdapter', () => {
   });
 });
 
+describe('createMemoryAdapter', () => {
+  it('tells every peer of a write though an earlier one throws, and reports the throw', async () => {
+    const thrown: unknown[] = [];
+    const queue = globalThis.queueMicrotask;
+    vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((task) =>
+      queue(() => {
+        try {
+          task();
+        } catch (error) {
+          thrown.push(error);
+        }
+      }),
+    );
+    const backing = new Map<string, unknown>();
+    const boom = new Error('boom');
+    createMemoryAdapter(backing).subscribe('', () => {
+      throw boom;
+    });
+    const heard = vi.fn();
+    createMemoryAdapter(backing).subscribe('', heard);
+    await createMemoryAdapter(backing).set('k', 1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    vi.restoreAllMocks();
+    expect(heard).toHaveBeenCalledWith([['k', 1]]);
+    expect(thrown).toEqual([boom]);
+  });
+});
+
 describe('noneAdapter', () => {
   it('stores nothing', async () => {
     await noneAdapter.set('k', 'v');
