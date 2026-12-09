@@ -5268,3 +5268,15 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): `openSessionRecords` resolves `undefined`, leaving the session where it was, when a
   newer session in `fallback` fails to move in, so the app opens that newer one from `fallback` rather than the older
   one `storage` still holds. Opening the older one with a warning was the alternative.
+
+## Audit scour fix 448 (2026-12-09): apps.draw group, open questions
+
+- `apps.draw.src.dev.toolkit` D15: `ResolutionView` (`packages/devtools/src/toolkit/`) builds its own tool map, so
+  preset contributions are missing. Resolving through the canvas needs the canvas to publish its resolver: on the
+  SceneCanvas handle, or as a dep?
+- `apps.draw.src.document` D2 (`packages/font/src/machineFonts.ts`): no width probe tells a real Helvetica from
+  Chromium's metric-compatible Arial alias. An alias table, keep one of two families that draw identically, or check
+  `queryLocalFonts` once permitted?
+- `apps.draw.src.document` D8 (`packages/modes/src/historySession.ts`): a history session cannot see an entry the
+  history limit evicts. It needs a new `History` signal, and a call on discard after partial eviction: refuse, report
+  partial, or hold eviction while a session is open.
