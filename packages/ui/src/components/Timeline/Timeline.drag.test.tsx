@@ -201,6 +201,23 @@ describe('Timeline key drags the consumer declines', () => {
   });
 });
 
+describe('Timeline key drags released while the lane has no width', () => {
+  it('lands the key where the drag last had a place, not at the window\'s start', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Timeline {...base} tracks={plain()} onChange={onChange} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1]!, { clientX: 250, clientY: 10, button: 0, altKey: true });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 10, altKey: true });
+    const laid = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => {} }) as DOMRect;
+    try {
+      fireEvent.pointerUp(document, { clientX: 300, clientY: 10, altKey: true });
+    } finally {
+      Element.prototype.getBoundingClientRect = laid;
+    }
+    expect(keyTimes(onChange.mock.calls[0]![0] as Track[])).toEqual([0, 600]);
+  });
+});
+
 /** A host echoing a timeline's input, with a way for a test to insert a track at the top as an outside edit. */
 function EchoInserting({ start, inserted, host, onChange }: {
   start: () => Track[];
