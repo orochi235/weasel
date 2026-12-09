@@ -1,0 +1,75 @@
+{
+ "run": 443,
+ "area": "core.canvas.SceneCanvas.sceneHooks",
+ "commit": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+ "on": "main",
+ "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:50:54.583Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1db1f25c0c7ade741d73fa006f51e3d533cb1d4",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/SceneCanvas/useToolKeybindings.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1c0f49298a (guided)",
+     "sha": "1c0f49298a"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour439-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2668,
+     "total": 2668
+    },
+    "gui": true,
+    "tip": "760ef4ca8135a65a7a68a2b96a9ef13cd9406a1b"
+   },
+   "repairs": 0,
+   "costUsd": 0.50749094,
+   "minutes": 25.371316666666665,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 439,
+   "area": "core.canvas.SceneCanvas.hooks"
+  },
+  {
+   "run": 440,
+   "area": "core.canvas.SceneCanvas.presets"
+  },
+  {
+   "run": 441,
+   "area": "core.canvas.SceneCanvas.props"
+  },
+  {
+   "run": 442,
+   "area": "core.canvas.SceneCanvas.providers"
+  },
+  {
+   "run": 443,
+   "area": "core.canvas.SceneCanvas.sceneHooks"
+  }
+ ]
+}

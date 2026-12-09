@@ -1,0 +1,297 @@
+{
+ "area": "core.canvas.SceneCanvas.sceneHooks",
+ "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+ "files": [
+  "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneCanvasTools.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneChrome.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+  "packages/core/src/canvas/SceneCanvas/useScenePickers.ts",
+  "packages/core/src/canvas/SceneCanvas/useScenePicking.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneRedrawSources.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts",
+  "packages/core/src/canvas/SceneCanvas/useSceneWorkerSurface.ts",
+  "packages/core/src/canvas/SceneCanvas/useSelectionOverlayLayer.ts",
+  "packages/core/src/canvas/SceneCanvas/useSurfaceRouting.ts",
+  "packages/core/src/canvas/SceneCanvas/useSurfaceViewInputs.ts",
+  "packages/core/src/canvas/SceneCanvas/useToolKeybindings.ts",
+  "packages/core/src/canvas/SceneCanvas/useViewportActions.ts",
+  "packages/core/src/canvas/SceneCanvas/useViewportWithoutView.ts",
+  "packages/core/src/canvas/SceneCanvas/viewportProp.ts",
+  "packages/core/src/canvas/SceneCanvas/workerProps.ts",
+  "packages/core/src/canvas/SceneCanvas/worldPointAt.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 1.8795992,
+   "minutes": 3.56785,
+   "at": "2026-11-30T06:39:40.124Z",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.860484,
+   "minutes": 2.18735,
+   "at": "2026-11-30T06:41:51.628Z",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.2855263999999997,
+   "minutes": 3.3697833333333334,
+   "at": "2026-11-30T06:45:14.031Z",
+   "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 1.1332546000000001,
+   "minutes": 2.86575,
+   "at": "2026-11-30T06:48:06.230Z",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.4767114,
+   "minutes": 1.2952333333333332,
+   "at": "2026-11-30T06:49:24.194Z",
+   "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2182558,
+   "minutes": 0.13305,
+   "at": "2026-12-04T04:49:27.816Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "In worker mode, `colorAt` samples (and the page ghosts paint) the kit's `defaultDrawOne`, not what the worker paints",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts:38 (useSceneColorAt)",
+   "severity": "medium",
+   "scenario": "`<SceneCanvas worker={...}>` whose worker module registers its own `drawOne` (custom node kinds, custom fills). `WorkerSceneSlot` forbids `drawOne`, so `mergeLayersWithDefaults` fills the scene slot with `defaultDrawOne`, and `useSceneSlotLayers` builds page scene layers from that. With no `sampleLayers`, `useSceneColorAt` samples `documentLayersOf(overlay.layers.scene, ...)`, which are those page layers. An eyedropper (`colorAt` dep) therefore reads the color `defaultDrawOne` would paint, not the pixel the worker drew; for a node kind `defaultDrawOne` doesn't know, it reads background. The preview and departure ghosts (`usePreviewGhostLayer`, `useDepartureGhostLayer`, fed the same wired `sceneSlot` in useSceneCanvasLayers.ts) paint the same default drawing on the page. Expected: in worker mode `colorAt` reads the worker's pixels (or the docs say `sampleLayers` is required there), and the ghost matches the worker's drawing.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts",
+    "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+    "packages/core/src/canvas/renderWorker/README.md"
+   ],
+   "size": "design",
+   "cause": "page-side sampling assumes the page paints the scene",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Late tool takeover leaves Escape resolving against the internal tools' active id captured on mount, so Escape does nothing or selects the wrong default",
+   "where": "packages/core/src/canvas/SceneCanvas/useToolKeybindings.ts:36 (useToolKeybindings)",
+   "severity": "low",
+   "scenario": "Mount a canvas with internal tools, then supply a takeover ToolsApi with a different active tool; after changing tools in the takeover, press Escape: it does nothing if the captured id is missing from the takeover, or selects the wrong default if it exists",
+   "size": "function",
+   "cause": "useKeybindings captures tools.active in a ref before checking enabled",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The finiteness guard sums pick-box fields, so a finite box near 1e308 overflows to infinity and is rejected (bounds return null)",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePickers.ts:214",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A tool's `extendClickLocked` set to `undefined` in `selectTool` erases the kit's path-edit lock",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts:35-40 (selectToolWithDefaults)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "useViewportWithoutView warns that navigation \"does nothing\" when `viewport` only switches navigation off",
+   "where": "packages/core/src/canvas/SceneCanvas/useViewportWithoutView.ts:11 (useViewportWithoutView)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D9",
+    "sightings": [
+     4,
+     9,
+     11,
+     14,
+     17,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "routing={[]} silently turns off double-click naming, so a double-click on a grouped member names the member instead of its outermost group",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePicking.ts:112 (doubleClickNames)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A press routed to a view id the registry does not hold loses lod-aware and pixel picking, even though it uses the surface's camera",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePickers.ts:288-291 (askedBy) with :365-370 (askedOwnView)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D14",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "SceneCanvas never passes a style to its dispatcher-overlay layer, so DispatcherOverlayStyle (including roles) cannot reach the marquee/lasso/polyline paint",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts:131 (useSceneCanvasLayers), :182",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D17",
+    "sightings": [
+     8,
+     15,
+     17,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Re-registering the standard actions under the same ids leaves a configured pinch zoom buried under the kit default",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts:150 (useSceneStandardActions → useViewportActions rev)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D19",
+    "sightings": [
+     8,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A selectionOverlay slot with outline.follow 'shape' and poseById puts chrome on the stroke even with boundsIncludeStroke false",
+   "where": "packages/core/src/canvas/SceneCanvas/useSelectionOverlayLayer.ts:55 (useSelectionOverlayLayer)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D22",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A custom selectionOverlay layer entry loses its before/after anchors, unlike pathEditingOverlay",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts:176 (layers memo) with useSelectionOverlayLayer.ts:53",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.SceneCanvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D28",
+    "sightings": [
+     20,
+     21
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "core.canvas.SceneCanvas.part2",
+ "lines": 2111,
+ "firstArea": "core.canvas.SceneCanvas.part2_2"
+}
