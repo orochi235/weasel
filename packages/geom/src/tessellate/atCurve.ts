@@ -24,14 +24,14 @@ export interface PolylinePlace {
 export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: LengthRun): PolylinePlace {
   const p = pl.points;
   const n = p.length / 2;
-  const ends = anchorIndices(pl, n);
+  const ends = anchorIndices(pl, n, run);
   if (ends.length < 2) return { length: 0, x: p[0] ?? 0, y: p[1] ?? 0 };
   const k = Math.min(Math.max(Math.floor(segment), 0), ends.length - 2);
   const f = Math.min(Math.max(t, 0), 1);
   const i0 = ends[k];
   const i1 = ends[k + 1];
   const ctl = run?.controls?.[k];
-  const seg = ctl && ctl.length > 0 ? segmentCoords([p[i0 * 2], p[i0 * 2 + 1], p[(i1 % n) * 2], p[(i1 % n) * 2 + 1]], ctl, 2, 0) : null;
+  const seg = run && ctl && ctl.length > 0 ? placedSegment(p, n, i0, i1, run, k, ctl) : null;
   let x: number, y: number;
   if (seg) [x, y] = bezierPoint(seg, 2, f);
   else {
@@ -44,9 +44,20 @@ export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: 
   return { length: length + u * chordLength(p, n, chord), x, y };
 }
 
-/** The indices of `pl`'s anchor-aligned points, then `n` for a closed one's return to its first. A
- *  corner split into two coincident points, as a nib splits it, counts once, at its first. */
-function anchorIndices(pl: Polyline, n: number): number[] {
+/** Segment `k` of `run` as Bézier coordinates from `pl`'s point `i0` to its point `i1`, the
+ *  controls moved with the start as far as `pl` sits from `run` there. */
+function placedSegment(
+  p: readonly number[], n: number, i0: number, i1: number, run: LengthRun, k: number, ctl: ArrayLike<number>,
+): number[] {
+  const dx = p[i0 * 2] - run.points[k * 2], dy = p[i0 * 2 + 1] - run.points[k * 2 + 1];
+  const moved = Array.from(ctl, (v, i) => v + (i % 2 === 0 ? dx : dy));
+  return segmentCoords([p[i0 * 2], p[i0 * 2 + 1], p[(i1 % n) * 2], p[(i1 % n) * 2 + 1]], moved, 2, 0);
+}
+
+/** The indices of `pl`'s anchor-aligned points, then `n` for a closed one's return to its first,
+ *  which a lone point takes only where `run` curves its closing edge. A corner split into two
+ *  coincident points, as a nib splits it, counts once, at its first. */
+function anchorIndices(pl: Polyline, n: number, run: LengthRun | undefined): number[] {
   const { anchorA: A, anchorB: B, points: p } = pl;
   const out: number[] = [];
   const same = (i: number, j: number) => A?.[i] === A?.[j] && p[i * 2] === p[j * 2] && p[i * 2 + 1] === p[j * 2 + 1];
@@ -56,7 +67,8 @@ function anchorIndices(pl: Polyline, n: number): number[] {
     out.push(i);
   }
   const last = out[out.length - 1];
-  if (pl.closed && n >= 2 && !(A && last > 0 && same(last, 0))) out.push(n);
+  const closes = n >= 2 || (n === 1 && (run?.controls?.[0]?.length ?? 0) > 0);
+  if (pl.closed && closes && !(A && last > 0 && same(last, 0))) out.push(n);
   return out;
 }
 

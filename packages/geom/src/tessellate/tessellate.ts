@@ -191,7 +191,7 @@ function tessellateNonzero(flat: FlattenedContours, rings: Ring[]): Mesh {
     else holesByShape.set(r.parent, [i]);
   });
 
-  if (shapes.length <= 1 && (shapes[0] ?? 0) === 0) {
+  if (shapes.length <= 1 && (shapes[0] ?? 0) === 0 && rings.every((r) => r.area !== 0)) {
     const tri = earcut(coords, contourStarts.length > 1 ? contourStarts.slice(1) : undefined);
     return {
       vertices: new Float32Array(coords),

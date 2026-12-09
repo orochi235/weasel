@@ -3,6 +3,7 @@
 import type { FlattenedContours } from './crossings';
 import { nestRings, type Ring } from './nesting';
 import { pointSegmentDistance } from '../points2';
+import { forEachNearPair, segmentBoxes } from './nearPairs';
 
 /**
  * The rings of an even-odd fill with each `winding` set to 1 where the fill
@@ -59,29 +60,33 @@ function segmentsOf(flat: FlattenedContours): Segments {
   return { ends, contour, pos, count, n };
 }
 
+/**
+ * How near two points of outlines spanning the box (`minX`, `minY`)–(`maxX`,
+ * `maxY`) are to count as touching: a billionth of its extent, or a trillionth
+ * of its coordinates' magnitude where that is larger, which covers the
+ * rounding of points computed at those coordinates without merging features
+ * of a small shape far from the origin.
+ */
+export function contactToleranceFor(minX: number, minY: number, maxX: number, maxY: number): number {
+  const extent = Math.max(maxX - minX, maxY - minY);
+  const magnitude = Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY));
+  return Math.max(extent * 1e-9, magnitude * 1e-12);
+}
+
 /** Whether any two segments meet other than at the end two neighbors share. */
 export function anyContact(flat: FlattenedContours): boolean {
   const s = segmentsOf(flat);
   const { ends, n } = s;
+  const boxes = segmentBoxes(ends, n);
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (let i = 0; i < n * 4; i += 2) {
-    minX = Math.min(minX, ends[i]); maxX = Math.max(maxX, ends[i]);
-    minY = Math.min(minY, ends[i + 1]); maxY = Math.max(maxY, ends[i + 1]);
+  for (let i = 0; i < n * 4; i += 4) {
+    minX = Math.min(minX, boxes[i]); minY = Math.min(minY, boxes[i + 1]);
+    maxX = Math.max(maxX, boxes[i + 2]); maxY = Math.max(maxY, boxes[i + 3]);
   }
-  const eps = Math.max(maxX - minX, maxY - minY, Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY)) * 1e-9;
-  const order = Array.from({ length: n }, (_, i) => i);
-  const lo = (e: number): number => Math.min(ends[e * 4], ends[e * 4 + 2]);
-  order.sort((a, b) => lo(a) - lo(b));
-  for (let a = 0; a < n; a++) {
-    const e = order[a];
-    const stop = Math.max(ends[e * 4], ends[e * 4 + 2]) + eps;
-    for (let b = a + 1; b < n; b++) {
-      const f = order[b];
-      if (lo(f) > stop) break;
-      if (touches(s, e, f, eps)) return true;
-    }
-  }
-  return false;
+  const eps = contactToleranceFor(minX, minY, maxX, maxY);
+  let found = false;
+  forEachNearPair(boxes, n, eps, (e, f) => (found = touches(s, e, f, eps)));
+  return found;
 }
 
 function touches(s: Segments, e: number, f: number, eps: number): boolean {

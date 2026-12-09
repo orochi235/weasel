@@ -11,8 +11,6 @@ import { anchorParamsBetween } from './anchorParams';
 import type { Polyline } from './polyline';
 import { lerp } from '../scalar';
 
-const EPS = 1e-9;
-
 interface Sample {
   x: number; y: number;
   a: number; b: number; t: number;
@@ -35,7 +33,7 @@ function sampleAt(
   while (i < n - 1 && (vertexFollows ? cum[i] <= dist : cum[i] < dist)) i++;
   const segStart = cum[i - 1];
   const segLen = cum[i] - segStart;
-  const f = segLen > EPS ? (dist - segStart) / segLen : 0;
+  const f = segLen > 0 ? (dist - segStart) / segLen : 0;
 
   const px = pl.points[(i - 1) * 2], py = pl.points[(i - 1) * 2 + 1];
   const qx = pl.points[i * 2], qy = pl.points[i * 2 + 1];
@@ -55,13 +53,14 @@ function vertexSample(
   return { x: pl.points[i * 2], y: pl.points[i * 2 + 1], a: A[i], b: B[i], t: T[i], w: W ? W[i] : 0, o: O ? O[i] : 0 };
 }
 
-/** Float32 rounding at a coordinate's magnitude, with headroom: what points stored as
- *  `Float32Array` and lengths summed in doubles can disagree by. */
+/** Float32 rounding relative to a length, with headroom: what an inset measured in
+ *  `Float32Array` lengths and the same length summed in doubles can disagree by. */
 const ROUNDING = 4 * 2 ** -23;
 
-function nearVertex(pl: Polyline, s: Sample, i: number): boolean {
+/** Whether sample `s` lies within rounding of point `i`, for a run `total` long. */
+function nearVertex(pl: Polyline, s: Sample, i: number, total: number): boolean {
   const x = pl.points[i * 2], y = pl.points[i * 2 + 1];
-  return Math.hypot(s.x - x, s.y - y) <= ROUNDING * Math.max(1, Math.abs(x), Math.abs(y));
+  return Math.hypot(s.x - x, s.y - y) <= ROUNDING * total;
 }
 
 /**
@@ -100,7 +99,7 @@ export function trimPolyline(
   const total = cum[n - 1];
   const cutA = from;
   const cutB = total - to;
-  if (cutB - cutA <= EPS) return null;
+  if (cutB - cutA <= ROUNDING * total) return null;
 
   // An end not cut keeps every point to it, a last chord too short to sample along included.
   const head = from > 0 ? sampleAt(pl, cum, A, B, T, W, O, cutA, true) : { ...vertexSample(pl, A, B, T, W, O, 0), next: 0 };
@@ -108,9 +107,9 @@ export function trimPolyline(
   // A cut within float rounding of a kept vertex is that vertex: the sliver
   // between them has a direction made of noise, which skews a cap or a head.
   const interior = tail.next - head.next;
-  const headOnVertex = from <= 0 || (interior > 0 && nearVertex(pl, head, head.next));
+  const headOnVertex = from <= 0 || (interior > 0 && nearVertex(pl, head, head.next, total));
   const tailOnVertex = to <= 0
-    || (interior > 0 && nearVertex(pl, tail, tail.next - 1) && interior + (headOnVertex ? 0 : 1) >= 2);
+    || (interior > 0 && nearVertex(pl, tail, tail.next - 1, total) && interior + (headOnVertex ? 0 : 1) >= 2);
 
   const points: number[] = [];
   const aOut: number[] = [];
