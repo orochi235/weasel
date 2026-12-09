@@ -4,9 +4,9 @@
  */
 import { withBarLabel } from '../Bar/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../ActionButton/controlForm';
-import { sourceResetPlan, type PrefAliasTargets, type SelectionSource } from '@weasel-js/prefs';
+import { AUTO, sourceResetPlan, type PrefAliasTargets, type ResetWrite, type SelectionSource } from '@weasel-js/prefs';
 import { sourceLeafContext } from '../PrefsSource/leafContext';
-import { getOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import { rendererOf } from '../PrefsSource/rendererOf';
 import { aliasDisabledAt } from '../Prefs/aliasDisabledAt';
 import type { LiveControl } from '../Prefs/commitPolicy';
@@ -14,7 +14,7 @@ import type { EntryAt } from '../Prefs/entry';
 import type { PrefFieldChoice } from '../Prefs/schema';
 import { renderCells, type LeafCell, type RenderedCell } from './cells';
 import { MIXED, panelLeafKey, sharedValue, type PanelLeaf, type PanelPaintAbove, type PanelRecord, type PanelRow } from './model';
-import { leafAcross } from './nodeBounds';
+import { boundAt, leafAcross, recordAfter } from './nodeBounds';
 import type { PanelInherit, LeafContext, LeafRenderer } from './renderContext';
 import { INHERIT } from '@weasel-js/paint';
 import { renderBuiltin } from './renderLeaf';
@@ -132,5 +132,16 @@ export function rowCells(row: PanelRow, scope: PanelCellScope, surface: ControlF
  *  disabled by its own key resets nothing, though another leaf at its path is enabled. */
 export function panelResets(leaves: readonly PanelLeaf[], scope: PanelCellScope): string[] {
   const live = leaves.filter((l) => !scope.disabled.has(panelLeafKey(l)));
-  return sourceResetPlan(scope.source, [...new Set(live.map((l) => l.path))]).map((w) => w.path);
+  return sourceResetPlan(scope.source, [...new Set(live.map((l) => l.path))])
+    .filter((w) => !resetHeld(w, scope.records)).map((w) => w.path);
+}
+
+/** Whether every record already holds what `write` stores in it: its value held to that record's bounds (`boundAt`),
+ *  so a reset its bounds keep from reaching the default is not offered again. */
+function resetHeld({ path, leaf, value }: ResetWrite, records: readonly PanelRecord[]): boolean {
+  if (value === AUTO) return false;
+  return records.every((record) => {
+    const held = record.valueAt(path);
+    return deepEqual(boundAt(leaf, recordAfter(record, path, value), value, held), held);
+  });
 }
