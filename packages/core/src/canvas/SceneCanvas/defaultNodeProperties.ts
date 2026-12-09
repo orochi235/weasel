@@ -53,6 +53,24 @@ const strokeDashEncoding: PrefEnumEncoding = {
         : stroke?.dash,
 };
 
+/** A width written to a dashed or dotted stroke carries its dash along, so the style holds: the dash is stored as
+ *  lengths, made from the width the style was chosen at. A dash written in the same edit, or a custom one, stays. */
+function settleStrokeDash<N extends { pose: unknown; data: unknown }>(next: N, prev: N): N {
+  const strokeOf = (data: unknown): Record<string, unknown> | undefined => {
+    const stroke = typeof data === 'object' && data !== null ? (data as { stroke?: unknown }).stroke : undefined;
+    return typeof stroke === 'object' && stroke !== null ? stroke as Record<string, unknown> : undefined;
+  };
+  const was = strokeOf(prev.data);
+  const now = strokeOf(next.data);
+  if (!was || !now || now.dash !== was.dash) return next;
+  const from = strokeWidthOf(was);
+  const to = strokeWidthOf(now);
+  if (from === to || (typeof from === 'object' && typeof to === 'object' && from.px === to.px)) return next;
+  const style = strokeDashStyleOf(Array.isArray(was.dash) ? (was.dash as number[]) : undefined, from);
+  if (style !== 'dashed' && style !== 'dotted') return next;
+  return { ...next, data: { ...(next.data as object), stroke: { ...now, dash: dashForStrokeStyle(style, to) } } };
+}
+
 /** `Stroke.markerStart` / `markerMid` / `markerEnd` — a `MarkerRef` — read and
  *  written as a bare key, with the empty string standing for no marker. */
 const markerEncoding: PrefEnumEncoding = {
@@ -181,7 +199,7 @@ const STROKE_LEAF: PrefLeaf = {
     // Its own row: three bars already fill the one above, and the
     // dash pattern is a property of the line rather than of how the
     // ribbon meets the geometry.
-    dash: { kind: 'enum', name: 'Style', description: 'Solid, dashed or dotted. Dash lengths are multiples of the stroke width, so a style holds as the width changes.', default: 'solid', control: 'toggle', block: true, encoding: strokeDashEncoding, options: [{ value: 'solid', label: 'Solid', icon: icon('dashSolid') }, { value: 'dashed', label: 'Dashed', icon: icon('dashDashed') }, { value: 'dotted', label: 'Dotted', icon: icon('dashDotted') }, { value: 'custom', label: 'Custom', icon: icon('dashCustom'), disabled: true }] },
+    dash: { kind: 'enum', name: 'Style', description: 'Solid, dashed or dotted. Dash lengths are multiples of the stroke width, and a width set here rescales them, so a style holds as the width changes.', default: 'solid', control: 'toggle', block: true, encoding: strokeDashEncoding, options: [{ value: 'solid', label: 'Solid', icon: icon('dashSolid') }, { value: 'dashed', label: 'Dashed', icon: icon('dashDashed') }, { value: 'dotted', label: 'Dotted', icon: icon('dashDotted') }, { value: 'custom', label: 'Custom', icon: icon('dashCustom'), disabled: true }] },
     nib: { kind: 'boolean', name: 'Nib', description: 'A broad pen: the stroke is its full width moving across the nib, and thinner moving along it.', default: false, control: 'switch', block: true, encoding: nibEncoding },
     'nib.angle': { kind: 'number', name: 'Angle', description: 'The nib\'s edge, counterclockwise from level.', default: DEFAULT_NIB.angle, step: 1, unit: rotationDegreesUnit, block: true, showIf: { path: 'data.stroke.nib' }, pair: { with: 'data.stroke.nib.ratio', label: 'Nib' } },
     'nib.ratio': { kind: 'number', name: 'Thinnest', description: 'The width moving along the nib, as a fraction of the width moving across it.', default: DEFAULT_NIB.ratio, min: 0, max: 1, step: 0.05, control: 'slider', block: true, showIf: { path: 'data.stroke.nib' } },
@@ -275,7 +293,7 @@ function shapeEntry(name: string): NodePropertiesEntry {
   return {
     name,
     schema: shapeSchema({ boolean: name === 'boolean', ...(generators ? { generators } : {}) }),
-    ...(generators ? { settle: settleShapeGenerator } : {}),
+    settle: generators ? (next, prev) => settleStrokeDash(settleShapeGenerator(next, prev), prev) : settleStrokeDash,
   };
 }
 

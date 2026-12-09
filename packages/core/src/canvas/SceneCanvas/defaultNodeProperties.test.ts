@@ -131,6 +131,17 @@ describe('the stroke leaf\'s dash style', () => {
     expect(dashLeaf().encoding!.read(undefined, undefined)).toBeUndefined();
   });
 
+  it('rescales a dashed stroke\'s dash when its width is written, so it stays dashed', () => {
+    const settle = defaultNodeProperties.find((e) => e.name === 'rect')!.settle!;
+    const node = (stroke: object) => ({ pose: {}, data: { stroke } });
+    const dashed = [3, 2];
+    const settled = settle(node({ width: 4, dash: dashed }), node({ width: 1, dash: dashed })) as { data: { stroke: { dash: unknown } } };
+    expect(settled.data.stroke.dash).toEqual([12, 8]);
+    const imported = [9, 1];
+    const custom = settle(node({ width: 4, dash: imported }), node({ width: 1, dash: imported })) as { data: { stroke: { dash: unknown } } };
+    expect(custom.data.stroke.dash).toEqual([9, 1]);
+  });
+
   it('leaves an imported array alone when custom is chosen', () => {
     expect(dashLeaf().encoding!.write('custom', { width: 4, dash: [9, 1, 2, 1] })).toEqual([9, 1, 2, 1]);
   });
