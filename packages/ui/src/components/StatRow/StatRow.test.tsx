@@ -43,6 +43,12 @@ describe('StatRow', () => {
     expect(screen.getByText('found').tabIndex).toBe(-1);
   });
 
+  it('offers a tip of 0, which React draws, and none for one it draws as nothing', () => {
+    draw([{ label: 'retries', value: 4, tip: 0 }, { label: 'none', value: 1, tip: false }]);
+    expect(screen.getByText('retries').tabIndex).toBe(0);
+    expect(screen.getByText('none').tabIndex).toBe(-1);
+  });
+
   it('carries an accent as --stat-accent on its figure, and reserves the bar only where a figure has one', () => {
     const { container } = draw();
     const items = [...container.querySelectorAll<HTMLElement>('dl > div')];

@@ -11,6 +11,7 @@ import { ButtonTooltip, type TooltipFields } from '../Tooltip/buttonTooltip';
 import type { DisableableProps } from '../Disabled';
 import { type AppearanceProps, useAppearance } from '../appearance';
 import { useControlSize } from '../ControlSize';
+import { shows } from '../Field/fieldSemantics';
 import type { DataAttributes } from '../../nativeProps';
 
 export type { ButtonSize } from '@weasel-js/ui-logic';
@@ -153,9 +154,6 @@ export const Button = forwardRef(function Button(
   );
 });
 
-/** Children React renders as nothing, so a button holding them has no label part. */
-const rendersNothing = (n: ReactNode) => n == null || typeof n === 'boolean' || n === '';
-
 /** What a {@link Button} with `props` shows, as the shared measure reads it: its children are the label, or the
  *  icon when `iconOnly`, and a label that is not text is measured by `labelText`, by default its text content.
  *  Children that render nothing (`null`, a boolean, `''`) are no label. */
@@ -166,7 +164,7 @@ export function buttonFaceOf(
   const { children, size = 'md', iconOnly, loading, leadingIcon, trailingIcon } = props;
   return iconOnly
     ? { size, iconOnly: true, icon: children, loading }
-    : { size, label: rendersNothing(children) ? undefined : labelText(children), leadingIcon, trailingIcon, loading };
+    : { size, label: shows(children) ? labelText(children) : undefined, leadingIcon, trailingIcon, loading };
 }
 
 /** A {@link Button} as {@link domButton} reads it: its props, and how to read its label's text. */

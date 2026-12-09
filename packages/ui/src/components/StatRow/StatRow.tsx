@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { repeatKeys } from '../../repeatKeys';
+import { shows } from '../Field/fieldSemantics';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 import s from './StatRow.module.css';
 
@@ -41,7 +42,7 @@ function StatItem({ stat }: { stat: Stat }): ReactElement {
   return (
     <div ref={ref} className={stat.tone ? `${s.stat} ${TONE[stat.tone]}` : s.stat} data-tone={stat.tone}>
       <dt className={s.label}>
-        {stat.tip ? (
+        {shows(stat.tip) ? (
           <TooltipTrigger>
             <Focusable><span className={s.tipped} tabIndex={0}>{stat.label}</span></Focusable>
             <Tooltip placement="top">{stat.tip}</Tooltip>
