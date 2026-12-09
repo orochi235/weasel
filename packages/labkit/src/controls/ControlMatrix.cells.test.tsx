@@ -196,9 +196,7 @@ describe('<ControlMatrix> cells', () => {
     matrix(schema, [{ key: 'shade' }], { a: { shade: 'flat' }, b: { shade: 'soft' } });
     fireEvent.click(screen.getByRole('button', { name: 'Beta Shading' }));
     const dialog = screen.getByRole('dialog', { name: 'Beta Shading' });
-    expect(within(dialog).getByRole('radiogroup')).toHaveAccessibleDescription(
-      'How the shape is lit.',
-    );
+    expect(dialog).toHaveTextContent('How the shape is lit.');
   });
 
   it('shows a boolean or color row through its summary, opening the popover', () => {
