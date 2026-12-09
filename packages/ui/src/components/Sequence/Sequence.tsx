@@ -70,26 +70,29 @@ export function Sequence<A, B = undefined>(props: SequenceProps<A, B>): ReactEle
     const colKeys = stepKeysFor(cols.steps, across);
     return (
       <div className={[s.sequence, className].filter(Boolean).join(' ')}>
-        <table className={s.grid} aria-label={label}>
-          <thead>
-            <tr>
-              <td />
-              {cols.steps.map((col, j) => (
-                <th key={colKeys[j]} scope="col" className={s.caption}>{across.label(col)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.steps.map((row, i) => (
-              <tr key={rowKeys[i]}>
-                <th scope="row" className={s.caption}>{sweep.label(row)}</th>
+        {/* Scrolls a grid wider than its container, focusable so a keyboard can scroll cells that hold nothing focusable. */}
+        <div className={s.gridScroll} tabIndex={0}>
+          <table className={s.grid} aria-label={label}>
+            <thead>
+              <tr>
+                <td />
                 {cols.steps.map((col, j) => (
-                  <td key={colKeys[j]} className={s.gridCell}>{children(row, col)}</td>
+                  <th key={colKeys[j]} scope="col" className={s.caption}>{across.label(col)}</th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.steps.map((row, i) => (
+                <tr key={rowKeys[i]}>
+                  <th scope="row" className={s.caption}>{sweep.label(row)}</th>
+                  {cols.steps.map((col, j) => (
+                    <td key={colKeys[j]} className={s.gridCell}>{children(row, col)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {(rows.capped || cols.capped) && <Capped shown={`${rows.steps.length} × ${cols.steps.length}`} />}
       </div>
     );
