@@ -93,9 +93,10 @@ function endCtxFor(run: GestureRun, event: InputEvent, gestureId: string): Invoc
 function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
   if (!run.inFlight.handles.has(gestureId)) return false;
   const endCtx = endCtxFor(run, event, gestureId);
-  const handle = run.inFlight.take(gestureId)!;
+  // Ahead of `take`, whose unsubscribe may open a fresh drag in this slot with facts of its own.
   run.facts.drop(gestureId);
   run.opened.delete(gestureId);
+  const handle = run.inFlight.take(gestureId)!;
   runOnEnd(gestureId, handle, endCtx, reason);
   return true;
 }
@@ -141,10 +142,14 @@ function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, excep
 /** End every gesture in flight, with a context that carries no event. */
 export function endAllGestures(run: GestureRun, reason: Reason, keep?: (gestureId: string) => boolean): void {
   const stubCtx = uiInvocationCtx({});
+  // Only the ending gestures' facts, and before `takeAll` runs their unsubscribes, which may open fresh ones.
+  for (const gestureId of run.inFlight.handles.keys()) {
+    if (keep?.(gestureId)) continue;
+    run.facts.drop(gestureId);
+    run.opened.delete(gestureId);
+  }
   const ending = run.inFlight.takeAll(keep);
   run.endings++;
-  run.facts.clear();
-  run.opened.clear();
   for (const [gestureId, handle] of ending) runOnEnd(gestureId, handle, stubCtx, reason);
 }
 
