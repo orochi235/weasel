@@ -140,3 +140,11 @@ describe('the contact tolerance', () => {
     }
   });
 });
+
+describe('the even-odd work limit', () => {
+  it('counts the cuts where outlines touch, not only where they cross', () => {
+    // 1024 edges and no crossing, but each long side is cut at hundreds of others' corners.
+    const overlapping = contours(...Array.from({ length: 256 }, (_, i) => [i, 0, i + 256, 0, i + 256, 10, i, 10]));
+    expect(resolveEvenOdd(overlapping)).toBeNull();
+  });
+});
