@@ -8,4 +8,10 @@ describe('editorMenuBar', () => {
     expect(Object.getPrototypeOf(bar.children)).toBe(Object.prototype);
     expect(Object.keys(bar.children)).toEqual(['__proto__']);
   });
+
+  it('refuses a title keyed by an array index, which would draw ahead of the titles before it', () => {
+    const titles = [{ key: 'file', title: 'File' }, { key: '2026', title: '2026' }];
+    expect(() => editorMenuBar({ file: {}, 2026: {} }, titles)).toThrow(/"2026"/);
+    expect(() => editorMenuBar({}, [{ key: '2026a', title: 'Year' }, { key: '-1', title: 'Minus' }])).not.toThrow();
+  });
 });
