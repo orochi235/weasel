@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, screen } from '@testing-library/react';
 import { Badge } from './Badge';
 
 describe('Badge as="span"', () => {
@@ -108,5 +108,19 @@ describe('Badge padding', () => {
       expect(rules.length).toBeGreaterThan(0);
       for (const rule of rules) expect(rule).toMatch(new RegExp(`^calc\\(var\\(--badge-pad-${side}, .*\\) \\+ var\\(--badge-inset-${side}, 0px\\)\\)$`));
     }
+  });
+});
+
+describe('Badge with a tooltip and no aria-label', () => {
+  it('is an image named by the text of its label', () => {
+    render(<Badge tooltip="t"><strong>Draft</strong></Badge>);
+    expect(screen.getByRole('img', { name: 'Draft' })).toBeDefined();
+  });
+
+  it('warns that an icon-only label leaves it unnamed', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<Badge tooltip="t"><svg aria-hidden="true" /></Badge>);
+    expect(warn.mock.calls.some(([message]) => String(message).includes('aria-label'))).toBe(true);
+    warn.mockRestore();
   });
 });

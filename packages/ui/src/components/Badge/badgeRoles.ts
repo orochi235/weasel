@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { isDev } from '@weasel-js/react';
+import { nodeText } from '../../nodeText';
 
 /** Which element a badge's root is, whether its label splits off to take the action, and its accessible name. */
 export interface BadgeRoles {
@@ -32,7 +34,17 @@ export function badgeRoles(props: RoleInputs): BadgeRoles {
   const element = chooseElement(props);
   const tooltipOnPlainBadge = tooltip != null && element === 'span';
   const split = onRemove != null && (element !== 'span' || tooltip != null);
-  const ariaLabel = props['aria-label']
-    ?? (tooltipOnPlainBadge && (typeof children === 'string' || typeof children === 'number') ? String(children) : undefined);
+  const ariaLabel = props['aria-label'] ?? ((tooltipOnPlainBadge && nodeText(children).trim()) || undefined);
   return { element, tooltipOnPlainBadge, split, ariaLabel };
+}
+
+let warnedUnnamed = false;
+
+/** Warns once, in development, of a tooltip badge drawn as an image with no name: one whose label has no text. */
+export function useUnnamedImageWarning(unnamed: boolean): void {
+  useEffect(() => {
+    if (!unnamed || warnedUnnamed || !isDev()) return;
+    warnedUnnamed = true;
+    console.warn('weasel: a Badge with a tooltip and no text in its label is a focusable image with no name. Give it `aria-label`.');
+  }, [unnamed]);
 }

@@ -16,7 +16,7 @@ import type { BadgeShape, BadgeVariant, BadgeSize } from './types';
 import { useSvgBox } from './useSvgBox';
 import { BadgeRemove, BadgeTarget } from './BadgeLabel';
 import { BadgeRoot } from './BadgeRoot';
-import { badgeRoles } from './badgeRoles';
+import { badgeRoles, useUnnamedImageWarning } from './badgeRoles';
 import { registryEntry } from './registryEntry';
 import { type AppearanceProps, useAppearance } from '../appearance';
 import type { EdgeCap } from './bases/edgeProfiles';
@@ -65,7 +65,7 @@ export interface BadgeOwnProps extends AppearanceProps {
    * Tooltip content. Wraps the badge in a kit tooltip trigger. A tooltip
    * trigger must be focusable and carry a role that announces its
    * description, so a badge that is neither a button nor a link joins the tab
-   * order as `role="img"`, named by `aria-label` or else by string content.
+   * order as `role="img"`, named by `aria-label` or else by its label's text.
    * On a badge with `onRemove`, the label is the trigger rather than the root.
    */
   tooltip?: ReactNode;
@@ -153,6 +153,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     ...domProps
   } = usePowerlineProps(props);
   const { element, tooltipOnPlainBadge, split, ariaLabel } = badgeRoles(props);
+  const named = ariaLabel ?? labelProps?.['aria-label'] ?? labelProps?.['aria-labelledby'] ?? domProps['aria-labelledby'];
+  useUnnamedImageWarning(tooltipOnPlainBadge && named === undefined && (split || domProps.role === undefined));
   const [focused, setFocused] = useState(false);
   const known = registryEntry(SHAPES, shape);
   const shapeModule = known ?? SHAPES.pill;
