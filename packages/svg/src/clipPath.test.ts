@@ -1,3 +1,4 @@
+import { boundsOfPath } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
@@ -152,5 +153,35 @@ describe('a <clipPath> shape that does not render', () => {
     const { clip, warnings } = clipOf('<clipPath id="k"><rect width="3" height="4"/><circle display="none" r="9"/></clipPath>');
     expect(warnings).toEqual([]);
     expect(clip).toEqual({ kind: 'rect', x: 0, y: 0, width: 3, height: 4 });
+  });
+});
+
+describe('a clip-path inside a <clipPath>', () => {
+  const SMALL = '<clipPath id="small"><rect x="5" y="5" width="10" height="10"/></clipPath>';
+  const boundsOf = (def: string) => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${SMALL}${def}<g clip-path="url(#k)">${INNER}</g></svg>`);
+    expect(out.warnings).toEqual([]);
+    return boundsOfPath((out.nodes[0] as SvgGroupNode).clip!);
+  };
+
+  it.each([
+    ['on its shape', '<clipPath id="k"><rect width="100" height="100" clip-path="url(#small)"/></clipPath>'],
+    ['on the <clipPath>', '<clipPath id="k" clip-path="url(#small)"><rect width="100" height="100"/></clipPath>'],
+  ])('cuts the outline to the clip it names: %s', (_name, def) => {
+    expect(boundsOf(def)).toMatchObject({ x: 5, y: 5, width: 10, height: 10 });
+  });
+
+  it("reads the shape's clip in the shape's own user space", () => {
+    const def = '<clipPath id="k"><rect width="100" height="100" transform="translate(20 0)" clip-path="url(#small)"/></clipPath>';
+    expect(boundsOf(def)).toMatchObject({ x: 25, y: 5, width: 10, height: 10 });
+  });
+
+  it('has no clip area where the clips name each other', () => {
+    const out = parseSvg('<svg xmlns="http://www.w3.org/2000/svg">'
+      + '<clipPath id="a" clip-path="url(#b)"><rect width="9" height="9"/></clipPath>'
+      + '<clipPath id="b" clip-path="url(#a)"><rect width="9" height="9"/></clipPath>'
+      + `<g clip-path="url(#a)">${INNER}</g></svg>`);
+    const clip = (out.nodes[0] as SvgGroupNode).clip!;
+    expect(boundsOfPath(clip).width * boundsOfPath(clip).height).toBe(0);
   });
 });
