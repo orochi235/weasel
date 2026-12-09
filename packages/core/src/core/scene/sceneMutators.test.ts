@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { POSE, makeScene } from './testing/makeScene';
-import { sceneMutators } from './sceneMutators';
+import { documentReads, sceneMutators } from './sceneMutators';
+import { scenePoseAdapter } from './scenePoseAdapter';
+import { SceneMembershipError } from './staleReplay';
 import type { NodeId } from './types';
 
 describe('sceneMutators.setChildOrder', () => {
@@ -37,5 +39,15 @@ describe('sceneMutators.setLayoutPose', () => {
     sceneMutators(s).setLayoutPose(id, to);
     expect(s.get(id)?.pose).toEqual(to);
     expect(origins).toEqual(['layout']);
+  });
+});
+
+describe('documentReads.getPose', () => {
+  it('names the missing node when asked for one the scene no longer holds, as scenePoseAdapter does', () => {
+    const s = makeScene();
+    const id = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'm' } });
+    s.remove(id);
+    expect(() => documentReads(s).getPose(id)).toThrow(SceneMembershipError);
+    expect(() => scenePoseAdapter(s as never).getPose(id)).toThrow(SceneMembershipError);
   });
 });
