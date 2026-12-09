@@ -76,4 +76,17 @@ export const Basic = story({ render: () => null });
 `;
     expect(names(code)).toEqual(['Basic']);
   });
+
+  it('leaves out what an async function or a generator returns, which is a promise or an iterator', () => {
+    const code = `
+const later = async () => story({ render: () => null });
+async function fetched() { return story({ render: () => null }); }
+function* steps() { return story({ render: () => null }); }
+export const Later = later();
+export const Fetched = fetched();
+export const Steps = steps();
+export const Basic = story({ render: () => null });
+`;
+    expect(names(code)).toEqual(['Basic']);
+  });
 });

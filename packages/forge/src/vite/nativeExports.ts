@@ -145,8 +145,9 @@ function objectCallSources(node: t.CallExpression, scope: Scope): readonly t.Nod
   return name !== undefined && PASS_THROUGH.has(name) ? node.arguments.slice(0, 1) : null;
 }
 
-/** Whether calling `fn` may hand back a story. */
+/** Whether calling `fn` may hand back a story: an async function hands back a promise, and a generator an iterator. */
 export function mayReturnStory(fn: Fn, outer: Scope, depth = 0): boolean {
+  if (fn.async || fn.generator) return false;
   const scope = scopeInside(fn, outer);
   return fn.body.type === 'BlockStatement' ? returnsStory(fn.body.body, scope, depth + 1) : mayBeStory(fn.body, scope, depth + 1);
 }
