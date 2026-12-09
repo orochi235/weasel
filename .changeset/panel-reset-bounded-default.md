@@ -1,9 +1,9 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': minor
 '@weasel-js/ui-canvas': patch
 ---
 
-A property panel stops offering a reset once a number already sits at its default as its record's bounds hold it, such as a default of 100 under a `maxAt` of 40.
+A property panel stops offering a reset once a number sits at its default as the record's bounds clamp it.
 
 `recordAfter`, exported beside `boundAt`, reads a record as it will stand once a value is written at a path.
 
