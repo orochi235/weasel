@@ -37,7 +37,7 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
   if (!(tol > 0 && Number.isFinite(tol))) throw new RangeError(`tolerance must be a positive number, not ${tol}`);
   const contours = pathToCubicContours(path).filter((c) => c.segs.length > 0);
   const snap = tol * 1e-3;
-  const all = weld(contours.flatMap((c) => closeContour(c.segs, snap)), snap);
+  const all = weld(contours.flatMap((c) => closeContour(c.segs, snap)), snap).map((s) => straightened(s, snap));
   // A positively wound region fills to the right of travel (`growRegion`).
   const fillLeft = closedSignedArea(path) < 0;
   // A segment another contour already runs along carries no edge of its own; its twin decides that.
@@ -151,6 +151,21 @@ function weld(segs: readonly CubicSegment[], snap: number): CubicSegment[] {
     out.push(a[0] === s.c[0] && a[1] === s.c[1] && b[0] === s.c[6] && b[1] === s.c[7] ? s : moveEnds(s, a, b));
   }
   return out;
+}
+
+/** `seg` as a straight edge when it is a curve whose handles both lie within `snap` of its chord and between its
+ *  ends, so it dedupes, cuts, and overlaps as the line it draws. */
+function straightened(seg: CubicSegment, snap: number): CubicSegment {
+  if (seg.line) return seg;
+  const c = seg.c;
+  const dx = c[6] - c[0], dy = c[7] - c[1];
+  const len = Math.hypot(dx, dy);
+  if (!(len > 0)) return seg;
+  const onChord = (x: number, y: number) => {
+    const along = ((x - c[0]) * dx + (y - c[1]) * dy) / len;
+    return along >= 0 && along <= len && Math.abs((x - c[0]) * dy - (y - c[1]) * dx) / len <= snap;
+  };
+  return onChord(c[2], c[3]) && onChord(c[4], c[5]) ? lineSegment(c[0], c[1], c[6], c[7]) : seg;
 }
 
 /** One point for a crossing: the midpoint of the two curves' estimates, or

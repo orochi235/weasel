@@ -192,3 +192,10 @@ describe('mergeRegion on a curve that crosses itself', () => {
     expectSameRegion(src, m, 0.7);
   });
 });
+
+describe('mergeRegion on one edge written two ways', () => {
+  it('keeps an edge drawn once as a line and once as a straight cubic once', () => {
+    const m = mergeRegion(pathFromD('M0 0 H10 V10 H0 Z M0 0 C1 0 2 0 10 0 V10 H0 Z'));
+    expect(pathToD(m)).toBe('M0 0L10 0L10 10L0 10Z');
+  });
+});
