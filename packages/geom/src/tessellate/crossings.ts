@@ -80,7 +80,7 @@ function resolve(
 ): { contours: FlattenedContours; complete: boolean } | null {
   const edges = edgesOf(flat);
   const eps = contactTolerance(edges);
-  if (!cutAtCrossings(edges, maxCrossings)) return null;
+  if (!cutAtCrossings(edges, eps, maxCrossings)) return null;
   cutAtContacts(edges, eps);
   weld(edges, eps);
   const pieces = boundaryPieces(edges, filled, eps);
@@ -117,14 +117,14 @@ function edgesOf(flat: FlattenedContours): Edge[] {
   return edges;
 }
 
-/** Record every interior crossing on both edges it cuts, each cut with the
+/** Record every crossing farther than `eps` from the ends on both edges it cuts, each cut with the
  *  same coordinates and its own edge's anchors. `false`, having stopped, when
  *  there are more than `max`. */
-function cutAtCrossings(edges: Edge[], max: number): boolean {
+function cutAtCrossings(edges: Edge[], eps: number, max: number): boolean {
   const ends = new Float64Array(edges.length * 4);
   edges.forEach(({ from, to }, i) => ends.set([from.x, from.y, to.x, to.y], i * 4));
   let count = 0;
-  forEachCrossing(ends, edges.length, (ei, fi, s, u) => {
+  forEachCrossing(ends, edges.length, eps, (ei, fi, s, u) => {
     if (++count > max) return true;
     const e = edges[ei], f = edges[fi];
     const x = lerp(e.from.x, e.to.x, s), y = lerp(e.from.y, e.to.y, s);
@@ -184,7 +184,7 @@ function weld(edges: Edge[], eps: number): void {
     const p = nodes[i];
     for (let j = i + 1; j < nodes.length && nodes[j].x - p.x <= eps; j++) {
       const q = nodes[j];
-      if (q !== p && Math.abs(q.y - p.y) <= eps && (q.x !== p.x || q.y !== p.y)) {
+      if (q !== p && Math.hypot(q.x - p.x, q.y - p.y) <= eps && (q.x !== p.x || q.y !== p.y)) {
         q.x = p.x;
         q.y = p.y;
       }
@@ -200,7 +200,7 @@ function cutAt(e: Edge, p: Node, eps: number): void {
   const s = ((p.x - e.from.x) * dx + (p.y - e.from.y) * dy) / len2;
   if (!(s > 0 && s < 1)) return;
   if (Math.hypot(e.from.x + dx * s - p.x, e.from.y + dy * s - p.y) > eps) return;
-  const at = (q: Node): boolean => Math.abs(q.x - p.x) <= eps && Math.abs(q.y - p.y) <= eps;
+  const at = (q: Node): boolean => Math.hypot(q.x - p.x, q.y - p.y) <= eps;
   if (at(e.from) || at(e.to) || e.cuts.some((c) => at(c.node))) return;
   e.cuts.push({ s, node: { x: p.x, y: p.y, ...anchorsAlong(e, s) } });
 }
