@@ -25,13 +25,13 @@ describe('isDeclarationHonored', () => {
     ['opacity', '50%'], ['fill-opacity', '25%'], ['font-size', '150%'], ['fill', 'context-stroke'],
     ['display', 'none'], ['visibility', 'hidden'],
     ['fill', 'initial'], ['fill', 'unset'], ['opacity', 'initial'], ['opacity', 'unset'],
-    ['vector-effect', 'inherit'], ['clip-path', 'inherit'], ['dominant-baseline', 'central'],
+    ['vector-effect', 'inherit'], ['clip-path', 'inherit'], ['stop-color', 'currentColor'], ['dominant-baseline', 'central'],
   ])('honors %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(true);
   });
 
   it.each([
-    ['fill', 'bogus'], ['color', 'url(#g)'], ['stop-color', 'currentColor'],
+    ['fill', 'bogus'], ['color', 'url(#g)'], ['stop-color', 'bogus'],
     ['stroke-linejoin', 'arcs'], ['stroke-linecap', 'triangle'], ['fill-rule', 'odd'],
     ['stroke-width', '2vw'], ['stroke-width', 'thick'], ['stroke-dasharray', '4 -2'], ['stroke-miterlimit', '0.5'],
     ['opacity', '0.5x'], ['font-style', 'oblique'], ['stroke-linejoin', 'miter-clip'], ['letter-spacing', '0.1vw'], ['font-size', '1vw'], ['font-weight', 'heavy'], ['stroke-width', '-2'], ['font-size', '-1em'],
@@ -140,7 +140,7 @@ describe('PROPERTIES is the parser\'s one pathway', () => {
     'text-transform': text('uppercase', 'full-width'),
     'font-variant': text('small-caps', 'all-small-caps'),
     'baseline-shift': text('super', '3vw'),
-    'stop-color': { honored: 'blue', rejected: 'currentColor', on: STOP },
+    'stop-color': { honored: 'blue', rejected: 'bogus', on: STOP },
     'stop-opacity': { honored: '0.5', rejected: 'half', on: STOP },
   };
   const parse = (css: string, body: string) => parseSvg(
