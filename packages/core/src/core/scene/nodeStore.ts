@@ -102,16 +102,13 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
   /** Walks `id`'s whole subtree: under a composing pose strategy a container's
    *  move carries every descendant, and whatever derives from one. */
   function invalidateDependents(id: NodeId): void {
-    invalidateChildDerivedFrom(state.nodes.get(id)?.parent ?? null);
+    if (childDerived.size === 0 && dependents.isEmpty()) return;
+    const walk = dropWalk();
+    walk.climb(state.nodes.get(id)?.parent ?? null);
     if (dependents.isEmpty()) return;
     const subtree: NodeId[] = [id];
     descendants(id, subtree);
-    for (const src of subtree) {
-      for (const dep of dependents.transitiveDependentsOf(src)) {
-        const node = state.nodes.get(dep);
-        if (node !== undefined) dropPoseKeyedMemoSlots(node);
-      }
-    }
+    for (const src of subtree) for (const dep of dependents.transitiveDependentsOf(src)) walk.drop(dep);
   }
 
   /** A `dependsOn: 'children'` container derives from nodes the reverse index
@@ -121,20 +118,34 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
    *  Callers that removed or reparented a node pass the parent explicitly —
    *  a gone node cannot say who its parent was. */
   function invalidateChildDerivedFrom(start: NodeId | null): void {
-    if (childDerived.size === 0) return;
-    let cursor = start;
-    while (cursor !== null) {
-      const node = state.nodes.get(cursor);
+    if (childDerived.size > 0) dropWalk().climb(start);
+  }
+
+  /** One invalidation: every node whose memo it drops also invalidates the `'children'` containers holding it,
+   *  each climbed once. */
+  function dropWalk() {
+    let climbed: Set<NodeId> | null = null;
+    const drop = (id: NodeId): void => {
+      const node = state.nodes.get(id);
       if (node === undefined) return;
-      if (childDerived.has(cursor)) {
-        dropPoseKeyedMemoSlots(node);
-        for (const dep of dependents.transitiveDependentsOf(cursor)) {
-          const d = state.nodes.get(dep);
-          if (d !== undefined) dropPoseKeyedMemoSlots(d);
+      dropPoseKeyedMemoSlots(node);
+      climb(node.parent);
+    };
+    const climb = (start: NodeId | null): void => {
+      if (childDerived.size === 0) return;
+      climbed ??= new Set();
+      for (let cursor = start; cursor !== null && !climbed.has(cursor);) {
+        climbed.add(cursor);
+        const node = state.nodes.get(cursor);
+        if (node === undefined) return;
+        if (childDerived.has(cursor)) {
+          dropPoseKeyedMemoSlots(node);
+          for (const dep of dependents.transitiveDependentsOf(cursor)) drop(dep);
         }
+        cursor = node.parent;
       }
-      cursor = node.parent;
-    }
+    };
+    return { drop, climb };
   }
 
   /** Track (or forget) a node whose `dependsOn` is `'children'`. Paired with
