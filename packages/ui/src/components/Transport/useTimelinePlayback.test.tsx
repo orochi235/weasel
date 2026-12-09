@@ -117,4 +117,14 @@ describe('useTimelinePlayback', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Reverse' }));
     expect(h.setTimeScale).toHaveBeenLastCalledWith(-1);
   });
+
+  it('keeps a direction chosen at a zero rate once a rate is chosen', () => {
+    const h = fakeHandle();
+    h.setTimeScale(0);
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Reverse' }));
+    expect(screen.getByRole('switch', { name: 'Reverse' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Rate' }), { key: 'ArrowRight' });
+    expect(h.timeScale()).toBeLessThan(0);
+  });
 });

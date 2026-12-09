@@ -12,6 +12,9 @@ function rewind(handle: TimelineHandle): void {
   } else if (handle.time() >= handle.duration()) handle.seek(0);
 }
 
+/** `magnitude` with `of`'s sign, a signed zero's included: a handle stopped at `-0` still plays backward. */
+const withSignOf = (magnitude: number, of: number): number => (of < 0 || Object.is(of, -0) ? -magnitude : magnitude);
+
 /** Everything the transport shows of `handle`, as one comparable value. */
 function playbackKey(handle: TimelineHandle): string {
   return [handle.time(), handle.duration(), handle.timeScale(), handle.playsBackward(), handle.loop(), handle.isPaused(), handle.isCanceled(), handle.advancing()].join('|');
@@ -67,7 +70,7 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
       raf.request();
     },
     onLoopChange: (next) => { handle.setLoop(next); },
-    onRateChange: (next) => { handle.setTimeScale(handle.timeScale() < 0 ? -next : next); },
+    onRateChange: (next) => { handle.setTimeScale(withSignOf(next, handle.timeScale())); },
     // The handle's own sign flipped, as the animator's direction turns it around too.
     onReverseChange: (next) => { if (next !== handle.playsBackward()) handle.setTimeScale(-handle.timeScale()); },
     onSeek: (t) => { handle.seek(t); },
