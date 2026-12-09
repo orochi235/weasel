@@ -48,6 +48,11 @@ function swap(hs: Handoffs, old: Placed, next: Placed): void {
   hs.place(next);
 }
 
+/** Whether run `a` plays backward: from its time scale, which keeps its sign while it is paused. */
+function backwardOf(table: Handoffs['host']['table'], a: ActiveAnimation | undefined): boolean {
+  return a ? a.timeScale * table.direction() < 0 : false;
+}
+
 /** Starts the main-thread continuation of run `id`, `a` on the table, from `local` ms into
  *  `motion` at the pace `a` held. The run ends with it, whichever way it leaves, unless
  *  `canceling()` says the run's own cancel is what ends it. */
@@ -56,8 +61,7 @@ function carryOn(
   canceling: () => boolean,
 ): AnimationHandle {
   const { ctx, table } = hs.host;
-  // From its time scale, which keeps its sign while it is paused.
-  const backward = a ? a.timeScale * table.direction() < 0 : false;
+  const backward = backwardOf(table, a);
   let child: AnimationHandle;
   try {
     child = ends.takeBack(motion, local, backward, () => {
@@ -146,7 +150,9 @@ export function launch(
   const release = (): void => {
     if (gone) return;
     const [a, at] = [entry(), local()];
-    letGo(null);
+    // Going forward the continuation commits where the run stands, which shows it; going backward
+    // the committed value stays the destination, so where the run stands is shown inline.
+    letGo(backwardOf(table, a) ? motion.at(at) : null);
     child = carryOn(hs, id, a, motion, at, ends, () => canceling);
   };
   const handoff = {

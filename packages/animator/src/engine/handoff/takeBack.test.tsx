@@ -44,6 +44,20 @@ describe('a run taken back to the main thread', () => {
     expect(animator.isActive()).toBe(false);
   });
 
+  it('playing backward, shows where it stands until the next frame', () => {
+    const { animator, step, timeline } = setup();
+    const e = element(timeline);
+    let h: ReturnType<typeof tween>;
+    act(() => { h = tween(animator, e.target, 100); });
+    step(0);
+    step(500);
+    act(() => { h.setTimeScale(-1); });
+    step(100);
+    act(() => { e.target.commit(e.target.committed()); });
+    expect(e.last().canceled).toBe(true);
+    expect(e.inlineX()).toBeCloseTo(40, 6);
+  });
+
   it('leaves the table when its onDone throws', () => {
     const { animator, step, timeline } = setup();
     const e = element(timeline);
