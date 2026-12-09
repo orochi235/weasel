@@ -7,14 +7,14 @@ import type { TransportProps } from './Transport';
  *  declines to revive one there, so resume alone would do nothing. An endless one played backward
  *  has no end to start from, and stays where it is. */
 function rewind(handle: TimelineHandle): void {
-  if (handle.timeScale() < 0) {
+  if (handle.playsBackward()) {
     if (handle.time() <= 0 && Number.isFinite(handle.duration())) handle.seek(handle.duration());
   } else if (handle.time() >= handle.duration()) handle.seek(0);
 }
 
 /** Everything the transport shows of `handle`, as one comparable value. */
 function playbackKey(handle: TimelineHandle): string {
-  return [handle.time(), handle.duration(), handle.timeScale(), handle.loop(), handle.isPaused(), handle.isCanceled(), handle.advancing()].join('|');
+  return [handle.time(), handle.duration(), handle.timeScale(), handle.playsBackward(), handle.loop(), handle.isPaused(), handle.isCanceled(), handle.advancing()].join('|');
 }
 
 /** A live handle read as `<Transport>`'s props, rendering each frame the playhead moves. */
@@ -53,7 +53,7 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
     playing: handle.advancing(),
     loop: handle.loop(),
     rate: Math.abs(handle.timeScale()),
-    reverse: handle.timeScale() < 0,
+    reverse: handle.playsBackward(),
     playhead: handle.time(),
     duration,
     onPlayingChange: (next) => {
@@ -68,7 +68,8 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
     },
     onLoopChange: (next) => { handle.setLoop(next); },
     onRateChange: (next) => { handle.setTimeScale(handle.timeScale() < 0 ? -next : next); },
-    onReverseChange: (next) => { handle.setTimeScale((next ? -1 : 1) * Math.abs(handle.timeScale())); },
+    // The handle's own sign flipped, as the animator's direction turns it around too.
+    onReverseChange: (next) => { if (next !== handle.playsBackward()) handle.setTimeScale(-handle.timeScale()); },
     onSeek: (t) => { handle.seek(t); },
   };
 }

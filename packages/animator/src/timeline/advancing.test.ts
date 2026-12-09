@@ -38,3 +38,17 @@ describe('advancing', () => {
     expect(first.handle.advancing()).toBe(false);
   });
 });
+
+describe('playsBackward', () => {
+  it("reads the timeline's own sign, a zero one included, turned around by the animator's direction", () => {
+    let direction = 1;
+    const { handle } = makeTimeline({ direction: () => direction });
+    expect(handle.playsBackward()).toBe(false);
+    handle.setTimeScale(-0);
+    expect(handle.playsBackward()).toBe(true);
+    direction = -1;
+    expect(handle.playsBackward()).toBe(false);
+    handle.setTimeScale(1);
+    expect(handle.playsBackward()).toBe(true);
+  });
+});

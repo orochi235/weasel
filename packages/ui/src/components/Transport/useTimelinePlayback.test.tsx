@@ -106,4 +106,15 @@ describe('useTimelinePlayback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(h.seek).not.toHaveBeenCalled();
   });
+
+  it("reads the direction the handle plays in, the animator's included, and restarts from that end", () => {
+    // The animator plays every animation backward while the timeline's own scale stays +1.
+    const h = fakeHandle({ playsBackward: () => true });
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    expect(screen.getByRole('switch', { name: 'Reverse' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(h.seek).toHaveBeenLastCalledWith(1000);
+    fireEvent.click(screen.getByRole('switch', { name: 'Reverse' }));
+    expect(h.setTimeScale).toHaveBeenLastCalledWith(-1);
+  });
 });
