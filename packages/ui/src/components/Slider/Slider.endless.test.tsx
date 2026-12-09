@@ -127,10 +127,11 @@ describe('Slider endless', () => {
 
   it('opens the low end of a log track, its stop a twentieth of the track before min', () => {
     const onInput = vi.fn();
-    const { container, getByRole } = render(
-      <Slider min={1} max={1000} step={1} endless="min" scale={logScale} thumbs={[{ value: -Infinity }]} onInput={onInput} />,
-    );
+    const ui = (value: number) => <Slider min={1} max={1000} step={1} endless="min" scale={logScale} thumbs={[{ value }]} onInput={onInput} />;
+    const { container, getByRole, rerender } = render(ui(-Infinity));
     expect(Number(getByRole('slider').getAttribute('aria-valuenow'))).toBeCloseTo(10 ** -0.15, 6);
+    // A press that picks the thumb's own value sends nothing, so the presses start from a thumb elsewhere.
+    rerender(ui(500));
     stubRect(container.querySelector('[data-slider-rail]')!, { left: 0, width: 210 });
     fireEvent.pointerDown(container.querySelector('[data-slider-track]')!, { clientX: 1, clientY: 12, button: 0 });
     expect(onInput).toHaveBeenLastCalledWith([{ value: -Infinity }]);
