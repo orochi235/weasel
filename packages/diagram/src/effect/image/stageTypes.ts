@@ -6,8 +6,8 @@ const param = (label: string, control: EffectParamControl): EffectParam => ({ la
 const image = (id: string, label?: string): EffectPort => ({ id, type: 'image', ...(label !== undefined ? { label } : {}) });
 
 /** Stage types over images, each with an evaluator in `imageEvaluators`.
- *  Ports carry `image`, `number`, or `mask`, and a wire joins only like to
- *  like. Mark `number` as control in a pipeline's `types`. */
+ *  Ports carry `image` or `number`, and a wire joins only like to like.
+ *  Mark `number` as control in a pipeline's `types`. */
 export const IMAGE_STAGE_TYPES: readonly EffectStageType[] = [
   { type: 'source', title: 'Source', kind: 'source', outputs: [image('out')] },
   {
@@ -25,7 +25,7 @@ export const IMAGE_STAGE_TYPES: readonly EffectStageType[] = [
   },
   {
     type: 'mask', title: 'Mask',
-    inputs: [image('in'), { id: 'mask', type: 'mask' }], outputs: [image('out')],
+    inputs: [image('in'), image('mask', 'mask')], outputs: [image('out')],
   },
   {
     type: 'oscillator', title: 'Oscillator',

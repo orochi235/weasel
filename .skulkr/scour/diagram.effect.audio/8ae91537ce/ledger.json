@@ -674,6 +674,188 @@
      4
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "Recovering from a failed setter in a multi-parameter update re-applies the setters that already succeeded, so each runs twice",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:68 (applySets)",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A partially failed graph start leaves the healthy sources playing while the runner's state stays paused",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:255",
+   "severity": "medium",
+   "scenario": "a pipeline with two sources, one of whose `start` throws (an `AudioGraph.start` contract case: \"A source whose start throws is left stopped while the rest start, and the first error is rethrown\"). `play()` calls `graph.start()`, which throws after starting the other sources, so `set({ playing: true })` never runs and the promise rejects. The graph is audibly playing, but `state.playing` is false: `useFollowAudioRunner` never starts its preview loop, a UI shows a Play button for sound already playing, and the failing stage gets no error in the run. It should publish `playing: true` (the graph is running) and report the failed stage under `errors`, as `applyStructure` does for a source that fails to start.",
+   "cause": "exception from a partial start skips the state update",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveRunner.ts"
+   ],
+   "size": "function",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Live audio previews always land on port `out` regardless of the stage's actual output port name",
+   "where": "packages/diagram/src/effect/audio/livePreviews.ts:73 (createLivePreviews → draw)",
+   "severity": "low",
+   "scenario": "a caller passes its own `nodes` (`LiveAudioRunnerOptions.nodes`, `AudioStageNodes` keyed by any stage type) for a stage whose output port is `signal`, not `out`. While playing with previews on, every frame draws a bitmap into `stages[id].previews.out`. The look keeps its preview slot under `previewRowId('signal')`, so nothing ever shows in that slot. A new bitmap is still made every frame for a key nobody reads. The preview should go to the stage's shown port (its first output, as `shownPorts` gives).",
+   "fix": [
+    "packages/diagram/src/effect/audio/livePreviews.ts",
+    "packages/diagram/src/effect/audio/liveRunner.ts"
+   ],
+   "size": "function",
+   "cause": "port id hard-coded; previews never see the pipeline",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D7",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A bypassed stage whose ports are not typed `audio` cuts the signal instead of passing it through",
+   "where": "packages/diagram/src/effect/audio/plan.ts:73 (livePlan)",
+   "severity": "low",
+   "scenario": "with custom `nodes`, a stage type whose ports are typed something else (e.g. `signal`) sits mid-chain and has `bypassed: true`. `firstAudio` is `undefined`, so `fed` keeps only wires where `w.to.port === undefined`, which is none. The stage has inputs and nothing fed, so the plan `continue`s without setting `origins`. Everything downstream then has no origin and is left out, so bypassing the stage silences the chain. It should carry its first input through. `played` itself never checks port types, so these stages otherwise play normally.",
+   "size": "line",
+   "cause": "bypass pass-through keyed to the literal port type 'audio'",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D8",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An edit that changes the errors while paused wipes the previews already drawn, and they stay blank until play",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:226 (publishErrors), liveRunner.ts:271 (frame)",
+   "severity": "low",
+   "scenario": "previews on 'scope', play, pause: the last frame's scopes stay on the stages. Now edit a stage so it errors (or clear an error): `publishErrors` publishes `errorsRun(next)`, a run with no previews, so every scope on the chart disappears; `frame` only runs while playing, so nothing redraws them until the user plays again. Expected: an error change keeps the previews of the run it replaces (or redraws from the taps), so the frozen scopes stay up.",
+   "size": "function",
+   "cause": "errors-only run replaces preview run",
+   "confidence": "likely",
+   "fix": [
+    "packages/diagram/src/effect/audio/liveRunner.ts",
+    "packages/diagram/src/effect/audio/livePreviews.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D11",
+    "sightings": [
+     7,
+     9,
+     11,
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Live audio runner draws every scope and spectrum at the default 48-unit size, ignoring the look's previewSize",
+   "where": "packages/diagram/src/effect/audio/livePreviews.ts:74 (createLivePreviews → draw)",
+   "severity": "low",
+   "scenario": "a chart or editor whose look sets `showPreviews: true, previewSize: { width: 160, height: 48 }` (or `96`) shows a live audio pipeline from `useLiveAudioRunner`. The slot is laid out at 160×48, but `draw` paints each tap at `PREVIEW_SIZE` × `PREVIEW_SIZE` (48×48 → 96×96 device px), so the bitmap is stretched: a wide slot gets a distorted waveform, and a larger square slot gets a blurry one. The image runner takes the same setting as an option (`runner/pass.ts:23`, `useEffectRunner`'s `previewSize`). `LiveAudioRunnerOptions`/`UseLiveAudioRunnerOptions` have no matching field, so the option is dropped on this path.",
+   "fix": [
+    "packages/diagram/src/effect/audio/livePreviews.ts",
+    "packages/diagram/src/effect/audio/liveRunner.ts",
+    "packages/diagram/src/effect/audio/useLiveAudioRunner.ts",
+    "packages/diagram/src/effect/audio/useFollowAudioRunner.ts"
+   ],
+   "size": "function",
+   "cause": "preview size hard-coded; no option threaded through",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D13",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A structural batch the graph refuses blocks every param write in that sync and every later sync until the structure changes",
+   "where": "packages/diagram/src/effect/audio/liveRunner.ts:237 (createLiveAudioRunner → sync)",
+   "severity": "low",
+   "scenario": "the graph refuses a structural patch during `graph.check`, for example a custom `AudioStageNode.build` that hands back a def already in use (`defInUse`). `landed` is then false, so `sets` is `[]` and `plan` stays `from`. Every later `setPipeline` re-diffs from that same `from`, rebuilds the same refused structure, and is refused again. While that persists, no level change to any other stage reaches the graph. If `failingStage` finds no quoted id in the message, no stage gets an error either, and the only sign is a `console.warn`. Sets on nodes that are unchanged in both plans could still be applied.",
+   "size": "function",
+   "cause": "param writes gated on the whole structural batch landing",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D14",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A delay node's maximum delay time is fixed when it is built, so a time later raised as a level past that maximum is not honored",
+   "where": "packages/diagram/src/effect/audio/nodes.ts:87 ('audio.delay')",
+   "severity": "low",
+   "scenario": "`time` is a level, so editing it sends a `set` patch and never a rebuild. `createDelayNode` fixes `maxTime = max(2000, time)` when it is built. Built at 300 ms and then set to 5000 ms, the live graph clamps the delay at 2000 ms. After `reset`, or any rebuild of that node, the same pipeline plays a 5000 ms delay. One pipeline plays two ways depending on how it got there.",
+   "fix": [
+    "packages/diagram/src/effect/audio/nodes.ts"
+   ],
+   "size": "function",
+   "cause": "build-time max for a live level",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D21",
+    "sightings": [
+     14,
+     18
+    ]
+   }
   }
  ],
  "target": null,

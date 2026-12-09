@@ -17,19 +17,33 @@ function createScopeCanvas(size: { width: number; height: number }) {
   return { canvas, g: canvas.getContext('2d')!, width: canvas.width, height: canvas.height };
 }
 
-/** The waveform as a line across the bitmap, silence at mid-height. */
+/** The waveform as a line across the bitmap, silence at mid-height: each column spans the lowest and highest
+ *  samples it covers, so a tone too fast to plot point by point still shows its peaks. */
 export function drawScope(tap: AnalyserTap, size: { width: number; height: number }): ImageBitmap {
   const { canvas, g, width: w, height: h } = createScopeCanvas(size);
   const wave = tap.waveform();
+  const n = wave.length;
   g.strokeStyle = INK;
   g.lineWidth = LINE * PREVIEW_DENSITY;
   g.lineJoin = 'round';
   g.beginPath();
+  let last = h / 2;
   for (let x = 0; x < w; x += 1) {
-    const v = wave[Math.min(wave.length - 1, Math.floor((x / Math.max(1, w - 1)) * (wave.length - 1)))]! / 255;
-    const y = h - v * h;
-    if (x === 0) g.moveTo(x, y);
-    else g.lineTo(x, y);
+    const from = Math.min(n - 1, Math.floor((x * n) / w));
+    const to = Math.max(from + 1, Math.floor(((x + 1) * n) / w));
+    let lo = 255;
+    let hi = 0;
+    for (let i = from; i < to && i < n; i += 1) {
+      lo = Math.min(lo, wave[i]!);
+      hi = Math.max(hi, wave[i]!);
+    }
+    const [yLo, yHi] = [h - (lo / 255) * h, h - (hi / 255) * h];
+    // Enter each column at the end nearer where the last one left off, so the line does not zigzag back.
+    const [first, second] = Math.abs(yLo - last) <= Math.abs(yHi - last) ? [yLo, yHi] : [yHi, yLo];
+    if (x === 0) g.moveTo(x, first);
+    else g.lineTo(x, first);
+    if (second !== first) g.lineTo(x, second);
+    last = second;
   }
   g.stroke();
   return canvas.transferToImageBitmap();

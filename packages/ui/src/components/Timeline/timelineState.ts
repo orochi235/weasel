@@ -162,15 +162,18 @@ const isUnder = (rowKey: string, key: string): boolean => rowKey.startsWith(`${k
 const selectionKey = (sel: KeySelection | null | undefined): string =>
   (sel ? `${sel.trackPath.join('.')}:${sel.keyIndex}` : String(sel));
 
-/** A track's kind, label, and key or event times, with the values of keys sharing a time, which a reorder among them
- *  would otherwise leave unseen: what an index into it is read against. */
+/** A track's kind, label, what it animates, and key or event times, with the values of keys sharing a time, which a
+ *  reorder among them would otherwise leave unseen: what an index into it is read against. */
 function trackReading(tracks: readonly Track[], path: readonly number[]): string {
   const track = trackAtPath(tracks, path);
   if (!track) return '';
-  const times = track.kind === 'sampled'
-    ? track.keys.map((k, i, keys) => (keys[i - 1]?.t === k.t || keys[i + 1]?.t === k.t ? `${k.t}=${valueReading(k.value)}` : k.t))
-    : track.kind === 'event' ? track.events.map((e) => e.t) : [];
-  return `${track.kind}:${track.label ?? ''}:${times.join(',')}`;
+  if (track.kind !== 'sampled') {
+    const times = track.kind === 'event' ? track.events.map((e) => e.t) : [];
+    return `${track.kind}:${track.label ?? ''}:${times.join(',')}`;
+  }
+  const times = track.keys.map((k, i, keys) => (keys[i - 1]?.t === k.t || keys[i + 1]?.t === k.t ? `${k.t}=${valueReading(k.value)}` : k.t));
+  const target = track.target ? `#${valueIdOf(track.target)}` : '';
+  return `${track.kind}:${track.label ?? ''}:${JSON.stringify(track.targetName ?? null)}${target}:${times.join(',')}`;
 }
 
 let nextValueId = 0;

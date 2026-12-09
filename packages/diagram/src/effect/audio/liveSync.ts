@@ -2,7 +2,7 @@
 import type { AudioGraph, GraphNodeDef, GraphPatch } from '@weasel-js/audio';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { diffPlans } from './patches';
-import { edgeKey, type LivePlan, type PlanEdge, type PlanNode } from './plan';
+import { edgeKey, type LivePlan, type PlanNode } from './plan';
 import { drainStarts, messageOf, withStartSink, type StartSink } from './startSink';
 
 const idsOf = (p: GraphPatch): string[] =>
@@ -59,12 +59,21 @@ function withLevels(from: LivePlan, next: LivePlan, sets: readonly SetPatch[]): 
   return { ...from, nodes };
 }
 
-/** `plan` without the nodes in `drop`, the edges touching them, and the edges `cut` names by `edgeKey`. */
-function prune(plan: LivePlan, drop: ReadonlySet<string>, cut: ReadonlySet<string>): LivePlan {
-  const touches = (e: PlanEdge) => drop.has(e.from) || ('node' in e.to && drop.has(e.to.node));
+/** `plan` without the nodes in `drop`, the edges touching them, and the edges `cut` names by `edgeKey`; with `unfed`,
+ *  also without each node all of whose incoming edges went, as planning leaves out a stage nothing feeds. */
+function prune(plan: LivePlan, drop: ReadonlySet<string>, cut: ReadonlySet<string>, unfed = false): LivePlan {
+  const fed = new Set(plan.edges.flatMap((e) => ('node' in e.to ? [e.to.node] : [])));
+  const gone = new Set(drop);
+  let edges = plan.edges.filter((e) => !cut.has(edgeKey(e)));
+  for (let size = -1; size !== gone.size;) {
+    size = gone.size;
+    edges = edges.filter((e) => !gone.has(e.from) && !('node' in e.to && gone.has(e.to.node)));
+    const still = new Set(edges.flatMap((e) => ('node' in e.to ? [e.to.node] : [])));
+    if (unfed) for (const id of fed) if (!still.has(id)) gone.add(id);
+  }
   return {
-    nodes: Object.fromEntries(Object.entries(plan.nodes).filter(([id]) => !drop.has(id))),
-    edges: plan.edges.filter((e) => !touches(e) && !cut.has(edgeKey(e))),
+    nodes: Object.fromEntries(Object.entries(plan.nodes).filter(([id]) => !gone.has(id))),
+    edges,
     errors: plan.errors,
   };
 }
@@ -114,7 +123,7 @@ function buildablePlan(
     cut.add(edgeKey(e));
     setOwn(errors, e.to.node, `no input port "${e.to.port}"`);
   }
-  const next = failed.size > 0 || cut.size > 0 ? prune(planned, failed, cut) : planned;
+  const next = failed.size > 0 || cut.size > 0 ? prune(planned, failed, cut, true) : planned;
   return { next: kept.size === 0 ? next : { ...next, nodes: { ...next.nodes, ...Object.fromEntries(kept) } }, defs, raws };
 }
 

@@ -105,7 +105,7 @@ describe('live runner previews', () => {
     expect(graphs[1]!.taps.map((t) => t.id)).toEqual(['a']);
   });
 
-  it('closes the bitmaps of runs before the drawn one, and on dispose every held one but the newest run\'s, until a render drops it', () => {
+  it('closes the bitmaps of runs before the drawn one, and on dispose those of runs between the drawn and the newest', () => {
     const { runner } = setup();
     runner.setPreviews('scope');
     runner.frame();
@@ -114,16 +114,35 @@ describe('live runner previews', () => {
     const second = runner.state.run!;
     runner.frame();
     const third = runner.state.run!;
+    runner.frame();
+    const fourth = runner.state.run!;
     const bitmap = (r: typeof first) => r.stages.a!.previews!.out as unknown as { close: ReturnType<typeof vi.fn> };
     runner.drawn(second);
     expect(bitmap(first).close).toHaveBeenCalledOnce();
     expect(bitmap(second).close).not.toHaveBeenCalled();
-    expect(bitmap(third).close).not.toHaveBeenCalled();
+    runner.dispose();
+    expect(bitmap(second).close).not.toHaveBeenCalled();
+    expect(bitmap(third).close).toHaveBeenCalledOnce();
+    expect(bitmap(fourth).close).not.toHaveBeenCalled();
+    runner.drawn(fourth);
+    expect(bitmap(second).close).toHaveBeenCalledOnce();
+    runner.drawn(undefined);
+    expect(bitmap(fourth).close).toHaveBeenCalledOnce();
+  });
+
+  it('closes every bitmap on dispose once no render shows a run, keeping the newest until then', () => {
+    const { runner } = setup();
+    runner.setPreviews('scope');
+    runner.frame();
+    const first = runner.state.run!;
+    runner.frame();
+    const second = runner.state.run!;
+    const bitmap = (r: typeof first) => r.stages.a!.previews!.out as unknown as { close: ReturnType<typeof vi.fn> };
+    runner.drawn(undefined);
+    expect(bitmap(first).close).toHaveBeenCalledOnce();
+    expect(bitmap(second).close).not.toHaveBeenCalled();
     runner.dispose();
     expect(bitmap(second).close).toHaveBeenCalledOnce();
-    expect(bitmap(third).close).not.toHaveBeenCalled();
-    runner.drawn(undefined);
-    expect(bitmap(third).close).toHaveBeenCalledOnce();
   });
 
   it('disposes the taps before the graph on dispose', () => {

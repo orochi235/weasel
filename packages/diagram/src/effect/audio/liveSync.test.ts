@@ -77,6 +77,17 @@ describe('live runner sync', () => {
     expect(runner.state.run?.stages.odd?.error).toBeUndefined();
   });
 
+  it('leaves out what only a stage whose build fails feeds, as planning does', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { runner, graphs } = realSetup({
+      stages: [stage('osc', 'audio.oscillator'), stage('verb', 'audio.reverb', { seconds: 0 }), stage('delay', 'audio.delay'), stage('out', 'audio.output')],
+      wires: [wire('osc', 'verb'), wire('verb', 'delay'), wire('delay', 'out')],
+    });
+    expect(runner.state.run?.stages.verb?.error).toBeDefined();
+    expect(graphs[0]!.has('delay')).toBe(false);
+    expect(runner.state.run?.stages.delay?.error).toBeUndefined();
+  });
+
   it('writes a lower delay time to a delay built for a longer one, and rebuilds only past what it was built for', () => {
     const delayed = (time: number) => ({
       stages: [stage('osc', 'audio.oscillator'), stage('delay', 'audio.delay', { time }), stage('out', 'audio.output')],

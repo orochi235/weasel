@@ -1,13 +1,14 @@
 import type { Track } from '@weasel-js/animator';
 import type { LaneProps } from './Lane';
 import { trackAtPath } from './lanes';
-import { graftTrack, insertKey, keyTime, moveKey, pathOfTrack, setKeys, type KeyEdit, type KeySeed } from './keys';
+import { entriesOf, insertKey, keyTime, moveKey, pathOfEntry, pathOfTrack, setKeys, type KeyEdit, type KeySeed } from './keys';
 
 /**
  * A lane's edits as edits to the whole track list: live ones through `onInput`, and finished ones through `onChange`,
- * or `commit` where the edit also moves the selection. A key drag reads its track as it was at press, from `tracks`,
- * and lands on the list as it is `now`, so an edit to another track during the drag survives it. It lands where the
- * dragged track itself now sits, or the drag's own last preview of it, and lands nothing once neither is there.
+ * or `commit` where the edit also moves the selection. A key drag moves its key on the list as it is `now`, changing
+ * only that key's time, so any other edit during the drag, to its own track's other keys too, survives it. It finds
+ * the dragged track where it now sits, itself, its last preview, or the track now holding the dragged key, and the key
+ * there by its own object or its preview's, else its index at press; it lands nothing once no track is found.
  */
 export function bindLaneEdits(tracks: readonly Track[], now: () => readonly Track[], trackPath: readonly number[], report: {
   onInput?: (next: Track[]) => void;
@@ -18,33 +19,40 @@ export function bindLaneEdits(tracks: readonly Track[], now: () => readonly Trac
 }, seed?: KeySeed): Pick<LaneProps, 'onKeyInput' | 'onKeyRevert' | 'onKeyChange' | 'onKeysInput' | 'onKeysChange' | 'onInsert'> {
   const { onInput } = report;
   const pressed = trackAtPath(tracks, trackPath);
-  // The track the drag last previewed: a consumer echoing its input holds this in place of the pressed one.
-  let shown: Track | undefined;
-  /** `edited`'s track at `trackPath` put where the dragged track now sits, or `undefined` when it sits nowhere. */
-  const landed = (edited: readonly Track[], keyIndex: number): KeyEdit | undefined => {
+  // The drag's last preview of its track and key: a consumer echoing its input holds these in place of the pressed ones.
+  let shown: { track: Track; key: object; keyIndex: number } | undefined;
+  /** Key `keyIndex`, as it was at press, moved to `toMs` on its track as it is now, or `undefined` when it is nowhere. */
+  const moved = (keyIndex: number, toMs: number): KeyEdit | undefined => {
     const list = now();
-    const path = (pressed && pathOfTrack(list, pressed, trackPath)) ?? (shown && pathOfTrack(list, shown, trackPath));
-    const track = trackAtPath(edited, trackPath);
-    if (!path || !track) return undefined;
-    return { tracks: graftTrack(list, track, path), selection: { trackPath: path, keyIndex } };
+    const key = entriesOf(pressed)?.[keyIndex];
+    const path = (pressed && pathOfTrack(list, pressed, trackPath)) ?? (shown && pathOfTrack(list, shown.track, trackPath))
+      ?? (key && pathOfEntry(list, key, trackPath)) ?? (shown && pathOfEntry(list, shown.key, trackPath));
+    const entries = path && entriesOf(trackAtPath(list, path));
+    if (!path || !entries) return undefined;
+    const found = entries.findIndex((e) => e === key || e === shown?.key);
+    const at = found !== -1 ? found : keyIndex < entries.length ? keyIndex : -1;
+    if (at === -1) return undefined;
+    // Back on its own time, it goes back to its place among keys sharing that time.
+    const home = key && Math.max(0, toMs) === key.t ? keyIndex : undefined;
+    return moveKey(list, { trackPath: path, keyIndex: at }, toMs, home);
   };
   const unmoved = (keyIndex: number, toMs: number): boolean => keyTime(tracks, { trackPath, keyIndex }) === Math.max(0, toMs);
-  const moved = (keyIndex: number, toMs: number): KeyEdit | undefined => {
-    const r = moveKey(tracks, { trackPath, keyIndex }, toMs);
-    return landed(r.tracks, r.selection!.keyIndex);
-  };
   return {
     // Unset when nothing takes input, so a drag records no preview to cancel.
     onKeyInput: onInput && ((keyIndex, toMs) => {
       const r = moved(keyIndex, toMs);
       report.preview(r ?? null);
       if (!r) return;
-      shown = trackAtPath(r.tracks, r.selection!.trackPath);
+      const track = trackAtPath(r.tracks, r.selection!.trackPath)!;
+      shown = { track, key: entriesOf(track)![r.selection!.keyIndex]!, keyIndex };
       onInput(r.tracks);
     }),
+    // Puts back only the dragged key's time, leaving its track's other keys as the consumer last set them.
     onKeyRevert: () => {
       report.preview(null);
-      const r = landed(tracks, 0);
+      const was = shown;
+      const from = was && keyTime(tracks, { trackPath, keyIndex: was.keyIndex });
+      const r = was && from !== undefined ? moved(was.keyIndex, from) : undefined;
       shown = undefined;
       if (r) report.onInput?.(r.tracks);
     },

@@ -1,0 +1,395 @@
+{
+ "area": "diagram.effect.editor",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/diagram/src/effect/edit.ts",
+  "packages/diagram/src/effect/editorHandlers.ts",
+  "packages/diagram/src/effect/editorMapping.ts",
+  "packages/diagram/src/effect/editorPicks.ts",
+  "packages/diagram/src/effect/editorReorder.ts",
+  "packages/diagram/src/effect/glyphs.ts",
+  "packages/diagram/src/effect/image/evaluators.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.13611900000000002,
+   "minutes": 0.09153333333333333,
+   "at": "2026-12-05T02:51:47.734Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Delete ignores a selected effect group: a group-only deletion makes no edit, and a mixed selection deletes the rest but leaves the group",
+   "where": "packages/diagram/src/effect/editorHandlers.ts:118 (deletion report handler)",
+   "severity": "",
+   "scenario": "User selects an effect group (alone or with a stage or wire) and presses Delete; the group is not removed",
+   "fix": [
+    "packages/diagram/src/effect/editorHandlers.ts"
+   ],
+   "size": "function",
+   "cause": "deletion handler lacks a group case",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "nextStageId mints an id a cluster already has, so adding a stage makes that cluster vanish",
+   "where": "packages/diagram/src/effect/edit.ts:17 (nextStageId)",
+   "severity": "medium",
+   "scenario": "a doc has a cluster whose id is `blur` (or `audio.gain`, any id equal to a stage type name; clusters from a loaded file can be named anything). `EffectEditorApi.addStage(blurType)` calls `nextStageId(d.pipeline, 'blur')`, which checks only `p.stages`, so the new stage gets id `blur`. Now a stage and a cluster share an id: `checkPipeline` reports `duplicate-cluster` (\"has the id of a stage\"), `uniqueClusters` drops the cluster from every look, and `editorScene.clusterOf` answers `undefined` for it, so the user's group disappears and can no longer be edited. It should have minted `blur-2`, as `nextClusterId` already does in the other direction by excluding stage ids.",
+   "fix": [
+    "packages/diagram/src/effect/edit.ts"
+   ],
+   "size": "line",
+   "cause": "id-taken set omits cluster ids",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D3",
+    "sightings": [
+     2,
+     8,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "canConnect counts an id-less or repeated-id wire as feeding its own input while its end is dragged",
+   "where": "packages/diagram/src/effect/editorHandlers.ts:96 (editHandlers → canConnect)",
+   "severity": "medium",
+   "scenario": "doc has an id-less wire `src.out → gain.in` (or a second wire repeating an earlier wire's id), `gain.in` takes one wire. The user drags that wire's `from` end to another output. `except` is `built.wireOf(moving.edge)`, the id the wire gets in `ensureWireIds(doc)` (e.g. `w1`), but `fed` filters `now().doc.pipeline.wires` — the raw doc, where the wire's id is `undefined` (or the earlier wire's id). The filter keeps the moving wire, `inputFed` sees `gain.in` already fed, and `canConnect` refuses every target, so the reconnect can never be made. `onReconnect` itself runs on `ensureWireIds(d)` and would accept it; the two disagree on which wire is being moved. Should test against `ensureWireIds(doc).pipeline`.",
+   "size": "line",
+   "cause": "raw doc ids compared with ensured ids",
+   "confidence": "sure",
+   "fix": [
+    "packages/diagram/src/effect/editorHandlers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D6",
+    "sightings": [
+     4,
+     6,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A wire id equal to a stage id (or a minted id colliding across the wire and stage namespaces) makes diagramScene throw, and checkPipeline never reports the collision",
+   "where": "packages/diagram/src/effect/edit.ts:20 (nextWireId), edit.ts:15 (nextStageId), packages/diagram/src/effect/check.ts:98 (checkPipeline wire loop)",
+   "severity": "medium",
+   "scenario": "a doc with a stage whose id is `w1` (any user-chosen id) and no wires; the user connects two ports in `EffectEditor`. `addWire` → `nextWireId` checks only wire ids and mints `w1`. `wireEdges`/`drawableWires` keep the wire's id as the edge id, so the edge spec and the stage's node spec are both `w1`, and `diagramScene` throws \"two things would share the scene id \\\"w1\\\"\" (fromData.ts:249): the editor and `EffectChart` crash on the next render. The same happens for a loaded pipeline whose wire id equals a stage or cluster id, and `ensureWireIds` mints the same way. Likewise `nextStageId` avoids only stage ids: adding a stage whose type id equals an existing cluster id (a hand-written cluster `source`, then Add stage \"source\") makes `uniqueClusters` silently drop that cluster and its box. Expected: minted ids avoid every id sharing the scene's id space (stages, clusters, wires), and `checkPipeline` reports a wire id that names a stage or cluster, as it does a cluster id naming a stage.",
+   "fix": [
+    "packages/diagram/src/effect/edit.ts",
+    "packages/diagram/src/effect/check.ts",
+    "packages/diagram/src/effect/draw.ts"
+   ],
+   "size": "function",
+   "cause": "id minting checks only its own namespace",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D9",
+    "sightings": [
+     7,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Reordering lanes drops every laneOrder entry whose type has no stage yet",
+   "where": "packages/diagram/src/effect/editorReorder.ts:117 (laneMove)",
+   "severity": "low",
+   "scenario": "doc.laneOrder is `['mask', 'image', 'number']` and the pipeline currently has no mask stage. `lanes` draws only used types (`laneTypes` keeps the `first` the pipeline uses), so the drawn lane order is image, number. Dragging number above image calls `setLaneOrder(doc, ['number', 'image'])`, erasing `mask`; adding a mask stage later puts its lane last instead of first. Expected: the move reorders the drawn lanes and keeps the undrawn entries of `doc.laneOrder` (and the options' `lanes`) where they were.",
+   "size": "function",
+   "cause": "lane order rebuilt from drawn lanes only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D10",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Clearing a route that does not exist still sends an 'Edit route' edit under nodeGraph",
+   "where": "packages/diagram/src/effect/editorHandlers.ts:111 (editHandlers onEditRoute)",
+   "severity": "low",
+   "scenario": "under `nodeGraph`, a wire with no entry in `doc.routes` reports a `RouteChange` with empty `waypoints`. `setWireRoute(d, id, [])` returns a new doc with `routes: {}`, and `commit` hands it to `onChange` as 'Edit route': an undo entry that changes nothing, and an empty `routes` written into the doc. The rack/lanes branch just above returns `null` for the same case (`was === undefined`), so each look answers it differently.",
+   "fix": [
+    "packages/diagram/src/effect/edit.ts"
+   ],
+   "size": "line",
+   "cause": "no no-op check on the nodeGraph path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D17",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The cluster reorder counts order items that have no drawn box as drawn, while the stage reorder drops them",
+   "where": "packages/diagram/src/effect/editorReorder.ts:136 (clusterReorder moved)",
+   "severity": "low",
+   "scenario": "the stage reorder passes `drawnOrder(order, boxOf)` to `stageMove`, so only items with a drawn box count as \"drawn\" (the comment at `drawnOrder` says a move's indices count only these). `clusterReorder` passes the raw `order` to `clusterMove`, and `drawnOf(order)` there treats an item with no box as drawn. `dropInGap` then stops trying gaps at that stage, and `indices(before, true)` counts it. A look item without a box (one not yet laid out, or one the look leaves undrawn) can therefore make a cluster drop that the stage path would accept come back `null`, or land in a different gap. The two reorders read \"drawn\" differently.",
+   "size": "line",
+   "cause": "drawnOrder filter not applied on the cluster path",
+   "confidence": "likely",
+   "fix": [
+    "packages/diagram/src/effect/editorReorder.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.effect.part1",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D18",
+    "sightings": [
+     10,
+     16
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "diagram.effect.part1",
+ "carried": {
+  "area": "diagram.effect.part1",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16343839999999998,
+    "minutes": 0.1471,
+    "at": "2026-11-25T21:16:05.643Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.5497926,
+    "minutes": 4.159183333333333,
+    "at": "2026-11-26T13:03:52.678Z",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.329933,
+    "minutes": 5.282616666666667,
+    "at": "2026-11-26T13:09:09.920Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9694931999999999,
+    "minutes": 3.3354833333333334,
+    "at": "2026-11-26T13:12:30.415Z",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.7107462000000002,
+    "minutes": 6.394116666666666,
+    "at": "2026-11-26T13:18:54.299Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.9008765999999999,
+    "minutes": 3.3632999999999997,
+    "at": "2026-11-26T13:22:16.287Z",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.2559376000000002,
+    "minutes": 4.32045,
+    "at": "2026-11-26T13:26:35.753Z",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.7297197999999998,
+    "minutes": 6.594533333333334,
+    "at": "2026-11-26T13:33:11.718Z",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8149580000000001,
+    "minutes": 3.2946666666666666,
+    "at": "2026-11-26T13:36:29.588Z",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.4024568000000002,
+    "minutes": 5.79315,
+    "at": "2026-11-26T13:42:17.375Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.2200039999999999,
+    "minutes": 4.7568166666666665,
+    "at": "2026-11-26T13:47:03.079Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0765128,
+    "minutes": 4.087133333333333,
+    "at": "2026-11-26T13:51:08.648Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.949579,
+    "minutes": 3.5498,
+    "at": "2026-11-26T13:54:41.881Z",
+    "findings": 1
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.0653994,
+    "minutes": 4.789166666666667,
+    "at": "2026-11-26T13:59:30.351Z",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.8177458,
+    "minutes": 3.43195,
+    "at": "2026-11-26T14:02:56.528Z",
+    "findings": 1
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.0473744,
+    "minutes": 4.5645500000000006,
+    "at": "2026-11-26T14:07:30.585Z",
+    "findings": 2
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.2633688,
+    "minutes": 4.755766666666667,
+    "at": "2026-11-26T14:12:16.093Z",
+    "findings": 1
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 1.3420334,
+    "minutes": 4.811183333333333,
+    "at": "2026-11-26T14:17:04.923Z",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 2.2322173999999997,
+    "minutes": 4.61245,
+    "at": "2026-11-30T22:48:02.682Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 915,
+ "firstArea": "diagram.effect.part1_3"
+}

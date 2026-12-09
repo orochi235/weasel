@@ -87,7 +87,7 @@ export interface SliderAtShape extends TrackMap {
 }
 
 /** The value a pointer at track fraction `f` picks: a stop within reach of the pointer, else the track's value
- *  there on the step grid and inside `min` to `max`, pulled onto a stop within reach of that. */
+ *  there on the step grid, pulled onto a stop within reach of that; either held inside `min` to `max`. */
 export function sliderAt(f: number, shape: SliderAtShape): number {
   const stops = shape.stops ?? [];
   const v = shape.toValue(f);
@@ -98,8 +98,9 @@ export function sliderAt(f: number, shape: SliderAtShape): number {
   const under = pulls ? attract(v, stops, shape.pull ?? 0, shape.toFraction) : v;
   if (under !== v || stops.includes(v)) return clamp(under, min, max);
   const origin = shape.origin ?? (Number.isFinite(min) ? min : Number.isFinite(max) ? max : 0);
-  const q = clamp(snapToStep(v, shape.step, origin), min, max);
-  return pulls ? attract(q, stops, shape.pull ?? 0, shape.toFraction) : q;
+  // Pulled before it is clamped: a pointer past an end reaches no stop near that end it is not within reach of.
+  const q = snapToStep(v, shape.step, origin);
+  return clamp(pulls ? attract(q, stops, shape.pull ?? 0, shape.toFraction) : q, min, max);
 }
 
 /** The stop `count` places past `v` in `direction`, saturating at the last stop that way. With no stop that way, `v`

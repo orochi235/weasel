@@ -657,8 +657,9 @@ describe('Lane segment selection', () => {
   });
 
   describe('drag ghost', () => {
+    // Pressed on the key's center: a key drag keeps the pointer's offset from it.
     const grab = (i: number) =>
-      fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[i], { clientX: 0, clientY: 10, button: 0 });
+      fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[i], { clientX: [0, 250][i], clientY: 10, button: 0 });
 
     it('shows no ghost until a drag starts', () => {
       render(<Lane {...base} row={laneOf(sampled)} />);

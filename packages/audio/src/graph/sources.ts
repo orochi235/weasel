@@ -115,13 +115,18 @@ export interface OscillatorNodeOptions {
   frequency?: number;
 }
 
-/** A tone. Params: `frequency`, `detune`, `level`. Throws a `RangeError` on a wave it cannot play. */
-export function createOscillatorNode(ctx: BaseAudioContext, opts: OscillatorNodeOptions): GraphNodeDef {
-  const wave = opts.wave ?? 'sine';
+/** Throws a `RangeError` on a wave `createOscillatorNode` cannot play: partials, or one `checkWave` refuses. */
+export function checkOscillatorWave(wave: OscillatorWave): void {
   if (typeof wave !== 'string' && !Array.isArray(wave)) {
     throw new RangeError('@weasel-js/audio: an oscillator node plays a named or harmonic wave, not partials');
   }
   checkWave(wave);
+}
+
+/** A tone. Params: `frequency`, `detune`, `level`. Throws a `RangeError` on a wave it cannot play. */
+export function createOscillatorNode(ctx: BaseAudioContext, opts: OscillatorNodeOptions): GraphNodeDef {
+  const wave = opts.wave ?? 'sine';
+  checkOscillatorWave(wave);
   let frequency = opts.frequency ?? 440;
   checkFinite('graph oscillator frequency', frequency);
   let detune = 0;

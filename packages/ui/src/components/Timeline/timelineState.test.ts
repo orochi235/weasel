@@ -134,6 +134,23 @@ describe('useKeyAndSegment against tracks changed from outside', () => {
     expect(result.current.segmentSelection).toBeNull();
     expect(result.current.selection).toEqual(sel);
   });
+
+  it('drops a key selection once its track is replaced by one animating another target at the same times', () => {
+    const on = (target: object, targetName?: string): Track[] =>
+      [{ kind: 'sampled', keys: [{ t: 0, value: 0 }, { t: 100, value: 1 }], target, targetName } as Track];
+    const [opacity, scale] = [{}, {}];
+    const { result, rerender } = renderHook(({ tracks }) => useKeyAndSegment(undefined, tracks), { initialProps: { tracks: on(opacity) } });
+    act(() => result.current.selectKey({ trackPath: [0], keyIndex: 1 }));
+    rerender({ tracks: on(opacity) });
+    expect(result.current.selection).toEqual({ trackPath: [0], keyIndex: 1 });
+    rerender({ tracks: on(scale) });
+    expect(result.current.selection).toBeNull();
+
+    const named = renderHook(({ tracks }) => useKeyAndSegment(undefined, tracks), { initialProps: { tracks: on(opacity, 'opacity') } });
+    act(() => named.result.current.selectKey({ trackPath: [0], keyIndex: 1 }));
+    named.rerender({ tracks: on(opacity, 'scale') });
+    expect(named.result.current.selection).toBeNull();
+  });
 });
 
 describe('useKeyAndSegment over keys sharing a time', () => {

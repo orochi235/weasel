@@ -104,6 +104,18 @@ describe('checkPipeline', () => {
       .toEqual([['crowded-input', 1]]);
   });
 
+  it('tells apart two sources whose dotted names match', () => {
+    const p: EffectPipeline = {
+      stages: [
+        { id: 'a.b', title: 'A', kind: 'source', outputs: [{ id: 'c', type: 'image' }] },
+        { id: 'a', title: 'B', kind: 'source', outputs: [{ id: 'b.c', type: 'image' }] },
+        { id: 'mix', title: 'Mix', inputs: [{ id: 'in', type: 'image', many: true }] },
+      ],
+      wires: [wire(['a.b', 'c'], ['mix', 'in']), wire(['a', 'b.c'], ['mix', 'in'])],
+    };
+    expect(checkPipeline(p)).toEqual([]);
+  });
+
   it('names a wire whose id an earlier wire has', () => {
     const w = { ...OK.wires[0]!, id: 'w1' };
     expect(checkPipeline({ ...OK, wires: [w, { ...w }] }).map(({ message: _m, ...rest }) => rest))
