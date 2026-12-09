@@ -72,6 +72,8 @@ export function sessionHostOf(scene: object): SessionHost | undefined {
 export function createSessionHost(env: SessionStateEnv): SessionHost {
   const own = createSessionState(env);
   const opened = new Set<WeakRef<SessionState>>();
+  // A session nobody reaches leaves the set once collected, whether or not anything walks the sessions again.
+  const collected = new FinalizationRegistry<WeakRef<SessionState>>((ref) => { opened.delete(ref); });
   let current: SessionState | null = null;
   // Forgotten once the removing edit lands: one that throws or is refused puts the nodes back with their view state.
   const forgetting = new Set<NodeId>();
@@ -104,7 +106,9 @@ export function createSessionHost(env: SessionStateEnv): SessionHost {
     },
     open() {
       const state = createSessionState(env, env.whenSettled);
-      opened.add(new WeakRef(state));
+      const ref = new WeakRef(state);
+      opened.add(ref);
+      collected.register(state, ref);
       return state;
     },
     each,
