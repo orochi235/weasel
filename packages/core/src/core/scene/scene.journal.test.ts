@@ -26,7 +26,7 @@ describe('Scene — applyBatch under a journal opened on scene.history', () => {
 
     move(0, 5);
     expect(x()).toBe(5);
-    expect(scene.historyIndex()).toBe(0);
+    expect(scene.history.undoDepth()).toBe(0);
     expect(journal.entries().undo).toHaveLength(1);
   });
 
@@ -91,26 +91,11 @@ describe('Scene — applyBatch under a journal opened on scene.history', () => {
 });
 
 describe('Scene — a journal opened on scene.history with no accessor', () => {
-  it('reads its depth and entries from the journal undo steps, as canUndo does', () => {
-    const { scene, move } = makeScene();
-    const journal = scene.history.beginJournal({ label: 'stroke' });
-    move(0, 5);
-    expect(scene.history.canUndo()).toBe(true);
-    expect(scene.history.undoDepth()).toBe(1);
-    expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['move']);
-    scene.history.undo();
-    expect(scene.history.canRedo()).toBe(true);
-    expect([scene.history.undoDepth(), scene.history.redoDepth()]).toEqual([0, 1]);
-    scene.history.redo();
-    journal.commit('Stroke');
-    expect([scene.history.undoDepth(), scene.history.redoDepth()]).toEqual([1, 0]);
-  });
-
   it('takes the edits made while it is open', () => {
     const { scene, move, x } = makeScene();
     const journal = scene.history.beginJournal({ label: 'stroke' });
     move(0, 5);
-    expect(scene.historyIndex()).toBe(0);
+    expect(scene.history.undoDepth()).toBe(0);
     journal.commit('Stroke');
     expect(scene.history.undoDepth()).toBe(1);
     scene.undo();

@@ -114,8 +114,8 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     notify();
   };
 
-  /** What undo and redo step: the open journal, else the engine. Every read of the stacks asks it too. */
-  const stack = (): Pick<History, 'canUndo' | 'canRedo' | 'undo' | 'redo' | 'entries'> => env.activeJournal() ?? engine;
+  /** What undo and redo step: the open journal, else the engine. */
+  const stack = (): Pick<History, 'canUndo' | 'canRedo' | 'undo' | 'redo'> => env.activeJournal() ?? engine;
 
   const methods: SceneHistoryMethods = {
     // Through the raw journal, so one installed by the accessor replays and notifies as the engine's steps do.
@@ -183,12 +183,12 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     dropRedo: dropping(() => engine.dropRedo()),
     restore: methods.restoreHistory,
     // Reads forward to the engine, `version` included: it counts history
-    // operations, where the scene's counts every mutation. What undo and redo would step is read from `stack()`.
+    // operations, where the scene's counts every mutation.
     canUndo: methods.canUndo,
     canRedo: methods.canRedo,
-    undoDepth: () => { const j = env.activeJournal(); return j ? j.entries().undo.length : engine.undoDepth(); },
-    redoDepth: () => { const j = env.activeJournal(); return j ? j.entries().redo.length : engine.redoDepth(); },
-    entries: () => stack().entries(),
+    undoDepth: () => engine.undoDepth(),
+    redoDepth: () => engine.redoDepth(),
+    entries: () => engine.entries(),
     timestampAt: (i) => engine.timestampAt(i),
     depthAt: (t) => engine.depthAt(t),
     branches: () => engine.branches(),
