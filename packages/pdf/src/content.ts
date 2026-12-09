@@ -23,8 +23,11 @@ export function affinePlaces(m: readonly number[], decimals = 4): number[] {
   return [pa, pa, pc, pc, decimals, decimals];
 }
 
-/** How far an affine `[a, b, c, d, e, f]` stretches its longer axis. */
-const stretch = (m: readonly number[]) => Math.max(Math.hypot(m[0]!, m[1]!), Math.hypot(m[2]!, m[3]!));
+/** How far an affine `[a, b, c, d, e, f]` stretches the direction it stretches most: its linear part's largest singular value. */
+const stretch = (m: readonly number[]) => {
+  const [a, b, c, d] = [m[0]!, m[1]!, m[2]!, m[3]!];
+  return (Math.hypot(a + d, c - b) + Math.hypot(a - d, b + c)) / 2;
+};
 
 const PAGE: Precision = { scale: 1, saved: [] };
 

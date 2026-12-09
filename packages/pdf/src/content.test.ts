@@ -16,3 +16,12 @@ describe('affinePlaces', () => {
     expect(affinePlaces([0.01, 0, 0, 2, 0, 0])).toEqual([6, 6, 4, 4, 4, 4]);
   });
 });
+
+describe('ContentStream', () => {
+  it('writes coordinates as finely as nested shears stretch them, not only their axes', () => {
+    const out = new ContentStream();
+    for (let i = 0; i < 10; i++) out.op('cm', 1, 0.9, 0.9, 1, 0, 0);
+    // 1.9 per shear along the diagonal: 1.9^10 is about 613, three digits past the page's four.
+    expect(out.places()).toBe(7);
+  });
+});
