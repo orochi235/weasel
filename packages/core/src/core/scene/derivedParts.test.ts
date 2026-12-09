@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_L, PATH_M, PATH_Z, pathContainsPoint, type PolygonPath } from '@weasel-js/geom';
+import { PATH_L, PATH_M, PATH_Z, boundsOfPath, pathContainsPoint, reversePath, type PolygonPath } from '@weasel-js/geom';
 import { derivedPartsOf, pathFromParts } from './derivedParts';
 
 /** Closed square contours, all wound the same way, under `fillRule`. */
@@ -30,4 +30,20 @@ describe('pathFromParts', () => {
     expect(pathContainsPoint(pathFromParts([{ path: ring }])!, 50, 50)).toBe(false);
     expect(pathContainsPoint(pathFromParts([{ path: ring }, { path: ring }])!, 50, 50)).toBe(false);
   });
+
+  it('fills where two parts wound opposite ways overlap', () => {
+    const a = squares('nonzero', [0, 0, 100]);
+    const mirrored = reversePath(squares('nonzero', [50, 0, 100]));
+    expect(pathContainsPoint(pathFromParts([{ path: a }, { path: mirrored }])!, 75, 50)).toBe(true);
+  });
+
+  it('keeps an open line beside an evenodd part', () => {
+    const line: PolygonPath = {
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L]), coords: new Float32Array([300, 0, 400, 0]), fillRule: 'nonzero',
+    };
+    const whole = pathFromParts([{ path: ring }, { path: line, stroke: null }])!;
+    expect(boundsOfPath(whole).x + boundsOfPath(whole).width).toBe(400);
+    expect(pathContainsPoint(whole, 50, 50)).toBe(false);
+  });
 });
+
