@@ -183,7 +183,7 @@ function listenPointer(listeners: ListenerSet, canvas: HTMLElement | null, win: 
   // modifiers when `keyboard: false` turns gesture key dispatch off.
   listenModifiers(listeners, win, hover.onKey);
   listenModifiers(listeners, win, pointer.modifiersChanged);
-  listeners.on(canvas, 'pointerleave', hover.onLeave);
+  listeners.on(canvas, 'pointerleave', (e: PointerEvent) => { hover.onLeave(e); });
   listeners.on(canvas, 'pointerdown', pointer.onPointerDown);
   listeners.on(canvas, 'pointermove', pointer.onHoverMove);
   listeners.on(canvas, 'pointerup', pointer.onHoverUp);
@@ -201,7 +201,7 @@ function listenHover(
   through: boolean,
 ): void {
   listenModifiers(listeners, win, hover.onKey);
-  listeners.on(canvas, 'pointerleave', hover.onLeave);
+  listeners.on(canvas, 'pointerleave', (e: PointerEvent) => { hover.onLeave(e); });
   listeners.on(canvas, 'pointermove', (e: PointerEvent) => {
     if (!through && landedNestedIn(canvas, e)) {
       hover.onLeave(e);

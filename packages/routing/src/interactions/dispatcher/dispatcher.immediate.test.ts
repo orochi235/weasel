@@ -220,7 +220,7 @@ describe('createDispatcher', () => {
       const action: Action = {
         id: 'clocked',
         label: 'clocked',
-        defaultBinding: { spec: { kind: 'key', key: 'a' }, opts: { params: () => ({ at: ++tick }) } },
+        defaultBinding: [{ spec: { kind: 'key', key: 'a' }, opts: { params: () => ({ at: ++tick }) } }],
         enabled: (_deps, _point, _carried, params) => { gated.push(params); return true; },
         invoker: { timing: 'immediate', run },
       };
