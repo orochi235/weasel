@@ -277,11 +277,11 @@ describe('createMemoryAdapter', () => {
     );
     const backing = new Map<string, unknown>();
     const boom = new Error('boom');
-    createMemoryAdapter(backing).subscribe('', () => {
+    createMemoryAdapter(backing).subscribe!('', () => {
       throw boom;
     });
     const heard = vi.fn();
-    createMemoryAdapter(backing).subscribe('', heard);
+    createMemoryAdapter(backing).subscribe!('', heard);
     await createMemoryAdapter(backing).set('k', 1);
     await new Promise((resolve) => setTimeout(resolve, 0));
     vi.restoreAllMocks();
