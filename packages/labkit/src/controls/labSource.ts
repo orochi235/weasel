@@ -190,6 +190,7 @@ export function labRowContext(
   const cancel = input.cancelDraft && (() => input.cancelDraft?.(path));
   // Two updates in one event fold: the second reads what the first wrote, not this render's value.
   let latest = value;
+  const siblings = siblingsAt(input.config, path);
   const write = (next: unknown): void => {
     latest = next;
     input.setConfig(path, next);
@@ -207,8 +208,10 @@ export function labRowContext(
     values: input.config,
     changed: row.changed,
     setValue: write,
-    update: (fn) => write(fn(latest)),
-    ...(send ? { drafts: { setValue: send, update: (fn) => send(fn(latest)), cancel } } : {}),
+    update: (fn) => write(fn(latest, siblings)),
+    ...(send
+      ? { drafts: { setValue: send, update: (fn) => send(fn(latest, siblings)), cancel } }
+      : {}),
     auto: (input.auto?.has(path) ?? false) && prefCanAuto(pref),
     setAuto: setAuto ?? (() => {}),
     fields: row.fields,

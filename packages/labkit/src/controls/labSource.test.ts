@@ -1,7 +1,7 @@
-import { AUTO, type PrefGroup, sourceIsAtReset } from '@weasel-js/prefs';
+import { AUTO, type PrefGroup, type PrefLeaf, sourceIsAtReset } from '@weasel-js/prefs';
 import { describe, expect, it, vi } from 'vitest';
 import type { ResolvedConfig } from '../config/types';
-import { createLabConfigSource } from './labSource';
+import { createLabConfigSource, labRowContext } from './labSource';
 
 const resolvedOf = (children: Record<string, unknown>): ResolvedConfig =>
   ({
@@ -47,5 +47,27 @@ describe('createLabConfigSource', () => {
       setRowAuto: () => {},
     }).reset(['g']);
     expect(setConfig.mock.calls).toEqual([['g', { readout: AUTO, size: 10 }]]);
+  });
+});
+
+describe('labRowContext', () => {
+  it("hands a custom row's update the values beside its own", () => {
+    const pref = { kind: 'number', default: 0 } as unknown as PrefLeaf;
+    const resolved = resolvedOf({ group: { name: 'G', children: { width: pref, height: pref } } });
+    const config = { group: { width: 1, height: 7 } };
+    const setConfig = vi.fn();
+    const draft = vi.fn();
+    const ctx = labRowContext(
+      { resolved, config, shown: config, setConfig },
+      'group.width',
+      pref,
+      { value: 1, changed: true, draft, error: undefined, disabled: false, fields: {} as never },
+      undefined,
+    );
+    const copyHeight = (prev: unknown, siblings?: Record<string, unknown>) => siblings?.height ?? prev;
+    ctx.update(copyHeight);
+    ctx.drafts?.update(copyHeight);
+    expect(setConfig).toHaveBeenCalledWith('group.width', 7);
+    expect(draft).toHaveBeenCalledWith(7);
   });
 });
