@@ -54,6 +54,7 @@ const TRANSPARENT: ReadonlySet<string> = new Set([
   'ParenthesizedExpression',
 ]);
 
+/** Whether `node` is `Transparent`: its value is the expression it holds. */
 export const isTransparent = (node: t.Node | null | undefined): node is Transparent => node != null && TRANSPARENT.has(node.type);
 
 /** `node` with its parentheses and type-only syntax taken off. */
