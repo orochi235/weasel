@@ -49,9 +49,10 @@ export interface ColorRamp {
 export function colorRampCss(ramp: ColorRamp, to: 'right' | 'left' | 'top' | 'bottom' = 'right'): string | undefined {
   const { colors, space = 'oklch', hue = 'shorter' } = ramp;
   if (colors.length === 0) return undefined;
+  // A lone color fills the strip, so it has no hue to go the long way around.
+  if (colors.length === 1) return `linear-gradient(in ${space} to ${to}, ${colors[0]!}, ${colors[0]!})`;
   const polar = space === 'oklch' || space === 'hsl';
-  const stops = colors.length === 1 ? [colors[0]!, colors[0]!] : colors;
-  return `linear-gradient(in ${space}${polar && hue === 'longer' ? ' longer hue' : ''} to ${to}, ${stops.join(', ')})`;
+  return `linear-gradient(in ${space}${polar && hue === 'longer' ? ' longer hue' : ''} to ${to}, ${colors.join(', ')})`;
 }
 
 const rgb = (hex: string): [number, number, number] => {
