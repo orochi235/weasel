@@ -96,8 +96,56 @@ function barRow<TC extends Record<string, unknown>>(
       custom={(p, leaf) => drawsOwn(s.resolved, s.renderers, p, leaf)}
       row={(p) => draw.list(rows, draw.node(p, rows))}
       open={(inner, at) => draw.list(rows, draw.body(inner, at, rows))}
+      reset={groupReset(s, group, path)}
     />
   );
+}
+
+/** `rows` under a heading of their own, which the section's heading above no longer heads. */
+export function underOwnHeading(rows: Rows): Rows {
+  const { heading: _above, ...own } = rows;
+  return own;
+}
+
+/** Whether a group draws its rows with no chrome of its own: one with no name (core's rule for an empty
+ *  `PrefGroup.name`), a fragment, or one named as the section heading it already sits under. */
+const mergesUnder = (group: PrefGroup, rows: Rows): boolean =>
+  group.name === '' || group.as === 'fragment' || group.name === rows.heading;
+
+/** The reset in the heading of a group that says `resettable`. */
+function groupReset<TC extends Record<string, unknown>>(
+  s: PanelScope<TC>,
+  group: PrefGroup,
+  path: string,
+): ReactNode {
+  return group.resettable ? (
+    <ResetGroup
+      key={path}
+      group={group}
+      path={path}
+      source={s.prefs}
+      closes={resetCloses(s, [path])}
+    />
+  ) : undefined;
+}
+
+/** The resets of the resettable groups among `paths` named as the section heading over `rows`, which merge into
+ *  it and so draw no heading of their own to carry one, looked for through every group that merges. */
+export function mergedResets<TC extends Record<string, unknown>>(
+  s: PanelScope<TC>,
+  draw: PanelDraw,
+  drawsAny: (path: string) => boolean,
+  paths: readonly string[],
+  rows: Rows,
+): ReactNode[] {
+  return paths.flatMap((path) => {
+    const found = schemaNodeAt(s.resolved.group, path);
+    if (!found || isPrefLeaf(found) || found.as === 'bar' || found.as === 'tab') return [];
+    if (!drawsAny(path) || !mergesUnder(found, rows)) return [];
+    const own = found.name === rows.heading ? groupReset(s, found, path) : undefined;
+    const inner = mergedResets(s, draw, drawsAny, draw.loosePaths(found, path), rows);
+    return own ? [own, ...inner] : inner;
+  });
 }
 
 /** A named group: a section heading over its rows, or a framed `PropertyGroup`. */
@@ -106,12 +154,11 @@ function groupRow<TC extends Record<string, unknown>>(
   draw: PanelDraw,
   group: PrefGroup,
   path: string,
-  rows: Rows,
+  under: Rows,
 ): ReactNode {
+  const rows = underOwnHeading(under);
   const lifted = draw.lift(group.name, draw.loosePaths(group, path));
-  const reset = group.resettable ? (
-    <ResetGroup group={group} path={path} source={s.prefs} closes={resetCloses(s, [path])} />
-  ) : undefined;
+  const reset = groupReset(s, group, path);
   // `as: 'section'` is a heading over the rows, unframed: the panel's motif doesn't reach it.
   if (group.as === 'section') {
     const folds = s.fold(path, undefined, rows.grid);
@@ -161,9 +208,7 @@ export function nodeRow<TC extends Record<string, unknown>>(
   if (!drawsAny(path)) return null;
   if (isPrefLeaf(found)) return leafRow(s, found, path, rows);
   if (found.as === 'bar') return barRow(s, draw, found, path, rows);
-  // A group with no name contributes its rows and no chrome (core's rule for an empty
-  // `PrefGroup.name`), and so does one named as the section it already sits under.
-  if (found.name === '' || found.as === 'fragment' || found.name === rows.heading)
+  if (mergesUnder(found, rows))
     return <Fragment key={path}>{draw.body(found, path, rows)}</Fragment>;
   return groupRow(s, draw, found, path, rows);
 }

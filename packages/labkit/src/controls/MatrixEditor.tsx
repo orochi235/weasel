@@ -4,7 +4,7 @@ import { PropertyField } from '@weasel-js/ui/components/Properties';
 import type { ResolvedConfig } from '../config/types';
 import type { ControlMatrixColumn } from './ControlMatrix';
 import { ControlRow } from './ControlRow';
-import { useFieldChoices } from './fieldChoices';
+import { useFieldChoices, useFieldChoicesOf } from './fieldChoices';
 import { leafValueAt, siblingsAt } from './fields';
 import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
 
@@ -44,7 +44,10 @@ export function MatrixEditor({
   disabled: boolean;
 }) {
   const { path } = open;
-  const choices = useFieldChoices();
+  const panel = useFieldChoices();
+  const overs = useFieldChoicesOf(over ?? schema.group);
+  // An alias cell's leaf names a setting of the schema it lives in, not of the matrix's.
+  const choices = open.cell.own ? panel : overs;
   // The field is the leaf the cell draws, at its path: an alias's target, where the cell is an alias.
   const { leaf: shown, at } = open.cell;
   const field = isBuiltinPref(shown)

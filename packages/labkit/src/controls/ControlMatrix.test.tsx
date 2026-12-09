@@ -229,6 +229,20 @@ describe('<ControlMatrix>', () => {
     expect(screen.getByRole('button', { name: 'Inherit' })).toBeDisabled();
   });
 
+  it('closes an open cell whose row or column the props drop', () => {
+    const { rerender } = setup();
+    fireEvent.click(cell('Window Glow'));
+    expect(screen.getByRole('dialog', { name: 'Window Glow' })).toBeTruthy();
+    const props = { schema, config, setConfig: vi.fn() };
+    rerender(<ControlMatrix {...props} columns={columns} rows={rows.slice(0, 2)} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    rerender(<ControlMatrix {...props} columns={columns} rows={rows} />);
+    fireEvent.click(cell('Window Glow'));
+    rerender(<ControlMatrix {...props} columns={columns.slice(0, 1)} rows={rows} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('has no Inherit for the fallback column', () => {
     setup();
     fireEvent.click(cell('Defaults Glow'));

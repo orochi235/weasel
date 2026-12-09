@@ -118,8 +118,12 @@ export function ControlMatrix({
 
   // A row is named in `rows`, so a leaf's static `hidden` does not drop it; a `showIf` does.
   const visible = (path: string): boolean => isRowVisible(schema, path, config, true, over);
-  // Read afresh each render: an edit can stop the open cell drawing, or move the setting its alias names.
-  const target = open && visible(open.path) ? cellAt(open.path) : undefined;
+  // Read afresh each render: an edit can stop the open cell drawing, or move the setting its alias names, and
+  // the props can drop its row or column.
+  const inGrid = (cell: OpenCell): boolean =>
+    columns.some((c) => c.key === cell.column.key) &&
+    rows.some((r) => `${cell.column.key}.${r.key}` === cell.path);
+  const target = open && inGrid(open) && visible(open.path) ? cellAt(open.path) : undefined;
   if (open && !target) setOpen(null);
   const live = open && target ? { ...open, cell: target } : null;
   const scope: MatrixRowScope = {
