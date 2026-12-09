@@ -9,6 +9,8 @@ import { resolveCorners } from './corners';
 import { reachToMeet } from './reachPath';
 import { pathFromD } from './pathFromD';
 import { snipPathAt } from './snipPath';
+import { segmentLength } from './segmentLength';
+import { PATH_C, PATH_M } from '../commands';
 
 const ROUND: CornerSpec = { shape: 'round', radius: 3 };
 const BEVEL: CornerSpec = { shape: 'bevel', radius: 2 };
@@ -119,6 +121,35 @@ describe('restoreCorners matches a cut along its length', () => {
     const back = restoreCorners(pathFromD('M0 0 L90 0 L100 10 L100 100') as PolygonPath, cornerTraces(source));
     expect(back.corners).toBeUndefined();
     expect(anchorCount(back)).toBe(4);
+  });
+});
+
+describe('restoreCorners follows a cut in order', () => {
+  it('leaves a corner expanded where the drawn run doubles back along its cut', () => {
+    const source = withCorners('M0 20 L0 0 L20 0', { 1: { shape: 'bevel', radius: 10 } });
+    const back = restoreCorners(pathFromD('M0 20 L0 10 L6 4 L4 6 L10 0 L20 0') as PolygonPath, cornerTraces(source));
+    expect(back.corners).toBeUndefined();
+    expect(anchorCount(back)).toBe(6);
+  });
+
+  it('folds a square corner back once flattening has merged its cut ends into the edges', () => {
+    const square: CornerSpec = { shape: 'square', radius: 5 };
+    const source = withCorners('M0 20 L0 0 L20 0', { 1: square });
+    const back = keepCorners([source], pathFromD('M0 20 L0 0 L20 0') as PolygonPath);
+    expect(cornersByPoint(back)).toEqual({ '0,0': square });
+  });
+
+  it('leaves a corner expanded where its edge reaches the anchor with another tangent at the cut', () => {
+    // The cut starts at the incoming cubic's middle, (0, 0); the cubic mirrored across y = 0 reaches the anchor too.
+    const radius = segmentLength([0, 0, 6.75, -5, 13.5, -10, 20, 0], 2);
+    const source = withCorners('M-20 0 C-7 20 7 -20 20 0 L20 100', { 1: { shape: 'round', radius } });
+    const drawn = resolveCorners(source);
+    expect(Array.from(drawn.commands.slice(0, 2))).toEqual([PATH_M, PATH_C]);
+    const coords = Float32Array.from(drawn.coords);
+    coords[3] = -coords[3]!;
+    coords[5] = -coords[5]!;
+    const back = keepCorners([source], { ...drawn, coords });
+    expect(back.corners).toBeUndefined();
   });
 });
 

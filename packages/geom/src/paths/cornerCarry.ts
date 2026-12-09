@@ -42,7 +42,7 @@ export const flatAnchorIndices: (path: PolygonPath) => Int32Array = createPart((
  * `to` with `from`'s corner specs carried across, where `sources[k]` is the
  * anchor command of `from` that anchor command `k` of `to` was drawn from, or
  * -1 for one with no source. Each spec lands once, on the first anchor drawn
- * from its own; any specs `to` already had are dropped.
+ * from its own, and an index two anchors fold onto keeps the first one's; any specs `to` already had are dropped.
  */
 export function carryCorners(from: PolygonPath, to: PolygonPath, sources: ArrayLike<number>): PolygonPath {
   const bare = withoutCorners(to);
@@ -57,7 +57,8 @@ export function carryCorners(from: PolygonPath, to: PolygonPath, sources: ArrayL
     if (s === undefined || s < 0 || s >= fromFlat.length || toFlat[k]! < 0) continue;
     const f = fromFlat[s];
     const spec = specs[f];
-    if (!spec || placed.has(f)) continue;
+    // Two anchors fold onto one index where a closing curve ends on its start: the first one drawn keeps its spec.
+    if (!spec || placed.has(f) || next[toFlat[k]]) continue;
     placed.add(f);
     while (next.length < toFlat[k]) next.push(null);
     next[toFlat[k]] = spec;

@@ -25,6 +25,15 @@ describe('bendSegment', () => {
     expect(after.y).toBeCloseTo(before.y - 12, 9);
   });
 
+  it('carries a point held near an end of a long segment along with the drag', () => {
+    const set: AnchorSet = { anchors: [[{ x: 0, y: 0 }, { x: 1000, y: 0 }]], closed: [false] };
+    bendSegment(set, { sub: 0, segIdx: 0, t: 0.02 }, 0, 100);
+    const [a, b] = set.anchors[0];
+    const held = pointOn(a, b, 0.02);
+    expect(held.x).toBeCloseTo(20, 9);
+    expect(held.y).toBeCloseTo(100, 9);
+  });
+
   it('turns a straight segment into a curve through the pointer', () => {
     const set: AnchorSet = { anchors: [[{ x: 0, y: 0 }, { x: 90, y: 0 }]], closed: [false] };
     bendSegment(set, { sub: 0, segIdx: 0, t: 0.5 }, 0, 40);

@@ -85,11 +85,15 @@ export function contourBordersNoFill(contours: readonly (readonly CubicSegment[]
  * Which of two probes on opposite sides of a point the fill holds alone: `1` for the one `+d` along, `-1` for the
  * one `-d` along, `null` when they agree at every distance tried. Starts at `start` and shrinks tenfold down to a
  * millionth of it, so a boundary nearer than `start` (a thin hole, a shallow wedge's far edge) cannot reach both.
+ * An answer stands once the next nearer pair does not reverse it: a farther pair can cross another boundary.
  */
 export function filledSideAt(filled: (d: number) => boolean, start: number): 1 | -1 | null {
+  let found: 1 | -1 | null = null;
   for (let d = start; d >= start * 1e-6; d /= 10) {
     const plus = filled(d);
-    if (plus !== filled(-d)) return plus ? 1 : -1;
+    const side = plus === filled(-d) ? null : plus ? 1 : -1;
+    if (found !== null && side !== -found) return found;
+    if (side !== null) found = side;
   }
-  return null;
+  return found;
 }

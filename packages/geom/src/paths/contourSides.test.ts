@@ -26,4 +26,11 @@ describe('outsideSide beside a nearby boundary', () => {
     // Its longest edge runs +x along y = 10.05, so the unfilled hole lies to its right ([ty, -tx], toward y = 10).
     expect(outsideSide([outer, hole], 1)).toBe(1);
   });
+
+  it('finds the outside of a thin contour beside a separate one its first probe reaches', () => {
+    const thin = [lineSegment(0, 0, 100, 0), lineSegment(100, 0, 100, 0.004), lineSegment(100, 0.004, 0, 0.004), lineSegment(0, 0.004, 0, 0)];
+    const other = [lineSegment(40, -0.02, 60, -0.02), lineSegment(60, -0.02, 60, -0.005), lineSegment(60, -0.005, 40, -0.005), lineSegment(40, -0.005, 40, -0.02)];
+    // Its longest edge runs +x along y = 0, so its outside lies to the right ([ty, -tx], toward y < 0).
+    expect(outsideSide([thin, other], 0)).toBe(1);
+  });
 });
