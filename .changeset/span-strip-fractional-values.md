@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A `SpanStrip` on a window under a millisecond, or between whole milliseconds, gives assistive technology its real range and position rather than whole numbers.
+A `SpanStrip` on a fractional window gives assistive technology its real range and position, not whole numbers.
 
 <!-- entry: fix -->
