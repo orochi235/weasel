@@ -218,12 +218,13 @@ export class DocumentFonts {
       return skip('could not be read for embedding', err);
     }
     if (!emb || emb.outlines !== 'truetype' || !emb.embeddable) return null;
+    const subset = this.subset && emb.subsettable !== false;
     try {
-      checkTrueType(emb.sfnt);
+      checkTrueType(emb.sfnt, !subset);
     } catch (err) {
       return skip('is not a well-formed TrueType font', err);
     }
-    return new Face(this.objects, emb, baseFontName(emb, family, weight, style), this.subset && emb.subsettable !== false);
+    return new Face(this.objects, emb, baseFontName(emb, family, weight, style), subset);
   }
 
   /** Writes every face's objects; call before `PdfObjects.settle`. */

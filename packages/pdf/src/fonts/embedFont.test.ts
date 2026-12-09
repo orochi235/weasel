@@ -250,6 +250,20 @@ describe('DocumentFonts', () => {
     expect(font.ref.id).toBeGreaterThan(0);
   });
 
+  it('reports a face embedded whole whose dropped-in-a-subset table lies past its end', async () => {
+    registerInter('pdf-inter-gasp');
+    const sfnt = interBytes();
+    const v = new DataView(sfnt);
+    for (let i = 0; i < v.getUint16(4); i++) {
+      if (String.fromCharCode(...new Uint8Array(sfnt, 12 + i * 16, 4)) === 'gasp') v.setUint32(12 + i * 16 + 8, sfnt.byteLength);
+    }
+    const source = withEmbedding({ sfnt });
+    expect(await new DocumentFonts(new PdfObjects(), source).face('pdf-inter-gasp', 400, 'normal')).not.toBeNull();
+    const skipped: PdfSkip[] = [];
+    expect(await new DocumentFonts(new PdfObjects(), source, false, skipped).face('pdf-inter-gasp', 400, 'normal')).toBeNull();
+    expect(skipped[0]!.detail).toContain('"gasp" table runs past its end');
+  });
+
   it('treats a rejected embedding as no face', async () => {
     const source: PdfFontSource = { ...registryFontSource, embedding: async () => Promise.reject(new Error('boom')) };
     const objects = new PdfObjects();

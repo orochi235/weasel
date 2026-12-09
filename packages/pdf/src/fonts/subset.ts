@@ -29,7 +29,8 @@ const Y_SAME = 0x20;
 
 type Tables = Map<string, Uint8Array>;
 
-function readTables(sfnt: ArrayBuffer): Tables {
+/** The tables the subset keeps; with `whole`, every table must lie inside the file, as the whole face is embedded. */
+function readTables(sfnt: ArrayBuffer, whole = false): Tables {
   const unread = (what: string) => new Error(`pdf: a TrueType face's ${what} runs past its end`);
   if (sfnt.byteLength < 12) throw unread('header');
   const view = new DataView(sfnt);
@@ -40,9 +41,10 @@ function readTables(sfnt: ArrayBuffer): Tables {
     const at = 12 + i * 16;
     const tag = String.fromCharCode(...new Uint8Array(sfnt, at, 4));
     const [offset, length] = [view.getUint32(at + 8), view.getUint32(at + 12)];
+    const kept = KEPT.includes(tag);
     // A table the subset drops is never read, so it may lie anywhere.
-    if (!KEPT.includes(tag)) continue;
-    if (offset + length > sfnt.byteLength) throw unread(`"${tag}" table`);
+    if ((kept || whole) && offset + length > sfnt.byteLength) throw unread(`"${tag}" table`);
+    if (!kept) continue;
     out.set(tag, new Uint8Array(sfnt, offset, length));
   }
   for (const tag of REQUIRED) if (!out.has(tag)) throw new Error(`pdf: a TrueType face has no "${tag}" table`);
@@ -175,12 +177,12 @@ export function glyphCount(sfnt: ArrayBuffer): number {
 
 /**
  * Throws, with a `pdf:` message, unless `sfnt` is a TrueType face `subsetTrueType` can read whole: every
- * table inside the file, the sizing fields in range, every glyph inside `glyf`, every metric inside
+ * table it keeps inside the file (with `whole`, every table, for a face embedded unsubset), the sizing fields in range, every glyph inside `glyf`, every metric inside
  * `hmtx`, every glyph's points, components, and instructions inside its record, and every component
  * one of the face's glyphs.
  */
-export function checkTrueType(sfnt: ArrayBuffer): void {
-  const t = readTables(sfnt);
+export function checkTrueType(sfnt: ArrayBuffer, whole = false): void {
+  const t = readTables(sfnt, whole);
   const bad = (what: string) => new Error(`pdf: a TrueType face's ${what}`);
   for (const [tag, min] of [['head', 54], ['hhea', 36], ['maxp', 6]] as const) {
     if (t.get(tag)!.byteLength < min) throw bad(`"${tag}" table is too short`);
