@@ -61,17 +61,20 @@ export function useKeyDrag(a: KeyDragArgs) {
   // The track reads ruler times, which `snapTimes` are; the row's keys are measured from its own start.
   const track = { min: offset, max: Math.max(offset, limit), ...spanMap(win) };
   const msAt = (clientX: number): number => sliderAt(alongTrack(trackRef.current, clientX)?.f ?? 0, track) - offset;
-  // Where key `i` would land with the pointer at `ev`; `null` while the lane has no width to read a place from
-  // (hidden mid-drag). Read as the pointer moves, so a window changed mid-drag places
+  // Where key `i` would land with the pointer at `ev`, `grabPx` right of the key's center; `null` while the lane has
+  // no width to read a place from (hidden mid-drag). Read as the pointer moves, so a window changed mid-drag places
   // the key where its ghost is drawn. The stops are the ones at press: a consumer echoing the preview back would
   // otherwise add the dragged key's own last time to them. A stop on one of the row's keys lands on that key's own
   // time: `stop - offset` can miss it by a rounding error.
   const at = useLatest((
-    ev: { clientX: number; altKey: boolean }, i: number, stops: readonly number[], keyTimes: readonly number[],
+    ev: { clientX: number; altKey: boolean }, grabPx: number, i: number, stops: readonly number[], keyTimes: readonly number[],
   ): number | null => {
-    const placed = alongTrack(trackRef.current, ev.clientX);
+    const placed = alongTrack(trackRef.current, ev.clientX - grabPx);
     if (!placed) return null;
     const { f, width } = placed;
+    // Under half a pixel from where it began, the key has not moved: mapping its place back to a time is inexact.
+    const own = keyTimes[i]!;
+    if (Math.abs(f - track.toFraction(own + offset)) * width < 0.5) return own;
     // An empty window puts every time at one place, where every stop would be in reach.
     const free = ev.altKey || !(win.to > win.from);
     // A stop outside the row's reach is no place its key can land.
@@ -92,12 +95,15 @@ export function useKeyDrag(a: KeyDragArgs) {
 
     // A press that never travels is a click: it selects and moves nothing.
     const start = { clientX: e.clientX, clientY: e.clientY };
+    // The key keeps its place under the pointer: one grabbed off its center moves only as far as the pointer does.
+    const pressed = alongTrack(trackRef.current, e.clientX);
+    const grabPx = pressed ? (pressed.f - track.toFraction(times[i]! + offset)) * pressed.width : 0;
     let dragging = false;
     let previewed = false;
     // Where the key last had a place to land, kept while the lane has none.
     let landed = times[i]!;
     const traveled = (ev: PointerEvent): boolean => (dragging ||= pastDragThreshold(start, ev, dragPx));
-    const landing = (ev: PointerEvent): number => (landed = at.current(ev, i, stops, times) ?? landed);
+    const landing = (ev: PointerEvent): number => (landed = at.current(ev, grabPx, i, stops, times) ?? landed);
 
     const end = (): void => {
       setDrag(null);

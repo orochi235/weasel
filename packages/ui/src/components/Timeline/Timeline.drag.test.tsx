@@ -201,6 +201,27 @@ describe('Timeline key drags the consumer declines', () => {
   });
 });
 
+describe('Timeline key drags grabbed off the key\'s center', () => {
+  // 2 ms a pixel: the key at 500 is drawn at 250 and grabbed 6 px right of it.
+  it('moves the key only as far as the pointer moves', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Timeline {...base} tracks={plain()} onChange={onChange} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1]!, { clientX: 256, clientY: 10, button: 0, altKey: true });
+    fireEvent.pointerMove(document, { clientX: 306, clientY: 10, altKey: true });
+    fireEvent.pointerUp(document, { clientX: 306, clientY: 10, altKey: true });
+    expect(keyTimes(onChange.mock.calls[0]![0] as Track[])).toEqual([0, 600]);
+  });
+
+  it('commits nothing for a drag that moves only up or down', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Timeline {...base} tracks={plain()} onChange={onChange} />);
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1]!, { clientX: 256, clientY: 10, button: 0, altKey: true });
+    fireEvent.pointerMove(document, { clientX: 256, clientY: 40, altKey: true });
+    fireEvent.pointerUp(document, { clientX: 256, clientY: 40, altKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('Timeline key drags released while the lane has no width', () => {
   it('lands the key where the drag last had a place, not at the window\'s start', () => {
     const onChange = vi.fn();
