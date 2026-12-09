@@ -24,9 +24,13 @@ function membersMeaning(members: PrefSection['members'], out: Record<string, unk
 
 function leafMeaning(leaf: PrefLeaf): Record<string, unknown> {
   const out = strip(leaf as unknown as Record<string, unknown>, LOOKS);
-  const { children, item, options } = out;
+  const { children, item, options, variants } = out;
   if (isPlainObject(children)) out.children = membersMeaning(children as PrefSection['members']);
   if (isPlainObject(item)) out.item = leafMeaning(item as unknown as PrefLeaf);
+  if (isPlainObject(variants)) {
+    out.variants = Object.fromEntries(Object.entries(variants).map(([key, variant]) =>
+      [key, isPlainObject(variant) ? leafMeaning(variant as unknown as PrefLeaf) : variant]));
+  }
   if (Array.isArray(options)) out.options = options.map((o) => (isPlainObject(o) ? strip(o, OPTION_LOOKS) : o));
   return out;
 }

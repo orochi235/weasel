@@ -58,4 +58,14 @@ describe('effectiveSections across kinds', () => {
       star: { name: 'Star', members: { 'data.style': style({ size: num('Size') }) } },
     })).toEqual(['data.style']);
   });
+
+  it('shares a union whose kinds name its variants differently', () => {
+    const settings = (name: string): PrefLeaf => ({ kind: 'union', name: 'Settings', description: '', tag: 'type', default: { type: 'a' }, variants: {
+      a: { kind: 'object', name, description: '', default: {}, children: { size: num('Size') } },
+    } }) as PrefLeaf;
+    expect(paths({
+      rect: { name: 'Rect', members: { 'data.settings': settings('Plain') } },
+      star: { name: 'Star', members: { 'data.settings': settings('Simple') } },
+    })).toEqual(['data.settings']);
+  });
 });
