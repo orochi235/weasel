@@ -60,6 +60,18 @@ describe('RadioGroup along a curve', () => {
     expect(labelOf('Red').style.getPropertyValue('--at-x')).not.toBe('');
   });
 
+  test('leaves out a label that shows nothing, as a group off a curve does', () => {
+    render(
+      <Along arc={TOP}>
+        <RadioGroup label={null} aria-label="Color">
+          <Radio value="r">Red</Radio>
+          <Radio value="g">Green</Radio>
+        </RadioGroup>
+      </Along>,
+    );
+    expect(document.querySelectorAll('label')).toHaveLength(2);
+  });
+
   test('lays the label first and the radios after it, along the run', () => {
     render(<Sample arc={TOP} />);
     const run = runOf(TOP);

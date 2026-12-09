@@ -9,6 +9,7 @@ import { createRunSlots, RUN_HOST, slotClass, slotOf, useRunSlotHost, type RunSl
 import { useRunGap } from '../Along/useItemLengths';
 import { RunBand, RunEnds } from '../Along/useRunRow';
 import { FieldFoot } from '../Field/fieldSlots';
+import { shows } from '../Field/fieldSemantics';
 import type { HoldProps } from '../Disabled';
 import type { RacHoldProps } from '../Disabled/racHold';
 import type { FieldStateProps } from '../Field/fieldSlots';
@@ -44,7 +45,7 @@ export function RadioGroupAlong({ label, description, errorMessage, children, cl
       <RACRadioGroup {...rest} className={[s.group, s.alongGroup, className].filter(Boolean).join(' ')}>
         <RadioSlotsContext.Provider value={slots}>
           <RunScope fresh>
-            {label !== undefined && <Label {...leadAt} className={slotClass(lead, `${s.legend} ${s.lead}`)}>{label}</Label>}
+            {shows(label) && <Label {...leadAt} className={slotClass(lead, `${s.legend} ${s.lead}`)}>{label}</Label>}
             {children}
           </RunScope>
         </RadioSlotsContext.Provider>
