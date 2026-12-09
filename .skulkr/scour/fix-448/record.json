@@ -1,0 +1,141 @@
+{
+ "run": 448,
+ "area": "apps.draw.src_2",
+ "commit": "0c4b0b82842b1cd3cfc80cbe41d1649d57e28b92",
+ "on": "main",
+ "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:12:11.272Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0c4b0b82842b1cd3cfc80cbe41d1649d57e28b92",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/booleansAdapter.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/booleansAdapter.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/booleansAdapter.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/app.css"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/draw/src/appCommands/actions.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed fca9660f7a (guided)",
+     "sha": "fca9660f7a"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 2c8ded4c76 (guided)",
+     "sha": "2c8ded4c76"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour448-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3888,
+     "total": 3888
+    },
+    "gui": true,
+    "tip": "95f2eb32464c570bccd6eef3703673b1d1a03600"
+   },
+   "repairs": 0,
+   "costUsd": 1.7840808125000005,
+   "minutes": 18.6491,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 448,
+   "area": "apps.draw.src_2"
+  },
+  {
+   "run": 449,
+   "area": "apps.draw.src.dev.inspector"
+  },
+  {
+   "run": 450,
+   "area": "apps.draw.src.dev.toolkit"
+  },
+  {
+   "run": 451,
+   "area": "apps.draw.src.document"
+  }
+ ],
+ "groupFiles": [
+  "apps/draw/src/booleansAdapter.ts",
+  "apps/draw/src/app.css",
+  "apps/draw/src/appCommands/actions.tsx",
+  "apps/draw/src/dev/ToolkitBuilder.tsx",
+  "apps/draw/src/dev/registryProbe.tsx",
+  "apps/draw/src/dev/toolkit/ResolutionWidget.tsx",
+  "apps/draw/src/dev/toolkit/useToolReflection.ts",
+  "apps/draw/src/exportPage.ts",
+  "packages/export/src/exportFormats.ts",
+  "apps/draw/src/fileCommands.ts",
+  "apps/draw/src/fonts.ts",
+  "apps/draw/src/main.tsx",
+  "apps/shared/chunkReload.ts",
+  "apps/draw/src/modality/machine.ts",
+  "apps/draw/src/nodeKinds.ts",
+  "packages/path-tools/src/pathEffects/settingsForm.ts"
+ ]
+}
