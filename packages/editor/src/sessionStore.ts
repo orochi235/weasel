@@ -1,3 +1,4 @@
+import { createPart } from '@weasel-js/registry';
 import { localStorageAdapter, openRecordsSync, type OwnedRecordCache, type RecordCache } from '@weasel-js/storage';
 
 /** One stored entry: its key and the value it holds. A value JSON reads back as itself, so that every storage
@@ -183,14 +184,10 @@ function replace(slot: SessionSlot, left: unknown, next: unknown): void {
 
 // The last save to each document, by the cache holding it and its name there, or, for `sessionSlots`' own
 // `localStorage` caches, by its key: each save waits for the one before it, start to finish.
-const savesInRecords = new WeakMap<RecordCache, Map<string, Promise<void>>>();
+const savesIn = createPart((_records: RecordCache) => new Map<string, Promise<void>>());
 const localSaves = new Map<string, Promise<void>>();
-function savesOf(doc: SessionSlot): { saves: Map<string, Promise<void>>; at: string } {
-  if (localCaches.has(doc.records)) return { saves: localSaves, at: keyOf(doc) };
-  let saves = savesInRecords.get(doc.records);
-  if (!saves) savesInRecords.set(doc.records, (saves = new Map()));
-  return { saves, at: doc.name };
-}
+const savesOf = (doc: SessionSlot): { saves: Map<string, Promise<void>>; at: string } =>
+  localCaches.has(doc.records) ? { saves: localSaves, at: keyOf(doc) } : { saves: savesIn(doc.records), at: doc.name };
 
 /** Run `save` once the saves started before it under `at` have finished: at once when none is on its way, so a save
  *  on `pagehide` starts its write in the same tick. */
