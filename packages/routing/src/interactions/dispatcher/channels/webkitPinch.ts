@@ -22,6 +22,9 @@ export function webkitPinchInput(core: DispatchCore): {
   live: () => boolean;
   /** End the dispatched pinch; the rest of its WebKit gesture, up to the next start, dispatches nothing. */
   end: () => void;
+  /** Give up the WebKit gesture this surface claimed, as a surface going away: the surfaces around it may take the
+   *  rest of it. */
+  release: () => void;
 } {
   const { canvas, routeAt, toWorld, target, dispatch, dispatcherNow, ctxNow } = core;
   const self = {};
@@ -147,5 +150,11 @@ export function webkitPinchInput(core: DispatchCore): {
     pinView = undefined;
   };
 
-  return { onGestureStart, onGestureChange, onGestureEnd, live: () => pinchLive || haltedStreaming(), end: halt };
+  const release = (): void => {
+    if (gestureOwner === self) gestureOwner = null;
+    halted = null;
+    endPinch();
+  };
+
+  return { onGestureStart, onGestureChange, onGestureEnd, live: () => pinchLive || haltedStreaming(), end: halt, release };
 }
