@@ -1,10 +1,11 @@
 /** Reading `<image>`, bare or cropped by a nested `<svg>`. */
 
+import type { Rect } from '@weasel-js/geom';
 import type { Matrix, SvgImageNode } from './types';
 import { multiply, parseTransform } from './transform';
 import { placeNode } from './placeBox';
 import { readLength } from './lengths';
-import { ownValue } from './cascade';
+import { ownProp, ownValue } from './cascade';
 import { parseViewBoxAttr } from './viewBox';
 import { tagOf } from './svgTag';
 import { IGNORED_TAGS } from './lowerLeaf';
@@ -23,11 +24,16 @@ export function parseImageElement(
     return null;
   }
   const node = imageNodeAt(el, el, href, ctm, onWarn, fontSize);
-  if (node && el.hasAttribute('preserveAspectRatio')
-    && el.getAttribute('preserveAspectRatio') !== 'none') {
-    onWarn('<image> preserveAspectRatio is not modeled; the box is taken literally');
-  }
+  if (node) warnUnlessStretched(el, onWarn);
   return node;
+}
+
+/** Warn where `el` fits its content to its box other than stretched: any `preserveAspectRatio` but `none`, SVG's
+ *  default `xMidYMid meet` included. */
+function warnUnlessStretched(el: Element, onWarn: (m: string) => void): void {
+  if (el.getAttribute('preserveAspectRatio')?.trim() !== 'none') {
+    onWarn(`<${tagOf(el)}> preserveAspectRatio is not modeled; the box is taken literally`);
+  }
 }
 
 export function imageHref(el: Element): string | null {
@@ -87,16 +93,39 @@ export function parseCroppedImage(
   const href = img && imageHref(img);
   const source = viewport && parseViewBoxAttr(viewport.getAttribute('viewBox'));
   if (!img || !href || !source) return null;
+  // Anything the exporter does not write inside the wrapper is drawn by the ordinary reader instead.
+  if (!addsNothing(viewport) || viewport.hasAttribute('transform') || !addsNothing(img)) return null;
+  const flip = parseTransform(img.getAttribute('transform'), onWarn);
+  if (!isWindowMirror(flip, source)) return null;
   const node = imageNodeAt(viewport, g, href, ctm, onWarn);
   if (!node) return null;
+  warnUnlessStretched(viewport, onWarn);
+  warnUnlessStretched(img, onWarn);
   if (source.x !== 0 || source.y !== 0 || source.width !== 1 || source.height !== 1) {
     node.source = source;
   }
-  const flip = parseTransform(img.getAttribute('transform'), onWarn);
   // Toggled, not set: the group's own transform may already have mirrored it.
   if (flip[0] < 0) toggle(node, 'flipX');
   if (flip[3] < 0) toggle(node, 'flipY');
   return node;
+}
+
+/** Whether `el` leaves what it holds drawn as is: no opacity, clip, `display: none`, or `visibility` of its own
+ *  that hides it. */
+function addsNothing(el: Element): boolean {
+  const visibility = ownValue(el, 'visibility');
+  const clip = ownProp(el, 'clip-path');
+  return (ownValue(el, 'opacity') ?? 1) === 1 && ownValue(el, 'display') !== 'none'
+    && visibility !== 'hidden' && visibility !== 'collapse' && (clip == null || clip.trim().toLowerCase() === 'none');
+}
+
+/** Whether `m` is the identity or a mirror of the window `source` about its center, the only transform the
+ *  exporter writes on a cropped image. */
+function isWindowMirror(m: Matrix, source: Rect): boolean {
+  const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
+  return m[1] === 0 && m[2] === 0 && Math.abs(m[0]) === 1 && Math.abs(m[3]) === 1
+    && near(m[4], m[0] < 0 ? 2 * source.x + source.width : 0)
+    && near(m[5], m[3] < 0 ? 2 * source.y + source.height : 0);
 }
 
 /** `parent`'s one child, a `<tag>`, beside nothing that draws: only metadata, in SVG's own tags or another

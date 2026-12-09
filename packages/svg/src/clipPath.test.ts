@@ -1,3 +1,4 @@
+import { boundsOfPath } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
@@ -24,7 +25,7 @@ describe('clip-path', () => {
   it.each([
     ['path', '<path clip-path="url(#c)" d="M0 0h9v9z"/>'],
     ['rect', '<rect style="clip-path:url(#c)" width="9" height="9"/>'],
-    ['image', '<image clip-path="url(#c)" width="9" height="9" href="a.png"/>'],
+    ['image', '<image clip-path="url(#c)" width="9" height="9" href="a.png" preserveAspectRatio="none"/>'],
     ['text', '<text clip-path="url(#c)">a</text>'],
   ])('clips a <%s> by wrapping it in a clipped group', (_tag, body) => {
     const out = parse(body);
@@ -116,5 +117,71 @@ describe('a <clipPath> with no geometry', () => {
     expect(out.warnings.filter((w) => /clip/i.test(w))).toEqual([]);
     const clip = (out.nodes[0] as SvgGroupNode).clip!;
     expect(clip).toMatchObject({ kind: 'rect', width: 0, height: 0 });
+  });
+});
+
+describe('clip-path: inherit', () => {
+  it("takes the parent's clip reference, in the child's own user space", () => {
+    const out = parse(`<g clip-path="url(#c)"><g clip-path="inherit" transform="translate(10 0)">${INNER}</g></g>`);
+    expect(out.warnings).toEqual([]);
+    const inner = (out.nodes[0] as SvgGroupNode).children[0] as SvgGroupNode;
+    expect(inner.clip).toEqual({ kind: 'rect', x: 11, y: 2, width: 3, height: 4 });
+  });
+
+  it('clips nothing where the parent sets no clip', () => {
+    const out = parse(`<g><g style="clip-path: inherit">${INNER}</g></g>`);
+    expect(out.warnings).toEqual([]);
+    expect(((out.nodes[0] as SvgGroupNode).children[0] as SvgGroupNode).clip).toBeUndefined();
+  });
+});
+
+describe('a <clipPath> shape that does not render', () => {
+  const clipOf = (def: string) => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${def}<g clip-path="url(#k)">${INNER}</g></svg>`);
+    return { clip: (out.nodes[0] as SvgGroupNode).clip, warnings: out.warnings };
+  };
+
+  it.each([
+    ['display: none', '<clipPath id="k"><rect display="none" width="3" height="4"/></clipPath>'],
+    ['visibility from the <clipPath>', '<clipPath id="k" visibility="hidden"><rect width="3" height="4"/></clipPath>'],
+    ['visibility from an ancestor', '<defs style="visibility: collapse"><clipPath id="k"><rect width="3" height="4"/></clipPath></defs>'],
+  ])('adds nothing, so its target is clipped away: %s', (_name, def) => {
+    expect(clipOf(def).clip).toMatchObject({ kind: 'rect', width: 0, height: 0 });
+  });
+
+  it('is not counted beside the one shape that renders', () => {
+    const { clip, warnings } = clipOf('<clipPath id="k"><rect width="3" height="4"/><circle display="none" r="9"/></clipPath>');
+    expect(warnings).toEqual([]);
+    expect(clip).toEqual({ kind: 'rect', x: 0, y: 0, width: 3, height: 4 });
+  });
+});
+
+describe('a clip-path inside a <clipPath>', () => {
+  const SMALL = '<clipPath id="small"><rect x="5" y="5" width="10" height="10"/></clipPath>';
+  const boundsOf = (def: string) => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${SMALL}${def}<g clip-path="url(#k)">${INNER}</g></svg>`);
+    expect(out.warnings).toEqual([]);
+    return boundsOfPath((out.nodes[0] as SvgGroupNode).clip!);
+  };
+
+  it.each([
+    ['on its shape', '<clipPath id="k"><rect width="100" height="100" clip-path="url(#small)"/></clipPath>'],
+    ['on the <clipPath>', '<clipPath id="k" clip-path="url(#small)"><rect width="100" height="100"/></clipPath>'],
+  ])('cuts the outline to the clip it names: %s', (_name, def) => {
+    expect(boundsOf(def)).toMatchObject({ x: 5, y: 5, width: 10, height: 10 });
+  });
+
+  it("reads the shape's clip in the shape's own user space", () => {
+    const def = '<clipPath id="k"><rect width="100" height="100" transform="translate(20 0)" clip-path="url(#small)"/></clipPath>';
+    expect(boundsOf(def)).toMatchObject({ x: 25, y: 5, width: 10, height: 10 });
+  });
+
+  it('has no clip area where the clips name each other', () => {
+    const out = parseSvg('<svg xmlns="http://www.w3.org/2000/svg">'
+      + '<clipPath id="a" clip-path="url(#b)"><rect width="9" height="9"/></clipPath>'
+      + '<clipPath id="b" clip-path="url(#a)"><rect width="9" height="9"/></clipPath>'
+      + `<g clip-path="url(#a)">${INNER}</g></svg>`);
+    const clip = (out.nodes[0] as SvgGroupNode).clip!;
+    expect(boundsOfPath(clip).width * boundsOfPath(clip).height).toBe(0);
   });
 });

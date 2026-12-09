@@ -40,6 +40,21 @@ describe('the cropped image form', () => {
     expect(JSON.stringify(nodes)).toContain('"kind":"path"');
   });
 
+  it.each([
+    ['display="none"', 'display="none"'],
+    ['a stylesheet hiding it', 'class="gone"'],
+    ['an opacity', 'opacity=".5"'],
+    ['a shift', 'transform="translate(.25 0)"'],
+  ])('reads as an ordinary group once the image inside carries %s', (_name, attr) => {
+    const { nodes } = parse(`<style>.gone { visibility: hidden }</style><g data-weasel-image="true">${VIEWPORT.replace('<image ', `<image ${attr} `)}</g>`);
+    expect(nodes.every((n) => n.kind !== 'image')).toBe(true);
+  });
+
+  it('still reads back as one image under the mirror the exporter writes', () => {
+    const { nodes } = parse(`<g data-weasel-image="true">${VIEWPORT.replace('<image ', '<image transform="matrix(-1 0 0 1 0.5 0)" ')}</g>`);
+    expect(nodes).toMatchObject([{ kind: 'image', flipX: true }]);
+  });
+
   it('still reads back as one image beside a <title> or foreign metadata', () => {
     const { nodes } = parse(`<g data-weasel-image="true" xmlns:m="urn:x"><title>t</title>${VIEWPORT}<m:note/></g>`);
     expect(nodes).toMatchObject([{ kind: 'image' }]);
@@ -55,5 +70,17 @@ describe('a cropped image under a clip of its own', () => {
     );
     expect(nodes).toHaveLength(1);
     expect(nodes[0]).toMatchObject({ kind: 'group', clip: expect.anything(), children: [{ kind: 'image' }] });
+  });
+});
+
+describe('an <image> fit other than stretched', () => {
+  it.each(['', ' preserveAspectRatio="xMidYMid meet"'])('warns that the box is taken literally, under%s', (par) => {
+    const { nodes, warnings } = parse(`<image href="a.png" width="200" height="100"${par}/>`);
+    expect(nodes).toMatchObject([{ kind: 'image', width: 200, height: 100 }]);
+    expect(warnings).toEqual(['<image> preserveAspectRatio is not modeled; the box is taken literally']);
+  });
+
+  it('says nothing for preserveAspectRatio="none"', () => {
+    expect(parse('<image href="a.png" width="200" height="100" preserveAspectRatio="none"/>').warnings).toEqual([]);
   });
 });

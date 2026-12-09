@@ -89,6 +89,7 @@ export function collectDocumentMeta(
 }
 
 const XML_NS = 'http://www.w3.org/XML/1998/namespace';
+const XMLNS_NS = 'http://www.w3.org/2000/xmlns/';
 const ELEMENT_NODE = 1;
 const TEXT_NODE = 3;
 const CDATA_NODE = 4;
@@ -105,8 +106,8 @@ function collectNamespacedElement(
     const a = el.attributes[i];
     // For namespaced *elements* we collect every attribute (namespaced or
     // not) under the element — unlike root attrs where we filter by NS.
-    // Treat `xmlns:*` as structural and skip.
-    if (a.name.startsWith('xmlns')) continue;
+    // A namespace declaration is structural and skipped.
+    if (a.namespaceURI === XMLNS_NS) continue;
     // A namespaced attribute keeps its prefix, so `id` and `foo:id` stay apart; one in an undeclared
     // namespace is dropped, as an undeclared child is.
     const prefix = a.namespaceURI == null ? '' : a.namespaceURI === XML_NS ? 'xml' : uriToPrefix.get(a.namespaceURI);
@@ -115,16 +116,18 @@ function collectNamespacedElement(
   }
 
   let hasChildElements = false;
+  let hadElement = false;
   const pieces: NamespacedContent[] = [];
   for (let node = el.firstChild; node; node = node.nextSibling) {
     if (node.nodeType === TEXT_NODE || node.nodeType === CDATA_NODE) {
       pieces.push({ text: node.nodeValue ?? '' });
       continue;
     }
+    if (node.nodeType !== ELEMENT_NODE) continue;
+    hadElement = true;
     const c = node as Element;
-    if (node.nodeType !== ELEMENT_NODE || !c.namespaceURI) continue;
-    const prefix = uriToPrefix.get(c.namespaceURI);
-    if (!prefix) continue;  // child in undeclared NS: drop
+    const prefix = c.namespaceURI ? uriToPrefix.get(c.namespaceURI) : undefined;
+    if (!prefix) continue;  // child in undeclared NS: drop, its text with it
     hasChildElements = true;
     if (depth >= NESTING_LIMIT) {
       onWarn(`metadata nests more than ${NESTING_LIMIT} deep; what is deeper is dropped`);
@@ -135,8 +138,10 @@ function collectNamespacedElement(
     pieces.push(pushChild((result.children ??= {}), key, collectNamespacedElement(c, uriToPrefix, onWarn, depth + 1)));
   }
 
-  if (!hasChildElements && el.textContent != null && el.textContent.trim() !== '') {
-    result.text = el.textContent;
+  if (!hasChildElements) {
+    const text = pieces.map((p) => ('text' in p ? p.text : '')).join('');
+    // Whitespace alone is the element's text, unless it only laid out children that were dropped.
+    if (hadElement ? text.trim() !== '' : text !== '') result.text = text;
   }
   const content = orderedContent(pieces);
   if (content) result.content = content;

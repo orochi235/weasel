@@ -136,7 +136,7 @@ describe('a <text> element\'s own transform', () => {
 describe('an <image> element\'s own transform', () => {
   it('scales and moves the box', () => {
     const { node, warnings } = only<SvgImageNode>(
-      '<image transform="matrix(0.5 0 0 0.5 200 100)" width="400" height="300" href="a.png"/>',
+      '<image transform="matrix(0.5 0 0 0.5 200 100)" width="400" height="300" href="a.png" preserveAspectRatio="none"/>',
     );
     expect(warnings).toEqual([]);
     expect(node).toMatchObject({ x: 200, y: 100, width: 200, height: 150 });
@@ -145,7 +145,7 @@ describe('an <image> element\'s own transform', () => {
 
   it('stretches the box under a non-uniform scale', () => {
     const { node, warnings } = only<SvgImageNode>(
-      '<image transform="scale(2 3)" x="10" y="10" width="4" height="5" href="a.png"/>',
+      '<image transform="scale(2 3)" x="10" y="10" width="4" height="5" href="a.png" preserveAspectRatio="none"/>',
     );
     expect(warnings).toEqual([]);
     expect(node).toMatchObject({ x: 20, y: 30, width: 8, height: 15 });
@@ -153,7 +153,7 @@ describe('an <image> element\'s own transform', () => {
 
   it('reads a mirroring scale as a flip', () => {
     const { node, warnings } = only<SvgImageNode>(
-      '<image transform="scale(-1 1)" x="10" y="0" width="4" height="5" href="a.png"/>',
+      '<image transform="scale(-1 1)" x="10" y="0" width="4" height="5" href="a.png" preserveAspectRatio="none"/>',
     );
     expect(warnings).toEqual([]);
     expect(node).toMatchObject({ x: -14, y: 0, width: 4, height: 5, flipX: true });
@@ -173,7 +173,7 @@ describe('an <image> element\'s own transform', () => {
     // Box (0, 0, 20, 10), center (10, 5). rotate(90) about the origin takes
     // (x, y) to (-y, x): center (-5, 10).
     const { node, warnings } = only<SvgImageNode>(
-      '<image transform="rotate(90)" width="20" height="10" href="a.png"/>',
+      '<image transform="rotate(90)" width="20" height="10" href="a.png" preserveAspectRatio="none"/>',
     );
     expect(warnings).toEqual([]);
     expect(node.rotation).toBeCloseTo(Math.PI / 2, 10);
@@ -185,7 +185,7 @@ describe('an <image> element\'s own transform', () => {
 
   it('stretches the box along its own axes under a rotation', () => {
     const { node, warnings } = only<SvgImageNode>(
-      '<image transform="rotate(30) scale(2 1)" width="20" height="10" href="a.png"/>',
+      '<image transform="rotate(30) scale(2 1)" width="20" height="10" href="a.png" preserveAspectRatio="none"/>',
     );
     expect(warnings).toEqual([]);
     expect(node.rotation).toBeCloseTo(Math.PI / 6, 10);
@@ -196,7 +196,7 @@ describe('an <image> element\'s own transform', () => {
 
   it('reads a mirror under a rotation as a flip', () => {
     const { node, warnings } = only<SvgImageNode>(
-      '<image transform="rotate(30) scale(1 -1)" width="20" height="10" href="a.png"/>',
+      '<image transform="rotate(30) scale(1 -1)" width="20" height="10" href="a.png" preserveAspectRatio="none"/>',
     );
     expect(warnings).toEqual([]);
     expect(node.rotation).toBeCloseTo(Math.PI / 6, 10);
@@ -207,7 +207,7 @@ describe('an <image> element\'s own transform', () => {
   it('keeps a skew as the transform beside the box', () => {
     // Box (0, 0, 20, 10), center (10, 5); skewX(45) adds y to x: (15, 5).
     const { node, warnings } = only<SvgImageNode>(
-      '<image transform="skewX(45)" width="20" height="10" href="a.png"/>',
+      '<image transform="skewX(45)" width="20" height="10" href="a.png" preserveAspectRatio="none"/>',
     );
     expect(warnings).toEqual([]);
     expect(node).toMatchObject({ x: 5, y: 0, width: 20, height: 10 });

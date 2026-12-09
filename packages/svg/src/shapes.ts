@@ -97,14 +97,31 @@ export function lineToPath(
   return transformPath(b.build(), m);
 }
 
-/** Parse SVG `points="x1,y1 x2,y2 ..."` to a flat list. */
-export function parsePoints(raw: string): { x: number; y: number }[] {
-  const out: { x: number; y: number }[] = [];
-  const nums = raw.match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g);
-  if (!nums) return out;
-  for (let i = 0; i + 1 < nums.length; i += 2) {
-    out.push({ x: parseFloat(nums[i]), y: parseFloat(nums[i + 1]) });
+const POINTS_NUMBER = /[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/y;
+const POINTS_SEPARATOR = /\s+,?\s*|,\s*/y;
+
+/** Parse SVG `points="x1,y1 x2,y2 ..."` to a flat list. As SVG does, a list that goes wrong keeps the pairs before
+ *  the error, with a warning, and an odd number left over is dropped. */
+export function parsePoints(raw: string, onWarn?: (m: string) => void): { x: number; y: number }[] {
+  const nums: number[] = [];
+  const end = raw.trimEnd().length;
+  let at = raw.length - raw.trimStart().length;
+  while (at < end) {
+    let next = at;
+    if (nums.length > 0) {
+      POINTS_SEPARATOR.lastIndex = at;
+      if (POINTS_SEPARATOR.test(raw)) next = POINTS_SEPARATOR.lastIndex;
+    }
+    POINTS_NUMBER.lastIndex = next;
+    const m = POINTS_NUMBER.exec(raw);
+    if (!m) break;
+    nums.push(parseFloat(m[0]));
+    at = POINTS_NUMBER.lastIndex;
   }
+  if (at < end) onWarn?.(`points="${raw}" is malformed after ${nums.length} numbers; the rest is not drawn`);
+  else if (nums.length % 2 === 1) onWarn?.(`points="${raw}" ends with an unpaired number, which is not drawn`);
+  const out: { x: number; y: number }[] = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) out.push({ x: nums[i], y: nums[i + 1] });
   return out;
 }
 
