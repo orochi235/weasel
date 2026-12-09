@@ -63,11 +63,15 @@ export function describeColor(color: string): string {
   return `${c.slice(0, 7)}, ${percent}% opacity`;
 }
 
-/** A color as {@link same} compares it: its channels as paint reads them, anything else as the recent colors spell it,
- *  and a blank as null. */
+/** A color as {@link same} compares it: its channels as paint reads them, a keyword paint cannot read (`currentColor`)
+ *  in lowercase, as CSS reads keywords in any case, anything else as the recent colors spell it, and a blank as null. */
 function colorRead(color: string): readonly [number, number, number, number] | string | null {
-  return tryParseColor(color) ?? normalizeRecentColor(color);
+  const text = normalizeRecentColor(color);
+  if (text === null) return null;
+  return tryParseColor(text) ?? (KEYWORD.test(text) ? text.toLowerCase() : text);
 }
+
+const KEYWORD = /^[a-z][a-z-]*$/i;
 
 const byteHex = (rgba: readonly [number, number, number, number]): string => normalizeHex(rgbaToHex(rgba), 'rgba');
 

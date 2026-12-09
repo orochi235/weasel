@@ -155,6 +155,12 @@ describe('SwatchStrip', () => {
     expect(screen.getByRole('button', { name: 'Red' })).toHaveAttribute('aria-current', 'true');
   });
 
+  it('marks a CSS keyword paint cannot read whatever its case', () => {
+    const INK: SwatchPalette = { id: 'ink', name: 'Ink', colors: [{ value: 'currentColor', label: 'Text color' }, ...WARM.colors] };
+    render(<SwatchStrip palettes={[INK]} value="currentcolor" onSelect={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Text color' })).toHaveAttribute('aria-current', 'true');
+  });
+
   it('marks no swatch for a blank value, whatever blank a swatch holds', () => {
     const BLANK: SwatchPalette = { id: 'blank', name: 'Blank', colors: [{ value: '  ', label: 'Blank' }, ...WARM.colors] };
     render(<SwatchStrip palettes={[BLANK]} value="" onSelect={() => {}} />);
