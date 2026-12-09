@@ -167,61 +167,40 @@ describe('builtinContributions', () => {
     expect(zoomIn?.region).toBe('viewport');
   });
 
-  it('contributes no viewport controls when the view is not 2D', () => {
+  it('contributes no viewport controls when the camera reports no zoom', () => {
     expect(ids(withCanvas, ctxWithZoom(null))).not.toContain('zoom-in');
+  });
+
+  it('ranges the zoom slider over the camera’s zoom range', () => {
+    const withRange = { ...ctx, zoomRange: { min: 0.25, max: 16 } };
+    const control = builtinContributions(withCanvas, withRange).find(
+      (c) => c.id === 'zoom-control',
+    );
+    const el = control?.render?.(withRange) as ReactElement<{ min?: number; max?: number }>;
+    expect([el.props.min, el.props.max]).toEqual([0.25, 16]);
+  });
+
+  it('gives an orbit trial reporting a zoom the zoom controls, and no scale bar', () => {
+    const withOrbit = { ...bare, orbit: {} } as unknown as Instrument;
+    const shown = ids(withOrbit, ctxWithZoom(2));
+    expect(shown).toEqual(
+      expect.arrayContaining(['zoom-out', 'zoom-in', 'actual-size', 'zoom-control']),
+    );
+    expect(shown).not.toContain('scale');
   });
 
   it('meters a canvas’s frames whether or not its view reports a zoom', () => {
     expect(ids(withCanvas, ctxWithZoom(null))).toContain('fps');
   });
 
-  it('copies the settings as JSON from the title bar, when there are settings', () => {
+  it('offers Copy settings in the title bar only when there are settings', () => {
     expect(ids(bare)).not.toContain('copy-settings');
-    const writeText = vi.fn(() => Promise.resolve());
-    vi.stubGlobal('navigator', { clipboard: { writeText } });
     const withSchema = {
       ...ctx,
       configSchema: resolveConfigSchema(f.schema({ bins: f.number(20) }), []),
-      config: { bins: 40 },
     };
     const copy = builtinContributions(bare, withSchema).find((c) => c.id === 'copy-settings');
-    if (!copy) throw new Error('no copy-settings contribution');
-    expect(copy.region).toBe('titlebar');
-    (copy.item as { onActivate: (c: TrialChromeContext) => void }).onActivate(withSchema);
-    expect(writeText).toHaveBeenCalledWith('{\n  "bins": 40\n}');
-    vi.unstubAllGlobals();
-  });
-
-  it('copies what the trial runs with: an auto value resolved, an endless one as "Infinity", a cleared one as null', () => {
-    const writeText = vi.fn(() => Promise.resolve());
-    vi.stubGlobal('navigator', { clipboard: { writeText } });
-    const withSchema = {
-      ...ctx,
-      configSchema: resolveConfigSchema(
-        f.schema({
-          width: f.number(240),
-          gap: f.number(12).auto((c) => (c.width as number) / 24),
-          limit: f.number(10).range(0, 100).endless(),
-          floor: f.number(0).range(-100, 100).endless(undefined, 'min'),
-          cap: f.number().clearable(),
-        }),
-        [],
-      ),
-      config: { width: 240, gap: 12, limit: Infinity, floor: -Infinity, cap: undefined },
-      auto: new Set(['gap']),
-    };
-    const copy = builtinContributions(bare, withSchema).find((c) => c.id === 'copy-settings');
-    if (copy === undefined) throw new Error('no copy-settings contribution');
-    (copy.item as { onActivate: (c: TrialChromeContext) => void }).onActivate(withSchema);
-    const copied = JSON.parse((writeText.mock.calls[0] as unknown as [string])[0]);
-    expect(copied).toEqual({
-      width: 240,
-      gap: 10,
-      limit: 'Infinity',
-      floor: '-Infinity',
-      cap: null,
-    });
-    vi.unstubAllGlobals();
+    expect(copy?.region).toBe('titlebar');
   });
 
   it('answers a mark’s staleness against the config the trial runs on, an auto path resolved', () => {

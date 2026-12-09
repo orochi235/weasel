@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
 import { icon } from '../../icons.gen';
@@ -19,6 +19,20 @@ function item(id: string, over: Partial<TrialContribution> = {}): TrialContribut
 }
 
 describe('ToolbarRegion', () => {
+  it('sets every end group past one spacer, together at the far end', () => {
+    const { container } = renderWithIcons(
+      <ToolbarRegion
+        contributions={[
+          item('draw'),
+          item('load', { group: 'trial', end: true }),
+          item('share', { group: 'custom', end: true }),
+        ]}
+        ctx={ctx}
+      />,
+    );
+    expect(container.querySelectorAll('[data-bar-spacer]')).toHaveLength(1);
+  });
+
   it('renders nothing when it has no contributions', () => {
     const { container } = renderWithIcons(<ToolbarRegion contributions={[]} ctx={ctx} />);
     expect(container).toBeEmptyDOMElement();
@@ -102,6 +116,25 @@ describe('ToolbarRegion', () => {
     const close = screen.getByRole('button', { name: 'Close' });
     expect(close).toHaveAttribute('aria-disabled', 'true');
     expect(close).toHaveAttribute('aria-description', 'Last one');
+  });
+
+  it('names an icon-only menu with no shortcut in its tooltip', () => {
+    renderWithIcons(
+      <ToolbarRegion
+        contributions={[
+          {
+            id: 'export',
+            region: 'toolbar',
+            item: { kind: 'menu', icon: Glyph, label: 'Export formats', entries: [] },
+          },
+        ]}
+        ctx={ctx}
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: 'Export formats' });
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => trigger.focus());
+    expect(screen.getByRole('tooltip').textContent).toContain('Export formats');
   });
 
   it('opens a menu item’s entries, built from the chrome context', () => {

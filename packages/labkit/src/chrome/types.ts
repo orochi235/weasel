@@ -4,6 +4,7 @@ import type { MenuEntry } from '@weasel-js/menu';
 import type { ColorModePreference } from '@weasel-js/theme';
 import type { AppearanceProps } from '@weasel-js/ui/appearance';
 import type { ReactNode } from 'react';
+import type { ZoomRange } from '../canvas/CameraInput';
 import type { AutoReports } from '../config/autoReports';
 import type { ResolvedConfig } from '../config/types';
 import type { TrialGuidesChrome } from '../rulers/types';
@@ -124,8 +125,9 @@ export interface ContributionBase {
   group?: string;
   /** Pushes this contribution, and its group, to the far end of the region. */
   end?: boolean;
-  /** Puts this contribution ahead of every one not marked so, the built-ins
-   *  included: a sidebar section above Settings, say. */
+  /** Puts this contribution, and its group, ahead of every one not marked so,
+   *  the built-ins included: a sidebar section above Settings, say. A group with
+   *  a member marked so leads even where another member sets `end`. */
   start?: boolean;
 }
 
@@ -197,9 +199,12 @@ export interface TrialChromeContext extends ToolSlotContext, SidebarSlotContext 
   setTitle: (title: string | null) => void;
   isLastTrial: boolean;
 
-  /** Null when the trial holds a view that is not the 2D one. */
+  /** The camera's magnification: a 2D view's zoom, or an orbit's opening distance over its distance now. Null
+   *  when the trial has no camera zoom, which is not the same as being 3D. */
   zoom: number | null;
   setZoom: (z: number) => void;
+  /** How far the trial's camera zooms, as `setZoom` clamps to it. Absent with no camera registered. */
+  zoomRange?: ZoomRange;
 
   canUndo: boolean;
   canRedo: boolean;

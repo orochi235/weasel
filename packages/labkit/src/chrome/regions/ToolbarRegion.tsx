@@ -10,7 +10,7 @@ import type {
   ToolbarMenuItem,
   TrialChromeContext,
 } from '../types';
-import { groupsOf } from './groupsOf';
+import { groupsOf, inRegion } from './groupsOf';
 
 /** Props for `<ToolbarRegion>`. */
 export interface ToolbarRegionProps<TCtx = TrialChromeContext> {
@@ -25,12 +25,15 @@ export interface ToolbarRegionProps<TCtx = TrialChromeContext> {
 function renderMenu<TCtx>(id: string, item: ToolbarMenuItem<TCtx>, ctx: TCtx): ReactNode {
   const { icon, label, showLabel, shortcut, disabled, disabledReason, entries } = item;
   const glyph = icon === undefined ? null : <Icon name={icon} size={16} />;
+  const iconOnly = glyph !== null && !showLabel;
+  const keys = formatShortcut(shortcut);
   return (
     <MenuButton
       key={id}
       aria-label={label}
+      tooltip={iconOnly && !keys ? label : undefined}
       label={
-        glyph && !showLabel ? (
+        iconOnly ? (
           glyph
         ) : (
           <>
@@ -39,7 +42,7 @@ function renderMenu<TCtx>(id: string, item: ToolbarMenuItem<TCtx>, ctx: TCtx): R
           </>
         )
       }
-      shortcut={formatShortcut(shortcut)}
+      shortcut={keys}
       disabled={disabled}
       disabledReason={disabledReason}
       entries={typeof entries === 'function' ? () => entries(ctx) : entries}
@@ -47,9 +50,9 @@ function renderMenu<TCtx>(id: string, item: ToolbarMenuItem<TCtx>, ctx: TCtx): R
   );
 }
 
-function renderEntry<TCtx>(c: RegionContribution<TCtx>, ctx: TCtx, region: string): ReactNode {
+function renderEntry<TCtx>(c: RegionContribution<TCtx>, ctx: TCtx): ReactNode {
   if (c.render) return <span key={c.id}>{c.render(ctx)}</span>;
-  if (c.region !== region || !c.item) return null;
+  if (!c.item) return null;
   const item = c.item as ToolbarEntry<TCtx>;
   if (item.kind === 'menu') return renderMenu(c.id, item, ctx);
   const {
@@ -79,22 +82,25 @@ function renderEntry<TCtx>(c: RegionContribution<TCtx>, ctx: TCtx, region: strin
   );
 }
 
-/** Lays a bar's contributions out, grouped by their `group`. */
+/** Lays a bar's contributions out, grouped by their `group`. Groups marked `end` sit past one spacer at the far end. */
 export function ToolbarRegion<TCtx = TrialChromeContext>({
   contributions,
   ctx,
   region = 'toolbar',
   label = 'Trial actions',
 }: ToolbarRegionProps<TCtx>) {
-  if (contributions.length === 0) return null;
-  const groups = groupsOf(contributions);
+  const mine = inRegion(contributions, region);
+  if (mine.length === 0) return null;
+  const groups = groupsOf(mine);
+  // One spacer before the end groups, so they sit together at the far end rather than spread across the bar.
+  const firstEnd = groups.find((g) => g.end);
   // A trial's bar is a compact strip of its own; the lab's sits in the shell header, which draws the strip.
   const strip = region !== 'header';
   return (
     <Bar label={label} roving size={strip ? 'sm' : undefined} framed={strip ? 'band' : undefined}>
       {groups.map((g) => (
-        <Bar.Group key={g.id} end={g.end} aria-label={g.named ? g.key : undefined}>
-          {g.entries.map((c) => renderEntry(c, ctx, region))}
+        <Bar.Group key={g.id} end={g === firstEnd} aria-label={g.named ? g.key : undefined}>
+          {g.entries.map((c) => renderEntry(c, ctx))}
         </Bar.Group>
       ))}
     </Bar>

@@ -1,3 +1,4 @@
+import { ActionDisabledReason, useCommand } from '@weasel-js/core';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { Lab } from '@weasel-js/labkit';
 import { f } from '../config/builder';
@@ -18,6 +19,33 @@ const config = f.schema({
   filled: f.boolean(true),
 });
 
+const TOOLS = [
+  { id: 'draw', label: 'Draw', icon: icon('core:pencil'), shortcut: { key: 'D' } },
+  { id: 'pan', label: 'Pan', icon: icon('core:hand'), shortcut: { key: 'H' } },
+  { id: 'measure', label: 'Measure', icon: icon('ui:crosshair'), shortcut: { key: 'M' } },
+];
+
+/** One tool's key, heard while focus is in this trial: the rail only shows a tool's `shortcut`, and the
+ *  instrument owns its keymap. */
+function ToolKey({
+  trialId,
+  tool,
+  select,
+}: {
+  trialId: string;
+  tool: (typeof TOOLS)[number];
+  select: (id: string) => void;
+}) {
+  useCommand(`every-region.${trialId}.${tool.id}`, tool.label, () => select(tool.id), {
+    keys: { kind: 'key', key: tool.shortcut.key.toLowerCase() },
+    enabled: () =>
+      document.activeElement?.closest('[data-trial-id]')?.getAttribute('data-trial-id') === trialId
+        ? true
+        : ActionDisabledReason.NotApplicable,
+  });
+  return null;
+}
+
 /** Declares every capability that contributes chrome, so all six trial
  *  regions render at once. */
 const FullInstrument: Instrument<DemoState, DemoConfig> = {
@@ -26,13 +54,7 @@ const FullInstrument: Instrument<DemoState, DemoConfig> = {
   initialState: () => ({ spokes: 7 }),
   undo: {},
   layers: { ids: ['wheel'] },
-  tools: {
-    tools: [
-      { id: 'draw', label: 'Draw', icon: icon('core:pencil'), shortcut: { key: 'D' } },
-      { id: 'pan', label: 'Pan', icon: icon('core:hand'), shortcut: { key: 'H' } },
-      { id: 'measure', label: 'Measure', icon: icon('ui:crosshair'), shortcut: { key: 'M' } },
-    ],
-  },
+  tools: { tools: TOOLS },
   canvas: {
     layers: [
       {
@@ -57,7 +79,12 @@ const FullInstrument: Instrument<DemoState, DemoConfig> = {
     ],
   },
   render: ({ trial }) => (
-    <div className="lk-region-demo-readout">tool: {trial.activeToolId ?? 'none'}</div>
+    <>
+      {TOOLS.map((t) => (
+        <ToolKey key={t.id} trialId={trial.id} tool={t} select={trial.setActiveTool} />
+      ))}
+      <div className="lk-region-demo-readout">tool: {trial.activeToolId ?? 'none'}</div>
+    </>
   ),
 };
 

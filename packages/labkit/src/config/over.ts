@@ -82,6 +82,33 @@ function beside(
   return out;
 }
 
+/** The part of the lab's `values` that `over` holds a node for: the values of that schema, without the other
+ *  schemas' a lab keeps beside them. A leaf's value is kept whole. */
+export function overValuesIn(
+  values: Readonly<Record<string, unknown>>,
+  over: PrefGroup | PrefSection,
+): Record<string, unknown> {
+  const root = ('children' in over ? over : { children: over.members }) as PrefGroup;
+  return heldBy(values, root);
+}
+
+function heldBy(
+  values: Readonly<Record<string, unknown>>,
+  node: PrefGroup,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values)) {
+    const child = schemaChildAt(node, key);
+    if (child === undefined) continue;
+    setOwn(
+      out,
+      key,
+      'children' in child && isRecord(value) ? heldBy(value, child as PrefGroup) : value,
+    );
+  }
+  return out;
+}
+
 /** Whether a write to `path` belongs to the schema `resolved` is drawn over: no leaf of its own holds the
  *  value there, and one of that schema does. */
 export function writesOver(resolved: ResolvedConfig, path: string): boolean {

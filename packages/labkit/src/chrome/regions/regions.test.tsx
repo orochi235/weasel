@@ -132,6 +132,21 @@ describe('StatusRegion', () => {
     expect(kids).toEqual(['S', 'Z', 'N', '|', 'F']);
   });
 
+  it('leaves no cell, separator or spacer for a readout whose render draws nothing', () => {
+    const { container } = renderWithIcons(
+      <StatusRegion
+        contributions={[
+          { id: 'zoom', region: 'status', item: { text: 'Z' } },
+          { id: 'sel', region: 'status', render: () => null },
+          { id: 'none', region: 'status', end: true, render: () => null },
+        ]}
+        ctx={ctx}
+      />,
+    );
+    const bar = container.querySelector('footer') as HTMLElement;
+    expect([...bar.children].map((el) => el.textContent)).toEqual(['Z']);
+  });
+
   it('keeps a readout title as its hover text', () => {
     renderWithIcons(
       <StatusRegion
@@ -147,6 +162,38 @@ describe('ViewportRegion', () => {
   it('renders nothing when empty', () => {
     const { container } = renderWithIcons(<ViewportRegion contributions={[]} ctx={ctx} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('leaves the buttons inside a rendered control out of its arrow keys and tab stop', () => {
+    renderWithIcons(
+      <ViewportRegion
+        contributions={[
+          {
+            id: 'zoom-in',
+            region: 'viewport',
+            item: { icon: Glyph, label: 'Zoom in', onActivate: () => {} },
+          },
+          {
+            id: 'pair',
+            region: 'viewport',
+            render: () => (
+              <span>
+                <button type="button">Left</button>
+                <button type="button" tabIndex={-1}>
+                  Right
+                </button>
+              </span>
+            ),
+          },
+        ]}
+        ctx={ctx}
+      />,
+    );
+    const left = screen.getByRole('button', { name: 'Left' });
+    expect(left).not.toHaveAttribute('tabindex');
+    act(() => left.focus());
+    fireEvent.keyDown(left, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(left);
   });
 
   it('hands onActivate the chrome context', () => {

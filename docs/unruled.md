@@ -3610,6 +3610,17 @@ Calls the lanes made without a ruling:
   after the rest. In the viewport, sidebar, and palette, which draw no spacer, "the far end" means last. The built-in
   FPS meter is ungrouped, so the scale bar it used to share `view` with stays at the status bar's near end. Keeping
   arrival order and the first member's `end` was the alternative, and contradicted `ContributionBase.end`.
+- 2026-12-09 (ruled): `groupsOf` treats `start` as it treats `end`: a group is `start` when any member sets it, and
+  start runs go first, then the rest, then `end` runs. A group with both a `start` and an `end` member counts as
+  `start`. Before, a grouped unmarked member could land ahead of a `start` entry, contradicting
+  `ContributionBase.start`.
+- 2026-12-09 (ruled): `mergeContributions` refuses a contribution id holding `/`, which joins a contribution's id to
+  the label of a section inside it (`settings/<group>`) in the keys folds are stored under, so no contribution can
+  share a Settings group's fold.
+- 2026-12-09 (the fixer's call): a trial throws on a declared contribution or tool whose id is one a built-in takes
+  only at times (`TRANSIENT_BUILTINS`), whether or not that built-in is there yet and even where `suppress` names it.
+  Checking only the built-ins present let a trial throw later, once it saved its first snapshot, say. Letting a
+  suppressed built-in's id go to a consumer was the alternative, and `suppress` drops every contribution of an id.
 - 2026-11-20 (the fixer's call): a toolbar or header group is announced by its `group` name (`history`, `view`), and
   an ungrouped contribution's bar group carries no name. A label of its own on a group is not offered.
 ## Audit round fifty (2026-11-20): labkit's trial clock

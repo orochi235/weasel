@@ -14,6 +14,7 @@ import {
   labItemCommandId,
 } from './labTypes';
 import { mergeContributions } from './merge';
+import { inRegion } from './regions/groupsOf';
 import { SidebarPanes } from './regions/SidebarPanes';
 import { StatusRegion } from './regions/StatusRegion';
 import { ToolbarRegion } from './regions/ToolbarRegion';
@@ -39,7 +40,7 @@ export function contributionsIn<TCtx = LabChromeContext>(
   contributions: readonly LabContribution<TCtx>[],
   region: LabRegion,
 ): LabContribution<TCtx>[] {
-  return contributions.filter((c) => c.region === region);
+  return inRegion(contributions, region);
 }
 
 /** The palette contributions a lab's `tools` stand for. Declaring a tool is
@@ -111,11 +112,15 @@ export function withBoundShortcuts(
   });
 }
 
-function useBoundShortcuts(header: LabContribution[]): LabContribution[] {
+/** `header` as {@link withBoundShortcuts} shows it, kept current as commands register. On a server, where no
+ *  command has registered, each item keeps the `shortcut` it declares. */
+export function useBoundShortcuts(header: LabContribution[]): LabContribution[] {
   const registry = useActionsRegistry();
+  const listed = () => registry?.list() ?? NO_ACTIONS;
   const actions = useSyncExternalStore(
     registry ? registry.subscribe : noSubscribe,
-    () => registry?.list() ?? NO_ACTIONS,
+    listed,
+    () => NO_ACTIONS,
   );
   return useMemo(() => withBoundShortcuts(header, actions), [header, actions]);
 }

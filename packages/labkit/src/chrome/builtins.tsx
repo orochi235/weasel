@@ -15,6 +15,7 @@ import type { Instrument } from '../instrument/types';
 import { undoCapability } from '../instrument/undo';
 import type { TrialTool } from '../tools/types';
 import { REDO_SHORTCUT, UNDO_SHORTCUT } from '../undo/useUndoKeys';
+import { foldKeyFor } from './merge';
 import { settingsConfig, trialActions } from './trialActions';
 import type { TrialChromeContext, TrialContribution } from './types';
 
@@ -102,7 +103,7 @@ function groupFolds(
   collapsedSections: Readonly<Record<string, boolean>>,
   id: string,
 ): Record<string, boolean> {
-  const prefix = `${id}/`;
+  const prefix = foldKeyFor(id, '');
   const out: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(collapsedSections)) {
     if (key.startsWith(prefix)) setOwn(out, key.slice(prefix.length), value);
@@ -184,11 +185,12 @@ const FPS: TrialContribution = {
   render: () => <FpsMeter />,
 };
 
-// Zoom acts on the view of the trial, so it is a viewport control. A trial
-// holding a non-2D view reports zoom as null and gets none of this.
+// Zoom acts on the view of the trial, so it is a viewport control. A trial with no camera, or whose camera reports
+// no zoom, gets none of this; an orbit's zoom is its distance, which a scale bar does not read.
 function zoomContributions(instrument: Instrument, ctx: TrialChromeContext): TrialContribution[] {
   const zoom = ctx.zoom;
-  if (drawsDom(instrument) || zoom === null) return [];
+  const orbit = !!instrument.orbit;
+  if ((instrument.canvas == null && instrument.stage == null && !orbit) || zoom === null) return [];
   const out: TrialContribution[] = [];
   out.push({
     id: 'zoom-out',
@@ -221,15 +223,23 @@ function zoomContributions(instrument: Instrument, ctx: TrialChromeContext): Tri
     region: 'viewport',
     group: 'zoom',
     render: (c) => (
-      <ZoomControl zoom={c.zoom ?? 1} onZoomInput={c.setZoom} onZoomChange={c.setZoom} />
+      <ZoomControl
+        zoom={c.zoom ?? 1}
+        min={c.zoomRange?.min}
+        max={c.zoomRange?.max}
+        onZoomInput={c.setZoom}
+        onZoomChange={c.setZoom}
+      />
     ),
   });
-  out.push({
-    id: 'scale',
-    region: 'status',
-    group: 'view',
-    render: (c) => <ScaleBar zoom={c.zoom ?? 1} className="lk-scale-bar" />,
-  });
+  if (!orbit) {
+    out.push({
+      id: 'scale',
+      region: 'status',
+      group: 'view',
+      render: (c) => <ScaleBar zoom={c.zoom ?? 1} className="lk-scale-bar" />,
+    });
+  }
   return out;
 }
 
@@ -341,7 +351,9 @@ export function builtinContributions(
             {...settingsWrites(ctx)}
             renderers={renderers}
             collapsed={groupFolds(ctx.collapsedSections, 'settings')}
-            onCollapse={(label, next) => ctx.setSectionCollapsed(`settings/${label}`, next)}
+            onCollapse={(label, next) =>
+              ctx.setSectionCollapsed(foldKeyFor('settings', label), next)
+            }
           />
         ),
       },

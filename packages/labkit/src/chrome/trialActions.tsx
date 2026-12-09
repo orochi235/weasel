@@ -1,9 +1,16 @@
+import { prefCanAuto, prefValueOrDefault } from '@weasel-js/prefs';
 import { copyText } from '@weasel-js/react';
+import { useState } from 'react';
 import { resolveAutoConfig } from '../config/autoConfig';
 import { withAutoReports } from '../config/autoReports';
-import { withOverValues } from '../config/over';
+import { configLeaves } from '../config/leaves';
+import { overValuesIn, withOverValues } from '../config/over';
+import { configValueAt, withConfigValueAt } from '../config/path';
+import { isEncodedLeaf } from '../config/storedDefault';
+import type { ResolvedConfig } from '../config/types';
 import { icon } from '../icons.gen';
-import type { TrialChromeContext, TrialContribution } from './types';
+import { TitleBarButton } from './regions/TitleBarRegion';
+import type { ToolbarItem, TrialChromeContext, TrialContribution } from './types';
 
 /** The chord that saves a snapshot of the focused trial, as the trial's keys match it and its button shows it. */
 export const SNAPSHOT_SHORTCUT = { key: 's', mod: true } as const;
@@ -22,12 +29,46 @@ const settingsReplacer = (_key: string, value: unknown): unknown => {
   return typeof value === 'number' && !Number.isFinite(value) ? String(value) : value;
 };
 
+/** `config` with each auto path nothing resolved or reported at its default, as the Settings panel reads it. An
+ *  encoded leaf holds nothing at its default, so it stays absent. */
+function withAutoDefaults(
+  schema: ResolvedConfig,
+  config: unknown,
+  auto: ReadonlySet<string>,
+): unknown {
+  let out = config;
+  for (const [path, leaf] of configLeaves(schema.group)) {
+    if (!auto.has(path) || !prefCanAuto(leaf) || isEncodedLeaf(leaf)) continue;
+    if (configValueAt(out, path) !== undefined) continue;
+    out = withConfigValueAt(out, path, prefValueOrDefault(leaf, undefined));
+  }
+  return out;
+}
+
 /** The trial's settings as JSON, at the values it runs with: each auto path at the value its instrument reported,
- *  else its resolved one, as the Settings panel shows it. */
+ *  else its resolved one, else its default, as the Settings panel shows it. */
 export function settingsJson(ctx: TrialChromeContext): string {
   const resolved = resolveAutoConfig(ctx.configSchema, ctx.config, ctx.auto);
-  const config = withAutoReports(resolved, ctx.reported, ctx.auto);
-  return JSON.stringify(settingsConfig({ ...ctx, config }), settingsReplacer, 2);
+  const reported = withAutoReports(resolved, ctx.reported, ctx.auto);
+  const config = withAutoDefaults(ctx.configSchema, reported, ctx.auto);
+  // The panel reads the lab's whole `over` store; the copy keeps only the trial's schema's share of it.
+  const { over } = ctx.configSchema;
+  const overValues = over && ctx.overValues ? overValuesIn(ctx.overValues, over) : undefined;
+  return JSON.stringify(settingsConfig({ ...ctx, config, overValues }), settingsReplacer, 2);
+}
+
+/** Copy settings as JSON. A page with no clipboard access (plain HTTP on a LAN host), or a refused write, leaves
+ *  the button reading "Copy failed" until a copy takes. */
+function CopySettings({ ctx }: { ctx: TrialChromeContext }) {
+  const [failed, setFailed] = useState(false);
+  const item: ToolbarItem = {
+    icon: icon('core:copy'),
+    label: failed ? 'Copy failed' : 'Copy settings as JSON',
+    showLabel: failed,
+    danger: failed,
+    onActivate: () => void copyText(settingsJson(ctx)).then((took) => setFailed(!took)),
+  };
+  return <TitleBarButton item={item} ctx={ctx} />;
 }
 
 /** The snapshot loader, once there is a snapshot to load, and the title bar's actions on the trial itself. */
@@ -82,11 +123,7 @@ export function trialActions(ctx: TrialChromeContext): TrialContribution[] {
       id: 'copy-settings',
       region: 'titlebar',
       end: true,
-      item: {
-        icon: icon('core:copy'),
-        label: 'Copy settings as JSON',
-        onActivate: () => void copyText(settingsJson(ctx)),
-      },
+      render: (c) => <CopySettings ctx={c} />,
     });
   }
   out.push({

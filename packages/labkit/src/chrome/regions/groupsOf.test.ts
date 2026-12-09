@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ContributionBase } from '../types';
-import { groupsOf } from './groupsOf';
+import { groupsOf, inLayoutOrder } from './groupsOf';
 
 const c = (id: string, over: Partial<ContributionBase> = {}): ContributionBase => ({ id, ...over });
 
@@ -19,5 +19,25 @@ describe('groupsOf', () => {
       c('share', { group: 'trial' }),
     ]);
     expect(groups.map((g) => [g.key, g.end])).toEqual([['trial', true]]);
+  });
+
+  it('lays a start-marked entry ahead of a group none of whose members is marked so', () => {
+    const ids = inLayoutOrder([
+      c('pen', { group: 'tools' }),
+      c('solo', { start: true }),
+      c('brush', { group: 'tools' }),
+    ]).map((e) => e.id);
+    expect(ids).toEqual(['solo', 'pen', 'brush']);
+  });
+
+  it('leads with a group that has both a start and an end member', () => {
+    const ids = inLayoutOrder([
+      c('a'),
+      c('near', { group: 'near-end' }),
+      c('x', { group: 'both', start: true }),
+      c('y', { group: 'both', end: true }),
+      c('far', { end: true }),
+    ]).map((e) => e.id);
+    expect(ids).toEqual(['x', 'y', 'a', 'near', 'far']);
   });
 });

@@ -19,6 +19,12 @@ describe('mergeContributions', () => {
     expect(out.map((c) => c.id)).toEqual(['a', 'b', 'c']);
   });
 
+  it('refuses an id holding the separator that keys a contribution’s inner sections', () => {
+    expect(() => mergeContributions([toolbarItem('settings/Display')])).toThrow(
+      /contribution id "settings\/Display" holds "\/"/,
+    );
+  });
+
   it('throws on a duplicate id, naming it', () => {
     expect(() => mergeContributions([toolbarItem('undo')], [toolbarItem('undo')])).toThrow(
       /duplicate contribution id "undo"/,

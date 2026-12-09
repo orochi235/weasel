@@ -2,8 +2,8 @@ import { formatShortcut } from '@weasel-js/gestures';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
-import type { TrialChromeContext, TrialContribution } from '../types';
-import { groupsOf } from './groupsOf';
+import type { ToolbarItem, TrialChromeContext, TrialContribution } from '../types';
+import { groupsOf, inRegion } from './groupsOf';
 
 /** Which end of the title bar a `<TitleBarRegion>` lays out: `'lead'` renders
  *  the groups none of whose contributions set `end`, before the title;
@@ -20,7 +20,13 @@ export interface TitleBarRegionProps {
 
 function renderEntry(c: TrialContribution, ctx: TrialChromeContext): ReactNode {
   if (c.render) return <span key={c.id}>{c.render(ctx)}</span>;
+  // Already this region's; the check narrows `item` to a title-bar command.
   if (c.region !== 'titlebar' || !c.item) return null;
+  return <TitleBarButton key={c.id} item={c.item} ctx={ctx} />;
+}
+
+/** One title-bar command as the title bar draws it, for a `render` contribution that has to hold state of its own. */
+export function TitleBarButton({ item, ctx }: { item: ToolbarItem; ctx: TrialChromeContext }) {
   const {
     icon,
     label,
@@ -31,7 +37,7 @@ function renderEntry(c: TrialContribution, ctx: TrialChromeContext): ReactNode {
     pressed,
     showLabel,
     onActivate,
-  } = c.item;
+  } = item;
   const glyph = <Icon name={icon} size={16} />;
   const keys = formatShortcut(shortcut);
   const common = {
@@ -46,11 +52,11 @@ function renderEntry(c: TrialContribution, ctx: TrialChromeContext): ReactNode {
     onClick: () => onActivate(ctx),
   } as const;
   return showLabel ? (
-    <Button key={c.id} {...common} leadingIcon={glyph}>
+    <Button {...common} leadingIcon={glyph}>
       {label}
     </Button>
   ) : (
-    <Button key={c.id} {...common} iconOnly aria-label={label} tooltip={keys ? undefined : label}>
+    <Button {...common} iconOnly aria-label={label} tooltip={keys ? undefined : label}>
       {glyph}
     </Button>
   );
@@ -63,10 +69,10 @@ const keepPress = {
   onMouseDown: (e: MouseEvent) => e.stopPropagation(),
 };
 
-/** Lays a trial's `titlebar` contributions out at one end of the bar. */
+/** Lays a trial's `titlebar` contributions out at one end of the bar; it draws no other region's. */
 export function TitleBarRegion({ contributions, ctx, placement = 'actions' }: TitleBarRegionProps) {
   const wanted = placement === 'actions';
-  const mine = groupsOf(contributions)
+  const mine = groupsOf(inRegion(contributions, 'titlebar'))
     .filter((g) => g.end === wanted)
     .flatMap((g) => g.entries);
   if (mine.length === 0) return null;
