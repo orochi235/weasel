@@ -25,6 +25,15 @@ describe('<ScalesLayer>', () => {
     expect(within(space).getByRole('slider', { name: 'Base' })).toHaveValue('9');
   });
 
+  it("reaches a theme's own value past a slider's usual range", () => {
+    const roomy: ThemeDefinition = { name: 'roomy', scales: { space: { steps: ['xs', 'sm'], base: 96, step: -2 } } };
+    const lookup = lookupOf(roomy);
+    render(<ScalesLayer draft={roomy} derived={deriveDraft(roomy, lookup, {})} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
+    const space = screen.getByRole('region', { name: 'space scale' });
+    expect(within(space).getByRole('slider', { name: 'Base' })).toHaveValue('96');
+    expect(within(space).getByRole('slider', { name: 'Step' })).toHaveValue('-2');
+  });
+
   it('shows a parameter that varies by an axis as a note, not a slider', () => {
     const lookup = lookupOf(spaced);
     render(<ScalesLayer draft={spaced} derived={deriveDraft(spaced, lookup, {})} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
