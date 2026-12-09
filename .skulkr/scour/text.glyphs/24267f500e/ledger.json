@@ -1,0 +1,400 @@
+{
+ "area": "text.glyphs",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/text/src/bakeTextFit.ts",
+  "packages/text/src/fitBoxToText.ts",
+  "packages/text/src/glyphOutlines.ts",
+  "packages/text/src/glyphTurn.ts",
+  "packages/text/src/hitTest.ts",
+  "packages/text/src/index.ts",
+  "packages/text/src/isTextData.ts",
+  "packages/text/src/joiningRuns.ts",
+  "packages/text/src/joiningTypes.gen.ts",
+  "packages/text/src/markdownRenderer.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0067128000000000005,
+   "minutes": 0.1429,
+   "at": "2026-12-06T02:33:20.528Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.24823279999999998,
+   "minutes": 1.6775833333333334,
+   "at": "2026-12-06T02:35:04.025Z",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2559384,
+   "minutes": 1.9587166666666667,
+   "at": "2026-12-06T02:37:02.011Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3368484,
+   "minutes": 2.1207333333333334,
+   "at": "2026-12-06T02:39:09.739Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2862872,
+   "minutes": 1.88525,
+   "at": "2026-12-06T02:41:05.173Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Clicking below text ending in a newline cannot reach the end of the text",
+   "where": "packages/text/src/hitTest.ts:86 (caretIndexAt)",
+   "severity": "medium",
+   "scenario": "Click below the last drawn line of \"Hello\\n\". The caret lands at offset 5, before the newline, although clicking below the last line is documented to return the end, offset 6. The missing terminal empty line also leaves fitBoxToText one line short for this input.",
+   "fix": [
+    "packages/text/src/layout/lineBreak/wrapLines.ts",
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "design",
+   "cause": "layout omits the terminal empty line and the caret clamp uses the last emitted source end",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Path conversion misreports registered fallback outlines as unregistered",
+   "where": "packages/text/src/glyphOutlines.ts:137 (placedGlyphOutline)",
+   "severity": "medium",
+   "scenario": "Convert text containing a character drawn from a fallback atlas whose outline source is registered but loading or failed. The fallback glyph has a quad, but faceOutlineD returns null. Conversion reports no-outlines and asks the caller to register the face, even though the registered source is loading or failed.",
+   "size": "function",
+   "cause": "per-glyph outline error ignores registry state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Joining runs split off an Arabic letter that joins to a preceding ZWJ",
+   "where": "packages/text/src/joiningRuns.ts:39 (joiningRuns)",
+   "severity": "low",
+   "scenario": "A curved label contains an alef followed by ZWJ and beh, segmented as [\"ا\\u200d\", \"ب\"]. The first grapheme is classified by its alef, which cannot join forward, so the beh goes into its own span and takes its isolated form. Keeping it with the ZWJ preserves the joining form selected by the full string.",
+   "size": "function",
+   "cause": "joining type taken from the first code point at both grapheme edges",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Rotated runs are painted with different advances from the widths used for wrapping",
+   "where": "packages/text/src/markdownRenderer.ts:63 (paintTracked)",
+   "severity": "medium",
+   "scenario": "Set \"AV\" in a kerned font with a nonzero rotation and follow it with another styled run. Layout measures the kerned pair as a whole, while paint puts V at the unkerned advance of A. The following run, decoration endpoint and wrap still use the narrower kerned width, so the rotated V can overlap the next run. The cluster-by-cluster tracking fallback has the same mismatch.",
+   "fix": [
+    "packages/text/src/markdownText.ts"
+   ],
+   "size": "design",
+   "cause": "whole-run measurement and isolated-cluster painting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The canvas markdown fill pass ignores a styled run's fill",
+   "where": "packages/text/src/markdownRenderer.ts:183 (createMarkdownRenderer)",
+   "severity": "medium",
+   "scenario": "Pass a run with a red solid fill and an underline, or a stroke-only run with fill:null, without setting the all-runs color override. The first paints white text and a white rule, and the second paints white glyph interiors. The authored fill is available on the positioned run but is never read.",
+   "size": "function",
+   "cause": "markdown default color applied unconditionally when the global override is absent",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Canvas start and end alignment use the wrong anchor in an inherited RTL context",
+   "where": "packages/text/src/markdownRenderer.ts:102 (alignShare)",
+   "severity": "medium",
+   "scenario": "Render with a canvas in an RTL container, ctx.direction set to its default \"inherit\", and textAlign set to \"start\". The painter computes a left anchor and then draws left-aligned, so the label extends right of x. Native start alignment in that context anchors its right edge at x. End alignment is reversed in the same way.",
+   "size": "function",
+   "cause": "inherited canvas direction treated as LTR",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Clicking past tightly tracked text can return an interior caret stop",
+   "where": "packages/text/src/hitTest.ts:110 (caretIndexAt)",
+   "severity": "low",
+   "scenario": "Use a left-to-right run \"WiW\" with base advances 20, 5 and 20, no pair kerning and letterSpacing -8. The cell starts are 0, 12 and 9, while the final W reaches 21. Clicking to the right of every cell selects the trailing offset of i, offset 2, because its start is rightmost. The right edge of the line belongs to the final W and should give offset 3.",
+   "size": "function",
+   "cause": "trailing cell chosen by its start instead of its outer edge",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Styled RTL canvas text places its runs in left-to-right order",
+   "where": "packages/text/src/markdownRenderer.ts:149 (createMarkdownRenderer, walk)",
+   "severity": "medium",
+   "scenario": "Paint \"שלום **עולם**\" with ctx.direction set to \"rtl\". Canvas orders the Hebrew glyphs inside each fillText call, but layout gives the second run a larger x and the painter uses that position directly. The first word lands on the left and the second on the right, reversing the reading order of the words. The same words in one unstyled run read in the expected order.",
+   "fix": [
+    "packages/text/src/markdownText.ts"
+   ],
+   "size": "design",
+   "cause": "logical run positions passed directly to separate canvas draws",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Fitting both axes omits the final empty line from the box height",
+   "where": "packages/text/src/fitBoxToText.ts:36 (fitBoxToText)",
+   "severity": "medium",
+   "scenario": "Fit \"A\\n\" with axis \"both\" → the shared layout emits one line and the returned height is the same as for \"A\". The helper documents height from the newline-split line count, which is two for this input.",
+   "fix": [
+    "packages/text/src/layout/lineBreak/wrapLines.ts",
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "function",
+   "cause": "terminal empty line omitted by layout",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Tracking on older Canvas contexts splits Arabic joining across letters",
+   "where": "packages/text/src/markdownRenderer.ts:78 (paintTracked)",
+   "severity": "medium",
+   "scenario": "Render Arabic `سلام` with nonzero letterSpacing on a Canvas context without native letterSpacing. It measures the joined word and paints each grapheme individually in logical order from left to right, producing isolated letter forms and the wrong visual order.",
+   "fix": [
+    "packages/text/src/markdownText.ts"
+   ],
+   "size": "design",
+   "cause": "tracking fallback bypasses shaping and bidi",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Outline conversion silently drops a fallback glyph while its atlas bake is pending",
+   "where": "packages/text/src/glyphOutlines.ts:137 (placedGlyphOutline)",
+   "severity": "medium",
+   "scenario": "Export text in a face with outlines that lacks a curly quote, with Canvas fallback enabled and the dynamic atlas's immediate bake budget exhausted. The fallback quote has a pending record and no outline, so hasGlyphQuad is false and textToPath returns a partial path. Once the same glyph bakes, the same export throws no-outlines. Outline availability should be independent of the fallback's atlas bake.",
+   "size": "function",
+   "cause": "quad readiness used to detect missing outline geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A failed outline-only registration can be misreported as a missing registration",
+   "where": "packages/text/src/glyphOutlines.ts:71 (assertOutlinable)",
+   "severity": "low",
+   "scenario": "Under substitute policy, register broken outline bytes for the requested family and use a default family with an atlas but no outlines. After loading fails, the requested slot is failed, but the resolved fallback slot is null. Conversion throws no-outlines and tells the caller to register the fallback instead of reporting the failed bytes the caller supplied.",
+   "size": "function",
+   "cause": "requested failure status discarded during fallback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A negative-width caret cell selects the wrong side of its midpoint.",
+   "where": "packages/text/src/hitTest.ts:107 (caretIndexAt)",
+   "severity": "low",
+   "scenario": "Use a narrow Latin glyph with advance 4 and tracking −6, so its cell runs from x=0 back to x=−2. Click on the cell between x=−1 and x=0, with the box aligned so that interval is inside the pose. The right-half condition tests x against −2 and can never match within that half. A single-glyph line then falls through to the logical end, even though the click is closer to the leading caret at 0.",
+   "size": "function",
+   "cause": "hit-test inequalities assume nonnegative advances",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "text",
+ "carried": {
+  "area": "text",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2219636,
+    "minutes": 0.09078333333333333,
+    "at": "2026-11-26T23:11:21.689Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   }
+  ]
+ },
+ "lines": 810,
+ "firstArea": "text_1"
+}
