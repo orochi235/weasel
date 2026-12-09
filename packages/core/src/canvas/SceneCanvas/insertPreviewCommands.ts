@@ -3,8 +3,7 @@ import {
   type Affine, type Path,
 } from '@weasel-js/geom';
 import { getImageBitmap, type DrawCommand } from '@weasel-js/renderer';
-import { viewToTransform, type View } from 'core/viewport/view';
-import { worldToScreen } from 'core/viewport/viewTransform';
+import type { View } from 'core/viewport/view';
 import type { ResolvedOverlay } from 'interactions/actions/resolveOverlays';
 
 /** Alpha for content previewed inside an in-flight gesture. Matches the
@@ -27,10 +26,11 @@ export function insertPreviewCommands(
   view: View,
   cfg: InsertPreviewStyle,
 ): DrawCommand[] {
-  const t = viewToTransform(view);
-  // World to screen. Every outline is built in world and carried through it, so a flipped or stretched view
-  // draws the preview as it draws the node the drag inserts.
-  const toScreen: Affine = [view.scale.x, 0, 0, view.scale.y, t.panX, t.panY];
+  // World to screen, as `(X − view.x)·scale`: the view's corner taken off before scaling, so an outline far from the
+  // origin keeps its fraction of a pixel. Every outline is built in world and carried through it, so a flipped or
+  // stretched view draws the preview as it draws the node the drag inserts.
+  const fromCorner: Affine = [1, 0, 0, 1, -view.x, -view.y];
+  const scaled: Affine = [view.scale.x, 0, 0, view.scale.y, 0, 0];
   const out: DrawCommand[] = [];
   const b = ov.bounds;
 
@@ -60,7 +60,7 @@ export function insertPreviewCommands(
       break;
   }
   if (!world) return out;
-  const pathCmd = transformPath(world, toScreen);
+  const pathCmd = transformPath(transformPath(world, fromCorner), scaled);
   if (geom.kind === 'box' && ov.shape === 'image') {
     const e = (typeof ov.extras === 'object' && ov.extras !== null ? ov.extras : {}) as Partial<{ src: string; preview: string }>;
     // The bitmap when it has decoded, the bare outline until then
@@ -99,8 +99,10 @@ export function insertPreviewCommands(
   // vertex sits at the AABB corner, and in center mode the dot marks
   // the growth axis.
   if (ov.anchorPoint) {
-    const [ax, ay] = worldToScreen(ov.anchorPoint.x, ov.anchorPoint.y, t);
-    const anchorScreen = { x: ax, y: ay };
+    const anchorScreen = {
+      x: (ov.anchorPoint.x - view.x) * view.scale.x,
+      y: (ov.anchorPoint.y - view.y) * view.scale.y,
+    };
     out.push({
       kind: 'path',
       path: ellipsePath({
