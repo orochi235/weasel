@@ -187,3 +187,15 @@ describe('trackRun nearest off the run', () => {
     expect(n.distance).toBeCloseTo(Math.hypot(p.x - atStart.x, p.y - atStart.y), 6);
   });
 });
+
+describe('trackRun given from above to', () => {
+  test('reads the same stretch the same way round as from below to', () => {
+    const line = lineShape({ x: 0, y: 0 }, { x: 100, y: 0 });
+    const down = trackRun(line, 1, 0);
+    const up = trackRun(line, 0, 1);
+    expect(down.reversed).toBe(true);
+    for (const g of [0, 0.3, 1]) close(down.at(g).point, up.at(g).point);
+    expect(down.nearest({ x: 30, y: 5 }).f).toBeCloseTo(0.3);
+    expect(down.toShape(0.3)).toBeCloseTo(0.3);
+  });
+});

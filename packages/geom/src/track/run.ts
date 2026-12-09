@@ -33,7 +33,7 @@ export interface TrackRun extends TrackShape {
   /** True when items stand on the shape's normal turned over: under `side: 'auto'`, when that normal points down the screen
    *  at `about`, so they stand upright. */
   readonly flipped: boolean;
-  /** True when reading order runs against the shape's own direction. */
+  /** True when reading order runs from `to` to `from`: against the shape's own direction where `from` is below `to`. */
   readonly reversed: boolean;
   /** The inline direction it reads in, from {@link TrackRunOptions.direction}. */
   readonly direction: 'ltr' | 'rtl';
@@ -68,8 +68,10 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
   const sgn = flipped ? -1 : 1;
   const reading = (n: Point): Point => ({ x: -(sgn * n.y), y: sgn * n.x });
   const r0 = reading(mid.normal);
-  const reversed = (r0.x * mid.tangent.x + r0.y * mid.tangent.y < 0) !== rtl;
   const span = to - from;
+  const against = (r0.x * mid.tangent.x + r0.y * mid.tangent.y < 0) !== rtl;
+  // Reading against the shape's direction over a stretch given high to low is reading `from` to `to`.
+  const reversed = against !== span < 0;
   const lo = Math.min(from, to);
   const hi = Math.max(from, to);
   const toShape = (g: number): number => reversed ? to - g * span : from + g * span;
