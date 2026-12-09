@@ -8,7 +8,7 @@ export type QuantityTextProps = {
   display?: Display;
   /** BCP 47 locale. Default the number fields' locale: the nearest `I18nProvider`'s, else the browser's. */
   locale?: string;
-  /** Draw no copy for a screen reader: set where the control around this speaks the value itself. */
+  /** Hide it from screen readers: set where the control around this speaks the value itself. */
   mute?: boolean;
   /** Hang a sign that attaches to the number (`%`, `°`, `″`) past the end of the box, out of flow, so the box is the
    *  number alone and nothing laid out around it moves for the sign. */
@@ -74,7 +74,7 @@ export function QuantityText(props: QuantityTextProps) {
   const locale = useFieldLocale(props.locale);
   if (props.unit !== undefined) {
     const shown = unitSymbol(props.unit, { compact: props.compact });
-    return <span className={[s.quantity, s.figures, props.className].filter(Boolean).join(' ')}><span data-part="unit" data-attach={shown.attaches ? '' : undefined} data-raise={shown.attaches && shown.raised ? '' : undefined}>{shown.text}</span></span>;
+    return <span className={[s.quantity, s.figures, props.className].filter(Boolean).join(' ')} aria-hidden={props.mute || undefined}><span data-part="unit" data-attach={shown.attaches ? '' : undefined} data-raise={shown.attaches && shown.raised ? '' : undefined}>{shown.text}</span></span>;
   }
   const { text, spoken, html, mathml, stacked } = presented(props, locale);
   const reads = !props.mute && spoken !== text;
@@ -84,6 +84,7 @@ export function QuantityText(props: QuantityTextProps) {
   return (
     <span
       className={[s.quantity, !drawsMath && s.figures, props.className].filter(Boolean).join(' ')}
+      aria-hidden={props.mute || undefined}
       data-hang={props.hang ? (unitText !== undefined && unitSymbol(unitText).attaches ? 'unit' : '') : undefined}
     >
       {/* The package escapes every run it writes, a consumer's labels and separators included. */}

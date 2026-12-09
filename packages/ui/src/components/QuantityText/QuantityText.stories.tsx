@@ -29,5 +29,5 @@ export const MixedVector: Story = {
   args: { vector: [tag(2, unit('ft')), tag(0.5, percent())], labels: ['w', 'h'], separator: ' × ' },
 };
 
-/** Inside a control that speaks the value itself: the marked-up text and no second copy for a reader. */
+/** Inside a control that speaks the value itself: the marked-up text, hidden from a screen reader. */
 export const Muted: Story = { args: { value: tag(2.5, unit('ft')), mute: true } };

@@ -5212,3 +5212,9 @@ Calls the lanes made without a ruling:
   `count`, Roughen's `detail`, Zigzag's `ridges`) is held within its form's bounds, so `steps: 1e7` makes a tween of
   200. A document that stores a larger count is read as stored (a tween's steps capped at 4096 by the core). Clamping
   only below, as before, was the alternative.
+
+## Audit scour fix 423 (2026-12-08): ui's quantities, radio groups, and reorder handles
+
+- 2026-12-08 (the fixer's call): a muted `QuantityText` is hidden from screen readers whole, its visible text and a
+  stacked fraction's MathML included, so a `Slider`'s readouts and a `BandEditor`'s ruler labels are no longer read
+  beside the value their control speaks. Hiding only the spoken copy, as before, read the value twice.

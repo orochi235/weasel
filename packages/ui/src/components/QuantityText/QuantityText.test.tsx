@@ -61,12 +61,14 @@ it('draws a label as text, whatever is in it', () => {
   expect(form.querySelector('[data-part="label"]')?.textContent).toBe('<b>x</b>');
 });
 
-it('draws only the HTML form when muted, for a control that speaks the value itself', () => {
+it('draws only the HTML form when muted, hidden from a screen reader, for a control that speaks the value itself', () => {
   const { container } = render(<QuantityText value={tag(2, unit('ft'))} mute />);
   const { form, spoken } = drawn(container);
   expect(form.innerHTML).toBe(present(tag(2, unit('ft'))).html);
   expect(spoken).toBeUndefined();
-  expect(form.hasAttribute('aria-hidden')).toBe(false);
+  expect(container.firstElementChild!.getAttribute('aria-hidden')).toBe('true');
+  cleanup();
+  expect(render(<QuantityText unit="ft" mute />).container.firstElementChild!.getAttribute('aria-hidden')).toBe('true');
 });
 
 it('marks a hung quantity, and one whose unit attaches as hanging its unit too', () => {
@@ -98,11 +100,10 @@ it('draws a stacked fraction as its MathML form inside its <data value>, with th
   expect(spoken).toBe('1 over 2');
 });
 
-it('gives a screen reader a muted stacked fraction once, as its MathML, hiding the copy text', () => {
+it('gives a screen reader nothing of a muted stacked fraction', () => {
   const { container } = render(<QuantityText value={tag(3 / 4, fraction({ form: 'stacked' }))} mute />);
-  const { form, spoken } = drawn(container);
-  expect(form.hasAttribute('aria-hidden')).toBe(false);
-  expect(form.querySelector('data')!.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
+  const { spoken } = drawn(container);
+  expect(container.firstElementChild!.getAttribute('aria-hidden')).toBe('true');
   expect(spoken).toBeUndefined();
 });
 
