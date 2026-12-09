@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
 import type { NodeId, RectPose } from 'core/scene/types';
 import { isSelectionApi } from 'core/selection/selectionContract';
@@ -22,6 +22,18 @@ describe('useCanvasSelection', () => {
     expect(a.scene.getSelection()).toEqual([a.id]);
     rerender({ scene: b.scene, initial: [b.id] });
     expect(b.scene.getSelection()).toEqual([b.id]);
+  });
+
+  it('leaves a scene it seeded unseeded on returning to it, so a cleared selection stays cleared', () => {
+    const a = sceneWithMark();
+    const b = sceneWithMark();
+    const { rerender } = renderHook(({ scene }: { scene: typeof a.scene }) =>
+      useCanvasSelection({ scene, props: { selection: { initial: [a.id] } }, selectable: true, kindOf: undefined }),
+    { initialProps: { scene: a.scene } });
+    act(() => { a.scene.setSelection([]); });
+    rerender({ scene: b.scene });
+    rerender({ scene: a.scene });
+    expect(a.scene.getSelection()).toEqual([]);
   });
 
   it('reads `selection` as an api when it has methods, and as options otherwise', () => {

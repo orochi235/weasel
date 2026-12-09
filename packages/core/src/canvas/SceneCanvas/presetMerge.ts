@@ -22,7 +22,8 @@ export function refinesRelation(direct: ReadonlyMap<string, ReadonlySet<string>>
 /**
  * The values several presets give by key, one per key. Presets giving one key the same value agree. Of two giving it
  * different values, the one refining the other wins, and two where neither refines the other throw, even when a third
- * preset agreeing with one of them refines the other. `what` names the key in the error: a noun put before it, or
+ * preset agreeing with one of them refines the other. One preset giving a key two different values, as its `build`
+ * and its own `tools` can, throws. `what` names the key in the error: a noun put before it, or
  * the whole phrase.
  */
 export function mergeByKey<V>(
@@ -35,6 +36,9 @@ export function mergeByKey<V>(
     for (const [key, value] of Object.entries(values ?? {})) {
       const prior = givers.get(key) ?? [];
       for (const g of prior) {
+        if (g.value !== value && g.preset === preset) {
+          throw new Error(`[SceneCanvas] preset "${preset}" gives ${typeof what === 'string' ? `${what} "${key}"` : `"${key}"`} twice, as two different values. Give it once.`);
+        }
         if (g.value !== value && !refines(g.preset, preset) && !refines(preset, g.preset)) {
           throw new Error(`[SceneCanvas] presets "${g.preset}" and "${preset}" both ${typeof what === 'string' ? `give ${what} "${key}"` : what(key)}, and neither refines the other. Leave one out, or have one name the other in \`refines\`.`);
         }

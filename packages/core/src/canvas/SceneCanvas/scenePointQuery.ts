@@ -57,10 +57,12 @@ export function scenePointQuery<TPose>(
         const drawn = invert(m);
         if (!drawn) return undefined;
         const [x, y] = transformPoint(m, px, py);
-        // Screen pixels per source unit along each source axis: that axis carried to world, then to screen.
+        // Screen pixels per source unit across each source axis's edges: a step along x moves a point off a
+        // line of constant x by |det| over the screen length of the y axis, which a shear leaves longer.
+        const area = Math.abs(s.x * s.y * (drawn[0] * drawn[3] - drawn[1] * drawn[2]));
         return bareQuery(x, y, {
-          x: Math.hypot(s.x * drawn[0], s.y * drawn[1]),
-          y: Math.hypot(s.x * drawn[2], s.y * drawn[3]),
+          x: area / Math.hypot(s.x * drawn[2], s.y * drawn[3]),
+          y: area / Math.hypot(s.x * drawn[0], s.y * drawn[1]),
         });
       },
     };

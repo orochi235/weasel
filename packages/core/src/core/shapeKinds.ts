@@ -32,8 +32,8 @@ export interface ShapeKindDescriptor {
 
 /**
  * Declaration order is the enumeration order of every derived list —
- * `KIT_SHAPE_KINDS`, and through it `defaultNodeRouting` /
- * `defaultNodeProperties` / `KIT_TOOL_IDS`.
+ * `KIT_SHAPE_KINDS` and through it `KIT_TOOL_IDS`, and `NODE_SHAPE_KINDS` and
+ * through it `defaultNodeRouting` / `defaultNodeProperties`.
  */
 export const SHAPE_KINDS = {
   rect: { tool: true, insertPreview: true, family: 'shape' },
@@ -79,6 +79,11 @@ export function shapeKindInfo(kind: string): ShapeKindDescriptor | undefined {
 /** Runtime, iterable list of the shape-tool ids in `BuiltinShapeToolId`. */
 export const KIT_SHAPE_KINDS: readonly BuiltinShapeToolId[] =
   shapeKindsWhere(SHAPE_KINDS, 'tool') as BuiltinShapeToolId[];
+
+/** The kinds nodes are made of, in declaration order: every kind but a selection tool's, which makes no node.
+ *  What `defaultNodeRouting` and `defaultNodeProperties` cover. */
+export const NODE_SHAPE_KINDS: readonly ShapeKind[] = (Object.keys(SHAPE_KINDS) as ShapeKind[])
+  .filter((k) => (SHAPE_KINDS as Record<string, ShapeKindDescriptor>)[k]!.family !== 'select');
 
 /** The shape-tool ids of one family, in declaration order. */
 export function kitShapeKindsOf(family: NonNullable<ShapeKindDescriptor['family']>): BuiltinShapeToolId[] {

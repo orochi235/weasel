@@ -23,7 +23,8 @@ export interface ResolveToolRegistryArgs {
   enabled: EnabledPresets;
   patch: ToolsPatch | null;
   /** Whether an insert of a kind builds a node on the canvas. Given, a preset's own tool whose
-   *  every `insert` binding names a kind nothing builds is left out, so it cannot be chosen. */
+   *  every `insert` binding names a kind nothing builds is left out, so it cannot be chosen. A `patch`
+   *  tool at that id is the caller's and is mounted unchecked, as at any other id. */
   insertBuilds?: (kind: string) => boolean;
   /** Whether to warn about a patch entry that is probably a mistake. */
   dev?: boolean;
@@ -68,8 +69,12 @@ export function resolveToolRegistry(args: ResolveToolRegistryArgs): Record<strin
   for (const [id, own] of Object.entries(ownTools)) {
     const patched = patch ? getOwn(patch, id) : undefined;
     if (patched === false) continue;
-    const tool = typeof patched === 'object' ? patched
-      : args.offered && Object.hasOwn(args.offered, id) ? args.offered[id]! : own;
+    // A caller's replacement is mounted as given, as one at any other id is.
+    if (typeof patched === 'object') {
+      setOwn(registry, id, patched);
+      continue;
+    }
+    const tool = args.offered && Object.hasOwn(args.offered, id) ? args.offered[id]! : own;
     if (args.insertBuilds && insertsNothing(tool, args.insertBuilds)) {
       if (dev) warn(`[SceneCanvas] tool "${id}" is left out: no insert factory on this canvas builds the kind it inserts`);
       // `defaultTools` naming it mounted it among the built-ins above.

@@ -47,8 +47,10 @@ describe('inferredNodeRouting', () => {
     for (const k of defaultNodeRouting) r.register(k);
     expect(r.classify({ kind: 'rect' })).toBe('rect');
     expect(r.classify({ kind: 'ellipse' })).toBe('ellipse');
-    // The pen's tool is path-tools', so core keeps no tag for it.
-    expect(r.classify({ kind: 'pen' })).toBe('unknown');
+    // Tagged by the kinds nodes are made of, whichever package ships the tool, and not by a selection tool's id.
+    expect(r.classify({ kind: 'pen' })).toBe('pen');
+    expect(r.classify({ kind: 'image' })).toBe('image');
+    expect(r.classify({ kind: 'lasso' })).toBe('unknown');
   });
 });
 

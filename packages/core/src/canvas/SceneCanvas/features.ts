@@ -28,7 +28,8 @@ import type { SnapSource } from 'domains/snap/types';
 import type { SurfaceContribution } from '../surfaceContribution';
 import type { CustomLayerEntry } from '../layerSlots';
 import { getOwn } from '@weasel-js/registry';
-import { mergeByKey, refinesRelation, type RefinesRelation } from './presetMerge';
+import { mergeByKey, type RefinesRelation } from './presetMerge';
+import { orderPresets } from './presetOrder';
 import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
 import type { NodePropertiesEntry } from 'core/scene/NodeProperties';
 import type { InsertNodeFactories } from '../deps/insertFactories';
@@ -175,7 +176,7 @@ export interface FeaturePreset {
    *  one's is tried first: anchor nudging ahead of node nudging. A preset named
    *  here that is not on is ignored. */
   readonly refines?: readonly string[];
-  /** Presets it turns on with itself, ahead of its own place in the order. */
+  /** Presets it turns on with itself, ahead of its own place in the order, but for one it `refines`. */
   readonly includes?: readonly FeaturePreset[];
 }
 
@@ -214,7 +215,7 @@ export interface EnabledPresets {
 /**
  * The presets a canvas runs with: `includes` pulled in, each preset once, and
  * every one placed ahead of the presets it `refines` and what those include.
- * Ties keep the order given. Nothing is implied: a `viewport` config without
+ * Ties keep the order given. See {@link orderPresets}. Nothing is implied: a `viewport` config without
  * `corePresets.view` turns no navigation on.
  *
  * `selectRotates: false` is `selectTool.rotate === false`: every preset keeps
@@ -242,35 +243,7 @@ export function resolveFeatures(
     add(f);
   }
 
-  // Each preset's id and the ids of every preset that includes it, at any depth: what a refinement of it can name.
-  const parents = new Map<string, string[]>();
-  for (const p of listed) for (const inner of p.includes ?? []) parents.set(inner.id, [...(parents.get(inner.id) ?? []), p.id]);
-  const namesFor = (id: string, out = new Set<string>()): Set<string> => {
-    if (out.has(id)) return out;
-    out.add(id);
-    for (const up of parents.get(id) ?? []) namesFor(up, out);
-    return out;
-  };
-  const ordered: FeaturePreset[] = [];
-  const placed = new Set<string>();
-  const direct = new Map<string, Set<string>>();
-  const place = (p: FeaturePreset): void => {
-    if (placed.has(p.id)) return;
-    placed.add(p.id);
-    // What it includes goes ahead of it, even when a preset it refines placed it early.
-    for (const inner of p.includes ?? []) place(inner);
-    const names = namesFor(p.id);
-    for (const r of listed) {
-      if (!r.refines?.some((id) => names.has(id))) continue;
-      direct.set(r.id, (direct.get(r.id) ?? new Set()).add(p.id));
-      place(r);
-    }
-    ordered.push(p);
-  };
-  for (const p of listed) place(p);
-  const refines = refinesRelation(direct);
-  const looped = listed.filter((p) => refines(p.id, p.id)).map((p) => `"${p.id}"`);
-  if (looped.length > 0) throw new Error(`[SceneCanvas] presets ${looped.join(', ')} refine each other in a cycle; a preset cannot refine one that refines it.`);
+  const { ordered, refines } = orderPresets(listed);
   const presets = opts.selectRotates === false ? ordered.map(withoutSelectRotate) : ordered;
   const builds = new Map<NonNullable<FeaturePreset['build']>, string>();
   for (const p of presets) if (p.build && !builds.has(p.build)) builds.set(p.build, p.id);

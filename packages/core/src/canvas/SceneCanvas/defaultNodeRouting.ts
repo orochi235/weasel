@@ -1,4 +1,4 @@
-import { KIT_SHAPE_KINDS } from 'core/shapeKinds';
+import { NODE_SHAPE_KINDS } from 'core/shapeKinds';
 import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
 
 function isObj(d: unknown): d is Record<string, unknown> {
@@ -19,8 +19,9 @@ export const booleanGroupRouting: NodeRoutingEntry = {
 };
 
 /**
- * Routing classifiers for the kit's built-in shape kinds
- * (`KIT_SHAPE_KINDS`): each entry matches `data.kind === '<name>'`. Routing
+ * Routing classifiers for the kinds the kit's nodes are made of
+ * (`NODE_SHAPE_KINDS`: its shape kinds, `image`, `pen` and `pencil` among them, and not the
+ * `lasso` selection tool): each entry matches `data.kind === '<name>'`. Routing
  * kinds and shape kinds are independent — `'group'` has no shape painter.
  *
  * Spread it into `<SceneCanvas routing={...}>` when scene data carries a
@@ -28,7 +29,7 @@ export const booleanGroupRouting: NodeRoutingEntry = {
  * (`{ path }`, `{ image }`) wants `inferredNodeRouting`, which
  * SceneCanvas applies when `routing` is unset.
  */
-export const defaultNodeRouting: readonly NodeRoutingEntry[] = KIT_SHAPE_KINDS.map(
+export const defaultNodeRouting: readonly NodeRoutingEntry[] = NODE_SHAPE_KINDS.map(
   (name) => ({
     name,
     matches: (data) =>
