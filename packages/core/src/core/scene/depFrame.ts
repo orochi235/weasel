@@ -126,8 +126,12 @@ export function carryPathBy(path: Path, m: Affine): Path {
   const out = parts === undefined
     ? transformPath(path, m)
     : pathFromParts(parts.map((part) => ({ ...part, path: transformPath(part.path, m) })))!;
-  if (held === undefined) carried.set(path, (held = new Map()));
-  else if (held.size >= CARRIED_PER_PATH) held.delete(held.keys().next().value!);
+  if (held === undefined) {
+    held = new Map();
+    carried.set(path, held);
+  } else if (held.size >= CARRIED_PER_PATH) {
+    held.delete(held.keys().next().value!);
+  }
   held.set(key, out);
   return out;
 }

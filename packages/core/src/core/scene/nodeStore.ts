@@ -48,7 +48,8 @@ function createTreeLinks<TData, TLayer extends string, TPose>(
   function siblingsOf(parent: NodeId | null): NodeId[] {
     if (parent === null) return state.roots;
     const p = requireNode(parent);
-    return (p.children ??= []);
+    p.children ??= [];
+    return p.children;
   }
 
   function detach(id: NodeId): { parent: NodeId | null; index: number } {

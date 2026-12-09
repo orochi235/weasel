@@ -190,7 +190,10 @@ const memoized = createPart((compose: Compose): Run => {
       return run(parent, child);
     }
     let byChild = byParent.get(parent);
-    if (byChild === undefined) byParent.set(parent, byChild = new WeakMap());
+    if (byChild === undefined) {
+      byChild = new WeakMap();
+      byParent.set(parent, byChild);
+    }
     const parentEdits = editsOf(parent);
     const childEdits = editsOf(child);
     const hit = byChild.get(child);
