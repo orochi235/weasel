@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
@@ -31,5 +31,25 @@ describe('<ControlPanel> a group named as a heading above its own', () => {
     );
     expect(screen.getAllByRole('heading', { name: 'Advanced' })).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Reset Advanced' })).toBeInTheDocument();
+  });
+
+  it('hands its reset to the section heading it merges into', () => {
+    const schema = resolveConfigSchema(
+      f.schema({
+        more: f
+          .group({ seed: f.number(0).label('Seed') })
+          .label('Advanced')
+          .resettable()
+          .section('Advanced'),
+      }),
+      [],
+    );
+    const setConfig = vi.fn();
+    renderWithIcons(
+      <ControlPanel schema={schema} config={{ more: { seed: 3 } }} setConfig={setConfig} />,
+    );
+    expect(screen.getAllByRole('heading', { name: 'Advanced' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Advanced' }));
+    expect(setConfig).toHaveBeenCalledWith('more', { seed: 0 });
   });
 });

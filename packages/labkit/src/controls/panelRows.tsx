@@ -22,7 +22,7 @@ import { schemaNodeAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { isRowActive, isRowEnabled, isRowVisible } from '../config/visible';
 import { type Rows, sectionRows } from './controlPack';
-import { liftedControl, sectionFrame, sectionKey } from './panelHeadings';
+import { headingActions, liftedControl, sectionFrame, sectionKey } from './panelHeadings';
 import {
   mergedResets,
   nodeRow,
@@ -156,18 +156,17 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
           if (!section.paths.some(drawsAny)) return null;
           const inner = sectionRows(section, rows);
           const heading = draw.lift(section.label, section.paths);
+          const paths = section.paths.filter((p) => p !== heading.path);
+          const resets = mergedResets(scope, draw, drawsAny, paths, inner);
           return (
             <PropertyGroup
               key={sectionKey(section)}
               {...sectionFrame(section, source.motif)}
               span
-              actions={heading.control}
+              actions={headingActions(heading.control, resets.length > 0 ? resets : undefined)}
               {...fold(sectionKey(section), section.collapsed, inner.grid)}
             >
-              {rowsFor(
-                section.paths.filter((p) => p !== heading.path),
-                inner,
-              )}
+              {rowsFor(paths, inner)}
             </PropertyGroup>
           );
         })}
