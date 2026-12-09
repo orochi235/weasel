@@ -1,0 +1,223 @@
+{
+ "run": 432,
+ "area": "pdf.fonts",
+ "commit": "99d490b8e9d5f8da9799e67e989cdf3c0703663c",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T05:51:19.568Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "99d490b8e9d5f8da9799e67e989cdf3c0703663c",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/fonts/embedFont.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/fonts/embedFont.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/fonts/embedFont.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/fonts/subset.ts",
+      "packages/pdf/src/fonts/embedFont.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/fonts/subset.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/fonts/subset.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/content.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/content.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/drawCommands.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/drawCommands.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/color.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/groupOps.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/src/textOps.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/pdf/README.md"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 8e19b073b2 (guided)",
+     "sha": "8e19b073b2"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 02fd4ad87c (guided)",
+     "sha": "02fd4ad87c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 6eff4379cc (guided)",
+     "sha": "6eff4379cc"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed e7f8af7a7f (guided)",
+     "sha": "e7f8af7a7f"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 3a61d93110 (guided)",
+     "sha": "3a61d93110"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e279b9172f (guided)",
+     "sha": "e279b9172f"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1af78cf9e6 (guided)",
+     "sha": "1af78cf9e6"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8d6b1fc52d (guided)",
+     "sha": "8d6b1fc52d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d3f4eb0926 (guided)",
+     "sha": "d3f4eb0926"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 120d999352 (guided)",
+     "sha": "120d999352"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 59ee62f6ba (guided)",
+     "sha": "59ee62f6ba"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c2b8ebec42 (guided)",
+     "sha": "c2b8ebec42"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed d4022b2713 (guided)",
+     "sha": "d4022b2713"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour432-pdf.fonts-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 103,
+     "total": 103
+    },
+    "gui": true,
+    "tip": "e9e1b9bbbf5138afd773c38d759502e24c003ce4"
+   },
+   "repairs": 0,
+   "costUsd": 6.1876266,
+   "minutes": 22.2808,
+   "guided": true
+  }
+ ]
+}
