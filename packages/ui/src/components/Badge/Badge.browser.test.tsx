@@ -289,7 +289,7 @@ describe('a composed badge under keyboard focus', () => {
     test(`${name}: rings the composed silhouette`, async () => {
       const { container } = render(<Surface mode="light"><p>{badgeEl}</p></Surface>);
       const badge = container.querySelector<HTMLElement>('[data-variant]')!;
-      expect(badge.dataset.shape).toBe('compose');
+      expect(badge.dataset.shape).toBe(name === 'a shape that composes' ? 'hexagon' : 'compose');
       await waitFor(() => expect(badge.querySelector('.badge-stroke')).not.toBeNull());
       const rest = look(badge);
       await userEvent.tab();

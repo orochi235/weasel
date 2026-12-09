@@ -1,5 +1,5 @@
 import { cleanup, render } from '@testing-library/react';
-import { decimal, fraction, present, presentRange, presentVector, tag, unit } from '@weasel-js/quantity';
+import { decimal, fraction, present, presentRange, presentVector, rarityTones, tag, unit, withTones } from '@weasel-js/quantity';
 import { afterEach, expect, it } from 'vitest';
 import { I18nProvider } from '../../useFieldLocale';
 import { QuantityText } from './QuantityText';
@@ -74,6 +74,9 @@ it('marks a hung quantity, and one whose unit attaches as hanging its unit too',
   expect(hung(0.25)).toBe('');
   expect(hung(tag(90, unit('deg')))).toBe('unit');
   expect(hung(tag(2, unit('ft')))).toBe('');
+  const hungVector = (v: Parameters<typeof present>[0][]) => render(<QuantityText vector={v} hang />).container.firstElementChild?.getAttribute('data-hang');
+  expect(hungVector([tag(90, unit('deg')), tag(2, unit('ft'))])).toBe('');
+  expect(hungVector([tag(2, unit('ft')), tag(90, unit('deg'))])).toBe('unit');
   expect(render(<QuantityText value={0.25} />).container.firstElementChild?.hasAttribute('data-hang')).toBe(false);
 });
 
@@ -92,8 +95,8 @@ it('draws a stacked fraction as its MathML form inside its <data value>, with th
   const data = form.querySelector('data')!;
   expect(data.getAttribute('value')).toBe('0.5');
   expect(data.querySelector('math mfrac')?.outerHTML).toBe('<mfrac><mn>1</mn><mn>2</mn></mfrac>');
-  expect(data.querySelector('[data-part]')).toBeNull();
   expect(data.lastElementChild?.textContent).toBe('1/2');
+  expect(data.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
   expect(form.getAttribute('aria-hidden')).toBe('true');
   expect(spoken).toBe('1 over 2');
 });
@@ -104,6 +107,26 @@ it('gives a screen reader a muted stacked fraction once, as its MathML, hiding t
   expect(form.hasAttribute('aria-hidden')).toBe(false);
   expect(form.querySelector('data')!.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
   expect(spoken).toBeUndefined();
+});
+
+it('marks a stacked value with its tone, as an inline one is', () => {
+  const toned = (form: 'stacked' | 'inline') => tag(0.8, withTones(fraction({ form }), rarityTones()));
+  for (const form of ['stacked', 'inline'] as const) {
+    expect(render(<QuantityText value={toned(form)} />).container.querySelector('data')?.getAttribute('data-tone')).toBe('epic');
+    cleanup();
+  }
+});
+
+it('draws each stacked member of a vector as its MathML, its copy text still the vector\'s text', () => {
+  const stacked = fraction({ form: 'stacked' });
+  const { container } = render(<QuantityText vector={[1 / 2, 3 / 4]} labels={['x', 'y']} display={stacked} />);
+  const { form, spoken } = drawn(container);
+  expect(form.querySelectorAll('math')).toHaveLength(2);
+  expect(form.querySelector('[data-composite="vector"]')).not.toBeNull();
+  const copy = form.cloneNode(true) as Element;
+  for (const math of copy.querySelectorAll('math')) math.remove();
+  expect(copy.textContent).toBe(presentVector([1 / 2, 3 / 4], stacked, { labels: ['x', 'y'] }).text);
+  expect(spoken).toBe(presentVector([1 / 2, 3 / 4], stacked, { labels: ['x', 'y'] }).spoken);
 });
 
 it('keeps the HTML form for a fraction that is not stacked, and for a range of stacked ones', () => {

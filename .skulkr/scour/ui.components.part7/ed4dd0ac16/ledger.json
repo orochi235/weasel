@@ -593,6 +593,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_1",
+    "id": "D29"
    }
   },
   {
@@ -857,6 +861,53 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Sequence grids can extend beyond their container with no local scroll",
+   "where": "packages/ui/src/components/Sequence/Sequence.module.css:43 (.grid)",
+   "severity": "medium",
+   "scenario": "View the hue grid story with 12 columns in a 320-pixel panel. The swatches alone need 480 pixels before labels or spacing, so the table exceeds the available width and a clipping panel makes the last columns inaccessible. The list strip has an internal scroll path but the grid has none.",
+   "fix": [
+    "packages/ui/src/components/Sequence/Sequence.tsx",
+    "packages/ui/src/components/Sequence/Sequence.module.css"
+   ],
+   "size": "function",
+   "cause": "intrinsic-width table without an overflow container",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_1",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D22",
+    "sightings": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "PrefsSource leaf contexts omit the unset flag when a value is missing.",
+   "where": "packages/ui/src/components/PrefsSource/leafContext.ts:13 (sourceLeafContext)",
+   "severity": "low",
+   "scenario": "Use loneLeafContext with an undefined number and a schema default of 12. Its record source reports an agreed missing value, but the returned context omits unset, leaving a renderer that relies on that flag free to show 12 as though it were held.",
+   "size": "line",
+   "cause": "unset is never derived from the reading",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D31",
+    "sightings": [
+     4
     ]
    }
   }

@@ -24,6 +24,19 @@
 }
 .badge * { text-decoration: none; }
 
+/* The size and padding properties belong to the badge that sets them: a badge nested in another's label
+   starts from its own size, not the outer one's. Unweighted, so a consumer's class still sets them. */
+:where(.badge) {
+  --badge-gap: 4px;
+  --badge-pad-x: 6px;
+  --badge-pad-y: 1px;
+  --badge-font-size: var(--wzl-font-size-xs);
+  --badge-pad-top: initial;
+  --badge-pad-right: initial;
+  --badge-pad-bottom: initial;
+  --badge-pad-left: initial;
+}
+
 .badge[data-size='xs'] {
   --badge-gap: 3px;
   --badge-pad-x: 4px;
@@ -72,9 +85,9 @@
 }
 .badge[data-variant='solid'] {
   --badge-fill: var(--badge-edge);
-  /* White on a dark fill, near-black on a light one, flipping at OKLab L 0.65: a little above
-     where the two inks tie, so a mid fill like danger keeps white, which reads cleaner there. */
-  --badge-fg: oklch(from var(--badge-fill) clamp(0.18, (0.65 - l) * 1000, 1) 0 0 / 1);
+  /* White on a dark fill, near-black on a light one, flipping at OKLab L 0.58, where the two inks
+     tie in contrast on a neutral fill, so the label takes whichever ink reads better. */
+  --badge-fg: oklch(from var(--badge-fill) clamp(0.18, (0.58 - l) * 1000, 1) 0 0 / 1);
   font-weight: var(--wzl-font-weight-bold);
 }
 .badge[data-variant='subtle'] {
@@ -101,8 +114,8 @@
   -webkit-box-decoration-break: slice;
   box-decoration-break: slice;
 }
-.badge[data-shape='pill'] .content,
-.badge[data-shape='plain'] .content {
+.badge[data-shape='pill'] > .content,
+.badge[data-shape='plain'] > .content {
   display: inline;
 }
 .badge[data-shape='pill'][data-variant='solid'],
@@ -148,7 +161,7 @@
   border-radius: var(--wzl-radius-sm);
 }
 
-.badge[data-shape='plaque'] .content {
+.badge[data-shape='plaque'] > .content {
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.14), 0 -0.5px 0 rgba(0, 0, 0, 0.5);
 }
 
@@ -173,7 +186,7 @@ a.badge {
    box stretches the label over the root: unpositioned, `.content` keeps its z-index as a flex
    item and stops containing the label's absolute box. */
 .badge:not([data-shape='pill'], [data-shape='plain']) > .content:has(> .target) { position: static; }
-.badge:not([data-shape='pill'], [data-shape='plain']) .target::after {
+.badge:not([data-shape='pill'], [data-shape='plain']) > .content > .target::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -182,62 +195,69 @@ a.badge {
    start to the last one's end rather than covering the fragments. There the label's own inline
    box grows over the root's padding and border, fragment by fragment, and each growth is
    taken back by a margin so nothing moves. */
-.badge:is([data-shape='pill'], [data-shape='plain']) :is(.content, .target) {
+.badge:is([data-shape='pill'], [data-shape='plain']) > .content,
+.badge:is([data-shape='pill'], [data-shape='plain']) > .content > .target {
   -webkit-box-decoration-break: inherit;
   box-decoration-break: inherit;
 }
 .badge[data-shape='pill'] { --_edge: var(--badge-stroke-width, 1px); }
 .badge[data-shape='plain'] { --_edge: 0px; }
 .badge:is([data-shape='pill'], [data-shape='plain']) {
-  --_hit-left: calc(var(--_pad-left) + var(--_edge));
-  --_hit-right: calc(var(--_pad-right) + var(--_edge));
+  --_hit-start: calc(var(--_pad-left) + var(--_edge));
+  --_hit-end: calc(var(--_pad-right) + var(--_edge));
 }
-.badge:is([data-shape='pill'], [data-shape='plain']) .target {
-  padding: calc(var(--_pad-top) + var(--_edge)) 0 calc(var(--_pad-bottom) + var(--_edge)) var(--_hit-left);
-  margin-left: calc(-1 * var(--_hit-left));
+/* The padding is physical, so in right-to-left text the label starts over the right side's. */
+.badge:is([data-shape='pill'], [data-shape='plain']):dir(rtl) {
+  --_hit-start: calc(var(--_pad-right) + var(--_edge));
+  --_hit-end: calc(var(--_pad-left) + var(--_edge));
+}
+.badge:is([data-shape='pill'], [data-shape='plain']) > .content > .target {
+  padding-block: calc(var(--_pad-top) + var(--_edge)) calc(var(--_pad-bottom) + var(--_edge));
+  padding-inline: var(--_hit-start) 0;
+  margin-inline-start: calc(-1 * var(--_hit-start));
 }
 /* The label ends in a tail joined to its last word. Being nowrap is what keeps the control on
    that word's line: Chromium breaks before an inline-block whatever the text before it says,
    unless that text is nowrap. The tail's padding is the label's click target out to the badge's
    end, and its margin takes it back at once: a line breaker that meets extra width before
    anything takes it back wraps a badge whose own measured width fits. */
-.badge:is([data-shape='pill'], [data-shape='plain']) .content > :has(+ .remove)::after {
+.badge:is([data-shape='pill'], [data-shape='plain']) > .content > :has(+ .remove)::after {
   content: '\2060';
   white-space: nowrap;
-  padding-right: calc(var(--wzl-space-1) + var(--_remove-size) + var(--_hit-right));
-  margin-right: calc(-1 * (var(--_remove-size) + var(--_hit-right)));
+  padding-inline-end: calc(var(--wzl-space-1) + var(--_remove-size) + var(--_hit-end));
+  margin-inline-end: calc(-1 * (var(--_remove-size) + var(--_hit-end)));
 }
-.badge:is([data-shape='pill'], [data-shape='plain']) .remove {
-  margin-left: 0;
+.badge:is([data-shape='pill'], [data-shape='plain']) > .content > .remove {
+  margin-inline-start: 0;
 }
-.badge:is([data-shape='pill'], [data-shape='plain']) .content > .target::after {
+.badge:is([data-shape='pill'], [data-shape='plain']) > .content > .target::after {
   padding-block: calc(var(--_pad-top) + var(--_edge)) calc(var(--_pad-bottom) + var(--_edge));
 }
 /* A cloned break closes every fragment of the badge, so the label closes over each one too. Its
    last closing would reach past the badge's end, so there the tail gives the edge back. That
    closing is drawn where the tail leaves off, so the tail keeps its width and the control backs
    up into it instead. */
-.badge[data-break='clone']:is([data-shape='pill'], [data-shape='plain']) .target {
-  padding-right: var(--_hit-right);
-  margin-right: calc(-1 * var(--_hit-right));
+.badge[data-break='clone']:is([data-shape='pill'], [data-shape='plain']) > .content > .target {
+  padding-inline-end: var(--_hit-end);
+  margin-inline-end: calc(-1 * var(--_hit-end));
 }
-.badge[data-break='clone']:is([data-shape='pill'], [data-shape='plain']) .content > .target::after {
-  margin-right: calc(-1 * var(--_hit-right));
+.badge[data-break='clone']:is([data-shape='pill'], [data-shape='plain']) > .content > .target::after {
+  margin-inline-end: calc(-1 * var(--_hit-end));
 }
-.badge[data-break='clone']:is([data-shape='pill'], [data-shape='plain']) .target + .remove {
-  margin-left: calc(-1 * var(--_remove-size));
+.badge[data-break='clone']:is([data-shape='pill'], [data-shape='plain']) > .content > .target + .remove {
+  margin-inline-start: calc(-1 * var(--_remove-size));
 }
 
 /* Mixed from what the edge is made of: a property that reads itself is a cycle, and resolves to nothing. */
 button.badge:hover,
 a.badge:hover,
-.badge:has(.target:is(a, [role='button']):hover) {
+.badge:has(> .content > .target:is(a, [role='button']):hover) {
   --badge-edge: color-mix(in oklab, var(--_s-accent, var(--badge-emphasis-edge)) 88%, white);
 }
 @media (prefers-reduced-motion: reduce) {
   button.badge:hover,
   a.badge:hover,
-  .badge:has(.target:is(a, [role='button']):hover) { --badge-edge: var(--_s-accent, var(--badge-emphasis-edge)); }
+  .badge:has(> .content > .target:is(a, [role='button']):hover) { --badge-edge: var(--_s-accent, var(--badge-emphasis-edge)); }
 }
 
 .badge { --_remove-size: 14px; --_remove-glyph: 10px; }
@@ -247,12 +267,14 @@ a.badge:hover,
   display: inline-block;
   width: var(--_remove-size);
   height: var(--_remove-size);
-  margin-left: var(--wzl-space-1);
+  margin-inline-start: var(--wzl-space-1);
   padding: 0;
   background: transparent;
   border: 0;
   border-radius: 50%;
-  color: var(--badge-fg);
+  /* The label's ink as resolved: --badge-fg read again here would resolve a currentColor-relative
+     fill against that ink rather than the surrounding text. */
+  color: inherit;
   cursor: pointer;
   /* The label's font, so `cap` below is the label's cap height. */
   font: inherit;
@@ -263,9 +285,11 @@ a.badge:hover,
   align-self: baseline;
   margin-top: calc(-1 * var(--_remove-size));
   bottom: calc(0.35em - var(--_remove-size) / 2);
-  bottom: calc(0.5cap - var(--_remove-size) / 2);
 }
-.remove:hover { background: color-mix(in oklab, var(--badge-fg) 20%, transparent); }
+@supports (height: 1cap) {
+  .remove { bottom: calc(0.5cap - var(--_remove-size) / 2); }
+}
+.remove:hover { background: color-mix(in oklab, currentColor 20%, transparent); }
 .remove > svg {
   position: absolute;
   inset: 0;

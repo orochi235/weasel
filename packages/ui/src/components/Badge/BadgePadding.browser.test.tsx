@@ -1,0 +1,39 @@
+import '@weasel-js/theme/tokens.css';
+import '@weasel-js/theme/faces.css';
+import { cleanup, render, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { Badge } from '@weasel-js/ui/components/Badge';
+
+afterEach(cleanup);
+
+describe('a badge padded by one var()', () => {
+  test('a clickable removable pill acts on a click in the padding the variable gives', async () => {
+    const act = vi.fn();
+    const { getByTestId } = render(
+      <p style={{ '--chip-padding': '4px 24px' } as React.CSSProperties}>
+        <Badge data-testid="badge" padding="var(--chip-padding)" onClick={act} onRemove={() => {}}>label</Badge>
+      </p>,
+    );
+    const badge = getByTestId('badge');
+    await waitFor(() => expect(badge.style.getPropertyValue('--badge-pad-left')).toBe('24px'));
+    const box = badge.getBoundingClientRect();
+    await userEvent.click(badge, { position: { x: 20, y: box.height / 2 } });
+    expect(act).toHaveBeenCalledTimes(1);
+  });
+
+  test('a shield adds its insets to the padding the variable gives, as to the same padding given outright', async () => {
+    const { getByTestId } = render(
+      <p style={{ '--chip-padding': '2px 12px' } as React.CSSProperties}>
+        <Badge data-testid="var" shape="shield" padding="var(--chip-padding)">label</Badge>
+        <Badge data-testid="plain" shape="shield" padding="2px 12px">label</Badge>
+      </p>,
+    );
+    const side = (id: string) => {
+      const cs = getComputedStyle(getByTestId(id));
+      return [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft];
+    };
+    await waitFor(() => expect(side('var')).toEqual(side('plain')));
+    expect(parseFloat(side('plain')[1])).toBeGreaterThan(12);
+  });
+});

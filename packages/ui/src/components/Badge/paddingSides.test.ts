@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { liftPadding, paddingStyle } from './paddingSides';
+import { liftPadding, paddingStyle, varReference } from './paddingSides';
 
 const sides = (padding: number | string) => {
   const style = paddingStyle(padding) as Record<string, string>;
@@ -16,6 +16,11 @@ describe('paddingStyle', () => {
     expect(sides('1px 2px')).toEqual(['1px', '2px', '1px', '2px']);
     expect(sides('1px 2px 3px')).toEqual(['1px', '2px', '3px', '2px']);
     expect(sides('1px 2px 3px 4px')).toEqual(['1px', '2px', '3px', '4px']);
+  });
+
+  it('gives a bare zero a unit, so the stylesheet can add an inset to it', () => {
+    expect(sides('0 12px')).toEqual(['0px', '12px', '0px', '12px']);
+    expect(liftPadding({ paddingLeft: '0' })).toEqual({ '--badge-pad-left': '0px' });
   });
 
   it('keeps a function with spaces in it as one side', () => {
@@ -81,3 +86,16 @@ describe('liftPadding', () => {
   });
 });
 
+
+describe('varReference', () => {
+  it('reads the property and fallback of a padding that is one var()', () => {
+    expect(varReference('var(--chip-padding)')).toEqual({ name: '--chip-padding', fallback: '' });
+    expect(varReference('var(--p, 2px 8px)')).toEqual({ name: '--p', fallback: '2px 8px' });
+  });
+
+  it('answers null for any other padding', () => {
+    expect(varReference(4)).toBeNull();
+    expect(varReference('var(--a) var(--b)')).toBeNull();
+    expect(varReference('calc(var(--a) + 1px)')).toBeNull();
+  });
+});

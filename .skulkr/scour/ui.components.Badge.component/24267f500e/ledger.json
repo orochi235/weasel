@@ -1,0 +1,581 @@
+{
+ "area": "ui.components.Badge.component",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/ui/src/components/Badge/Badge.module.css",
+  "packages/ui/src/components/Badge/Badge.stories.module.css",
+  "packages/ui/src/components/Badge/Badge.stories.tsx",
+  "packages/ui/src/components/Badge/Badge.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0067188000000000005,
+   "minutes": 0.0868,
+   "at": "2026-12-06T02:52:25.117Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.19594720000000002,
+   "minutes": 1.4860333333333333,
+   "at": "2026-12-06T02:53:56.983Z",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2067048,
+   "minutes": 1.70475,
+   "at": "2026-12-06T02:55:39.872Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1698912,
+   "minutes": 1.3290166666666665,
+   "at": "2026-12-06T02:57:00.221Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.19411759999999997,
+   "minutes": 1.7027666666666665,
+   "at": "2026-12-06T02:58:42.972Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3765686,
+   "minutes": 1.2165166666666667,
+   "at": "2026-12-07T02:27:50.775Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4283618,
+   "minutes": 1.0997000000000001,
+   "at": "2026-12-07T02:28:57.670Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4385078,
+   "minutes": 1.47035,
+   "at": "2026-12-07T02:30:26.702Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "RTL removable badges leave their leading padding outside the label hit area",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:195 (inline target hit area)",
+   "severity": "medium",
+   "scenario": "Render a clickable, removable pill with dir=\"rtl\" and padding=\"1px 24px 1px 4px\". The label extends into physical left padding and its trailing pseudo-element also extends to the right. The leading padding is on the right in this layout, before the label and away from its trailing pseudo-element, so clicking that painted padding misses the action.",
+   "size": "function",
+   "cause": "physical sides used for inline start and end",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Hovering a nested Badge action changes an unrelated ancestor Badge's color",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:234 (action hover selector)",
+   "severity": "low",
+   "scenario": "Put a clickable removable Badge inside a passive outline Badge's label. Hovering the inner label also matches the outer Badge's descendant :has() and changes the outer border color. Only the inner Badge owns the hovered action.",
+   "size": "line",
+   "cause": "unscoped descendant hover selector",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Inline Badge decoration overrides can leave the split hit area in slice mode",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:191 (Badge)",
+   "severity": "medium",
+   "scenario": "Give a wrapping clickable removable pill style={{boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone'}}. The style override clones the painted border and padding on each line, but data-break stays unset, so the label lacks the clone-specific inline-end hit area and clicks on a fragment's closing padding can miss.",
+   "size": "function",
+   "cause": "hit-area mode ignores effective style",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.module.css"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Badge focus rings can survive replacement of the focused element",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:156 (Badge)",
+   "severity": "medium",
+   "scenario": "Focus a clickable pill, then enable onRemove without remounting Badge. The focused button is removed and replaced by a span containing a new label action. In Chromium, removing a focused DOM node does not fire blur on it, so focused can remain true and the replacement badge paints a ring while focus is elsewhere.",
+   "size": "function",
+   "cause": "focus state survives replacement of its DOM target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Ancestor link underlines remain visible through Badge labels",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:23 (base badge text decoration)",
+   "severity": "low",
+   "scenario": "Place a passive pill inside an underlined text link. The stylesheet promises to suppress the underline over the chip, but text-decoration: none on descendants does not cancel an ancestor's propagated text decoration, and a pill's inline label remains in the same inline formatting context.",
+   "size": "design",
+   "cause": "descendant text decoration cannot cancel propagated underline",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Unitless zero in a padding string discards the other sides",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:90 (padding and inset calculation)",
+   "severity": "medium",
+   "scenario": "Render a pill with padding=\"0 12px\". The padding helper emits the valid shorthand's unitless zero as a custom property, but calc(0 + 0px) mixes a number and a length. This invalidates the entire computed padding shorthand, losing the requested 12px on both sides.",
+   "fix": [
+    "packages/ui/src/components/Badge/paddingSides.ts"
+   ],
+   "size": "function",
+   "cause": "bare CSS zeros enter length arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Variable-backed padding leaves part of a removable pill unclickable",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:103 (badgeStyle)",
+   "severity": "medium",
+   "scenario": "Put a clickable removable pill beneath a parent defining --chip-padding: 4px 24px and set padding=\"var(--chip-padding)\". The helper applies the shorthand directly to the root, so the painted badge has 24px side padding, while the split label's hit area still uses the default 6px side padding. Clicking the exposed portion misses the action.",
+   "fix": [
+    "packages/ui/src/components/Badge/paddingSides.ts",
+    "packages/ui/src/components/Badge/Badge.module.css",
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ],
+   "size": "design",
+   "cause": "direct padding bypasses hit-area dimensions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An outer inline Badge changes the layout of a nested SVG Badge",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:104 (inline content display)",
+   "severity": "low",
+   "scenario": "Use a removable square Badge inside a plain Badge label. The outer plain Badge matches the inner Badge's content span through the descendant selector and changes it from inline-flex to inline. The inner content loses its flex gap and baseline layout between its label and remove button.",
+   "size": "function",
+   "cause": "content selector crosses Badge boundaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Badge stories expose controls that their renderers ignore",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:22 (shared argTypes)",
+   "severity": "low",
+   "scenario": "In LookVariantMatrix change Padding or Grade, in PeerTints change Children or Variant, or in BaselineRow change Size. The inherited controls are visible, but the renderers ignore those args. Sizes also ignores Padding, and ComposeShowcase exposes Children and Shape while fixing each label and using explicit bases that override shape.",
+   "size": "function",
+   "cause": "shared controls outlive story-specific overrides",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The compose showcase's emphasis samples render with the default danger grade",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:267 (ComposeShowcase)",
+   "severity": "low",
+   "scenario": "Open ComposeShowcase with its default args. URCHIN, STAMP, SCALLOPS and WAVY set their own emphasis but also inherit grade=\"danger\" via the args spread. Grade takes precedence for the edge, so the examples use danger coloring instead of demonstrating the configured high or low emphasis.",
+   "size": "function",
+   "cause": "inherited grade masks emphasis examples",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Plaque badges never receive their label text shadow.",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:151 (plaque content styling)",
+   "severity": "low",
+   "scenario": "Render `<Badge shape=\"plaque\">Title</Badge>` → the plaque shape always supplies a compose base and Badge writes `data-shape=\"compose\"`, so the plaque-only text-shadow selector never matches.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx"
+   ],
+   "size": "line",
+   "cause": "compose mode replaces the shape identifier used by the selector",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Custom padding shorthands can bypass the shape's clearance.",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:103 (badgeStyle)",
+   "severity": "medium",
+   "scenario": "Use `padding=\"var(--chip-padding)\"` with `--chip-padding: 2px 12px` on a shield or another badge with nonzero shape insets → liftPadding emits a direct inline padding shorthand, which overrides the stylesheet's inset-aware padding. The shape insets should still be added as the prop documents. On a clickable removable pill, the same bypass leaves the hit area sized from the default CSS padding instead of the actual padding.",
+   "fix": [
+    "packages/ui/src/components/Badge/paddingSides.ts",
+    "packages/ui/src/components/Badge/Badge.module.css"
+   ],
+   "size": "design",
+   "cause": "inline shorthand bypasses shared per-side padding properties",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A removable badge forced to render as a span drops its click action",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:155 (Badge)",
+   "severity": "medium",
+   "scenario": "Render `<Badge as=\"span\" onClick={open} onRemove={remove}>Tag</Badge>` without a tooltip → the label click does not call `open`. The same explicit span calls it before `onRemove` is added, and adding a tooltip restores the action by forcing the label to split.",
+   "fix": [
+    "packages/ui/src/components/Badge/badgeRoles.ts",
+    "packages/ui/src/components/Badge/BadgeRoot.tsx"
+   ],
+   "size": "function",
+   "cause": "unsplit removable span discards the click handler",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An outer composed badge gives a nested removable pill a rectangular click overlay.",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:176 (composed target selector)",
+   "severity": "low",
+   "scenario": "Put a clickable removable pill inside a noninteractive square badge. The outer badge's descendant selector gives the inner pill label an absolutely positioned inset-zero pseudo-element. The pill's tail rule supplies content and padding to that same pseudo-element without resetting its positioning, so the nested label no longer has its normal in-flow tail and its hit area follows an absolute rectangle.",
+   "size": "function",
+   "cause": "target styles reach across nested badge roots",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A tooltip gives a badge with rich label content an unnamed image role.",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:184 (Badge)",
+   "severity": "medium",
+   "scenario": "Set a tooltip on a passive Badge whose children are <strong>Draft</strong>, without an explicit aria-label. The root becomes a focusable image, but the accessible-name fallback only handles primitive children. The image role hides the label's subtree from assistive technology, leaving only the tooltip description when it opens.",
+   "fix": [
+    "packages/ui/src/components/Badge/badgeRoles.ts",
+    "packages/ui/src/components/Badge/BadgeLabel.tsx"
+   ],
+   "size": "design",
+   "cause": "image semantics applied without a usable name",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Nested default-size badges inherit the outer badge's size.",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:27 (badge size selectors)",
+   "severity": "low",
+   "scenario": "Put a default-size Badge inside an xs badge's label. The inner badge has data-size=\"sm\", but that size only uses fallbacks for the font, padding, and gap variables. The corresponding custom properties inherit from the xs badge, so the inner badge renders with xs typography and padding.",
+   "size": "line",
+   "cause": "default size variables inherit instead of resetting",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Solid badges render white text on mid-light fills where dark ink would give adequate contrast",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:77 (.badge[data-variant='solid'])",
+   "severity": "medium",
+   "scenario": "Set a solid badge's tint to oklch(64% 0 0). The clamp selects white for its small label, which gives about 3.36:1 contrast against the fill, below 4.5:1 for ordinary text. The rule's near-black ink would give about 5.59:1 on that same fill.",
+   "size": "function",
+   "cause": "solid ink threshold keeps white beyond its readable range",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "On solid muted badges the remove glyph can get the opposite ink color from the label",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:255 (.remove)",
+   "severity": "medium",
+   "scenario": "Render a solid low-emphasis removable badge on a light surface with dark surrounding text. Its fill resolves the currentColor-based muted token against that surrounding dark text and its label turns white. The remove button evaluates the same relative-color expression again against the inherited white label ink and picks near-black, leaving a dark glyph over the dark fill.",
+   "size": "line",
+   "cause": "relative foreground recomputed on the remove button",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.Badge",
+ "carried": {
+  "area": "ui.components.Badge",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2206236,
+    "minutes": 0.16295,
+    "at": "2026-11-27T00:18:19.027Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   }
+  ]
+ },
+ "lines": 1016,
+ "firstArea": "ui.components.Badge_1"
+}

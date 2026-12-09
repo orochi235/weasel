@@ -1,4 +1,4 @@
-import type { FocusEvent, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { ComponentProps, FocusEvent, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import s from './Badge.module.css';
 import { Focusable, Tooltip, TooltipTrigger } from '../Tooltip';
 
@@ -28,7 +28,8 @@ interface BadgeTargetProps {
   onClick?: () => void;
   'aria-label'?: string;
   tooltip?: ReactNode;
-  onFocusChange: (focused: boolean) => void;
+  /** Called with the label as it takes focus, and with `null` as it loses it. */
+  onFocusChange: (owner: Element | null) => void;
   /** Attributes the badge's caller puts on the label; its own handlers run after these. */
   extra?: HTMLAttributes<HTMLElement>;
   children: ReactNode;
@@ -44,8 +45,8 @@ export function BadgeTarget(props: BadgeTargetProps) {
     ...extra,
     className: [s.target, extra?.className].filter(Boolean).join(' '),
     'aria-label': props['aria-label'] ?? extra?.['aria-label'],
-    onFocus: (e: FocusEvent<HTMLElement>) => { extra?.onFocus?.(e); onFocusChange(true); },
-    onBlur: (e: FocusEvent<HTMLElement>) => { extra?.onBlur?.(e); onFocusChange(false); },
+    onFocus: (e: FocusEvent<HTMLElement>) => { extra?.onFocus?.(e); onFocusChange(e.currentTarget); },
+    onBlur: (e: FocusEvent<HTMLElement>) => { extra?.onBlur?.(e); onFocusChange(null); },
     onClick: (e: MouseEvent<HTMLElement>) => {
       extra?.onClick?.(e);
       if (!e.defaultPrevented) onClick?.();
@@ -54,11 +55,12 @@ export function BadgeTarget(props: BadgeTargetProps) {
   const onOwnKey = (key: string, act: (e: KeyboardEvent) => void) => (e: KeyboardEvent) => {
     if (e.key === key && e.target === e.currentTarget) act(e);
   };
-  let target;
+  let target: ComponentProps<typeof Focusable>['children'];
   if (element === 'a') {
     target = <a {...shared} href={href}>{children}</a>;
   } else if (element === 'button') {
     target = (
+      // biome-ignore lint/a11y/useSemanticElements: the label wraps with the badge's text, and a <button> is an atomic inline-block that cannot.
       <span
         {...shared}
         role="button"

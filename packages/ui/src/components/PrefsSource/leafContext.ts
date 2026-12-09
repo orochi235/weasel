@@ -11,6 +11,7 @@ export function sourceLeafContext(source: PrefsSource, path: string, pref: PrefL
   const atReset = (pref as { readout?: boolean }).readout === true || readingIsAtReset(pref, reading);
   return {
     ...reading,
+    unset: !reading.mixed && reading.value === undefined,
     path,
     pref,
     source,

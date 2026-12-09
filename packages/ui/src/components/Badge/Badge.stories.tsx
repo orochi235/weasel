@@ -9,6 +9,11 @@ import type { BadgeVariant } from './types';
 
 const VARIANTS: BadgeVariant[] = ['outline', 'solid', 'subtle'];
 
+/** The `argTypes` hiding the controls a story's render sets for itself or leaves unread. */
+const fixed = (...names: string[]) => Object.fromEntries(names.map((name) => [name, { table: { disable: true } }]));
+/** Every control the stories share, for a render that reads none of them. */
+const ALL = ['children', 'shape', 'grade', 'emphasis', 'variant', 'size', 'bloat', 'padding', 'crawl', 'shapeParams'];
+
 const meta: Meta<typeof Badge> = {
   title: 'ui/Badge',
   component: Badge,
@@ -77,6 +82,7 @@ export const AllShapes: Story = {
 
 export const LookVariantMatrix: Story = {
   tags: ['gallery'],
+  argTypes: fixed('grade', 'emphasis', 'variant'),
   render: (args) => {
     const label = typeof args.children === 'string' ? args.children : 'LABEL';
     return (
@@ -93,12 +99,7 @@ export const LookVariantMatrix: Story = {
               <td className={st.matrixHead}>{look}</td>
               {VARIANTS.map((variant) => (
                 <td key={variant}>
-                  <Badge
-                    shape={args.shape as never}
-                    {...lookProps(look)}
-                    variant={variant}
-                    size={args.size}
-                                     >
+                  <Badge {...args} grade={undefined} emphasis={undefined} {...lookProps(look)} variant={variant}>
                     {label}
                   </Badge>
                 </td>
@@ -114,13 +115,14 @@ export const LookVariantMatrix: Story = {
 /** `tint` says which of its peers a badge is: an index into the theme's tint
  *  list, the same one a panel takes. It paints over grade and emphasis. */
 export const PeerTints: Story = {
+  argTypes: fixed('children', 'variant'),
   render: (args) => (
     <div>
       {VARIANTS.map((variant) => (
         <p key={variant}>
           {[0, 1, 2, 3, 4, 5].map((tint) => (
             <span key={tint}>
-              <Badge shape={args.shape as never} variant={variant} size={args.size} tint={tint}>
+              <Badge {...args} variant={variant} tint={tint}>
                 {`tint ${tint}`}
               </Badge>{' '}
             </span>
@@ -133,6 +135,7 @@ export const PeerTints: Story = {
 
 export const BaselineRow: Story = {
   name: 'Baseline justification',
+  argTypes: fixed(...ALL),
   render: (_args) => (
     <p className={st.baselineText}>
       Inline text with{' '}
@@ -148,13 +151,14 @@ export const BaselineRow: Story = {
 };
 
 export const Sizes: Story = {
+  argTypes: fixed('size'),
   render: (args) => {
     const label = typeof args.children === 'string' ? args.children : 'LABEL';
     return (
       <div className={st.row}>
-        <Badge size="xs" shape={args.shape as never} grade={args.grade} emphasis={args.emphasis} variant={args.variant}>{label} xs</Badge>
-        <Badge size="sm" shape={args.shape as never} grade={args.grade} emphasis={args.emphasis} variant={args.variant}>{label} sm</Badge>
-        <Badge size="md" shape={args.shape as never} grade={args.grade} emphasis={args.emphasis} variant={args.variant}>{label} md</Badge>
+        <Badge {...args} size="xs">{label} xs</Badge>
+        <Badge {...args} size="sm">{label} sm</Badge>
+        <Badge {...args} size="md">{label} md</Badge>
       </div>
     );
   },
@@ -182,6 +186,7 @@ export const WithTooltip: Story = {
 };
 
 export const EdgeCases: Story = {
+  argTypes: fixed(...ALL),
   render: (_args) => (
     <div className={`${st.row} ${st.wrappingRow}`}>
       <Badge grade="info" >A very long label that tests overflow</Badge>
@@ -200,6 +205,7 @@ export const EdgeCases: Story = {
 
 export const InlineWrapping: Story = {
   name: 'Edge case: inline wrap mid-badge',
+  argTypes: fixed(...ALL),
   render: (_args) => (
     <div className={st.narrowColumn}>
       <p>
@@ -231,6 +237,7 @@ export const InlineWrapping: Story = {
 /** Drag the box's corner: the remove control keeps to the line of the label's last word. */
 export const RemovableWrapping: Story = {
   name: 'Edge case: removable, wrapped',
+  argTypes: fixed(...ALL),
   render: (_args) => (
     <div className={st.resizable}>
       <p>
@@ -252,6 +259,8 @@ export const ComposeShowcase: Story = {
   tags: ['gallery'],
   name: 'Compose: base + effects',
   args: { children: 'COMPOSE', grade: 'danger', variant: 'solid' },
+  // Each sample names its own label and base, which replaces the shape.
+  argTypes: fixed('children', 'shape', 'shapeParams'),
   render: (args) => (
     <div className={st.showcase}>
       <Badge
@@ -264,6 +273,7 @@ export const ComposeShowcase: Story = {
       </Badge>
       <Badge
         {...args}
+        grade={undefined}
         emphasis="high"
         variant="outline"
         base="chamfered-rect"
@@ -294,6 +304,7 @@ export const ComposeShowcase: Story = {
       </Badge>
       <Badge
         {...args}
+        grade={undefined}
         emphasis="low"
         variant="outline"
         base="rounded-rect"
@@ -317,6 +328,7 @@ export const ComposeShowcase: Story = {
       </Badge>
       <Badge
         {...args}
+        grade={undefined}
         emphasis="high"
         variant="outline"
         base="rounded-rect"
@@ -327,6 +339,7 @@ export const ComposeShowcase: Story = {
       </Badge>
       <Badge
         {...args}
+        grade={undefined}
         emphasis="low"
         variant="solid"
         base="rounded-rect"
@@ -369,6 +382,7 @@ export const ComposeShowcase: Story = {
 
 /** Pills in the outline variant beside a solid one, as a status column shows them. */
 export const StatusPills: Story = {
+  argTypes: fixed(...ALL),
   render: (_args) => (
     <div className={`${st.row} ${st.tightRow}`}>
       <Badge shape="pill" emphasis="high" variant="outline" >active</Badge>

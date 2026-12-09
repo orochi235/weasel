@@ -1,23 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, screen } from '@testing-library/react';
 import { Badge } from './Badge';
 
 describe('Badge as="span"', () => {
   it('calls onClick on a plain badge, as it does on a removable one', () => {
     const plain = vi.fn();
     const removable = vi.fn();
+    const unsplit = vi.fn();
     const { getByText } = render(
       <>
         <Badge as="span" onClick={plain}>a</Badge>
         <Badge as="span" onClick={removable} onRemove={() => {}} tooltip="t">b</Badge>
+        <Badge as="span" onClick={unsplit} onRemove={() => {}}>c</Badge>
       </>,
     );
     fireEvent.click(getByText('a'));
     fireEvent.click(getByText('b'));
+    fireEvent.click(getByText('c'));
     expect(plain).toHaveBeenCalledTimes(1);
     expect(removable).toHaveBeenCalledTimes(1);
+    expect(unsplit).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -108,5 +112,43 @@ describe('Badge padding', () => {
       expect(rules.length).toBeGreaterThan(0);
       for (const rule of rules) expect(rule).toMatch(new RegExp(`^calc\\(var\\(--badge-pad-${side}, .*\\) \\+ var\\(--badge-inset-${side}, 0px\\)\\)$`));
     }
+  });
+});
+
+describe('Badge with a tooltip and no aria-label', () => {
+  it('is an image named by the text of its label', () => {
+    render(<Badge tooltip="t"><strong>Draft</strong></Badge>);
+    expect(screen.getByRole('img', { name: 'Draft' })).toBeDefined();
+  });
+
+  it('warns that an icon-only label leaves it unnamed', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<Badge tooltip="t"><svg aria-hidden="true" /></Badge>);
+    expect(warn.mock.calls.some(([message]) => String(message).includes('aria-label'))).toBe(true);
+    warn.mockRestore();
+  });
+});
+
+describe('Badge break style', () => {
+  it('marks the break a style override sets, so the label clones its hit area with it', () => {
+    const { container } = render(
+      <>
+        <Badge onClick={() => {}} onRemove={() => {}} style={{ boxDecorationBreak: 'clone' }}>a</Badge>
+        <Badge onClick={() => {}} onRemove={() => {}} breakStyle="clone" style={{ WebkitBoxDecorationBreak: 'slice' }}>b</Badge>
+      </>,
+    );
+    const [a, b] = [...container.querySelectorAll<HTMLElement>('[data-shape]')];
+    expect(a.dataset.break).toBe('clone');
+    expect(b.dataset.break).toBe('slice');
+  });
+});
+
+describe('Badge focus across a change of element', () => {
+  it('drops its focus ring when the focused element is replaced', () => {
+    const { container, rerender } = render(<Badge onClick={() => {}}>tag</Badge>);
+    fireEvent.focus(container.firstElementChild!);
+    expect((container.firstElementChild as HTMLElement).dataset.focused).toBe('true');
+    rerender(<Badge onClick={() => {}} onRemove={() => {}}>tag</Badge>);
+    expect((container.firstElementChild as HTMLElement).dataset.focused).toBeUndefined();
   });
 });

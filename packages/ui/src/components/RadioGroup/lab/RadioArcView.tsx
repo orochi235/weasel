@@ -35,15 +35,19 @@ function Group({ arc, name, value, onChange, choices, invalid }: { arc: AlongArc
   );
 }
 
+/** A pick held among `offered`: one they drop moves onto the last they still offer, and stays there when it returns. */
+function useOffered(initial: string, offered: readonly string[]): [string, (v: string) => void] {
+  const [picked, setPicked] = useState(initial);
+  if (!offered.includes(picked)) setPicked(offered[offered.length - 1]!);
+  return [offered.includes(picked) ? picked : offered[offered.length - 1]!, setPicked];
+}
+
 /** A radio group along the top of a circle and another along its bottom, so the inward side shows on both. */
 export function RadioArcView({ config }: { config: RadioArcConfig }): ReactElement {
   const { top, bottom } = radioArcs(config);
   const offered = SIZES.slice(0, Math.max(1, config.choices));
-  const inOffer = (v: string): string => (offered.includes(v) ? v : offered[offered.length - 1]!);
-  const [pickedUpper, setUpper] = useState(SIZES[0]!);
-  const [pickedLower, setLower] = useState(SIZES[1]!);
-  const upper = inOffer(pickedUpper);
-  const lower = inOffer(pickedLower);
+  const [upper, setUpper] = useOffered(SIZES[0]!, offered);
+  const [lower, setLower] = useOffered(SIZES[1]!, offered);
   const box = { '--box': `${config.size}px` } as CSSProperties;
   return (
     <div className={lab.lab}>

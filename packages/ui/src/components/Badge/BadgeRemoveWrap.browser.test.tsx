@@ -29,8 +29,8 @@ describe('a wrapped removable badge', () => {
         test(`${shape} (${breakStyle}${action ? ', clickable' : ''}): the remove control shares a line with the last word, inside the badge`, () => {
           const { container } = render(
             <div data-wzl-mode="light">
-              {Array.from({ length: 120 }, (_, i) => (
-                <p key={i} style={{ width: 60 + i, margin: 0 }}>
+              {Array.from({ length: 120 }, (_, i) => 60 + i).map((width) => (
+                <p key={width} style={{ width, margin: 0 }}>
                   xx{' '}
                   <Badge shape={shape} breakStyle={breakStyle} onClick={action ? () => {} : undefined} onRemove={() => {}}>
                     <span data-label="">alpha beta gamma</span>

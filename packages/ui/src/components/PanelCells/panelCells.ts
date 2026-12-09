@@ -71,7 +71,6 @@ function leafContext(panelLeaf: PanelLeaf, scope: PanelCellScope): LeafContext {
     ...own,
     path,
     pref: leafAcross(leaf, records),
-    unset: !own.mixed && own.value === undefined,
     drafts: {
       setValue: (v) => source.write(key, v, { draft: true }),
       update: (fn) => source.update(key, fn, { draft: true }),

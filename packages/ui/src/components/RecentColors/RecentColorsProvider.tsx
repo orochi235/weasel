@@ -40,12 +40,12 @@ const getEmpty = (): readonly string[] => EMPTY;
 const subscribeNone = (): (() => void) => () => {};
 
 /** The recent colors, most recent first, re-rendering when they change.
- *  Reads `store`, else the nearest provider's; empty with neither. */
+ *  Reads `store`, else the nearest provider's; empty with neither, and while
+ *  hydrating, as a server has no browser storage to read. */
 export function useRecentColors(store?: RecentColorsStore | null): readonly string[] {
   const ctx = useRecentColorsStore();
   const s = store ?? ctx;
-  const get = s ? s.get : getEmpty;
-  return useSyncExternalStore(s ? s.subscribe : subscribeNone, get, get);
+  return useSyncExternalStore(s ? s.subscribe : subscribeNone, s ? s.get : getEmpty, getEmpty);
 }
 
 /** Record a color the user applied into the nearest provider's store. A

@@ -35,8 +35,9 @@ export interface ColorFieldProps extends HoldProps {
    *  per user gesture; pair with an undoable write. Return the color actually
    *  applied when it differs, and the recent colors record that instead. */
   onChange: (hex: string) => AppliedColor;
-  /** A gesture ended with nothing to commit, after `onInput` got its starting color back: an opacity drag abandoned by
-   *  Escape or an unmount, or a pick that closed on the color it began from. */
+  /** A gesture ended with nothing to commit, after `onInput` got its starting color back (none on a `mixed` or `unset`
+   *  field): an opacity drag abandoned by Escape or an unmount, a pick abandoned by an unmount or a hold, or a pick
+   *  that closed on the color it began from. */
   onCancel?: () => void;
   /** Id for the color input, for a `<label htmlFor>` outside it. */
   id?: string;
@@ -46,7 +47,7 @@ export interface ColorFieldProps extends HoldProps {
 
 /**
  * `value` as `#rrggbbaa`, which is all the native picker shows. A color written any other way CSS has (`rgba()`,
- * `hsl()`, a name) is read as the color it names; one that cannot be read here (`rgb(from …)`, `oklch()`) is black.
+ * `hsl()`, a name) is read as the color it names; one that cannot be read here (`rgb(from …)`, `lab()`) is black.
  */
 function hex8Of(value: string): string {
   try {
@@ -84,12 +85,13 @@ export function ColorField(props: ColorFieldProps) {
   // compose against (rgb6 is the placeholder black), so keep it disabled
   // until the first color edit lands.
   const alphaLocked = (mixed || unset) && picked === null;
-  const pickRgb = (rgb: string): string => ((mixed || unset) && alphaDraft === null ? rgb : compose(rgb, visibleAlpha));
+  // A pick that began on a placeholder stays RGB-only, though a preview has since made the field determinate.
+  const pickRgb = (rgb: string, began: boolean): string => (began && alphaDraft === null ? rgb : compose(rgb, visibleAlpha));
 
   const recordApplied = useRecordApplied();
   const apply = (next: string) => onChange(next) ?? next;
 
-  const hold = useNativeHold(props, { readonlyRole: false });
+  const hold = useNativeHold(props, { readonlyRole: false, changes: true });
 
   return (
     <span
@@ -106,14 +108,14 @@ export function ColorField(props: ColorFieldProps) {
           refuses={hold.refuses}
           {...hold.attrs}
           aria-label={props['aria-label'] ?? 'Color'}
-          onInput={(rgb) => {
+          onInput={(rgb, began) => {
             setPicked(rgb);
-            onInput?.(pickRgb(rgb));
+            onInput?.(pickRgb(rgb, began));
           }}
-          onChange={(rgb) => {
+          onChange={(rgb, began) => {
             setPicked(null);
             setAlphaDraft(null);
-            return apply(pickRgb(rgb));
+            return apply(pickRgb(rgb, began));
           }}
           onCancel={() => {
             setPicked(null);

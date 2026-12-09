@@ -1,0 +1,250 @@
+{
+ "run": 423,
+ "area": "ui.components.part7",
+ "commit": "8888ce484600e03934736d81d0ec94b159f32b8e",
+ "on": "main",
+ "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T04:30:10.747Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8888ce484600e03934736d81d0ec94b159f32b8e",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/QuantityText/QuantityText.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/QuantityText/QuantityText.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/QuantityText/QuantityText.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/RadioGroup/RadioGroup.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/RadioGroup/RadioGroup.tsx",
+      "packages/ui/src/components/RadioGroup/RadioGroupAlong.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/RadioGroup/RadioGroupAlong.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/PrefsSource/leafContext.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/quantity/src/composite.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/QuantityText/QuantityText.module.css"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/RadioGroup/lab/RadioArcView.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/paint/src/ramp.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/RecentColors/RecentColorsProvider.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Sequence/Sequence.tsx",
+      "packages/ui/src/components/Sequence/Sequence.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 82bd9df6d5 (guided)",
+     "sha": "82bd9df6d5"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (its fix e225c235f4 was reverted before it landed)",
+     "sha": null
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 6f913297f2 (guided)",
+     "sha": "6f913297f2"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed bece5c0d95 (guided)",
+     "sha": "bece5c0d95"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 81c23c881b (guided)",
+     "sha": "81c23c881b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed a8b34d2118 (guided)",
+     "sha": "a8b34d2118"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 3d3f84719a (guided)",
+     "sha": "3d3f84719a"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 13bb9abcb4 (guided)",
+     "sha": "13bb9abcb4"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 7a79de5ec7 (guided)",
+     "sha": "7a79de5ec7"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed b16f19ef6b (guided)",
+     "sha": "b16f19ef6b"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 82bd9df6d5 (guided)",
+     "sha": "82bd9df6d5"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed b4472cee7d (guided)",
+     "sha": "b4472cee7d"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed f76fb300c4 (guided)",
+     "sha": "f76fb300c4"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed d197ccddac (guided)",
+     "sha": "d197ccddac"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed bfa6720b94 (guided)",
+     "sha": "bfa6720b94"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour423-ui.components.part7-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4781,
+     "total": 4781
+    },
+    "gui": true,
+    "tip": "c4c7a1b4e2679515568d785aef56b6bc3eea16e6"
+   },
+   "repairs": 0,
+   "costUsd": 5.966750600000002,
+   "minutes": 18.355266666666665,
+   "guided": true
+  }
+ ]
+}

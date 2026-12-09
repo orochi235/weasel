@@ -69,3 +69,5 @@ Each source's column counts the occasions that found the defect.
 | D30 | Pressing a resize divider does not focus it.                                           | packages/ui/src/components/ResizeHandle/ResizeHandle.tsx:136 (onPointerDown)              |     5 |     1 | medium   |
 | D31 | Keyboard input during a resize drag can leave the saved and displayed sizes different. | packages/ui/src/components/ResizeHandle/ResizeHandle.tsx:124 (onPointerDown)              |     5 |     1 | medium   |
 | D32 | Stacked fraction displays are dropped inside quantity vectors.                         | packages/ui/src/components/QuantityText/QuantityText.tsx:81 (QuantityText)                |     5 |     1 | medium   |
+| D33 | Sequence grids can extend beyond their container with no local scroll                  | packages/ui/src/components/Sequence/Sequence.module.css:43 (.grid)                        |     – |     0 | medium   |
+| D34 | PrefsSource leaf contexts omit the unset flag when a value is missing.                 | packages/ui/src/components/PrefsSource/leafContext.ts:13 (sourceLeafContext)              |     – |     0 | low      |
