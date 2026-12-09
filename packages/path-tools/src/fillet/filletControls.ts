@@ -43,7 +43,8 @@ export const FILLET_CONTROLS: PrefGroup = {
     },
     k: {
       kind: 'number', name: 'Curvature', description: 'The superellipse() parameter: 1 is round, 0 a bevel, -1 a scoop.',
-      default: 1, min: -FILLET_K_SLIDER_RANGE, max: FILLET_K_SLIDER_RANGE, step: 0.05, control: 'slider', enableIf: ENABLED,
+      // Clearable with no default, so a sharp corner, which has no parameter, shows none.
+      default: undefined, clearable: true, min: -FILLET_K_SLIDER_RANGE, max: FILLET_K_SLIDER_RANGE, step: 0.05, control: 'slider', enableIf: ENABLED,
     },
     radius: {
       kind: 'number', name: 'Radius', description: 'How far along each edge the corner is cut.',
@@ -64,29 +65,30 @@ export interface FilletControlsState {
 const SHARP = Symbol('sharp');
 
 /** One value if every entry agrees, `SHARP` if they agree on being sharp,
- *  else undefined. */
-function agreed<T>(values: readonly (T | typeof SHARP)[]): { value?: T; mixed: boolean } {
+ *  else undefined. Entries are compared as they are, before `show` turns the
+ *  agreed one into what the control displays. */
+function agreed<T, U = T>(values: readonly (T | typeof SHARP)[], show: (v: T) => U = (v) => v as unknown as U): { value?: U; mixed: boolean } {
   const first = values[0];
   if (!values.every((v) => Object.is(v, first))) return { mixed: true };
-  return { value: first === SHARP ? undefined : (first as T), mixed: false };
+  return { value: first === SHARP || first === undefined ? undefined : show(first as T), mixed: false };
 }
 
-/** The controls for the corners of `path` among `selected` anchors. A sharp
- *  corner shows no shape and no parameter. */
+/** The controls for the corners of `path` among `selected` anchors: each
+ *  corner's radius as drawn. A sharp corner shows no shape and no parameter. */
 export function filletControlsState(path: PolygonPath | null, selected: ReadonlySet<number>): FilletControlsState {
   if (!path) return { values: { count: 0, shape: 'none' }, mixed: new Set() };
-  const specs = cornerFrames(path).filter((f) => isFrameSelected(f, selected)).map((f) => f.spec);
-  const cut = specs.map((c) => (c && c.radius > 0 ? c : SHARP));
+  const frames = cornerFrames(path).filter((f) => isFrameSelected(f, selected));
+  const cut = frames.map((f) => (f.spec && f.trim > 0 ? f.spec : SHARP));
   const shape = agreed(cut.map((c) => (c === SHARP ? SHARP : keywordOf(c.shape))));
-  const k = agreed(cut.map((c) => (c === SHARP ? SHARP : clampK(cornerShapeK(c.shape)))));
-  const radius = agreed(specs.map((c) => Math.round((c?.radius ?? 0) * 100) / 100));
+  const k = agreed(cut.map((c) => (c === SHARP ? SHARP : cornerShapeK(c.shape))), clampK);
+  const radius = agreed(frames.map((f) => f.trim), (r) => Math.round(r * 100) / 100);
   const mixed = new Set<string>();
   if (shape.mixed) mixed.add('shape');
   if (k.mixed) mixed.add('k');
   if (radius.mixed) mixed.add('radius');
   return {
     values: {
-      count: specs.length,
+      count: frames.length,
       shape: shape.value ?? 'none',
       ...(k.value !== undefined ? { k: k.value } : {}),
       ...(radius.value !== undefined ? { radius: radius.value } : {}),

@@ -32,6 +32,9 @@ export interface PathEditTarget {
   path: PolygonPath;
   /** `path`'s anchors. */
   anchors: AnchorSet;
+  /** The view's world-to-screen scale, where one is at hand: a hit test's press passes it, for parts placed or
+   *  left out by their distance on screen. */
+  scale?: { x: number; y: number };
 }
 
 /** What {@link PathEditExtension.marks} draws with. */

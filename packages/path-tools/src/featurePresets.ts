@@ -71,7 +71,8 @@ export function createDrapePreset(options: () => DrapeOptions | null | undefined
 /**
  * Handle snapping: a dragged control handle's angle snaps to steps and to the
  * line through its anchor's other handle, as `options` says. A thunk is read
- * every move, and null or undefined from it leaves the handle unsnapped.
+ * every move, and null or undefined from it leaves the handle unsnapped,
+ * except `reachRad`, which a drag reads once as it starts.
  */
 export function createHandleSnapPreset(options: HandleSnapOptionsInput = {}): FeaturePreset {
   return { id: 'handleSnap', pathEdit: [createHandleSnapExtension(options)], snapSources: [handleSnapSource(options)] };

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { polygonFromPoints } from './builder';
-import { lerpCorners, withCorner } from './cornerSpec';
+import { cornerFrameAt } from './corners';
+import { pathFromD } from './pathFromD';
+import { lerpCorners, withCorner, withCorners } from './cornerSpec';
+import type { PolygonPath } from '../path';
 
 const square = () => polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]);
 
@@ -10,6 +13,23 @@ describe('withCorner', () => {
       expect(() => withCorner(square(), index, { shape: 'round', radius: 5 })).toThrow(RangeError);
     }
     expect(withCorner(square(), 3, { shape: 'round', radius: 5 }).corners?.[3]).toEqual({ shape: 'round', radius: 5 });
+  });
+
+  it('clears the corner the closing line also names when the first anchor of a closed contour is cleared', () => {
+    const closed = pathFromD('M 0 0 L 100 0 L 100 100 L 0 100 L 0 0 Z') as PolygonPath;
+    const onTwin = withCorner(closed, 4, { shape: 'round', radius: 20 });
+    expect(cornerFrameAt(withCorner(onTwin, 0, null), 0)?.trim).toBe(0);
+  });
+});
+
+describe('withCorners', () => {
+  it('sets every entry in order', () => {
+    const out = withCorners(square(), [
+      { index: 1, spec: { shape: 'round', radius: 5 } },
+      { index: 2, spec: { shape: 'bevel', radius: 7 } },
+      { index: 1, spec: null },
+    ]);
+    expect(out.corners).toEqual([null, null, { shape: 'bevel', radius: 7 }]);
   });
 });
 

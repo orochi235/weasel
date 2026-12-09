@@ -198,39 +198,43 @@ function extensionParts(
   cursor: CursorSpec,
 ): Affordance {
   let warned = false;
+  const partRegions = (scale?: { x: number; y: number }): readonly AffordanceRegion[] => {
+    const anchorState = getAnchorState();
+    const editingId = anchorState?.editingId ?? null;
+    const extensions = anchorState?.extensions?.filter((e) => e.parts) ?? [];
+    if (editingId === null || extensions.length === 0) return [];
+    if (!anchorState!.getNode) {
+      if (!warned) {
+        warned = true;
+        console.warn('createPathAnchorAffordances: AnchorState has extensions with parts but no getNode, so no part is offered.');
+      }
+      return [];
+    }
+    const pose = anchorState!.getPose(editingId);
+    const node = anchorState!.getNode(editingId);
+    if (!node || !pose || (pose as { kind?: string }).kind !== 'polygon') return [];
+    const target = {
+      id: editingId, node, path: pose as PolygonPath, anchors: pathToAnchors(pose as PolygonPath) as AnchorSet,
+      ...(scale ? { scale } : {}),
+    };
+    return extensions.flatMap((ext) => ext.parts!(target).map((part): AffordanceRegion => ({
+      id: `${editingId}:${part.hitKind}`,
+      targetId: null,
+      shape: {
+        kind: 'point', x: part.x, y: part.y, hitRadiusPx: part.hitRadiusPx ?? hitRadius,
+        ...(part.standoff ? { standoff: part.standoff } : {}),
+      },
+      hitKind: part.hitKind,
+      ...(part.chromeId ? { chromeId: part.chromeId } : {}),
+      cursor,
+      bind: (): AffordanceBinding => ({ initialScratch: { targetId: editingId } }),
+    })));
+  };
   return {
     id: PATH_ANCHOR_CHROME_ID,
-    regions() {
-      const anchorState = getAnchorState();
-      const editingId = anchorState?.editingId ?? null;
-      const extensions = anchorState?.extensions?.filter((e) => e.parts) ?? [];
-      if (editingId === null || extensions.length === 0) return [];
-      if (!anchorState!.getNode) {
-        if (!warned) {
-          warned = true;
-          console.warn('createPathAnchorAffordances: AnchorState has extensions with parts but no getNode, so no part is offered.');
-        }
-        return [];
-      }
-      const pose = anchorState!.getPose(editingId);
-      const node = anchorState!.getNode(editingId);
-      if (!node || !pose || (pose as { kind?: string }).kind !== 'polygon') return [];
-      const target = {
-        id: editingId, node, path: pose as PolygonPath, anchors: pathToAnchors(pose as PolygonPath) as AnchorSet,
-      };
-      return extensions.flatMap((ext) => ext.parts!(target).map((part): AffordanceRegion => ({
-        id: `${editingId}:${part.hitKind}`,
-        targetId: null,
-        shape: {
-          kind: 'point', x: part.x, y: part.y, hitRadiusPx: part.hitRadiusPx ?? hitRadius,
-          ...(part.standoff ? { standoff: part.standoff } : {}),
-        },
-        hitKind: part.hitKind,
-        ...(part.chromeId ? { chromeId: part.chromeId } : {}),
-        cursor,
-        bind: (): AffordanceBinding => ({ initialScratch: { targetId: editingId } }),
-      })));
-    },
+    regions: () => partRegions(),
+    // A press knows the view, so parts placed by screen distance answer as drawn.
+    regionsAt: (_state, _wx, _wy, view) => partRegions(view.scale),
   };
 }
 
