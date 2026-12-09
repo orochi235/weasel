@@ -59,6 +59,8 @@ function eachUnder(
 function liveRows(table: Table): LiveAnimation[] {
   const rows: LiveAnimation[] = [];
   for (const a of table.animations.values()) {
+    // Ended this frame, it stays on the table until the frame's ticks are done, but runs no more.
+    if (a.ended) continue;
     rows.push({
       ...table.infoOf(a),
       paused: a.paused,
@@ -155,8 +157,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
       });
     },
     isActive: (key) => {
-      if (key == null) return animations.size > 0;
-      for (const _ of table.under(key)) return true;
+      for (const a of key == null ? animations.values() : table.under(key)) if (!a.ended) return true;
       return false;
     },
     isTicking: host.ticking,
