@@ -108,7 +108,7 @@ export function nodeShapeFault(n: unknown, kinds: readonly string[] | null = NOD
   for (const flag of ['pickable', 'hidden', 'locked', 'consumesChildren'] as const) {
     if (n[flag] !== undefined && typeof n[flag] !== 'boolean') return `has a \`${flag}\` that is not a boolean`;
   }
-  const runFault = n.pageRun === undefined ? null : pageLayoutFault(n.pageRun);
+  const runFault = n.pageRun === undefined ? null : pageRunFault(n.pageRun);
   if (runFault !== null) return `has a \`pageRun\` that ${runFault}`;
   for (const [key, faultOf] of STATED_FIELD_FAULTS) {
     const fault = n[key] === undefined ? null : faultOf(n[key]);
@@ -118,6 +118,14 @@ export function nodeShapeFault(n: unknown, kinds: readonly string[] | null = NOD
     if (n[jsonKey] !== undefined && typeof n[jsonKey] !== 'string') return `has a \`${jsonKey}\` that is not a string`;
   }
   return null;
+}
+
+/** What is wrong with `run` as `PageRunInfo`: its layout, and whether content may sit outside every page. */
+function pageRunFault(run: unknown): string | null {
+  const layout = pageLayoutFault(run);
+  if (layout !== null) return layout;
+  const { pasteboard } = run as Record<string, unknown>;
+  return pasteboard === undefined || typeof pasteboard === 'boolean' ? null : 'has a `pasteboard` that is not a boolean';
 }
 
 const isOptionalString = (v: unknown): boolean => v === undefined || typeof v === 'string';

@@ -45,4 +45,10 @@ describe('assertSnapshotShape on nodes', () => {
     delete nodes[1];
     expect(() => assertSnapshotShape({ version: 3, systemLayers: [{ id: 'a' }], nodes })).toThrow(/node 1 is not an object/);
   });
+
+  it('refuses a page run whose pasteboard is not a boolean', () => {
+    expect(() => assertSnapshotShape(withNode({ ...node, kind: 'group', pageRun: { pasteboard: 'true' } })))
+      .toThrow(/node "n" has a `pageRun` that has a `pasteboard` that is not a boolean/);
+    expect(() => assertSnapshotShape(withNode({ ...node, kind: 'group', pageRun: { pasteboard: true } }))).not.toThrow();
+  });
 });
