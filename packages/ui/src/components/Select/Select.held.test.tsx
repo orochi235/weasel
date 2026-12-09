@@ -96,7 +96,7 @@ describe('a Select with a disabled option', () => {
     act(() => trigger.focus());
     key(trigger, 'ArrowLeft');
     await Promise.resolve();
-    act(() => { fireEvent.change(container.querySelector('select')!, { target: { value: 'g' } }); });
+    act(() => { fireEvent.change(container.querySelector('select') as HTMLSelectElement, { target: { value: 'g' } }); });
     expect(onChange).not.toHaveBeenCalled();
     expect(trigger).toHaveTextContent('Red');
   });
