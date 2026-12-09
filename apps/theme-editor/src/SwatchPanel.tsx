@@ -110,6 +110,7 @@ export function SwatchPanel({ anchors, onChange, count }: SwatchPanelProps) {
   const add = (make: () => Anchor) => {
     if (full) return;
     const a = make();
+    if (pinnedColors.has(colorOf(a))) return;
     const taken = new Set(anchors.map((x) => x.name));
     let name = a.name;
     for (let n = 2; taken.has(name); n += 1) name = `${a.name}-${n}`;
@@ -121,6 +122,7 @@ export function SwatchPanel({ anchors, onChange, count }: SwatchPanelProps) {
     const drop = same.find((a) => namedFor(a.name, s.name)) ?? same[0];
     onChange(anchors.filter((a) => a !== drop));
   };
+  const hexPinned = HEX6.test(hex) && pinnedColors.has(colorOf(anchorFromHex(hex)));
   const byKey = new Map(swatches.map((s) => [s.key, s]));
   const crayons: SwatchGridOption[] = swatches.map((s) => {
     const pinned = isPinned(s);
@@ -180,7 +182,8 @@ export function SwatchPanel({ anchors, onChange, count }: SwatchPanelProps) {
           <Button
             size="sm"
             leadingIcon={<PinIcon size={11} />}
-            disabled={full || !HEX6.test(hex)}
+            disabled={full || !HEX6.test(hex) || hexPinned}
+            disabledReason={hexPinned ? 'This color is already pinned' : undefined}
             onClick={() => add(() => anchorFromHex(hex))}
           >
             Pin

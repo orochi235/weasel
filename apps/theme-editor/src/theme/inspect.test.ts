@@ -128,4 +128,14 @@ describe('tokensReadAt', () => {
     document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
     expect(tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets())).toEqual(['fg', 'accent']);
   });
+
+  it("counts a var()'s fallback only when the token it stands in for is not set", () => {
+    document.head.innerHTML = `<style>
+      .btn { height: var(--wzl-field-height, var(--wzl-toolbar-height)); --own: 1px; width: var(--own, var(--wzl-space-md)); min-width: var(--gone, var(--wzl-space-sm)); }
+    </style>`;
+    document.body.innerHTML = '<div class="pane"><button class="btn" id="t">x</button></div>';
+    const read = (defined: (t: string) => boolean) => tokensReadAt(document.getElementById('t')!, document.querySelector('.pane')!, documentSheets(), defined);
+    expect(read(() => true)).toEqual(['field-height', 'space-sm']);
+    expect(read((t) => t !== 'field-height')).toEqual(['field-height', 'toolbar-height', 'space-sm']);
+  });
 });

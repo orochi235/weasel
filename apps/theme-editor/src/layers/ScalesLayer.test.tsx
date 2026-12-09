@@ -25,6 +25,15 @@ describe('<ScalesLayer>', () => {
     expect(within(space).getByRole('slider', { name: 'Base' })).toHaveValue('9');
   });
 
+  it("reaches a theme's own value past a slider's usual range", () => {
+    const roomy: ThemeDefinition = { name: 'roomy', scales: { space: { steps: ['xs', 'sm'], base: 96, step: -2 } } };
+    const lookup = lookupOf(roomy);
+    render(<ScalesLayer draft={roomy} derived={deriveDraft(roomy, lookup, {})} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
+    const space = screen.getByRole('region', { name: 'space scale' });
+    expect(within(space).getByRole('slider', { name: 'Base' })).toHaveValue('96');
+    expect(within(space).getByRole('slider', { name: 'Step' })).toHaveValue('-2');
+  });
+
   it('shows a parameter that varies by an axis as a note, not a slider', () => {
     const lookup = lookupOf(spaced);
     render(<ScalesLayer draft={spaced} derived={deriveDraft(spaced, lookup, {})} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
@@ -58,6 +67,17 @@ describe('<ScalesLayer>', () => {
       [...within(space).getByText(`space-${step}`).closest('tr')!.querySelectorAll<HTMLElement>('[class*="ladderBar"]')].map((b) => b.style.width);
     expect(bars('sm')).toEqual(['100%', '87.5%']);
     expect(bars('md')).toEqual([]);
+  });
+
+  it('draws a negative length as long as its magnitude', () => {
+    const tracked: ThemeDefinition = { name: 'tracked', scales: { tracking: { steps: ['xs', 'sm'], base: -1, step: -1 } } };
+    const lookup = lookupOf(tracked);
+    render(<ScalesLayer draft={tracked} derived={deriveDraft(tracked, lookup, {})} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
+    const scale = screen.getByRole('region', { name: 'tracking scale' });
+    const bars = (step: string) =>
+      [...within(scale).getByText(`tracking-${step}`).closest('tr')!.querySelectorAll<HTMLElement>('[class*="ladderBar"]')].map((b) => b.style.width);
+    expect(bars('xs')).toEqual(['50%']);
+    expect(bars('sm')).toEqual(['100%']);
   });
 
   it("lists a scale's issues in its section", () => {

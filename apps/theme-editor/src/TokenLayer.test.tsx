@@ -173,6 +173,10 @@ describe('<TokenLayer>', () => {
     }
   });
 
+  it('looks for a highlighted token whose name holds a quote or a backslash without throwing', () => {
+    expect(() => renderLayer('pins', tiny, ['a"b\\c'])).not.toThrow();
+  });
+
   it('says so when a layer holds nothing', () => {
     renderLayer('seeds', tiny);
     expect(screen.getByText(/no seeds/i)).toBeInTheDocument();

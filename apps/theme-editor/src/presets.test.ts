@@ -156,4 +156,22 @@ describe('the live history', () => {
     expect(localStorage.getItem('weasel.theme-editor.live.history')).toBeNull();
     localStorage.clear();
   });
+
+  it('keeps a history under the live state key, and loads it, when the browser refuses to write it under its own', () => {
+    const saved = { state: INITIAL, history: { version: 1, undoStack: [], redoStack: [] } };
+    const items = new Map([['weasel.theme-editor.live.history', JSON.stringify(saved)]]);
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return items.size;
+      },
+      key: (i: number) => [...items.keys()][i] ?? null,
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem: (k: string) => void items.delete(k),
+    });
+    expect(liveHistory.load()).toEqual(saved);
+    expect(items.has('weasel.theme-editor.live.history')).toBe(true);
+  });
 });
