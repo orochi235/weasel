@@ -134,3 +134,15 @@ describe('keeping an unreadable entry aside', () => {
     await records.close();
   });
 });
+
+describe('a second unreadable entry', () => {
+  it('is kept beside the first copy aside rather than over it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const data = new Map<string, unknown>([['doc', 'eight'], ['doc:unreadable', 'seven']]);
+    const records = createRecordCache({ storage: store(data, new Set()), prefix: '', initial: data, retryMs: false });
+    readStored('doc', read, () => 0, records);
+    expect(await writeSession(['doc', 1], [], records)).toBe(true);
+    expect([data.get('doc'), data.get('doc:unreadable'), data.get('doc:unreadable:2')]).toEqual([1, 'seven', 'eight']);
+    await records.close();
+  });
+});

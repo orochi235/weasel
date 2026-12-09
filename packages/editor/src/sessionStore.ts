@@ -50,7 +50,7 @@ function withSlot<T>(key: string, records: RecordCache | undefined, run: (slot: 
 /**
  * The entry under `key` read through `read`, or `fallback()` when there is none, when its records could not be read,
  * or when `read` throws on what is there. `read` is handed a copy, free to change. An entry `read` throws on is copied
- * to `<key>:unreadable`, with a `console.error`, and until that copy has landed {@link writeSession} and `useAutosave`
+ * to `<key>:unreadable`, or `:2`, `:3` and on after it while an earlier one holds that name, with a `console.error`, and until that copy has landed {@link writeSession} and `useAutosave`
  * refuse to write over or remove `key`, answering false and trying the copy again on each save: like a failed
  * {@link writeSession}, a failed read does not cost the stored document. `records` is where the entries are kept, a
  * cache opened before the read; without it, `localStorage`, under `key` itself.
@@ -73,11 +73,18 @@ export function readSlot<T>(slot: SessionSlot, read: (value: unknown) => T, fall
 }
 
 const UNREADABLE = ':unreadable';
-const asideOf = ({ records, name }: SessionSlot): SessionSlot => ({ records, name: `${name}${UNREADABLE}` });
+/** Where `value`, read from `slot` and found unreadable, is kept aside: `<name>:unreadable`, or `:2`, `:3` and on after
+ *  it while an earlier unreadable entry holds that name. */
+function asideOf({ records, name }: SessionSlot, value: unknown): SessionSlot {
+  const base = `${name}${UNREADABLE}`;
+  let aside = base;
+  for (let n = 2; records.has(aside) && !records.sameStored(records.get(aside), value); n++) aside = `${base}:${n}`;
+  return { records, name: aside };
+}
 const keyOf = ({ records, name }: SessionSlot): string => `${records.prefix}${name}`;
 
 /** Whether `key` is where {@link readStored} keeps an unreadable entry aside, not an entry of its own. */
-export const isUnreadableKey = (key: string): boolean => key.endsWith(UNREADABLE);
+export const isUnreadableKey = (key: string): boolean => /:unreadable(?::\d+)?$/.test(key);
 
 // The unreadable entries not yet known to be kept aside, each by the cache it was read from and its name there, and
 // its value. One read through `sessionSlots`' own `localStorage` caches is held by its key, since every call opens
@@ -100,7 +107,7 @@ const keptAside = (aside: SessionSlot, value: unknown): boolean =>
   !aside.records.pending(aside.name) && aside.records.sameStored(aside.records.get(aside.name), value);
 
 function keepUnreadable(slot: SessionSlot, value: unknown, err: unknown): void {
-  const aside = asideOf(slot);
+  const aside = asideOf(slot, value);
   if (keptAside(aside, value)) return;
   hold(slot, value);
   if (!aside.records.writable) {
@@ -122,7 +129,7 @@ function secureUnreadable(doc: SessionSlot): Promise<boolean> | true {
   const { held, at } = heldOf(doc);
   if (!held.has(at)) return true;
   const value = held.get(at);
-  const aside = asideOf(doc);
+  const aside = asideOf(doc, value);
   const release = (): true => {
     if (held.get(at) === value) held.delete(at);
     return true;
