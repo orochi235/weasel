@@ -78,7 +78,7 @@ describe('tweenPaths', () => {
     expect(pathToD(tween.at(0.51))).not.toMatch(/Z$/);
     const before = anchors(tween.at(0.5 - 1e-6)).flat(2);
     const after = anchors(tween.at(0.5 + 1e-6)).flat(2);
-    after.forEach((v, i) => expect(v).toBeCloseTo(before[i]!, 3));
+    expect(after).toEqual(before.map((v) => expect.closeTo(v, 3)));
     expect(pathToD(tween.at(1))).toMatch(/Z$/);
   });
 
