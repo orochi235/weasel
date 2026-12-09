@@ -89,10 +89,10 @@ export const Default: Story = {
 
 export const NoTitle: Story = {
   args: { title: '' },
-  render: ({ title, width }) => (
+  render: ({ title, pack, width }) => (
     <div style={{ width }}>
       <PropertyPanel title={title || undefined}>
-        <PropertyList>
+        <PropertyList pack={pack}>
           <PropertyField kind="number" control="slider" label="Just a slider" value={50} min={0} max={100} onChange={() => {}} />
         </PropertyList>
       </PropertyPanel>
