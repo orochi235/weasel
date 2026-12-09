@@ -256,7 +256,8 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, on
     setHighlight(tokens);
   };
   const inspect = (target: Element, pane: Element) => {
-    const known = tokensReadAt(target, pane, documentSheets()).filter((t) => Object.hasOwn(derived.primary.result.tokens, t));
+    const set = (t: string) => Object.hasOwn(derived.primary.result.tokens, t);
+    const known = tokensReadAt(target, pane, documentSheets(), set).filter(set);
     setReads(known);
     jump(known);
   };
