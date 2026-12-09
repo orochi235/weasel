@@ -104,6 +104,16 @@ interface Applied {
   missing: string[];
 }
 
+/** Each merge a resolver registered, to the descriptor it was built on: another resolver's merge laid over
+ *  this one's is this one's registration still holding, not the registry moving under it. */
+const builtOn = new WeakMap<Action, Action>();
+
+/** Whether `live` is `mine` or a merge built, directly or through other merges, on `mine`. */
+function holdsOver(live: Action, mine: Action): boolean {
+  for (let a: Action | undefined = live; a; a = builtOn.get(a)) if (a === mine) return true;
+  return false;
+}
+
 function release(applied: Applied): void {
   for (const u of applied.releases.splice(0).reverse()) u();
   applied.live.clear();
@@ -129,8 +139,8 @@ function registeredFor(reg: ActionsRegistry, id: string, listed: Action): Action
   return listed;
 }
 
-/** Whether the registry moved under the applied overrides: an id they
- *  register or merge is not live as they left it. */
+/** Whether the registry moved under the applied overrides: an id they register or merge is neither live as
+ *  they left it nor beneath another resolver's merge built on it. */
 function isStale(reg: ActionsRegistry, prop: ActionsProp, applied: Applied): boolean {
   // A mute holds its id whoever registers it.
   if (prop === null) return false;
@@ -140,7 +150,7 @@ function isStale(reg: ActionsRegistry, prop: ActionsProp, applied: Applied): boo
     if (entry === null) continue;
     const mine = applied.live.get(slotId);
     const now = byId.get(slotId);
-    if (mine ? !now || registeredFor(reg, slotId, now) !== mine : now) return true;
+    if (mine ? !now || !holdsOver(registeredFor(reg, slotId, now), mine) : now) return true;
     // A merge built on a sibling's merge, a tool's or an outer scope's descriptor is stale once that one is released.
     const base = applied.bases.get(slotId);
     if (base && !heldAt(reg, slotId, base)) return true;
@@ -194,6 +204,7 @@ function applyActionsProp(
     const { id: _drop, ...rest } = entry;
     void _drop;
     const merged: Action = { ...existing, ...rest };
+    builtOn.set(merged, existing);
     if (heldAt(reg, slotId, existing)) bases.set(slotId, existing);
     // No explicit restore: `register` stacks, so popping `merged` uncovers
     // the descriptor it displaced. Re-registering `existing` here would push

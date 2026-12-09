@@ -124,6 +124,29 @@ describe('useActionsPropResolver', () => {
     expect(live().label).toBe('B');
     expect(live().invoker.run).not.toBe(run);
   });
+  it('settles two canvases merging onto one id of a shared registry, each merge laid over the other', () => {
+    const run = () => {};
+    const forA = { 'tool.sides': { label: 'A' } };
+    const forB = { 'tool.sides': { invoker: { kind: 'immediate', run } } } as never;
+    const A = () => { useActionsPropResolver(forA, []); return null; };
+    const B = () => { useActionsPropResolver(forB, []); return null; };
+    let reg: ActionsRegistry | null = null;
+    const Default = () => {
+      reg = useActionsRegistry()!;
+      useEffect(() => reg!.register(action('tool.sides', 'Adjust sides')), []);
+      return null;
+    };
+    render(<ActionsProvider><Default /><B /><A /></ActionsProvider>);
+    const register = vi.spyOn(reg!, 'register');
+    const live = () => reg!.list().find((a) => a.id === 'tool.sides') as unknown as { label: string; invoker: { run: unknown } };
+    expect(live().label).toBe('A');
+    expect(live().invoker.run).toBe(run);
+    const off = reg!.register(action('unrelated', 'U'));
+    off();
+    expect(register).toHaveBeenCalledTimes(1);
+    expect(reg!.reflection!.entries().find((e) => e.key === 'tool.sides')!.shadowed).toHaveLength(2);
+  });
+
   it("re-merges onto an outer scope's action when that scope registers it anew", () => {
     const forCanvas = { 'tool.sides': { label: 'Mine' } };
     const Outer = ({ run }: { run: () => void }) => {
