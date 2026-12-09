@@ -108,6 +108,12 @@ export function dissolveCluster(doc: EffectDoc, id: string): EffectDoc {
   return withClusters(doc, kept);
 }
 
+/** Drops clusters `ids` and their boxes, and any cluster that leaves empty. Their members stay where they are drawn. */
+export function removeClusters(doc: EffectDoc, ids: readonly string[]): EffectDoc {
+  const gone = new Set(ids);
+  return withClusters(doc, pruneClusters(clustersOf(doc), gone).filter((g) => !gone.has(g.id)));
+}
+
 /** Sets cluster `id`'s label; an empty one removes it. */
 export function renameCluster(doc: EffectDoc, id: string, label: string): EffectDoc {
   return withClusters(doc, clustersOf(doc).map((g) => {
