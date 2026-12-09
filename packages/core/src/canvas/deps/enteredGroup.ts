@@ -58,38 +58,51 @@ export function createEnteredGroup(scene: Pick<AnyScene, 'get' | 'ancestorsOf' |
     listeners.emit();
   };
 
+  // The groups above the innermost live one are read again on every scene change, since a move
+  // reparents them; the ones below it left the scene and stay for an undo that brings them back.
+  const refresh = () => {
+    const at = chain.findIndex(isGroup);
+    if (at >= 0) chain = [...chain.slice(0, at), ...groupsFrom(chain[at]!)];
+  };
+
   let stopScene: (() => void) | null = null;
-  const watchScene = () => scene.subscribe(() => {
+  const onScene = () => {
+    refresh();
     if (get() !== announced) announce();
-  });
+  };
+  const syncWatch = () => {
+    const wanted = chain.length > 0 || listeners.size > 0;
+    if (wanted && stopScene === null) stopScene = scene.subscribe(onScene);
+    else if (!wanted && stopScene !== null) { stopScene(); stopScene = null; }
+  };
+  const setChain = (next: NodeId[]) => {
+    chain = next;
+    syncWatch();
+    announce();
+  };
 
   return {
     get,
     enter(id) {
       if (!isGroup(id)) return;
-      chain = groupsFrom(id);
-      announce();
+      setChain(groupsFrom(id));
     },
     leave() {
       const here = get();
       if (here === null) return;
-      chain = groupsFrom(here).slice(1);
-      announce();
+      setChain(groupsFrom(here).slice(1));
     },
     leaveAll() {
       if (get() === null) return;
-      chain = [];
-      announce();
+      setChain([]);
     },
     subscribe(fn) {
-      if (listeners.size === 0) {
-        announced = get();
-        stopScene = watchScene();
-      }
+      if (listeners.size === 0) announced = get();
       const off = listeners.subscribe(fn);
+      syncWatch();
       return () => {
         off();
-        if (listeners.size === 0) { stopScene?.(); stopScene = null; }
+        syncWatch();
       };
     },
   };
