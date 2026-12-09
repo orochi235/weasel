@@ -122,7 +122,9 @@ function edgesOf(flat: FlattenedContours): Edge[] {
 /** The edges as `x0, y0, x1, y1`. */
 function endsOf(edges: Edge[]): Float64Array {
   const ends = new Float64Array(edges.length * 4);
-  edges.forEach(({ from, to }, i) => ends.set([from.x, from.y, to.x, to.y], i * 4));
+  edges.forEach(({ from, to }, i) => {
+    ends.set([from.x, from.y, to.x, to.y], i * 4);
+  });
   return ends;
 }
 

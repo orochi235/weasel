@@ -28,7 +28,7 @@ export function segmentBoxes(ends: Float64Array, n: number): Float64Array {
  * in a BVH, so the work grows with the pairs found rather than with every pair along one axis.
  */
 export function forEachNearPair(
-  boxes: Float64Array, n: number, eps: number, visit: (a: number, b: number) => boolean | void,
+  boxes: Float64Array, n: number, eps: number, visit: (a: number, b: number) => boolean,
 ): void {
   const grown = new Float64Array(n * 4);
   for (let i = 0; i < n * 4; i += 4) {
