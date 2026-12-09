@@ -14,14 +14,25 @@ export function freshMarks(api: AnnotationsApi, config: CalibrationConfig): Anno
   return api.query({ target: PICTURE_TARGET }).filter((m) => !api.isStale(m, config));
 }
 
-/** Everything a review needs to replay the run: the marks, how they scored, and what they were drawn on. */
+/** The elements the run was drawn in: the picture, and the pane that shows it, scrolled under the scrolled condition. */
+export interface CalibrationElements {
+  picture: HTMLElement | null;
+  frame: HTMLElement | null;
+}
+
+const rectOf = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.x, y: r.y, width: r.width, height: r.height };
+};
+
+/** Everything a review needs to replay the run: the marks, how they scored, and what they were drawn on, with how far
+ *  the pane was scrolled and how much of the picture it showed. */
 export function calibrationReport(
   api: AnnotationsApi,
   config: CalibrationConfig,
   scores: readonly ExerciseScore[],
-  picture: HTMLElement | null,
+  { picture, frame }: CalibrationElements,
 ) {
-  const r = picture?.getBoundingClientRect();
   return {
     condition: config,
     pxPerUnit: pxPerUnit(config),
@@ -30,8 +41,17 @@ export function calibrationReport(
     target: {
       id: PICTURE_TARGET,
       content: CONTENT,
-      clientRect: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null,
+      clientRect: picture ? rectOf(picture) : null,
     },
+    scrollport: frame
+      ? {
+          clientRect: rectOf(frame),
+          scrollLeft: frame.scrollLeft,
+          scrollTop: frame.scrollTop,
+          clientWidth: frame.clientWidth,
+          clientHeight: frame.clientHeight,
+        }
+      : null,
     scores,
     annotations: api.toJSON(),
   };
@@ -58,9 +78,11 @@ type Copied = 'copied' | 'failed' | null;
 export function CalibrationResults({
   config,
   picture,
+  frame,
 }: {
   config: CalibrationConfig;
   picture: RefObject<HTMLElement | null>;
+  frame: RefObject<HTMLElement | null>;
 }) {
   const api = useAnnotations();
   const scores = scoreAll(EXERCISES, freshMarks(api, config), CONTENT, pxPerUnit(config));
@@ -68,7 +90,10 @@ export function CalibrationResults({
   const passed = scores.filter((s) => s.status === 'pass').length;
 
   const copy = () => {
-    const report = calibrationReport(api, config, scores, picture.current);
+    const report = calibrationReport(api, config, scores, {
+      picture: picture.current,
+      frame: frame.current,
+    });
     void copyText(JSON.stringify(report, null, 2)).then((took) =>
       setCopied(took ? 'copied' : 'failed'),
     );

@@ -57,11 +57,12 @@ function wholePicture(el: HTMLElement | null): string {
 function Stage({
   config,
   picture,
+  frame,
 }: {
   config: CalibrationConfig;
   picture: RefObject<HTMLDivElement | null>;
+  frame: RefObject<HTMLDivElement | null>;
 }) {
-  const frame = useRef<HTMLDivElement | null>(null);
   const size = pictureSize(config);
   useLayoutEffect(() => {
     if (config.scrolled && frame.current) frame.current.scrollTop = size.height * SCROLLED_STARTS;
@@ -94,10 +95,11 @@ function Trial({
   pictures: TrialPictures;
 }) {
   const ref = useTrialPicture(pictures, trial);
+  const frame = useRef<HTMLDivElement | null>(null);
   return (
     <div className="lk-cal">
-      <Stage config={config} picture={ref} />
-      <CalibrationResults config={config} picture={ref} />
+      <Stage config={config} picture={ref} frame={frame} />
+      <CalibrationResults config={config} picture={ref} frame={frame} />
     </div>
   );
 }
