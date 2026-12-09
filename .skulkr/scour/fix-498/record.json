@@ -1,0 +1,91 @@
+{
+ "run": 498,
+ "area": "geom.paths.fairing",
+ "commit": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T22:24:35.035Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts",
+      "packages/geom/src/paths/anchorEdits.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/geom/src/paths/anchors.ts",
+      "packages/geom/src/paths/anchorEdits.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 9,
+   "branch": "scour498-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5202,
+     "total": 5202
+    },
+    "gui": true,
+    "tip": "d8993bd88980ff64829961f7849a7102c1daa77e"
+   },
+   "repairs": 0,
+   "costUsd": 0.8438858000000004,
+   "minutes": 20.710633333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 498,
+   "area": "geom.paths.fairing"
+  },
+  {
+   "run": 499,
+   "area": "geom.paths.measure"
+  }
+ ],
+ "groupFiles": [
+  "packages/geom/src/paths/anchors.ts",
+  "packages/geom/src/paths/anchorEdits.ts",
+  "packages/geom/src/paths/crossingsAmong.ts",
+  "packages/geom/src/paths/mergeRegion.ts",
+  "packages/geom/src/paths/pathMeasure.ts",
+  "packages/geom/src/paths/pathAwayFromAnchors.ts",
+  "packages/geom/src/paths/pathData.ts",
+  "packages/geom/src/paths/pathFromD.ts",
+  "packages/geom/src/paths/pathEndExtension.ts",
+  "packages/geom/src/paths/reachPath.ts",
+  "packages/geom/src/paths/pathInWorld.ts"
+ ]
+}
