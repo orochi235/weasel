@@ -1,16 +1,20 @@
 .zoom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--wzl-space-sm);
   min-width: 0;
 }
 
 /* Narrow enough to sit in a toolbar, wide enough for the octave detents to be
-   separately hittable. */
+   separately hittable. Its natural width is `width`; the line breaks on the
+   64px basis, so the field drops under the slider only once the slider would
+   go below that, and a slider alone on its line shrinks to the box. */
 .slider {
-  flex: 0 1 108px;
+  flex: 1 1 64px;
   width: 108px;
-  min-width: 64px;
+  max-width: 108px;
+  min-width: 0;
 }
 
 /* `width: fit` sizes the field from this rather than from the input's
