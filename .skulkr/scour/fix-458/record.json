@@ -1,0 +1,200 @@
+{
+ "run": 458,
+ "area": "core.core.scene_1",
+ "commit": "90abbca2113793e6201de34f865c648c6b07046e",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:31:24.169Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "90abbca2113793e6201de34f865c648c6b07046e",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/derivedParts.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/derivedParts.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/appliedLog.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/ownClip.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/boundOps.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": true,
+     "files": [
+      "packages/core/src/core/scene/carryDescendants.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/canvas/deps/insertSite.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/dependents.ts",
+      "packages/core/src/core/scene/nodeStore.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/depFrame.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/core/src/core/scene/editPass.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 06772adf50 (guided)",
+     "sha": "06772adf50"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 06772adf50 (guided)",
+     "sha": "06772adf50"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 9aeda6de28 (guided)",
+     "sha": "9aeda6de28"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 6676d497c7 (guided)",
+     "sha": "6676d497c7"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 69eb32b9c7 (guided)",
+     "sha": "69eb32b9c7"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 10bd659a3c (guided)",
+     "sha": "10bd659a3c"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 1b473def77 (guided)",
+     "sha": "1b473def77"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 23a3383205 (guided)",
+     "sha": "23a3383205"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 5aba3e7149 (guided)",
+     "sha": "5aba3e7149"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed ccd69c6a72 (guided)",
+     "sha": "ccd69c6a72"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour458-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 49,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5833,
+     "total": 5833
+    },
+    "gui": true,
+    "tip": "9743669a2dffc4e878a218b1657ba5832c328be1"
+   },
+   "repairs": 0,
+   "costUsd": 5.360921384615385,
+   "minutes": 18.862516666666668,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 458,
+   "area": "core.core.scene_1"
+  },
+  {
+   "run": 459,
+   "area": "core.core.scene.pathEffects"
+  },
+  {
+   "run": 460,
+   "area": "core.core.scene.tree"
+  }
+ ],
+ "groupFiles": [
+  "packages/core/src/core/scene/derivedParts.ts",
+  "packages/core/src/core/scene/appliedLog.ts",
+  "packages/core/src/canvas/ownClip.ts",
+  "packages/core/src/core/scene/boundOps.ts",
+  "packages/core/src/core/scene/carryDescendants.ts",
+  "packages/core/src/canvas/deps/insertSite.ts",
+  "packages/core/src/core/scene/dependents.ts",
+  "packages/core/src/core/scene/nodeStore.ts",
+  "packages/core/src/core/scene/depFrame.ts",
+  "packages/core/src/core/scene/editPass.ts",
+  "packages/core/src/core/scene/notifier.ts",
+  "packages/core/src/core/scene/treeEdits.ts",
+  "packages/core/src/core/scene/unionOfChildren.ts"
+ ]
+}
