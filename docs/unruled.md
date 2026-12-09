@@ -5071,8 +5071,8 @@ Calls the lanes made without a ruling:
 - 2026-12-06 (the fixer's call): a stagger item or loop pass whose factory returns an animation whose id its animator
   never issued throws, naming the item or pass, and ends the composite as a throwing factory does. The ruling asked for
   a set of the handle objects the animator issues; that would refuse a wrapper of the animator's own handle, such as
-  core's rewinding pose spring that `staggerSpringPose({ rewind: true })` returns. A handle of another animator whose id
-  happens to match one this animator issued still passes, and is watched by that id.
+  core's rewinding pose spring that `staggerSpringPose({ rewind: true })` returns. Since scour fix 473 (2026-12-09)
+  each animator issues ids from blocks of its own, so another animator's id never matches one this animator issued.
 - 2026-12-06 (the fixer's call): `solveIk` throws a `RangeError` on an `iterations` that is not a whole number, as it
   does on a negative one. Taking the floor, so `0.5` runs no sweep, was the alternative.
 

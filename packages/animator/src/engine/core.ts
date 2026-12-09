@@ -9,6 +9,7 @@ import type { ActiveAnimation, AnimationContext, AnimationSeed } from './context
 import { createFrame, type AnimatorClock } from './frame';
 import { createHandoffs } from './handoff/handoffs';
 import { createTargetBook } from './offsets';
+import { createIds } from './ids';
 import { createTable, each, type Table } from './table';
 import { createEmitter } from '@weasel-js/registry';
 
@@ -60,7 +61,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   }, fail);
   const afterTicks: (() => void)[] = [];
   const subscribers = createEmitter();
-  let nextId = 1;
+  const ids = createIds();
   let atEnd = false;
   let ahead = 0;
   const pacing = createPacing(clock, host.wall ?? defaultWall, host.now, () => !frame.framing() && !table.awake && handoffs.any());
@@ -105,8 +106,8 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   const ctx: AnimationContext = {
     codec,
     targets,
-    nextId: () => nextId++,
-    issued: (id) => Number.isInteger(id) && id >= 1 && id < nextId,
+    nextId: ids.next,
+    issued: ids.issued,
     atEnd: () => atEnd,
     ahead: () => ahead,
     starting: (end, start, late = 0) => {
