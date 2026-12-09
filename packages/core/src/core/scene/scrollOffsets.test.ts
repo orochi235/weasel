@@ -114,11 +114,13 @@ describe('the view-side fold', () => {
     scene.scroll.set(c, { x: 0, y: 40 });
     const preview = box(100, 100, 50, 50);
     scene.overrides.set(c, { pose: preview });
+    const inner = docOf(scene);
+    const shown = viewPoseAdapter(scene as never, { ...inner, getPose: (id: string) => (id === c ? preview : inner.getPose(id)) });
     const { compose } = scene.composition;
-    expectSamePose(composeWorldPose(viewOf(scene), s, compose), box(110, 120, 10, 10, 0));
+    expectSamePose(composeWorldPose(shown, s, compose), box(110, 120, 10, 10, 0));
     (preview as { x: number }).x = 130;
     scene.overrides.commit();
-    expectSamePose(composeWorldPose(viewOf(scene), s, compose), box(140, 120, 10, 10, 0));
+    expectSamePose(composeWorldPose(shown, s, compose), box(140, 120, 10, 10, 0));
   });
 
   it('keeps an adapter\'s prototype methods, and a point class\'s getter coordinates', () => {

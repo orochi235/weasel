@@ -101,6 +101,7 @@ describe('Scene — a journal opened on scene.history with no accessor', () => {
     scene.history.undo();
     expect(scene.history.canRedo()).toBe(true);
     expect([scene.history.undoDepth(), scene.history.redoDepth()]).toEqual([0, 1]);
+    scene.history.redo();
     journal.commit('Stroke');
     expect([scene.history.undoDepth(), scene.history.redoDepth()]).toEqual([1, 0]);
   });
