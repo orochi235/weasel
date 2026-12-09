@@ -62,4 +62,12 @@ describe('cloneEqual', () => {
     expect(await cloneEqual(labeled('a'), labeled('b'))).toBe(false);
     expect(await cloneEqual(labeled('a'), [1, 2])).toBe(false);
   });
+
+  it('tells apart views at different places in one buffer, as a clone keeps the buffer and offset', async () => {
+    const buffer = new Uint8Array([5, 5, 5, 5]).buffer;
+    const view = new Uint8Array(buffer, 0, 1);
+    expect(await cloneEqual(view, structuredClone(view))).toBe(true);
+    expect(await cloneEqual(view, new Uint8Array(buffer, 2, 1))).toBe(false);
+    expect(await cloneEqual(view, new Uint8Array([5]))).toBe(false);
+  });
 });

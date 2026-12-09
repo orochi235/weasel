@@ -1,9 +1,10 @@
 import { getOwn } from '@weasel-js/registry';
 
 /** Whether `b` is what a structured clone of `a` could read back as: an object by its own keys, an array by its
- *  elements and other own keys, a `Map` or `Set` by its entries in order, a `Date` by its time, a buffer or typed
- *  array by its bytes, a `RegExp` by its source and flags, a boxed primitive by its value, an `Error` by its name,
- *  message, and cause, and a `Blob` or `File` by its type, name, and bytes. An array's hole reads as `undefined`.
+ *  elements and other own keys, a `Map` or `Set` by its entries in order, a `Date` by its time, a buffer by its bytes,
+ *  a typed array or `DataView` by its buffer and where in it the view sits, a `RegExp` by its source and flags, a
+ *  boxed primitive by its value, an `Error` by its name, message, and cause, and a `Blob` or `File` by its type, name,
+ *  and bytes. An array's hole reads as `undefined`.
  *  Identity is part of the value, as a clone keeps it: each object in `a` matches one object in `b` throughout, so two
  *  references to one object match only two references to one object, and a cycle in both matches itself. Anything
  *  else equals only itself. */
@@ -68,11 +69,9 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
       // A clone reads any object's own enumerable keys back onto a plain one, whatever its prototype was.
       return keysEqual(Object.keys(a), b, a, eq);
   }
+  // A clone keeps a view's whole buffer and where in it the view sits.
   if (ArrayBuffer.isView(a) && ArrayBuffer.isView(b)) {
-    return bytesEqual(
-      new Uint8Array(a.buffer, a.byteOffset, a.byteLength),
-      new Uint8Array(b.buffer, b.byteOffset, b.byteLength),
-    );
+    return a.byteOffset === b.byteOffset && a.byteLength === b.byteLength && eq(a.buffer, b.buffer);
   }
   return false;
 }
