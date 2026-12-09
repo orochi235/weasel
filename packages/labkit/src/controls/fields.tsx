@@ -141,16 +141,9 @@ export function labField(given: PrefLeaf, input: LabFieldInput): PropertyControl
 /** Whether a pair holding `leaf` takes the whole row under `pack`, as `leaf`'s own row would ({@link spansGrid}),
  *  for the control its {@link BareControl} draws: a number there is always a typed input. */
 export function bareSpans(leaf: PrefLeaf, pack: ControlPack): boolean {
-  const field = probeField(bareLeaf(leaf));
-  return field !== null && spansGrid(field, pack);
-}
-
-/** `leaf` as its {@link BareControl} draws it: a number as a typed input, whatever control it declares, so it takes
- *  a typed number's commit policy too. */
-function bareLeaf(leaf: PrefLeaf): PrefLeaf {
-  return leaf.kind === 'number' && (leaf as PrefNumber).control !== 'input'
-    ? ({ ...leaf, control: 'input' } as PrefNumber)
-    : leaf;
+  const field = probeField(leaf);
+  if (field === null) return false;
+  return spansGrid(field.kind === 'number' ? { ...field, control: 'input' } : field, pack);
 }
 
 /** A leaf's control without the row chrome a whole row of its own would
@@ -183,7 +176,7 @@ export function BareControl({
   read?: PrefBoundReader;
 }) {
   const setting = useLabFieldSetting(leaf);
-  const field = labField(bareLeaf(leaf), {
+  const field = labField(leaf, {
     ...setting,
     value,
     siblings,
@@ -197,7 +190,7 @@ export function BareControl({
   switch (field.kind) {
     case 'number':
       // The pair names the row, so a cell has no room for a unit.
-      return <PropertyControl {...field} name={name} unit={undefined} />;
+      return <PropertyControl {...field} name={name} control="input" unit={undefined} />;
     case 'color': {
       // The alpha track needs a row of its own to sit under, so a paired
       // swatch edits the color and carries the stored alpha through untouched.
