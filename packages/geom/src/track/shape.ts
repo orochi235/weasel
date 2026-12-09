@@ -17,7 +17,7 @@ export interface TrackNearest {
 
 /** How `nearest` treats a track's ends. */
 export interface TrackNearestOptions {
-  /** Let `f` run on past 0 and 1: a line extends straight, an arc, an ellipse or a closed path round itself, unwrapped about
+  /** Let `f` run on past 0 and 1: a line and an open path extend straight, as `at` carries them on, an arc, an ellipse or a closed path round itself, unwrapped about
    *  `about`. A shape that cannot extend clamps. `distance` is to the track either way. */
   open?: boolean;
   /** Where along the track an open arc is unwrapped about, in the same terms as the `f` this `nearest` answers (a

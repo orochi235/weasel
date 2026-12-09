@@ -38,9 +38,15 @@ describe('pathShape', () => {
     expect(s.nearest({ x: 1, y: 0 }, { open: true, about: 2.99 }).f).toBeCloseTo(3.0025);
     expect(s.nearest({ x: -1, y: 10 }, { open: true, about: -2.01 }).f).toBeCloseTo(-2.025);
   });
-  test('open nearest on an open path clamps', () => {
-    const s = pathShape(pathFromD('M0 0 L100 0'))!;
-    expect(s.nearest({ x: 150, y: 0 }, { open: true }).f).toBe(1);
+  test('open nearest on an open path extends straight past its ends, as open at does', () => {
+    const s = pathShape(pathFromD('M0 0 L100 0 L100 100'))!;
+    const past = s.at(1.2, { open: true }).point;
+    const n = s.nearest(past, { open: true });
+    expect(n.f).toBeCloseTo(1.2);
+    expect(n.distance).toBeCloseTo(40);
+    expect(s.nearest({ x: -50, y: 3 }, { open: true }).f).toBeCloseTo(-0.25);
+    expect(s.nearest({ x: 50, y: 3 }, { open: true }).f).toBeCloseTo(0.25);
+    expect(s.nearest(past).f).toBe(1);
   });
   test("a circle path's normal points outward when drawn clockwise on screen", () => {
     const center = { x: 50, y: 50 };
