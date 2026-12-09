@@ -77,7 +77,11 @@ export function useRegionDrag<T extends Thumb>({ props, min, max, scale, geometr
         sessionRef.current = null;
         // A press that became a drag is not also a click on what the region drew.
         if (latest) swallowNextClick(region);
-        if (latest && !sameThumbValues(latest, thumbs)) onChange(latest);
+        if (!latest) return;
+        if (!sameThumbValues(latest, thumbs)) { onChange(latest); return; }
+        // Released where it began after a preview: a cancel, so a consumer holding the preview open hears its end.
+        onInput(moved(null));
+        onCancel();
       },
       onCancel: () => {
         sessionRef.current = null;

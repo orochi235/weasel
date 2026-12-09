@@ -27,13 +27,13 @@ export function dragSpanFor(
   };
 }
 
-/** End a drag that began at `start`: commit what it moved, or on a cancel put the preview back and say so. A drag
- *  that moved nothing commits nothing, and one that never sent a preview (`previewed`) cancels nothing. */
+/** End a drag that began at `start`: commit what it moved, or put the preview back and say so. A drag released
+ *  where it began after a preview (`previewed`) ends as a cancel too, and one that never sent one ends silently. */
 function finish<T extends Thumb>(buffer: T[] | null, start: readonly T[], commit: boolean, previewed: boolean, h: Handlers<T>): void {
   if (!buffer) return;
   const same = sameThumbValues(buffer, start);
-  if (commit) { if (!same) h.onChange(copy(buffer)); return; }
   if (same && !previewed) return;
+  if (commit && !same) { h.onChange(copy(buffer)); return; }
   h.onInput(copy(start));
   h.onCancel();
 }
