@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { prefUnit, type PrefBoundAt, type PrefBooleanEncoding, type PrefEnum, type PrefEnumEncoding, type PrefLeaf, type PrefNumberUnit, type PrefSection } from '@weasel-js/prefs-schema';
 import { inferredNodeRouting } from './defaultNodeRouting';
-import { KIT_SHAPE_KINDS } from 'core/shapeKinds';
+import { NODE_SHAPE_KINDS } from 'core/shapeKinds';
 import { listMarkers, markerGeneration } from '@weasel-js/stroke';
 import { dashForStrokeStyle, strokeDashStyleOf } from '@weasel-js/paint';
 import type { NodePropertiesEntry } from 'core/scene/NodeProperties';
@@ -308,12 +308,11 @@ function shapeEntry(name: string): NodePropertiesEntry {
 }
 
 /**
- * Default properties-trait entries covering the kit's built-in shape
- * kinds (`KIT_SHAPE_KINDS`) — the sibling of `defaultNodeRouting`. Every
- * kind gets the standard box schema. In
- * lockstep with `KIT_SHAPE_KINDS` by construction (derived via `.map`).
+ * Default properties-trait entries covering the kinds the kit's nodes are made
+ * of (`NODE_SHAPE_KINDS`) — the sibling of `defaultNodeRouting`. Every kind gets
+ * the standard box schema. In lockstep with `NODE_SHAPE_KINDS` by construction.
  */
-export const defaultNodeProperties: readonly NodePropertiesEntry[] = KIT_SHAPE_KINDS.map(shapeEntry);
+export const defaultNodeProperties: readonly NodePropertiesEntry[] = NODE_SHAPE_KINDS.map(shapeEntry);
 
 /**
  * Properties-trait entries for the *inferred* routing kinds

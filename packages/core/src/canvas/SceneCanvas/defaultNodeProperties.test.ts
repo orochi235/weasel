@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { prefIsEnabled, prefIsShown, prefBoundedNumber, type PrefBoolean, type PrefEnum, type PrefLeaf, type PrefNumber, type PrefSection, type PrefObject } from '@weasel-js/prefs-schema';
 import { defaultNodeProperties, inferredNodeProperties } from './defaultNodeProperties';
-import { KIT_SHAPE_KINDS } from 'core/shapeKinds';
+import { NODE_SHAPE_KINDS } from 'core/shapeKinds';
 import { getMarker, registerMarker } from '@weasel-js/stroke';
 import { inferredNodeRouting } from './defaultNodeRouting';
 import { qty } from '@weasel-js/quantity';
@@ -24,8 +24,9 @@ describe('defaultNodeProperties', () => {
     }
   });
 
-  it('stays in lockstep with KIT_SHAPE_KINDS', () => {
-    expect(defaultNodeProperties.map((e) => e.name)).toEqual([...KIT_SHAPE_KINDS]);
+  it('covers the kinds nodes are made of, not the tool ids', () => {
+    expect(defaultNodeProperties.map((e) => e.name)).toEqual([...NODE_SHAPE_KINDS]);
+    expect(NODE_SHAPE_KINDS).toEqual(['rect', 'ellipse', 'line', 'polygon', 'star', 'pen', 'pencil', 'image']);
   });
 
   it('every entry has Layout pose leaves and Appearance data leaves', () => {
