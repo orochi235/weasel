@@ -27,7 +27,17 @@ export function fakeHandle(over: Partial<TimelineHandle> = {}): TimelineHandle &
     playsBackward: () => handle.timeScale() < 0 || Object.is(handle.timeScale(), -0),
     isPaused: () => paused,
     isCanceled: () => canceled,
-    seek: vi.fn((to: number) => { t = to; changed(); }),
+    // Lands as a live handle's seek does: past the end, into a later pass while passes are left, each one spent.
+    seek: vi.fn((to: number) => {
+      if (!Number.isFinite(to)) throw new RangeError(`seek: ${to} is not finite`);
+      const d = handle.duration();
+      const left = loop === true ? Infinity : typeof loop === 'number' ? Math.max(loop - 1, 0) : 0;
+      const at = Math.max(0, to);
+      const laps = d > 0 && at > d ? Math.min(Math.ceil(at / d) - 1, left) : 0;
+      t = Math.min(at - laps * d, d);
+      if (typeof loop === 'number') loop -= laps;
+      changed();
+    }),
     time: () => t,
     duration: () => 1000,
     tracks: () => live,

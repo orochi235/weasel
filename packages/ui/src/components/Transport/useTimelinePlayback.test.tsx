@@ -136,4 +136,15 @@ describe('useTimelinePlayback', () => {
     expect(h.resume).toHaveBeenCalled();
     expect(h.seek).not.toHaveBeenCalled();
   });
+
+  it('shows a seek past the end of a looping timeline where it lands, on its last pass', () => {
+    const h = fakeHandle();
+    h.setLoop(2);
+    h.resume();
+    renderWithIcons(<AnimatedTransport handle={h} />);
+    act(() => { h.seek(2000); });
+    expect(screen.getByTestId('timeline-time').textContent).toBe('1.00s / 1.00s');
+    expect(screen.getByRole('switch', { name: 'Loop' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
 });
