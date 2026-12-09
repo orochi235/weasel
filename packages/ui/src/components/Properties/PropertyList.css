@@ -72,11 +72,11 @@
   --wzl-prop-row-gap: 4px;
   --wzl-prop-subpanel-row-gap: 3px;
   --wzl-prop-column-gap: 16px;
-  --wzl-prop-panel-pad: 14px 16px;
-  --wzl-prop-panel-title-gap: 12px;
+  --wzl-prop-panel-pad: var(--wzl-panel-pad);
+  --wzl-prop-panel-title-gap: 8px;
   --wzl-prop-group-pad: 6px 10px 8px;
   --wzl-prop-group-title-gap: 4px;
-  --wzl-prop-field-h: 20px;
+  --wzl-prop-field-h: var(--wzl-control-h-sm);
   --wzl-prop-field-pad-x: 6px;
 }
 
