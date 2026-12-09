@@ -32,7 +32,8 @@ export function useFollowAudioRunner(runner: LiveAudioRunner | null, opts: Follo
   useEffect(() => { runner?.update({ pipeline, sources: sources ?? {} }); }, [runner, pipeline, sources]);
   useEffect(() => { runner?.setPreviews(previews); }, [runner, previews]);
   useEffect(() => { runner?.setPreviewSize({ width, height }); }, [runner, width, height]);
-  const live = useSyncExternalStore(runner?.subscribe ?? noSubscribe, () => runner?.state ?? null);
+  const snapshot = () => runner?.state ?? null;
+  const live = useSyncExternalStore(runner?.subscribe ?? noSubscribe, snapshot, snapshot);
   const planned = useMemo(
     () => (runner !== null ? undefined : errorsRun(livePlan(pipeline, nodes ?? audioStageNodes, sources ?? {}).errors)),
     [runner, pipeline, nodes, sources],
@@ -54,5 +55,6 @@ export function useFollowAudioRunner(runner: LiveAudioRunner | null, opts: Follo
   }, [playing, previews, loop]);
 
   useEffect(() => { runner?.drawn(live?.run); }, [runner, live?.run]);
+  useEffect(() => () => runner?.drawn(undefined), [runner]);
   return live ?? { run: planned, playing: false };
 }

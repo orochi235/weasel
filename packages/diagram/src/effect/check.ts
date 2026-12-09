@@ -88,7 +88,7 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
 
   const wireIds = new Set<string>();
   const clusterNames = new Set((pipeline.clusters ?? []).map((g) => g.id));
-  // Each input's feeding outputs, as `stage.port`.
+  // Each input's feeding outputs, keyed as JSON pairs: a dotted `stage.port` can name two endpoints when an id holds a dot.
   const feeds = new Map<string, string[]>();
   pipeline.wires.forEach((wire, index) => {
     if (wire.id !== undefined) {
@@ -118,12 +118,14 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
     if (from && to) {
       const input = `${wire.to.stage}.${wire.to.port}`;
       const source = `${wire.from.stage}.${wire.from.port}`;
-      const earlier = feeds.get(input) ?? [];
+      const inputKey = JSON.stringify([wire.to.stage, wire.to.port]);
+      const sourceKey = JSON.stringify([wire.from.stage, wire.from.port]);
+      const earlier = feeds.get(inputKey) ?? [];
       // A one-wire input may have several feeds when a decision's branches rejoin; the runner takes the first reached.
-      if (earlier.includes(source)) {
+      if (earlier.includes(sourceKey)) {
         out.push({ kind: 'crowded-input', wire: index, stage: wire.to.stage, port: wire.to.port, message: `Wire ${index} joins "${source}" to "${input}", as an earlier wire does.` });
       }
-      feeds.set(input, [...earlier, source]);
+      feeds.set(inputKey, [...earlier, sourceKey]);
     }
   });
 

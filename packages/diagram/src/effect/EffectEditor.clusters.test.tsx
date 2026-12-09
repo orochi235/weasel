@@ -176,3 +176,24 @@ describe('EffectEditor clusters under rack', () => {
     expect(onSelectCluster).toHaveBeenLastCalledWith('g');
   });
 });
+
+describe('EffectEditor deleting a cluster', () => {
+  it('removes a selected cluster with what it holds, beside the rest of the selection', () => {
+    const { onChange, view } = mount();
+    act(() => view().onDelete!({ nodes: ['g', 'c'], edges: [] }));
+    const [next, label] = onChange.mock.calls[0]! as [EffectDoc, string];
+    expect(label).toBe('Delete');
+    expect(next.pipeline.stages).toEqual([]);
+    expect(next.pipeline.clusters).toEqual([]);
+    expect(next.clusterBoxes).toBeUndefined();
+  });
+
+  it('removes an empty cluster selected alone', () => {
+    const empty: EffectDoc = { ...DOC, pipeline: { ...DOC.pipeline, clusters: [...DOC.pipeline.clusters!, { id: 'e', members: [] }] } };
+    const { onChange, view } = mount(empty);
+    act(() => view().onDelete!({ nodes: ['e'], edges: [] }));
+    const [next] = onChange.mock.calls[0]! as [EffectDoc, string];
+    expect(next.pipeline.clusters).toEqual(DOC.pipeline.clusters);
+    expect(next.pipeline.stages).toEqual(DOC.pipeline.stages);
+  });
+});

@@ -2,6 +2,7 @@ import type { AudioEngine, AudioGraph } from '@weasel-js/audio';
 import { createFakeAudioContext } from '@weasel-js/audio/testing/fakeAudioContext';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EffectPipeline, EffectRun } from '../types';
 import type { AudioPreview } from './scope';
@@ -33,6 +34,15 @@ const fakeEngine = () => {
   } as never as AudioGraph;
   return { context: createFakeAudioContext(), unlock: async () => {}, graph: () => graph } as never as AudioEngine;
 };
+
+const FILE_TYPE = AUDIO_STAGE_TYPES.find((t) => t.type === 'audio.file')!;
+const FILE_ONLY: EffectPipeline = { stages: [{ id: 'file', title: 'file', type: FILE_TYPE.type, outputs: FILE_TYPE.outputs }], wires: [] };
+
+/** The error a lone file stage's run holds, from a runner on a fake engine. */
+function FileErrors() {
+  const { run } = useLiveAudioRunner({ engine: fakeEngine(), pipeline: FILE_ONLY, previews: 'off' });
+  return <p>{run?.stages.file?.error}</p>;
+}
 
 /** A frame clock the test advances by hand. */
 function fakeFrames() {
@@ -200,6 +210,22 @@ describe('useFollowAudioRunner', () => {
     };
     const { result } = renderHook(() => useFollowAudioRunner(null, { pipeline, previews: 'off' }));
     expect(result.current).toEqual({ run: { stages: { file: { error: 'no source audio' } } }, playing: false });
+  });
+
+  it('tells a runner it owns no render shows it once it detaches', () => {
+    const runner = {
+      state: { run: { stages: {} }, playing: false },
+      update: vi.fn(), setPreviews: vi.fn(), setPreviewSize: vi.fn(), frame: vi.fn(), drawn: vi.fn(),
+      subscribe: () => () => {},
+    } as never as LiveAudioRunner;
+    const { unmount } = renderHook(() => useFollowAudioRunner(runner, { pipeline: PIPELINE, previews: 'off' }));
+    const before = vi.mocked(runner.drawn).mock.calls.length;
+    unmount();
+    expect(vi.mocked(runner.drawn).mock.calls.slice(before)).toEqual([[undefined]]);
+  });
+
+  it('server-renders the plan\'s errors before a runner mounts', () => {
+    expect(renderToString(<FileErrors />)).toContain('no source audio');
   });
 
   it('hands the runner no sources once they go back to undefined', () => {

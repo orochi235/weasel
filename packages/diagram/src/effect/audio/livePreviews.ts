@@ -23,9 +23,11 @@ export interface LivePreviews {
   carry(errors: Readonly<Record<string, string>>, from: EffectRun | undefined, portOf: (id: string) => string | undefined): EffectRun;
   /** Notes a run the runner published, so `drawn` can tell which came before it. */
   track(run: EffectRun): void;
+  /** Called after the render that shows `run`, closing the bitmaps of earlier runs; with undefined, once no
+   *  render shows any. Until `dispose`, that keeps the newest run's, which a later render may show. */
   drawn(run: EffectRun | undefined): void;
-  /** Disposes the taps and closes every bitmap held but the newest run's, which a render may still show:
-   *  `drawn` closes those once one no longer does. */
+  /** Disposes the taps and closes the bitmaps no render can show: all of them once `drawn(undefined)` said none
+   *  does, else every one but the last drawn run's and the newest's, which `drawn` closes once none does. */
   dispose(): void;
 }
 
@@ -55,6 +57,9 @@ export function createLivePreviews(): LivePreviews {
   let taps = new Map<string, AnalyserTap>();
   // Runs published and not yet known to be off screen, oldest first.
   let published: EffectRun[] = [];
+  let disposed = false;
+  // Whether the last `drawn` said no render shows a run.
+  let released = false;
 
   const tapAll = (graph: AudioGraph, ids: readonly string[]) => {
     for (const id of ids) if (!taps.has(id)) taps.set(id, graph.tap(id));
@@ -64,12 +69,22 @@ export function createLivePreviews(): LivePreviews {
     taps = new Map();
   };
 
+  /** Closes the bitmaps of `drop` that no run of `keep` holds, and holds `keep` alone. */
+  const holdOnly = (drop: readonly EffectRun[], keep: EffectRun[]) => {
+    const kept = new Set(keep.flatMap(previewsOf));
+    closeBitmaps(drop.flatMap(previewsOf).filter((b) => !kept.has(b)));
+    published = keep;
+  };
+
   const drawn = (run: EffectRun | undefined) => {
-    const at = run === undefined ? published.length : published.indexOf(run);
-    if (at <= 0) return;
-    const keep = new Set(run === undefined ? [] : previewsOf(run));
-    closeBitmaps(published.slice(0, at).flatMap(previewsOf).filter((b) => !keep.has(b)));
-    published = published.slice(at);
+    released = run === undefined;
+    if (run === undefined) {
+      const newest = published.at(-1);
+      holdOnly(published, disposed || newest === undefined ? [] : [newest]);
+      return;
+    }
+    const at = published.indexOf(run);
+    if (at > 0) holdOnly(published.slice(0, at), published.slice(at));
   };
 
   return {
@@ -119,7 +134,9 @@ export function createLivePreviews(): LivePreviews {
     drawn,
     dispose() {
       disposeTaps();
-      drawn(published.at(-1));
+      disposed = true;
+      const ends = released ? [] : [...new Set([published[0], published.at(-1)])].filter((r) => r !== undefined);
+      holdOnly(published, ends);
     },
   };
 }
