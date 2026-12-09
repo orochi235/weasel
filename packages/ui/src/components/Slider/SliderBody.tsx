@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type ReactElement } from 'react';
+import { useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { useRun } from '../Run';
 import { useInlineDirection } from '../Along/useRowRun';
 import { screenDirection } from '../Along/rowRun';
@@ -20,11 +20,12 @@ import { useSliderInput } from './useSliderInput';
 
 const length = (v: number | string) => (typeof v === 'number' ? `${v}px` : v);
 
-/** The custom properties the track and thumb metrics set on the root. */
-function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' | 'thumbSize'>): CSSProperties | undefined {
+/** The custom properties the track and thumb metrics, and the tallest stop label's measured height, set on the root. */
+function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' | 'thumbSize'>, stopLabelsH: number | null): CSSProperties | undefined {
   const vars: Record<string, string> = {};
   if (trackHeight !== undefined) vars['--rp-track-height'] = length(trackHeight);
   if (thumbSize !== undefined) vars['--rp-thumb-size'] = length(thumbSize);
+  if (stopLabelsH !== null) vars['--rp-stop-labels-h'] = `${stopLabelsH}px`;
   return Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined;
 }
 
@@ -52,7 +53,6 @@ export function SliderBody<T extends Thumb = Thumb>(
   const paintRef = useRef<HTMLDivElement | null>(null);
   const bandRef = useRef<SVGPathElement | null>(null);
   const thumbEls = useRef<(HTMLDivElement | null)[]>([]);
-  const rootRef = useRef<HTMLDivElement | null>(null);
   // The track, the rail and the painted layer, then each thumb, in their own px as the pointers are.
   const boxes = useBoxes(() => [trackRef.current, railRef.current, paintRef.current, ...thumbs.map((_, i) => thumbEls.current[i] ?? null)], { untransformed: true });
   const thumbLength = useBoxes(() => [thumbEls.current[0] ?? null], { untransformed: true })[0]?.width || 14;
@@ -77,12 +77,9 @@ export function SliderBody<T extends Thumb = Thumb>(
   const rootClass = [s.root, props.thumbFit === 'overhang' && s.overhang, labeled.length > 0 && s.withStopLabels, dots && s.dotThumbs, strict && s.strict, curved && s.curved, className].filter(Boolean).join(' ');
   const painted = props.renderTrack?.(trackCtxOf(run, boxes[0], boxes[2], boxes[1], valueToFraction, direction));
 
-  // The tallest stop label's height, on the root, for the space below the track and the curved readouts to clear.
-  const reserveStopLabels = (px: number | null): void => {
-    const root = curved ? trackRef.current : rootRef.current;
-    if (px === null) root?.style.removeProperty('--rp-stop-labels-h');
-    else root?.style.setProperty('--rp-stop-labels-h', `${px}px`);
-  };
+  // The tallest stop label's height, for the space below the track and the curved readouts to clear. Held as state, so
+  // a label resizing on its own renders the readouts again and they restack where it moved them.
+  const [stopLabelsH, reserveStopLabels] = useState<number | null>(null);
 
   const marks = (
     <>
@@ -119,7 +116,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   // On a curve there is no row beside the track, so 'inline-after' is drawn as 'below-thumb'.
   if (curved) {
     return hold.wrap(
-      <div className={rootClass} style={rootVarsOf(props)} ref={trackRef} data-shape={shape.kind} data-held={hold.held}>
+      <div className={rootClass} style={rootVarsOf(props, stopLabelsH)} ref={trackRef} data-shape={shape.kind} data-held={hold.held}>
         <SliderBand shape={shape} faceRef={bandRef} onPointerDown={pointer.onTrackPointerDown} />
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
@@ -131,7 +128,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   }
 
   return hold.wrap(
-    <div className={rootClass} style={rootVarsOf(props)} ref={rootRef} data-held={hold.held}>
+    <div className={rootClass} style={rootVarsOf(props, stopLabelsH)} data-held={hold.held}>
       <div className={s.row}>
       <div className={s.track} ref={trackRef} onPointerDown={pointer.onTrackPointerDown} data-slider-track>
         {props.renderTrack && <div className={s.trackInner} ref={paintRef}>{painted}</div>}
