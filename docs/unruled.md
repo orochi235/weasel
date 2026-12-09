@@ -1825,6 +1825,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   duplicated core's path-drawn text-styling glyphs (`core:bold` and its siblings) as `<text>` in whatever font is
   present. `apps/draw/icons/actions.test.ts` fails on an unnamed one. Restoring them was the alternative; `rotation` was fixed
   first, so reverting the deletion brings back a correct glyph.
+- 2026-12-09 (my call, scour fix 448): draw hands an export format its own options (`scale`, `title`) only when the
+  format lists them, read through `pickExportOptions`, so a format that lists none gets only the shared ones and an
+  exported selection is measured at world scale for it. draw used to read a missing list as "reads everything".
 
 ## Build
 
