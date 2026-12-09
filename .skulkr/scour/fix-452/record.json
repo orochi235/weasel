@@ -1,0 +1,135 @@
+{
+ "run": 452,
+ "area": "apps.theme-editor.src.editor",
+ "commit": "5c99abb4121af7275da91fc6e0ed03103866acca",
+ "on": "main",
+ "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:17:25.191Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5c99abb4121af7275da91fc6e0ed03103866acca",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/ThemeEditor.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/ThemeEditor.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/PresetBar.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/theme-editor/src/SwatchPanel.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1da0fe7b0d (guided)",
+     "sha": "1da0fe7b0d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 4eb28a25fc (guided)",
+     "sha": "4eb28a25fc"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 35227398e4 (guided)",
+     "sha": "35227398e4"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 7e04431fae (guided)",
+     "sha": "7e04431fae"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour452-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 26,
+     "total": 26
+    },
+    "gui": true,
+    "tip": "24ba59df6a0ad7cb79532145a3e421f23e0baa33"
+   },
+   "repairs": 0,
+   "costUsd": 1.8582104499999998,
+   "minutes": 21.7264,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 452,
+   "area": "apps.theme-editor.src.editor"
+  },
+  {
+   "run": 453,
+   "area": "apps.theme-editor.src.layers"
+  },
+  {
+   "run": 454,
+   "area": "apps.theme-editor.src.model"
+  },
+  {
+   "run": 455,
+   "area": "apps.theme-editor.src.palette"
+  },
+  {
+   "run": 456,
+   "area": "apps.theme-editor.src.paletteLab"
+  },
+  {
+   "run": 457,
+   "area": "apps.theme-editor.src.workbench"
+  }
+ ],
+ "groupFiles": [
+  "apps/theme-editor/src/ThemeEditor.tsx",
+  "apps/theme-editor/src/PresetBar.tsx",
+  "apps/theme-editor/src/SwatchPanel.tsx",
+  "apps/theme-editor/src/layers/ScalesLayer.tsx",
+  "apps/theme-editor/src/layers/SemanticDrawer.tsx",
+  "apps/theme-editor/src/theme/inspect.ts",
+  "apps/theme-editor/src/presets.ts",
+  "apps/theme-editor/src/PalettePreview.tsx",
+  "apps/theme-editor/src/app.css",
+  "apps/theme-editor/src/ThemeEditor.module.css",
+  "apps/theme-editor/src/layers/RampsLayer.tsx",
+  "apps/theme-editor/src/palette/ConstraintsPanel.tsx",
+  "apps/theme-editor/src/ThemeWorkbench.tsx",
+  "apps/theme-editor/src/TokenLayer.tsx",
+  "apps/theme-editor/src/TokenReference.tsx"
+ ]
+}
