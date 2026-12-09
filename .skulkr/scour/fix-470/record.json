@@ -1,0 +1,194 @@
+{
+ "run": 470,
+ "area": "ui.components.Slider.hooks",
+ "commit": "4c5ce39840af21c85c49b3f7c8f156c4a8948480",
+ "on": "main",
+ "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:20:10.899Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4c5ce39840af21c85c49b3f7c8f156c4a8948480",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useSliderPointer.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useSliderPointer.ts",
+      "packages/ui/src/components/Slider/thumbDragValues.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/thumbDragValues.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/thumbDragValues.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useThumbDrags.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useThumbDrags.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useThumbDrags.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/SliderBody.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/SliderBody.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/Slider.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/ui/src/components/Slider/useRegionDrag.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 22d768c85b (guided)",
+     "sha": "22d768c85b"
+    },
+    {
+     "id": "D28",
+     "verdict": "not fixed",
+     "line": "[D28] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 3e1553f746 (guided)",
+     "sha": "3e1553f746"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 754703e460 (guided)",
+     "sha": "754703e460"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed fa938db07d (guided)",
+     "sha": "fa938db07d"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed db1d4bdcb5 (guided)",
+     "sha": "db1d4bdcb5"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed db1d4bdcb5 (guided)",
+     "sha": "db1d4bdcb5"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed a9c0eefda8 (guided)",
+     "sha": "a9c0eefda8"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 3ae1f9d4b2 (guided)",
+     "sha": "3ae1f9d4b2"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 1b94840dcc (guided)",
+     "sha": "1b94840dcc"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 69cd766d2d (guided)",
+     "sha": "69cd766d2d"
+    }
+   ],
+   "commits": 16,
+   "branch": "scour469-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 37,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1263,
+     "total": 1263
+    },
+    "gui": true,
+    "tip": "72ad0527a402acd91407c699beacd41140ecf6e8"
+   },
+   "repairs": 0,
+   "costUsd": 4.837516053333334,
+   "minutes": 21.658566666666665,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 469,
+   "area": "ui.components.Slider.geometry"
+  },
+  {
+   "run": 470,
+   "area": "ui.components.Slider.hooks"
+  }
+ ]
+}
