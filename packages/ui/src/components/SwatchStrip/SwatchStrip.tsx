@@ -151,7 +151,8 @@ export function SwatchStrip(props: SwatchStripProps): ReactElement {
       lead: <div className={s.heading}>Recent</div>, empty: <p className={s.empty}>No recent colors</p>,
     });
   }
-  if (shown) rings.push({ key: `palette:${shown.id}`, label: shown.name, options: shown.colors, value: currentIn(shown.colors), columns: shown.columns ?? columns, lead: paletteLead });
+  // One key whichever palette shows, so switching keeps the picker leading the ring mounted, and focused.
+  if (shown) rings.push({ key: 'palette', label: shown.name, options: shown.colors, value: currentIn(shown.colors), columns: shown.columns ?? columns, lead: paletteLead });
 
   const grids = curved ? (
     <SwatchRings shape={curved} align={run.align ?? 'center'} groups={rings} onSelect={onSelect} onAltSelect={onAltSelect} />

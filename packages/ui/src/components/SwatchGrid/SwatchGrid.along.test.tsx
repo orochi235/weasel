@@ -162,6 +162,17 @@ describe('SwatchStrip along a curve', () => {
     const lead = screen.getByRole('group', { name: 'Warm' }).querySelector('[data-ring-item="lead"]')!;
     expect(within(lead as HTMLElement).getByRole('button', { name: /Palette/ })).toBeInTheDocument();
   });
+
+  test('switching palettes keeps the palette picker leading the ring mounted', () => {
+    const view = (palette: string) => (
+      <Along shape={ARCS['top, clockwise'][0]}><SwatchStrip palettes={[WARM, COOL]} palette={palette} onSelect={() => {}} /></Along>
+    );
+    const { rerender } = render(view('warm'));
+    const picker = screen.getByRole('button', { name: /Palette/ });
+    rerender(view('cool'));
+    expect(screen.getByRole('button', { name: /Palette/ })).toBe(picker);
+    expect(screen.getByRole('button', { name: 'Blue' })).toBeInTheDocument();
+  });
 });
 
 describe('ringStep', () => {
