@@ -135,6 +135,7 @@ describe('DocumentFonts', () => {
     registerInter('pdf-inter-blocks');
     const objects = new PdfObjects();
     const source = withEmbedding({
+      sfnt: tinySfnt([], 0xffff),
       glyphIndexOf: (cp) => (cp >= 0x4e00 ? (cp % 0x10000) + 1 : null),
       advanceOfGlyph: () => 500,
     });
