@@ -1,0 +1,222 @@
+{
+ "run": 433,
+ "area": "labkit.annotations.part1",
+ "commit": "559f44e7cbbefaa601cd35157efcdf42a5a91f7e",
+ "on": "main",
+ "ledgerCommit": "389968c2f3a3d9435888bb3df0d325605e42a1a9",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T06:07:48.541Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "559f44e7cbbefaa601cd35157efcdf42a5a91f7e",
+   "defects": [
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/score.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/score.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/score.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/score.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/score.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/score.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/calibrationInstrument.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/calibrationInstrument.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/calibrationInstrument.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/CalibrationResults.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/CalibrationResults.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/calibration/CalibrationPicture.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/markReads.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "packages/labkit/src/annotations/capture.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed fef148e2c2 (guided)",
+     "sha": "fef148e2c2"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 810d862774 (guided)",
+     "sha": "810d862774"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed a038212152 (guided)",
+     "sha": "a038212152"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 437b5de436 (guided)",
+     "sha": "437b5de436"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 0b1822fd09 (guided)",
+     "sha": "0b1822fd09"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed e3024f989a (guided)",
+     "sha": "e3024f989a"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 78d3fc22f7 (guided)",
+     "sha": "78d3fc22f7"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 7b13e869cd (guided)",
+     "sha": "7b13e869cd"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 7b13e869cd (guided)",
+     "sha": "7b13e869cd"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 568188c1a4 (guided)",
+     "sha": "568188c1a4"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed fdb6fd1a71 (guided)",
+     "sha": "fdb6fd1a71"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 14558493e6 (guided)",
+     "sha": "14558493e6"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed b184735be1 (guided)",
+     "sha": "b184735be1"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 9cd1c23bb0 (guided)",
+     "sha": "9cd1c23bb0"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour433-labkit.annotations.part1-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 537,
+     "total": 537
+    },
+    "gui": true,
+    "tip": "803a3fe7e357ff772d25a0e93229c07a8ffc6911"
+   },
+   "repairs": 0,
+   "costUsd": 4.492690399999998,
+   "minutes": 15.693733333333334,
+   "guided": true
+  }
+ ]
+}
