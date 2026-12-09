@@ -266,7 +266,9 @@ a.badge:hover,
   background: transparent;
   border: 0;
   border-radius: 50%;
-  color: var(--badge-fg);
+  /* The label's ink as resolved: --badge-fg read again here would resolve a currentColor-relative
+     fill against that ink rather than the surrounding text. */
+  color: inherit;
   cursor: pointer;
   /* The label's font, so `cap` below is the label's cap height. */
   font: inherit;
@@ -279,7 +281,7 @@ a.badge:hover,
   bottom: calc(0.35em - var(--_remove-size) / 2);
   bottom: calc(0.5cap - var(--_remove-size) / 2);
 }
-.remove:hover { background: color-mix(in oklab, var(--badge-fg) 20%, transparent); }
+.remove:hover { background: color-mix(in oklab, currentColor 20%, transparent); }
 .remove > svg {
   position: absolute;
   inset: 0;
