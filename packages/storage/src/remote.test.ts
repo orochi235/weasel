@@ -190,7 +190,8 @@ describe('stopping a remote', () => {
     const { remote } = writtenRemote(new Map([['x', 'A']]), read);
     remote.apply([['p:x', 'B']]);
     await vi.advanceTimersByTimeAsync(0);
-    expect(vi.getTimerCount()).toBe(1);
+    // One to read again, and one to forget the written name.
+    expect(vi.getTimerCount()).toBe(2);
     remote.stop();
     expect(vi.getTimerCount()).toBe(0);
     expect(remote.tracked()).toBe(0);

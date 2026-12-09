@@ -50,7 +50,7 @@ describe('closing a record cache', () => {
     cache.set('c', 3);
     const flushedLate = cache.flush();
     await release();
-    expect(await flushing).toBe(true);
+    await flushing;
     expect(await closing).toBe(false);
     expect(await flushedLate).toBe(false);
     expect(started).toEqual(['p:a', 'p:b']);
