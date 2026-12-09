@@ -1,4 +1,4 @@
-import { useContext, useId, type ReactNode } from 'react';
+import { createContext, useContext, useId, type ReactNode } from 'react';
 import {
   RadioGroup as RACRadioGroup,
   Radio as RACRadio,
@@ -13,6 +13,7 @@ import { fieldClasses } from '../Field/Field';
 import { FieldFoot, type FieldSlotProps, type FieldStateProps } from '../Field/fieldSlots';
 import { RadioGroupAlong, RadioSlotsContext } from './RadioGroupAlong';
 import { useControlAccess, type HoldProps } from '../Disabled';
+import type { ControlAccess } from '@weasel-js/ui-logic';
 import { useRacHold } from '../Disabled/racHold';
 import { describedBy } from '../Disabled/HoldReason';
 import { useRacField } from '../Field/racField';
@@ -39,11 +40,12 @@ export type RadioGroupProps = Omit<RACRadioGroupProps, 'children' | 'className' 
  */
 export function RadioGroup(props: RadioGroupProps) {
   const enclosing = useRun();
-  const { rest: { invalid, required, ...own }, rac, wrap } = useRacHold(props);
+  const { rest: { invalid, required, ...own }, access, rac, wrap } = useRacHold(props);
   const field = useRacField({ id: own.id, 'aria-label': own['aria-label'], 'aria-labelledby': own['aria-labelledby'], 'aria-describedby': rac['aria-describedby'], invalid, required, labeled: shows(own.label) });
-  if (enclosing.shape !== undefined && enclosing.shape.kind !== 'line') return wrap(<RadioGroupAlong {...own} {...rac} {...field} shape={enclosing.shape} align={enclosing.align ?? 'center'} />);
+  const held = (node: ReactNode) => wrap(<GroupHoldContext.Provider value={access.state}>{node}</GroupHoldContext.Provider>);
+  if (enclosing.shape !== undefined && enclosing.shape.kind !== 'line') return held(<RadioGroupAlong {...own} {...rac} {...field} shape={enclosing.shape} align={enclosing.align ?? 'center'} />);
   const { label, description, errorMessage, children, className, ...rest } = own;
-  return wrap(
+  return held(
     <RACRadioGroup
       {...rest}
       {...rac}
@@ -56,6 +58,13 @@ export function RadioGroup(props: RadioGroupProps) {
     </RACRadioGroup>,
   );
 }
+
+type HoldState = ControlAccess['state'];
+
+/** How the enclosing kit group is held, so a choice is held on its own only by a hold stronger than the group's. */
+const GroupHoldContext = createContext<HoldState | undefined>(undefined);
+
+const STRENGTH: Record<HoldState, number> = { enabled: 0, readOnly: 1, disabled: 2 };
 
 /** Props for {@link Radio}, on top of React Aria's `Radio` props. */
 export type RadioProps = Omit<RACRadioProps, 'className' | 'children' | 'isDisabled'> & {
@@ -75,9 +84,10 @@ export function Radio({ children, className, description, disabled: own, disable
   const slot = useRunSlot(RadioSlotsContext, rest.value);
   const noteId = useId();
   const group = useContext(RadioGroupStateContext);
+  const groupHold = useContext(GroupHoldContext) ?? (group?.isDisabled ? 'disabled' : group?.isReadOnly ? 'readOnly' : 'enabled');
   const access = useControlAccess({ disabled: own, disabledReason });
   // A hold around the whole group already reached it through the group, which keeps a held-for-a-reason group reachable.
-  const held = own === true || (access.state !== 'enabled' && !group?.isDisabled && !group?.isReadOnly);
+  const held = own === true || STRENGTH[access.state] > STRENGTH[groupHold];
   const disabled = held || undefined;
   const note = (held && access.reason) || description;
   const { className: _, style: __, ...at } = slot ?? {};
