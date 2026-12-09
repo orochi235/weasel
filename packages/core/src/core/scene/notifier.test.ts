@@ -24,6 +24,18 @@ describe('createNotifier', () => {
     expect(logged).toHaveBeenCalledTimes(2);
   });
 
+  it('still runs the settled callbacks queued after one that throws', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const notifier = createNotifier();
+    const second = vi.fn();
+    notifier.deferred(() => {
+      notifier.whenSettled(() => { throw new Error('boom'); });
+      notifier.whenSettled(second);
+    });
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves a subscriber added during a pass for the next one', () => {
     const notifier = createNotifier();
     const late = vi.fn();
