@@ -1,10 +1,11 @@
 import { isPrefLeaf, type PrefLeaf, type PrefSection } from '@weasel-js/prefs';
 import { deepEqual, isPlainObject } from '@weasel-js/registry';
 
-/** A leaf's fields that say only how it is drawn and when, never what a value at it reads as or may be. */
+/** A leaf's fields that say only how it is drawn and when, never what a value at it reads as or may be. `readout` is
+ *  not one: it says whether the value takes edits and resets. */
 const LOOKS = new Set([
   'name', 'description', 'icon', 'short', 'pair', 'block', 'heading', 'hidden', 'showIf', 'enableIf', 'activeIf',
-  'disabledReason', 'placeholder', 'control', 'readout', 'tags', 'meta', 'access',
+  'disabledReason', 'placeholder', 'control', 'tags', 'meta', 'access',
 ]);
 /** An option's, likewise. */
 const OPTION_LOOKS = new Set(['label', 'description', 'icon', 'short']);

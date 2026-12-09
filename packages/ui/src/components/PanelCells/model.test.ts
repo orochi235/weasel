@@ -31,4 +31,11 @@ describe('effectiveSections across kinds', () => {
     } };
     expect(paths({ rect, star })).toEqual(['data.keep']);
   });
+
+  it('leaves out a leaf one kind draws as a readout and another lets you edit', () => {
+    expect(paths({
+      rect: { name: 'Rect', members: { 'data.size': num('Size'), 'data.keep': num('Keep') } },
+      star: { name: 'Star', members: { 'data.size': num('Size', { readout: true }), 'data.keep': num('Keep') } },
+    })).toEqual(['data.keep']);
+  });
 });
