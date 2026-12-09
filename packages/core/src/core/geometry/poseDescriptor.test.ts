@@ -11,7 +11,7 @@ import { createTarget } from '@weasel-js/animator';
 import { polygonFromPoints } from '@weasel-js/geom';
 import { viewAxes } from '../viewport/useViewAnimation';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
-import { RECT_POSE_DESCRIPTOR, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from './poseDescriptor';
+import { RECT_POSE_DESCRIPTOR, framedBounds, remapRotatedLeaf, visualBoundsViaDescriptor, type PoseDescriptor } from './poseDescriptor';
 
 const DESCRIPTORS: Array<[string, PoseDescriptor<never>]> = [
   ['RECT_POSE_DESCRIPTOR', RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<never>],
@@ -100,5 +100,12 @@ describe('framedBounds', () => {
     expect(framedBounds(sheared, unturned as never)).not.toHaveProperty('rotation');
     const turned = { ...RECT_POSE_DESCRIPTOR, getRotation: () => 1 } as never;
     expect(framedBounds(box, turned).rotation).toBe(1);
+  });
+
+  it('collapses a sheared leaf onto a group resized to zero width', () => {
+    const leaf = { x: 10, y: 0, width: 10, height: 20, rotation: 0, transform: [1, 0, 1, 2] as const };
+    const out = remapRotatedLeaf(leaf, { x: 0, y: 0, width: 40, height: 40 }, { x: 0, y: 0, width: 0, height: 40 });
+    expect(out.width).toBe(0);
+    expect(out.transform).toEqual([1, 0, 0, 2]);
   });
 });
