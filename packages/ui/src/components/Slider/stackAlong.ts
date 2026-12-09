@@ -28,31 +28,35 @@ function clear(a: AlongBox, dropA: number, b: AlongBox, dropB: number, gap: numb
   return false;
 }
 
-/** How far down its normal each row starts: past every row above it, each as tall as its tallest box, and `gap`. */
-function dropsOf(heights: readonly number[], gap: number): number[] {
-  const drops = [0];
-  for (const h of heights) drops.push(drops.at(-1)! + h + gap);
-  return drops;
+/** How far down its normal each row starts: past every row above it, each as tall as its tallest box, and `gap`. Rows
+ *  past the last in `heights` are taken to be `fill` tall. */
+function dropAt(heights: readonly number[], row: number, gap: number, fill: number): number {
+  let drop = 0;
+  for (let r = 0; r < row; r++) drop += (heights[r] ?? fill) + gap;
+  return drop;
 }
 
 /**
  * How far down its normal each box drops from its first row, in px: each takes the first row where it clears by `gap`
- * every box already placed. Boxes are compared where they render, so two readouts that meet across the seam of a ring,
+ * every box already placed (a row it opens, by no overlap). Boxes are compared where they render, so two readouts that meet across the seam of a ring,
  * or across the gap of a nearly closed arc, step apart however far apart they lie along the run. A row is as tall as
- * its tallest box, so a readout of several lines pushes the rows below it down.
+ * its tallest box, so a readout of several lines pushes the rows below it down. A new row is checked too, since
+ * converging normals can carry a box dropped one row straight onto another.
  */
 export function stackAlong(boxes: readonly AlongBox[], gap: number): number[] {
   const rows: number[] = [];
   const heights: number[] = [];
   boxes.forEach((box, i) => {
-    const drops = dropsOf(heights, gap);
-    const fits = (row: number) => rows.every((r, j) => clear(box, drops[row]!, boxes[j]!, drops[r]!, gap));
-    // A new row below every other one is taken whether or not the boxes' normals bring it back over one of them.
+    const drop = (row: number) => dropAt(heights, row, gap, box.height);
+    // A row not yet opened need only keep the box off every other: holding it to `gap` too would skip a row for a
+    // box that clears by a hair less, as two across the gap of a nearly closed arc do.
+    const fits = (row: number) => rows.every((r, j) => clear(box, drop(row), boxes[j]!, drop(r), row < heights.length ? gap : 0));
+    // Each row down carries the box a row further along its own normal, so some row clears every placed box.
     let row = 0;
-    while (row < heights.length && !fits(row)) row++;
+    while (!fits(row)) row++;
     rows[i] = row;
+    for (let r = heights.length; r < row; r++) heights[r] = box.height;
     heights[row] = Math.max(heights[row] ?? 0, box.height);
   });
-  const drops = dropsOf(heights, gap);
-  return rows.map((r) => drops[r]!);
+  return rows.map((r) => dropAt(heights, r, gap, 0));
 }

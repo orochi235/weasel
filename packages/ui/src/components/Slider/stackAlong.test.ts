@@ -29,3 +29,9 @@ test('a row is as tall as its tallest readout, so a readout of two lines pushes 
 test('a readout takes the first row it clears, above a fuller one', () => {
   expect(stackAlong([box(0, 100), box(10, 100), box(60, 100)], GAP)).toEqual([0, 12 + GAP, 0]);
 });
+
+test('a readout dropped into a new row is checked there too, where converging normals carry it back over another', () => {
+  // The two ends of a small top semicircle, their normals pointing at each other, 8 px apart: one row down puts the
+  // second 8 px past the first on its other side, so it takes the row after.
+  expect(stackAlong([box(-4, 0, { deg: -90 }), box(4, 0, { deg: 90 })], GAP)).toEqual([0, 2 * (12 + GAP)]);
+});

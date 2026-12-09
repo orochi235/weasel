@@ -9,7 +9,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { paintGradientTrack } from '@weasel-js/ui/paint-gradient-track';
 import { oklchDegToHex } from '@weasel-js/paint';
 import st from './Slider.stories.module.css';
-import { lerp } from '@weasel-js/geom';
+import { clamp, lerp } from '@weasel-js/geom';
 
 const meta: Meta<typeof Slider> = {
   title: 'ui/Slider',
@@ -263,18 +263,26 @@ function logDomainOf(min: number, max: number): { min: number; max: number } {
 /** Regions between ordered thumbs on a log track: drag the middle one to carry both of its thumbs. */
 export const RegionsOnALogScale: Story = {
   args: { min: 1, max: 1000, step: 0, constraint: 'ordered', trackHeight: 28, regionDrag: true, readoutPlacement: 'below-thumb' } as never,
-  render: (args) => (
-    <Wrapper
-      {...args}
-      {...logDomainOf(args.min, args.max)}
-      scale={logScale}
-      initial={[{ value: 10 }, { value: 100 }]}
-      renderRegion={({ index, from, to }) => (
-        // Only a region between two thumbs drags; the two outer ones are held by the track's ends.
-        <span className={index === 1 ? `${st.region} ${st.draggable}` : st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>
-      )}
-    />
-  ),
+  // Regions run between neighbors in list order, so thumbs free to cross would turn the middle one inside out.
+  argTypes: { constraint: { table: { disable: true } } } as never,
+  render: (args) => {
+    const domain = logDomainOf(args.min, args.max);
+    // A third and two thirds of the way along the track (10 and 100 on 1–1000), placed again when the domain changes.
+    const along = (k: number) => Number((domain.min * (domain.max / domain.min) ** k).toPrecision(12));
+    return (
+      <Wrapper
+        key={`${domain.min}–${domain.max}`}
+        {...args}
+        {...domain}
+        scale={logScale}
+        initial={[{ value: along(1 / 3) }, { value: along(2 / 3) }]}
+        renderRegion={({ index, from, to }) => (
+          // Only a region between two thumbs drags; the two outer ones are held by the track's ends.
+          <span className={index === 1 ? `${st.region} ${st.draggable}` : st.region}>{`${Math.round(from)}–${Math.round(to)}`}</span>
+        )}
+      />
+    );
+  },
 };
 
 export const NotchedThumbs: Story = {
@@ -359,6 +367,19 @@ function withThumbInWidestGap(thumbs: readonly Thumb[], min: number, max: number
   return [...thumbs.slice(0, i), { value }, ...thumbs.slice(i)];
 }
 
+/** `thumbs` kept to the Playground's controls: each inside `min`–`max`, in value order under `ordered`, then `count` of
+ *  them, added in the widest gaps or removed from the end, so dragging during a count change doesn't yank a different
+ *  thumb. */
+function thumbsFor(thumbs: readonly Thumb[], { count, min, max, ordered }: { count: number; min: number; max: number; ordered: boolean }): Thumb[] {
+  let next = thumbs.map((t) => {
+    const value = clamp(t.value, min, max);
+    return value === t.value ? t : { ...t, value };
+  });
+  if (ordered && next.some((t, i) => i > 0 && t.value < next[i - 1]!.value)) next = [...next].sort((a, b) => a.value - b.value);
+  while (next.length < count) next = withThumbInWidestGap(next, min, max);
+  return next.slice(0, count);
+}
+
 function PlaygroundView({
   thumbCount,
   setCount,
@@ -370,15 +391,8 @@ function PlaygroundView({
   const [thumbs, setThumbs] = useState<Thumb[]>(() =>
     evenlySpacedThumbs(thumbCount, sliderArgs.min, sliderArgs.max),
   );
-  // Sync thumbs to the count arg. Remove from the end so dragging during a
-  // count change doesn't yank a different thumb.
-  if (thumbs.length < thumbCount) {
-    let next = thumbs;
-    while (next.length < thumbCount) next = withThumbInWidestGap(next, sliderArgs.min, sliderArgs.max);
-    setThumbs(next);
-  } else if (thumbs.length > thumbCount) {
-    setThumbs(thumbs.slice(0, thumbCount));
-  }
+  const next = thumbsFor(thumbs, { count: thumbCount, min: sliderArgs.min, max: sliderArgs.max, ordered: sliderArgs.constraint === 'ordered' });
+  if (next.length !== thumbs.length || next.some((t, i) => t !== thumbs[i])) setThumbs(next);
   return (
     <div className={st.stack}>
       <Slider {...sliderArgs} thumbs={thumbs} onInput={setThumbs} />

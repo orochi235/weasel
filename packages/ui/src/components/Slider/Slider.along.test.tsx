@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { arcShape, trackRun, type Point, type TrackShape } from '@weasel-js/geom';
 import { Along } from '../Along';
 import { Slider, type SliderProps, type TrackCtx } from './index';
@@ -185,6 +185,34 @@ describe('readouts along a curve', () => {
 
   test('placement none draws none', () => {
     expect(mount().container.querySelector('[data-readout]')).toBeNull();
+  });
+
+  test('restacks the readouts when a stop label grows on its own, moving them down the normal', () => {
+    const observers: { notify: () => void; els: Element[] }[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      els: Element[] = [];
+      constructor(notify: () => void) { observers.push({ notify, els: this.els }); }
+      observe(el: Element) { this.els.push(el); }
+      disconnect() {}
+    });
+    let labelHeight = 12;
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute('data-slider-stop-label')) return labelHeight;
+      return this.getAttribute('role') === 'slider' ? 20 : 200;
+    });
+    try {
+      const { container } = mount({ stops: [{ value: 0, label: 'a' }, { value: 100, label: 'b' }], readoutPlacement: 'below-thumb' });
+      const measured = vi.spyOn(window, 'getComputedStyle');
+      labelHeight = 18;
+      const labels = observers.find((o) => o.els.some((el) => el.hasAttribute('data-slider-stop-label')))!;
+      act(() => labels.notify());
+      expect(container.querySelector<HTMLElement>('[data-shape]')!.style.getPropertyValue('--rp-stop-labels-h')).toBe('18px');
+      // A proxy for the restack, which jsdom cannot lay out: the readouts are measured again.
+      expect(measured.mock.calls.some(([el]) => (el as HTMLElement).dataset?.readout === 'below')).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
   });
 });
 

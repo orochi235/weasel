@@ -5248,3 +5248,8 @@ Calls the lanes made without a ruling:
 
 - 2026-12-09 (question, not fixed): D7, `BadgeEffectSpec` lets any `type` carry any `params`. The fix is a union that
   pairs each `type` with its own `params`, a change to a type `@weasel-js/ui` publishes. D7 stays open.
+## Audit scour fix 429 (2026-12-09): Slider readouts
+
+- 2026-12-09 (the fixer's call): a straight `Slider`'s below-thumb readouts take no presses, as its curved ones already
+  did, so a press inside the track's slop over a readout reaches the track. A control drawn by `renderReadout` there
+  no longer takes clicks; leaving readouts pressable and moving them past the slop was the alternative.

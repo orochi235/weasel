@@ -49,3 +49,15 @@ it('steps apart the readouts at the two ends of a ring, which render at one spot
   );
   expect(drops(container)).toEqual(['0px', '16px']);
 });
+
+it('stacks the readouts it can measure when another is empty', () => {
+  layOut(() => 20);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.textContent ? 20 : 0; });
+  const { container } = render(
+    <ReadoutsAlong
+      readouts={[{ g: 0, content: 'a' }, { g: 0, content: null }, { g: 1, content: 'b' }]}
+      place={() => ({ left: '100px', top: '200px' })}
+    />,
+  );
+  expect(drops(container)).toEqual(['0px', '0px', '16px']);
+});

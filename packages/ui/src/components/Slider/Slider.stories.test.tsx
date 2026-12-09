@@ -8,11 +8,11 @@ vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { t
 
 const { default: meta, Playground, RegionsOnALogScale } = await import('./Slider.stories');
 
-/** The Playground with its thumb count held as forge would hold the arg. */
-function PlaygroundHost() {
+/** The Playground with its thumb count held as forge would hold the arg, and other args as its controls set them. */
+function PlaygroundHost(controls: Record<string, unknown> = {}) {
   const [thumbCount, setThumbCount] = useState(3);
   updateArgs = (patch) => setThumbCount(patch.thumbCount);
-  const args = { ...meta.args, ...Playground.args, thumbCount } as never;
+  const args = { ...meta.args, ...Playground.args, ...controls, thumbCount } as never;
   return Playground.render!(args, {} as never);
 }
 
@@ -50,10 +50,44 @@ describe('Slider Playground story', () => {
   });
 });
 
+describe('Slider Playground story, its range edited', () => {
+  const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
+
+  it('keeps its thumbs, and any it adds, inside a range shrunk under them', () => {
+    const { rerender } = render(<PlaygroundHost />);
+    rerender(<PlaygroundHost max={0.2} />);
+    expect(values().every((v) => v >= 0 && v <= 0.2)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    expect(values()).toHaveLength(4);
+    expect(values().every((v) => v >= 0 && v <= 0.2)).toBe(true);
+  });
+});
+
+describe('Slider Playground story, its constraint switched', () => {
+  it('puts thumbs that crossed while free in value order when switched to ordered', () => {
+    const { rerender } = render(<PlaygroundHost constraint="free" />);
+    fireEvent.keyDown(screen.getAllByRole('slider')[0]!, { key: 'End' });
+    rerender(<PlaygroundHost constraint="ordered" />);
+    expect(screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')))).toEqual([0.5, 1, 1]);
+  });
+});
+
 describe('Slider RegionsOnALogScale story', () => {
   it('keeps a domain its log scale can take when Min is set to 0', () => {
     const args = { ...meta.args, ...RegionsOnALogScale.args, min: 0 } as never;
     expect(() => render(<>{RegionsOnALogScale.render!(args, {} as never)}</>)).not.toThrow();
     expect(screen.getAllByRole('slider')).toHaveLength(2);
+  });
+
+  it('keeps both thumbs inside an edited domain, with a middle region between them', () => {
+    const args = (min: number) => ({ ...meta.args, ...RegionsOnALogScale.args, min }) as never;
+    const { rerender } = render(<>{RegionsOnALogScale.render!(args(1), {} as never)}</>);
+    const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
+    expect(values()).toEqual([10, 100]);
+    rerender(<>{RegionsOnALogScale.render!(args(200), {} as never)}</>);
+    const [a, b] = values();
+    expect(a).toBeGreaterThan(200);
+    expect(b).toBeGreaterThan(a!);
+    expect(b).toBeLessThan(1000);
   });
 });
