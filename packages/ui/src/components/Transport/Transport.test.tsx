@@ -166,6 +166,11 @@ describe('Transport', () => {
     expect(screen.queryByRole('switch', { name: /reverse/i })).toBeNull();
   });
 
+  it('offers no scrub bar over an endless duration', () => {
+    renderWithIcons(<Transport {...props} duration={Infinity} onSeek={() => {}} />);
+    expect(screen.queryByRole('slider', { name: /position/i })).toBeNull();
+  });
+
   it('scrubs: a slider over the duration that speaks the playhead in seconds', () => {
     renderWithIcons(<Transport {...props} playhead={480} onSeek={() => {}} />);
     const scrub = screen.getByRole('slider', { name: /position/i });
