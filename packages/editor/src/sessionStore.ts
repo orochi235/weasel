@@ -214,7 +214,7 @@ export async function writeSlots(
     await flushAll([doc, ...depSlots]);
     return false;
   }
-  if (deps.length === 0) return true;
+  if (deps.length === 0 || next === ABSENT) return true;
   for (const [slot, value] of deps) if (value !== undefined) replace(slot, ABSENT, value);
   if (!(await flushAll(depSlots))) {
     for (const [slot, value] of deps) replace(slot, value, ABSENT);
@@ -225,7 +225,8 @@ export async function writeSlots(
 
 /**
  * Write a document and the entries that depend on it, such as its undo stacks, best-effort. A document value of
- * `undefined` removes the document, and a dependent's removes that dependent. One {@link readStored} could not read is
+ * `undefined` removes the document and its dependents, writing none of them, and a dependent's removes that
+ * dependent. One {@link readStored} could not read is
  * neither written over nor removed until its copy aside has landed. A dependent that fails to
  * save after its document did is removed along with the other dependents, because an older undo stack would replay
  * against the wrong document. When the document itself fails, the previous document and its dependents are put back

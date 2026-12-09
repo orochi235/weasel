@@ -98,6 +98,14 @@ describe('writeSession', () => {
     expect(await write([], ['undo'])).toEqual([false, OLD]);
   });
 
+  it('removes the scene and its histories, writing none, when the scene is undefined', async () => {
+    const data = new Map<string, unknown>(Object.entries(OLD));
+    const records = createRecordCache({ storage: memory(data), prefix: '', initial: data, retryMs: false });
+    expect(await writeSession(['scene', undefined], [['modes', 'modes-2'], ['undo', 'undo-2']], records)).toBe(true);
+    await records.close();
+    expect(Object.fromEntries(data)).toEqual({});
+  });
+
   it('writes to localStorage when given no records', async () => {
     localStorage.setItem('scene', '"scene-1"');
     expect(await writeSession(['scene', { n: 2 }], [['undo', [1]]])).toBe(true);
