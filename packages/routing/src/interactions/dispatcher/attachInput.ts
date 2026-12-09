@@ -204,7 +204,7 @@ function listenHover(
   listeners.on(canvas, 'pointerleave', hover.onLeave);
   listeners.on(canvas, 'pointermove', (e: PointerEvent) => {
     if (!through && landedNestedIn(canvas, e)) {
-      hover.onLeave();
+      hover.onLeave(e);
       return;
     }
     core.routeAt(null, e.clientX, e.clientY);

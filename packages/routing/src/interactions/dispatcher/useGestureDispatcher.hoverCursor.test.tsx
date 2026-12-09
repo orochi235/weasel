@@ -270,6 +270,18 @@ describe('hover-cursor pump', () => {
     }
   });
 
+  it('keeps the cursor of the pointer still over the canvas when another pointer leaves', () => {
+    const { container } = render(
+      <Harness><Probe actionDef={panAction} classifyTarget={() => ({ bodyTarget: 'empty' })} /></Harness>,
+    );
+    const canvas = container.querySelector('canvas')!;
+    act(() => { fire(canvas, 'pointermove', { pointerId: 1, clientX: 40, clientY: 40 }); });
+    act(() => { fire(canvas, 'pointerleave', { pointerId: 2 }); });
+    expect(canvas.style.cursor).toBe('grab');
+    act(() => { fire(canvas, 'pointerleave', { pointerId: 1 }); });
+    expect(canvas.style.cursor).toBe('');
+  });
+
   it('shows the idle cursor again on a hover-only surface once a window blur lets go of a held button', () => {
     vi.useFakeTimers();
     try {

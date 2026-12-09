@@ -25,7 +25,8 @@ export interface HoverCursorInput {
   moved(e: PointerEvent): void;
   /** A pointer was released: re-resolve where it let go. */
   released(e: PointerEvent): void;
-  onLeave(): void;
+  /** The pointer left, or `e`'s did: a pointer other than the one hovering leaves the hover as it is. */
+  onLeave(e?: PointerEvent): void;
   /** A modifier or hotkey changed, which re-routes the predicted drag with no pointer movement. */
   onKey(e: KeyboardEvent): void;
   /** The window lost focus, which hears no keyup or release from then on: the hover reads every modifier and button as
@@ -131,6 +132,8 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   const { canvas, dispatcherNow, ctxNow } = core;
   const override = cursorOverride(canvas, paintedCursor, src.cursorSink ?? (() => undefined));
   let last: Hover | null = null;
+  /** The pointer `last` was read from. */
+  let lastPointer: number | null = null;
   /** Whether a gesture was in flight at the last notify. */
   let flying = false;
   /** Whether the pointer left the canvas: what a held one does outside shows nothing until it is back. */
@@ -181,6 +184,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     }
     reports.forget();
     last = null;
+    lastPointer = null;
     override.clear();
   };
 
@@ -196,7 +200,8 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     refreshSoon();
   };
 
-  const leave = (): void => {
+  const leave = (e?: PointerEvent): void => {
+    if (e && lastPointer !== null && e.pointerId !== lastPointer) return;
     reports.leave(last);
     clear();
     left = true;
@@ -207,7 +212,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   const away = (e: PointerEvent): boolean => {
     const captured = capturedMoveOf(canvas, e);
     if (captured === 'outside') {
-      if (!left) leave();
+      if (!left) leave(e);
       return true;
     }
     if (left && canvas && captured === null && !core.pointerOver()) return true;
@@ -219,6 +224,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     moved(e) {
       if (away(e)) return;
       last = hoverOf(e);
+      lastPointer = e.pointerId;
       if (heard()) reports.hover(last);
       else reports.unheard();
       refresh();
@@ -226,6 +232,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     released(e) {
       if (away(e)) return;
       last = hoverOf(e);
+      lastPointer = e.pointerId;
       reports.released(last);
       refreshSoon();
     },
