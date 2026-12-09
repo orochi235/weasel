@@ -6,7 +6,7 @@
  * invisible".
  */
 
-import { notifyGlyphReady } from './glyphReady';
+import { _staleFacesForTests, notifyGlyphReady } from './glyphReady';
 
 /**
  * What happens when a requested family has no baked atlas:
@@ -83,4 +83,5 @@ export function _resetFallbackForTests(): void {
   policy = 'substitute';
   defaultFamily = null;
   warnedFallbacks.clear();
+  _staleFacesForTests();
 }

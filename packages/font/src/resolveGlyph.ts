@@ -74,7 +74,7 @@ export function resolveGlyph(
   const fallback = resolveCanvasFallback(family, weight, style);
   const escalated = fallback && glyphIn(fallback, cp, into);
   if (escalated) return escalated;
-  if (warn) warnMissingGlyph(resolved.resolved.family, cp);
+  if (warn) warnMissingGlyph(resolved.resolved.family, family, cp);
   return null;
 }
 

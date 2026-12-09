@@ -61,6 +61,19 @@ describe('a default family that serves nothing', () => {
     expect(warned()).toContain('404 at /fonts/brand.json');
   });
 
+  it('warns again for the same family once the default it falls back to changes', async () => {
+    setDefaultFontFamily('Ghost');
+    resolveFontVariant('Comic Sans', 400, 'normal');
+    await registerFailedFont('Brand');
+    setDefaultFontFamily('Brand');
+
+    resolveFontVariant('Comic Sans', 400, 'normal');
+
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[1]![0]).toContain('"Brand"');
+    expect(warn.mock.calls[1]![0]).toContain('failed to load');
+  });
+
   it('still says a default nothing registered was never registered', () => {
     setDefaultFontFamily('Ghost');
 

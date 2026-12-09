@@ -44,6 +44,21 @@ describe('an outline face beside an atlas that would fake it', () => {
   });
 });
 
+describe('warming a variant an atlas face of another weight draws', () => {
+  it('waits on that face\'s outline, which shapes its text, not the outline of the weight asked for', async () => {
+    await registerTestFont('F', 400);
+    const stalled = vi.fn(() => new Promise<OutlineFace>(() => {}));
+    registerFontOutlines('F', { weight: 450 }, new ArrayBuffer(4), { parser: stalled });
+    let settled = false;
+    void warmFonts([{ family: 'F', weight: 450 }]).then(() => { settled = true; });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(resolveFontVariant('F', 450, 'normal').resolved.weight).toBe(400);
+    expect(settled).toBe(true);
+    expect(stalled).not.toHaveBeenCalled();
+  });
+});
+
 describe('the substitute policy warning once', () => {
   it('warns once per family, style and weight bucket, not once per weight', async () => {
     await registerTestFont('Inter', 400);

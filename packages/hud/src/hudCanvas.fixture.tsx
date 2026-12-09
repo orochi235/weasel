@@ -43,7 +43,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 export function stubHudFonts(): void {
   _resetFontRegistryForTests();
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{"common":{"lineHeight":1},"info":{"face":"x","size":1},"chars":[],"kernings":[]}')));
-  vi.stubGlobal('createImageBitmap', vi.fn(async () => ({} as ImageBitmap)));
+  vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close() {} } as ImageBitmap)));
 }
 
 /** Mount a HUD canvas holding `widget`; returns the canvas element. `onHud` is handed the mounted HUD. */

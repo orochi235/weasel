@@ -128,7 +128,7 @@ async function press(el: Element, steps: Array<[string, number, number]>) {
 beforeEach(() => {
   _resetFontRegistryForTests();
   global.fetch = vi.fn(async () => new Response('{"common":{"lineHeight":1},"info":{"face":"x","size":1},"chars":[],"kernings":[]}')) as never;
-  global.createImageBitmap = vi.fn(async () => ({} as ImageBitmap));
+  global.createImageBitmap = vi.fn(async () => ({ close() {} } as ImageBitmap));
   const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
   proto.getContext = vi.fn(() => null);
   proto.setPointerCapture = vi.fn();

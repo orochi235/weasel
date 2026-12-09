@@ -28,7 +28,8 @@ export interface FontRequest {
  * loads what resolving that one variant would draw with: the variant of the
  * family the within-family chain lands on, the family the `'substitute'`
  * policy would draw instead when the requested one has no atlas face, and the
- * variant's outline face when one is registered.
+ * outline face registered for the variant that draws, which a shaper reads
+ * even where an atlas or canvas face draws the glyphs.
  *
  * Resolves once they have all landed; a registered variant counts as loaded.
  * Rejects when a load fails, for a family name one of whose variants already
@@ -45,29 +46,43 @@ export function warmFonts(fonts?: readonly (string | FontRequest)[]): Promise<vo
       continue;
     }
     if (!isRegisteredFamily(font)) {
-      return Promise.reject(new Error(`weasel warmFonts: "${font}" was never registered.`));
+      return abandon(pending, new Error(`weasel warmFonts: "${font}" was never registered.`));
     }
     wakeFamily(font);
     const failed = familyFailure(font);
-    if (failed !== undefined) return Promise.reject(failed);
+    if (failed !== undefined) return abandon(pending, failed);
     pending.push(...familyLoads(font));
   }
   return Promise.all(pending).then(() => undefined);
 }
 
+/** Reject with `err`, leaving the loads already started to settle unwatched: their failures reach layout's warnings,
+ *  and the caller hears this rejection rather than an unhandled one of theirs. */
+function abandon(pending: readonly Promise<unknown>[], err: unknown): Promise<void> {
+  for (const load of pending) load.catch(() => {});
+  return Promise.reject(err);
+}
+
 /** The loads `(family, weight, style)` resolves through, started — the same
  *  tiers, in the same order, as `resolveFontVariantInternal`. */
 function variantLoads(family: string, weight: number, style: FontStyle): Promise<unknown>[] {
-  const outline = hasFontOutlines(family, weight, style) ? loadFontOutlines(family, { weight, style }) : undefined;
-  const out: Promise<unknown>[] = outline ? [outline] : [];
-  if (fontRegistry.get(family)?.has(variantKey(weight, style))) return out;
+  if (fontRegistry.get(family)?.has(variantKey(weight, style))) return shapingLoad(family, weight, style);
   const near = chainPick(variantKeysOf(family), weight, style);
-  if (near && !fakesOverOutlines(near, family, weight, style)) return [...out, ...pickedLoad(family, near.key)];
+  if (near && !fakesOverOutlines(near, family, weight, style)) {
+    return [...shapingLoad(family, near.weight, near.style), ...pickedLoad(family, near.key)];
+  }
+  const outline = hasFontOutlines(family, weight, style) ? loadFontOutlines(family, { weight, style }) : undefined;
   // The canvas tier serves only where there is a canvas to rasterize into.
-  if (isExplicitCanvasFont(family) && tryDynamicFace(family, weight, style)) return out;
+  if (isExplicitCanvasFont(family) && tryDynamicFace(family, weight, style)) return outline ? [outline] : [];
   // A failed outline face hands the variant on to the tiers past it.
   if (outline) return [outline.then((status) => (status === 'ready' ? [] : Promise.all(farLoads(family, weight, style))))];
   return farLoads(family, weight, style);
+}
+
+/** The load of the outline face registered for the variant an atlas face draws, which a shaper reads its text
+ *  through: `shapingFace` in `@weasel-js/text`. */
+function shapingLoad(family: string, weight: number, style: FontStyle): Promise<unknown>[] {
+  return hasFontOutlines(family, weight, style) ? [loadFontOutlines(family, { weight, style })] : [];
 }
 
 /** The loads past the outline tier: the family's own nearest atlas face, then the substitute family's. */

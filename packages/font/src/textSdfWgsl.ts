@@ -50,8 +50,8 @@ fn glyphCoverage(texel: vec4f, mode: f32, synthBold: f32, uv: vec2f, fieldPerUv:
   let du = dpdx(uv);
   let dv = -dpdy(uv);${area ? CELL_MARGIN_WGSL : ''}
   let fieldPerPx = 0.5 * (length(du * fieldPerUv) + length(dv * fieldPerUv));
-  let aaW = max(0.5 * fieldPerPx, 0.0005);
   let threshold = 0.5 - synthBold;
+  let aaW = clamp(0.5 * fieldPerPx, 0.0005, threshold);
   let field = glyphField(texel, mode);
   var coverage = smoothstep(threshold - aaW, threshold + aaW, field)${area ? ' * glyphInCell(cell, margin)' : ''};${area ? AREA_TAPS_WGSL : ''}
   return coverage;

@@ -155,6 +155,19 @@ describe('resolveGlyph', () => {
   });
 });
 
+describe('the missing-glyph warning for a substituted run', () => {
+  it('names the family the run asked for as the one to enroll, since escalation rasterizes under it', async () => {
+    await registerTestFont('inter');
+    setFontFallbackPolicy('none');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const resolved = { ...resolveFontVariant('inter', 400, 'normal'), substituted: { requested: 'Brand', resolved: 'inter' } };
+
+    expect(resolveGlyph(resolved, 'Brand', 400, 'normal', 0x2014)).toBeNull();
+    expect(warn.mock.calls[0]![0]).toContain('in "inter"');
+    expect(warn.mock.calls[0]![0]).toContain('registerCanvasFont("Brand")');
+  });
+});
+
 describe('glyphIn and resolveGlyph into a given object', () => {
   it('write the answer into it and return it, and leave it be on a miss', async () => {
     await registerTestFont('inter');

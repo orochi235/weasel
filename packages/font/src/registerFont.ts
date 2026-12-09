@@ -6,12 +6,12 @@
 
 import { _clearHeldFontUrls, claimFontUrls, landFontUrls, releaseFontUrls } from './heldFontUrls';
 import { normalizeVariant, type FontStyle, type FontVariant } from './fontStyle';
-import { notifyGlyphReady } from './glyphReady';
+import { _staleFacesForTests, notifyGlyphReady } from './glyphReady';
 import { fetchAtlasFace } from './fetchAtlasFace';
 import { _clearFallbackWarnings } from './fallback';
 import { variantKey } from './variantKey';
 import {
-  declared, failures, inFlight, loads, registeredFamilies, registry, settleInFlight, type Declared,
+  declared, failures, loads, registeredFamilies, registry, type Declared,
 } from './atlasState';
 
 export type { FontEntry, FontFamilyFaces } from './atlasState';
@@ -24,14 +24,16 @@ export type { ResolveResult } from './resolveResult';
 
 /** Test helper. Do not call from product code. */
 export function _resetFontRegistryForTests(): void {
+  // As a replacement does, free the decoded images nothing will draw from again.
+  for (const { value } of registry.entries()) for (const face of value.values()) face.bitmap.close();
   registry.clear();
-  inFlight.clear();
   loads.clear();
   declared.clear();
   failures.clear();
   registeredFamilies.clear();
   _clearFallbackWarnings();
   _clearHeldFontUrls();
+  _staleFacesForTests();
 }
 
 /** Options for {@link registerFont}. */
@@ -79,7 +81,12 @@ export function registerFont(
   const running = loads.get(family)?.get(key);
   if (running) return running;
   if (registry.get(family)?.has(key)) return Promise.resolve();
-  if (!opts.lazy) return loadVariant(family, key, metricsUrl, atlasUrl);
+  if (!opts.lazy) {
+    const load = loadVariant(family, key, metricsUrl, atlasUrl);
+    // A pending face lays out as nothing, where text in this family may have been measured in a stand-in.
+    notifyGlyphReady();
+    return load;
+  }
   return declared.get(family)?.get(key)?.promise ?? declareVariant(family, key, metricsUrl, atlasUrl);
 }
 
@@ -156,9 +163,6 @@ async function fetchVariant(
   family: string, key: string, metricsUrl: string, atlasUrl: string, isCurrent: () => boolean,
 ): Promise<void> {
   const [weight, style] = key.split('|') as [string, FontStyle];
-  const token = {};
-  const tokens = inFlight.get(family) ?? new Set<object>();
-  inFlight.set(family, tokens.add(token));
   try {
     const face = await fetchAtlasFace(metricsUrl, atlasUrl);
     // Copy the family as it is now, not as it was before the await: another
@@ -172,9 +176,7 @@ async function fetchVariant(
     } else if (registry.get(family)?.get(key)?.bitmap !== face.bitmap) {
       face.bitmap.close();
     }
-    settleInFlight(family, token);
   } catch (err) {
-    settleInFlight(family, token);
     // A superseded fetch's URLs may be the ones its successor holds again (A, then B, then A).
     if (isCurrent()) releaseFontUrls(family, key, metricsUrl, atlasUrl);
     // Layout held back its no-metrics warning while this was in flight; the

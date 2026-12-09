@@ -99,8 +99,8 @@ float glyphCoverage(vec4 texel, float mode, float synthBold, vec2 uv, vec2 field
   vec2 du = dFdx(uv);
   vec2 dv = dFdy(uv);${area ? CELL_MARGIN_GLSL : ''}
   float fieldPerPx = 0.5 * (length(du * fieldPerUv) + length(dv * fieldPerUv));
-  float aaW = max(0.5 * fieldPerPx, 0.0005);
   float threshold = 0.5 - synthBold;
+  float aaW = clamp(0.5 * fieldPerPx, 0.0005, threshold);
   float field = glyphField(texel, mode);
   float coverage = smoothstep(threshold - aaW, threshold + aaW, field)${area ? ' * glyphInCell(cell, margin)' : ''};${area ? AREA_TAPS_GLSL : ''}
   return coverage;

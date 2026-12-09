@@ -9,17 +9,19 @@ import type { FontEntry } from './registerFont';
 export interface ResolveResult {
   entry: FontEntry | null;
   /**
-   * The (family, weight, style) triple that was actually matched. May differ
+   * The (family, weight, style) of the face that serves the text. May differ
    * from the requested values when the resolver walked the fallback chain —
    * including `family`, when the cross-family policy substituted a default.
    *
-   * This is the atlas identity: pass all three to `getAtlasFont` /
-   * `textureCacheKey` and the lookup hits. Keying a draw on the *requested*
-   * family resolves to no atlas at all and paints nothing.
+   * With an `entry`, this is the atlas identity: pass all three to
+   * `getAtlasFont` / `textureCacheKey` and the lookup hits. Keying a draw on
+   * the *requested* family resolves to no atlas at all and paints nothing.
+   * On the canvas and outline tiers it names the face `dynamicFace` or
+   * `outlineFace` draws, which has no atlas. On a miss, with neither face and
+   * no `entry`, it mirrors the requested values.
    *
    * The synthetic flags describe the gap between requested and resolved for
-   * shader-side compensation. When `entry` is null, these mirror the
-   * requested values.
+   * shader-side compensation.
    */
   resolved: { family: string; weight: number; style: FontStyle };
   synthetic: { bold: boolean; italic: boolean };

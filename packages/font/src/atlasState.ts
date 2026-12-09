@@ -29,13 +29,10 @@ export const registry = createReflectable<FontFamilyFaces>({ name: 'fonts' });
  *  is the same set shaped for a font picker. */
 export const fontRegistry: Reflection<FontFamilyFaces> = registry.reflection;
 
-/** Atlas registrations still fetching, per family. One token per call, so a
- *  reset that clears the map cannot be undone by a late `finally`. */
-export const inFlight = new Map<string, Set<object>>();
-
 /** One variant's fetch, per family and keyed like `registry`, so a lazy
  *  declaration and an eager call for the same face share it. Per family, since a
- *  family's name may hold the `|` the variant keys are joined with. */
+ *  family's name may hold the `|` the variant keys are joined with. A fetch
+ *  `replace` superseded is no longer here, since it can land nothing. */
 export const loads = new Map<string, Map<string, Promise<void>>>();
 
 /** A lazily registered variant nothing has asked for yet. */
@@ -104,15 +101,19 @@ export function familyFailure(family: string): unknown {
   return failures.get(family)?.values().next().value;
 }
 
-/** Every atlas fetch running for `family`, each followed by any that replaces it. */
+/** Every atlas fetch running for a variant of `family` that has not landed, each followed by any that replaces it.
+ *  A landed variant draws while its replacement fetches, so it is not waited for. */
 export function familyLoads(family: string): Promise<void>[] {
-  return [...(loads.get(family) ?? [])].map(([key, load]) => followed(family, key, load));
+  return [...(loads.get(family) ?? [])].flatMap(([key, load]) => (
+    registry.get(family)?.has(key) ? [] : [followed(family, key, load)]
+  ));
 }
 
-/** The atlas fetch running for one variant, keyed like the registry, followed by any that replaces it. */
+/** The atlas fetch running for one variant not landed yet, keyed like the registry, followed by any that replaces
+ *  it. */
 export function variantLoad(family: string, key: string): Promise<void> | undefined {
   const load = loads.get(family)?.get(key);
-  return load && followed(family, key, load);
+  return load && !registry.get(family)?.has(key) ? followed(family, key, load) : undefined;
 }
 
 /** `load`, then the load that took its variant's place while it ran, if one did: a fetch `replace` superseded lands
@@ -125,15 +126,9 @@ function followed(family: string, key: string, load: Promise<void>): Promise<voi
   return load.then(() => next(), (err: unknown) => next() ?? Promise.reject(err));
 }
 
-/** Is an atlas for this family on its way — declared lazily or fetching? */
+/** Is an atlas for this family on its way — declared lazily or fetching, by a fetch that can still land? */
 export function atlasPending(family: string): boolean {
-  return inFlight.has(family) || declared.has(family);
-}
-
-export function settleInFlight(family: string, token: object): void {
-  const tokens = inFlight.get(family);
-  if (!tokens?.delete(token)) return;
-  if (tokens.size === 0) inFlight.delete(family);
+  return loads.has(family) || declared.has(family);
 }
 /**
  * Could a registration that has not landed yet still serve this request?
@@ -150,8 +145,8 @@ export function isFontPending(family: string, weight = 400, style: FontStyle = '
 
 /**
  * Ensure the atlas for `(family, weight, style)` is uploaded to
- * `textureCache`. Cache key is `${family}|${weight}|${style}` so each
- * variant occupies its own texture slot.
+ * `textureCache`, under {@link textureCacheKey}, so each variant occupies its
+ * own texture slot.
  */
 export function ensureFontTexture(
   family: string,

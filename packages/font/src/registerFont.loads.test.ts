@@ -4,10 +4,10 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
-  registerFont, getAtlasFont, familyFailure, variantKeysOf, _resetFontRegistryForTests,
+  registerFont, getAtlasFont, familyFailure, isFontPending, variantKeysOf, _resetFontRegistryForTests,
 } from './registerFont';
 import { warmFonts } from './warmFonts';
-import { subscribeGlyphReady } from './glyphReady';
+import { faceGeneration, subscribeGlyphReady } from './glyphReady';
 import { FIXTURE_FONT } from './FontAtlas';
 
 /** Fetches of one URL waiting on a gate, in call order; a URL with none waiting answers at once. */
@@ -121,7 +121,35 @@ describe('registerFont replacing a variant', () => {
   });
 });
 
+describe('registerFont starting a load', () => {
+  it('moves the face generation as an eager load starts, as a lazy declaration does', () => {
+    hold('/a.json');
+    const before = faceGeneration();
+    void registerFont('f', {}, '/a.json', '/a.png').catch(() => {});
+    expect(faceGeneration()).not.toBe(before);
+  });
+});
+
+describe('warmFonts with a replacement fetching', () => {
+  it('counts a landed variant loaded, whether it is the one asked for or the one the chain picks', async () => {
+    await registerFont('f', {}, '/a.json', '/a.png');
+    hold('/b.json');
+    void registerFont('f', {}, '/b.json', '/b.png', { replace: true });
+    expect(await settledYet(warmFonts([{ family: 'f', weight: 400 }]))).toBe(true);
+    expect(await settledYet(warmFonts([{ family: 'f', weight: 450 }]))).toBe(true);
+    expect(await settledYet(warmFonts(['f']))).toBe(true);
+  });
+});
+
 describe('registerFont failures', () => {
+  it('stops counting a family pending once its replacement fails, whatever the fetch it superseded does', async () => {
+    hold('/a.json');
+    void registerFont('f', {}, '/a.json', '/a.png').catch(() => {});
+    hold('/b.json').fail();
+    await registerFont('f', {}, '/b.json', '/b.png', { replace: true }).catch(() => {});
+    expect(isFontPending('f')).toBe(false);
+  });
+
   it('rejects a URL conflict rather than throwing, so a caller\'s catch hears it', async () => {
     await registerFont('f', {}, '/a.json', '/a.png');
     const report = vi.fn();
@@ -137,6 +165,20 @@ describe('registerFont failures', () => {
       hold('/a.json').fail();
       void registerFont('f', {}, '/a.json', '/a.png', { lazy: true });
       await warmFonts(['f']).catch(() => {});
+      await new Promise((r) => setTimeout(r, 0));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+  });
+
+  it('leaves no unhandled rejection from a load it started before rejecting for a family never registered', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      hold('/a.json').fail();
+      registerFont('f', {}, '/a.json', '/a.png', { lazy: true }).catch(() => {});
+      await expect(warmFonts([{ family: 'f' }, 'never'])).rejects.toThrow(/never registered/);
       await new Promise((r) => setTimeout(r, 0));
       expect(unhandled).not.toHaveBeenCalled();
     } finally {

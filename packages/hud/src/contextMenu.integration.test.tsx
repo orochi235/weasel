@@ -62,7 +62,7 @@ beforeEach(() => {
   open.mockClear();
   _resetFontRegistryForTests();
   global.fetch = vi.fn(async () => new Response('{"common":{"lineHeight":1},"info":{"face":"x","size":1},"chars":[],"kernings":[]}')) as never;
-  global.createImageBitmap = vi.fn(async () => ({} as ImageBitmap));
+  global.createImageBitmap = vi.fn(async () => ({ close() {} } as ImageBitmap));
 });
 
 describe('menu.context beside the HUD', () => {
