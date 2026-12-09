@@ -34,6 +34,27 @@ describe('downloadBlob', () => {
     downloadBlob(new Blob([]), 'a\\b<c>|"d"*\u0007.svg');
     expect(names).toEqual(['art - Q3-Q4- draft-.png', 'a-b-c---d---.svg']);
   });
+
+  it('downloads from a script that runs before the document has a body, and still revokes its URL', () => {
+    vi.useFakeTimers();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const attached: boolean[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      attached.push(this.isConnected);
+    });
+    const body = document.body;
+    body.remove();
+    try {
+      downloadBlob(new Blob([]), 'early.txt');
+    } finally {
+      document.documentElement.appendChild(body);
+    }
+    expect(attached).toEqual([true]);
+    expect(document.querySelector('a[download]')).toBeNull();
+    vi.runAllTimers();
+    expect(revoke).toHaveBeenCalledWith('blob:x');
+  });
 });
 
 describe('pickFile', () => {
