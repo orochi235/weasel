@@ -178,6 +178,15 @@ describe('Slider allowShiftAll snapping', () => {
     fireEvent.pointerUp(document, { pointerId: 1, shiftKey: true });
     return onChange.mock.calls.at(-1)?.[0].map((t: { value: number }) => t.value);
   };
+  const preview = (props: Partial<Parameters<typeof Slider>[0]>, toX: number) => {
+    const onInput = vi.fn();
+    const { container } = render(<Slider min={0} max={100} allowShiftAll thumbs={[{ value: 25 }, { value: 75 }]} onInput={onInput} {...props} />);
+    const thumbs = container.querySelectorAll<HTMLElement>('[role="slider"]');
+    stubRect(thumbs[0].parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumbs[0], { clientX: 50, clientY: 12, pointerId: 1, button: 0, shiftKey: true });
+    fireEvent.pointerMove(document, { clientX: toX, clientY: 12, pointerId: 1, shiftKey: true });
+    return onInput.mock.calls.at(-1)?.[0].map((t: { value: number }) => t.value);
+  };
 
   it('moves every thumb the same number of strict stops', () => {
     const strict = { snap: 'strict' as const, stops: [0, 25, 50, 75, 100] };
@@ -190,6 +199,15 @@ describe('Slider allowShiftAll snapping', () => {
     expect(values).toHaveLength(2);
     for (const v of values) expect(Number.isInteger(v)).toBe(true);
   });
+
+  it('keeps every thumb on the step grid when the shift runs into an end the grid does not reach', () => {
+    expect(preview({ max: 10, step: 3, thumbs: [{ value: 3 }, { value: 9 }] }, 110)).toEqual([3, 9]);
+  });
+
+  it('lands a thumb that started off the step grid back on it', () => {
+    expect(preview({ step: 10, thumbs: [{ value: 25 }, { value: 60 }] }, 70)).toEqual([40, 70]);
+  });
+
 });
 
 describe('Slider pointer session', () => {

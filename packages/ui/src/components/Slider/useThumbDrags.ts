@@ -50,7 +50,7 @@ export interface ThumbDragArgs<T extends Thumb> {
 export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }: ThumbDragArgs<T>) {
   const { thumbs, step, constraint } = props;
   const handlers = useLatestHandlers(props), { onInput, onChange } = handlers;
-  const { even, min, max } = span;
+  const { min, max } = span;
   const { valueToFraction, fractionToValue, valueAt, snap } = scale;
   const dragSpan = useMemo(() => dragSpanFor(span, step, constraint, scale), [span, step, constraint, scale]);
   // In-flight thumb buffer during a drag; null when not dragging.
@@ -124,7 +124,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
       const startValues = start.map(t => t.value);
       dragBufferRef.current = copy(thumbs);
       let previewed = false;
-      const shift = { byTrack: even || !!props.scale, valueToFraction, fractionToValue, min, max, snap };
+      const shift = { valueToFraction, fractionToValue, min, max, snap };
 
       const onMove = (ev: PointerEvent) => {
         const m = geometry.measure(ev.clientX, ev.clientY);
@@ -141,7 +141,7 @@ export function useThumbDrags<T extends Thumb>({ props, span, scale, geometry }:
 
       sessionRef.current = openPointerSession(origin, down, { onMove, onEnd, onCancel }, NO_CAPTURE);
     },
-    [thumbs, onInput, handlers, min, max, snap, even, props.scale, valueToFraction, fractionToValue, geometry, release],
+    [thumbs, onInput, handlers, min, max, snap, valueToFraction, fractionToValue, geometry, release],
   );
 
   // `held`: a drag belongs to the finger that started it, so a second finger's press is not a new drag.

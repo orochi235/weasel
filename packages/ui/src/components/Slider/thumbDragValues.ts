@@ -79,16 +79,15 @@ export function stopShifted(
 
 /**
  * Every thumb's value after the pointer has moved from track fraction `anchor` to `at` since a shift-all drag
- * began from `startValues`. The thumbs keep their spacing, and the first to reach an end of the track stops them all.
- * They land where a dragged thumb could: on the step grid, or under strict stops each the same number of stops on.
+ * began from `startValues`. The thumbs move the same track distance, and the first to reach an end of the track
+ * stops them all. Each lands where a dragged thumb could: on the step grid, or under strict stops each the same
+ * number of stops on.
  */
 export function shiftedValues(
   startValues: readonly number[],
   anchor: number,
   at: number,
   scale: {
-    /** Equal track distances are unequal value offsets (evenly spaced gaps, or a scale), so move by track distance. */
-    byTrack: boolean;
     valueToFraction: (v: number) => number;
     fractionToValue: (f: number) => number;
     min: number;
@@ -98,20 +97,9 @@ export function shiftedValues(
 ): number[] {
   const { min, max, snap } = scale;
   if (snap.strict) return stopShifted(startValues, anchor, at, snap.stops, scale.valueToFraction);
-  const dxFraction = at - anchor;
-  if (scale.byTrack) {
-    const starts = startValues.map(scale.valueToFraction);
-    const df = clamp(dxFraction, -minOf(starts), 1 - maxOf(starts));
-    return starts.map((f) => clamp(snapToStep(scale.fractionToValue(f + df), snap.step, snap.origin), min, max));
-  }
-  // Clamp delta so no thumb leaves [min, max] (per-thumb bounds intentionally
-  // not enforced — matches the experiment's hue-band shift-translate semantics).
-  let allowedNeg = -Infinity;
-  let allowedPos = Infinity;
-  for (const v of startValues) {
-    allowedNeg = Math.max(allowedNeg, min - v);
-    allowedPos = Math.min(allowedPos, max - v);
-  }
-  const dValue = clamp(snapToStep(dxFraction * (max - min), snap.step, 0), allowedNeg, allowedPos);
-  return startValues.map((v) => clamp(v + dValue, min, max));
+  // Per-thumb bounds are not enforced: the thumbs translate together as a band.
+  const starts = startValues.map(scale.valueToFraction);
+  const df = clamp(at - anchor, -minOf(starts), 1 - maxOf(starts));
+  const movedBy = (d: number) => starts.map((f) => clamp(snapToStep(scale.fractionToValue(f + d), snap.step, snap.origin), min, max));
+  return movedBy(df);
 }
