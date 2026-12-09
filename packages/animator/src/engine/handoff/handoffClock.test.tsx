@@ -61,6 +61,18 @@ describe('a handed-off run on an outside clock', () => {
     expect(e.last().currentTime).toBeCloseTo(e.target.read().x * 10, 6);
   });
 
+  it('stays in step when the clock turns back at the same speed', () => {
+    const { animator, handle, step, timeline } = setup(1);
+    const e = element(timeline);
+    act(() => { animator.tween({ target: e.target, to: { x: 100 }, ms: 1000, easing: linear, compositor: 'auto' }); });
+    step(0);
+    step(200);
+    act(() => { handle.clock.rate = -1; });
+    step(16);
+    step(16);
+    expect(e.last().currentTime).toBeCloseTo(e.target.read().x * 10, 6);
+  });
+
   it('holds still while the clock is paused', () => {
     const { animator, handle, step, timeline } = setup(1);
     const e = element(timeline);

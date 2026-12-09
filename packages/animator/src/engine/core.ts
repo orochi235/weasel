@@ -7,7 +7,7 @@ import { createAnimatorApi } from './animatorApi';
 import { createCodec, type Codec } from './codec';
 import type { ActiveAnimation, AnimationContext, AnimationSeed } from './context';
 import { createFrame, type AnimatorClock } from './frame';
-import { createHandoffs } from './handoff/handoffs';
+import { createHandoffs, type Handoffs } from './handoff/handoffs';
 import { createTargetBook } from './offsets';
 import { createIds } from './ids';
 import { createTable, each, type Table } from './table';
@@ -153,11 +153,11 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   return {
     api,
     // The animator's own frames only go forward, whichever way an outside clock last moved.
-    tick(t) { checkFrame(t, 1); frameOnto('tick', t); pacing.outside.on = false; pacing.framed(t); driveTo(table, clock, 1); frame.tick(t); },
+    tick(t) { checkFrame(t, 1); frameOnto('tick', t); pacing.outside.on = false; pacing.framed(t); driveTo(table, handoffs, clock, 1); frame.tick(t); },
     follow(t, rate, wall) {
       checkFrame(t, rate); frameOnto('follow', t); pacing.follow(rate, wall);
       const moved = clock.frameT == null ? 0 : t - clock.frameT;
-      driveTo(table, clock, moved < 0 || (moved === 0 && rate < 0) ? -1 : 1);
+      driveTo(table, handoffs, clock, moved < 0 || (moved === 0 && rate < 0) ? -1 : 1);
       frame.tick(t);
     },
     suspended: pacing.suspend,
@@ -212,8 +212,10 @@ function frameOrigin(clock: AnimatorClock, host: Pick<CoreHost, 'now' | 'nowFoll
 }
 
 /** Turns the way frames drive the clock, giving every animation its new rate. */
-function driveTo(table: Pick<Table, 'turn'>, clock: AnimatorClock, drive: 1 | -1): void {
-  if (drive !== clock.drive) table.turn(() => { clock.drive = drive; });
+function driveTo(table: Pick<Table, 'turn'>, handoffs: Pick<Handoffs, 'turned'>, clock: AnimatorClock, drive: 1 | -1): void {
+  if (drive === clock.drive) return;
+  table.turn(() => { clock.drive = drive; });
+  handoffs.turned();
 }
 
 /** Refused before the frame starts: a NaN time is kept as the last frame's, and every frame

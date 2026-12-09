@@ -41,6 +41,9 @@ export interface Handoffs {
   /** The frame loop is back after time unseen, which the browser's timeline counted and the
    *  animator's did not. */
   resumed(): void;
+  /** The way frames drive the clock turned: each run was placed against the clock before the
+   *  frame advanced it, and a turn at one speed leaves no drift to see, so the frame places them. */
+  turned(): void;
 }
 
 /** How far the animator's clock may stray from the browser's before every run is placed again,
@@ -91,5 +94,6 @@ export function createHandoffs(host: HandoffHost): Handoffs {
     settle: () => { host.elapsed(); },
     retime: placeAll,
     resumed: () => { stale = true; },
+    turned: () => { stale = true; },
   };
 }
