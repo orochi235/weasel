@@ -4,7 +4,7 @@ Repeated blind reviews of the area `core.core.scene.history` (15 files, 2064 lin
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.55. `skulkr scour report core.core.scene.history` rewrites this file from the ledger.
 
 ## Yield by occasion
