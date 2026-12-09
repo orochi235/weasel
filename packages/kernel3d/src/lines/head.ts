@@ -41,7 +41,8 @@ export interface HeadSize {
   headLen: number;
   /** Half the head's base. */
   headHalf: number;
-  /** Half the shaft's width: narrowed by whatever the cap took off the head. */
+  /** Half the shaft's width: narrowed by whatever the cap took off the head, and to the head's width where the
+   *  shaft ends under it. */
   shaftHalf: number;
 }
 
@@ -58,7 +59,8 @@ export function headFor(shaftHalf: number, linePx = Number.POSITIVE_INFINITY, he
   const headLen = Math.max(0, Math.min(wanted, cap));
   const headHalf = headLen * head.aspect;
   const shrunk = wanted > 0 ? shaftHalf * (headLen / wanted) : shaftHalf;
-  return { headLen, headHalf, shaftHalf: wanted > 0 ? Math.min(shrunk, headHalf) : shrunk };
+  // No wider than the head where the shaft's overdraw under it ends, so the head covers it.
+  return { headLen, headHalf, shaftHalf: wanted > 0 ? Math.min(shrunk, headHalf * (1 - HEAD_OVERDRAW)) : shrunk };
 }
 
 /** {@link HeadSize}, plus where along the line its shaft stops. */
