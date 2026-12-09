@@ -70,7 +70,7 @@ export function useKeyDrag(a: KeyDragArgs) {
     // An empty window puts every time at one place, where every stop would be in reach.
     const free = ev.altKey || !(win.to > win.from);
     const pull = width === 0 ? 0 : snapRadiusPx / width;
-    // `sliderAt` clamps before it attracts, so a stop outside the row's reach would be picked and the ghost drawn there.
+    // A stop outside the row's reach is no place its key can land.
     const reach = stops.filter((t) => t >= track.min && t <= track.max);
     const ruler = sliderAt(f, { ...track, stops: reach, pull, free });
     return keyTimes.find((k) => k + offset === ruler) ?? ruler - offset;
