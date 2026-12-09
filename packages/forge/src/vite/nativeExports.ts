@@ -58,62 +58,68 @@ export interface Scope {
 /** The scope `scope`'s file reads its top-level bindings in. */
 const fileScope = (scope: Scope): Scope => scope.file ?? scope;
 
-/** The statements `stmt` runs inside it whose `return`s are its function's. */
-function innerStatements(stmt: t.Statement): t.Statement[] {
+/** A block a statement runs, as the statements it holds, a loop's head declaration among them, and the names its
+ *  `catch` binds. */
+interface Block {
+  statements: readonly t.Statement[];
+  names?: readonly string[];
+}
+
+/** The blocks `stmt` runs inside it, whose `return`s are its function's. */
+function blocksIn(stmt: t.Statement): Block[] {
   switch (stmt.type) {
     case 'BlockStatement':
-      return stmt.body;
+      return [{ statements: stmt.body }];
     case 'IfStatement':
-      return [stmt.consequent, ...(stmt.alternate ? [stmt.alternate] : [])];
+      return [{ statements: [stmt.consequent] }, ...(stmt.alternate ? [{ statements: [stmt.alternate] }] : [])];
     case 'TryStatement':
-      return [stmt.block, ...(stmt.handler ? [stmt.handler.body] : []), ...(stmt.finalizer ? [stmt.finalizer] : [])];
+      return [
+        { statements: stmt.block.body },
+        ...(stmt.handler ? [{ statements: stmt.handler.body.body, names: patternNames(stmt.handler.param) }] : []),
+        ...(stmt.finalizer ? [{ statements: stmt.finalizer.body }] : []),
+      ];
     case 'SwitchStatement':
-      return stmt.cases.flatMap((c) => c.consequent);
+      return [{ statements: stmt.cases.flatMap((c) => c.consequent) }];
     case 'ForStatement':
+      return [{ statements: [...(stmt.init?.type === 'VariableDeclaration' ? [stmt.init] : []), stmt.body] }];
     case 'ForInStatement':
     case 'ForOfStatement':
+      return [{ statements: [...(stmt.left.type === 'VariableDeclaration' ? [stmt.left] : []), stmt.body] }];
     case 'WhileStatement':
     case 'DoWhileStatement':
     case 'LabeledStatement':
     case 'WithStatement':
-      return [stmt.body];
+      return [{ statements: [stmt.body] }];
     default:
       return [];
   }
 }
 
-/** The names `stmts` declare, through every statement that nests others but not inside a nested function. */
-function declaredIn(stmts: readonly t.Statement[]): string[] {
+/** The names `stmts` declare for their block alone: `let`, `const`, a class, and, in a module, a function. */
+function lexicalIn(stmts: readonly t.Statement[]): string[] {
   return stmts.flatMap((stmt): string[] => {
-    switch (stmt.type) {
-      case 'VariableDeclaration':
-        return stmt.declarations.flatMap((d) => patternNames(d.id));
-      case 'FunctionDeclaration':
-      case 'ClassDeclaration':
-        return stmt.id ? [stmt.id.name] : [];
-      case 'ForStatement':
-        return [...(stmt.init?.type === 'VariableDeclaration' ? declaredIn([stmt.init]) : []), ...declaredIn([stmt.body])];
-      case 'ForInStatement':
-      case 'ForOfStatement':
-        return [...(stmt.left.type === 'VariableDeclaration' ? declaredIn([stmt.left]) : []), ...declaredIn([stmt.body])];
-      case 'TryStatement':
-        return [...patternNames(stmt.handler?.param), ...declaredIn(innerStatements(stmt))];
-      default:
-        return declaredIn(innerStatements(stmt));
-    }
+    if (stmt.type === 'VariableDeclaration') return stmt.kind === 'var' ? [] : stmt.declarations.flatMap((d) => patternNames(d.id));
+    return (stmt.type === 'FunctionDeclaration' || stmt.type === 'ClassDeclaration') && stmt.id ? [stmt.id.name] : [];
   });
 }
 
-/** The names `fn` binds itself: its own name, its parameters, and what its body declares. */
+/** The `var`s `stmts` declare, which belong to their whole function: through every block, but no nested function. */
+function varsIn(stmts: readonly t.Statement[]): string[] {
+  return stmts.flatMap((stmt): string[] => {
+    if (stmt.type === 'VariableDeclaration') return stmt.kind === 'var' ? stmt.declarations.flatMap((d) => patternNames(d.id)) : [];
+    return blocksIn(stmt).flatMap((block) => varsIn(block.statements));
+  });
+}
+
+/** The names `fn` binds for its whole body: its own name, its parameters, and its `var`s. */
 function namesBoundBy(fn: Fn): string[] {
   const own = (fn.type === 'FunctionExpression' || fn.type === 'FunctionDeclaration') && fn.id ? [fn.id.name] : [];
   const params = fn.params.flatMap((p) => patternNames(p));
-  return [...own, ...params, ...(fn.body.type === 'BlockStatement' ? declaredIn(fn.body.body) : [])];
+  return [...own, ...params, ...(fn.body.type === 'BlockStatement' ? varsIn(fn.body.body) : [])];
 }
 
-/** `scope` inside `fn`, where each name `fn` binds hides the file's binding, forge callee, or import of that name. */
-function scopeInside(fn: Fn, scope: Scope): Scope {
-  const names = namesBoundBy(fn);
+/** `scope` where each of `names` hides the file's binding, forge callee, or import of that name. */
+function shadowed(scope: Scope, names: readonly string[]): Scope {
   if (names.length === 0) return scope;
   const locals = new Set([...(scope.locals ?? []), ...names]);
   const bindings: Bindings = new Map([...scope.bindings].filter(([name]) => !locals.has(name)));
@@ -121,12 +127,16 @@ function scopeInside(fn: Fn, scope: Scope): Scope {
   return { ...scope, bindings, wrappers, locals, file: fileScope(scope) };
 }
 
-/** Whether any `return` of `statements`, through every statement that nests others, may hand back a story; a bare `return` cannot. */
-function returnsStory(statements: readonly t.Statement[], scope: Scope, depth: number): boolean {
+/**
+ * Whether any `return` of `statements`, through every block they run, may hand back a story; a bare `return` cannot.
+ * Each block's own declarations hide outer names only inside it.
+ */
+function returnsStory(statements: readonly t.Statement[], outer: Scope, depth: number): boolean {
+  const scope = shadowed(outer, lexicalIn(statements));
   return statements.some((stmt) =>
     stmt.type === 'ReturnStatement'
       ? stmt.argument != null && mayBeStory(stmt.argument, scope, depth)
-      : returnsStory(innerStatements(stmt), scope, depth),
+      : blocksIn(stmt).some((block) => returnsStory(block.statements, shadowed(scope, block.names ?? []), depth)),
   );
 }
 
@@ -165,7 +175,7 @@ function copyMayBeStory(sources: readonly t.Node[], scope: Scope, depth: number)
 /** Whether calling `fn` may hand back a story: an async function hands back a promise, and a generator an iterator. */
 export function mayReturnStory(fn: Fn, outer: Scope, depth = 0): boolean {
   if (fn.async || fn.generator) return false;
-  const scope = scopeInside(fn, outer);
+  const scope = shadowed(outer, namesBoundBy(fn));
   return fn.body.type === 'BlockStatement' ? returnsStory(fn.body.body, scope, depth + 1) : mayBeStory(fn.body, scope, depth + 1);
 }
 

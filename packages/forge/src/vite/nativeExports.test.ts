@@ -146,4 +146,16 @@ export const Basic = story({ render: () => null });
 `;
     expect(names(code)).toEqual(['Basic']);
   });
+
+  it('hides an outer name only inside the block that declares it with let, const, or class, and everywhere for a var', () => {
+    const code = `
+function make() { { const Object = {}; } return Object.freeze({ dense: true }); }
+function hoisted() { { var Object: any = (x: unknown) => x; } return Object.freeze({ dense: true }); }
+function inner() { if (Math.random()) { const Object = { freeze: (x: unknown) => x }; return Object.freeze({}); } return null; }
+export const settings = make();
+export const Hoisted = hoisted();
+export const Inner = inner();
+`;
+    expect(names(code)).toEqual(['Hoisted', 'Inner']);
+  });
 });
