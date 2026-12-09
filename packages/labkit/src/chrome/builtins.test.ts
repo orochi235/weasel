@@ -167,8 +167,15 @@ describe('builtinContributions', () => {
     expect(zoomIn?.region).toBe('viewport');
   });
 
-  it('contributes no viewport controls when the view is not 2D', () => {
+  it('contributes no viewport controls when the camera reports no zoom', () => {
     expect(ids(withCanvas, ctxWithZoom(null))).not.toContain('zoom-in');
+  });
+
+  it('gives an orbit trial reporting a zoom the zoom controls, and no scale bar', () => {
+    const withOrbit = { ...bare, orbit: {} } as unknown as Instrument;
+    const shown = ids(withOrbit, ctxWithZoom(2));
+    expect(shown).toEqual(expect.arrayContaining(['zoom-out', 'zoom-in', 'actual-size', 'zoom-control']));
+    expect(shown).not.toContain('scale');
   });
 
   it('meters a canvas’s frames whether or not its view reports a zoom', () => {

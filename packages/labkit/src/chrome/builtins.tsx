@@ -184,11 +184,12 @@ const FPS: TrialContribution = {
   render: () => <FpsMeter />,
 };
 
-// Zoom acts on the view of the trial, so it is a viewport control. A trial
-// holding a non-2D view reports zoom as null and gets none of this.
+// Zoom acts on the view of the trial, so it is a viewport control. A trial with no camera, or whose camera reports
+// no zoom, gets none of this; an orbit's zoom is its distance, which a scale bar does not read.
 function zoomContributions(instrument: Instrument, ctx: TrialChromeContext): TrialContribution[] {
   const zoom = ctx.zoom;
-  if (drawsDom(instrument) || zoom === null) return [];
+  const orbit = !!instrument.orbit;
+  if ((instrument.canvas == null && instrument.stage == null && !orbit) || zoom === null) return [];
   const out: TrialContribution[] = [];
   out.push({
     id: 'zoom-out',
@@ -224,12 +225,14 @@ function zoomContributions(instrument: Instrument, ctx: TrialChromeContext): Tri
       <ZoomControl zoom={c.zoom ?? 1} onZoomInput={c.setZoom} onZoomChange={c.setZoom} />
     ),
   });
-  out.push({
-    id: 'scale',
-    region: 'status',
-    group: 'view',
-    render: (c) => <ScaleBar zoom={c.zoom ?? 1} className="lk-scale-bar" />,
-  });
+  if (!orbit) {
+    out.push({
+      id: 'scale',
+      region: 'status',
+      group: 'view',
+      render: (c) => <ScaleBar zoom={c.zoom ?? 1} className="lk-scale-bar" />,
+    });
+  }
   return out;
 }
 
