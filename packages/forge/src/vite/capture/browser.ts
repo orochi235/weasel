@@ -145,12 +145,15 @@ export async function launchCaptureBrowser(
   let outstanding = 0;
   let tail: Promise<unknown> = Promise.resolve();
   let closed = false;
+  /** Every Chromium `shut` has let go of, closed: a launch waits for it, so there is never more than one. */
+  let closing: Promise<unknown> = Promise.resolve();
 
-  const shut = async () => {
+  const shut = (): Promise<unknown> => {
     clearTimeout(idle);
-    const closing = chromium;
+    const open = chromium;
     chromium = null;
-    await closing?.then((b) => b.close(), () => {});
+    closing = Promise.all([closing, open?.then((b) => b.close()).catch(() => {})]);
+    return closing;
   };
   const arm = () => {
     clearTimeout(idle);
@@ -169,7 +172,7 @@ export async function launchCaptureBrowser(
   };
   const browser = (): Promise<Browser> => {
     if (closed) return Promise.reject(new Error(CAPTURE_CLOSED));
-    return chromium ?? adopt(playwright.chromium.launch({ headless: true }));
+    return chromium ?? adopt(closing.then(() => playwright.chromium.launch({ headless: true })));
   };
   const render = async (page: Page, payload: CapturePayload, url: string, allow: readonly string[], hmr: string | undefined): Promise<Buffer> => {
     await guard(page, url, allow, hmr, fetchImpl);
@@ -227,9 +230,9 @@ export async function launchCaptureBrowser(
         if (outstanding === 0 && !closed) arm();
       });
     },
-    close() {
+    async close() {
       closed = true;
-      return shut();
+      await shut();
     },
   };
 }

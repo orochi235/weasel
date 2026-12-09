@@ -70,8 +70,9 @@ async function decide(handler: (route: FakeRoute) => unknown, url: string): Prom
 
 /** A stand-in for Playwright recording what forge asks of it. `hold` keeps each screenshot pending until released;
  *  the first `hang` renders never settle. */
-function fakePlaywright({ hold = false, hang = 0 } = {}) {
+function fakePlaywright({ hold = false, hang = 0, holdClose = false } = {}) {
   let hangs = hang;
+  const closing: (() => void)[] = [];
   const launches: { closed: boolean; disconnect(): void; contextsClosed: number[] }[] = [];
   const pagesClosed: number[] = [];
   const contexts: number[] = [];
@@ -137,6 +138,7 @@ function fakePlaywright({ hold = false, hang = 0 } = {}) {
             };
           },
           close: async () => {
+            if (holdClose) await new Promise<void>((resolve) => closing.push(resolve));
             record.closed = true;
           },
         };
@@ -156,6 +158,8 @@ function fakePlaywright({ hold = false, hang = 0 } = {}) {
     routes,
     sockets,
     closePage: () => closeListeners.forEach((l) => l()),
+    /** Lets every Chromium close held by `holdClose` finish. */
+    finishClosing: () => closing.splice(0).forEach((resolve) => resolve()),
   };
 }
 
@@ -234,6 +238,32 @@ describe('launchCaptureBrowser', () => {
     expect(fake.launches).toHaveLength(2);
     expect(fake.launches[1]!.closed).toBe(false);
     await browser.close();
+    expect(fake.launches[1]!.closed).toBe(true);
+  });
+
+  it('starts no Chromium for a capture, nor finishes closing, until an idle Chromium has finished closing', async () => {
+    vi.useFakeTimers();
+    const fake = fakePlaywright({ holdClose: true });
+    const browser = await launched(fake.load);
+    await browser.capture('http://x/', payload);
+    await vi.advanceTimersByTimeAsync(IDLE_CLOSE_MS);
+    const next = browser.capture('http://x/', payload);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.launches).toHaveLength(1);
+    fake.finishClosing();
+    await next;
+    expect(fake.launches).toHaveLength(2);
+    expect(fake.launches[0]!.closed).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(IDLE_CLOSE_MS);
+    let shut = false;
+    const closing = browser.close().then(() => {
+      shut = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shut).toBe(false);
+    fake.finishClosing();
+    await closing;
     expect(fake.launches[1]!.closed).toBe(true);
   });
 
