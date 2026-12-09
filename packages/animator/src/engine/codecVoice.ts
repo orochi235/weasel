@@ -104,8 +104,10 @@ export function cueQueued(v: Voice, fault: (id: number, error: unknown) => void)
   const guarded = (u: number): number => {
     try { return ease(u); } catch (error) { fault(id, error); return u; }
   };
-  const patch = tweenPatch<unknown, Out, number[]>('v', { from: q.from.slice(), to: q.from.slice(), ms: q.ms, ease: guarded });
-  v.handle = v.slot.lane.mix.cue({ patch, subjects: [key], seek: queuedStart(q), ...tagged(q.tag) });
+  // blits takes a finite length only; an endless tween is the largest double, which it never reaches.
+  const ms = Math.min(q.ms, Number.MAX_VALUE);
+  const patch = tweenPatch<unknown, Out, number[]>('v', { from: q.from.slice(), to: q.from.slice(), ms, ease: guarded });
+  v.handle = v.slot.lane.mix.cue({ patch, subjects: [key], seek: Math.min(queuedStart(q), ms), ...tagged(q.tag) });
   v.handle.to(key, q.to.slice(), 0);
   if (v.queuedRate !== undefined) v.handle.rate = v.queuedRate;
 }
