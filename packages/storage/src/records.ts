@@ -25,7 +25,8 @@ export interface RecordChange {
  * still queued here is ignored, since that write lands after it. One heard
  * while a write is already on its way may have landed either side of it, so
  * once the write lands the record is read back from storage, as is one heard
- * for a record this cache has written before, which may predate that write.
+ * for a record this cache wrote within `retryMaxMs`, which may predate that
+ * write.
  * A write storage rejects stays queued and is sent again on a backoff.
  */
 export interface RecordCache {

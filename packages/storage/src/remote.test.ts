@@ -54,6 +54,23 @@ describe('reconciling a contested record', () => {
     expect(applied).toEqual([]);
   });
 
+  it('takes a change heard once retryMaxMs has passed since our last write to the record landed', async () => {
+    const read = vi.fn(async () => 'A');
+    const values = new Map<string, unknown>([['x', 'A']]);
+    const { remote, applied } = contestedRemote(values, read);
+    remote.settled('x');
+    await vi.advanceTimersByTimeAsync(29_999);
+    remote.apply([['p:x', 'B']]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(values.get('x')).toBe('A');
+    const reads = read.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(30_000);
+    remote.apply([['p:x', 'C']]);
+    expect(read).toHaveBeenCalledTimes(reads);
+    expect(values.get('x')).toBe('C');
+    expect(applied).toEqual([[{ name: 'x', value: 'C', origin: 'remote' }]]);
+  });
+
   it('reads again on a backoff when the read fails', async () => {
     const read = vi.fn().mockRejectedValueOnce(new Error('closed')).mockResolvedValue('B');
     const values = new Map<string, unknown>([['x', 'A']]);
